@@ -482,6 +482,62 @@ test reload-file-2.12 {failed staging removes temporary namespace without changi
             [namespace children $ns ${ns}::stage*]
 } -cleanup {::reloadtest::cleanup} -result {1 1 1 {}}
 
+test reload-file-2.13 {unloaded RAW metadata follows the file on open and reload} -body {
+    set path [makeFile [::reloadtest::raw 7] reload-input.raw]
+    lappend ::reloadtest::files $path
+    set ds [::reloadtest::new DataSource input file -filetype raw -filepath $path]
+    set plot [$ds getRawPlot plot0]
+    set trace [$plot getTrace v(out)]
+    set before [list [$plot configure -plotname] [$trace configure -length] [$trace configure -numtype]\
+            [$trace getLoadedVector]]
+
+    ::reloadtest::write $path {Title: reload test
+Date: test
+Plotname: AC Analysis
+Flags: complex
+No. Variables: 1
+No. Points: 2
+Variables:
+0 v(out) voltage
+Values:
+0 7,0
+1 8,0}
+    $ds reload
+    list $before [$plot configure -plotname] [$trace configure -length] [$trace configure -numtype]\
+            [$trace getLoadedVector]
+} -cleanup {::reloadtest::cleanup} -result {{{Transient Analysis} 1 real {}} {AC Analysis} 2 complex {}}
+
+test reload-axis-3.1 {each RAW plot uses its own first trace without reading samples} -body {
+    set raw [::reloadtest::raw 7]
+    set path [makeFile "$raw\n$raw" axis-input.raw]
+    lappend ::reloadtest::files $path
+    set ds [::reloadtest::new DataSource input file -filetype raw -filepath $path]
+    set e [::reloadtest::new Evaluator -resultsource [::reloadtest::new DataSource calc calculation] -imports {}]
+    $e attach $ds -name sim
+    set result [$e derive scaled 1 -axis {sim plot1 time}]
+    set checks {}
+    foreach p {plot0 plot1} {
+        set plot [$ds getRawPlot $p]
+        set x [$plot getTrace time]
+        set y [$plot getTrace v(out)]
+        lappend checks [expr {[$y configure -axis] eq $x}] [$x configure -axis] [$x getLoadedVector] [$y getLoadedVector]
+    }
+    set inferred [$e derive mv {1000 * [trace sim plot1 v(out)]}]
+    list $checks [expr {[$result configure -axis] eq $x}] [expr {[$inferred configure -axis] eq $x}] [$x getLoadedVector]
+} -cleanup {::reloadtest::cleanup} -result {{1 {} {} {} 1 {} {} {}} 1 1 {}}
+
+test reload-axis-3.2 {CSV reorder changes inferred axes and preserves explicit overrides} -body {
+    lassign [::reloadtest::csv "time,x,y\n0,1,2"] ds path
+    set t [$ds getTrace time]
+    set x [$ds getTrace x]
+    set y [$ds getTrace y]
+    set initial [expr {[$x configure -axis] eq $t && [$y configure -axis] eq $t}]
+    $y configure -axis $t
+    ::reloadtest::write $path "x,time,y\n1,0,2"
+    $ds reload
+    list $initial [$x configure -axis] [expr {[$t configure -axis] eq $x}] [expr {[$y configure -axis] eq $t}]
+} -cleanup {::reloadtest::cleanup} -result {1 {} 1 1}
+
 ::reloadtest::cleanup
 namespace delete ::reloadtest
 cleanupTests

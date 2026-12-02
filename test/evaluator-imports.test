@@ -35,10 +35,10 @@ namespace eval ::importtest::commands {
     proc hidden {} {}
 }
 
-test evaluator-imports-1.1 {default imports only the exported measure command} -body {
+test evaluator-imports-1.1 {default imports} -body {
     lassign [::importtest::setup] ds e
     list [$e configure -imports] [$e evaluate {lindex [interp alias {} [namespace current]::measure] end}] [namespace which -command ::tclmeasure::measure]
-} -cleanup {::importtest::cleanup} -result {::tclmeasure::measure measure ::tclmeasure::measure}
+} -cleanup {::importtest::cleanup} -result {{::tclmeasure::measure ::rbc::vector} measure ::tclmeasure::measure}
 
 test evaluator-imports-1.2 {unqualified measure executes real extension with persistent script variables} -body {
     lassign [::importtest::setup] ds e

@@ -308,6 +308,101 @@ test evaluator-auto-3.7 {auto result survives evaluator destruction} -body {
     list [$tr configure -numtype] [[$tr getVector] range 0 end]
 } -cleanup {::evtest::cleanup} -result {complex {{1.0 2.0}}}
 
+test evaluator-axis-4.1 {qualified and result-local paths resolve literal names and survive detach} -body {
+    lassign [::evtest::setup] result e
+    set source [::evtest::new DataSource input calculation]
+    set name {-x [1].a}
+    set x [::evtest::new Trace -- $name time $source]
+    $source addTrace $x
+    $e attach $source -name {input one}
+    set other [$e derive $name 2]
+    set a [$e derive a 1 -axis [list {input one} $name]]
+    set b [$e evaluate [list publish b [rbc::vector create #auto -variable {}] -axis [list $name]]]
+    $e detach {input one}
+    set linked [expr {[$a configure -axis] eq $x && [$b configure -axis] eq $other}]
+    $source destroy
+    list $linked [$a configure -axis]
+} -cleanup {::evtest::cleanup} -result {1 {}}
+
+test evaluator-axis-4.2 {invalid axis rejects both operations without transferring or leaking a vector} -body {
+    lassign [::evtest::setup] result e
+    set vector [rbc::vector create #auto -variable {}]
+    try {
+        set before [lsort [rbc::vector names]]
+        set failed [catch {$e publish y $vector -axis {unknown x}}]
+        set missing [catch {$e derive z 1 -axis {missing}}]
+        list $failed $missing [dict keys [$result getTraces]] [expr {$before eq [lsort [rbc::vector names]]}]
+    } finally {
+        rbc::vector destroy $vector
+    }
+} -cleanup {::evtest::cleanup} -result {1 1 {} 1}
+
+test evaluator-axis-4.3 {derive observes helper lookups and distinguishes shared and conflicting axes} -body {
+    lassign [::evtest::setup] results e
+    set x [$e derive x 0]
+    set f [$e derive f 1]
+    $e derive a 2 -axis x
+    $e derive b 3 -axis x
+    $e derive c 4 -axis f
+    $e configure -defaultaxis f
+    $e evaluate {proc readA {} {trace results a}}
+    set shared [$e derive shared {[readA] + [trace results b]}]
+    set conflict [$e derive conflict {[trace results a] + [trace results c]}]
+    set explicit [$e derive explicit {[trace results a]} -axis f]
+    set suppressed [$e derive suppressed {[trace results a]} -axis {}]
+    list [expr {[$shared configure -axis] eq $x}] [$conflict configure -axis] \
+            [expr {[$explicit configure -axis] eq $f}] [$suppressed configure -axis]
+} -cleanup {::evtest::cleanup} -result {1 {} 1 {}}
+
+test evaluator-axis-4.4 {publish and derive use the configured default only at a matching length} -body {
+    lassign [::evtest::setup] results e
+    set x [$e evaluate {
+        rbc::vector create grid -variable {}
+        grid set {0 1}
+        publish gridTrace grid
+    }]
+    $e configure -defaultaxis gridTrace
+    set result [$e evaluate {
+        rbc::vector create samples -variable {}
+        samples set {10 20}
+        set a [derive a {samples * 10}]
+        set b [publish b samples]
+        set c [derive c 1]
+        set d [derive d {sum([trace results b])}]
+        rbc::vector create temporary -variable {}
+        temporary set {2 3}
+        set suppressed [publish suppressed temporary -axis {}]
+        list $a $b $c $d $suppressed
+    }]
+    lassign $result a b c d suppressed
+    set invalid [catch {$e configure -defaultaxis missing}]
+    set previous [$e configure -defaultaxis]
+    $e configure -defaultaxis {}
+    set cleared [$e derive cleared {[trace results gridTrace]}]
+    list [expr {[$a configure -axis] eq $x && [$b configure -axis] eq $x}] [$c configure -axis] \
+            [$d configure -axis] [$suppressed configure -axis] $invalid $previous [$cleared configure -axis]
+} -cleanup {::evtest::cleanup} -result {1 {} {} {} 1 gridTrace {}}
+
+test evaluator-axis-4.5 {nested successful and failed derives keep evidence local to each expression} -body {
+    lassign [::evtest::setup] results e
+    set x [$e derive x 0]
+    set f [$e derive f 1]
+    $e derive a 2 -axis x
+    $e derive b 3 -axis f
+    $e evaluate {
+        proc nested {} {
+            derive inner {[trace results b] * 2}
+            catch {derive failed {[trace results b] + invalidVector}}
+            return 1
+        }
+    }
+    set outer [$e derive outer {[trace results a] + [nested]}]
+    set inner [$results getTrace inner]
+    set clean [$e derive clean 1]
+    list [expr {[$outer configure -axis] eq $x}] [expr {[$inner configure -axis] eq $f}] \
+            [$clean configure -axis] [dict exists [$results getTraces] failed]
+} -cleanup {::evtest::cleanup} -result {1 1 {} 0}
+
 ::evtest::cleanup
 namespace delete ::evtest
 cleanupTests

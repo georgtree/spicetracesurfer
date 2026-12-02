@@ -1,5 +1,3 @@
-namespace eval spicetracesurfer {}
-
 oo::configurable create ::spicetracesurfer::DataSource {
     classmethod _ruffClassHook {} {
         # Supplies class and property documentation to Ruff.
@@ -39,7 +37,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 numbers recognized by Tcl, with surrounding whitespace ignored. Empty cells, text and SPICE suffixes
                 such as 10k are rejected. tclcsv handles quoting and skips blank lines. Diagnostics count logical CSV
                 records, which can span physical lines. Header-only input creates empty vectors; input with no records
-                is an error. CSV trace physical types start as unknown; units and axis assignments are not inferred.
+                is an error. CSV trace physical types start as unknown. The first column supplies the default X axis.
 
                 The loader reads rows in batches, transposes each batch and appends one list per column. Temporary list
                 storage is bounded by the batch size; all completed vectors remain resident. Loading is synchronous and
@@ -77,7 +75,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
 
                 `$source reload` stages replacement data, then updates matching plots and traces in place. Plots match
                 by plot key/index; traces match by local name, so CSV column reordering preserves identity. Matching
-                Trace objects retain axis assignments. Loaded same-type vectors are updated using dup and retain their
+                Trace objects retain explicit axis assignments. Loaded same-type vectors are updated using dup and retain their
                 identity and graph connections. Numeric-type changes replace the vector only; reacquire that vector
                 reference and rebind its consumers. Added entries are created; removed entries are destroyed. Existing
                 calculation results are not recalculated. Source identity and acquisition settings are preserved.
@@ -394,7 +392,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
     method reload {} {
         # Stages replacement data before updating the source's owned objects.
         #
-        # Matching plot keys and local trace names preserve object identity and axis assignments.
+        # Matching plot keys and local trace names preserve object identity and explicit axis assignments.
         # Loaded matching vectors of the same numeric type are updated with dup and retain identity.
         # A numeric-type change replaces the vector, requiring consumers to reacquire its reference.
         # CSV stages all samples. RAW stages samples only for matching traces already loaded in this source;
@@ -489,7 +487,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 $current sealFileData
             }
             my MergeTraces $current [dict get $replacement traces]
-            $current updateIndex [dict get $replacement index]
+            $current updateIndex [dict get $replacement index] [dict getdef $replacement plotname {}]
             $current sealFileData
         }
         dict for {key current} $RawPlots {
@@ -568,12 +566,17 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 return -code error "Duplicate RAW plot '$key'"
             }
             set traces {}
-            foreach variable [dict get [$reader header -plot $index] variables] {
+            set header [$reader header -plot $index]
+            set variables [dict get $header variables]
+            foreach variable $variables {
                 set traceName [dict get $variable name]
                 if {[dict exists $traces $traceName]} {
                     return -code error "Duplicate RAW variable '$traceName' in '$key'"
                 }
-                set record [dict create type [dict get $variable type]]
+                set numtype [expr {[dict get $variable storage] eq "complex128" ? "complex" : "real"}]
+                set record [dict create type [dict get $variable type] numtype $numtype\
+                                    length [dict get $header npoints]]
+                dict set record defaultAxis [dict get [lindex $variables 0] name]
                 if {[dict exists $RawPlots $key]} {
                     set oldTraces [[dict get $RawPlots $key] getTraces]
                     if {[dict exists $oldTraces $traceName]} {
@@ -587,7 +590,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 }
                 dict set traces $traceName $record
             }
-            dict set stage plots $key [dict create index $index traces $traces]
+            dict set stage plots $key [dict create index $index plotname [dict get $header plotname] traces $traces]
         }
         if {[my RawSignature $path] ne [dict get $stage rawstamp]} {
             return -code error -errorcode {SPICETRACESURFER RAW CHANGED}\
@@ -717,7 +720,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
             }
             foreach header $headers vec $vectors {
                 $vec readonly true
-                dict set stage traces $header [dict create type unknown vector $vec]
+                dict set stage traces $header [dict create type unknown vector $vec defaultAxis [lindex $headers 0]]
             }
             # Close input before returning a successful stage.
             $reader destroy
@@ -876,6 +879,9 @@ oo::configurable create ::spicetracesurfer::RawPlot {
                     Local plot name, normally plot followed by the RAW plot index. No automatic registry rekeying on
                     change.
                 }
+                -plotname {
+                    Original Plotname field from the RAW header.
+                }
                 -index {
                     Plot index passed to the RAW reader when fetching a vector.
                 }
@@ -892,6 +898,7 @@ oo::configurable create ::spicetracesurfer::RawPlot {
         my CheckMetadataWritable
         set name $value
     }
+    property plotname -kind readable
     property index -set {
         my CheckMetadataWritable
         set index $value
@@ -907,7 +914,7 @@ oo::configurable create ::spicetracesurfer::RawPlot {
     property fullname -kind readable -get {
         return "[$source configure -name].$name"
     }
-    variable name fullname source index Traces
+    variable name fullname source index plotname Traces
     variable FileLocked
     method CheckMetadataWritable {} {
         # Rejects public metadata or membership changes after file data is sealed.
@@ -952,6 +959,7 @@ oo::configurable create ::spicetracesurfer::RawPlot {
         dict for {elName elValue} $arguments {
             my configure -$elName $elValue
         }
+        set plotname {}
         set Traces [dict create]
     }
     destructor {
@@ -1036,9 +1044,10 @@ oo::configurable create ::spicetracesurfer::RawPlot {
         }
         set FileLocked 1
     }
-    method updateIndex {value} {
-        # Updates the RAW reader index during source reload.
+    method updateIndex {value {rawName {}}} {
+        # Updates the RAW reader index and header plot name during source reload.
         # value - Replacement plot index from staged metadata.
+        # rawName - Original plot name from the RAW header.
         #
         # Owner protocol: callable only from a method of this plot's source.
         # Returns: Nothing.
@@ -1046,6 +1055,7 @@ oo::configurable create ::spicetracesurfer::RawPlot {
             return -code error {Only the owning DataSource may update a plot index}
         }
         set index $value
+        set plotname $rawName
     }
     method getTrace {name} {
         # Looks up a trace within this plot.
@@ -1085,8 +1095,9 @@ oo::configurable create ::spicetracesurfer::Trace {
                 The trace destroys its assigned nonempty vector on destruction. Vector ownership must be unique. The
                 vector property is a low-level assignment: replacing it does not destroy the former vector. An unset
                 vector means not loaded; assigning an empty vector name is intended for ownership cleanup, not for
-                subsequent length, numtype or getVector queries. Unloaded length and numeric-type metadata must be
-                assigned before being queried. Axis is application metadata and is not set automatically.
+                subsequent length, numtype or getVector queries. RAW headers supply length and numeric type before
+                the vector is loaded. RAW and CSV traces default to the first trace in their plot or source.
+                That first trace has no default axis of its own. An explicit axis survives reload.
             }
             propertydescriptions {
                 -name {
@@ -1117,7 +1128,8 @@ oo::configurable create ::spicetracesurfer::Trace {
                     Derived from getOwner; use attachTo or the owner's addTrace to register a trace.
                 }
                 -axis {
-                    Application-defined axis association. No default, validation or automatic axis inference.
+                    X trace object, or empty for no axis. An explicit assignment overrides the file default.
+                    Legacy application-defined values are also accepted.
                 }
             }
         }
@@ -1186,7 +1198,25 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
         return
     }
-    property axis
+    property axis -get {
+        if {[info exists axis]} {
+            if {[info exists AxisId] && (![info object isa object $axis] || [info object creationid $axis] != $AxisId)} {
+                return {}
+            }
+            return $axis
+        }
+        if {[info exists DefaultAxis] && $DefaultAxis ne $name} {
+            return [$Owner getTrace $DefaultAxis]
+        }
+        return {}
+    } -set {
+        set axis $value
+        unset -nocomplain AxisId
+        if {[info object isa typeof $axis ::spicetracesurfer::Trace]} {
+            set AxisId [info object creationid $axis]
+        }
+    }
+    variable DefaultAxis AxisId
     variable name fullname type numtype length vector source axis
     variable FileLocked Owner
     method CheckMetadataWritable {} {
@@ -1315,10 +1345,10 @@ oo::configurable create ::spicetracesurfer::Trace {
     }
     method updateFrom {replacement} {
         # Updates this trace from a staged metadata record without public metadata setters.
-        # replacement - Dictionary containing type and an optional fully populated readonly vector.
+        # replacement - Trace type, optional readonly vector, and length and numtype for RAW traces.
         #
         # Owner protocol: only a method of this trace's DataSource may invoke it.
-        # Preserves this object and its axis association. Same-type vectors are
+        # Preserves this object and any explicit axis association. Same-type vectors are
         # copied in place; different types transfer the staged vector into this object's namespace and
         # destroy the old vector. An unloaded replacement keeps an unloaded destination lazy.
         # Returns: Nothing. Copy failures restore readonly protection but do not undo prior source updates.
@@ -1350,8 +1380,16 @@ oo::configurable create ::spicetracesurfer::Trace {
                 }
             }
         }
+        if {[dict exists $replacement defaultAxis]} {
+            set DefaultAxis [dict get $replacement defaultAxis]
+        }
         set type [dict get $replacement type]
-        unset -nocomplain numtype length
+        if {[dict exists $replacement length]} {
+            set length [dict get $replacement length]
+            set numtype [dict get $replacement numtype]
+        } else {
+            unset -nocomplain numtype length
+        }
     }
     method getVector {} {
         # Returns the assigned vector, lazily loading RAW samples when it is unset.
@@ -1475,6 +1513,37 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 registered child destruction are blocked. Borrows do not protect against deliberate vector destruction,
                 readonly removal or namespace manipulation. Multiple evaluators can borrow a source concurrently.
 
+                ## X axes
+                In a RAW plot the first variable supplies the default X trace for its siblings. In CSV input the
+                first column serves the same purpose. The first trace itself has an empty axis. File reload follows
+                the new column order and preserves explicit overrides.
+
+                Both `derive` and `publish` accept `-axis` as a Tcl list: `{traceName}` within the result source,
+                `{alias traceName}` for a source, or `{alias plotName traceName}` for a RAW plot. Use list to preserve
+                literal names containing spaces. An explicit path must resolve at publication. The result stores
+                the `Trace` object, and querying its `-axis` returns empty if that object has been destroyed.
+                An explicit `-axis {}` disables automatic assignment for this result.
+
+                Without `-axis`, `derive` observes successful trace calls made while evaluating its expression,
+                including calls from helper procedures. A single distinct live input axis is inherited. Conflicting
+                axes leave the result unassigned, even with a configured default. Inputs without a trace axis
+                contribute no candidate. Each nested derive tracks its own expression independently.
+
+                Configure `-defaultaxis` once to supply a fallback when derive observes no axis or publish receives
+                a vector directly. The default is a trace path resolved in this evaluator. An unavailable default
+                leaves the result unassigned. Automatic assignment requires a known axis length equal to the result
+                length. Direct vector reads supply no trace lookup evidence. Specify `-axis` explicitly for operations
+                that change the independent variable, such as an FFT, even when the output length is unchanged.
+
+                ```tcl
+                $evaluator configure -defaultaxis {simulation plot0 time}
+                $evaluator evaluate {
+                    derive mv {1000 * [trace simulation plot0 v(out)]}
+                    publish filtered $filteredVector
+                    derive scalar {1} -axis {}
+                }
+                ```
+
                 ## Results and ownership
                 The calculation source owns published traces and vectors. The evaluator borrows sources and never
                 destroys them. Destroying the evaluator removes its script namespace, aliases and user procedures;
@@ -1504,12 +1573,20 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                     Read-only supplied DataSource with type calculation. Owns result traces and vectors; borrowed by
                     the evaluator.
                 }
+                -defaultaxis {
+                    Fallback X trace path for derive and publish. Set after attaching the source. An empty list clears
+                    it.
+                }
                 -resultalias {
                     Read-only alias under which the result source is attached. Defaults to results and cannot be
                     detached.
                 }
             }
         }
+    }
+    property defaultaxis -set {
+        my ResolveAxis $value
+        set defaultaxis $value
     }
     property resultsource -kind readable -get {
         return $ResultSource
@@ -1521,7 +1598,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         return $Imports
     }
     variable Sources ResultSource ResultAlias ScriptNamespace Serial Imports Busy NamespaceSerial Async JobSerial\
-            NativeDepth
+            NativeDepth AxisInputs defaultaxis
     constructor {args} {
         # Creates a persistent script environment borrowing a calculation source.
         # -resultsource - source: Required live DataSource of type calculation; borrowed by the evaluator.
@@ -1536,11 +1613,12 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         set arguments [argparse -inline {
             -resultsource=
             {-resultalias= -default results}
-            {-imports= -default ::tclmeasure::measure}
+            {-imports= -default {::tclmeasure::measure ::rbc::vector}}
         }]
         set Async {}
         set JobSerial 0
         set NativeDepth 0
+        set defaultaxis {}
         set Busy {}
         set NamespaceSerial 0
         set Sources {}
@@ -1943,17 +2021,18 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         return [my RunCommand trace $args]
     }
     method TraceImpl {args} {
-        # Resolves an attached waveform and returns its vector.
-        # alias - Evaluator-local alias of an attached source.
-        # plotname - Optional RAW plot name; omit for directly owned traces.
-        # tracename - Local trace name within the source or selected plot.
-        #
-        # With two arguments, looks up a directly owned trace. With three, looks within a RAW plot. Rejects unattached
-        # or destroyed sources. Missing names raise lookup errors. Calling the trace's getVector method can trigger lazy
-        # RAW loading. Names are separate literal arguments.
-        # Synopsis: alias tracename
-        # Synopsis: alias plotname tracename
-        # Returns: The resolved RBC vector command name.
+        set object [my ResolveTrace {*}$args]
+        set vector [$object getVector]
+        if {[info exists AxisInputs]} {
+            set axis [$object configure -axis]
+            if {[info object isa typeof $axis ::spicetracesurfer::Trace]} {
+                dict set AxisInputs [info object creationid $axis] $axis
+            }
+        }
+        return $vector
+    }
+    method ResolveTrace {args} {
+        # Resolves the same literal path as trace, without reading samples.
         set arguments [argparse -inline {
             alias
             {plotname -optional}
@@ -1969,7 +2048,50 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         } else {
             set object [[$source getRawPlot [dict get $arguments plotname]] getTrace [dict get $arguments tracename]]
         }
-        return [$object getVector]
+        return $object
+    }
+    method ResolveAxis {path} {
+        switch [llength $path] {
+            0 {
+                return {}
+            }
+            1 {
+                return [my ResolveTrace $ResultAlias {*}$path]
+            }
+            2 -
+            3 {
+                return [my ResolveTrace {*}$path]
+            }
+            default {
+                return -code error {Expected an axis trace path of one to three names}
+            }
+        }
+    }
+    method ResultAxis {arguments vector inputs} {
+        if {[dict exists $arguments axis]} {
+            return [my ResolveAxis [dict get $arguments axis]]
+        }
+        switch [dict size $inputs] {
+            0 {
+                if {($defaultaxis eq {}) || [catch {my ResolveAxis $defaultaxis} axis]} {
+                    return
+                }
+            }
+            1 {
+                dict for {id axis} $inputs {
+                    if {![info object isa object $axis] || ([info object creationid $axis] != $id)} {
+                        return
+                    }
+                }
+            }
+            default {
+                return
+            }
+        }
+        if {![catch {$axis configure -length} length] && ($length == [$vector length])} {
+            return $axis
+        }
+        return
     }
     method CheckResultName {name} {
         # Validates a proposed result name against the calculation source.
@@ -2004,6 +2126,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # Evaluates an RBC expression once and publishes its result as a new trace.
         # name - Nonempty, unused trace name in the calculation source.
         # expression - RBC vector expression evaluated in the script namespace.
+        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
         # -numtype - numericType: Destination numeric type: auto (default), real or complex.
         #
@@ -2014,7 +2137,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #
         # An unused result name is required. Failed evaluation/publication cleans up the uncommitted vector. Arbitrary
         # expression side effects, including nested successful derives, remain.
-        # Synopsis: name expression ?-type physicalType? ?-numtype numericType?
+        # Synopsis: name expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?
         # Returns: The newly registered Trace object command.
         return [my RunCommand derive $args]
     }
@@ -2022,6 +2145,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # Evaluates an RBC expression once and publishes its result as a new trace.
         # name - Nonempty, unused trace name in the calculation source.
         # expression - RBC vector expression evaluated in the script namespace.
+        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
         # -numtype - numericType: Destination numeric type: auto (default), real or complex.
         #
@@ -2032,11 +2156,12 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #
         # An unused result name is required. Failed evaluation/publication cleans up the uncommitted vector. Arbitrary
         # expression side effects, including nested successful derives, remain.
-        # Synopsis: name expression ?-type physicalType? ?-numtype numericType?
+        # Synopsis: name expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?
         # Returns: The newly registered Trace object command.
         set arguments [argparse -inline -pfirst {
             name
             expression
+            -axis=
             {-type= -default unknown}
             {-numtype= -default auto}
         }]
@@ -2047,6 +2172,10 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         }
         set vector {}
         set committed 0
+        if {[info exists AxisInputs]} {
+            set outerInputs $AxisInputs
+        }
+        set AxisInputs {}
         try {
             if {$numtype eq {auto}} {
                 set vector [namespace eval $ScriptNamespace [list ::rbc::vector expr -name [my NewVectorName]\
@@ -2055,10 +2184,17 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 set vector [rbc::vector create [my NewVectorName] -type $numtype -variable {}]
                 namespace eval $ScriptNamespace [list $vector expr [dict get $arguments expression]]
             }
-            set object [my publish [dict get $arguments name] $vector -type [dict get $arguments type]]
+            # An expression may have published another result with our proposed name.
+            my CheckResultName [dict get $arguments name]
+            set object [my PublishVector $arguments $vector $AxisInputs]
             set committed 1
             return $object
         } finally {
+            if {[info exists outerInputs]} {
+                set AxisInputs $outerInputs
+            } else {
+                unset AxisInputs
+            }
             if {!$committed && ($vector ne {}) && ($vector in [rbc::vector names])} {
                 rbc::vector destroy $vector
             }
@@ -2094,6 +2230,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # name - Nonempty, unused trace name in the calculation source.
         # vector - Existing, unowned RBC vector with its standard command name; relative names resolve in the session
         #   namespace.
+        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
         #
         # Relative commands resolve in the session namespace even for direct method calls. Requires an existing vector
@@ -2113,7 +2250,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #     set resultVector [$resultTrace getVector]
         # }
         # ```
-        # Synopsis: name vector ?-type physicalType?
+        # Synopsis: name vector ?-type physicalType? ?-axis tracePath?
         # Returns: The newly registered Trace object command.
         return [my RunCommand publish $args]
     }
@@ -2122,6 +2259,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # name - Nonempty, unused trace name in the calculation source.
         # vector - Existing, unowned RBC vector with its standard command name; relative names resolve in the session
         #   namespace.
+        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
         #
         # Relative commands resolve in the session namespace even for direct method calls. Requires an existing vector
@@ -2141,11 +2279,12 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #     set resultVector [$resultTrace getVector]
         # }
         # ```
-        # Synopsis: name vector ?-type physicalType?
+        # Synopsis: name vector ?-type physicalType? ?-axis tracePath?
         # Returns: The newly registered Trace object command.
         set arguments [argparse -inline -pfirst {
             name
             vector
+            -axis=
             {-type= -default unknown}
         }]
         my CheckResultName [dict get $arguments name]
@@ -2155,6 +2294,10 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         if {($vector eq {}) || ($vector ni [rbc::vector names])} {
             return -code error {Publish requires an existing RBC vector with its standard command name}
         }
+        return [my PublishVector $arguments $vector {}]
+    }
+    method PublishVector {arguments vector inputs} {
+        set axis [my ResultAxis $arguments $vector $inputs]
         set owner [my VectorOwner $vector]
         if {$owner ne {}} {
             return -code error "Vector is already owned by trace '$owner'"
@@ -2166,6 +2309,9 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         set moved 0
         set committed 0
         try {
+            if {$axis ne {}} {
+                $object configure -axis $axis
+            }
             # Move the vector command out of the evaluator namespace so it
             # survives evaluator destruction. RBC rename does not copy samples.
             set vector [rbc::vector rename $vector [my NewVectorName]]

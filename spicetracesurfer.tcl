@@ -8,21 +8,32 @@
 # of this file, and for a DISCLAIMER OF ALL WARRANTIES.
 
 package require Tcl 9.0-
-package require argparse
-package require rbc::vector 0.8.1
-package require rbc::graphtoolbar
+
+namespace eval ::spicetracesurfer {
+    variable packageDir [file dirname [file normalize [info script]]]
+    variable sourceDir [file join $packageDir src]
+}
+
+# make bundled packages discoverable before requiring them.
+lappend ::auto_path [file join $::spicetracesurfer::packageDir lib]
+
+package require argparse 0.70
+package require rbc::vector 0.8.5
 package require tclsimrawreader
 package require tclcsv
 package require tclmeasure
-package require splitlayout
+
+namespace eval ::spicetracesurfer::gui {}
+
+source [file join $::spicetracesurfer::sourceDir generalClasses.tcl]
+source [file join $::spicetracesurfer::sourceDir guiClasses.tcl]
+
+proc ::spicetracesurfer::launchGui {} {
+    package require Tk
+    package require rbc::graphtoolbar
+    package require splitlayout
+
+    return [::spicetracesurfer::gui::Session new .]
+}
 
 package provide spicetracesurfer 0.1
-
-set dir [file dirname [file normalize [info script]]]
-set libDir [file join $dir lib]
-lappend auto_path $libDir
-set sourceDir [file join $dir src]
-
-source [file join $sourceDir generalClasses.tcl]
-
-
