@@ -43,11 +43,14 @@ test evaluator-state-1.3 {reject a non-object result source} -body {
 
 test evaluator-state-1.4 {attachment aliases remain stable after renaming a source} -body {
     lassign [::evtest::setup] result e
-    set source [::evtest::new DataSource input.raw calculation]
+    lassign [::evtest::setup] source producer
+    $source configure -name input.raw
+    set tr [$producer derive v(out) 7]
     set alias [$e attach $source]
     $source configure -name changed
-    list $alias [dict keys [$e getSources]]
-} -cleanup {::evtest::cleanup} -result {input.raw {results input.raw}}
+    set rejected [catch {$e trace changed v(out)} message]
+    list $alias [dict keys [$e getSources]] [expr {[$e trace input.raw v(out)] eq [$tr getVector]}] $rejected $message
+} -cleanup {::evtest::cleanup} -result {input.raw {results input.raw} 1 1 {Source alias 'changed' is not attached}}
 
 test evaluator-state-1.5 {duplicated aliases are rejected} -body {
     lassign [::evtest::setup] result e
@@ -142,6 +145,34 @@ test evaluator-state-1.17 {empty result name is rejected} -body {
     lassign [::evtest::setup] result e
     $e derive {} {1}
 } -cleanup {::evtest::cleanup} -returnCodes error -result {Result trace name must not be empty}
+
+test evaluator-state-1.18 {same-named sources resolve their own traces through distinct aliases} -body {
+    lassign [::evtest::setup] result e
+    set sources {}
+    foreach value {7 9} {
+        lassign [::evtest::setup] source producer
+        $source configure -name run.raw
+        $producer derive v(out) $value
+        lappend sources $source
+    }
+    lassign $sources first second
+    $e attach $first
+    set rejected [catch {$e attach $second} message]
+    $e attach $second -name comparison
+    list $rejected $message [[$e trace run.raw v(out)] range 0 end] [[$e trace comparison v(out)] range 0 end]
+} -cleanup {::evtest::cleanup} -result {1 {Source alias 'run.raw' is already attached} 7.0 9.0}
+
+test evaluator-state-1.19 {detaching one alias leaves the other alias for the same source usable} -body {
+    lassign [::evtest::setup] result e
+    lassign [::evtest::setup] source producer
+    set vector [[$producer derive sample 7] getVector]
+    $e attach $source -name first
+    $e attach $source -name second
+    set both [expr {[$e trace first sample] eq $vector && [$e trace second sample] eq $vector}]
+    $e detach first
+    set rejected [catch {$e trace first sample} message]
+    list $both $rejected $message [expr {[$e trace second sample] eq $vector}]
+} -cleanup {::evtest::cleanup} -result {1 1 {Source alias 'first' is not attached} 1}
 
 test evaluator-vector-2.1 {derive evaluates in session scope and registers its trace} -body {
     lassign [::evtest::setup] result e
@@ -402,6 +433,22 @@ test evaluator-axis-4.5 {nested successful and failed derives keep evidence loca
     list [expr {[$outer configure -axis] eq $x}] [expr {[$inner configure -axis] eq $f}] \
             [$clean configure -axis] [dict exists [$results getTraces] failed]
 } -cleanup {::evtest::cleanup} -result {1 1 {} 0}
+
+test evaluator-axis-4.6 {a new publication resolves the default axis after its source is renamed} -body {
+    lassign [::evtest::setup] result e
+    lassign [::evtest::setup] source producer
+    $source configure -name run.raw
+    set x [$producer derive time 0]
+    $e attach $source
+    $e configure -defaultaxis {run.raw time}
+    $source configure -name baseline
+    set tr [$e evaluate {
+        rbc::vector create samples -variable {}
+        samples set {7}
+        publish output samples
+    }]
+    expr {[$tr configure -axis] eq $x}
+} -cleanup {::evtest::cleanup} -result 1
 
 ::evtest::cleanup
 namespace delete ::evtest
