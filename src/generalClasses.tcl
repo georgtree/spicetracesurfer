@@ -18,10 +18,10 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 settings are locked. The source display name and trace axis association remain editable.
 
                 ## CSV input
-                CSV input defaults to UTF-8, comma-separated fields and a header in the first nonblank record. Header
-                presence is explicit, not guessed. With `-csvheader false`, the first record determines the column
-                count and remains data. `-csvnametemplate` is a Tcl format template receiving a one-based column
-                number; the default yields column1, column2, and so on.
+                CSV input defaults to UTF-8, automatic delimiter detection and a header in the first nonblank
+                record. Header presence is explicit, not guessed. With `-csvheader false`, the first record determines
+                the column count and remains data. `-csvnametemplate` is a Tcl format template receiving a one-based
+                column number; the default yields column1, column2, and so on.
 
                 ```tcl
                 set source [::spicetracesurfer::DataSource new measurements file -filepath measurements.csv\
@@ -33,11 +33,20 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 ```
 
                 Column names must be nonempty and unique. Header names retain punctuation and spaces; internal vector
-                names are generated independently. Each data record must have the same field count.  Cells must be real
-                numbers recognized by Tcl, with surrounding whitespace ignored. Empty cells, text and SPICE suffixes
-                such as 10k are rejected. tclcsv handles quoting and skips blank lines. Diagnostics count logical CSV
-                records, which can span physical lines. Header-only input creates empty vectors; input with no records
-                is an error. CSV trace physical types start as unknown. The first column supplies the default X axis.
+                names are generated independently. Each data record must have the same field count.
+
+                The first data cell in each column fixes its numeric type for that import. A single Tcl number selects
+                real storage. A pair of numbers selects complex storage, in real then imaginary order. Separate the
+                components with a comma or one or more spaces. For example, `"1.5,-2e-3"` and `1.5 -2e-3` both
+                represent the same complex sample. Quote the entire pair when its separator is also the CSV field
+                delimiter. Use a decimal point for fractions. Both pair forms may occur in the same complex column.
+                Every subsequent real cell must contain one number and every complex cell must contain both
+                components, even when the imaginary part is zero. Reload determines the types again from the file.
+
+                Surrounding whitespace is ignored. Empty cells, text and SPICE suffixes such as 10k are rejected.
+                tclcsv handles quoting and skips blank lines. Diagnostics count logical CSV records, which can span
+                physical lines. Header-only input creates empty real vectors; input with no records is an error.
+                CSV trace physical types start as unknown. The first column supplies the default X axis.
 
                 The loader reads rows in batches, transposes each batch and appends one list per column. Temporary list
                 storage is bounded by the batch size; all completed vectors remain resident. Loading is synchronous and
@@ -75,10 +84,11 @@ oo::configurable create ::spicetracesurfer::DataSource {
 
                 `$source reload` stages replacement data, then updates matching plots and traces in place. Plots match
                 by plot key/index; traces match by local name, so CSV column reordering preserves identity. Matching
-                Trace objects retain explicit axis assignments. Loaded same-type vectors are updated using dup and retain their
-                identity and graph connections. Numeric-type changes replace the vector only; reacquire that vector
-                reference and rebind its consumers. Added entries are created; removed entries are destroyed. Existing
-                calculation results are not recalculated. Source identity and acquisition settings are preserved.
+                Trace objects retain explicit axis assignments. Loaded same-type vectors are updated using dup and
+                retain their identity and graph connections. Numeric-type changes replace the vector only; reacquire
+                that vector reference and rebind its consumers. Added entries are created; removed entries are
+                destroyed. Existing calculation results are not recalculated. Source identity and acquisition settings
+                are preserved.
 
                 CSV reload stages all samples. RAW reload stages metadata and samples only for matching traces with
                 loaded vectors; other traces remain lazy and sample errors may surface on a later getVector. Staging
@@ -681,7 +691,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
             set columnCount [llength $firstRow]
             if {$csvheader} {
                 set headers $firstRow
-                set rows {}
+                set rows [$reader next $csvbatchsize]
                 set recordNumber 1
             } else {
                 set headers {}
@@ -703,6 +713,11 @@ oo::configurable create ::spicetracesurfer::DataSource {
 
                 dict set seen $header 1
             }
+            set firstData [lindex $rows 0]
+            if {[llength $rows] && [llength $firstData] != $columnCount} {
+                return -code error "CSV record [expr {$recordNumber + 1}] has [llength $firstData] fields;\
+                        expected $columnCount"
+            }
             for {set i 0} {$i<$columnCount} {incr i} {
                 # Generated internal names avoid treating header punctuation
                 # (e.g. v(2), spaces or ::) as vector-name syntax.
@@ -710,10 +725,14 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 if {[namespace which -command $vecName] ne {}} {
                     return -code error "CSV vector command '$vecName' already exists"
                 }
-                lappend vectors [rbc::vector create $vecName -variable {}]
+                set types($i) real
+                if {[llength $rows] && ![string is double -strict [string trim [lindex $firstData $i]]]} {
+                    set types($i) complex
+                }
+                lappend vectors [rbc::vector create $vecName -variable {} -type $types($i)]
             }
             while {1} {
-                # The first headerless row is already buffered as data.
+                # Process buffered data before reading the next batch.
                 if {[llength $rows]==0} {
                     set rows [$reader next $csvbatchsize]
                 }
@@ -731,7 +750,14 @@ oo::configurable create ::spicetracesurfer::DataSource {
                     set i 0
                     foreach value $row {
                         set value [string trim $value]
-                        if {![string is double -strict $value]} {
+                        if {$types($i) eq {complex}} {
+                            if {![regexp {^([^,[:space:]]+)(?:[ ]*,[ ]*|[ ]+)([^,[:space:]]+)$} $value -> re im] ||\
+                                        ![string is double -strict $re] || ![string is double -strict $im]} {
+                                return -code error "CSV record $recordNumber, column '[lindex $headers $i]':\
+                                        expected a real/imaginary pair, got '$value'"
+                            }
+                            set value [list $re $im]
+                        } elseif {![string is double -strict $value]} {
                             return -code error "CSV record $recordNumber, column '[lindex $headers $i]':\
                                     expected a number, got '$value'"
                         }
@@ -1211,7 +1237,8 @@ oo::configurable create ::spicetracesurfer::Trace {
     }
     property axis -get {
         if {[info exists axis]} {
-            if {[info exists AxisId] && (![info object isa object $axis] || [info object creationid $axis] != $AxisId)} {
+            if {[info exists AxisId] && (![info object isa object $axis] ||\
+                                                 [info object creationid $axis] != $AxisId)} {
                 return {}
             }
             return $axis

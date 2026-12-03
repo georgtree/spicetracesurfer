@@ -447,6 +447,29 @@ test spicetracesurfer-csv-5.21 {sniff selects among plausible delimiters in a he
     dict keys [$ds getTraces]
 } -cleanup {::stsTest::cleanup} -result {{input, voltage} current time}
 
+test spicetracesurfer-csv-5.22 {mixed real and complex columns retain their first data types across batches} -body {
+    set ds [::stsTest::csvSource {frequency,Z
+100,"1.5, -2e-3"
+200,3   0
+300," -4 , 5 "} -csvbatchsize 1]
+    set f [$ds getTrace frequency]
+    set z [$ds getTrace Z]
+    list [$f configure -numtype] [$z configure -numtype] [[$z getVector] range 0 end]
+} -cleanup {::stsTest::cleanup} -result {real complex {{1.5 -0.002} {3.0 0.0} {-4.0 5.0}}}
+
+test spicetracesurfer-csv-5.23 {headerless first pair is a sample and comma pairs work in semicolon files} -body {
+    set ds [::stsTest::csvSource "0;1,2\n1;3 4" -csvheader false -csvdelimiter {;}]
+    [[$ds getTrace column2] getVector] range 0 end
+} -cleanup {::stsTest::cleanup} -result {{1.0 2.0} {3.0 4.0}}
+
+test spicetracesurfer-csv-5.24 {a real column rejects a later complex pair} -body {
+    ::stsTest::csvSource "x\n1\n2 3" -csvbatchsize 1
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV record 3, column 'x': expected a number, got '2 3'}
+
+test spicetracesurfer-csv-5.25 {a complex column requires both components in every row} -body {
+    ::stsTest::csvSource "x\n1 0\n2" -csvbatchsize 1
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV record 3, column 'x': expected a real/imaginary pair, got '2'}
+
 test spicetracesurfer-csv-properties-6.1 {CSV defaults are readable object properties} -body {
     set ds [::stsTest::new DataSource source1 calculation]
     list [$ds configure -csvbatchsize] [$ds configure -csvdelimiter] [$ds configure -csvencoding]\

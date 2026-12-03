@@ -507,6 +507,18 @@ Values:
             [$trace getLoadedVector]
 } -cleanup {::reloadtest::cleanup} -result {{{Transient Analysis} 1 real {}} {AC Analysis} 2 complex {}}
 
+test reload-file-2.14 {CSV reload redetects column type and a failed reload keeps the previous samples} -body {
+    lassign [::reloadtest::csv "x\n1"] ds path
+    set trace [$ds getTrace x]
+    ::reloadtest::write $path "x\n1 2\n3 0"
+    $ds reload
+    set v [$trace getVector]
+    ::reloadtest::write $path "x\n5 6\n7"
+    set failed [catch {$ds reload}]
+    list $failed [expr {$trace eq [$ds getTrace x]}] [$trace configure -numtype] \
+            [expr {$v eq [$trace getVector]}] [$v range 0 end]
+} -cleanup {::reloadtest::cleanup} -result {1 1 complex 1 {{1.0 2.0} {3.0 0.0}}}
+
 test reload-axis-3.1 {each RAW plot uses its own first trace without reading samples} -body {
     set raw [::reloadtest::raw 7]
     set path [makeFile "$raw\n$raw" axis-input.raw]
