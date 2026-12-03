@@ -142,8 +142,12 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                 dict for {traceName trace} $traces {
                     $Subwidgets(treeview) insert $rawPlot end -id $trace -text $traceName -tags {object trace}
                     $Subwidgets(treeview) set $trace tracetype [$trace configure -type]\
-                            tracenumtype [$trace configure -numtype] tracelength [$trace configure -length]\
-                            axis [$trace configure -axis]
+                            tracenumtype [$trace configure -numtype] tracelength [$trace configure -length]
+                    if {[$trace configure -axis] ne {}} {
+                        $Subwidgets(treeview) set $trace axis [[$trace configure -axis] configure -name]
+                    } else {
+                        $Subwidgets(treeview) set $trace axis {}
+                    }
                     
                 }
             }

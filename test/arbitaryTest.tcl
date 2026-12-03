@@ -10,7 +10,6 @@ set rawPlots [$dataSource getRawPlots]
 set plot0Traces [[dict get $rawPlots plot0] getTraces]
 set firstVec [dict get $plot0Traces v(2)]
 puts [$firstVec getVector]
-puts [$firstVec configure -fullname]
 
 puts [$firstVec configure -len]
 puts [$firstVec configure -type]

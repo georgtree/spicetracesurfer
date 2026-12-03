@@ -180,12 +180,12 @@ test spicetracesurfer-source-1.10 {CSV sources cannot read RAW vectors} -setup {
 } -cleanup {::stsTest::cleanup} -returnCodes error -match glob -result {*file type of data source is not raw}
 
 ### spicetracesurfer-plot
-test spicetracesurfer-plot-2.1 {plot construction and full name} -body {
+test spicetracesurfer-plot-2.1 {plot construction} -body {
     set ds [::stsTest::new DataSource source1 calculation]
     set plot [::stsTest::new RawPlot plot7 7 $ds]
     list [$plot configure -name] [$plot configure -index] \
-        [expr {[$plot configure -source] eq $ds}] [$plot configure -fullname]
-} -cleanup {::stsTest::cleanup} -result {plot7 7 1 source1.plot7}
+        [expr {[$plot configure -source] eq $ds}]
+} -cleanup {::stsTest::cleanup} -result {plot7 7 1}
 
 test spicetracesurfer-plot-2.2 {reject an object of the wrong class} -setup {
     set other [oo::object new]
@@ -207,15 +207,8 @@ test spicetracesurfer-plot-2.4 {adding a trace sets lookup and back-reference} -
     set tr [::stsTest::new Trace v(2) voltage $ds]
     $plot addTrace $tr
     list [dict keys [$plot getTraces]] [expr {[$plot getTrace v(2)] eq $tr}]\
-            [expr {[$tr configure -rawplot] eq $plot}] [$tr configure -fullname]
-} -cleanup {::stsTest::cleanup} -result {v(2) 1 1 source1.plot0.v(2)}
-
-test spicetracesurfer-plot-2.5 {full names follow source renaming} -body {
-    set ds [::stsTest::new DataSource source1 calculation]
-    set plot [::stsTest::new RawPlot plot0 0 $ds]
-    $ds configure -name renamed
-    $plot configure -fullname
-} -cleanup {::stsTest::cleanup} -result renamed.plot0
+            [expr {[$tr configure -rawplot] eq $plot}]
+} -cleanup {::stsTest::cleanup} -result {v(2) 1 1}
 
 ### spicetracesurfer-trace
 test spicetracesurfer-trace-3.1 {trace construction} -body {
@@ -283,9 +276,9 @@ test spicetracesurfer-raw-4.3 {loaded trace metadata delegates to its vector} -b
     set ds [::stsTest::rawSource]
     set tr [[$ds getRawPlot plot0] getTrace v(2)]
     set vec [$tr getVector]
-    list [$tr configure -fullname] [$tr configure -type] [$tr configure -length] \
+    list [$tr configure -type] [$tr configure -length] \
         [expr {[$tr configure -numtype] eq [$vec type]}]
-} -cleanup {::stsTest::cleanup} -result {source1.plot0.v(2) voltage 3 1}
+} -cleanup {::stsTest::cleanup} -result {voltage 3 1}
 
 test spicetracesurfer-raw-4.4 {same names in different plots get separate vectors} -body {
     set ds [::stsTest::rawSource]
@@ -343,9 +336,9 @@ test spicetracesurfer-csv-5.2 {CSV traces already own vectors and belong directl
     set ds [::stsTest::csvSource "time,v(2)\n0,10"]
     set tr [$ds getTrace v(2)]
     set vec [$tr configure -vector]
-    list [expr {$vec eq [$tr getVector]}] [$tr configure -rawplot] [$tr configure -fullname] [$tr configure -length]\
+    list [expr {$vec eq [$tr getVector]}] [$tr configure -rawplot] [$tr configure -length]\
             [$tr configure -type]
-} -cleanup {::stsTest::cleanup} -result {1 {} source1.v(2) 1 unknown}
+} -cleanup {::stsTest::cleanup} -result {1 {} 1 unknown}
 
 test spicetracesurfer-csv-5.3 {headerless input keeps first row and uses one-based default names} -body {
     set ds [::stsTest::csvSource "0,10\n1,11\n2,12" -csvheader false -csvbatchsize 1]
@@ -361,8 +354,8 @@ test spicetracesurfer-csv-5.5 {quoted headers are parsed by tclcsv} -body {
     set ds [::stsTest::csvSource {"time","output, voltage"
 0,1
 1,2}]
-    list [dict keys [$ds getTraces]] [[$ds getTrace {output, voltage}] configure -fullname]
-} -cleanup {::stsTest::cleanup} -result {{time {output, voltage}} {source1.output, voltage}}
+    list [dict keys [$ds getTraces]] [[$ds getTrace {output, voltage}] configure -name]
+} -cleanup {::stsTest::cleanup} -result {{time {output, voltage}} {output, voltage}}
 
 test spicetracesurfer-csv-5.6 {header-only file creates empty vectors} -body {
     set ds [::stsTest::csvSource "time,v(2)"]

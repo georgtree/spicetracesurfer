@@ -29,7 +29,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
                                     -csvbatchsize 4096]
                 set trace [$source getTrace signal_002]
                 set vector [$trace getVector]
-                puts [$trace configure -fullname]
+                puts [$trace configure -name]
                 ```
 
                 Column names must be nonempty and unique. Header names retain punctuation and spaces; internal vector
@@ -866,8 +866,7 @@ oo::configurable create ::spicetracesurfer::RawPlot {
                 Metadata and trace ownership for one plot within a RAW data source.
 
                 The source constructs plots when committing staged RAW metadata. Plot construction alone does not read
-                sample vectors. A plot's fullname combines its source name and local plot name for display; it is not an
-                unambiguous serialization of unrestricted hierarchical names.
+                sample vectors.
 
                 Loaded file plots have locked names, indices, source references and trace membership. Public destroy
                 is rejected after sealing. Source destruction or reload disposes plots and their registered traces.
@@ -887,9 +886,6 @@ oo::configurable create ::spicetracesurfer::RawPlot {
                 }
                 -source {
                     Owning DataSource object, validated by the setter. Supplied at construction.
-                }
-                -fullname {
-                    Read-only display name sourceName.plotName, computed from current names.
                 }
             }
         }
@@ -911,10 +907,7 @@ oo::configurable create ::spicetracesurfer::RawPlot {
             set source $value
         }
     }
-    property fullname -kind readable -get {
-        return "[$source configure -name].$name"
-    }
-    variable name fullname source index plotname Traces
+    variable name source index plotname Traces
     variable FileLocked
     method CheckMetadataWritable {} {
         # Rejects public metadata or membership changes after file data is sealed.
@@ -1085,9 +1078,7 @@ oo::configurable create ::spicetracesurfer::Trace {
                 source and plot. CSV and derived traces receive populated vectors immediately. Physical type (for
                 example voltage or time) is separate from numeric type (real or complex).
 
-                A source-owned trace has no raw plot and displays sourceName.traceName. A RAW trace displays
-                sourceName.plotName.traceName. Names may contain dots and are display labels; evaluator lookup uses
-                separate source, plot and trace arguments instead of splitting a fullname.
+                Evaluator lookups take the source alias, optional plot name and local trace name as separate arguments.
 
                 File-backed traces reject changes to name, type, numtype, length, source, rawplot and vector after
                 loading. The owner may internally assign the first lazy RAW vector, already marked readonly.
@@ -1102,9 +1093,6 @@ oo::configurable create ::spicetracesurfer::Trace {
             propertydescriptions {
                 -name {
                     Local trace name; changing it does not rekey the owning source or plot dictionary.
-                }
-                -fullname {
-                    Read-only display name computed from the source and optional raw plot.
                 }
                 -type {
                     Physical data type or unit category; CSV and derived traces default to unknown.
@@ -1137,13 +1125,6 @@ oo::configurable create ::spicetracesurfer::Trace {
     property name -set {
         my CheckMetadataWritable
         set name $value
-    }
-    property fullname -kind readable -get {
-        set rawplot [my configure -rawplot]
-        if {$rawplot ne {}} {
-            return "[$rawplot configure -fullname].$name"
-        }
-        return "[$source configure -name].$name"
     }
     property type -set {
         my CheckMetadataWritable
@@ -1217,7 +1198,7 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
     }
     variable DefaultAxis AxisId
-    variable name fullname type numtype length vector source axis
+    variable name type numtype length vector source axis
     variable FileLocked Owner
     method CheckMetadataWritable {} {
         # Rejects public metadata or membership changes after file data is sealed.

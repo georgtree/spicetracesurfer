@@ -184,9 +184,9 @@ test evaluator-vector-2.1 {derive evaluates in session scope and registers its t
         derive answer {
             $scale + [offset]
         } -type voltage}]
-    list [expr {[$result getTrace answer] eq $tr}] [$tr configure -type] [$tr configure -fullname]\
+    list [expr {[$result getTrace answer] eq $tr}] [$tr configure -type]\
             [[$tr getVector] range 0 end]
-} -cleanup {::evtest::cleanup} -result {1 voltage derived.answer 6.0}
+} -cleanup {::evtest::cleanup} -result {1 voltage 6.0}
 
 test evaluator-vector-2.2 {derive can reference earlier results} -body {
     lassign [::evtest::setup] result e

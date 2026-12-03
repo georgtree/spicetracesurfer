@@ -347,8 +347,8 @@ test reload-file-2.4 {source acquisition settings are locked but display name is
         lappend codes [catch {$ds configure -$key $value}]
     }
     $ds configure -name renamed
-    list $codes [[$ds getTrace x] configure -fullname]
-} -cleanup {::reloadtest::cleanup} -result {{1 1 1 1 1 1 1 1 1} renamed.x}
+    list $codes [$ds configure -name]
+} -cleanup {::reloadtest::cleanup} -result {{1 1 1 1 1 1 1 1 1} renamed}
 
 test reload-file-2.5 {failed RAW reload preserves loaded data and rejects stale lazy reads} -body {
     set path [makeFile [::reloadtest::raw 7] reload-input.raw]
