@@ -422,11 +422,36 @@ test spicetracesurfer-csv-5.18 {header names beginning with a dash are positiona
     list [dict keys [$ds getTraces]] [[$ds getTrace -signal] configure -length]
 } -cleanup {::stsTest::cleanup} -result {{-signal time} 1}
 
+test spicetracesurfer-csv-5.19 {detect the delimiter again when reloading a file} -body {
+    set ds [::stsTest::csvSource "time;voltage\n0;12"]
+    set tr [$ds getTrace voltage]
+    set before [[$tr getVector] range 0 end]
+    set channel [open [$ds configure -filepath] w]
+    try {
+        puts $channel "time\tvoltage\n1\t24"
+    } finally {
+        close $channel
+    }
+    $ds reload
+    list [$ds configure -csvdelimiter] $before [[$tr getVector] range 0 end]
+} -cleanup {::stsTest::cleanup} -result {auto 12.0 24.0}
+
+test spicetracesurfer-csv-5.20 {explicit comma preserves a single-column header containing a semicolon} -body {
+    set ds [::stsTest::csvSource "output;voltage\n12" -csvdelimiter ,]
+    set tr [$ds getTrace {output;voltage}]
+    list [$ds configure -csvdelimiter] [[$tr getVector] range 0 end]
+} -cleanup {::stsTest::cleanup} -result {, 12.0}
+
+test spicetracesurfer-csv-5.21 {sniff selects among plausible delimiters in a header-only file} -body {
+    set ds [::stsTest::csvSource {input, voltage:current:time}]
+    dict keys [$ds getTraces]
+} -cleanup {::stsTest::cleanup} -result {{input, voltage} current time}
+
 test spicetracesurfer-csv-properties-6.1 {CSV defaults are readable object properties} -body {
     set ds [::stsTest::new DataSource source1 calculation]
     list [$ds configure -csvbatchsize] [$ds configure -csvdelimiter] [$ds configure -csvencoding]\
             [$ds configure -csvheader] [$ds configure -csvnametemplate]
-} -cleanup {::stsTest::cleanup} -result {8192 , utf-8 true column%d}
+} -cleanup {::stsTest::cleanup} -result {8192 auto utf-8 true column%d}
 
 test spicetracesurfer-csv-properties-6.2 {constructor assigns all CSV properties} -body {
     set ds [::stsTest::new DataSource source1 calculation -csvbatchsize 32 -csvdelimiter {;} -csvencoding iso8859-1\

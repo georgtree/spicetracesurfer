@@ -113,7 +113,9 @@ oo::configurable create ::spicetracesurfer::DataSource {
                     Positive integer batch size; default 8192 records. Validated before assignment.
                 }
                 -csvdelimiter {
-                    A single ASCII delimiter character; default comma. Passed to tclcsv.
+                    A single ASCII delimiter or auto (default). On open and reload, auto uses tclcsv to choose
+                    among comma, semicolon, colon and tab. Comma is the fallback. Set the delimiter explicitly
+                    for ambiguous files or other separators. Header and quoting settings are independent.
                 }
                 -csvencoding {
                     Valid Tcl channel encoding; default utf-8. The setter validates the name through encoding
@@ -182,8 +184,8 @@ oo::configurable create ::spicetracesurfer::DataSource {
     }
     property csvdelimiter -set {
         my CheckMetadataWritable
-        if {([string length $value]!=1) || ![string is ascii -strict $value]} {
-            return -code error {CSV delimiter must be a single ASCII character}
+        if {$value ne {auto} && (([string length $value]!=1) || ![string is ascii -strict $value])} {
+            return -code error {CSV delimiter must be auto or a single ASCII character}
         }
         set csvdelimiter $value
     }
@@ -236,7 +238,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
         # -filetype - format: File format: raw, csv or touchstone; required for a file source.
         # -dialect - dialect: RAW reader dialect; defaults to generic.
         # -csvbatchsize - count: Positive number of records per batch; defaults to 8192.
-        # -csvdelimiter - char: Single ASCII field separator; defaults to comma.
+        # -csvdelimiter - delimiter: Single ASCII field separator or auto (default).
         # -csvencoding - encoding: Tcl input encoding; defaults to utf-8.
         # -csvheader - boolean: Whether the first nonblank record contains names; defaults to true.
         # -csvnametemplate - template: Headerless column-name format receiving a one-based index; defaults to column%d.
@@ -246,7 +248,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
         # CSV settings are configured through their property setters before acquisition.
         #
         # Synopsis: name ?type? ?-filepath path? ?-filetype format? ?-dialect dialect? ?-csvbatchsize count?
-        # ?-csvdelimiter char? ?-csvencoding encoding? ?-csvheader boolean? ?-csvnametemplate template?
+        # ?-csvdelimiter delimiter? ?-csvencoding encoding? ?-csvheader boolean? ?-csvnametemplate template?
         # Returns: The new DataSource object command.
         set arguments [argparse -inline -pfirst {
             name 
@@ -255,7 +257,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
             -filetype=
             {-dialect= -default generic}
             {-csvbatchsize= -default 8192}
-            {-csvdelimiter= -default ,}
+            {-csvdelimiter= -default auto}
             {-csvencoding= -default utf-8}
             {-csvheader= -default true}
             {-csvnametemplate= -default column%d}
@@ -626,6 +628,30 @@ oo::configurable create ::spicetracesurfer::DataSource {
                     {RAW file changed or is unavailable; reload the source before reading unloaded traces}
         }
     }
+    method DetectCsvDelimiter {channel} {
+        # Only offer separators that actually split the first records. Otherwise sniff
+        # can prefer a consistently absent separator when a quoted field contains a comma.
+        set candidates {}
+        foreach char [list , {;} : "\t"] {
+            set failed [catch {tclcsv::csv_read -delimiter $char -nrows 2 $channel} rows]
+            seek $channel 0
+            if {!$failed && ([llength [lindex $rows 0]] > 1) &&\
+                        (([llength $rows] == 1) || ([llength [lindex $rows 1]] > 1))} {
+                lappend candidates $char
+            }
+        }
+        switch [llength $candidates] {
+            0 {
+                return ,
+            }
+            1 {
+                return [lindex $candidates 0]
+            }
+            default {
+                return [dict get [tclcsv::sniff -delimiters $candidates $channel] -delimiter]
+            }
+        }
+    }
     method StageCsv {stageVar} {
         # Parses numeric CSV data in batches into staged column vectors and metadata.
         # stageVar - Caller variable holding a staging dictionary, updated in place.
@@ -639,7 +665,11 @@ oo::configurable create ::spicetracesurfer::DataSource {
         set vectors {}
         try {
             chan configure $channel -encoding $csvencoding -translation auto
-            set reader [tclcsv::reader new -delimiter $csvdelimiter $channel]
+            set delimiter $csvdelimiter
+            if {$delimiter eq {auto}} {
+                set delimiter [my DetectCsvDelimiter $channel]
+            }
+            set reader [tclcsv::reader new -delimiter $delimiter $channel]
             # Keep this reader alive: it may buffer data beyond the first row.
             set firstRows [$reader next 1]
             if {[llength $firstRows]==0} {

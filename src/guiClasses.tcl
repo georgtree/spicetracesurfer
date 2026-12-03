@@ -32,6 +32,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $widgetsPaths(menubarPath) add cascade -label File -underline 0 -menu $fileMenu
         $fileMenu add command -label "Open raw..." -underline 0\
                 -command [namespace code {my CreateDataSource -filetype raw file}]
+        $fileMenu add command -label "Open CSV..." -underline 0\
+                -command [namespace code {my CreateDataSource -filetype csv file}]
         $fileMenu add command -label "Close session" -underline 0 -command [namespace code {my Close}]
 
         $widgetsPaths(topWinPath) configure -menu $widgetsPaths(menubarPath)
@@ -70,14 +72,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[dict get $arguments type] eq {calculation}} {
             set CalculationDataSource [::spicetracesurfer::DataSource new calculation calculation]
         } elseif {[dict get $arguments type] eq {file}} {
-            set filePath [tk_getOpenFile -filetypes {{{RAW-file} {raw}} {{CSV file} {csv}}}]
+            if {[dict get $arguments filetype] eq {raw}} {
+                set filePath [tk_getOpenFile -filetypes {{{RAW-file} {raw}} {{All files} *}}]
+            } elseif {[dict get $arguments filetype] eq {csv}} {
+                set filePath [tk_getOpenFile -filetypes {{{CSV file} {csv txt}} {{All files} *}}]
+            }
             if {$filePath eq {}} {
                 return
             }
             set dataSource [::spicetracesurfer::DataSource new [my GenerateFileDataSourceId] file -filepath $filePath\
                              -filetype [dict get $arguments filetype]]
             dict append DatasSources [$dataSource configure -name] $dataSource
-
             $widgetsPaths(dataPanel) addDataSource $dataSource
         }
     }
@@ -125,32 +130,35 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         rename [self] ::$frameName
         bind $frameName <Destroy> +[list [self] destroy]
     }
-    method addDataSource {args} {
-        argparse  {
-            source
-        }
+    method addDataSource {source} {
         set sourceName [$source configure -name]
         $Subwidgets(treeview) insert {} end -id $source -text $sourceName -tags {object source}
         $Subwidgets(treeview) set $source datasourcetype [$source configure -type]
         set rawPlots [$source getRawPlots]
         if {$rawPlots eq {}} {
-
+            set traces [$source getTraces]
+            dict for {traceName trace} $traces {
+                my addTrace $trace
+            }
         } else {
             dict for {rawPlotName rawPlot} $rawPlots {
                 $Subwidgets(treeview) insert $source end -id $rawPlot -text $rawPlotName -tags {object rawplot}
                 set traces [$rawPlot getTraces]
                 dict for {traceName trace} $traces {
-                    $Subwidgets(treeview) insert $rawPlot end -id $trace -text $traceName -tags {object trace}
-                    $Subwidgets(treeview) set $trace tracetype [$trace configure -type]\
-                            tracenumtype [$trace configure -numtype] tracelength [$trace configure -length]
-                    if {[$trace configure -axis] ne {}} {
-                        $Subwidgets(treeview) set $trace axis [[$trace configure -axis] configure -name]
-                    } else {
-                        $Subwidgets(treeview) set $trace axis {}
-                    }
-                    
+                    my addTrace $trace
                 }
             }
+        }
+    }
+    method addTrace {trace} {
+        set owner [$trace getOwner]
+        $Subwidgets(treeview) insert $owner end -id $trace -text [$trace configure -name] -tags {object trace}
+        $Subwidgets(treeview) set $trace tracetype [$trace configure -type]\
+                tracenumtype [$trace configure -numtype] tracelength [$trace configure -length]
+        if {[$trace configure -axis] ne {}} {
+            $Subwidgets(treeview) set $trace axis [[$trace configure -axis] configure -name]
+        } else {
+            $Subwidgets(treeview) set $trace axis {}
         }
     }
     destructor {
