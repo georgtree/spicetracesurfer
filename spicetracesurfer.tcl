@@ -30,6 +30,11 @@ source [file join $::spicetracesurfer::sourceDir guiClasses.tcl]
 
 proc ::spicetracesurfer::launchGui {} {
     package require Tk
+    namespace eval ::tkcon {
+        variable OPT
+        set OPT(embedded) 1
+    }
+    source [file join $::spicetracesurfer::sourceDir tkcon.tcl]
     package require rbc::graphtoolbar
     package require splitlayout
 

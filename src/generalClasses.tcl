@@ -1379,7 +1379,7 @@ oo::configurable create ::spicetracesurfer::Trace {
         if {[info exists vector]} {
             return $vector
         }
-        return {}
+        return
     }
     method updateFrom {replacement} {
         # Updates this trace from a staged metadata record without public metadata setters.
