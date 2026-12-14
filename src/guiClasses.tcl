@@ -179,29 +179,39 @@ oo::abstract create ::spicetracesurfer::gui::NameGenerator {
 
 
 oo::configurable create ::spicetracesurfer::gui::Session {
-    variable widgetsPaths
+    variable WidgetsPaths
     variable CalculationDataSource
     variable FileDataSources
-    variable FileDataSourcesId
     variable DragTag
     variable DragState
     variable DragThreshold
+    variable ToggleablePanes
+    variable PaneVisibility
+    variable Preferences
 
+    initialize {
+        variable DefaultPreferences
+        const DefaultPreferences [dict create appearance {light}]
+    }
     constructor {path} {
+        classvariable DefaultPreferences
         namespace import ::splitlayout::splitlayout
         namespace import ::rbc::graphtoolbar::graphtoolbar
-        set widgetsPaths(topWinPath) $path
-        wm title $widgetsPaths(topWinPath) {SpaceTraceSurfer}
+        namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
+        set Preferences $DefaultPreferences
+        my PrepareStyles
+        set WidgetsPaths(topWinPath) $path
+        wm title $WidgetsPaths(topWinPath) {SpaceTraceSurfer}
         set DragThreshold 5
-        my CreateMenu
         my CreateTopLayout
+        my CreateMenu
         my InitializeTraceDrag
 
-        wm protocol $widgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
+        wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
     }
     destructor {
-        if {[winfo exists $widgetsPaths(topWinPath)]} {
-            destroy $widgetsPaths(topWinPath)
+        if {[winfo exists $WidgetsPaths(topWinPath)]} {
+            destroy $WidgetsPaths(topWinPath)
         }
         foreach event [bind $DragTag] {
             bind $DragTag $event {}
@@ -210,53 +220,157 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method Close {} {
         my destroy
     }
-    method CreateMenu {} {
-        set widgetsPaths(menubarPath) [menu [string trimright $widgetsPaths(topWinPath) .].menubar -tearoff 0]
-        set fileMenu [menu $widgetsPaths(menubarPath).file -tearoff 0]
+    method PrepareStyles {} {
+        foreach theme {arc equilux} bg {#f5f6f7 #464646} fg {#525c6c #dddddd} border {#cdd3dd #292929} {
+            ttk::style theme settings $theme {
+                ttk::style configure Treeview.Heading -font TkHeadingFont
+                ttk::style configure Splitlayout.TFrame -background $bg
+                ttk::style configure SplitlayoutHeader.TLabel -background $bg -foreground $fg -font TkDefaultFont
+                ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $border -focuscolor #5294e2
+                ttk::style configure SplitlayoutHeader.TSeparator -background $border
+                ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground $fg
+            }
+        }
+        # theme selection
+        if {[dict get $Preferences appearance] eq {light}} {
+            ttk::style theme use arc
+        } else {
+            ttk::style theme use equilux
+        }
+        # font selection and setup
+        switch [tk windowingsystem] {
+            win32 {
+                set family {Segoe UI}
+                set fixedFamily Consolas
+            }
+            x11 {
+                set family [font actual TkDefaultFont -family]
+                set fixedFamily [font actual TkFixedFont -family]
+            }
+        }
+        font configure TkDefaultFont -family $family -size 10
+        font configure TkTextFont -family $family -size 10
+        font configure TkHeadingFont -family $family -size 10 -weight bold
+        font configure TkFixedFont -family $fixedFamily -size 10
+        font create PlotFont -family $family -size 9
+        font create PlotTitleFont -family $family -size 11 -weight bold
+        font create PlotAxisFont -family $family -size 9
+        ## classic widgets font setup
+        option add *font TkDefaultFont
+        option add *Text.font TkFixedFont
+        ## rbc-tk9 widgets font setup
+        option add *Graph.font PlotTitleFont
+        option add *Trackgraph.font PlotTitleFont
+        option add *Barchart.font PlotTitleFont
+        option add *Stripchart.font PlotTitleFont
+        option add *Polar.font PlotTitleFont
 
-        $widgetsPaths(menubarPath) add cascade -label File -underline 0 -menu $fileMenu
+        option add *Axis.tickFont PlotAxisFont
+        option add *Axis.titleFont PlotFont
+        option add *Legend.font PlotFont
+    }
+    method CreateMenu {} {
+        set WidgetsPaths(menubarPath) [menu [string trimright $WidgetsPaths(topWinPath) .].menubar -tearoff 0]
+        set fileMenu [menu $WidgetsPaths(menubarPath).file -tearoff 0]
+        set viewMenu [menu $WidgetsPaths(menubarPath).view -tearoff 0 -postcommand [namespace code {my UpdateViewMenu}]]
+
+        $WidgetsPaths(menubarPath) add cascade -label File -underline 0 -menu $fileMenu
         $fileMenu add command -label "Open raw..." -underline 0\
                 -command [namespace code {my CreateDataSource -filetype raw file}]
         $fileMenu add command -label "Open CSV..." -underline 0\
                 -command [namespace code {my CreateDataSource -filetype csv file}]
         $fileMenu add command -label "Close session" -underline 0 -command [namespace code {my Close}]
 
-        $widgetsPaths(topWinPath) configure -menu $widgetsPaths(menubarPath)
+        $WidgetsPaths(menubarPath) add cascade -label View -underline 0 -menu $viewMenu
+        dict for {name data} $ToggleablePanes {
+            set displayedName [dict get $data name]
+            set frame [dict get $data frame]
+            $viewMenu add checkbutton -label $displayedName -variable [namespace current]::PaneVisibility($name)\
+                    -command [namespace code [list my TogglePane $frame]]
+        }
+
+        $WidgetsPaths(topWinPath) configure -menu $WidgetsPaths(menubarPath)
         set FileDataSourcesId 0
     }
     method CreateTopLayout {} {
-        set widgetsPaths(topLayoutManagerPath) [splitlayout [string trimright $widgetsPaths(topWinPath) .].topLayout\
+        set WidgetsPaths(topLayoutManagerPath) [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout\
                                                         -width 800 -height 600 -opaqueresize false\
                                                         -draghandles true -showstructure true\
-                                                        -tooltips true -lockbuttonmode outer]
-        set manager $widgetsPaths(topLayoutManagerPath)
+                                                        -tooltips true -lockbuttonmode outer -protectlastpane true\
+                                                        -leafopts {-border true -borderwidth 1 -focusoutline true\
+                                                                           -focuswidth 1}\
+                                                        -headeropts {-titlealign left -closeaction hide\
+                                                                             -buttons {lock dock close} -borderwidth 1\
+                                                                             -relief flat}]
+        set manager $WidgetsPaths(topLayoutManagerPath)
         pack $manager -fill both -expand 1
         set rootNode [$manager root]
         lassign [$manager split $rootNode -orient horizontal -ratio 0.2] leftNode rightNode
         $manager constraints $leftNode -nodestroy yes
-        $manager header $leftNode -closeaction hide
-        $manager header  $leftNode -title Waveforms
         $manager constraints $rightNode -nodestroy yes
         lassign [$manager split $rightNode -orient vertical -ratio 0.8] topRightNode bottomRightNode
 
         set leftNodeFrame [$manager frame $leftNode]
-        set widgetsPaths(dataPanel) [::spicetracesurfer::gui::DataPanel $leftNodeFrame.dataPanel]
-        pack $widgetsPaths(dataPanel) -expand 1 -fill both
+        set WidgetsPaths(dataPanel) [DataPanel $leftNodeFrame.dataPanel]
+        $manager header $leftNode -title {Data panel}
+        pack $WidgetsPaths(dataPanel) -expand 1 -fill both
+        dict append ToggleablePanes dataPanel [dict create name {Data panel} frame $leftNodeFrame]
 
         set topRightNodeFrame [$manager frame $topRightNode]
-        set widgetsPaths(plotsPanel) [::spicetracesurfer::gui::PlotsPanel $topRightNodeFrame.plotsPanel]
-        pack $widgetsPaths(plotsPanel) -expand 1 -fill both
+        $manager header $topRightNode -title {Plots panel}
+        set WidgetsPaths(plotsPanel) [PlotsPanel $topRightNodeFrame.plotsPanel]
+        pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
+        dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
 
         set bottomRightNodeFrame [$manager frame $bottomRightNode]
+        $manager header $bottomRightNode -title Console
         ::tkcon::Embed $bottomRightNodeFrame.console
-        pack $bottomRightNodeFrame.console -fill both -expand 1
+        set WidgetsPaths(console) $bottomRightNodeFrame.console
+        pack $WidgetsPaths(console) -fill both -expand 1
+        dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
         
-        $widgetsPaths(plotsPanel) getGraphs
+        $WidgetsPaths(plotsPanel) getGraphs
     }
-    method GenerateFileDataSourceId {} {
-        set id dataSource$FileDataSourcesId
-        incr FileDataSourcesId
-        return $id
+    method UpdateViewMenu {} {
+        dict for {name data} $ToggleablePanes {
+            set displayedName [dict get $data name]
+            set frame [dict get $data frame]
+            set PaneVisibility($name) [expr {[$WidgetsPaths(topLayoutManagerPath) state $frame] ne {hidden}}]
+        }
+    }
+    method TogglePane {frame} {
+        if {$frame in [$WidgetsPaths(topLayoutManagerPath) hidden]} {
+            $WidgetsPaths(topLayoutManagerPath) show $frame
+            return
+        }
+        set leaf [$WidgetsPaths(topLayoutManagerPath) node $frame]
+        if {$leaf ne {}} {
+            $WidgetsPaths(topLayoutManagerPath) hide $leaf
+            return
+        }
+        foreach token [$WidgetsPaths(topLayoutManagerPath) floating] {
+            if {[$WidgetsPaths(topLayoutManagerPath) frame $token] eq $frame} {
+                $WidgetsPaths(topLayoutManagerPath) hide $token
+                return
+            }
+        }
+    }
+    method GetDataSourcesNames {args} {
+        set arguments [argparse -inline {
+            {type -enum {file calculation all}}
+        }]
+        set result [list]
+        if {[dict get $arguments type] in {file all}} {
+            if {[info exists FileDataSources]} {
+                lappend result {*}[dict keys $FileDataSources]
+            }
+        }
+        if {[dict get $arguments type] in {calculation all}} {
+            if {[info exists CalculationDataSource]} {
+                lappend result [$CalculationDataSource configure -name]
+            }
+        }
+        return $result
     }
     method CreateDataSource {args} {
         set arguments [argparse -inline {
@@ -274,71 +388,95 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {$filePath eq {}} {
                 return
             }
-            set dataSource [::spicetracesurfer::DataSource new [my GenerateFileDataSourceId] file -filepath $filePath\
-                             -filetype [dict get $arguments filetype]]
-            dict append DatasSources [$dataSource configure -name] $dataSource
-            $widgetsPaths(dataPanel) addDataSource $dataSource
+             set name [NameGenerator nextName [my GetDataSourcesNames all] source]
+            set dataSource [::spicetracesurfer::DataSource new $name file -filepath $filePath\
+                                    -filetype [dict get $arguments filetype]]
+            dict append FileDataSources [$dataSource configure -name] $dataSource
+            $WidgetsPaths(dataPanel) addDataSource $dataSource
         }
     }
     method InitializeTraceDrag {} {
-        set treeview [$widgetsPaths(dataPanel) subwidget treeview]
+        set treeview [$WidgetsPaths(dataPanel) subwidget treeview]
         set DragTag [info object namespace [self]]::drag
         set tags [bindtags $treeview]
         set index [lsearch -exact $tags Treeview]
         bindtags $treeview [linsert $tags $index $DragTag]
 
-        bind $DragTag <ButtonPress-1> [namespace code {my DragPress %x %y %X %Y}]
-        bind $DragTag <B1-Motion> [namespace code {my DragMotion %X %Y}]
-        bind $DragTag <ButtonRelease-1> [namespace code {my DragRelease %X %Y}]
-        bind $DragTag <Escape> [namespace code {my DragCancel}]
+        bind $DragTag <ButtonPress-1> [namespace code {my TraceDrag press %x %y %X %Y}]
+        bind $DragTag <B1-Motion> [namespace code {my TraceDrag motion %x %y %X %Y}]
+        bind $DragTag <ButtonRelease-1> [namespace code {my TraceDrag release %x %y %X %Y}]
+        bind $DragTag <Escape> [namespace code {my TraceDrag cancel}]
     }
-    method DragPress {x y X Y} {
-        set DragState {}
-        if {[$widgetsPaths(dataPanel) treeview identify region $x $y] ni {tree cell}} {
-            return
-        }
-        set item [$widgetsPaths(dataPanel) treeview identify item $x $y]
-        if {$item eq {}} {
-            return
-        }
-        set trace [$widgetsPaths(dataPanel) getTrace $item]
-        if {$trace eq {}} {
-            return
-        }
-        set DragState [dict create state pending item $item trace $trace startX $X startY $Y]
-    }
-    method DragMotion {X Y} {
-        if {$DragState eq {}} {
-            return
-        }
-        if {[dict get $DragState state] eq {pending}} {
-            set dx [expr {abs($X - [dict get $DragState startX])}]
-            set dy [expr {abs($Y - [dict get $DragState startY])}]
-            if {max($dx,$dy) < $DragThreshold} {
-                return
+    method TraceDrag {action {x {}} {y {}} {X {}} {Y {}}} {
+        switch -exact -- $action {
+            press {
+                set DragState {}
+                if {[$WidgetsPaths(dataPanel) treeview identify region $x $y] ni {tree cell}} {
+                    return
+                }
+                set item [$WidgetsPaths(dataPanel) treeview identify item $x $y]
+                if {$item eq {}} {
+                    return
+                }
+                set trace [$WidgetsPaths(dataPanel) getTrace $item]
+                if {$trace eq {}} {
+                    return
+                }
+                set DragState [dict create state pending item $item trace $trace startX $X startY $Y]
             }
-            my DragStart
-        }
-        my DragUpdate $X $Y
-        return -code break
-    }
-    method DragStart {} {
-        dict set DragState state dragging
-        dict set DragState cursor [$widgetsPaths(dataPanel) treeview cget -cursor]
-
-        $widgetsPaths(dataPanel) treeview configure -cursor hand2
-    }
-    method DragUpdate {X Y} {
-        set target [my FindDropTarget $X $Y]
-        dict set DragState target $target
-        if {$target eq {}} {
-            $widgetsPaths(dataPanel) treeview configure -cursor X_cursor
-        } else {
-            $widgetsPaths(dataPanel) treeview configure -cursor plus
+            motion {
+                if {$DragState eq {}} {
+                    return
+                }
+                if {[dict get $DragState state] eq {pending}} {
+                    set dx [expr {abs($X - [dict get $DragState startX])}]
+                    set dy [expr {abs($Y - [dict get $DragState startY])}]
+                    if {max($dx,$dy) < $DragThreshold} {
+                        return
+                    }
+                    dict set DragState state dragging
+                    dict set DragState cursor [$WidgetsPaths(dataPanel) treeview cget -cursor]
+                    $WidgetsPaths(dataPanel) treeview configure -cursor hand2
+                }
+                set target [my FindDropTarget $X $Y]
+                dict set DragState target $target
+                if {$target eq {}} {
+                    $WidgetsPaths(dataPanel) treeview configure -cursor X_cursor
+                } else {
+                    $WidgetsPaths(dataPanel) treeview configure -cursor plus
+                }
+                return -code break
+            }
+            release {
+                if {$DragState eq {}} {
+                    return
+                }
+                if {[dict get $DragState state] eq {pending}} {
+                    set DragState {}
+                    return
+                }
+                try {
+                    set target [my FindDropTarget $X $Y]
+                    if {$target ne {}} {
+                        $WidgetsPaths(plotsPanel) addTraceFromDrag [dict get $DragState trace] $target
+                    }
+                } finally {
+                    my TraceDrag cancel
+                }
+            }
+            cancel {
+                if {[dict exists $DragState cursor]} {
+                    $WidgetsPaths(dataPanel) treeview configure -cursor [dict get $DragState cursor]
+                }
+                set DragState {}
+            }
+            default {
+                return -code error "unknown drag action '$action'"
+            }
         }
     }
     method FindDropTarget {X Y} {
-        set target [winfo containing -displayof [$widgetsPaths(dataPanel) subwidget treeview] $X $Y]
+        set target [winfo containing -displayof [$WidgetsPaths(dataPanel) subwidget treeview] $X $Y]
         if {$target eq {}} {
             return
         }
@@ -347,29 +485,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } else {
             return
         }
-    }
-    method DragRelease {X Y} {
-        if {$DragState eq {}} {
-            return
-        }
-        if {[dict get $DragState state] eq {pending}} {
-            set DragState {}
-            return
-        }
-        try {
-            set target [my FindDropTarget $X $Y]
-            if {$target ne {}} {
-                $widgetsPaths(plotsPanel) addTraceFromDrag [dict get $DragState trace] $target
-            }
-        } finally {
-            my DragCancel
-        }
-    }
-    method DragCancel {} {
-        if {[dict exists $DragState cursor]} {
-            $widgetsPaths(dataPanel) treeview configure -cursor [dict get $DragState cursor]
-        }
-        set DragState {}
     }
 }
 
@@ -388,28 +503,40 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     variable TreeviewHierarchy
     initialize {
         variable ColumnsNames
-        const ColumnsNames [dict create datasourcetype {Data source type} tracetype {Trace type}\
-                                    tracenumtype {Trace numerical type} tracelength {Trace length} axis {Axis}]
+        const ColumnsNames [dict create type Type numtype {Num. type} length Length axis Axis]
     }
     constructor {args} {
         classvariable ColumnsNames
         set arguments [argparse -inline -pfirst {
             path
         }]
+        namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set frameName [dict get $arguments path]
         ttk::frame $frameName
-
+        ttk::style configure Treeview -indent 12
         set Subwidgets(toolbarFrame) [ttk::frame $frameName.toolbarFr]
         set Subwidgets(toolbarButton1) [ttk::button $Subwidgets(toolbarFrame).button1 -text 1]
-        set Subwidgets(treeview) [ttk::treeview $frameName.treeview -columns [dict keys $ColumnsNames]]
+        set Subwidgets(treeviewFrame) [ttk::frame $frameName.treeviewFr]
+        set Subwidgets(treeview) [ttk::treeview $Subwidgets(treeviewFrame).treeview -columns [dict keys $ColumnsNames]\
+                                          -yscrollcommand [list $Subwidgets(treeviewFrame).vscroll set]\
+                                          -xscrollcommand [list $Subwidgets(treeviewFrame).hscroll set]]
+        $Subwidgets(treeview) column #0 -width 100 -stretch false
         dict for {columnId columnLabel} $ColumnsNames {
             $Subwidgets(treeview) heading $columnId -text $columnLabel
-            $Subwidgets(treeview) column $columnId -width 20
+            $Subwidgets(treeview) column $columnId -width 100 -stretch false
         }
+
+        set Subwidgets(vscroll) [ttk::scrollbar $Subwidgets(treeviewFrame).vscroll -orient vertical\
+                                          -command [list $Subwidgets(treeview) yview]]
+        set Subwidgets(hscroll) [ttk::scrollbar $Subwidgets(treeviewFrame).hscroll -orient horizontal\
+                                          -command [list $Subwidgets(treeview) xview]]
+        pack $Subwidgets(vscroll) -side right -fill y
+        pack $Subwidgets(hscroll) -side bottom -fill x
+        pack $Subwidgets(treeview) -side left -fill both -expand true
 
         pack $Subwidgets(toolbarFrame) -side top -fill x
         pack $Subwidgets(toolbarButton1) -side left
-        pack $Subwidgets(treeview) -side top -after $Subwidgets(toolbarFrame) -fill both -expand yes
+        pack $Subwidgets(treeviewFrame) -side top -after $Subwidgets(toolbarFrame) -fill both -expand yes
         # Finish construction of the megawidget command.
         rename ::$frameName ::$frameName.fr
         rename [self] ::$frameName
@@ -418,7 +545,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     method addDataSource {source} {
         set sourceName [$source configure -name]
         $Subwidgets(treeview) insert {} end -id $source -text $sourceName -tags {object source}
-        $Subwidgets(treeview) set $source datasourcetype [$source configure -type]
+        $Subwidgets(treeview) set $source type [$source configure -type]
         set rawPlots [$source getRawPlots]
         if {$rawPlots eq {}} {
             set traces [$source getTraces]
@@ -438,8 +565,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     method addTrace {trace} {
         set owner [$trace getOwner]
         $Subwidgets(treeview) insert $owner end -id $trace -text [$trace configure -name] -tags {object trace}
-        $Subwidgets(treeview) set $trace tracetype [$trace configure -type]\
-                tracenumtype [$trace configure -numtype] tracelength [$trace configure -length]
+        $Subwidgets(treeview) set $trace type [$trace configure -type] numtype [$trace configure -numtype]\
+                length [$trace configure -length]
         if {[$trace configure -axis] ne {}} {
             $Subwidgets(treeview) set $trace axis [[$trace configure -axis] configure -name]
         } else {
@@ -491,72 +618,83 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             path
         }]
         namespace import ::rbc::graphtoolbar::graphtoolbar
+        namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set frameName [dict get $arguments path]
         ttk::frame $frameName
         set Subwidgets(layoutManager) [::splitlayout::splitlayout $frameName.topLayout -width 800 -height 600\
                                                -opaqueresize false -draghandles true -showstructure true -tooltips true\
-                                               -lockbuttonmode outer -protectlastpane true]
+                                               -lockbuttonmode outer -protectlastpane true -panerename true\
+                                               -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1}\
+                                               -headeropts {-titlealign left -borderwidth 1 -relief flat}]
         $Subwidgets(layoutManager) configure -tabaddcommand [namespace code {my AddTabButton}]
-        my AddOrdinaryGraph {} {} [$Subwidgets(layoutManager) frame [$Subwidgets(layoutManager) root]]
-        my addTab
+        $Subwidgets(layoutManager) configure -tabrenamevalcommand [namespace code {my ValidateTabTitle}]
+        $Subwidgets(layoutManager) configure -panerenamevalcommand [namespace code {my ValidatePaneTitle}]
+        $Subwidgets(layoutManager) addtab [NameGenerator nextName [my GetTabsTitles] {Tab }]
+        my AddGraph graph {} [$Subwidgets(layoutManager) root]\
+                [$Subwidgets(layoutManager) frame [$Subwidgets(layoutManager) root]]
         set PlotWindowCount 0
         $Subwidgets(layoutManager) configure -addpanechoicescommand [namespace code {my PaneChoices}]
-        #bind $Subwidgets(layoutManager) <<SplitlayoutChanged>> [namespace code {my LayoutChanged %d}]
         pack $Subwidgets(layoutManager) -side top -fill both -expand yes
         # Finish construction of the megawidget command.
         rename ::$frameName ::$frameName.fr
         rename [self] ::$frameName
         bind $frameName <Destroy> +[list [self] destroy]
     }
-    method addTab {{tabname Tab0}} {
-        $Subwidgets(layoutManager) addtab $tabname
-    }
-    method LayoutChanged {change} {
-        # The caller populates restored frames from its saved application data.
-        if {[dict get $change operation] eq {addtab}} {
-            set page [dict get $change page]
-            puts $page
-            set root [$Subwidgets(layoutManager) root $page]
-            puts $root
-            set rootFrame [$Subwidgets(layoutManager) frame $root]
-            my AddOrdinaryGraph $Subwidgets(layoutManager) $root $rootFrame
-        }
-
-    }
-    method AddTabButton {args} {
+    method GetTabsTitles {} {
         set titles [lmap page [$Subwidgets(layoutManager) tabs] {
             $Subwidgets(layoutManager) tabtitle $page
         }]
-        set page [$Subwidgets(layoutManager) addtab [::spicetracesurfer::gui::NameGenerator nextName $titles {Tab }]]
+    }
+    method ValidateTabTitle {layout id oldTitle newTitle} {
+        if {([string trim $newTitle] ne {}) && ($newTitle ni [my GetTabsTitles])} {
+            return true
+        } else {
+            return false
+        }
+    }
+    method GetPanesTitles {args} {
+        set arguments [argparse -inline {
+            -tab=
+            {-state= -default {docked floating hidden}}
+        }]
+        if {[dict exists $arguments tab]} {
+            set panes [$Subwidgets(layoutManager) panes -state [dict get $arguments state]\
+                               -tab [dict get $arguments tab]]
+        } else {
+            set panes [$Subwidgets(layoutManager) panes -state [dict get $arguments state]]
+        }
+        set titles [lmap pane $panes {
+            $Subwidgets(layoutManager) header $pane -title
+        }]
+    }
+    method ValidatePaneTitle {layout id oldTitle newTitle} {
+        if {([string trim $newTitle] ne {}) && ($newTitle ni [my GetPanesTitles])} {
+            return true
+        } else {
+            return false
+        }
+    }
+    method AddTabButton {args} {
+        set titles [my GetTabsTitles]
+        set page [$Subwidgets(layoutManager) addtab [NameGenerator nextName $titles {Tab }]]
         set leaf [$Subwidgets(layoutManager) root $page]
         if {$leaf eq {}} {
             set leaf [$Subwidgets(layoutManager) addleaf $page]
         }
         set frame [$Subwidgets(layoutManager) frame $leaf]
-        my AddOrdinaryGraph $Subwidgets(layoutManager) $leaf $frame
+        my AddGraph graph $Subwidgets(layoutManager) $leaf $frame
         $Subwidgets(layoutManager) selecttab $page
         return $page
     }
 
     method PaneChoices {layout source target side} {
-        return [list [dict create label {Ordinary graph} command [namespace code [list my AddOrdinaryGraph]]]\
-                        [dict create label {Track graph} command [namespace code [list my AddTrackGraph]]]\
-                        [dict create label {Polar graph} command [namespace code [list my AddPolarGraph]]]]
+        return [list [dict create label {Ordinary graph} command [namespace code [list my AddGraph graph]]]\
+                        [dict create label {Track graph} command [namespace code [list my AddGraph trackgraph]]]\
+                        [dict create label {Polar graph} command [namespace code [list my AddGraph polar]]]]
     }
-    method AddTrackGraph {layout leaf frame} {
-        set graph [graphtoolbar $frame.plotWin[incr PlotWindowCount] -width 300 -height 600 -type trackgraph\
-                           -controlmode context -interactive]
-        pack $graph -fill both -expand yes
-        bindtags [$graph subwidget graph] [linsert [bindtags [$graph subwidget graph]] 0 traceDropTarget]
-    }
-    method AddOrdinaryGraph {layout leaf frame} {
-        set graph [graphtoolbar $frame.plotWin[incr PlotWindowCount] -width 300 -height 600 -type graph\
-                            -controlmode context -interactive]
-        pack $graph -fill both -expand yes
-        bindtags [$graph subwidget graph] [linsert [bindtags [$graph subwidget graph]] 0 traceDropTarget]
-    }
-    method AddPolarGraph {layout leaf frame} {
-        set graph [graphtoolbar $frame.plotWin[incr PlotWindowCount] -width 300 -height 600 -type polar\
+    method AddGraph {type layout leaf frame} {
+        $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
+        set graph [graphtoolbar $frame.plotWin[incr PlotWindowCount] -width 300 -height 600 -type $type\
                            -controlmode context -interactive]
         pack $graph -fill both -expand yes
         bindtags [$graph subwidget graph] [linsert [bindtags [$graph subwidget graph]] 0 traceDropTarget]
@@ -573,14 +711,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     }
     method addTraceFromDrag {trace target} {
         set axis [$trace configure -axis]
-        my addElement $axis $trace $target
+        my addElement [$trace configure -name] $axis $trace $target
     }
-    method addElement {xTrace yTrace target} {
+    method addElement {label xTrace yTrace target} {
         set nElements [llength [$target element show]]
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
-        $target element create line$nElements -x $xVec -y $yVec\
-                {*}[::spicetracesurfer::gui::LineStyle generate $nElements]
+        $target element create line$nElements -label $label -x $xVec -y $yVec {*}[LineStyle generate $nElements]
     }
     destructor {
 

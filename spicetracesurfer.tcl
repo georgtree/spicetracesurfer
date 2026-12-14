@@ -30,6 +30,8 @@ source [file join $::spicetracesurfer::sourceDir guiClasses.tcl]
 
 proc ::spicetracesurfer::launchGui {} {
     package require Tk
+    source [file join $::spicetracesurfer::sourceDir themes arc arc.tcl]
+    source [file join $::spicetracesurfer::sourceDir themes equilux equilux.tcl]
     namespace eval ::tkcon {
         variable OPT
         set OPT(embedded) 1
