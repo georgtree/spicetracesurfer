@@ -177,6 +177,14 @@ oo::abstract create ::spicetracesurfer::gui::NameGenerator {
     }
 }
 
+oo::abstract create ::spicetracesurfer::gui::ColorsBlender {
+    classmethod blendColors {color1 color2 weight} {
+        set rgb [lmap a [winfo rgb . $color1] b [winfo rgb . $color2] {
+            expr {round(($a*(1.0-$weight)+$b*$weight)/257.0)}
+        }]
+        return [format "#%02x%02x%02x" {*}$rgb]
+    }
+}
 
 oo::configurable create ::spicetracesurfer::gui::Session {
     variable WidgetsPaths
@@ -191,7 +199,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 
     initialize {
         variable DefaultPreferences
-        const DefaultPreferences [dict create appearance {light}]
+        const DefaultPreferences [dict create theme {dark} fontFamily default fontSize 10 fixedFontFamily\
+                                          default fixedFontSize 10]
     }
     constructor {path} {
         classvariable DefaultPreferences
@@ -199,14 +208,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         namespace import ::rbc::graphtoolbar::graphtoolbar
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Preferences $DefaultPreferences
-        my PrepareStyles
+        my PrepareThemes
+        my InitializeFonts
         set WidgetsPaths(topWinPath) $path
         wm title $WidgetsPaths(topWinPath) {SpaceTraceSurfer}
         set DragThreshold 5
         my CreateTopLayout
         my CreateMenu
         my InitializeTraceDrag
-
+        my setTheme
+        my setFonts
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
     }
     destructor {
@@ -220,54 +231,117 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method Close {} {
         my destroy
     }
-    method PrepareStyles {} {
-        foreach theme {arc equilux} bg {#f5f6f7 #464646} fg {#525c6c #dddddd} border {#cdd3dd #292929} {
+    method PrepareThemes {} {
+        foreach theme {arc equilux} {
             ttk::style theme settings $theme {
-                ttk::style configure Treeview.Heading -font TkHeadingFont
+                set bg [ttk::style lookup TFrame -background]
+                set fg [ttk::style lookup TLabel -foreground]
+                set field [ttk::style lookup Treeview -background]
+                set accent [ttk::style lookup Treeview -background selected]
+                set border [ColorsBlender blendColors $bg $fg 0.25]
+                set grip [ColorsBlender blendColors $bg $fg 0.35]
+                set sash [ColorsBlender blendColors $bg $fg 0.10]
                 ttk::style configure Splitlayout.TFrame -background $bg
-                ttk::style configure SplitlayoutHeader.TLabel -background $bg -foreground $fg -font TkDefaultFont
-                ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $border -focuscolor #5294e2
+                ttk::style configure SplitlayoutHeader.TLabel -background $bg -foreground $fg
+                ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $border -focuscolor $accent
                 ttk::style configure SplitlayoutHeader.TSeparator -background $border
                 ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground $fg
+                ttk::style configure TPanedwindow -background $sash
+                ttk::style configure Sash -background $grip -sashthickness 5 -gripsize 24
             }
         }
-        # theme selection
-        if {[dict get $Preferences appearance] eq {light}} {
-            ttk::style theme use arc
-        } else {
-            ttk::style theme use equilux
+        ttk::style theme settings equilux {
+            ttk::style map Treeview -background {{selected focus} #356893 selected #48596a}\
+                    -foreground {{selected focus} #ffffff selected #e0e0e0}
+            ttk::style configure SplitlayoutLeaf.TFrame -focuscolor $::ttk::theme::equilux::colors(-focuscolor)
         }
-        # font selection and setup
-        switch [tk windowingsystem] {
-            win32 {
-                set family {Segoe UI}
-                set fixedFamily Consolas
-            }
-            x11 {
-                set family [font actual TkDefaultFont -family]
-                set fixedFamily [font actual TkFixedFont -family]
-            }
-        }
-        font configure TkDefaultFont -family $family -size 10
-        font configure TkTextFont -family $family -size 10
-        font configure TkHeadingFont -family $family -size 10 -weight bold
-        font configure TkFixedFont -family $fixedFamily -size 10
-        font create PlotFont -family $family -size 9
-        font create PlotTitleFont -family $family -size 11 -weight bold
-        font create PlotAxisFont -family $family -size 9
-        ## classic widgets font setup
+        option add *Menu.activeForeground white
+        option add *Menu.borderWidth 1
+        option add *Menu.activeBorderWidth 0
+        option add *Menu.relief flat
+    }
+    method InitializeFonts {} {
         option add *font TkDefaultFont
         option add *Text.font TkFixedFont
-        ## rbc-tk9 widgets font setup
-        option add *Graph.font PlotTitleFont
-        option add *Trackgraph.font PlotTitleFont
-        option add *Barchart.font PlotTitleFont
-        option add *Stripchart.font PlotTitleFont
-        option add *Polar.font PlotTitleFont
-
-        option add *Axis.tickFont PlotAxisFont
-        option add *Axis.titleFont PlotFont
-        option add *Legend.font PlotFont
+        option add *Menu.font TkMenuFont
+        ::tooltip::tooltip configure -font TkTooltipFont
+    }
+    method setFonts {} {
+        if {[dict get $Preferences fontFamily] eq {default}} {
+            switch [tk windowingsystem] {
+                win32 {
+                    set fontFamily {Segoe UI}
+                }
+                x11 {
+                    set fontFamily [font actual TkDefaultFont -family]
+                }
+            }
+        } else {
+            set fontFamily [dict get $Preferences fontFamily]
+        }
+        if {[dict get $Preferences fontFamily] eq {default}} {
+            switch [tk windowingsystem] {
+                win32 {
+                    set fixedFontFamily Consolas
+                }
+                x11 {
+                    set fixedFontFamily [font actual TkFixedFont -family]
+                }
+            }
+        } else {
+            set fixedFontFamily [dict get $Preferences fixedFontFamily]
+        }
+        font configure TkDefaultFont -family $fontFamily -size [dict get $Preferences fontSize]
+        font configure TkTextFont -family $fontFamily -size [dict get $Preferences fontSize]
+        font configure TkTooltipFont -family $fontFamily -size [dict get $Preferences fontSize]
+        font configure TkHeadingFont -family $fontFamily -size [dict get $Preferences fontSize] -weight bold
+        font configure TkFixedFont -family $fixedFontFamily -size [dict get $Preferences fixedFontSize]
+        $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
+                -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
+    }
+    method setTheme {} {
+        if {[dict get $Preferences theme] eq {light}} {
+            set theme arc
+        } else {
+            set theme equilux
+        }
+        ttk::style theme use $theme
+        # some options has to be applied after theme switch
+        # tooltip options
+        ::tooltip::tooltip configure -background [ttk::style lookup Treeview -background]\
+                -foreground [ttk::style lookup TLabel -foreground]
+        # drop-down menu options
+        option add *Menu.background [ttk::style lookup TFrame -background]
+        option add *Menu.foreground [ttk::style lookup TLabel -foreground]
+        option add *Menu.activeBackground [ttk::style lookup SplitlayoutLeaf.TFrame -focuscolor]
+        # console theme options
+        upvar #0 ::ttk::theme::${theme}::colors palette
+        upvar #0 ::tkcon::COLOR colors
+        set colors(bg) $palette(-window)
+        set colors(disabled) $palette(-disabledfg)
+        switch $theme {
+            arc {
+                array set colors {stdin #353b45 prompt #8f4433 stdout #245ba5 stderr #b52c36 proc #207343 var #f8dce8\
+                                          blink #ffe7a3}
+                set selection #3569a4
+            }
+            equilux {
+                array set colors {stdin #dddddd prompt #e5b77b stdout #91caff stderr #ff9393 proc #9ed99c var #604461\
+                                          blink #68562e}
+                set selection #315b80
+            }
+        }
+        set colors(cursor) $colors(stdin)
+        ::tkcon::tkcon console configure -background $colors(bg) -foreground $colors(stdin) -insertbackground\
+                $colors(cursor) -selectbackground $selection -selectforeground white -inactiveselectbackground\
+                $selection -borderwidth 0 -selectborderwidth 0
+        foreach tag {stdin stdout stderr prompt proc} {
+            ::tkcon::tkcon console tag configure $tag -foreground $colors($tag)
+        }
+        foreach tag {var blink} {
+            ::tkcon::tkcon console tag configure $tag -background $colors($tag)
+        }
+        ::tkcon::tkcon console tag configure find -background $colors(blink)
     }
     method CreateMenu {} {
         set WidgetsPaths(menubarPath) [menu [string trimright $WidgetsPaths(topWinPath) .].menubar -tearoff 0]
@@ -401,7 +475,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set tags [bindtags $treeview]
         set index [lsearch -exact $tags Treeview]
         bindtags $treeview [linsert $tags $index $DragTag]
-
+        set DragState {}
         bind $DragTag <ButtonPress-1> [namespace code {my TraceDrag press %x %y %X %Y}]
         bind $DragTag <B1-Motion> [namespace code {my TraceDrag motion %x %y %X %Y}]
         bind $DragTag <ButtonRelease-1> [namespace code {my TraceDrag release %x %y %X %Y}]
@@ -630,6 +704,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $Subwidgets(layoutManager) configure -tabrenamevalcommand [namespace code {my ValidateTabTitle}]
         $Subwidgets(layoutManager) configure -panerenamevalcommand [namespace code {my ValidatePaneTitle}]
         $Subwidgets(layoutManager) addtab [NameGenerator nextName [my GetTabsTitles] {Tab }]
+        my InitializeFonts
         my AddGraph graph {} [$Subwidgets(layoutManager) root]\
                 [$Subwidgets(layoutManager) frame [$Subwidgets(layoutManager) root]]
         set PlotWindowCount 0
@@ -696,8 +771,117 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
         set graph [graphtoolbar $frame.plotWin[incr PlotWindowCount] -width 300 -height 600 -type $type\
                            -controlmode context -interactive]
+        my ConfigureTheme $graph
+        bind $graph <<ThemeChanged>> +[namespace code {my ConfigureTheme %W}]
         pack $graph -fill both -expand yes
         bindtags [$graph subwidget graph] [linsert [bindtags [$graph subwidget graph]] 0 traceDropTarget]
+    }
+    method InitializeFonts {} {
+        font create PlotFont
+        font create PlotTitleFont
+        font create PlotAxisFont
+        option add *Graph.font PlotTitleFont
+        option add *Trackgraph.font PlotTitleFont
+        option add *Barchart.font PlotTitleFont
+        option add *Stripchart.font PlotTitleFont
+        option add *Polar.font PlotTitleFont
+        option add *Axis.tickFont PlotAxisFont
+        option add *Axis.titleFont PlotFont
+        option add *Legend.font PlotFont
+    }
+    method setFonts {args} {
+        set arguments [argparse -inline {
+            {-fontFamily= -required}
+            {-fontSize= -required}
+            {-fixedFontFamily= -required}
+            {-fixedFontSize= -required}
+        }]
+        font configure PlotFont -family [dict get $arguments fontFamily]\
+                -size [expr {[dict get $arguments fontSize]-1}]
+        font configure PlotAxisFont -family [dict get $arguments fontFamily]\
+                -size [expr {[dict get $arguments fontSize]-1}]
+        font configure PlotTitleFont -family [dict get $arguments fontFamily]\
+                -size [expr {[dict get $arguments fontSize]+1}] -weight bold
+    }
+    method ConfigureLineStyles {graph} {
+        foreach pen [$graph pen names auto*] {
+            if {[regexp {^auto([0-9]+)$} $pen -> index]} {
+                $graph pen configure $pen {*}[LineStyle generate $index]
+            }
+        }
+    }
+    method ConfigureTheme {graphtoolbar} {
+        my ConfigureGraphTheme $graphtoolbar
+        my ConfigureLineStyles [$graphtoolbar subwidget graph]
+    }
+    method ConfigureGraphTheme {graphtoolbar} {
+        set graph [$graphtoolbar subwidget graph]
+        set theme [ttk::style theme use]
+        switch $theme {
+            arc {
+                set fg #414b59
+                set grid #dce2eb
+                set accent #285fa6
+                set cross #54677f
+                set box {-fill #edf5ff -outline #608bc1}
+                set text {-foreground #18385e}
+            }
+            equilux {
+                set fg #dddddd
+                set grid #505050
+                set accent #91caff
+                set cross #bdcbd9
+                set box {-fill #25394c -outline #83b5df}
+                set text {-foreground #ecf5ff}
+            }
+            default {
+                return
+            }
+        }
+        upvar #0 ::ttk::theme::${theme}::colors palette
+        set bg $palette(-bg)
+        set plot $palette(-window)
+        # graph appearance
+        $graph configure -background $bg -foreground $fg -plotbackground $plot -highlightbackground $bg\
+                -highlightcolor $accent -plotrelief flat
+        # track separators
+        if {[$graphtoolbar configure -type] eq {trackgraph}} {
+            $graph configure -trackseparatorcolor $cross
+        }
+        # axes
+        set axes [$graph axis names]
+        if {[llength $axes]} {
+            $graph axis configure {*}$axes -color $fg -titlecolor $fg -limitscolor $fg
+        }
+        # grid
+        $graph grid configure -color $grid
+        # legend
+        $graph legend configure -background $plot -foreground $fg -activebackground $accent -activeforeground $plot
+        # interactive markers
+        set title [list -foreground $accent -shadow {}]
+        set line [list -outline $accent]
+        $graphtoolbar configure -zoomtitleopts $title -zoomboxopts $line -zoommarkopts $text -zoommarkboxopts $box\
+                -pointeropts $line -crosshairsmarkopts $text -crosshairsmarkboxopts $box -crosshairsbarlineopts $line\
+                -crosshairsopts [list -color $cross]
+        # update an existing zoom title
+        if {[$graph marker exists gtbZoomTitle]} {
+            $graph marker configure gtbZoomTitle {*}$title
+        }
+        # refresh existing context menus
+        my ConfigureGraphMenu [$graphtoolbar subwidget contextMenu]
+    }
+    method ConfigureGraphMenu {menu} {
+        foreach resource {background foreground activeBackground activeForeground disabledForeground} {
+            set value [option get $menu $resource [string toupper $resource 0 0]]
+            if {$value ne {}} {
+                $menu configure -[string tolower $resource] $value
+            }
+        }
+        foreach child [winfo children $menu] {
+            if {[winfo class $child] eq {Menu}} {
+                my ConfigureGraphMenu $child
+            }
+        }
     }
     method getGraphs {} {
         set content [$Subwidgets(layoutManager) contents]
@@ -715,9 +899,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     }
     method addElement {label xTrace yTrace target} {
         set nElements [llength [$target element show]]
+        set pen auto$nElements
+        $target pen create $pen {*}[LineStyle generate $nElements]
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
-        $target element create line$nElements -label $label -x $xVec -y $yVec {*}[LineStyle generate $nElements]
+        $target element create line$nElements -label $label -x $xVec -y $yVec -pen $pen
     }
     destructor {
 

@@ -39,6 +39,7 @@ proc ::spicetracesurfer::launchGui {} {
     source [file join $::spicetracesurfer::sourceDir tkcon.tcl]
     package require rbc::graphtoolbar
     package require splitlayout
+    package require tooltip
 
     return [::spicetracesurfer::gui::Session new .]
 }

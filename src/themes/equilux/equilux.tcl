@@ -4,19 +4,19 @@
 # Available under the GNU GPLv3, or at your option any later version
 
 # Theme Equilux
-namespace eval ttk::theme::equilux {
+namespace eval ::ttk::theme::equilux {
     
     # Widget colors
     variable colors
     array set colors {
-        -fg             "#a6a6a6"
+        -fg             "#d4d4d4"
         -bg             "#464646"
         -disabledbg     "#2e2e2e"
-        -disabledfg     "#999999"
-        -selectbg       "#414141"
-        -selectfg       "#a6a6a6"
+        -disabledfg     "#929292"
+        -selectbg       "#356893"
+        -selectfg       "#ffffff"
         -window         "#373737"
-        -focuscolor     "#bebebe"
+        -focuscolor     "#63a4e8"
         -checklight     "#e6e6e6"
     }
     
@@ -276,6 +276,9 @@ namespace eval ttk::theme::equilux {
         ttk::style element create Vertical.Progressbar.pbar \
             image $images(progressbar-vert) -border {0 4 0 4}
 
+        $images(treeview) configure -width 3 -height 3
+        $images(treeview) put #292929 -to 0 0 3 3
+        $images(treeview) put $colors(-window) -to 1 1 2 2
         ttk::style element create Treeview.field \
             image $images(treeview) -border 1
         ttk::style element create Treeheading.cell \

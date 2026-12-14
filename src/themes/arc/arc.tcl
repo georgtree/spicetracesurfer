@@ -2,7 +2,7 @@
 #  Derived from https://github.com/horst3180/arc-theme/ under the GNU GPLv3
 #  Thus this is available under GNU GPLv3 also, as described in LICENSE
 
-namespace eval ttk::theme::arc {
+namespace eval ::ttk::theme::arc {
 
     variable colors
     array set colors {
