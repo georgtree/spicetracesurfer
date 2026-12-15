@@ -214,7 +214,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         wm title $WidgetsPaths(topWinPath) {SpaceTraceSurfer}
         set DragThreshold 5
         my CreateTopLayout
-        my CreateMenu
         my InitializeTraceDrag
         my setTheme
         my setFonts
@@ -361,26 +360,28 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method CreateMenu {} {
-        set WidgetsPaths(menubarPath) [menu [string trimright $WidgetsPaths(topWinPath) .].menubar -tearoff 0]
-        set fileMenu [menu $WidgetsPaths(menubarPath).file -tearoff 0]
-        set viewMenu [menu $WidgetsPaths(menubarPath).view -tearoff 0 -postcommand [namespace code {my UpdateViewMenu}]]
-
-        $WidgetsPaths(menubarPath) add cascade -label File -underline 0 -menu $fileMenu
+        set bar [ttk::frame [string trimright $WidgetsPaths(topWinPath) .].menubar]
+        set WidgetsPaths(menubarPath) $bar
+        ::tkcon::MenuHeadingStyle
+        bind $bar <<ThemeChanged>> ::tkcon::MenuHeadingStyle
+        set fileMenu [menu $bar.file -tearoff 0]
+        set viewMenu [menu $bar.view -tearoff 0 -postcommand [namespace code {my UpdateViewMenu}]]
+        foreach label {File View} {
+            set name [string tolower $label]
+            ttk::menubutton $bar.btn$name -text $label -underline 0 -menu $bar.$name -style TkConMenu.TLabel
+            pack $bar.btn$name -side left
+        }
         $fileMenu add command -label "Open raw..." -underline 0\
                 -command [namespace code {my CreateDataSource -filetype raw file}]
         $fileMenu add command -label "Open CSV..." -underline 0\
                 -command [namespace code {my CreateDataSource -filetype csv file}]
         $fileMenu add command -label "Close session" -underline 0 -command [namespace code {my Close}]
-
-        $WidgetsPaths(menubarPath) add cascade -label View -underline 0 -menu $viewMenu
         dict for {name data} $ToggleablePanes {
             set displayedName [dict get $data name]
             set frame [dict get $data frame]
             $viewMenu add checkbutton -label $displayedName -variable [namespace current]::PaneVisibility($name)\
                     -command [namespace code [list my TogglePane $frame]]
         }
-
-        $WidgetsPaths(topWinPath) configure -menu $WidgetsPaths(menubarPath)
         set FileDataSourcesId 0
     }
     method CreateTopLayout {} {
@@ -420,7 +421,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         pack $WidgetsPaths(console) -fill both -expand 1
         dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
         
-        $WidgetsPaths(plotsPanel) getGraphs
+        my CreateMenu
+        pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayoutManagerPath)
+        #$WidgetsPaths(plotsPanel) getGraphs
     }
     method UpdateViewMenu {} {
         dict for {name data} $ToggleablePanes {
