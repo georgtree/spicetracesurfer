@@ -208,7 +208,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         namespace import ::rbc::graphtoolbar::graphtoolbar
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Preferences $DefaultPreferences
-        my PrepareThemes
+        my InitializeThemes
         my InitializeFonts
         set WidgetsPaths(topWinPath) $path
         wm title $WidgetsPaths(topWinPath) {SpaceTraceSurfer}
@@ -231,7 +231,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method Close {} {
         my destroy
     }
-    method PrepareThemes {} {
+    method InitializeThemes {} {
         foreach theme {arc equilux} {
             ttk::style theme settings $theme {
                 set bg [ttk::style lookup TFrame -background]
@@ -259,6 +259,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         option add *Menu.borderWidth 1
         option add *Menu.activeBorderWidth 0
         option add *Menu.relief flat
+        option add *Menu.activeRelief flat
     }
     method InitializeFonts {} {
         option add *font TkDefaultFont
@@ -279,7 +280,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } else {
             set fontFamily [dict get $Preferences fontFamily]
         }
-        if {[dict get $Preferences fontFamily] eq {default}} {
+        if {[dict get $Preferences fixedFontFamily] eq {default}} {
             switch [tk windowingsystem] {
                 win32 {
                     set fixedFontFamily Consolas
@@ -296,6 +297,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         font configure TkTooltipFont -family $fontFamily -size [dict get $Preferences fontSize]
         font configure TkHeadingFont -family $fontFamily -size [dict get $Preferences fontSize] -weight bold
         font configure TkFixedFont -family $fixedFontFamily -size [dict get $Preferences fixedFontSize]
+        font configure TkMenuFont -family $fontFamily -size [dict get $Preferences fontSize]
         $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
                 -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
     }
@@ -314,6 +316,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         option add *Menu.background [ttk::style lookup TFrame -background]
         option add *Menu.foreground [ttk::style lookup TLabel -foreground]
         option add *Menu.activeBackground [ttk::style lookup SplitlayoutLeaf.TFrame -focuscolor]
+        option add *Menu.disabledForeground [ttk::style lookup TLabel -foreground disabled]
+        my SetMenusTheme .
         # console theme options
         upvar #0 ::ttk::theme::${theme}::colors palette
         upvar #0 ::tkcon::COLOR colors
@@ -342,6 +346,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             ::tkcon::tkcon console tag configure $tag -background $colors($tag)
         }
         ::tkcon::tkcon console tag configure find -background $colors(blink)
+    }
+    method SetMenusTheme {w} {
+        if {[winfo class $w] eq {Menu}} {
+            foreach resource {background foreground activeBackground activeForeground disabledForeground} {
+                set value [option get $w $resource [string toupper $resource 0 0]]
+                if {$value ne {}} {
+                    $w configure -[string tolower $resource] $value
+                }
+            }
+        }
+        foreach child [winfo children $w] {
+            my SetMenusTheme $child
+        }
     }
     method CreateMenu {} {
         set WidgetsPaths(menubarPath) [menu [string trimright $WidgetsPaths(topWinPath) .].menubar -tearoff 0]
@@ -771,8 +788,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
         set graph [graphtoolbar $frame.plotWin[incr PlotWindowCount] -width 300 -height 600 -type $type\
                            -controlmode context -interactive]
-        my ConfigureTheme $graph
-        bind $graph <<ThemeChanged>> +[namespace code {my ConfigureTheme %W}]
+        my SetTheme $graph
+        bind $graph <<ThemeChanged>> +[namespace code {my SetTheme %W}]
         pack $graph -fill both -expand yes
         bindtags [$graph subwidget graph] [linsert [bindtags [$graph subwidget graph]] 0 traceDropTarget]
     }
@@ -780,6 +797,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         font create PlotFont
         font create PlotTitleFont
         font create PlotAxisFont
+        font create PlotMarkerFont
         option add *Graph.font PlotTitleFont
         option add *Trackgraph.font PlotTitleFont
         option add *Barchart.font PlotTitleFont
@@ -788,6 +806,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         option add *Axis.tickFont PlotAxisFont
         option add *Axis.titleFont PlotFont
         option add *Legend.font PlotFont
+        option add *gtbCrosshairsTextFont PlotMarkerFont
+        option add *gtbZoomTextFont PlotMarkerFont
+        option add *gtbZoomTitleFont PlotTitleFont
     }
     method setFonts {args} {
         set arguments [argparse -inline {
@@ -802,19 +823,35 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 -size [expr {[dict get $arguments fontSize]-1}]
         font configure PlotTitleFont -family [dict get $arguments fontFamily]\
                 -size [expr {[dict get $arguments fontSize]+1}] -weight bold
+        font configure PlotMarkerFont -family [dict get $arguments fixedFontFamily]\
+                -size [dict get $arguments fixedFontSize]
     }
-    method ConfigureLineStyles {graph} {
+    method GenerateLineStyle {index} {
+        switch [ttk::style theme use] {
+            arc {
+                set background light
+            }
+            equilux {
+                set background dark
+            }
+            default {
+                set background light
+            }
+        }
+        return [LineStyle generate $index -background $background]
+    }
+    method SetLineStyles {graph} {
         foreach pen [$graph pen names auto*] {
             if {[regexp {^auto([0-9]+)$} $pen -> index]} {
-                $graph pen configure $pen {*}[LineStyle generate $index]
+                $graph pen configure $pen {*}[my GenerateLineStyle $index]
             }
         }
     }
-    method ConfigureTheme {graphtoolbar} {
-        my ConfigureGraphTheme $graphtoolbar
-        my ConfigureLineStyles [$graphtoolbar subwidget graph]
+    method SetTheme {graphtoolbar} {
+        my SetGraphTheme $graphtoolbar
+        my SetLineStyles [$graphtoolbar subwidget graph]
     }
-    method ConfigureGraphTheme {graphtoolbar} {
+    method SetGraphTheme {graphtoolbar} {
         set graph [$graphtoolbar subwidget graph]
         set theme [ttk::style theme use]
         switch $theme {
@@ -867,21 +904,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         if {[$graph marker exists gtbZoomTitle]} {
             $graph marker configure gtbZoomTitle {*}$title
         }
-        # refresh existing context menus
-        my ConfigureGraphMenu [$graphtoolbar subwidget contextMenu]
-    }
-    method ConfigureGraphMenu {menu} {
-        foreach resource {background foreground activeBackground activeForeground disabledForeground} {
-            set value [option get $menu $resource [string toupper $resource 0 0]]
-            if {$value ne {}} {
-                $menu configure -[string tolower $resource] $value
-            }
-        }
-        foreach child [winfo children $menu] {
-            if {[winfo class $child] eq {Menu}} {
-                my ConfigureGraphMenu $child
-            }
-        }
     }
     method getGraphs {} {
         set content [$Subwidgets(layoutManager) contents]
@@ -900,7 +922,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     method addElement {label xTrace yTrace target} {
         set nElements [llength [$target element show]]
         set pen auto$nElements
-        $target pen create $pen {*}[LineStyle generate $nElements]
+        $target pen create $pen {*}[my GenerateLineStyle $nElements]
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
         $target element create line$nElements -label $label -x $xVec -y $yVec -pen $pen
