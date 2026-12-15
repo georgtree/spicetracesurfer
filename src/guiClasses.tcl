@@ -279,6 +279,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         option add *Menu.activeBorderWidth 0
         option add *Menu.relief flat
         option add *Menu.activeRelief flat
+        option add *Menu.disabledForeground #929292
     }
     method InitializeFonts {} {
         option add *font TkDefaultFont
@@ -407,7 +408,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method CreateTopLayout {} {
         set WidgetsPaths(topLayoutManagerPath) [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout\
-                                                        -width 800 -height 600 -opaqueresize true -resizeinterval 32\
+                                                        -opaqueresize true -resizeinterval 32\
                                                         -draghandles true -showstructure true -tabmanagement independent\
                                                         -tooltips true -lockbuttonmode outer -protectlastpane true\
                                                         -leafopts {-border true -borderwidth 1 -focusoutline true\
@@ -728,6 +729,22 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     }
     variable Subwidgets
     variable PlotWindowCount
+    initialize {
+        variable ElementActions
+        const ElementActions {
+            {Properties... EditElement 1 {graph barchart stripchart polar trackgraph}}
+            {{Change X vector...} ChangeElementsX 1 {graph barchart stripchart}}
+            {{Change axis...} ChangeElementsAxis 1 {graph barchart stripchart trackgraph}}
+            {separator}
+            {{Move to plot...} MoveElementsToPlot 1+ {graph barchart stripchart polar trackgraph}}
+            {{Move to track...} MoveElementsToTrack 2+ trackgraph}
+            {Export... ExportElements 1+ {graph barchart stripchart polar trackgraph}}
+            {separator}
+            {Hide HideElements 1+ {graph barchart stripchart polar trackgraph}}
+            {Remove RemoveElements 1+ {graph barchart stripchart polar trackgraph}}
+            {{Clear selection} ClearSelection 1+ {graph barchart stripchart polar trackgraph}}
+        }
+    }
     constructor {args} {
         set arguments [argparse -inline -pfirst {
             path
@@ -736,7 +753,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set frameName [dict get $arguments path]
         ttk::frame $frameName
-        set Subwidgets(layoutManager) [::splitlayout::splitlayout $frameName.topLayout -width 800 -height 600\
+        set Subwidgets(layoutManager) [::splitlayout::splitlayout $frameName.topLayout\
                                                -opaqueresize true -draghandles true -showstructure true -tooltips true\
                                                -lockbuttonmode outer -protectlastpane true -panerename true\
                                                -resizeinterval 8 -tabmanagement independent\
@@ -810,15 +827,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                         [dict create label {Track graph} command [namespace code [list my AddGraph trackgraph]]]\
                         [dict create label {Polar graph} command [namespace code [list my AddGraph polar]]]]
     }
-    method AddGraph {type layout leaf frame} {
-        $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
-        set graph [graphtoolbar $frame.plotWin[incr PlotWindowCount] -width 300 -height 600 -type $type\
-                           -controlmode context -interactive]
-        my SetTheme $graph
-        bind $graph <<ThemeChanged>> +[namespace code {my SetTheme %W}]
-        pack $graph -fill both -expand yes
-        bindtags [$graph subwidget graph] [linsert [bindtags [$graph subwidget graph]] 0 traceDropTarget]
-    }
     method InitializeFonts {} {
         font create PlotFont
         font create PlotTitleFont
@@ -888,6 +896,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 set cross #54677f
                 set box {-fill #edf5ff -outline #608bc1}
                 set text {-foreground #18385e}
+                set active #181c24
+                set legendActiveBg #e2edfc
+                set legendActiveFg #18385e
             }
             equilux {
                 set fg #dddddd
@@ -896,6 +907,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 set cross #bdcbd9
                 set box {-fill #25394c -outline #83b5df}
                 set text {-foreground #ecf5ff}
+                set active #ffffff
+                set legendActiveBg #354f6b
+                set legendActiveFg #ecf5ff
             }
             default {
                 return
@@ -904,10 +918,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         upvar #0 ::ttk::theme::${theme}::colors palette
         set bg $palette(-bg)
         set plot $palette(-window)
+        $graph pen configure activeLine -symbol {} -color $active -linewidth 3
         $Subwidgets(layoutManager) configure -leafopts [list -background $plot]
         # graph appearance
         $graph configure -background $bg -foreground $fg -plotbackground $plot -highlightbackground $bg\
-                -highlightcolor $accent -plotrelief flat
+                -highlightcolor $accent -plotrelief flat -markersaboveactive true
         # track separators
         if {[$graphtoolbar configure -type] eq {trackgraph}} {
             $graph configure -trackseparatorcolor $cross
@@ -920,17 +935,106 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # grid
         $graph grid configure -color $grid
         # legend
-        $graph legend configure -background $plot -foreground $fg -activebackground $accent -activeforeground $plot
+        $graph legend configure -background $plot -foreground $fg  -activebackground $legendActiveBg \
+                -activeforeground $legendActiveFg -activerelief flat
         # interactive markers
         set title [list -foreground $accent -shadow {}]
         set line [list -outline $accent]
         $graphtoolbar configure -zoomtitleopts $title -zoomboxopts $line -zoommarkopts $text -zoommarkboxopts $box\
                 -pointeropts $line -crosshairsmarkopts $text -crosshairsmarkboxopts $box -crosshairsbarlineopts $line\
-                -crosshairsopts [list -color $cross]
+                -crosshairsopts [list -color $cross] 
         # update an existing zoom title
         if {[$graph marker exists gtbZoomTitle]} {
             $graph marker configure gtbZoomTitle {*}$title
         }
+    }
+    method AddGraph {type layout leaf frame} {
+        $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
+        set graphtoolbar [graphtoolbar $frame.plotWin[incr PlotWindowCount] -type $type -controlmode context\
+                                  -interactive]
+        my CreateElementMenu $graphtoolbar
+        my SetTheme $graphtoolbar
+        bind $graphtoolbar <<ThemeChanged>> +[namespace code {my SetTheme %W}]
+        bind [$graphtoolbar subwidget graph] <Control-ButtonPress-1> [namespace code {my IdentifyElement %x %y %W}]
+        pack $graphtoolbar -fill both -expand yes
+        bindtags [$graphtoolbar subwidget graph] [linsert [bindtags [$graphtoolbar subwidget graph]] 0 traceDropTarget]
+    }
+    method CreateElementMenu {graphtoolbar} {
+        classvariable ElementActions
+        set menu [$graphtoolbar addContextMenu {Selected waveforms}]
+        $menu add command -label {No waveforms selected} -state disabled
+        set titleIndex [$menu index end]
+        $menu add separator
+        set requirements {}
+        foreach action $ElementActions {
+            lassign $action label method number graphtype
+            if {$label eq {separator}} {
+                $menu add separator
+                continue
+            }
+            $menu add command -label $label -state disabled -command [namespace code [list my $method $graphtoolbar]]
+            dict set requirements [$menu index end] [list $number $graphtype]
+        }
+        $menu configure -postcommand [namespace code [list my PostElementMenu $graphtoolbar $menu $titleIndex\
+                                                              $requirements]]
+        return $menu
+    }
+    method PostElementMenu {graphtoolbar menu titleIndex requirements} {
+        set selected [my SelectedElements $graphtoolbar]
+        set currentGraphType [$graphtoolbar configure -type]
+        set count [llength $selected]
+        switch $count {
+            0 {
+                set title {No waveforms selected}
+            }
+            1 {
+                set title [$graphtoolbar graph element cget [lindex $selected 0] -label]
+            }
+            default {
+                set title "$count waveforms selected"
+            }
+        }
+        $menu entryconfigure $titleIndex -label $title
+        dict for {index requirement} $requirements {
+            lassign $requirement number graphtype
+            if {$currentGraphType in $graphtype} {
+                if {[string index $number end] eq {+}} {
+                    set enabled [expr {$count >= [string range $number 0 end-1]}]
+                } else {
+                    set enabled [expr {$count == $number}]
+                }
+            } else {
+                set enabled 0 
+            }
+            $menu entryconfigure $index -state [expr {$enabled ? {normal} : {disabled}}]
+        }
+    }
+    method EditElement {graphtoolbar} {
+        return
+    }
+    method ChangeElementsX {graphtoolbar} {
+        return
+    }
+    method ChangeElementsAxis {graphtoolbar} {
+        return
+    }
+    method MoveElementsToPlot {graphtoolbar} {
+        return
+    }
+    method MoveElementsToTrack {graphtoolbar} {
+        return
+    }
+    method ExportElements {graphtoolbar} {
+        return
+    }
+    method HideElements {graphtoolbar} {
+        return
+    }
+    method RemoveElements {graphtoolbar} {
+        return
+    }
+    method ClearSelection {graphtoolbar} {
+        return
     }
     method getGraphs {} {
         set content [$Subwidgets(layoutManager) contents]
@@ -953,6 +1057,33 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
         $target element create line$nElements -label $label -x $xVec -y $yVec -pen $pen
+    }
+    method SelectedElements {graphtoolbar} {
+        set selected [list]
+        foreach element [$graphtoolbar graph element names] {
+            if {[$graphtoolbar legend state $element] eq {active}} {
+                lappend selected $element
+            }
+        }
+        return $selected
+    }
+    method ToggleElementSelection {graphtoolbar element} {
+        if {[$graphtoolbar legend state $element] eq {active}} {
+            $graphtoolbar legend state $element normal
+        } else {
+            $graphtoolbar legend state $element active
+        }
+    }
+    method IdentifyElement {x y graph} {
+        set graphtoolbar [winfo parent $graph]
+        if {[$graph element closest $x $y info -halo 10 -interpolate yes]} {
+            my ToggleElementSelection $graphtoolbar $info(name)
+        } else {
+            set selectedElements [my SelectedElements $graphtoolbar]
+            foreach element $selectedElements {
+                my ToggleElementSelection $graphtoolbar $element
+            }
+        }
     }
     destructor {
 
