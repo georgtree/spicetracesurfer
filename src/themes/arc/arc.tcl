@@ -273,6 +273,17 @@ namespace eval ::ttk::theme::arc {
             image [list $I(notebook) pressed $I(notebook)] \
             -border 1 -padding 4 -sticky ewns
 
+        # Treeview expand/collapse indicators
+        foreach name {plus minus} path {{M4 2 L7.5 5.5 L4 9} {M2 4 L5.5 7.5 L9 4}} {
+            set svg [format {
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="11" height="11" viewBox="0 0 11 11">
+                    <path d="%s" fill="none" stroke="%s" stroke-width="1.4"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            } $path $colors(-fg)]
+            $I($name) configure -file {} -data $svg -format svg
+        }
         ttk::style element create Treeitem.indicator \
                 image [list $I(plus) leaf $I(empty) open $I(minus)] \
                 -width 15 -sticky w

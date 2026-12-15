@@ -1772,12 +1772,86 @@ proc ::tkcon::RePrompt {{pre {}} {post {}} {prompt {}}} {
     }
 }
 
+## Apply the console palette to classic widgets in TkCon dialogs. The
+## toplevel bindtag also receives events from children, so refresh once.
+##
+proc ::tkcon::ApplyDialogTheme {w} {
+    variable PRIV
+    variable COLOR
+
+    if {![winfo exists $w] || [winfo toplevel $w] ne $w} {
+	return
+    }
+    set bg [ttk::style lookup TFrame -background {} [$w cget -background]]
+    set fg [ttk::style lookup TLabel -foreground {} $COLOR(stdin)]
+    $w configure -background $bg
+    foreach child [winfo children $w] {
+	switch -- [winfo class $child] {
+	    Frame {
+		$child configure -background $bg
+	    }
+	    Label - Button {
+		$child configure -background $bg -foreground $fg
+		if {[winfo class $child] eq "Button"} {
+		    $child configure -highlightbackground $bg \
+			-activebackground [ttk::style lookup TButton -background active $bg] \
+			-activeforeground [ttk::style lookup TButton -foreground active $fg]
+		}
+	    }
+	    Listbox - Text - Ctext {
+		if {![info exists PRIV(console)] || ![winfo exists $PRIV(console)]} {
+		    continue
+		}
+		set con $PRIV(console)
+		set select [$con cget -selectbackground]
+		$child configure -background [$con cget -background] \
+		    -foreground [$con cget -foreground] -selectbackground $select \
+		    -selectforeground [$con cget -selectforeground] \
+		    -selectborderwidth [$con cget -selectborderwidth] \
+		    -highlightbackground $bg -highlightcolor $select -borderwidth 0
+		if {[winfo class $child] eq "Listbox"} {
+		    continue
+		}
+		$child configure -insertbackground [$con cget -insertbackground] \
+		    -inactiveselectbackground [$con cget -inactiveselectbackground]
+		if {[winfo class $child] eq "Ctext"} {
+		    $child configure -linemapbg $bg -linemapfg $fg
+		}
+		if {"find" in [$child tag names]} {
+		    $child tag configure find -background $COLOR(blink)
+		}
+		if {$w eq "$PRIV(base).compare"} {
+		    $child tag configure red -foreground $COLOR(stderr)
+		}
+	    }
+	}
+    }
+}
+
+## Limit theme updates to this dialog, leaving host widget bindings intact.
+##
+proc ::tkcon::ThemeDialog {w} {
+    if {[winfo exists $w]} {
+	ApplyDialogTheme $w
+	bind $w <<ThemeChanged>> +[list ::tkcon::ApplyDialogTheme %W]
+    }
+}
+
+## tk_dialog builds its children and enters a nested event loop. Theme
+## only our own prompts, without changing Tk's global Dialog bindings.
+##
+proc ::tkcon::PromptDialog {w args} {
+    set id [after idle [list ::tkcon::ThemeDialog $w]]
+    catch {tk_dialog $w {*}$args} result options
+    after cancel $id
+    return -options $options $result
+}
+
 ## ::tkcon::About - gives about info for tkcon
 ##
 proc ::tkcon::About {} {
     variable OPT
     variable PRIV
-    variable COLOR
 
     set w $PRIV(base).about
     if {![winfo exists $w]} {
@@ -1795,8 +1869,8 @@ proc ::tkcon::About {} {
 	wm geometry $w [format %+d%+d $x $y]
 	ttk::button $w.b -text Dismiss -command [list wm withdraw $w]
 	text $w.text -height 9 -width 60 \
-		-foreground $COLOR(stdin) -background $COLOR(bg) \
-		-font $OPT(font) -borderwidth 1 -highlightthickness 0
+		-font $OPT(font) -highlightthickness 0
+	::tkcon::ThemeDialog $w
 	grid $w.text -sticky news
 	grid $w.b -sticky se -padx 6 -pady 4
 	$w.text tag config center -justify center
@@ -2189,10 +2263,11 @@ proc ::tkcon::InterpPkgs {app type} {
 
 	ttk::label $t.ll -text "Loadable:" -anchor w
 	ttk::label $t.lr -text "Loaded:" -anchor w
-	listbox $t.loadable -font [::tkcon::FontName tkconfixed] -background white -borderwidth 1 \
+	listbox $t.loadable -font [::tkcon::FontName tkconfixed] \
 	    -yscrollcommand [list $t.llsy set] -selectmode extended
-	listbox $t.loaded -font [::tkcon::FontName tkconfixed] -background white -borderwidth 1 \
+	listbox $t.loaded -font [::tkcon::FontName tkconfixed] \
 	    -yscrollcommand [list $t.lrsy set]
+	::tkcon::ThemeDialog $t
 	ttk::scrollbar $t.llsy -command [list $t.loadable yview]
 	ttk::scrollbar $t.lrsy -command [list $t.loaded yview]
 	ttk::button $t.load -text ">>" \
@@ -2419,10 +2494,10 @@ proc ::tkcon::NamespacesList {names} {
     set x [expr {[winfo x $parent] + 100}]
     set y [expr {[winfo y $parent] + 100}]
     wm geometry $f [format %+d%+d $x $y]
-   listbox $f.names -width 30 -height 15 -selectmode single \
+    listbox $f.names -width 30 -height 15 -selectmode single \
 	-yscrollcommand [list $f.scrollv set] \
-	-xscrollcommand [list $f.scrollh set] \
-	-background white -borderwidth 1
+	-xscrollcommand [list $f.scrollh set]
+    ::tkcon::ThemeDialog $f
     ttk::scrollbar $f.scrollv -command [list $f.names yview]
     ttk::scrollbar $f.scrollh -command [list $f.names xview] -orient horizontal
     ttk::frame $f.buttons
@@ -2489,6 +2564,7 @@ proc ::tkcon::FindBox {w {str {}}} {
     set base $PRIV(base).find
     if {![winfo exists $base]} {
 	toplevel $base
+	::tkcon::ThemeDialog $base
 	wm withdraw $base
 	catch {wm attributes $base -type dialog}
 	wm transient $base [winfo toplevel $PRIV(root)]
@@ -2817,6 +2893,7 @@ proc ::tkcon::NewSocket {} {
     set t $PRIV(base).newsock
     if {![winfo exists $t]} {
 	toplevel $t
+	::tkcon::ThemeDialog $t
 	wm withdraw $t
 	catch {wm attributes $t -type dialog}
 	wm title $t "tkcon Create Socket"
@@ -2905,7 +2982,7 @@ proc ::tkcon::Save { {fn ""} {type ""} {opt ""} {mode w} } {
     if {![regexp -nocase {^(all|history|stdin|stdout|stderr|widget)$} $type]} {
 	array set s { 0 All 1 History 2 Stdin 3 Stdout 4 Stderr 5 Cancel }
 	## Allow user to specify what kind of stuff to save
-	set type [tk_dialog $PRIV(base).savetype "Save Type" \
+	set type [::tkcon::PromptDialog $PRIV(base).savetype "Save Type" \
 		"What part of the text do you want to save?" \
 		questhead 0 $s(0) $s(1) $s(2) $s(3) $s(4) $s(5)]
 	if {$type == 5 || $type == -1} return
@@ -3183,6 +3260,7 @@ proc ::tkcon::MainInit {} {
 	set t $PRIV(base).newdisp
 	if {![winfo exists $t]} {
 	    toplevel $t
+	    ::tkcon::ThemeDialog $t
 	    wm withdraw $t
 	    catch {wm attributes $t -type dialog}
 	    wm title $t "tkcon Attach to Display"
@@ -3260,7 +3338,7 @@ proc ::tkcon::MainInit {} {
 	variable PRIV
 
 	if {[info exists CPS($type,$app,cmd)] && \
-		[tk_dialog $PRIV(base).warning "Overwrite Previous State?" \
+		[::tkcon::PromptDialog $PRIV(base).warning "Overwrite Previous State?" \
 		"Are you sure you want to lose previously checkpointed\
 		state of $type \"$app\"?" questhead 1 "Do It" "Cancel"]} return
 	set CPS($type,$app,cmd) [EvalOther $app $type info commands *]
@@ -3275,7 +3353,6 @@ proc ::tkcon::MainInit {} {
 	variable CPS
 	variable PRIV
 	variable OPT
-	variable COLOR
 
 	if {![info exists CPS($type,$app,cmd)]} {
 	    return -code error \
@@ -3297,11 +3374,8 @@ proc ::tkcon::MainInit {} {
 	    ttk::frame $w.btn
 	    ttk::scrollbar $w.sy -command [list $w.text yview]
 	    text $w.text -yscrollcommand [list $w.sy set] -height 12 \
-		    -foreground $COLOR(stdin) \
-		    -background $COLOR(bg) \
-		    -insertbackground $COLOR(cursor) \
-		    -font $OPT(font) -borderwidth 1 -highlightthickness 0
-	    $w.text tag config red -foreground red
+		    -font $OPT(font) -highlightthickness 0
+	    ::tkcon::ThemeDialog $w
 	    ttk::button $w.close -text "Dismiss" -command [list destroy $w]
 	    ttk::button $w.check  -text "Recheckpoint"
 	    ttk::button $w.revert -text "Revert"
@@ -3366,7 +3440,7 @@ proc ::tkcon::MainInit {} {
 	    return -code error \
 		    "No previously checkpointed state for $type \"$app\""
 	}
-	if {![tk_dialog $PRIV(base).warning "Revert State?" \
+	if {![::tkcon::PromptDialog $PRIV(base).warning "Revert State?" \
 		"Are you sure you want to revert the state in $type \"$app\"?"\
 		questhead 1 "Do It" "Cancel"]} {
 	    foreach i [tkcon_lremove [EvalOther $app $type info commands *] \
@@ -4058,10 +4132,11 @@ proc tkcon {cmd args} {
 		ttk::label $t.gets -text "\"gets stdin\" request:"
 		text $t.data -width 32 -height 5 -wrap none \
 			-xscrollcommand [list $t.sx set] \
-			-yscrollcommand [list $t.sy set] -borderwidth 1
-		ttk::scrollbar $t.sx -orient h -takefocus 0 -highlightthickness 0 \
+			-yscrollcommand [list $t.sy set]
+		::tkcon::ThemeDialog $t
+		ttk::scrollbar $t.sx -orient h -takefocus 0 \
 			-command [list $t.data xview]
-		ttk::scrollbar $t.sy -orient v -takefocus 0 -highlightthickness 0 \
+		ttk::scrollbar $t.sy -orient v -takefocus 0 \
 			-command [list $t.data yview]
 		ttk::button $t.ok -text "OK" -command {set ::tkcon::PRIV(grab) 1}
 		bind $t.ok <Return> { %W invoke }
@@ -4358,7 +4433,6 @@ proc ::tkcon::EvalEditor {text} {
 ##
 proc edit {args} {
     variable ::tkcon::PRIV
-    variable ::tkcon::COLOR
     variable ::tkcon::OPT
 
     array set opts {-find {} -type {} -attach {} -wrap {none}}
@@ -4435,11 +4509,9 @@ proc edit {args} {
     $w.text configure -wrap $opts(-wrap) \
 	-xscrollcommand [list $w.sx set] \
 	-yscrollcommand [list $w.sy set] \
-	-foreground $COLOR(stdin) \
-	-background $COLOR(bg) \
-	-insertbackground $COLOR(cursor) \
-	-font $::tkcon::OPT(font) -borderwidth 1 -highlightthickness 0 \
+	-font $::tkcon::OPT(font) -highlightthickness 0 \
 	-undo 1
+    ::tkcon::ThemeDialog $w
     catch {
 	# 8.5+ stuff
 	set tabsp [expr {$OPT(tabspace) * [font measure $OPT(font) 0]}]
@@ -6934,6 +7006,7 @@ proc ::tkcon::RetrieveAuthentication {} {
     }
 
     set dlg [toplevel .auth]
+    ::tkcon::ThemeDialog $dlg
     catch {wm attributes $dlg -type dialog}
     wm title $dlg "Authenticating Proxy Configuration"
     set f1 [ttk::frame ${dlg}.f1]

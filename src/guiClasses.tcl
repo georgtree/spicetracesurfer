@@ -200,7 +200,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     initialize {
         variable DefaultPreferences
         const DefaultPreferences [dict create theme {dark} fontFamily default fontSize 10 fixedFontFamily\
-                                          default fixedFontSize 10]
+                                          default fixedFontSize 10 winWidth 1200 winHeight 800 winMaximized true]
     }
     constructor {path} {
         classvariable DefaultPreferences
@@ -211,7 +211,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my InitializeThemes
         my InitializeFonts
         set WidgetsPaths(topWinPath) $path
-        wm title $WidgetsPaths(topWinPath) {SpaceTraceSurfer}
+        wm title $WidgetsPaths(topWinPath) {SpiceTraceSurfer}
+        my SetWindowGeometry
         set DragThreshold 5
         my CreateTopLayout
         my InitializeTraceDrag
@@ -230,6 +231,23 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method Close {} {
         my destroy
     }
+    method SetWindowGeometry {} {
+        set w $WidgetsPaths(topWinPath)
+        set width [dict get $Preferences winWidth]
+        set height [dict get $Preferences winHeight]
+        wm geometry $w ${width}x${height}
+        wm minsize $w 640 480
+        if {[dict get $Preferences winMaximized]} {
+            switch [tk windowingsystem] {
+                win32 {
+                    wm state $w zoomed
+                }
+                x11 {
+                    wm attributes $w -zoomed 1
+                }
+            }
+        }
+    }
     method InitializeThemes {} {
         foreach theme {arc equilux} {
             ttk::style theme settings $theme {
@@ -242,7 +260,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set sash [ColorsBlender blendColors $bg $fg 0.10]
                 ttk::style configure Splitlayout.TFrame -background $bg
                 ttk::style configure SplitlayoutHeader.TLabel -background $bg -foreground $fg
-                ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $border -focuscolor $accent
+                ttk::style configure SplitlayoutLeaf.TFrame -background $field -bordercolor $border -focuscolor $accent
                 ttk::style configure SplitlayoutHeader.TSeparator -background $border
                 ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground $fg
                 ttk::style configure TPanedwindow -background $sash
@@ -252,7 +270,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ttk::style theme settings equilux {
             ttk::style map Treeview -background {{selected focus} #356893 selected #48596a}\
                     -foreground {{selected focus} #ffffff selected #e0e0e0}
-            ttk::style configure SplitlayoutLeaf.TFrame -focuscolor $::ttk::theme::equilux::colors(-focuscolor)
+                ttk::style configure SplitlayoutLeaf.TFrame \
+            -bordercolor $::ttk::theme::equilux::colors(-window) \
+            -focuscolor $::ttk::theme::equilux::colors(-focuscolor)
         }
         option add *Menu.activeForeground white
         option add *Menu.borderWidth 1
@@ -316,6 +336,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         option add *Menu.foreground [ttk::style lookup TLabel -foreground]
         option add *Menu.activeBackground [ttk::style lookup SplitlayoutLeaf.TFrame -focuscolor]
         option add *Menu.disabledForeground [ttk::style lookup TLabel -foreground disabled]
+        option add *Menu.selectColor [ttk::style lookup TLabel -foreground]
         my SetMenusTheme .
         # console theme options
         upvar #0 ::ttk::theme::${theme}::colors palette
@@ -348,7 +369,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method SetMenusTheme {w} {
         if {[winfo class $w] eq {Menu}} {
-            foreach resource {background foreground activeBackground activeForeground disabledForeground} {
+            foreach resource {background foreground activeBackground activeForeground disabledForeground selectColor} {
                 set value [option get $w $resource [string toupper $resource 0 0]]
                 if {$value ne {}} {
                     $w configure -[string tolower $resource] $value
@@ -386,8 +407,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method CreateTopLayout {} {
         set WidgetsPaths(topLayoutManagerPath) [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout\
-                                                        -width 800 -height 600 -opaqueresize false\
-                                                        -draghandles true -showstructure true\
+                                                        -width 800 -height 600 -opaqueresize true -resizeinterval 32\
+                                                        -draghandles true -showstructure true -tabmanagement independent\
                                                         -tooltips true -lockbuttonmode outer -protectlastpane true\
                                                         -leafopts {-border true -borderwidth 1 -focusoutline true\
                                                                            -focuswidth 1}\
@@ -716,9 +737,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set frameName [dict get $arguments path]
         ttk::frame $frameName
         set Subwidgets(layoutManager) [::splitlayout::splitlayout $frameName.topLayout -width 800 -height 600\
-                                               -opaqueresize false -draghandles true -showstructure true -tooltips true\
+                                               -opaqueresize true -draghandles true -showstructure true -tooltips true\
                                                -lockbuttonmode outer -protectlastpane true -panerename true\
-                                               -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1}\
+                                               -resizeinterval 8 -tabmanagement independent\
+                                               -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1\
+                                                              -focusonclick true}\
                                                -headeropts {-titlealign left -borderwidth 1 -relief flat}]
         $Subwidgets(layoutManager) configure -tabaddcommand [namespace code {my AddTabButton}]
         $Subwidgets(layoutManager) configure -tabrenamevalcommand [namespace code {my ValidateTabTitle}]
@@ -881,6 +904,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         upvar #0 ::ttk::theme::${theme}::colors palette
         set bg $palette(-bg)
         set plot $palette(-window)
+        $Subwidgets(layoutManager) configure -leafopts [list -background $plot]
         # graph appearance
         $graph configure -background $bg -foreground $fg -plotbackground $plot -highlightbackground $bg\
                 -highlightcolor $accent -plotrelief flat
