@@ -168,7 +168,6 @@ oo::abstract create ::spicetracesurfer::gui::NameGenerator {
         foreach name $names {
             dict set occupied $name 1
         }
-
         set index 1
         while {[dict exists $occupied $prefix$index]} {
             incr index
@@ -367,6 +366,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             plotTooltips {plotsPanel -tooltips}
             plotShowStructure {plotsPanel -showstructure}
         }
+        variable PreferencesArgDefinition
+        const PreferencesArgDefinition {{-theme= -enum {light dark}}
+            {-fontFamily= -validate {$arg ne {}}}
+            {-fontSize= -type integer -validate {$arg >= 6 && $arg <= 40}}
+            {-fixedFontFamily= -validate {$arg ne {}}}
+            {-fixedFontSize= -type integer -validate {$arg >= 6 && $arg <= 40}}
+            {-winWidth= -type integer -validate {$arg >= 640}}
+            {-winHeight= -type integer -validate {$arg >= 480}}
+            {-winMaximized= -type boolean}
+            {-dataShowHeadings= -type boolean}
+            {-plotTooltips= -type boolean}
+            {-plotShowStructure= -type boolean}
+        }
     }
     constructor {path} {
         classvariable DefaultPreferences
@@ -382,7 +394,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set DragThreshold 5
         my CreateTopLayout
         my InitializeTraceDrag
-        my PropagatePreferences $Preferences
+        my setTheme
+        my setFonts
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
     }
     destructor {
@@ -604,6 +617,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set FileDataSourcesId 0
     }
     method CreateTopLayout {} {
+        # create top splitlayout manager
         set WidgetsPaths(topLayoutManagerPath)\
                 [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout -opaqueresize true\
                          -resizeinterval 32 -draghandles true -showstructure true -tabmanagement independent\
@@ -619,26 +633,27 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $manager constraints $leftNode -nodestroy yes
         $manager constraints $rightNode -nodestroy yes
         lassign [$manager split $rightNode -orient vertical -ratio 0.8] topRightNode bottomRightNode
-
+        set options [my WidgetOptions $Preferences]
+        # create DataPanel
         set leftNodeFrame [$manager frame $leftNode]
-        set WidgetsPaths(dataPanel) [DataPanel $leftNodeFrame.dataPanel]
+        set WidgetsPaths(dataPanel) [DataPanel $leftNodeFrame.dataPanel {*}[dict getdef $options dataPanel {}]]
         $manager header $leftNode -title {Data panel}
         pack $WidgetsPaths(dataPanel) -expand 1 -fill both
         dict append ToggleablePanes dataPanel [dict create name {Data panel} frame $leftNodeFrame]
-
+        # create PlotsPanel
         set topRightNodeFrame [$manager frame $topRightNode]
         $manager header $topRightNode -title {Plots panel}
-        set WidgetsPaths(plotsPanel) [PlotsPanel $topRightNodeFrame.plotsPanel]
+        set WidgetsPaths(plotsPanel) [PlotsPanel $topRightNodeFrame.plotsPanel {*}[dict getdef $options plotsPanel {}]]
         pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
         dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
-
+        # create console
         set bottomRightNodeFrame [$manager frame $bottomRightNode]
         $manager header $bottomRightNode -title Console
         ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1
         set WidgetsPaths(console) $bottomRightNodeFrame.console
         pack $WidgetsPaths(console) -fill both -expand 1
         dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
-        
+        # create menubar
         my CreateMenu
         pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayoutManagerPath)
         #$WidgetsPaths(plotsPanel) getGraphs
@@ -653,22 +668,27 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method resetPreferences {} {
         classvariable DefaultPreferences
-        set arguments {}
+        set arguments [list]
         dict for {key value} $DefaultPreferences {
             lappend arguments -$key $value
         }
         return [my preferences {*}$arguments]
     }
-    method PropagatePreferences {changed} {
+    method WidgetOptions {preferences} {
+        # Group the supplied preferences by panel for both construction and runtime updates.
         classvariable PreferenceTargets
-        set actions {}
-        set widgetOptions {}
-        dict for {key value} $changed {
+        set options [list]
+        dict for {key value} $preferences {
             if {[dict exists $PreferenceTargets $key]} {
                 lassign [dict get $PreferenceTargets $key] widget option
-                dict lappend widgetOptions $widget $option $value
-                continue
+                dict lappend options $widget $option $value
             }
+        }
+        return $options
+    }
+    method PropagatePreferences {changed} {
+        set actions [list]
+        foreach key [dict keys $changed] {
             switch -exact -- $key {
                 theme {
                     dict set actions setTheme {}
@@ -691,11 +711,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 my $action
             }
         }
-        dict for {widget options} $widgetOptions {
+        dict for {widget options} [my WidgetOptions $changed] {
             $WidgetsPaths($widget) configure {*}$options
         }
     }
     method preferences {args} {
+        classvariable PreferencesArgDefinition
         switch [llength $args] {
             0 {
                 return $Preferences
@@ -709,22 +730,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 return [dict get $Preferences $key]
             }
         }
-        set arguments [argparse -inline -exact {
-            {-theme= -enum {light dark}}
-            {-fontFamily= -validate {$arg ne {}}}
-            {-fontSize= -type integer -validate {$arg >= 6 && $arg <= 40}}
-            {-fixedFontFamily= -validate {$arg ne {}}}
-            {-fixedFontSize= -type integer -validate {$arg >= 6 && $arg <= 40}}
-            {-winWidth= -type integer -validate {$arg >= 640}}
-            {-winHeight= -type integer -validate {$arg >= 480}}
-            {-winMaximized= -type boolean}
-            {-dataShowHeadings= -type boolean}
-            {-plotTooltips= -type boolean}
-            {-plotShowStructure= -type boolean}
-        }]
-        set changed {}
+        set arguments [argparse -inline -exact $PreferencesArgDefinition]
+        set changed [list]
         dict for {key value} $arguments {
-            if {$key eq {winMaximized}} {
+            if {$key in {winMaximized dataShowHeadings plotTooltips plotShowStructure}} {
                 set value [expr {$value ? {true} : {false}}]
             }
             if {$value ne [dict get $Preferences $key]} {
@@ -899,11 +908,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         return [expr {{headings} in [$Subwidgets(treeview) cget -show]}]
     } -set {
         if {![string is boolean -strict $value]} {
-            return -code error {Expected boolean for -showHeadings}
+            return -code error {Expected boolean for -showheadings}
         }
         $Subwidgets(treeview) configure -show [expr {$value ? {tree headings} : {tree}}]
     }
-    variable showheadings
     self method unknown {w args} {
         if {[string match .* $w]} {
             set instance [[self] new $w {*}$args]
@@ -920,14 +928,13 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         variable ColumnsNames
         const ColumnsNames [dict create type Type numtype {Num. type} length Length axis Axis]
     }
-    constructor {args} {
+    constructor {frameName args} {
         classvariable ColumnsNames
-        set arguments [argparse -inline -pfirst {
-            path
-        }]
+        if {[llength $args] % 2} {
+            return -code error {Expected option/value pairs}
+        }
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
-        set frameName [dict get $arguments path]
-        ttk::frame $frameName
+        set Subwidgets(frame) [ttk::frame $frameName]
         ttk::style configure Treeview -indent 12
         set Subwidgets(toolbarFrame) [ttk::frame $frameName.toolbarFr]
         set Subwidgets(toolbarButton1) [ttk::button $Subwidgets(toolbarFrame).button1 -text 1]
@@ -935,6 +942,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set Subwidgets(treeview) [ttk::treeview $Subwidgets(treeviewFrame).treeview -columns [dict keys $ColumnsNames]\
                                           -yscrollcommand [list $Subwidgets(treeviewFrame).vscroll set]\
                                           -xscrollcommand [list $Subwidgets(treeviewFrame).hscroll set]]
+        if {[llength $args]} {
+            my configure {*}$args
+        }
         $Subwidgets(treeview) column #0 -width 100 -stretch false
         dict for {columnId columnLabel} $ColumnsNames {
             $Subwidgets(treeview) heading $columnId -text $columnLabel
@@ -1008,7 +1018,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
     }
     destructor {
-
+        # Construction can fail before the frame and object commands are renamed.
+        if {[info exists Subwidgets(frame)] && [winfo exists $Subwidgets(frame)]} {
+            bind $Subwidgets(frame) <Destroy> {}
+            destroy $Subwidgets(frame)
+        }
     }
 
 }
@@ -1024,7 +1038,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     } -set {
         $Subwidgets(layoutManager) configure -showstructure $value
     }
-    variable tooltips showstructure
     self method unknown {w args} {
         if {[string match .* $w]} {
             set instance [[self] new $w {*}$args]
@@ -1053,21 +1066,23 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             {{Clear selection} ClearSelection 1+ {graph barchart stripchart polar trackgraph}}
         }
     }
-    constructor {args} {
-        set arguments [argparse -inline -pfirst {
-            path
-        }]
+    constructor {frameName args} {
+        if {[llength $args] % 2} {
+            return -code error {Expected option/value pairs}
+        }
         namespace import ::rbc::graphtoolbar::graphtoolbar
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
-        set frameName [dict get $arguments path]
-        ttk::frame $frameName
+        set Subwidgets(frame) [ttk::frame $frameName]
         set Subwidgets(layoutManager)\
                 [::splitlayout::splitlayout $frameName.topLayout -opaqueresize true -draghandles true\
-                         -showstructure true -tooltips true -lockbuttonmode outer -protectlastpane true\
+                         -lockbuttonmode outer -protectlastpane true\
                          -panerename true -resizeinterval 8 -tabmanagement independent\
                          -menupostcommand ::ttkmenu::popup\
                          -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1 -focusonclick true}\
                          -headeropts {-titlealign left -borderwidth 1 -relief flat}]
+        if {[llength $args]} {
+            my configure {*}$args
+        }
         $Subwidgets(layoutManager) configure -tabaddcommand [namespace code {my AddTabButton}]
         $Subwidgets(layoutManager) configure -tabrenamevalcommand [namespace code {my ValidateTabTitle}]
         $Subwidgets(layoutManager) configure -panerenamevalcommand [namespace code {my ValidatePaneTitle}]
@@ -1136,10 +1151,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                         [dict create label {Polar graph} command [namespace code [list my AddGraph polar]]]]
     }
     method InitializeFonts {} {
-        font create PlotFont
-        font create PlotTitleFont
-        font create PlotAxisFont
-        font create PlotMarkerFont
+        foreach name {PlotFont PlotTitleFont PlotAxisFont PlotMarkerFont} {
+            if {$name ni [font names]} {
+                font create $name
+            }
+        }
         option add *Graph.font PlotTitleFont
         option add *Trackgraph.font PlotTitleFont
         option add *Barchart.font PlotTitleFont
@@ -1401,7 +1417,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     destructor {
-
+        # Construction can fail before the frame and object commands are renamed.
+        if {[info exists Subwidgets(frame)] && [winfo exists $Subwidgets(frame)]} {
+            bind $Subwidgets(frame) <Destroy> {}
+            destroy $Subwidgets(frame)
+        }
     }
 
 }
