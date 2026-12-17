@@ -30,6 +30,11 @@ namespace eval ::ttk::theme::equilux {
         set img [file tail [file rootname $file]]
         set images($img) [image create photo -file $file -format png]
     }
+
+    foreach suffix {{} -prelight -insens} {
+        set images(arrow-down-small$suffix) [image create photo]
+        $images(arrow-down-small$suffix) copy $images(arrow-down$suffix) -from 3 5 13 12
+    }
     
     # Create a new ttk::style
     ttk::style theme create equilux -parent default -settings {
@@ -252,11 +257,11 @@ namespace eval ::ttk::theme::equilux {
                         disabled  $images(down-background-disable) \
             ] -width 20 -border {0 0 3 2} -padding {0 2 6 5}
         ttk::style element create Spinbox.symdownarrow \
-            image [list $images(arrow-down) \
-                        active    $images(arrow-down-prelight) \
-                        pressed   $images(arrow-down-prelight) \
-                        disabled  $images(arrow-down-insens) \
-          ]
+                image [list $images(arrow-down-small) \
+                               active    $images(arrow-down-small-prelight) \
+                               pressed   $images(arrow-down-small-prelight) \
+                               disabled  $images(arrow-down-small-insens) \
+                              ]
 
         ttk::style element create Notebook.client \
             image $images(notebook) -border 1

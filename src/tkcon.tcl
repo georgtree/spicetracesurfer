@@ -91,6 +91,18 @@ namespace eval ::tkcon {
     variable EXPECT 0
 }
 
+# Optional themed menus (standalone and embedded).
+#   tkcon.tcl -ttkmenu 1
+#   set ::tkcon::OPT(ttkmenu) 1    ;# in .tkconrc or tkcon.cfg
+#   ::tkcon::Embed .pane.console -ttkmenu 1
+# The default, auto, uses ttkmenu 0.2 or later if already loaded at startup.
+# Set 1 to require the package, or 0 for the original menus. Configure
+# TMenubar and TPopupMenu in the active ttk theme. For example, with a
+# version supporting SVG indicators:
+#   ttk::style configure TPopupMenu -indicatormode svg
+# Embedded consoles leave F10 and Alt mnemonics to the host. Standalone
+# consoles and separate editor windows provide their own keyboard navigation.
+#
 # Embedded console API (one instance per interpreter).
 #
 # Select embedded loading BEFORE sourcing this file or requiring tkcon:
@@ -115,6 +127,7 @@ namespace eval ::tkcon {
 #   -captureoutput 1    Route Tcl "puts" stdout/stderr from the whole application
 #                       to the console until destruction. File-channel writes
 #                       are forwarded. Native/channel-level writes are unchanged.
+#   -ttkmenu auto       Select themed menus as described above.
 #   -showmenu 1         Show the local menubar. The popup remains available.
 #   -closecommand {}    Host command prefix, called with the console frame path.
 #   -showcommand {}     Host command prefix, called with the console frame path.
@@ -148,7 +161,7 @@ proc ::tkcon::Embed {w args} {
     if {[winfo exists $w]} { error "window \"$w\" already exists" }
     if {[llength $args] % 2} { error "expected option/value pairs" }
     array set options {
-	-namespace :: -object {} -captureoutput 1 -showmenu 1
+	-namespace :: -object {} -captureoutput 1 -showmenu 1 -ttkmenu auto
 	-closecommand {} -showcommand {} -hidecommand {}
     }
     foreach {key value} $args {
@@ -187,6 +200,7 @@ proc ::tkcon::Embed {w args} {
 	set OPT(font) {}
     }
     set OPT(showmenu) $options(-showmenu)
+    set OPT(ttkmenu) $options(-ttkmenu)
     set OPT(exec) {}
     set OPT(overrideexit) 0
     set OPT(usehistory) 0
@@ -396,17 +410,35 @@ proc ::tkcon::MenuButton {w m l} {
     return $w.$l
 }
 
-## ::tkcon::ShowMenubar - toggle the pane's menu row or the native menubar.
+## ::tkcon::UseTtkmenu - resolve the menu backend once per console.
+##
+proc ::tkcon::UseTtkmenu {mode} {
+    if {$mode eq "auto"} {
+	return [expr {![catch {package present ttkmenu 0.2}]}]
+    }
+    if {![string is boolean -strict $mode]} {
+	error "expected auto or a boolean for -ttkmenu"
+    }
+    if {$mode} {
+	package require ttkmenu 0.2
+    }
+    return [expr {!!$mode}]
+}
+
+## ::tkcon::ShowMenubar - toggle the local menu row or native menubar.
 ##
 proc ::tkcon::ShowMenubar {} {
     variable PRIV
     variable OPT
 
-    if {$OPT(embedded)} {
+    if {$PRIV(ttkmenu) || $OPT(embedded)} {
 	if {$OPT(showmenu)} {
-	    grid $PRIV(menubar) -row 0 -column 0 -columnspan 3 -sticky ew
+	    grid $PRIV(menustrip) -row 0 -column 0 -columnspan 3 -sticky ew
 	} else {
-	    grid remove $PRIV(menubar)
+	    if {$PRIV(ttkmenu)} {
+		$PRIV(menustrip) unpost
+	    }
+	    grid remove $PRIV(menustrip)
 	}
     } else {
 	$PRIV(root) configure -menu [expr {$OPT(showmenu) ? $PRIV(menubar) : {}}]
@@ -476,6 +508,7 @@ proc ::tkcon::Init {args} {
 	rows		50
 	scrollypos	right
 	showmenu	1
+	ttkmenu		auto
 	showmultiple	1
 	showstatusbar	1
 	slaveeval	{}
@@ -536,6 +569,7 @@ proc ::tkcon::Init {args} {
     set PRIV(version) $VERSION
 
     if {$OPT(embedded)} {
+	set PRIV(ttkmenu) [UseTtkmenu $OPT(ttkmenu)]
 	EmbeddedInit
 	return
     }
@@ -665,6 +699,7 @@ proc ::tkcon::Init {args} {
 		-nontcl		{ set OPT(nontcl) [regexp -nocase $truth $val]}
 		-root		{ set PRIV(root) $val }
 		-font		{ set OPT(font) $val }
+		-ttkmenu	{ set OPT(ttkmenu) $val }
 		-rcfile	{}
 		default	{ lappend slaveargs $arg; incr i -1 }
 	    }
@@ -677,6 +712,8 @@ proc ::tkcon::Init {args} {
 	    lappend slaveargs $arg
 	}
     }
+
+    set PRIV(ttkmenu) [UseTtkmenu $OPT(ttkmenu)]
 
     ## Create slave executable
     if {$OPT(exec) ne ""} {
@@ -1020,8 +1057,11 @@ proc ::tkcon::InitUI {title} {
 
     ## Menus
     ## catch against use in plugin
-    if {$OPT(embedded)} {
+    if {$PRIV(ttkmenu)} {
+	set PRIV(menubar) [menu $w.mbar -tearoff 0]
+    } elseif {$OPT(embedded)} {
 	set PRIV(menubar) [ttk::frame $w.mbar]
+	set PRIV(menustrip) $PRIV(menubar)
 	MenuHeadingStyle
 	bind $w.mbar <<ThemeChanged>> ::tkcon::MenuHeadingStyle
     } elseif {[catch {menu $w.mbar} PRIV(menubar)]} {
@@ -1029,6 +1069,10 @@ proc ::tkcon::InitUI {title} {
     }
 
     InitMenus $PRIV(menubar) $title
+    if {$PRIV(ttkmenu)} {
+	set PRIV(menustrip) [::ttkmenu::menubar $w.menustrip -menu $PRIV(menubar) \
+		-keyboard [expr {!$OPT(embedded)}]]
+    }
     Bindings
     if {$OPT(showmenu)} { ShowMenubar }
 
@@ -1913,7 +1957,9 @@ proc ::tkcon::InitMenus {w title} {
     variable COLOR
 
     set menuOpts {}
-    if {$OPT(embedded)} { set menuOpts {-tearoff 0} }
+    if {$OPT(embedded) || $PRIV(ttkmenu)} {
+	set menuOpts {-tearoff 0}
+    }
     if {[catch {menu $w.pop {*}$menuOpts}]} {
 	ttk::label $w.label -text "Menus not available in plugin mode"
 	grid $w.label -sticky ew
@@ -1931,7 +1977,7 @@ proc ::tkcon::InitMenus {w title} {
 
     foreach m [list File Console Edit Interp Prefs History Help] {
 	set l [string tolower $m]
-	if {$OPT(embedded)} {
+	if {$OPT(embedded) && !$PRIV(ttkmenu)} {
 	    ttk::menubutton $w.btn$l -text $m -menu $w.$l -style TkConMenu.TLabel
 	    pack $w.btn$l -side left
 	} else {
@@ -2087,7 +2133,7 @@ proc ::tkcon::InitMenus {w title} {
 		-underline 1 -variable ::tkcon::OPT(calcmode)
 	$m add check -label "Show Multiple Matches" \
 		-underline 0 -variable ::tkcon::OPT(showmultiple)
-	if {$OPT(embedded) || !$PRIV(AQUA)} {
+	if {$OPT(embedded) || $PRIV(ttkmenu) || !$PRIV(AQUA)} {
 	    $m add check -label "Show Menubar" -underline 5 \
 		    -variable ::tkcon::OPT(showmenu) -command ::tkcon::ShowMenubar
 	}
@@ -3075,6 +3121,7 @@ proc ::tkcon::MainInit {} {
 	if {[info exists argv]}  {$tmp eval [list set argv $argv]}
 	$tmp eval [list namespace eval ::tkcon {}]
 	$tmp eval [list set ::tkcon::PRIV(name) $tmp]
+	$tmp eval [list set ::tkcon::OPT(ttkmenu) $PRIV(ttkmenu)]
 	$tmp eval [list set ::tkcon::PRIV(SCRIPT) $::tkcon::PRIV(SCRIPT)]
 	$tmp alias exit				::tkcon::Exit $tmp
 	$tmp alias ::tkcon::Destroy		::tkcon::Destroy 1 $tmp
@@ -4522,7 +4569,6 @@ proc edit {args} {
     ttk::scrollbar $w.sy -orient v -command [list $w.text yview]
 
     set menu [menu $w.mbar]
-    $w configure -menu $menu
 
     ## File Menu
     ##
@@ -4568,11 +4614,16 @@ proc edit {args} {
 			eval \[$w.text get 1.0 end-1c\]"
 	}
     }
+    if {$PRIV(ttkmenu)} {
+	grid [::ttkmenu::menubar $w.menustrip -menu $menu] -columnspan 3 -sticky ew
+    } else {
+	$w configure -menu $menu
+    }
     grid $w.text - $w.sy -sticky news
     grid $w.sx - -sticky ew
     grid columnconfigure $w 0 -weight 1
     grid columnconfigure $w 1 -weight 1
-    grid rowconfigure $w 0 -weight 1
+    grid rowconfigure $w [dict get [grid info $w.text] -row] -weight 1
 
     if {[info exists data]} { set opts(-type) embedded }
     switch -glob -- $opts(-type) {
@@ -6225,6 +6276,17 @@ proc ::tkcon::Bindings {} {
 
 }
 
+## ::tkcon::PostPopup - share the console backend with inspection menus.
+##
+proc ::tkcon::PostPopup {menu x y} {
+    variable PRIV
+    if {$PRIV(ttkmenu)} {
+	::ttkmenu::popup $menu $x $y -wait false
+    } else {
+	tk_popup $menu $x $y
+    }
+}
+
 ##
 # ::tkcon::PopupMenu - what to do when the popup menu is requested
 ##
@@ -6234,7 +6296,7 @@ proc ::tkcon::PopupMenu {X Y} {
 
     set w $PRIV(console)
     if {[string compare $w [winfo containing $X $Y]]} {
-	tk_popup $PRIV(popup) $X $Y
+	PostPopup $PRIV(popup) $X $Y
 	return
     }
     set x [expr {$X-[winfo rootx $w]}]
@@ -6288,7 +6350,7 @@ proc ::tkcon::PopupMenu {X Y} {
 	if {[file isfile $word]} { lappend type file }
     }
     if {![info exists type] || ![llength $type] || ![info exists word]} {
-	tk_popup $PRIV(popup) $X $Y
+	PostPopup $PRIV(popup) $X $Y
 	return
     }
     $PRIV(context) delete 0 end
@@ -6307,7 +6369,7 @@ proc ::tkcon::PopupMenu {X Y} {
 	$PRIV(context) add command -label "View File" \
 		-command [list $OPT(edit) -attach $app -type file -- $word]
     }
-    tk_popup $PRIV(context) $X $Y
+    PostPopup $PRIV(context) $X $Y
 }
 
 ## ::tkcon::TagProc - tags a procedure in the console if it's recognized

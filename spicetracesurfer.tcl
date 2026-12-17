@@ -30,6 +30,7 @@ source [file join $::spicetracesurfer::sourceDir guiClasses.tcl]
 
 proc ::spicetracesurfer::launchGui {} {
     package require Tk
+    package require ttkmenu 0.2
     source [file join $::spicetracesurfer::sourceDir themes arc arc.tcl]
     source [file join $::spicetracesurfer::sourceDir themes equilux equilux.tcl]
     namespace eval ::tkcon {

@@ -186,6 +186,164 @@ oo::abstract create ::spicetracesurfer::gui::ColorsBlender {
     }
 }
 
+oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
+    self method unknown {w args} {
+        if {[string match .* $w]} {
+            set instance [[self] new $w {*}$args]
+            if {$instance eq {}} {
+                return
+            }
+            return $w
+        }
+        next $w {*}$args
+    }
+    variable Subwidgets
+    variable Draft
+    variable ApplyCommand
+    variable PreviousFocus
+    constructor {args} {
+        set arguments [argparse -inline -pfirst {
+            path
+            {-applycommand= -required}
+        }]
+        namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
+        set windowName [dict get $arguments path]
+        set ApplyCommand [dict get $arguments applycommand]
+        set PreviousFocus {}
+        array set Draft {}
+        set Subwidgets(window) [toplevel $windowName]
+        wm withdraw $windowName
+        wm title $windowName Preferences
+        wm transient $windowName [winfo toplevel [winfo parent $windowName]]
+        wm minsize $windowName 500 350
+        set Subwidgets(container) [ttk::frame $windowName.container]
+        pack $Subwidgets(container) -expand 1 -fill both
+        my CreateNotebook
+        my CreateButtons
+        rename ::$windowName ::$windowName.top
+        rename [self] ::$windowName
+        wm protocol $windowName WM_DELETE_WINDOW [namespace code {my hide}]
+        bind $windowName <Escape> [namespace code {my hide}]
+        bind $windowName <Destroy> +[namespace code {my WindowDestroyed %W}]
+    }
+    method show {preferences} {
+        set w $Subwidgets(window)
+        if {[wm state $w] eq {withdrawn}} {
+            set PreviousFocus [focus]
+            array set Draft $preferences
+            wm deiconify $w
+            tkwait visibility $w
+            grab set $w
+        }
+        raise $w
+        focus $w
+    }
+    method hide {} {
+        set w $Subwidgets(window)
+        if {[grab current $w] eq $w} {
+            grab release $w
+        }
+        wm withdraw $w
+        if {$PreviousFocus ne {} && [winfo exists $PreviousFocus]} {
+            focus $PreviousFocus
+        }
+    }
+    method Apply {} {
+        set arguments {}
+        foreach {key value} [array get Draft] {
+            lappend arguments -$key $value
+        }
+        try {
+            set preferences [{*}$ApplyCommand {*}$arguments]
+        } on error {message options} {
+            tk_messageBox -parent $Subwidgets(window) -icon error -type ok -title {Invalid preferences}\
+                    -message $message
+            return false
+        }
+        array set Draft $preferences
+        return true
+    }
+
+    method Accept {} {
+        if {[my Apply]} {
+            my hide
+        }
+    }
+    method WindowDestroyed {w} {
+        if {$w eq $Subwidgets(window)} {
+            my destroy
+        }
+    }
+    method CreateNotebook {} {
+        set w $Subwidgets(container)
+        set Subwidgets(notebook) [ttk::notebook $w.notebook -style Preferences.TNotebook]
+
+        foreach {name title} {general General appearance Appearance plots Plots console Console} {
+            set frame [ttk::frame $w.notebook.$name -padding 15]
+            set Subwidgets($name) $frame
+            $Subwidgets(notebook) add $frame -text $title -sticky nsew
+            grid columnconfigure $frame 1 -weight 1
+        }
+        my CreateGeneralPage
+        my CreateAppearancePage
+        grid $Subwidgets(notebook) -row 0 -column 0 -sticky nsew
+        grid rowconfigure $w 0 -weight 1
+        grid columnconfigure $w 0 -weight 1
+    }
+    method CreateGeneralPage {} {
+        set frame $Subwidgets(general)
+        ttk::checkbutton $frame.maximized -text {Start maximized} -variable [my varname Draft](winMaximized) -onvalue\
+                true -offvalue false
+        ttk::label $frame.widthLabel -text {Window width}
+        ttk::spinbox $frame.width -from 400 -to 10000 -increment 10 -textvariable [my varname Draft](winWidth)
+        ttk::label $frame.heightLabel -text {Window height}
+        ttk::spinbox $frame.height -from 300 -to 10000 -increment 10 -textvariable [my varname Draft](winHeight)
+        grid $frame.maximized -row 0 -column 0 -columnspan 2 -sticky w -pady 5
+        grid $frame.widthLabel -row 1 -column 0 -sticky w -pady 5 -padx {0 15}
+        grid $frame.width -row 1 -column 1 -sticky ew -pady 5
+        grid $frame.heightLabel -row 2 -column 0 -sticky w -pady 5 -padx {0 15}
+        grid $frame.height -row 2 -column 1 -sticky ew -pady 5
+    }
+    method CreateAppearancePage {} {
+        set frame $Subwidgets(appearance)
+        set families [linsert [lsort -dictionary [font families]] 0 default]
+        ttk::label $frame.themeLabel -text Theme
+        ttk::combobox $frame.theme -state readonly -values {light dark} -textvariable [my varname Draft](theme)
+        grid $frame.themeLabel -row 0 -column 0 -sticky w -pady 5 -padx {0 15}
+        grid $frame.theme -row 0 -column 1 -sticky ew -pady 5
+        set row 1
+        foreach {key label} {fontFamily {Interface font} fixedFontFamily {Fixed-width font}} {
+            ttk::label $frame.${key}Label -text $label
+            ttk::combobox $frame.$key -state readonly -values $families -textvariable [my varname Draft]($key)
+            grid $frame.${key}Label -row $row -column 0 -sticky w -pady 5 -padx {0 15}
+            grid $frame.$key -row $row -column 1 -sticky ew -pady 5
+            incr row
+        }
+        foreach {key label} {fontSize {Interface font size} fixedFontSize {Fixed-width font size} } {
+            ttk::label $frame.${key}Label -text $label
+            ttk::spinbox $frame.$key -from 6 -to 40 -increment 1 -textvariable [my varname Draft]($key)
+            grid $frame.${key}Label -row $row -column 0 -sticky w -pady 5 -padx {0 15}
+            grid $frame.$key -row $row -column 1 -sticky ew -pady 5
+            incr row
+        }
+    }
+    method CreateButtons {} {
+        set w $Subwidgets(container)
+        set frame [ttk::frame $w.buttons]
+        set Subwidgets(ok) [ttk::button $frame.ok -text OK -command [namespace code {my Accept}]]
+        set Subwidgets(cancel) [ttk::button $frame.cancel -text Cancel -command [namespace code {my hide}]]
+        set Subwidgets(apply) [ttk::button $frame.apply -text Apply -command [namespace code {my Apply}]]
+        pack $Subwidgets(apply) $Subwidgets(cancel) $Subwidgets(ok) -side right -padx 4
+        grid $frame -row 1 -column 0 -sticky ew -padx 4 -pady {0 8}
+    }
+    destructor {
+        if {[info exists Subwidgets(window)] && [winfo exists $Subwidgets(window)]} {
+            bind $Subwidgets(window) <Destroy> {}
+            destroy $Subwidgets(window)
+        }
+    }
+}
+
 oo::configurable create ::spicetracesurfer::gui::Session {
     variable WidgetsPaths
     variable CalculationDataSource
@@ -200,7 +358,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     initialize {
         variable DefaultPreferences
         const DefaultPreferences [dict create theme {dark} fontFamily default fontSize 10 fixedFontFamily\
-                                          default fixedFontSize 10 winWidth 1200 winHeight 800 winMaximized true]
+                                          default fixedFontSize 10 winWidth 1200 winHeight 800 winMaximized true\
+                                          dataShowHeadings true plotTooltips true\
+                                          plotShowStructure true]
+        variable PreferenceTargets
+        const PreferenceTargets {
+            dataShowHeadings {dataPanel -showheadings}
+            plotTooltips {plotsPanel -tooltips}
+            plotShowStructure {plotsPanel -showstructure}
+        }
     }
     constructor {path} {
         classvariable DefaultPreferences
@@ -216,8 +382,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set DragThreshold 5
         my CreateTopLayout
         my InitializeTraceDrag
-        my setTheme
-        my setFonts
+        my PropagatePreferences $Preferences
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
     }
     destructor {
@@ -258,6 +423,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set border [ColorsBlender blendColors $bg $fg 0.25]
                 set grip [ColorsBlender blendColors $bg $fg 0.35]
                 set sash [ColorsBlender blendColors $bg $fg 0.10]
+                set selectedFg [ttk::style lookup Treeview -foreground selected white]
+                set hover [ColorsBlender blendColors $bg $fg 0.12]
+                ttk::style configure TMenubar -font TkMenuFont -background $bg -foreground $fg -bordercolor $border\
+                        -activebackground $hover -activeforeground $fg -selectedbackground $accent -selectedforeground\
+                        $selectedFg -disabledforeground [ColorsBlender blendColors $bg $fg 0.55]
+                ttk::style configure TPopupMenu -font TkMenuFont -background $field -foreground $fg -bordercolor\
+                        $border -separatorcolor [ColorsBlender blendColors $field $fg 0.20] -activebackground $accent\
+                        -activeforeground $selectedFg -disabledforeground [ColorsBlender blendColors $field $fg 0.55]
                 ttk::style configure Splitlayout.TFrame -background $bg
                 ttk::style configure SplitlayoutHeader.TLabel -background $bg -foreground $fg
                 ttk::style configure SplitlayoutLeaf.TFrame -background $field -bordercolor $border -focuscolor $accent
@@ -265,15 +438,40 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground $fg
                 ttk::style configure TPanedwindow -background $sash
                 ttk::style configure Sash -background $grip -sashthickness 5 -gripsize 24
+                ttk::style configure TPopupMenu -indicatormode svg
+                # preferences widget
+                set sidebar $field
+                set hover [ColorsBlender blendColors $sidebar $fg 0.12]
+                set selectedFg [ttk::style lookup Treeview -foreground selected white]
+                ttk::style layout Preferences.TNotebook {
+                    Notebook.fill -sticky nswe
+                }
+                ttk::style layout Preferences.TNotebook.Tab {
+                    Notebook.fill -sticky nswe -children {
+                        Notebook.padding -sticky nswe -children {
+                            Notebook.focus -sticky nswe -children {
+                                Notebook.label -sticky nswe
+                            }
+                        }
+                    }
+                }
+                ttk::style configure Preferences.TNotebook -background $sidebar -tabposition wn -tabplacement new\
+                        -tabmargins 0 -padding 0 -borderwidth 0
+                ttk::style configure Preferences.TNotebook.Tab -background $sidebar -foreground $fg -anchor w\
+                        -padding {16 10} -expand 0 -font TkDefaultFont
+                ttk::style map Preferences.TNotebook.Tab -background [list selected $accent active $hover]\
+                        -foreground [list selected $selectedFg active $fg] -expand [list selected 0 active 0 {} 0]
+                ttk::style configure Preferences.TNotebook\
+                        -mintabwidth [expr {9 * [font metrics TkDefaultFont -linespace]}]
             }
         }
         ttk::style theme settings equilux {
             ttk::style map Treeview -background {{selected focus} #356893 selected #48596a}\
                     -foreground {{selected focus} #ffffff selected #e0e0e0}
-                ttk::style configure SplitlayoutLeaf.TFrame \
-            -bordercolor $::ttk::theme::equilux::colors(-window) \
-            -focuscolor $::ttk::theme::equilux::colors(-focuscolor)
+            ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $::ttk::theme::equilux::colors(-window)\
+                    -focuscolor $::ttk::theme::equilux::colors(-focuscolor)
         }
+        # Native menus still used by other packages.
         option add *Menu.activeForeground white
         option add *Menu.borderWidth 1
         option add *Menu.activeBorderWidth 0
@@ -318,6 +516,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         font configure TkHeadingFont -family $fontFamily -size [dict get $Preferences fontSize] -weight bold
         font configure TkFixedFont -family $fixedFontFamily -size [dict get $Preferences fixedFontSize]
         font configure TkMenuFont -family $fontFamily -size [dict get $Preferences fontSize]
+        # Canvas headings cache measured text widths.
+        $WidgetsPaths(menubarPath) refresh
         $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
                 -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
     }
@@ -382,21 +582,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method CreateMenu {} {
-        set bar [ttk::frame [string trimright $WidgetsPaths(topWinPath) .].menubar]
-        set WidgetsPaths(menubarPath) $bar
-        ::tkcon::MenuHeadingStyle
-        bind $bar <<ThemeChanged>> ::tkcon::MenuHeadingStyle
-        set fileMenu [menu $bar.file -tearoff 0]
-        set viewMenu [menu $bar.view -tearoff 0 -postcommand [namespace code {my UpdateViewMenu}]]
-        foreach label {File View} {
-            set name [string tolower $label]
-            ttk::menubutton $bar.btn$name -text $label -underline 0 -menu $bar.$name -style TkConMenu.TLabel
-            pack $bar.btn$name -side left
-        }
+        set parent [string trimright $WidgetsPaths(topWinPath) .]
+        set model [menu $parent.mainMenu -tearoff 0]
+        set fileMenu [menu $model.file -tearoff 0]
+        set viewMenu [menu $model.view -tearoff 0 -postcommand [namespace code {my UpdateViewMenu}]]
+        $model add cascade -label File -underline 0 -menu $fileMenu
+        $model add cascade -label View -underline 0 -menu $viewMenu
+        set WidgetsPaths(menubarPath) [::ttkmenu::menubar $parent.menubar -menu $model]
         $fileMenu add command -label "Open raw..." -underline 0\
                 -command [namespace code {my CreateDataSource -filetype raw file}]
         $fileMenu add command -label "Open CSV..." -underline 0\
                 -command [namespace code {my CreateDataSource -filetype csv file}]
+        $fileMenu add command -label {Preferences...} -command [namespace code {my showPreferences}]
         $fileMenu add command -label "Close session" -underline 0 -command [namespace code {my Close}]
         dict for {name data} $ToggleablePanes {
             set displayedName [dict get $data name]
@@ -407,15 +604,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set FileDataSourcesId 0
     }
     method CreateTopLayout {} {
-        set WidgetsPaths(topLayoutManagerPath) [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout\
-                                                        -opaqueresize true -resizeinterval 32\
-                                                        -draghandles true -showstructure true -tabmanagement independent\
-                                                        -tooltips true -lockbuttonmode outer -protectlastpane true\
-                                                        -leafopts {-border true -borderwidth 1 -focusoutline true\
-                                                                           -focuswidth 1}\
-                                                        -headeropts {-titlealign left -closeaction hide\
-                                                                             -buttons {lock dock close} -borderwidth 1\
-                                                                             -relief flat}]
+        set WidgetsPaths(topLayoutManagerPath)\
+                [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout -opaqueresize true\
+                         -resizeinterval 32 -draghandles true -showstructure true -tabmanagement independent\
+                         -tooltips true -lockbuttonmode outer -protectlastpane true\
+                         -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1}\
+                         -menupostcommand ::ttkmenu::popup\
+                         -headeropts {-titlealign left -closeaction hide -buttons {lock dock close} -borderwidth 1\
+                                              -relief flat}]
         set manager $WidgetsPaths(topLayoutManagerPath)
         pack $manager -fill both -expand 1
         set rootNode [$manager root]
@@ -438,7 +634,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 
         set bottomRightNodeFrame [$manager frame $bottomRightNode]
         $manager header $bottomRightNode -title Console
-        ::tkcon::Embed $bottomRightNodeFrame.console
+        ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1
         set WidgetsPaths(console) $bottomRightNodeFrame.console
         pack $WidgetsPaths(console) -fill both -expand 1
         dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
@@ -446,6 +642,100 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my CreateMenu
         pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayoutManagerPath)
         #$WidgetsPaths(plotsPanel) getGraphs
+    }
+    method showPreferences {} {
+        if {![info exists WidgetsPaths(preferences)] || ![winfo exists $WidgetsPaths(preferences)]} {
+            set parent [string trimright $WidgetsPaths(topWinPath) .]
+            set WidgetsPaths(preferences) [PreferencesWindow $parent.preferences\
+                                                   -applycommand [namespace code {my preferences}]]
+        }
+        $WidgetsPaths(preferences) show [my preferences]
+    }
+    method resetPreferences {} {
+        classvariable DefaultPreferences
+        set arguments {}
+        dict for {key value} $DefaultPreferences {
+            lappend arguments -$key $value
+        }
+        return [my preferences {*}$arguments]
+    }
+    method PropagatePreferences {changed} {
+        classvariable PreferenceTargets
+        set actions {}
+        set widgetOptions {}
+        dict for {key value} $changed {
+            if {[dict exists $PreferenceTargets $key]} {
+                lassign [dict get $PreferenceTargets $key] widget option
+                dict lappend widgetOptions $widget $option $value
+                continue
+            }
+            switch -exact -- $key {
+                theme {
+                    dict set actions setTheme {}
+                }
+                fontFamily -
+                fontSize -
+                fixedFontFamily -
+                fixedFontSize {
+                    dict set actions setFonts {}
+                }
+                winWidth -
+                winHeight -
+                winMaximized {
+                    # Applied during application startup.
+                }
+            }
+        }
+        foreach action {setTheme setFonts} {
+            if {[dict exists $actions $action]} {
+                my $action
+            }
+        }
+        dict for {widget options} $widgetOptions {
+            $WidgetsPaths($widget) configure {*}$options
+        }
+    }
+    method preferences {args} {
+        switch [llength $args] {
+            0 {
+                return $Preferences
+            }
+            1 {
+                set option [lindex $args 0]
+                set key [string range $option 1 end]
+                if {![string match -* $option] || ![dict exists $Preferences $key]} {
+                    return -code error "Unknown preference '$option'"
+                }
+                return [dict get $Preferences $key]
+            }
+        }
+        set arguments [argparse -inline -exact {
+            {-theme= -enum {light dark}}
+            {-fontFamily= -validate {$arg ne {}}}
+            {-fontSize= -type integer -validate {$arg >= 6 && $arg <= 40}}
+            {-fixedFontFamily= -validate {$arg ne {}}}
+            {-fixedFontSize= -type integer -validate {$arg >= 6 && $arg <= 40}}
+            {-winWidth= -type integer -validate {$arg >= 640}}
+            {-winHeight= -type integer -validate {$arg >= 480}}
+            {-winMaximized= -type boolean}
+            {-dataShowHeadings= -type boolean}
+            {-plotTooltips= -type boolean}
+            {-plotShowStructure= -type boolean}
+        }]
+        set changed {}
+        dict for {key value} $arguments {
+            if {$key eq {winMaximized}} {
+                set value [expr {$value ? {true} : {false}}]
+            }
+            if {$value ne [dict get $Preferences $key]} {
+                dict set changed $key $value
+            }
+        }
+        if {[dict size $changed]} {
+            set Preferences [dict merge $Preferences $changed]
+            my PropagatePreferences $changed
+        }
+        return $Preferences
     }
     method UpdateViewMenu {} {
         dict for {name data} $ToggleablePanes {
@@ -605,6 +895,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 }
 
 oo::configurable create ::spicetracesurfer::gui::DataPanel {
+    property showheadings -get {
+        return [expr {{headings} in [$Subwidgets(treeview) cget -show]}]
+    } -set {
+        if {![string is boolean -strict $value]} {
+            return -code error {Expected boolean for -showHeadings}
+        }
+        $Subwidgets(treeview) configure -show [expr {$value ? {tree headings} : {tree}}]
+    }
+    variable showheadings
     self method unknown {w args} {
         if {[string match .* $w]} {
             set instance [[self] new $w {*}$args]
@@ -641,7 +940,6 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             $Subwidgets(treeview) heading $columnId -text $columnLabel
             $Subwidgets(treeview) column $columnId -width 100 -stretch false
         }
-
         set Subwidgets(vscroll) [ttk::scrollbar $Subwidgets(treeviewFrame).vscroll -orient vertical\
                                           -command [list $Subwidgets(treeview) yview]]
         set Subwidgets(hscroll) [ttk::scrollbar $Subwidgets(treeviewFrame).hscroll -orient horizontal\
@@ -649,7 +947,6 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         pack $Subwidgets(vscroll) -side right -fill y
         pack $Subwidgets(hscroll) -side bottom -fill x
         pack $Subwidgets(treeview) -side left -fill both -expand true
-
         pack $Subwidgets(toolbarFrame) -side top -fill x
         pack $Subwidgets(toolbarButton1) -side left
         pack $Subwidgets(treeviewFrame) -side top -after $Subwidgets(toolbarFrame) -fill both -expand yes
@@ -717,6 +1014,17 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
 }
 
 oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
+    property tooltips -get {
+        return [$Subwidgets(layoutManager) configure -tooltips]
+    } -set {
+        $Subwidgets(layoutManager) configure -tooltips $value
+    }
+    property showstructure -get {
+        return [$Subwidgets(layoutManager) configure -showstructure]
+    } -set {
+        $Subwidgets(layoutManager) configure -showstructure $value
+    }
+    variable tooltips showstructure
     self method unknown {w args} {
         if {[string match .* $w]} {
             set instance [[self] new $w {*}$args]
@@ -753,13 +1061,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set frameName [dict get $arguments path]
         ttk::frame $frameName
-        set Subwidgets(layoutManager) [::splitlayout::splitlayout $frameName.topLayout\
-                                               -opaqueresize true -draghandles true -showstructure true -tooltips true\
-                                               -lockbuttonmode outer -protectlastpane true -panerename true\
-                                               -resizeinterval 8 -tabmanagement independent\
-                                               -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1\
-                                                              -focusonclick true}\
-                                               -headeropts {-titlealign left -borderwidth 1 -relief flat}]
+        set Subwidgets(layoutManager)\
+                [::splitlayout::splitlayout $frameName.topLayout -opaqueresize true -draghandles true\
+                         -showstructure true -tooltips true -lockbuttonmode outer -protectlastpane true\
+                         -panerename true -resizeinterval 8 -tabmanagement independent\
+                         -menupostcommand ::ttkmenu::popup\
+                         -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1 -focusonclick true}\
+                         -headeropts {-titlealign left -borderwidth 1 -relief flat}]
         $Subwidgets(layoutManager) configure -tabaddcommand [namespace code {my AddTabButton}]
         $Subwidgets(layoutManager) configure -tabrenamevalcommand [namespace code {my ValidateTabTitle}]
         $Subwidgets(layoutManager) configure -panerenamevalcommand [namespace code {my ValidatePaneTitle}]
@@ -951,7 +1259,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     method AddGraph {type layout leaf frame} {
         $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
         set graphtoolbar [graphtoolbar $frame.plotWin[incr PlotWindowCount] -type $type -controlmode context\
-                                  -interactive]
+                                  -interactive -menupostcommand ::ttkmenu::popup]
         my CreateElementMenu $graphtoolbar
         my SetTheme $graphtoolbar
         bind $graphtoolbar <<ThemeChanged>> +[namespace code {my SetTheme %W}]
@@ -1031,6 +1339,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return
     }
     method RemoveElements {graphtoolbar} {
+        set selectedElements [my SelectedElements $graphtoolbar]        
+        foreach element $selectedElements {
+            set pen [$graphtoolbar graph element cget $element -pen]
+            $graphtoolbar graph element delete $element
+            $graphtoolbar graph pen delete $pen
+        }
         return
     }
     method ClearSelection {graphtoolbar} {
@@ -1051,12 +1365,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         my addElement [$trace configure -name] $axis $trace $target
     }
     method addElement {label xTrace yTrace target} {
-        set nElements [llength [$target element show]]
-        set pen auto$nElements
-        $target pen create $pen {*}[my GenerateLineStyle $nElements]
+        set existingElements [$target element names]
+        set existingPens [$target pen names]
+        set pen [NameGenerator nextName $existingPens auto]
+        $target pen create $pen {*}[my GenerateLineStyle [llength [$target pen names auto*]]]
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
-        $target element create line$nElements -label $label -x $xVec -y $yVec -pen $pen
+        $target element create [NameGenerator nextName $existingElements line] -label $label -x $xVec -y $yVec -pen $pen
     }
     method SelectedElements {graphtoolbar} {
         set selected [list]
