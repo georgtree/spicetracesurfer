@@ -1,0 +1,232 @@
+# Run the schema tests without a display and exercise the generated dialog when Tk is available.
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require argparse
+source [file join [file dirname [info script]] .. src guiClasses.tcl]
+
+namespace eval ::preftest {
+    variable spec ::spicetracesurfer::gui::Session
+    variable committed {}
+    variable fields [$spec preferenceFields [$spec preferenceSpec]]
+    variable definition [$spec preferenceArguments $fields]
+    variable defaults [dict map {key field} $fields {
+        dict get $field default
+    }]
+
+    proc parse {args} {
+        variable definition
+        return [argparse -inline -exact $definition]
+    }
+    proc commit {args} {
+        variable committed
+        set committed [dict create]
+        foreach {option value} $args {
+            dict set committed [string range $option 1 end] $value
+        }
+        return $committed
+    }
+    proc choices {prefix} {
+        variable calls
+        incr calls
+        return [list default "$prefix $calls"]
+    }
+}
+
+test preferenceSpec-1.1 {all defaults validate and partial updates contain only supplied keys} -body {
+    set options [list]
+    dict for {key value} $::preftest::defaults {
+        lappend options -$key $value
+    }
+    set parsed [::preftest::parse {*}$options]
+    list [dict size $parsed] [dict get $parsed theme] [dict get $parsed winWidth] \
+            [::preftest::parse -fontFamily {Segoe UI}]
+} -result {11 dark 1200 {fontFamily {Segoe UI}}}
+
+test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
+    lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
+               {-theme blue} {-fontFamily {}} {-plotTooltips maybe} {-dataShowHeadings no}
+               {-theme light -winWidth 640 -winHeight 480 -fontSize 6 -fixedFontSize 40}} {
+        catch {::preftest::parse {*}$args}
+    }
+} -result {1 1 1 1 1 1 1 0 0}
+
+test preferenceSpec-1.3 {ambiguous pages and repeated keys are rejected} -body {
+    lmap pages {{a A {} a B {}} {a A {foo {} foo {}}} {a A {foo {}} b B {foo {}}} {a A}} {
+        catch {$::preftest::spec preferenceFields $pages}
+    }
+} -result {1 1 1 1}
+
+proc ::preftest::nonzero {value} {
+    return [expr {$value != 0}]
+}
+
+proc ::preftest::update {definition args} {
+    variable committed
+    set values [argparse -inline -exact $definition]
+    set committed [dict merge $committed $values]
+    return $committed
+}
+
+test preferenceSpec-1.4 {double accepts scientific notation and independently optional inclusive bounds} -body {
+    set definition [$::preftest::spec preferenceArguments {
+        free {type double}
+        low  {type double min -0.25}
+        high {type double max 2.5e-3}
+        both {type double min -1 max 1}
+    }]
+    lmap args {{-free -3.4e+5} {-free bad} {-low -0.25} {-low -0.251} {-low 100000}
+               {-high -15} {-high 0.0025} {-high 0.0026} {-both 1} {-both -1} {-both 2}} {
+        catch {::preftest::update $definition {*}$args}
+    }
+} -result {0 1 0 1 0 0 0 1 0 0 1}
+
+test preferenceSpec-1.5 {custom validation combines with ranges and preserves atomic argument parsing} -body {
+    set definition [$::preftest::spec preferenceArguments {
+        gain {type double min -1 max 1 validate {[::preftest::nonzero $arg] || $arg == 2}
+              errormsg {Invalid gain: $arg}}
+        label {type string validate {[string length $arg] <= 5}}
+    }]
+    set ::preftest::committed {gain 0.5 label old}
+    set failed [catch {::preftest::update $definition -label new -gain 0} msg]
+    list $failed $msg $::preftest::committed [catch {::preftest::update $definition -gain 2}] \
+            [catch {::preftest::update $definition -label {}}] [catch {::preftest::update $definition -label toolong}]
+} -result {1 {Invalid gain: 0} {gain 0.5 label old} 1 1 1}
+
+test preferenceSpec-1.6 {custom enum validation retains exact membership} -body {
+    set definition [$::preftest::spec preferenceArguments {
+        mode {type enum values {fast {high quality}} validate {$arg ne "fast"}}
+        only {type enum values {single} validate {1}}
+    }]
+    lmap args {{-mode fast} {-mode high} {-mode other} {-mode {high quality}} {-only single} {-only wrong}} {
+        catch {::preftest::update $definition {*}$args}
+    }
+} -result {1 1 1 0 0 1}
+
+test preferenceSpec-1.7 {reject malformed numeric bounds when compiling the specification} -body {
+    lmap field {{type double min abc} {type double max NaN} {type double min 4 max 3} {type integer min 1.5}} {
+        catch {$::preftest::spec preferenceArguments [dict create value $field]}
+    }
+} -result {1 1 1 1}
+
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    wm deiconify .
+    update
+}
+set windowClass ::spicetracesurfer::gui::PreferencesWindow
+set nb .prefs.container.notebook
+set buttons .prefs.container.buttons
+
+test preferenceSpec-2.1 {generate the pages, controls and limits from the application specification} \
+        -constraints displayAvailable -setup {
+    $windowClass .prefs -spec [$::preftest::spec preferenceSpec] -applycommand ::preftest::commit
+} -body {
+    set titles [lmap tab [$nb tabs] {
+        $nb tab $tab -text
+    }]
+    list $titles [$nb.general.winWidth cget -from] [$nb.general.winHeight cget -from] \
+            [$nb.appearance.fontSize cget -to] [$nb.appearance.theme cget -values] \
+            [winfo class $nb.data.dataShowHeadings] [winfo class $nb.plots.plotShowStructure] \
+            [winfo class $nb.plots.plotTooltips]
+} -cleanup {
+    destroy .prefs
+} -result {{General Appearance Data Plots} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton}
+
+test preferenceSpec-2.2 {font selectors share installed families and preserve a configured family} \
+        -constraints displayAvailable -setup {
+    $windowClass .prefs -spec [$::preftest::spec preferenceSpec] -applycommand ::preftest::commit
+} -body {
+    set family $nb.appearance.fontFamily
+    set fixed $nb.appearance.fixedFontFamily
+    set before [$family cget -values]
+    .prefs show {fontFamily {Unavailable Font}}
+    set choices [$family cget -values]
+    list $before [lindex $choices 0] [expr {[lindex [font families] 0] in $choices}] \
+            [expr {[$fixed cget -values] eq $choices}] [$family get] [$fixed get]
+} -cleanup {
+    destroy .prefs
+} -result {{} default 1 1 {Unavailable Font} default}
+
+test preferenceSpec-2.3 {defaults affect the draft, Cancel discards edits and Apply commits panel settings} \
+        -constraints displayAvailable -setup {
+    set ::preftest::committed {}
+    $windowClass .prefs -spec [$::preftest::spec preferenceSpec] -applycommand ::preftest::commit
+    .prefs show {theme light}
+} -body {
+    $buttons.defaults invoke
+    set result [list [$nb.appearance.theme get] $::preftest::committed]
+    $buttons.cancel invoke
+    .prefs show {theme light}
+    lappend result [$nb.appearance.theme get]
+    $nb.data.dataShowHeadings invoke
+    $nb.plots.plotTooltips invoke
+    $buttons.apply invoke
+    lappend result [dict get $::preftest::committed dataShowHeadings] \
+            [dict get $::preftest::committed plotTooltips] [dict get $::preftest::committed theme]
+} -cleanup {
+    destroy .prefs
+} -result {dark {} light false false light}
+
+test preferenceSpec-2.4 {custom spec with shared dynamic choices refreshes on reopening only} \
+        -constraints displayAvailable -setup {
+    set ::preftest::calls 0
+    $windowClass .prefs -applycommand ::preftest::commit -spec {
+        sample {Custom page} {
+            first  {label First type string default default valuescommand {::preftest::choices Family}}
+            second {label Second type string default default valuescommand {::preftest::choices Family}}
+            note   {label Note type string default Hello}
+        }
+        empty Empty {}
+    }
+} -body {
+    .prefs show {}
+    $nb.sample.note insert end !
+    .prefs show {}
+    set result [list [llength [$nb tabs]] [$nb.sample.note get] $::preftest::calls]
+    .prefs hide
+    .prefs show {}
+    lappend result [$nb.sample.note get] $::preftest::calls [$nb.sample.first cget -values] \
+            [$nb.sample.second cget -values]
+} -cleanup {
+    destroy .prefs
+} -result {1 Hello! 1 Hello 2 {default {Family 2}} {default {Family 2}}}
+
+test preferenceSpec-2.5 {double entry accepts partial input and validates on OK or Apply} \
+        -constraints displayAvailable -setup {
+    set pages {plots Plots {
+        gain {label Gain type double default 0.5 min -1 max 1 validate {$arg != 0} errormsg {Invalid gain}}
+    }}
+    set definition [$::preftest::spec preferenceArguments [$::preftest::spec preferenceFields $pages]]
+    set ::preftest::committed {gain 0.5}
+    set ::preftest::errors {}
+    rename ::tk_messageBox ::preftest::messageBox
+    proc ::tk_messageBox {args} {
+        lappend ::preftest::errors [dict get $args -message]
+    }
+    $windowClass .prefs -spec $pages -applycommand [list ::preftest::update $definition]
+    .prefs show $::preftest::committed
+} -body {
+    set w $nb.plots.gain
+    set result [list [winfo class $w] [$w get]]
+    foreach value {-1e 2 0} {
+        $w delete 0 end
+        $w insert 0 $value
+        $buttons.ok invoke
+        lappend result [$w get] [expr {[wm state .prefs] ne "withdrawn"}]
+    }
+    lappend result [llength $::preftest::errors] $::preftest::committed
+    $w delete 0 end
+    $w insert 0 -2.5e-1
+    $buttons.apply invoke
+    lappend result $::preftest::committed
+} -cleanup {
+    rename ::tk_messageBox {}
+    rename ::preftest::messageBox ::tk_messageBox
+    destroy .prefs
+} -result {TEntry 0.5 -1e 1 2 1 0 1 3 {gain 0.5} {gain -2.5e-1}}
+
+cleanupTests
+if {[testConstraint displayAvailable]} {
+    destroy .
+}

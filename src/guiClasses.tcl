@@ -198,18 +198,23 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
     }
     variable Subwidgets
     variable Draft
+    variable Fields
+    variable Providers
     variable ApplyCommand
     variable PreviousFocus
     constructor {args} {
         set arguments [argparse -inline -pfirst {
             path
             {-applycommand= -required}
+            {-spec= -required}
         }]
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set windowName [dict get $arguments path]
         set ApplyCommand [dict get $arguments applycommand]
         set PreviousFocus {}
-        array set Draft {}
+        set pages [dict get $arguments spec]
+        set Fields [dict create]
+        set Providers [dict create]
         set Subwidgets(window) [toplevel $windowName]
         wm withdraw $windowName
         wm title $windowName Preferences
@@ -217,7 +222,8 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         wm minsize $windowName 500 350
         set Subwidgets(container) [ttk::frame $windowName.container]
         pack $Subwidgets(container) -expand 1 -fill both
-        my CreateNotebook
+        my CreateNotebook $pages
+        my LoadDraft {}
         my CreateButtons
         rename ::$windowName ::$windowName.top
         rename [self] ::$windowName
@@ -229,7 +235,8 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         set w $Subwidgets(window)
         if {[wm state $w] eq {withdrawn}} {
             set PreviousFocus [focus]
-            array set Draft $preferences
+            my RefreshChoices
+            my LoadDraft $preferences
             wm deiconify $w
             tkwait visibility $w
             grab set $w
@@ -243,23 +250,23 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             grab release $w
         }
         wm withdraw $w
-        if {$PreviousFocus ne {} && [winfo exists $PreviousFocus]} {
+        if {($PreviousFocus ne {}) && [winfo exists $PreviousFocus]} {
             focus $PreviousFocus
         }
     }
     method Apply {} {
-        set arguments {}
-        foreach {key value} [array get Draft] {
-            lappend arguments -$key $value
+        set arguments [list]
+        foreach key [dict keys $Fields] {
+            lappend arguments -$key $Draft($key)
         }
         try {
-            set preferences [{*}$ApplyCommand {*}$arguments]
+            set preferences [uplevel #0 [list {*}$ApplyCommand {*}$arguments]]
+            my LoadDraft $preferences
         } on error {message options} {
             tk_messageBox -parent $Subwidgets(window) -icon error -type ok -title {Invalid preferences}\
                     -message $message
             return false
         }
-        array set Draft $preferences
         return true
     }
 
@@ -273,62 +280,88 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             my destroy
         }
     }
-    method CreateNotebook {} {
+    method CreateNotebook {pages} {
         set w $Subwidgets(container)
         set Subwidgets(notebook) [ttk::notebook $w.notebook -style Preferences.TNotebook]
-
-        foreach {name title} {general General appearance Appearance plots Plots console Console} {
+        foreach {name title options} $pages {
+            if {![dict size $options]} {
+                continue
+            }
             set frame [ttk::frame $w.notebook.$name -padding 15]
-            set Subwidgets($name) $frame
             $Subwidgets(notebook) add $frame -text $title -sticky nsew
             grid columnconfigure $frame 1 -weight 1
+            set row 0
+            dict for {key field} $options {
+                if {[dict exists $Fields $key]} {
+                    return -code error "Duplicate preference '$key'"
+                }
+                dict set Fields $key $field
+                my CreateControl $frame $row $key $field
+                incr row
+            }
         }
-        my CreateGeneralPage
-        my CreateAppearancePage
         grid $Subwidgets(notebook) -row 0 -column 0 -sticky nsew
         grid rowconfigure $w 0 -weight 1
         grid columnconfigure $w 0 -weight 1
     }
-    method CreateGeneralPage {} {
-        set frame $Subwidgets(general)
-        ttk::checkbutton $frame.maximized -text {Start maximized} -variable [my varname Draft](winMaximized) -onvalue\
-                true -offvalue false
-        ttk::label $frame.widthLabel -text {Window width}
-        ttk::spinbox $frame.width -from 400 -to 10000 -increment 10 -textvariable [my varname Draft](winWidth)
-        ttk::label $frame.heightLabel -text {Window height}
-        ttk::spinbox $frame.height -from 300 -to 10000 -increment 10 -textvariable [my varname Draft](winHeight)
-        grid $frame.maximized -row 0 -column 0 -columnspan 2 -sticky w -pady 5
-        grid $frame.widthLabel -row 1 -column 0 -sticky w -pady 5 -padx {0 15}
-        grid $frame.width -row 1 -column 1 -sticky ew -pady 5
-        grid $frame.heightLabel -row 2 -column 0 -sticky w -pady 5 -padx {0 15}
-        grid $frame.height -row 2 -column 1 -sticky ew -pady 5
-    }
-    method CreateAppearancePage {} {
-        set frame $Subwidgets(appearance)
-        set families [linsert [lsort -dictionary [font families]] 0 default]
-        ttk::label $frame.themeLabel -text Theme
-        ttk::combobox $frame.theme -state readonly -values {light dark} -textvariable [my varname Draft](theme)
-        grid $frame.themeLabel -row 0 -column 0 -sticky w -pady 5 -padx {0 15}
-        grid $frame.theme -row 0 -column 1 -sticky ew -pady 5
-        set row 1
-        foreach {key label} {fontFamily {Interface font} fixedFontFamily {Fixed-width font}} {
-            ttk::label $frame.${key}Label -text $label
-            ttk::combobox $frame.$key -state readonly -values $families -textvariable [my varname Draft]($key)
-            grid $frame.${key}Label -row $row -column 0 -sticky w -pady 5 -padx {0 15}
-            grid $frame.$key -row $row -column 1 -sticky ew -pady 5
-            incr row
+    method CreateControl {frame row key field} {
+        # Bind each control to its draft value. Only Apply or OK commits the draft.
+        set w $frame.$key
+        set label [dict get $field label]
+        set var [my varname Draft]($key)
+        switch -exact -- [dict get $field type] {
+            boolean {
+                ttk::checkbutton $w -text $label -variable $var -onvalue true -offvalue false
+                grid $w -row $row -column 0 -columnspan 2 -sticky w -pady 5
+                return
+            }
+            integer {
+                ttk::spinbox $w -from [dict get $field min] -to [dict getdef $field max 10000]\
+                        -increment [dict getdef $field step 1] -textvariable $var
+            }
+            enum {
+                ttk::combobox $w -state readonly -values [dict get $field values] -textvariable $var
+            }
+            double {
+                # Permit partial input such as a sign or incomplete exponent until Apply.
+                ttk::entry $w -textvariable $var
+            }
+            string {
+                if {[dict exists $field valuescommand]} {
+                    ttk::combobox $w -state readonly -textvariable $var
+                    dict lappend Providers [dict get $field valuescommand] $w
+                } else {
+                    ttk::entry $w -textvariable $var
+                }
+            }
+            default {
+                return -code error "Unknown preference type for '$key'"
+            }
         }
-        foreach {key label} {fontSize {Interface font size} fixedFontSize {Fixed-width font size} } {
-            ttk::label $frame.${key}Label -text $label
-            ttk::spinbox $frame.$key -from 6 -to 40 -increment 1 -textvariable [my varname Draft]($key)
-            grid $frame.${key}Label -row $row -column 0 -sticky w -pady 5 -padx {0 15}
-            grid $frame.$key -row $row -column 1 -sticky ew -pady 5
-            incr row
+        ttk::label $frame.${key}Label -text $label
+        grid $frame.${key}Label -row $row -column 0 -sticky w -pady 5 -padx {0 15}
+        grid $w -row $row -column 1 -sticky ew -pady 5
+    }
+    method RefreshChoices {} {
+        # Execute each distinct command prefix once per opening, including shared font lists.
+        dict for {command widgets} $Providers {
+            set values [uplevel #0 [list {*}$command]]
+            foreach widget $widgets {
+                $widget configure -values $values
+            }
+        }
+    }
+    method LoadDraft {preferences} {
+        # An empty dictionary restores defaults locally until the user applies them.
+        dict for {key field} $Fields {
+            set Draft($key) [dict getdef $preferences $key [dict get $field default]]
         }
     }
     method CreateButtons {} {
         set w $Subwidgets(container)
         set frame [ttk::frame $w.buttons]
+        ttk::button $frame.defaults -text {Restore defaults} -command [namespace code {my LoadDraft {}}]
+        pack $frame.defaults -side left -padx 4
         set Subwidgets(ok) [ttk::button $frame.ok -text OK -command [namespace code {my Accept}]]
         set Subwidgets(cancel) [ttk::button $frame.cancel -text Cancel -command [namespace code {my hide}]]
         set Subwidgets(apply) [ttk::button $frame.apply -text Apply -command [namespace code {my Apply}]]
@@ -353,32 +386,146 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     variable ToggleablePanes
     variable PaneVisibility
     variable Preferences
+    variable DefaultFamilies
+
+    self method preferenceFields {pages} {
+        # Index the fields independently of their presentation order.
+        if {[llength $pages] % 3} {
+            return -code error {Expected page name, title and options for each preference page}
+        }
+        set fields [dict create]
+        set names [list]
+        foreach {name title options} $pages {
+            if {$name in $names} {
+                return -code error "Duplicate preference page '$name'"
+            }
+            lappend names $name
+            if {[llength $options] % 2} {
+                return -code error "Expected preference names and definitions on page '$name'"
+            }
+            foreach {key field} $options {
+                if {[dict exists $fields $key]} {
+                    return -code error "Duplicate preference '$key'"
+                }
+                dict set fields $key $field
+            }
+        }
+        return $fields
+    }
+
+    self method preferenceArguments {fields} {
+        # Build the partial-update parser without injecting defaults for omitted switches.
+        # A trusted argparse validate expression sees $arg and is combined with the built-in checks.
+        # For example: type double min 0 max 1 validate {$arg != 0.5} errormsg {Invalid ratio}
+        set definition [list]
+        dict for {key field} $fields {
+            set option [list -${key}=]
+            set checks [list]
+            set type [dict get $field type]
+            switch -exact -- $type {
+                boolean {
+                    lappend option -type boolean
+                }
+                enum {
+                    set values [dict get $field values]
+                    if {[dict exists $field validate]} {
+                        # argparse does not allow -enum and -validate on the same option.
+                        lappend checks [format {$arg in [%s]} [list list {*}$values]]
+                    } else {
+                        lappend option -enum $values
+                    }
+                }
+                integer -
+                double {
+                    lappend option -type $type
+                    foreach bound {min max} op {>= <=} {
+                        if {[dict exists $field $bound]} {
+                            set limit [dict get $field $bound]
+                            if {![string is $type -strict $limit] || [string equal -nocase $limit NaN]} {
+                                return -code error "Invalid $bound for preference '$key'"
+                            }
+                            lappend checks [format {$arg %s %s} $op [list $limit]]
+                        }
+                    }
+                    if {[dict exists $field min] && [dict exists $field max] &&\
+                                [dict get $field min] > [dict get $field max]} {
+                        return -code error "Minimum exceeds maximum for preference '$key'"
+                    }
+                }
+                string {
+                    lappend checks {$arg ne {}}
+                }
+                default {
+                    return -code error "Unknown preference type for '$key'"
+                }
+            }
+            if {[dict exists $field validate]} {
+                lappend checks [format {(%s)} [dict get $field validate]]
+            }
+            if {[llength $checks]} {
+                lappend option -validate [join $checks { && }]
+                if {[dict exists $field errormsg]} {
+                    lappend option -errormsg [dict get $field errormsg]
+                }
+            }
+            lappend definition $option
+        }
+        return $definition
+    }
+
+    classmethod preferenceSpec {} {
+        # Return the ordered pages used by the preferences dialog.
+        my variable PreferenceSpec
+        return $PreferenceSpec
+    }
+
+    classmethod fontFamilies {} {
+        # Resolve both font lists at display time. Keep the platform default selectable.
+        return [linsert [lsort -dictionary -unique [font families]] 0 default]
+    }
 
     initialize {
+        variable PreferenceSpec
+        # Each page supplies a widget name, a title and ordered preference definitions.
+        # Boolean fields create checkbuttons, integers create spinboxes and enums use readonly
+        # comboboxes. Doubles use entries with optional inclusive min and max limits checked
+        # on submission. A string uses an entry unless a valuescommand supplies choices.
+        # A valuescommand is a trusted Tcl command prefix returning a list of strings.
+        # A target names a panel and its property. An action updates shared resources.
+        # Settings without either are read at startup. Keep this definition usable without Tk.
+        const PreferenceSpec {
+            general General {
+                winMaximized {label {Start maximized} type boolean default true}
+                winWidth     {label {Window width} type integer default 1200 min 640 step 10}
+                winHeight    {label {Window height} type integer default 800 min 480 step 10}
+            }
+            appearance Appearance {
+                theme           {label Theme type enum default dark values {light dark} action setTheme}
+                fontFamily      {label {Interface font} type string default default action setFonts
+                                 valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
+                fontSize        {label {Interface font size} type integer default 10 min 6 max 40 action setFonts}
+                fixedFontFamily {label {Fixed-width font} type string default default action setFonts
+                                 valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
+                fixedFontSize   {label {Fixed-width font size} type integer default 10 min 6 max 40 action setFonts}
+            }
+            data Data {
+                dataShowHeadings {label {Show column headings} type boolean default true
+                                  target {dataPanel -showheadings}}
+            }
+            plots Plots {
+                plotTooltips      {label {Show pane tooltips} type boolean default true target {plotsPanel -tooltips}}
+                plotShowStructure {label {Outline split regions} type boolean default true
+                                   target {plotsPanel -showstructure}}
+            }
+        }
+        variable PreferenceFields
         variable DefaultPreferences
-        const DefaultPreferences [dict create theme {dark} fontFamily default fontSize 10 fixedFontFamily\
-                                          default fixedFontSize 10 winWidth 1200 winHeight 800 winMaximized true\
-                                          dataShowHeadings true plotTooltips true\
-                                          plotShowStructure true]
-        variable PreferenceTargets
-        const PreferenceTargets {
-            dataShowHeadings {dataPanel -showheadings}
-            plotTooltips {plotsPanel -tooltips}
-            plotShowStructure {plotsPanel -showstructure}
-        }
         variable PreferencesArgDefinition
-        const PreferencesArgDefinition {{-theme= -enum {light dark}}
-            {-fontFamily= -validate {$arg ne {}}}
-            {-fontSize= -type integer -validate {$arg >= 6 && $arg <= 40}}
-            {-fixedFontFamily= -validate {$arg ne {}}}
-            {-fixedFontSize= -type integer -validate {$arg >= 6 && $arg <= 40}}
-            {-winWidth= -type integer -validate {$arg >= 640}}
-            {-winHeight= -type integer -validate {$arg >= 480}}
-            {-winMaximized= -type boolean}
-            {-dataShowHeadings= -type boolean}
-            {-plotTooltips= -type boolean}
-            {-plotShowStructure= -type boolean}
-        }
+        const PreferenceFields [my preferenceFields $PreferenceSpec]
+        const DefaultPreferences [dict map {key field} $PreferenceFields {
+            dict get $field default
+        }]
+        const PreferencesArgDefinition [my preferenceArguments $PreferenceFields]
     }
     constructor {path} {
         classvariable DefaultPreferences
@@ -493,35 +640,27 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         option add *Menu.disabledForeground #929292
     }
     method InitializeFonts {} {
+        # Capture the platform defaults before setFonts modifies the named fonts.
+        if {[tk windowingsystem] eq {win32}} {
+            set DefaultFamilies(fontFamily) {Segoe UI}
+            set DefaultFamilies(fixedFontFamily) Consolas
+        } else {
+            set DefaultFamilies(fontFamily) [font actual TkDefaultFont -family]
+            set DefaultFamilies(fixedFontFamily) [font actual TkFixedFont -family]
+        }
         option add *font TkDefaultFont
         option add *Text.font TkFixedFont
         option add *Menu.font TkMenuFont
         ::tooltip::tooltip configure -font TkTooltipFont
     }
     method setFonts {} {
-        if {[dict get $Preferences fontFamily] eq {default}} {
-            switch [tk windowingsystem] {
-                win32 {
-                    set fontFamily {Segoe UI}
-                }
-                x11 {
-                    set fontFamily [font actual TkDefaultFont -family]
-                }
-            }
-        } else {
-            set fontFamily [dict get $Preferences fontFamily]
+        set fontFamily [dict get $Preferences fontFamily]
+        set fixedFontFamily [dict get $Preferences fixedFontFamily]
+        if {$fontFamily eq {default}} {
+            set fontFamily $DefaultFamilies(fontFamily)
         }
-        if {[dict get $Preferences fixedFontFamily] eq {default}} {
-            switch [tk windowingsystem] {
-                win32 {
-                    set fixedFontFamily Consolas
-                }
-                x11 {
-                    set fixedFontFamily [font actual TkFixedFont -family]
-                }
-            }
-        } else {
-            set fixedFontFamily [dict get $Preferences fixedFontFamily]
+        if {$fixedFontFamily eq {default}} {
+            set fixedFontFamily $DefaultFamilies(fixedFontFamily)
         }
         font configure TkDefaultFont -family $fontFamily -size [dict get $Preferences fontSize]
         font configure TkTextFont -family $fontFamily -size [dict get $Preferences fontSize]
@@ -606,8 +745,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 -command [namespace code {my CreateDataSource -filetype raw file}]
         $fileMenu add command -label "Open CSV..." -underline 0\
                 -command [namespace code {my CreateDataSource -filetype csv file}]
-        $fileMenu add command -label {Preferences...} -command [namespace code {my showPreferences}]
-        $fileMenu add command -label "Close session" -underline 0 -command [namespace code {my Close}]
+        $fileMenu add command -label Preferences... -command [namespace code {my showPreferences}]
+        $fileMenu add command -label {Close session} -underline 0 -command [namespace code {my Close}]
         dict for {name data} $ToggleablePanes {
             set displayedName [dict get $data name]
             set frame [dict get $data frame]
@@ -661,8 +800,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method showPreferences {} {
         if {![info exists WidgetsPaths(preferences)] || ![winfo exists $WidgetsPaths(preferences)]} {
             set parent [string trimright $WidgetsPaths(topWinPath) .]
-            set WidgetsPaths(preferences) [PreferencesWindow $parent.preferences\
-                                                   -applycommand [namespace code {my preferences}]]
+            set WidgetsPaths(preferences) [PreferencesWindow $parent.preferences -spec [Session preferenceSpec]\
+                    -applycommand [namespace code {my preferences}]]
         }
         $WidgetsPaths(preferences) show [my preferences]
     }
@@ -676,34 +815,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method WidgetOptions {preferences} {
         # Group the supplied preferences by panel for both construction and runtime updates.
-        classvariable PreferenceTargets
+        classvariable PreferenceFields
         set options [list]
         dict for {key value} $preferences {
-            if {[dict exists $PreferenceTargets $key]} {
-                lassign [dict get $PreferenceTargets $key] widget option
+            if {[dict exists $PreferenceFields $key target]} {
+                lassign [dict get $PreferenceFields $key target] widget option
                 dict lappend options $widget $option $value
             }
         }
         return $options
     }
     method PropagatePreferences {changed} {
-        set actions [list]
+        classvariable PreferenceFields
+        set actions [dict create]
         foreach key [dict keys $changed] {
-            switch -exact -- $key {
-                theme {
-                    dict set actions setTheme {}
-                }
-                fontFamily -
-                fontSize -
-                fixedFontFamily -
-                fixedFontSize {
-                    dict set actions setFonts {}
-                }
-                winWidth -
-                winHeight -
-                winMaximized {
-                    # Applied during application startup.
-                }
+            if {[dict exists $PreferenceFields $key action]} {
+                dict set actions [dict get $PreferenceFields $key action] 1
             }
         }
         foreach action {setTheme setFonts} {
@@ -716,7 +843,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method preferences {args} {
-        classvariable PreferencesArgDefinition
+        classvariable PreferencesArgDefinition PreferenceFields
         switch [llength $args] {
             0 {
                 return $Preferences
@@ -733,7 +860,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set arguments [argparse -inline -exact $PreferencesArgDefinition]
         set changed [list]
         dict for {key value} $arguments {
-            if {$key in {winMaximized dataShowHeadings plotTooltips plotShowStructure}} {
+            if {[dict get $PreferenceFields $key type] eq {boolean}} {
                 set value [expr {$value ? {true} : {false}}]
             }
             if {$value ne [dict get $Preferences $key]} {

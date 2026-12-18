@@ -1,0 +1,96 @@
+# Panel configuration tests run in their own interpreter with a Tk display.
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+
+set src [file join [file dirname [file normalize [info script]]] .. src]
+foreach package {Tk argparse ttkmenu splitlayout rbc::graphtoolbar tooltip} {
+    if {[catch {package require $package} message options]} {
+        if {[dict get $options -errorcode] eq {TCL PACKAGE UNFOUND} ||
+                [lrange [dict get $options -errorcode] 0 1] eq {TK NO_DISPLAY} ||
+                [lrange [dict get $options -errorcode] 0 1] eq {TK DISPLAY}} {
+            puts "Skipping panel preferences tests: $message"
+            cleanupTests
+            return
+        }
+        return -options $options $message
+    }
+}
+wm withdraw .
+namespace eval ::tkcon {
+    variable OPT
+    set OPT(embedded) 1
+}
+source [file join $src tkcon.tcl]
+source [file join $src guiClasses.tcl]
+
+test panels-1.1 {standalone data panel uses the same setter at creation and afterwards} -body {
+    set panel [::spicetracesurfer::gui::DataPanel .data -showheadings false]
+    set before [$panel treeview cget -show]
+    $panel configure -showheadings true
+    list $before [$panel treeview cget -show]
+} -cleanup {
+    destroy .data
+} -result {tree {tree headings}}
+
+test panels-1.2 {reject invalid options without leaving a partial widget} -body {
+    set result {}
+    foreach {class args} {DataPanel {-showheadings} DataPanel {-showheadings invalid}
+                          PlotsPanel {-unknown true} PlotsPanel {-tooltips invalid}} {
+        lappend result [catch {::spicetracesurfer::gui::$class .panel {*}$args}] [winfo exists .panel]
+    }
+    set result
+} -cleanup {
+    destroy .panel
+} -result {1 0 1 0 1 0 1 0}
+
+test panels-1.3 {standalone panels preserve their defaults and accept constructor overrides} -body {
+    set d [::spicetracesurfer::gui::DataPanel .data]
+    set p [::spicetracesurfer::gui::PlotsPanel .plots]
+    set result [list [$d configure -showheadings] [$p configure -tooltips] [$p configure -showstructure]]
+    destroy .plots
+    set p [::spicetracesurfer::gui::PlotsPanel .plots -tooltips false -showstructure false]
+    lappend result [$p configure -tooltips] [$p configure -showstructure]
+} -cleanup {
+    destroy .plots .data
+} -result {1 1 1 0 0}
+
+# Supply nondefault startup preferences without loading the application theme assets.
+oo::class create PanelTestSession {
+    superclass ::spicetracesurfer::gui::Session
+    variable Preferences WidgetsPaths InitialState
+
+    method InitializeThemes {} {
+        dict set Preferences dataShowHeadings false
+        dict set Preferences plotTooltips false
+        dict set Preferences plotShowStructure false
+        dict set Preferences winMaximized false
+    }
+    method setTheme {} {}
+    method CreateTopLayout {} {
+        next
+        set InitialState [my panelState]
+    }
+    method initialState {} {
+        return $InitialState
+    }
+    method panelState {} {
+        list [$WidgetsPaths(dataPanel) configure -showheadings] [$WidgetsPaths(plotsPanel) configure -tooltips] \
+                [$WidgetsPaths(plotsPanel) configure -showstructure]
+    }
+}
+
+test panels-1.4 {startup, partial updates and reset share the panel option mapping} -setup {
+    set session [PanelTestSession new [toplevel .app]]
+} -body {
+    set result [list [$session initialState]]
+    $session preferences -plotTooltips yes -dataShowHeadings 1
+    lappend result [$session panelState]
+    $session resetPreferences
+    lappend result [$session panelState]
+} -cleanup {
+    $session destroy
+} -result {{0 0 0} {1 1 0} {1 1 1}}
+
+cleanupTests
+destroy .
