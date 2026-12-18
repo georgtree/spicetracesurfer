@@ -819,6 +819,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $manager header $leftNode -title {Data panel}
         pack $WidgetsPaths(dataPanel) -expand 1 -fill both
         dict append ToggleablePanes dataPanel [dict create name {Data panel} frame $leftNodeFrame]
+        bind $WidgetsPaths(dataPanel) <<DataPanelContext>> [namespace code {my DataContextMenu %d}]
         # create PlotsPanel
         set topRightNodeFrame [$manager frame $topRightNode]
         $manager header $topRightNode -title {Plots panel}
@@ -918,6 +919,34 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
+    method DataContextMenu {data} {
+        dict with data {}
+        set menu $WidgetsPaths(dataPanel).traceMenu
+        destroy $menu
+        menu $menu -tearoff 0
+        if {{trace} in $tags} {
+            set graphs [$WidgetsPaths(plotsPanel) getGraphs]
+            menu $menu.addTo -tearoff 0
+            dict for {type widgets} $graphs {
+                foreach widgetData $widgets {
+                    if {[dict get $widgetData state] eq {docked}} {
+                        set label [join [list [dict get $widgetData tabTitle] [dict get $widgetData title]] /]
+                    } elseif {[dict get $widgetData state] eq {floating}} {
+                        set label [join [list floating [dict get $widgetData title]] /]
+                    } else {
+                        set label [join [list hidden [dict get $widgetData title]] /]
+                    }
+                    $menu.addTo add command -label $label\
+                            -command [list $WidgetsPaths(plotsPanel) addTrace $item\
+                                              [[dict get $widgetData path] subwidget graph]]
+                }
+            }
+            $menu add cascade -label {Add to graph} -menu $menu.addTo\
+                    -state [expr {[dict size $graphs] ? {normal} : {disabled}}]
+            ttkmenu::popup $WidgetsPaths(dataPanel).traceMenu $X $Y
+        }
+    }
+
     method GetDataSourcesNames {args} {
         set arguments [argparse -inline {
             {type -enum {file calculation all}}
@@ -1021,7 +1050,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 try {
                     set target [my FindDropTarget $X $Y]
                     if {$target ne {}} {
-                        $WidgetsPaths(plotsPanel) addTraceFromDrag [dict get $DragState trace] $target
+                        $WidgetsPaths(plotsPanel) addTrace [dict get $DragState trace] $target
                     }
                 } finally {
                     my TraceDrag cancel
@@ -1071,7 +1100,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         next $w {*}$args
     }
     variable Subwidgets
-    variable TreeviewHierarchy
+    variable ContextCommand
     initialize {
         variable ColumnsNames
         const ColumnsNames [dict create type Type numtype {Num. type} length Length axis Axis]
@@ -1108,10 +1137,31 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         pack $Subwidgets(toolbarFrame) -side top -fill x
         pack $Subwidgets(toolbarButton1) -side left
         pack $Subwidgets(treeviewFrame) -side top -after $Subwidgets(toolbarFrame) -fill both -expand yes
+        # context menu event on treeview
+        bind $Subwidgets(treeview) <ButtonPress-3> [namespace code {my ContextMenu %x %y %X %Y}]
         # Finish construction of the megawidget command.
         rename ::$frameName ::$frameName.fr
         rename [self] ::$frameName
         bind $frameName <Destroy> +[list [self] destroy]
+    }
+    method ContextMenu {x y X Y} {
+        set tree $Subwidgets(treeview)
+        set item [$tree identify item $x $y]
+        if {$item eq {}} {
+            return
+        }
+        set tags [my GetItemTags $item]
+        event generate $Subwidgets(frame) <<DataPanelContext>> -data [dict create item $item tags $tags X $X Y $Y]
+    }
+    method GetItemTags {item} {
+        set tags [list]
+        puts $item
+        foreach tag {object source rawplot trace} {
+            if {[$Subwidgets(treeview) tag has $tag $item]} {
+                lappend tags $tag
+            }
+        }
+        return $tags
     }
     method addDataSource {source} {
         set sourceName [$source configure -name]
@@ -1532,11 +1582,29 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             return
         }
         foreach widget $content {
-            dict lappend graphs [$widget configure -type] $widget
+            if {[set leaf [$Subwidgets(layoutManager) locate $widget -state docked]] ne {}} {
+                set state docked
+                set id $leaf
+                set tab [$Subwidgets(layoutManager) tab $id]
+                set tabTitle [$Subwidgets(layoutManager) tabtitle $tab]
+            } elseif {[set token [$Subwidgets(layoutManager) locate $widget -state floating]] ne {}} {
+                set state floating
+                set id $token
+                set tab {}
+                set tabTitle {}
+            } elseif {[set frame [$Subwidgets(layoutManager) locate $widget -state hidden]] ne {}} {
+                set state hidden
+                set id $frame
+                set tab {}
+                set tabTitle {}
+            }
+            set title [$Subwidgets(layoutManager) header $id -title]
+            dict lappend graphs [$widget configure -type] [dict create path $widget id $id title $title state $state\
+                                                                   tab $tab tabTitle $tabTitle]
         }
         return $graphs
     }
-    method addTraceFromDrag {trace target} {
+    method addTrace {trace target} {
         set axis [$trace configure -axis]
         my addElement [$trace configure -name] $axis $trace $target
     }
