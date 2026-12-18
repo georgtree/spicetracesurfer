@@ -407,6 +407,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 if {[dict exists $fields $key]} {
                     return -code error "Duplicate preference '$key'"
                 }
+                if {[llength [dict getdef $field targets {}]] % 2} {
+                    return -code error "Expected widget and option pairs for preference '$key'"
+                }
                 dict set fields $key $field
             }
         }
@@ -473,6 +476,24 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return $definition
     }
 
+    classmethod preferenceUpdates {fields preferences} {
+        # Group constructor or configure arguments by widget and preserve the first use of each action.
+        set actions [dict create]
+        set options [dict create]
+        dict for {key field} $fields {
+            if {![dict exists $preferences $key]} {
+                continue
+            }
+            foreach action [dict getdef $field actions {}] {
+                dict set actions $action 1
+            }
+            foreach {widget option} [dict getdef $field targets {}] {
+                dict lappend options $widget $option [dict get $preferences $key]
+            }
+        }
+        return [list [dict keys $actions] $options]
+    }
+
     classmethod preferenceSpec {} {
         # Return the ordered pages used by the preferences dialog.
         my variable PreferenceSpec
@@ -491,31 +512,34 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # comboboxes. Doubles use entries with optional inclusive min and max limits checked
         # on submission. A string uses an entry unless a valuescommand supplies choices.
         # A valuescommand is a trusted Tcl command prefix returning a list of strings.
-        # A target names a panel and its property. An action updates shared resources.
+        # targets lists widget and option pairs. actions lists Session methods without arguments.
+        # A field can use both. Shared actions run once in declaration order, before runtime configuration.
         # Settings without either are read at startup. Keep this definition usable without Tk.
         const PreferenceSpec {
             general General {
+                opaqueResize {label {Resize panes continuously} type boolean default true
+                              targets {topLayout -opaqueresize plotsPanel -opaqueresize}}
                 winMaximized {label {Start maximized} type boolean default true}
                 winWidth     {label {Window width} type integer default 1200 min 640 step 10}
                 winHeight    {label {Window height} type integer default 800 min 480 step 10}
             }
             appearance Appearance {
-                theme           {label Theme type enum default dark values {light dark} action setTheme}
-                fontFamily      {label {Interface font} type string default default action setFonts
+                theme           {label Theme type enum default dark values {light dark} actions {setTheme}}
+                fontFamily      {label {Interface font} type string default default actions {setFonts}
                                  valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
-                fontSize        {label {Interface font size} type integer default 10 min 6 max 40 action setFonts}
-                fixedFontFamily {label {Fixed-width font} type string default default action setFonts
+                fontSize        {label {Interface font size} type integer default 10 min 6 max 40 actions {setFonts}}
+                fixedFontFamily {label {Fixed-width font} type string default default actions {setFonts}
                                  valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
-                fixedFontSize   {label {Fixed-width font size} type integer default 10 min 6 max 40 action setFonts}
+                fixedFontSize   {label {Fixed-width font size} type integer default 10 min 6 max 40 actions {setFonts}}
             }
             data Data {
                 dataShowHeadings {label {Show column headings} type boolean default true
-                                  target {dataPanel -showheadings}}
+                                  targets {dataPanel -showheadings}}
             }
             plots Plots {
-                plotTooltips      {label {Show pane tooltips} type boolean default true target {plotsPanel -tooltips}}
+                plotTooltips      {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
                 plotShowStructure {label {Outline split regions} type boolean default true
-                                   target {plotsPanel -showstructure}}
+                                   targets {plotsPanel -showstructure}}
             }
         }
         variable PreferenceFields
@@ -528,7 +552,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         const PreferencesArgDefinition [my preferenceArguments $PreferenceFields]
     }
     constructor {path} {
-        classvariable DefaultPreferences
+        classvariable DefaultPreferences PreferenceFields
         namespace import ::splitlayout::splitlayout
         namespace import ::rbc::graphtoolbar::graphtoolbar
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
@@ -539,10 +563,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         wm title $WidgetsPaths(topWinPath) {SpiceTraceSurfer}
         my SetWindowGeometry
         set DragThreshold 5
-        my CreateTopLayout
+        lassign [my preferenceUpdates $PreferenceFields $Preferences] actions options
+        my CreateTopLayout $options
         my InitializeTraceDrag
-        my setTheme
-        my setFonts
+        foreach action $actions {
+            my $action
+        }
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
     }
     destructor {
@@ -638,6 +664,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         option add *Menu.relief flat
         option add *Menu.activeRelief flat
         option add *Menu.disabledForeground #929292
+        # native combobox drop-down menus
+        bind ComboboxListbox <Map> {+
+            %W configure -background [ttk::style lookup TPopupMenu -background]\
+                                            -foreground [ttk::style lookup TPopupMenu -foreground]\
+                                            -selectbackground [ttk::style lookup TPopupMenu -activebackground]\
+                                            -selectforeground [ttk::style lookup TPopupMenu -activeforeground]\
+                                            -selectborderwidth 0
+        }
     }
     method InitializeFonts {} {
         # Capture the platform defaults before setFonts modifies the named fonts.
@@ -755,24 +789,23 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set FileDataSourcesId 0
     }
-    method CreateTopLayout {} {
+    method CreateTopLayout {options} {
         # create top splitlayout manager
-        set WidgetsPaths(topLayoutManagerPath)\
-                [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout -opaqueresize true\
+        set WidgetsPaths(topLayout)\
+                [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout\
                          -resizeinterval 32 -draghandles true -showstructure true -tabmanagement independent\
                          -tooltips true -lockbuttonmode outer -protectlastpane true\
                          -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1}\
                          -menupostcommand ::ttkmenu::popup\
                          -headeropts {-titlealign left -closeaction hide -buttons {lock dock close} -borderwidth 1\
-                                              -relief flat}]
-        set manager $WidgetsPaths(topLayoutManagerPath)
+                                              -relief flat} {*}[dict getdef $options topLayout {}]]
+        set manager $WidgetsPaths(topLayout)
         pack $manager -fill both -expand 1
         set rootNode [$manager root]
         lassign [$manager split $rootNode -orient horizontal -ratio 0.2] leftNode rightNode
         $manager constraints $leftNode -nodestroy yes
         $manager constraints $rightNode -nodestroy yes
         lassign [$manager split $rightNode -orient vertical -ratio 0.8] topRightNode bottomRightNode
-        set options [my WidgetOptions $Preferences]
         # create DataPanel
         set leftNodeFrame [$manager frame $leftNode]
         set WidgetsPaths(dataPanel) [DataPanel $leftNodeFrame.dataPanel {*}[dict getdef $options dataPanel {}]]
@@ -794,7 +827,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
         # create menubar
         my CreateMenu
-        pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayoutManagerPath)
+        pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayout)
         #$WidgetsPaths(plotsPanel) getGraphs
     }
     method showPreferences {} {
@@ -813,33 +846,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return [my preferences {*}$arguments]
     }
-    method WidgetOptions {preferences} {
-        # Group the supplied preferences by panel for both construction and runtime updates.
-        classvariable PreferenceFields
-        set options [list]
-        dict for {key value} $preferences {
-            if {[dict exists $PreferenceFields $key target]} {
-                lassign [dict get $PreferenceFields $key target] widget option
-                dict lappend options $widget $option $value
-            }
-        }
-        return $options
-    }
     method PropagatePreferences {changed} {
         classvariable PreferenceFields
-        set actions [dict create]
-        foreach key [dict keys $changed] {
-            if {[dict exists $PreferenceFields $key action]} {
-                dict set actions [dict get $PreferenceFields $key action] 1
-            }
+        lassign [my preferenceUpdates $PreferenceFields $changed] actions options
+        foreach action $actions {
+            my $action
         }
-        foreach action {setTheme setFonts} {
-            if {[dict exists $actions $action]} {
-                my $action
-            }
-        }
-        dict for {widget options} [my WidgetOptions $changed] {
-            $WidgetsPaths($widget) configure {*}$options
+        dict for {widget arguments} $options {
+            $WidgetsPaths($widget) configure {*}$arguments
         }
     }
     method preferences {args} {
@@ -877,22 +891,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         dict for {name data} $ToggleablePanes {
             set displayedName [dict get $data name]
             set frame [dict get $data frame]
-            set PaneVisibility($name) [expr {[$WidgetsPaths(topLayoutManagerPath) state $frame] ne {hidden}}]
+            set PaneVisibility($name) [expr {[$WidgetsPaths(topLayout) state $frame] ne {hidden}}]
         }
     }
     method TogglePane {frame} {
-        if {$frame in [$WidgetsPaths(topLayoutManagerPath) hidden]} {
-            $WidgetsPaths(topLayoutManagerPath) show $frame
+        if {$frame in [$WidgetsPaths(topLayout) hidden]} {
+            $WidgetsPaths(topLayout) show $frame
             return
         }
-        set leaf [$WidgetsPaths(topLayoutManagerPath) node $frame]
+        set leaf [$WidgetsPaths(topLayout) node $frame]
         if {$leaf ne {}} {
-            $WidgetsPaths(topLayoutManagerPath) hide $leaf
+            $WidgetsPaths(topLayout) hide $leaf
             return
         }
-        foreach token [$WidgetsPaths(topLayoutManagerPath) floating] {
-            if {[$WidgetsPaths(topLayoutManagerPath) frame $token] eq $frame} {
-                $WidgetsPaths(topLayoutManagerPath) hide $token
+        foreach token [$WidgetsPaths(topLayout) floating] {
+            if {[$WidgetsPaths(topLayout) frame $token] eq $frame} {
+                $WidgetsPaths(topLayout) hide $token
                 return
             }
         }
@@ -1155,6 +1169,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
 }
 
 oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
+    property opaqueresize -get {
+        return [$Subwidgets(layoutManager) configure -opaqueresize]
+    } -set {
+        $Subwidgets(layoutManager) configure -opaqueresize $value
+    }
     property tooltips -get {
         return [$Subwidgets(layoutManager) configure -tooltips]
     } -set {
@@ -1201,7 +1220,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Subwidgets(frame) [ttk::frame $frameName]
         set Subwidgets(layoutManager)\
-                [::splitlayout::splitlayout $frameName.topLayout -opaqueresize true -draghandles true\
+                [::splitlayout::splitlayout $frameName.topLayout -draghandles true\
                          -lockbuttonmode outer -protectlastpane true\
                          -panerename true -resizeinterval 8 -tabmanagement independent\
                          -menupostcommand ::ttkmenu::popup\

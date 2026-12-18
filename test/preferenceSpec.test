@@ -41,7 +41,7 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
     set parsed [::preftest::parse {*}$options]
     list [dict size $parsed] [dict get $parsed theme] [dict get $parsed winWidth] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {11 dark 1200 {fontFamily {Segoe UI}}}
+} -result {12 dark 1200 {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
@@ -109,6 +109,25 @@ test preferenceSpec-1.7 {reject malformed numeric bounds when compiling the spec
     }
 } -result {1 1 1 1}
 
+test preferenceSpec-1.8 {combine actions and targets in spec order and group updates per widget} -body {
+    set fields {
+        first  {actions {setTheme setFonts} targets {topLayout -a plotsPanel -b}}
+        second {actions {setFonts} targets {plotsPanel -c}}
+        unused {actions {skip} targets {dataPanel -d}}
+    }
+    $::preftest::spec preferenceUpdates $fields {second 2 first {a b}}
+} -result {{setTheme setFonts} {topLayout {-a {a b}} plotsPanel {-b {a b} -c 2}}}
+
+test preferenceSpec-1.9 {opaque resizing defaults to enabled and updates both layouts} -body {
+    list [dict get $::preftest::defaults opaqueResize] \
+            [$::preftest::spec preferenceUpdates $::preftest::fields [::preftest::parse -opaqueResize false]] \
+            [catch {::preftest::parse -opaqueResize maybe}]
+} -result {true {{} {topLayout {-opaqueresize false} plotsPanel {-opaqueresize false}}} 1}
+
+test preferenceSpec-1.10 {reject incomplete target pairs before creating widgets} -body {
+    $::preftest::spec preferenceFields {general General {bad {targets {topLayout -a plotsPanel}}}}
+} -returnCodes error -result {Expected widget and option pairs for preference 'bad'}
+
 testConstraint displayAvailable [expr {![catch {package require Tk}]}]
 if {[testConstraint displayAvailable]} {
     wm deiconify .
@@ -128,10 +147,10 @@ test preferenceSpec-2.1 {generate the pages, controls and limits from the applic
     list $titles [$nb.general.winWidth cget -from] [$nb.general.winHeight cget -from] \
             [$nb.appearance.fontSize cget -to] [$nb.appearance.theme cget -values] \
             [winfo class $nb.data.dataShowHeadings] [winfo class $nb.plots.plotShowStructure] \
-            [winfo class $nb.plots.plotTooltips]
+            [winfo class $nb.plots.plotTooltips] [winfo class $nb.general.opaqueResize]
 } -cleanup {
     destroy .prefs
-} -result {{General Appearance Data Plots} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton}
+} -result {{General Appearance Data Plots} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton}
 
 test preferenceSpec-2.2 {font selectors share installed families and preserve a configured family} \
         -constraints displayAvailable -setup {
