@@ -537,6 +537,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                   targets {dataPanel -showheadings}}
             }
             plots Plots {
+                followTrace       {label {Focus the destination pane when adding a trace} type boolean default true
+                                   targets {plotsPanel -followtrace}}
                 plotTooltips      {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
                 plotShowStructure {label {Outline split regions} type boolean default true
                                    targets {plotsPanel -showstructure}}
@@ -921,29 +923,37 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method DataContextMenu {data} {
         dict with data {}
+        if {{trace} in $tags} {
+            ttkmenu::popup [my BuildTraceMenu $item] $X $Y
+        }
+    }
+    method BuildTraceMenu {trace} {
+        # Build the graph destinations from the current layout each time the menu is requested.
         set menu $WidgetsPaths(dataPanel).traceMenu
         destroy $menu
         menu $menu -tearoff 0
-        if {{trace} in $tags} {
-            set graphs [$WidgetsPaths(plotsPanel) getGraphs]
-            menu $menu.addTo -tearoff 0
-            dict for {type widgets} $graphs {
-                foreach widgetData $widgets {
-                    if {[dict get $widgetData state] eq {docked}} {
-                        set label [join [list [dict get $widgetData tabTitle] [dict get $widgetData title]] /]
-                    } elseif {[dict get $widgetData state] eq {floating}} {
-                        set label [join [list floating [dict get $widgetData title]] /]
-                    } else {
-                        set label [join [list hidden [dict get $widgetData title]] /]
-                    }
-                    $menu.addTo add command -label $label\
-                            -command [list $WidgetsPaths(plotsPanel) addTrace $item\
-                                              [[dict get $widgetData path] subwidget graph]]
-                }
+        set graphs [$WidgetsPaths(plotsPanel) getGraphs]
+        menu $menu.addTo -tearoff 0
+        dict for {title records} [dict getdef $graphs docked {}] {
+            my AddGraphSubmenu $menu.addTo $title $records $trace
+        }
+        foreach state {floating hidden} {
+            if {[dict exists $graphs $state]} {
+                my AddGraphSubmenu $menu.addTo [string totitle $state] [dict get $graphs $state] $trace
             }
-            $menu add cascade -label {Add to graph} -menu $menu.addTo\
-                    -state [expr {[dict size $graphs] ? {normal} : {disabled}}]
-            ttkmenu::popup $WidgetsPaths(dataPanel).traceMenu $X $Y
+        }
+        $menu add cascade -label {Add to graph} -menu $menu.addTo\
+                -state [expr {[dict size $graphs] ? {normal} : {disabled}}]
+        return $menu
+    }
+    method AddGraphSubmenu {menu label records trace} {
+        # Use generated widget names so tab and plot titles remain literal labels.
+        set submenu [menu $menu.group[llength [winfo children $menu]] -tearoff 0]
+        $menu add cascade -label $label -menu $submenu
+        foreach record $records {
+            set widget [dict get $record path]
+            $submenu add command -label [dict get $record title]\
+                    -command [list $WidgetsPaths(plotsPanel) addTrace $trace [$widget subwidget graph]]
         }
     }
 
@@ -1226,6 +1236,15 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
 }
 
 oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
+    variable FollowTrace
+    property followtrace -get {
+        return $FollowTrace
+    } -set {
+        if {![string is boolean -strict $value]} {
+            return -code error {Expected boolean for -followtrace}
+        }
+        set FollowTrace [expr {!!$value}]
+    }
     property opaqueresize -get {
         return [$Subwidgets(layoutManager) configure -opaqueresize]
     } -set {
@@ -1276,6 +1295,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         namespace import ::rbc::graphtoolbar::graphtoolbar
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Subwidgets(frame) [ttk::frame $frameName]
+        set FollowTrace 1
         set Subwidgets(layoutManager)\
                 [::splitlayout::splitlayout $frameName.topLayout -draghandles true\
                          -lockbuttonmode outer -protectlastpane true\
@@ -1577,36 +1597,61 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return
     }
     method getGraphs {} {
-        set content [$Subwidgets(layoutManager) contents]
-        if {$content eq {}} {
-            return
-        }
-        foreach widget $content {
-            if {[set leaf [$Subwidgets(layoutManager) locate $widget -state docked]] ne {}} {
-                set state docked
-                set id $leaf
-                set tab [$Subwidgets(layoutManager) tab $id]
-                set tabTitle [$Subwidgets(layoutManager) tabtitle $tab]
-            } elseif {[set token [$Subwidgets(layoutManager) locate $widget -state floating]] ne {}} {
-                set state floating
-                set id $token
-                set tab {}
-                set tabTitle {}
-            } elseif {[set frame [$Subwidgets(layoutManager) locate $widget -state hidden]] ne {}} {
-                set state hidden
-                set id $frame
-                set tab {}
-                set tabTitle {}
+        # Group graph records by pane state, omitting empty groups.
+        # Docked records are grouped by unique tab title in notebook order. Floating and hidden
+        # records are lists in registration order. Each record contains path, id, title and type.
+        # Docked records also retain the tab pathname independently of its displayed title.
+        set manager $Subwidgets(layoutManager)
+        set graphs {}
+        foreach tab [$manager tabs] {
+            set records [my GraphRecords [$manager panes -state docked -tab $tab] $tab]
+            if {[llength $records]} {
+                dict set graphs docked [$manager tabtitle $tab] $records
             }
-            set title [$Subwidgets(layoutManager) header $id -title]
-            dict lappend graphs [$widget configure -type] [dict create path $widget id $id title $title state $state\
-                                                                   tab $tab tabTitle $tabTitle]
+        }
+        foreach state {floating hidden} {
+            set records [my GraphRecords [$manager panes -state $state]]
+            if {[llength $records]} {
+                dict set graphs $state $records
+            }
         }
         return $graphs
     }
+    method GraphRecords {ids {tab {}}} {
+        # Collect the toolbars in pane order. Only docked graphs carry a tab pathname.
+        set manager $Subwidgets(layoutManager)
+        set records {}
+        foreach id $ids {
+            set title [$manager header $id -title]
+            foreach widget [$manager contents $id] {
+                set record [dict create path $widget id $id title $title type [$widget configure -type]]
+                if {$tab ne {}} {
+                    dict set record tab $tab
+                }
+                lappend records $record
+            }
+        }
+        return $records
+    }
     method addTrace {trace target} {
         set axis [$trace configure -axis]
-        my addElement [$trace configure -name] $axis $trace $target
+        set element [my addElement [$trace configure -name] $axis $trace $target]
+        if {$FollowTrace} {
+            # Resolve the live destination only after the graph accepts the trace.
+            # The default lookup excludes floating and hidden panes.
+            set manager $Subwidgets(layoutManager)
+            set id [$manager locate $target]
+            if {$id ne {}} {
+                set tab [$manager tab $id]
+                if {($tab ne {}) && ($tab ne [$manager selecttab])} {
+                    $manager selecttab $tab
+                }
+                if {![$manager hasfocus $id]} {
+                    focus [$manager frame $id]
+                }
+            }
+        }
+        return $element
     }
     method addElement {label xTrace yTrace target} {
         set existingElements [$target element names]

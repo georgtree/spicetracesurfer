@@ -41,7 +41,7 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
     set parsed [::preftest::parse {*}$options]
     list [dict size $parsed] [dict get $parsed theme] [dict get $parsed winWidth] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {12 dark 1200 {fontFamily {Segoe UI}}}
+} -result {13 dark 1200 {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
@@ -128,6 +128,12 @@ test preferenceSpec-1.10 {reject incomplete target pairs before creating widgets
     $::preftest::spec preferenceFields {general General {bad {targets {topLayout -a plotsPanel}}}}
 } -returnCodes error -result {Expected widget and option pairs for preference 'bad'}
 
+test preferenceSpec-1.11 {followTrace defaults on and routes to the plots panel} -body {
+    list [dict get $::preftest::defaults followTrace] \
+            [$::preftest::spec preferenceUpdates $::preftest::fields [::preftest::parse -followTrace false]] \
+            [catch {::preftest::parse -followTrace maybe}]
+} -result {true {{} {plotsPanel {-followtrace false}}} 1}
+
 testConstraint displayAvailable [expr {![catch {package require Tk}]}]
 if {[testConstraint displayAvailable]} {
     wm deiconify .
@@ -147,10 +153,11 @@ test preferenceSpec-2.1 {generate the pages, controls and limits from the applic
     list $titles [$nb.general.winWidth cget -from] [$nb.general.winHeight cget -from] \
             [$nb.appearance.fontSize cget -to] [$nb.appearance.theme cget -values] \
             [winfo class $nb.data.dataShowHeadings] [winfo class $nb.plots.plotShowStructure] \
-            [winfo class $nb.plots.plotTooltips] [winfo class $nb.general.opaqueResize]
+            [winfo class $nb.plots.plotTooltips] [winfo class $nb.general.opaqueResize] \
+            [winfo class $nb.plots.followTrace]
 } -cleanup {
     destroy .prefs
-} -result {{General Appearance Data Plots} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton}
+} -result {{General Appearance Data Plots} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton}
 
 test preferenceSpec-2.2 {font selectors share installed families and preserve a configured family} \
         -constraints displayAvailable -setup {
