@@ -805,7 +805,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
         if {$type eq {file}} {
             if {$filetype eq {raw}} {
                 my CheckRawUnchanged
-                set result [$FileHandle vector -plot $plot $name -name ${namespace}::$name]
+                set result [$FileHandle vector -plot $plot $name -name ${namespace}::#auto]
                 try {
                     my CheckRawUnchanged
                 } on error {message options} {

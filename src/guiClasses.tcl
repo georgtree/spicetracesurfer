@@ -1344,10 +1344,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return [LineStyle generate $index -background $background]
     }
+    method AutoPenStyle {pen} {
+        if {![regexp {^auto([1-9][0-9]*)$} $pen -> index]} {
+            return {}
+        }
+        return [my GenerateLineStyle [expr {$index - 1}]]
+    }
     method SetLineStyles {graph} {
         foreach pen [$graph pen names auto*] {
-            if {[regexp {^auto([0-9]+)$} $pen -> index]} {
-                $graph pen configure $pen {*}[my GenerateLineStyle $index]
+            set style [my AutoPenStyle $pen]
+            if {$style ne {}} {
+                $graph pen configure $pen {*}$style
             }
         }
     }
@@ -1530,7 +1537,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set existingElements [$target element names]
         set existingPens [$target pen names]
         set pen [NameGenerator nextName $existingPens auto]
-        $target pen create $pen {*}[my GenerateLineStyle [llength [$target pen names auto*]]]
+        $target pen create $pen {*}[my AutoPenStyle $pen]
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
         $target element create [NameGenerator nextName $existingElements line] -label $label -x $xVec -y $yVec -pen $pen
