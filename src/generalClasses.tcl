@@ -1134,6 +1134,9 @@ oo::configurable create ::spicetracesurfer::Trace {
                 source and plot. CSV and derived traces receive populated vectors immediately. Physical type (for
                 example voltage or time) is separate from numeric type (real or complex).
 
+                Use `Trace findByVector $vector` for one reverse lookup or `Trace vectorOwners` for a batch.
+                These class methods inspect assigned command names without reading samples or parsing namespaces.
+
                 Evaluator lookups take the source alias, optional plot name and local trace name as separate arguments.
 
                 File-backed traces reject changes to name, type, numtype, length, source, rawplot and vector after
@@ -1371,6 +1374,47 @@ oo::configurable create ::spicetracesurfer::Trace {
             return -code error {Trace belongs to a different data source}
         }
         set Owner $owner
+    }
+    classmethod findByVector {vector} {
+        # Find the trace assigned to one RBC vector without loading RAW samples.
+        # vector - Fully qualified vector command name.
+        #
+        # Returns: The trace object, or an empty string for an empty or unknown name.
+        if {$vector eq {}} {
+            return
+        }
+        return [dict getdef [my vectorOwners $vector] $vector {}]
+    }
+    classmethod vectorOwners {{only {}}} {
+        # Build a temporary index of assigned vectors across traces and their subclasses.
+        # only - Optional fully qualified vector name to stop at the first match.
+        #
+        # Includes unattached traces. Discard the snapshot after use because a reload or
+        # ownership transfer can replace a vector. Unloaded traces have no entry.
+        # Returns: Dictionary mapping vector command names to trace objects.
+        set owners {}
+        set classes [list ::spicetracesurfer::Trace]
+        set visited {}
+        for {set i 0} {$i < [llength $classes]} {incr i} {
+            set class [lindex $classes $i]
+            if {[dict exists $visited $class]} {
+                continue
+            }
+            dict set visited $class 1
+            lappend classes {*}[info class subclasses $class]
+            foreach object [info class instances $class] {
+                set vector [$object getLoadedVector]
+                if {$vector eq {}} {
+                    continue
+                }
+                if {$only eq {}} {
+                    dict set owners $vector $object
+                } elseif {$vector eq $only} {
+                    return [dict create $vector $object]
+                }
+            }
+        }
+        return $owners
     }
     method getLoadedVector {} {
         # Inspects assigned vector storage without triggering lazy loading.
@@ -2238,31 +2282,6 @@ oo::configurable create ::spicetracesurfer::Evaluator {
             }
         }
     }
-    method VectorOwner {vector} {
-        # Finds an existing Trace whose assigned vector matches a command name.
-        # vector - Fully qualified RBC vector command name.
-        #
-        # Internal method. Searches Trace instances and subclasses, including unattached sources.  Inspects assigned
-        # storage only, so this ownership check never triggers lazy loading.
-        # Returns: An owning Trace object, or an empty string if none is found.
-        set classes [list ::spicetracesurfer::Trace]
-        set visited {}
-        while {[llength $classes]} {
-            set class [lindex $classes 0]
-            set classes [lrange $classes 1 end]
-            if {$class in $visited} {
-                continue
-            }
-            lappend visited $class
-            lappend classes {*}[info class subclasses $class]
-            foreach object [info class instances $class] {
-                if {[$object getLoadedVector] eq $vector} {
-                    return $object
-                }
-            }
-        }
-        return
-    }
     method publish {args} {
         # Transfers an existing vector into a new trace owned by the calculation source.
         # name - Nonempty, unused trace name in the calculation source.
@@ -2336,7 +2355,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
     }
     method PublishVector {arguments vector inputs} {
         set axis [my ResultAxis $arguments $vector $inputs]
-        set owner [my VectorOwner $vector]
+        set owner [::spicetracesurfer::Trace findByVector $vector]
         if {$owner ne {}} {
             return -code error "Vector is already owned by trace '$owner'"
         }

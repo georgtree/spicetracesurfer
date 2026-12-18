@@ -450,6 +450,27 @@ test evaluator-axis-4.6 {a new publication resolves the default axis after its s
     expr {[$tr configure -axis] eq $x}
 } -cleanup {::evtest::cleanup} -result 1
 
+test evaluator-vector-owner-1.1 {reverse lookup includes subclasses and skips unloaded traces} -setup {
+    oo::class create ::evtest::SpecialTrace {
+        superclass ::spicetracesurfer::Trace
+    }
+    set ds [::evtest::new DataSource input calculation]
+    set unloaded [::evtest::new Trace lazy voltage $ds]
+    set vector [rbc::vector create ::#auto -variable {}]
+    set owner [::evtest::SpecialTrace new -vector $vector sample voltage $ds]
+    set cls ::spicetracesurfer::Trace
+} -body {
+    set owners [$cls vectorOwners]
+    set result [list [expr {[$cls findByVector $vector] eq $owner}] \
+            [expr {[dict get $owners $vector] eq $owner}] [$cls findByVector {}] \
+            [dict exists $owners {}] [$unloaded getLoadedVector]]
+    $owner destroy
+    lappend result [$cls findByVector $vector]
+} -cleanup {
+    ::evtest::SpecialTrace destroy
+    ::evtest::cleanup
+} -result {1 1 {} 0 {} {}}
+
 ::evtest::cleanup
 namespace delete ::evtest
 cleanupTests

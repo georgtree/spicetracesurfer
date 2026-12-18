@@ -41,7 +41,7 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
     set parsed [::preftest::parse {*}$options]
     list [dict size $parsed] [dict get $parsed theme] [dict get $parsed winWidth] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {17 dark 1200 {fontFamily {Segoe UI}}}
+} -result {18 dark 1200 {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
@@ -174,13 +174,15 @@ test preferenceSpec-2.1a {the Plots page commits graph visibility and grid choic
     $nb.plots.showPlotTitles invoke
     $nb.plots.showPlotLegend invoke
     $nb.plots.trackLegendMode set perTrack
+    $nb.plots.traceLabelFormat set plot
     $nb.plots.plotGrid set on
     $buttons.apply invoke
     list [dict get $::preftest::committed showPlotTitles] [dict get $::preftest::committed showPlotLegend] \
-            [dict get $::preftest::committed plotGrid] [dict get $::preftest::committed trackLegendMode]
+            [dict get $::preftest::committed plotGrid] [dict get $::preftest::committed trackLegendMode]\
+            [dict get $::preftest::committed traceLabelFormat]
 } -cleanup {
     destroy .prefs
-} -result {true false on perTrack}
+} -result {true false on perTrack plot}
 
 test preferenceSpec-2.2 {font selectors share installed families and preserve a configured family} \
         -constraints displayAvailable -setup {

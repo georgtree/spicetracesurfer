@@ -2,6 +2,7 @@ package require tcltest 2
 namespace import ::tcltest::*
 configure {*}$argv
 package require argparse
+source [file join [file dirname [info script]] .. src generalClasses.tcl]
 source [file join [file dirname [info script]] .. src guiClasses.tcl]
 
 testConstraint displayAvailable [expr {![catch {package require Tk}]}]
@@ -216,5 +217,108 @@ test graphPreferences-1.8 {native grid inheritance preserves explicit local grid
 } -cleanup {
     destroy .plots
 } -result {{0 1 1} 0 1}
+
+namespace eval ::graphprefs {
+    proc waveform {source owner name} {
+        set vector [rbc::vector create ::#auto -variable {}]
+        $vector set {1 2 3}
+        set trace [::spicetracesurfer::Trace new -vector $vector -- $name voltage $source]
+        $owner addTrace $trace
+        return $trace
+    }
+    proc labels {graph} {
+        return [lmap element [lsort [$graph element names]] {
+            $graph element cget $element -label
+        }]
+    }
+}
+
+test graphPreferences-2.1 {label formats use Y ownership, omit absent plots and preserve unrelated elements} \
+        -constraints displayAvailable -setup {
+    set session [::graphprefs::Session new]
+    set a [::graphprefs::setup]
+    set g [$a subwidget graph]
+    set ds [::spicetracesurfer::DataSource new {run / 1} calculation]
+    set p [::spicetracesurfer::RawPlot new plot0 0 $ds]
+    set x [::graphprefs::waveform $ds $ds time]
+    set y [::graphprefs::waveform $ds $p {v(a) [2]}]
+    $y configure -axis $x
+    .plots addTrace $y $g
+    .plots addElement custom $y $x $g
+    $g element create other -label Manual -x {1 2 3} -y {1 2 3}
+} -body {
+    set pen [$g element cget line1 -pen]
+    set result [list [$session preferences -traceLabelFormat] [::graphprefs::labels $g]]
+    foreach format {short plot full} {
+        $session preferences -traceLabelFormat $format
+        lappend result [::graphprefs::labels $g]
+    }
+    lappend result [expr {[$g element cget line1 -pen] eq $pen}] \
+            [catch {$session preferences -traceLabelFormat invalid}] [catch {.plots configure -tracelabelformat bad}]
+} -cleanup {
+    $session destroy
+    $p destroy
+    $ds destroy
+} -result [list full {{run / 1 → plot0 → v(a) [2]} custom Manual} {{v(a) [2]} time Manual} \
+        {{plot0 → v(a) [2]} time Manual} {{run / 1 → plot0 → v(a) [2]} {run / 1 → time} Manual} 1 1 1]
+
+test graphPreferences-2.2 {local track labels survive global updates and refresh after source rename} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup]
+    set b [.plots add trackgraph]
+    set g [$b subwidget graph]
+    set track [lindex [$g track order] 0]
+    set ds [::spicetracesurfer::DataSource new old calculation]
+    set y [::graphprefs::waveform $ds $ds signal]
+    $y configure -axis [::graphprefs::waveform $ds $ds time]
+    .plots addTrace $y $g $track
+    .plots addTrace $y [$a subwidget graph]
+} -body {
+    set menu [[$b subwidget contextMenu] entrycget {Graph preferences} -menu]
+    uplevel #0 [$menu cget -postcommand]
+    [$menu entrycget {Trace label format} -menu] invoke Short
+    .plots addTrace $y $g $track
+    .plots configure -tracelabelformat plot
+    set result [list [.plots inheritPreferences $b] [::graphprefs::labels $g]]
+    ::graphprefs::invoke $b {Reset to global preferences}
+    .plots configure -tracelabelformat full
+    lappend result [::graphprefs::labels $g]
+    .plots inheritPreferences $b true
+    .plots inheritPreferences $b false
+    .plots configure -tracelabelformat short
+    $ds configure -name renamed
+    lappend result [.plots refreshTraceLabels] [::graphprefs::labels $g] \
+            [::graphprefs::labels [$a subwidget graph]] [.plots refreshTraceLabels] [.plots inheritPreferences $b]
+} -cleanup {
+    destroy .plots
+    $ds destroy
+} -result {0 {signal signal} {signal signal} 2 {{renamed → signal} {renamed → signal}} signal 0 0}
+
+test graphPreferences-2.3 {hidden and floating graphs refresh without changing pane state} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup -tracelabelformat short]
+    set b [.plots add graph]
+    set m .plots.topLayout
+    set ds [::spicetracesurfer::DataSource new old calculation]
+    set y [::graphprefs::waveform $ds $ds signal]
+    $y configure -axis [::graphprefs::waveform $ds $ds time]
+    foreach w [list $a $b] {
+        .plots addTrace $y [$w subwidget graph]
+        $m split [$m locate $w]
+    }
+    set f [$m undock [$m locate $a]]
+    set h [$m hide [$m locate $b]]
+} -body {
+    .plots configure -tracelabelformat full
+    $ds configure -name new
+    set result [list [.plots refreshTraceLabels]]
+    foreach w [list $a $b] {
+        lappend result [$w graph element cget line1 -label]
+    }
+    lappend result [expr {$f in [$m floating]}] [expr {$h in [$m hidden]}]
+} -cleanup {
+    destroy .plots
+    $ds destroy
+} -result {2 {new → signal} {new → signal} 1 1}
 
 cleanupTests

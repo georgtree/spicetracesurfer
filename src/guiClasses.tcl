@@ -57,6 +57,19 @@ namespace eval ::spicetracesurfer::gui {
         (`perTrack`) or `both`. Hiding legends preserves this choice. A new track uses the graph's
         current settings, including local edits made while inheritance is disabled.
 
+        ### Trace labels
+
+        The `traceLabelFormat` preference controls legend text. For a RAW trace, `short` shows the trace
+        name, `plot` adds the plot name and `full` (the default) also includes the source name. A trace
+        directly owned by a source omits the plot component. The arrow is a display separator only.
+
+        A format change updates existing elements in following graphs. A local choice also applies to
+        future additions to that graph. After renaming a source, call `$plotsPanel refreshTraceLabels`
+        to update all managed graphs, including those with local formats. Renaming alone emits no
+        notification. Each refresh matches Y vector commands against a temporary ownership dictionary.
+        It leaves unknown vectors alone and replaces custom labels on recognised Y vectors. Independent
+        X vectors, element names and pen assignments do not participate in the lookup.
+
         ### From a trace to a plotted element
 
         Tree item IDs are model object commands. Display names need not identify a trace uniquely.
@@ -746,6 +759,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                    targets {plotsPanel -showplottitles}}
                 showPlotLegend    {label {Show graph legends} type boolean default true
                                    targets {plotsPanel -showplotlegend}}
+                traceLabelFormat  {label {Trace label format} type enum default full values {short plot full}
+                                   targets {plotsPanel -tracelabelformat}}
                 trackLegendMode   {label {Track graph legends} type enum default global values {global perTrack both}
                                    targets {plotsPanel -tracklegendmode}}
                 plotGrid          {label {Graph grid} type enum default default values {default on off}
@@ -1581,6 +1596,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 -showplotlegend {
                     Control the visibility of shared and local legends.
                 }
+                -tracelabelformat {
+                    Choose `short`, `plot` or `full` for new traces and existing following graphs.
+                }
                 -tracklegendmode {
                     Choose `global`, `perTrack` or `both` for track graph legends.
                 }
@@ -1615,6 +1633,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return [dict get $GraphPreferences legend]
     } -set {
         my SetGraphPreference legend $value
+    }
+    property tracelabelformat -get {
+        return [dict get $GraphPreferences labels]
+    } -set {
+        my SetGraphPreference labels $value
     }
     property tracklegendmode -get {
         return [dict get $GraphPreferences mode]
@@ -1694,7 +1717,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set Subwidgets(frame) [ttk::frame $frameName]
         set FollowTrace 1
         set GraphSettings {}
-        set GraphPreferences [dict create title 0 legend 1 mode global grid default]
+        set GraphPreferences [dict create title 0 legend 1 mode global grid default labels full]
         set Subwidgets(layoutManager)\
                 [::splitlayout::splitlayout $frameName.topLayout -draghandles true\
                          -lockbuttonmode outer -protectlastpane true\
@@ -1868,11 +1891,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     }
     method SetGraphPreference {key value} {
         # Validate and store a panel default and propagate changes to following graphs only.
-        #  key - Graph setting, one of `title`, `legend`, `mode` or `grid`.
+        #  key - Graph setting, one of `title`, `legend`, `mode`, `grid` or `labels`.
         #  value - Proposed panel default.
         if {$key eq {grid}} {
             if {$value ni {default on off}} {
                 return -code error {Expected default, on or off for -plotgrid}
+            }
+        } elseif {$key eq {labels}} {
+            if {$value ni {short plot full}} {
+                return -code error {Expected short, plot or full for -tracelabelformat}
             }
         } elseif {$key eq {mode}} {
             if {$value ni {global perTrack both}} {
@@ -1888,15 +1915,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             return
         }
         dict set GraphPreferences $key $value
-        dict for {graphtoolbar settings} $GraphSettings {
-            if {[dict get $settings inheritPreferences]} {
-                my ApplyGraphOption $graphtoolbar $key $value
-            }
+        set following [dict keys [dict filter $GraphSettings script {path settings} {
+            dict get $settings inheritPreferences
+        }]]
+        if {$key eq {labels}} {
+            my UpdateTraceLabels $following $value
+            return
+        }
+        foreach graphtoolbar $following {
+            my ApplyGraphOption $graphtoolbar $key $value
         }
     }
     method ApplyGraphPreferences {graphtoolbar} {
         # Copy all panel defaults to one graph without changing its inheritance flag.
         #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        my ApplyGraphOption $graphtoolbar labels [dict get $GraphPreferences labels]
         my ApplyGraphOption $graphtoolbar title [dict get $GraphPreferences title]
         my ApplyGraphOption $graphtoolbar grid [dict get $GraphPreferences grid]
         my SetLegends $graphtoolbar [dict get $GraphPreferences legend] [dict get $GraphPreferences mode]
@@ -1921,9 +1954,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method ApplyGraphOption {graphtoolbar key value} {
-        # Apply one title, legend, placement or grid setting to a graph.
+        # Apply one title, label, legend, placement or grid setting to a graph.
         #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        #  key - Graph setting, one of `title`, `legend`, `mode` or `grid`.
+        #  key - Graph setting, one of `title`, `legend`, `mode`, `grid` or `labels`.
         #  value - Validated option value.
         #
         # The default grid value restores the visibility captured at registration. Grid changes use RBC's graph
@@ -1938,6 +1971,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                     set title [$manager header $id -title]
                 }
                 $graph configure -title $title
+            }
+            labels {
+                my UpdateTraceLabels [list $graphtoolbar] $value
             }
             legend {
                 my SetLegends $graphtoolbar $value [dict getdef $GraphSettings $graphtoolbar mode global]
@@ -1985,6 +2021,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
                     -command [namespace code [list my EditGraphPreference $graphtoolbar $key]]
         }
+        menu $menu.labels -tearoff 0
+        $menu add cascade -label {Trace label format} -menu $menu.labels
+        foreach format {short plot full} {
+            $menu.labels add radiobutton -label [string totitle $format] -value $format\
+                    -variable [my varname GraphMenu](labels)\
+                    -command [namespace code [list my EditGraphPreference $graphtoolbar labels]]
+        }
         if {[$graphtoolbar configure -type] eq {trackgraph}} {
             menu $menu.mode -tearoff 0
             $menu add cascade -label {Track legends} -menu $menu.mode
@@ -2001,6 +2044,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # Track graphs store the master visibility and placement separately because the shared legend may be
         # hidden in per-track mode.
         set GraphMenu(inherit) [dict get $GraphSettings $graphtoolbar inheritPreferences]
+        set GraphMenu(labels) [dict get $GraphSettings $graphtoolbar labels]
         set GraphMenu(title) [expr {[$graphtoolbar graph cget -title] ne {}}]
         if {[$graphtoolbar configure -type] eq {trackgraph}} {
             set GraphMenu(mode) [dict get $GraphSettings $graphtoolbar mode]
@@ -2013,7 +2057,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     method EditGraphPreference {graphtoolbar key} {
         # Handle a menu edit, disabling inheritance after a successful local change.
         #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        #  key - Menu setting, one of `inherit`, `title`, `legend`, `mode` or `grid`.
+        #  key - Menu setting, one of `inherit`, `title`, `legend`, `mode`, `grid` or `labels`.
         #
         # The inheritance checkbutton itself delegates to the public inheritance method.
         if {$key eq {inherit}} {
@@ -2492,18 +2536,62 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return $records
     }
-    method TraceLabel {trace} {
-        # Construct the display label from the trace ownership hierarchy.
-        #  trace - Trace object command.
+    method refreshTraceLabels {} {
+        # Refresh trace labels after a source or trace rename, preserving each graph's format.
         #
-        # Returns: Hierarchical display label.
-        set parts [list]
-        set owner [$trace getOwner]
-        if {[info object isa typeof $owner ::spicetracesurfer::RawPlot]} {
-            lappend parts [[$owner configure -source] configure -name]
-            lappend parts [$owner configure -name]
-        } else {
-            lappend parts [$owner configure -name]
+        # Includes hidden, floating and locally configured graphs. Labels on elements without
+        # an identifiable Y trace are preserved. No graph or element is recreated.
+        # Returns: The number of labels changed.
+        return [my UpdateTraceLabels [dict keys $GraphSettings]]
+    }
+    method UpdateTraceLabels {graphtoolbars {format {}}} {
+        # Apply a format or refresh the current labels using one ownership snapshot per batch.
+        # graphtoolbars - Managed graphtoolbar pathnames.
+        # format - Optional replacement format. Omit to retain each graph's setting.
+        #
+        # Returns: The number of labels changed.
+        set changed 0
+        foreach graphtoolbar $graphtoolbars {
+            if {$format ne {}} {
+                dict set GraphSettings $graphtoolbar labels $format
+            }
+            set style [dict get $GraphSettings $graphtoolbar labels]
+            set graph [$graphtoolbar subwidget graph]
+            foreach element [$graph element names] {
+                if {![info exists owners]} {
+                    set owners [::spicetracesurfer::Trace vectorOwners]
+                }
+                set vector [$graph element cget $element -ydata]
+                if {![dict exists $owners $vector]} {
+                    continue
+                }
+                set label [my TraceLabel [dict get $owners $vector] $style]
+                if {[$graph element cget $element -label] ne $label} {
+                    $graph element configure $element -label $label
+                    incr changed
+                }
+            }
+        }
+        return $changed
+    }
+    method TraceLabel {trace format} {
+        # Format the current trace hierarchy without parsing names or existing labels.
+        # trace - Trace object command.
+        # format - One of `short`, `plot` or `full`.
+        #
+        # Returns: Display label with unavailable hierarchy levels omitted.
+        set parts {}
+        if {$format eq {full}} {
+            set source [$trace configure -source]
+            if {$source ne {}} {
+                lappend parts [$source configure -name]
+            }
+        }
+        if {$format ne {short}} {
+            set plot [$trace configure -rawplot]
+            if {$plot ne {}} {
+                lappend parts [$plot configure -name]
+            }
         }
         lappend parts [$trace configure -name]
         return [join $parts " \u2192 "]
@@ -2519,7 +2607,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #
         # Returns: The result of element creation.
         set axis [$trace configure -axis]
-        set element [my addElement [my TraceLabel $trace] $axis $trace $target $track]
+        set graphtoolbar [winfo parent $target]
+        set format [dict getdef $GraphSettings $graphtoolbar labels [dict get $GraphPreferences labels]]
+        set element [my addElement [my TraceLabel $trace $format] $axis $trace $target $track]
         if {$FollowTrace} {
             # Resolve the live destination only after the graph accepts the trace.
             # The default lookup excludes floating and hidden panes.
