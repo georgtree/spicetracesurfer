@@ -622,6 +622,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 ttk::style configure SplitlayoutLeaf.TFrame -background $field -bordercolor $border -focuscolor $accent
                 ttk::style configure SplitlayoutHeader.TSeparator -background $border
                 ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground $fg
+                set preview $accent
+                if {$theme eq {equilux}} {
+                    set preview $::ttk::theme::equilux::colors(-focuscolor)
+                }
+                ttk::style configure SplitlayoutPreview.TFrame -background $preview
+                ttk::style configure SplitlayoutStructure.TFrame -background $bg -bordercolor $border\
+                        -activecolor $preview
                 ttk::style configure TPanedwindow -background $sash
                 ttk::style configure Sash -background $grip -sashthickness 5 -gripsize 24
                 ttk::style configure TPopupMenu -indicatormode svg
