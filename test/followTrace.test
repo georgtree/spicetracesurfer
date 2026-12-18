@@ -1,0 +1,108 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require argparse
+source [file join [file dirname [info script]] .. src guiClasses.tcl]
+
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    package require splitlayout
+    package require rbc::graphtoolbar
+    package require ttkmenu
+}
+
+namespace eval ::followtest {
+    # Use real graph elements and pane focus without loading the application themes or a RAW file.
+    oo::class create Panel {
+        superclass ::spicetracesurfer::gui::PlotsPanel
+        method SetTheme {toolbar} {}
+        method InitializeFonts {} {}
+    }
+    proc trace {operation args} {
+        switch -- $operation {
+            configure {
+                switch -- [lindex $args 0] {
+                    -axis {return ::followtest::trace}
+                    -name {return voltage}
+                }
+            }
+            getVector {return {1 2 3}}
+        }
+    }
+    proc setup {args} {
+        Panel new .panel {*}$args
+        pack [entry .input] -side top
+        pack .panel -fill both -expand 1
+        set m .panel.topLayout
+        set from [$m selecttab]
+        set to [$m addtab Target]
+        lassign [$m split [$m root $to]] a b
+        set toolbar [::rbc::graphtoolbar::graphtoolbar [$m frame $b].plot -type graph -controlmode context]
+        pack $toolbar -fill both -expand 1
+        $m selecttab $from
+        update
+        focus -force .input
+        update
+        return [list $m $from $to $b [$toolbar subwidget graph]]
+    }
+    proc cleanup {} {
+        destroy .panel .input
+        update
+    }
+}
+
+test followTrace-1.1 {adding to another tab selects it and focuses the target pane} \
+        -constraints displayAvailable -setup {
+    lassign [::followtest::setup] m from to id graph
+} -body {
+    set element [.panel addTrace ::followtest::trace $graph]
+    update
+    list [expr {[$m selecttab] eq $to}] [$m hasfocus $id] [expr {$element in [$graph element names]}]
+} -cleanup ::followtest::cleanup -result {1 1 1}
+
+test followTrace-1.2 {constructor and runtime overrides preserve focus until following is enabled} \
+        -constraints displayAvailable -setup {
+    lassign [::followtest::setup -followtrace false] m from to id graph
+} -body {
+    .panel addTrace ::followtest::trace $graph
+    update
+    set result [list [expr {[$m selecttab] eq $from}] [focus] [catch {.panel configure -followtrace invalid}] \
+            [.panel configure -followtrace]]
+    .panel configure -followtrace true
+    .panel addTrace ::followtest::trace $graph
+    update
+    lappend result [expr {[$m selecttab] eq $to}] [$m hasfocus $id] [llength [$graph element names]]
+} -cleanup ::followtest::cleanup -result {1 .input 1 0 1 1 2}
+
+test followTrace-1.3 {failed addition and detached targets leave the selected tab alone} \
+        -constraints displayAvailable -setup {
+    lassign [::followtest::setup] m from to id graph
+} -body {
+    set result [list [catch {.panel addTrace ::followtest::trace .missing}] [expr {[$m selecttab] eq $from}]]
+    set token [$m undock $id]
+    .panel addTrace ::followtest::trace $graph
+    lappend result [expr {[$m selecttab] eq $from}] [$m state [$m frame $token]]
+    set frame [$m hide $token]
+    .panel addTrace ::followtest::trace $graph
+    lappend result [expr {[$m selecttab] eq $from}] [$m state $frame] [llength [$graph element names]]
+} -cleanup ::followtest::cleanup -result {1 1 1 floating 1 hidden 2}
+
+test followTrace-1.4 {focus the destination on the current tab without reselecting it} \
+        -constraints displayAvailable -setup {
+    lassign [::followtest::setup] m from to id graph
+    $m selecttab $to
+    update
+    focus -force .input
+    update
+    set ::followtest::selections 0
+    bind $m <<SplitlayoutTabSelected>> {incr ::followtest::selections}
+} -body {
+    .panel addTrace ::followtest::trace $graph
+    update
+    list [expr {[$m selecttab] eq $to}] [$m hasfocus $id] $::followtest::selections [llength [$graph element names]]
+} -cleanup {
+    ::followtest::cleanup
+    unset ::followtest::selections
+} -result {1 1 0 1}
+
+cleanupTests

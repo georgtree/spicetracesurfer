@@ -952,8 +952,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $menu add cascade -label $label -menu $submenu
         foreach record $records {
             set widget [dict get $record path]
-            $submenu add command -label [dict get $record title]\
-                    -command [list $WidgetsPaths(plotsPanel) addTrace $trace [$widget subwidget graph]]
+            set command [list $WidgetsPaths(plotsPanel) addTrace $trace [$widget subwidget graph]]
+            if {[dict get $record type] eq {trackgraph}} {
+                set tracks [dict get $record tracks]
+                set choices [menu $submenu.tracks[llength [winfo children $submenu]] -tearoff 0]
+                foreach track $tracks {
+                    $choices add command -label $track -command [list {*}$command $track]
+                }
+                $submenu add cascade -label [dict get $record title] -menu $choices\
+                        -state [expr {[llength $tracks] ? {normal} : {disabled}}]
+            } else {
+                $submenu add command -label [dict get $record title] -command $command
+            }
         }
     }
 
@@ -1060,7 +1070,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 try {
                     set target [my FindDropTarget $X $Y]
                     if {$target ne {}} {
-                        $WidgetsPaths(plotsPanel) addTrace [dict get $DragState trace] $target
+                        $WidgetsPaths(plotsPanel) addTrace [dict get $DragState trace] {*}$target
                     }
                 } finally {
                     my TraceDrag cancel
@@ -1083,10 +1093,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         if {{traceDropTarget} in [bindtags $target]} {
-            return $target
-        } else {
-            return
+            return [$WidgetsPaths(plotsPanel) dropTarget $target $X $Y]
         }
+        return
     }
 }
 
@@ -1507,16 +1516,126 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set graphtoolbar [graphtoolbar $frame.plotWin[incr PlotWindowCount] -type $type -controlmode context\
                                   -interactive -menupostcommand ::ttkmenu::popup]
         if {$type eq {trackgraph}} {
-            set axisName [NameGenerator nextName {} yAuto]
-            $graphtoolbar graph axis create $axisName -title {}
-            $graphtoolbar graph track create [NameGenerator nextName {} track] -yaxes $axisName
+            my AddTrack $graphtoolbar
+            set tracks [$graphtoolbar addContextMenu Tracks]
+            menu $tracks.add -tearoff 0
+            $graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $graphtoolbar $tracks]]
         }
         my CreateElementMenu $graphtoolbar
         my SetTheme $graphtoolbar
         bind $graphtoolbar <<ThemeChanged>> +[namespace code {my SetTheme %W}]
-        bind [$graphtoolbar subwidget graph] <Control-ButtonPress-1> [namespace code {my IdentifyElement %x %y %W}]
+        # Handle selection before the toolbar starts a rectangle zoom on Button-1.
+        set graph [$graphtoolbar subwidget graph]
+        set tag [namespace current]::traceSelect
+        bind $tag <Control-ButtonPress-1> [namespace code {
+            my IdentifyElement %x %y %W
+            break
+        }]
+        bindtags $graph [linsert [bindtags $graph] 0 traceDropTarget $tag]
         pack $graphtoolbar -fill both -expand yes
-        bindtags [$graphtoolbar subwidget graph] [linsert [bindtags [$graphtoolbar subwidget graph]] 0 traceDropTarget]
+    }
+    method TrackAt {graph X Y} {
+        # Convert the original screen coordinates to the graph's row or inverted column.
+        set x [expr {$X - [winfo rootx $graph]}]
+        set y [expr {$Y - [winfo rooty $graph]}]
+        if {![$graph inside $x $y]} {
+            return
+        }
+        return [$graph track identify [expr {[$graph cget -invertxy] ? $x : $y}]]
+    }
+    method dropTarget {graph X Y} {
+        # Return the destination arguments for addTrace. Gaps and margins reject track drops.
+        if {[[winfo parent $graph] configure -type] ne {trackgraph}} {
+            return [list $graph]
+        }
+        set track [my TrackAt $graph $X $Y]
+        if {$track eq {}} {
+            return
+        }
+        return [list $graph $track]
+    }
+    method PostTrackMenu {toolbar tracks menu X Y args} {
+        # Capture the right-click before the pointer moves into the nested menus.
+        set graph [$toolbar subwidget graph]
+        set track [my TrackAt $graph $X $Y]
+        $tracks delete 0 end
+        $tracks.add delete 0 end
+        if {$track eq {}} {
+            $tracks add command -label {No track at pointer} -state disabled
+        } else {
+            $tracks add command -label $track -state disabled
+            foreach side {before after} {
+                $tracks.add add command -label "[string totitle $side] $track"\
+                        -command [namespace code [list my AddTrack $toolbar $track $side]]
+            }
+        }
+        $tracks add separator
+        $tracks add cascade -label {Add track} -menu $tracks.add\
+                -state [expr {$track eq {} ? {disabled} : {normal}}]
+        $tracks add command -label {Remove track} -command [namespace code [list my RemoveTrack $graph $track]]\
+                -state [expr {[my CanRemoveTrack $graph $track] ? {normal} : {disabled}}]
+        ttkmenu::popup $menu $X $Y {*}$args
+    }
+    method AddTrack {toolbar {anchor {}} {side after}} {
+        # Create the initial track or insert a new track beside the clicked one.
+        set graph [$toolbar subwidget graph]
+        set order [$graph track order]
+        if {($anchor ne {}) && ($anchor ni $order)} {
+            return
+        }
+        set track [NameGenerator nextName $order track]
+        set axis [NameGenerator nextName [$graph axis names] yAuto]
+        # Match the themed axis colors without changing existing axes or navigation settings.
+        $graph axis create $axis -title {} -color [$graph axis cget x -color]\
+                -titlecolor [$graph axis cget x -titlecolor] -limitscolor [$graph axis cget x -limitscolor]
+        try {
+            $graph track create $track -yaxes [list $axis]
+            if {$anchor ne {}} {
+                set index [lsearch -exact $order $anchor]
+                if {$side eq {after}} {
+                    incr index
+                }
+                $graph track order [linsert $order $index $track]
+            }
+        } on error {message options} {
+            if {[$graph track exists $track]} {
+                $graph track delete $track
+            }
+            $graph axis delete $axis
+            return -options $options $message
+        }
+        return $track
+    }
+    method CanRemoveTrack {graph track} {
+        # Keep a drop target and protect annotations owned by other code.
+        set order [$graph track order]
+        if {([llength $order] < 2) || ($track ni $order)} {
+            return 0
+        }
+        foreach marker [$graph marker names] {
+            if {[$graph marker cget $marker -track] eq $track} {
+                return 0
+            }
+        }
+        return 1
+    }
+    method RemoveTrack {graph track} {
+        # Delete the plotted elements before releasing the track and its generated Y axis.
+        if {![my CanRemoveTrack $graph $track]} {
+            return
+        }
+        set axis [lindex [$graph track cget $track -yaxes] 0]
+        set elements {}
+        foreach element [$graph element names] {
+            if {[$graph element cget $element -track] eq $track} {
+                lappend elements $element
+            }
+        }
+        my DeleteElements $graph $elements
+        $graph track delete $track
+        if {[regexp {^yAuto[1-9][0-9]*$} $axis]} {
+            $graph axis delete $axis
+        }
     }
     method CreateElementMenu {graphtoolbar} {
         classvariable ElementActions
@@ -1590,22 +1709,39 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return
     }
     method RemoveElements {graphtoolbar} {
-        set selectedElements [my SelectedElements $graphtoolbar]        
-        foreach element $selectedElements {
-            set pen [$graphtoolbar graph element cget $element -pen]
-            $graphtoolbar graph element delete $element
-            $graphtoolbar graph pen delete $pen
+        my DeleteElements [$graphtoolbar subwidget graph] [my SelectedElements $graphtoolbar]
+    }
+    method DeleteElements {graph elements} {
+        # Retain source vectors and pens still used by other elements.
+        if {![llength $elements]} {
+            return
         }
-        return
+        set pens {}
+        foreach element $elements {
+            set pen [$graph element cget $element -pen]
+            if {[regexp {^auto[1-9][0-9]*$} $pen]} {
+                dict set pens $pen 1
+            }
+        }
+        $graph element delete {*}$elements
+        foreach element [$graph element names] {
+            dict unset pens [$graph element cget $element -pen]
+        }
+        foreach pen [dict keys $pens] {
+            $graph pen delete $pen
+        }
     }
     method ClearSelection {graphtoolbar} {
-        return
+        foreach element [my SelectedElements $graphtoolbar] {
+            $graphtoolbar legend state $element normal
+        }
     }
     method getGraphs {} {
         # Group graph records by pane state, omitting empty groups.
         # Docked records are grouped by unique tab title in notebook order. Floating and hidden
         # records are lists in registration order. Each record contains path, id, title and type.
         # Docked records also retain the tab pathname independently of its displayed title.
+        # Track graphs include a tracks list in display order.
         set manager $Subwidgets(layoutManager)
         set graphs {}
         foreach tab [$manager tabs] {
@@ -1630,6 +1766,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             set title [$manager header $id -title]
             foreach widget [$manager contents $id] {
                 set record [dict create path $widget id $id title $title type [$widget configure -type]]
+                if {[dict get $record type] eq {trackgraph}} {
+                    dict set record tracks [$widget graph track order]
+                }
                 if {$tab ne {}} {
                     dict set record tab $tab
                 }
@@ -1638,9 +1777,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return $records
     }
-    method addTrace {trace target} {
+    method addTrace {trace target {track {}}} {
+        # For a track graph, pass the destination track name as the third argument.
         set axis [$trace configure -axis]
-        set element [my addElement [$trace configure -name] $axis $trace $target]
+        set element [my addElement [$trace configure -name] $axis $trace $target $track]
         if {$FollowTrace} {
             # Resolve the live destination only after the graph accepts the trace.
             # The default lookup excludes floating and hidden panes.
@@ -1658,14 +1798,27 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return $element
     }
-    method addElement {label xTrace yTrace target} {
-        set existingElements [$target element names]
-        set existingPens [$target pen names]
-        set pen [NameGenerator nextName $existingPens auto]
-        $target pen create $pen {*}[my AutoPenStyle $pen]
+    method addElement {label xTrace yTrace target {track {}}} {
+        # Resolve the first local Y axis at insertion time, including for reordered tracks.
+        set mapping {}
+        if {$track ne {}} {
+            set yAxis [lindex [$target track cget $track -yaxes] 0]
+            if {$yAxis eq {}} {
+                return -code error "Track '$track' has no Y axis"
+            }
+            set mapping [list -track $track -mapy $yAxis]
+        }
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
-        $target element create [NameGenerator nextName $existingElements line] -label $label -x $xVec -y $yVec -pen $pen
+        set element [NameGenerator nextName [$target element names] line]
+        set pen [NameGenerator nextName [$target pen names] auto]
+        $target pen create $pen {*}[my AutoPenStyle $pen]
+        try {
+            $target element create $element -label $label -x $xVec -y $yVec -pen $pen {*}$mapping
+        } on error {message options} {
+            $target pen delete $pen
+            return -options $options $message
+        }
     }
     method SelectedElements {graphtoolbar} {
         set selected [list]
@@ -1688,13 +1841,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         if {[$graph element closest $x $y info -halo 10 -interpolate yes]} {
             my ToggleElementSelection $graphtoolbar $info(name)
         } else {
-            set selectedElements [my SelectedElements $graphtoolbar]
-            foreach element $selectedElements {
-                my ToggleElementSelection $graphtoolbar $element
-            }
+            my ClearSelection $graphtoolbar
         }
     }
     destructor {
+        bind [namespace current]::traceSelect <Control-ButtonPress-1> {}
         # Construction can fail before the frame and object commands are renamed.
         if {[info exists Subwidgets(frame)] && [winfo exists $Subwidgets(frame)]} {
             bind $Subwidgets(frame) <Destroy> {}
