@@ -1506,6 +1506,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
         set graphtoolbar [graphtoolbar $frame.plotWin[incr PlotWindowCount] -type $type -controlmode context\
                                   -interactive -menupostcommand ::ttkmenu::popup]
+        if {$type eq {trackgraph}} {
+            set axisName [NameGenerator nextName {} yAuto]
+            $graphtoolbar graph axis create $axisName -title {}
+            $graphtoolbar graph track create [NameGenerator nextName {} track] -yaxes $axisName
+        }
         my CreateElementMenu $graphtoolbar
         my SetTheme $graphtoolbar
         bind $graphtoolbar <<ThemeChanged>> +[namespace code {my SetTheme %W}]
