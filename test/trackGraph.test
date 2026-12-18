@@ -16,7 +16,6 @@ namespace eval ::tracktest {
     oo::class create Panel {
         superclass ::spicetracesurfer::gui::PlotsPanel
         method InitializeFonts {} {}
-        method SetGraphTheme {graphtoolbar} {}
         method makeTrackGraph {} {
             my variable Subwidgets
             set m $Subwidgets(layoutManager)
@@ -67,7 +66,7 @@ namespace eval ::tracktest {
         set session [Session new]
         set tree [.app.data subwidget treeview]
         $tree insert {} end -id ::tracktest::trace -text Waveform -tags trace
-        set graphtoolbar [.app.plots makeTrackGraph]
+        set graphtoolbar [[.app.plots makeTrackGraph] subwidget graphtoolbar]
         set graph [$graphtoolbar subwidget graph]
         set tracks [[$graphtoolbar subwidget contextMenu] entrycget Tracks -menu]
         raise .app

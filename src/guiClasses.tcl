@@ -13,14 +13,15 @@ namespace eval ::spicetracesurfer::gui {
         session. For example, [DataPanel] reports a context request and the session asks the plots panel
         for destinations when it builds the menu.
 
-        The panel and preferences classes accept a dot-prefixed pathname through their class-level
+        The plot, panel and preferences classes accept a dot-prefixed pathname through their class-level
         `unknown` methods. For example, `DataPanel .data -showheadings true` creates the panel and
         returns `.data`. Other unknown subcommands are passed to the next implementation.
 
         A panel replaces the Tk frame command with its TclOO object command. Use the widget pathname to
         call the object. Moving a pane preserves its content widgets. A graph record's `path` identifies
-        the RBC graphtoolbar. Its `graph` subwidget owns the elements, pens, axes and tracks. Use the
-        graphtoolbar for preference inheritance and the graph for element creation. Resolve pane and tab
+        the RBC graphtoolbar. The `window` field identifies the [PlotWindow] that wraps it. Each window owns
+        one graph, its context menus, track operations, selection and local preferences. It can run without
+        a layout. The panel owns shared fonts and follows successful insertions. Resolve pane and tab
         membership from the layout when needed, since either can change independently of the widget.
 
         ### Preference flow
@@ -42,14 +43,15 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Graph preference inheritance
 
-        Each plots panel keeps the latest defaults and one inheritance flag per graphtoolbar. New graphs
+        [PlotsPanel] and [PlotWindow] both use the [PlotPreferences] mixin.
+        Each panel keeps the defaults. Each plot window owns its inheritance flag and current values. New graphs
         receive all defaults. Later changes reach following graphs even on inactive tabs or in hidden or
         floating panes. Pane renames update inherited titles when title display is enabled.
 
-        A local menu edit stops propagation for the entire graph. Reset copies the current defaults once
+        A local menu or property edit stops propagation for the entire graph. Reset copies the current defaults once
         and leaves the flag unchanged. Enabling inheritance copies them and resumes propagation. Direct
-        RBC calls bypass this policy. A future property editor should disable inheritance after a successful
-        local edit. Theme changes, automatic pen colours and named fonts remain independent of this flag.
+        RBC calls bypass this policy. Use the plot window properties for edits that should stop
+        inheritance. Theme changes, automatic pen colours and named fonts remain independent of this flag.
 
         The grid setting `default` restores the visibility recorded at graph creation. Tracks use the
         graph grid until explicitly configured in RBC. Changing the graph grid leaves such overrides
@@ -74,7 +76,7 @@ namespace eval ::spicetracesurfer::gui {
 
         Tree item IDs are model object commands. Display names need not identify a trace uniquely.
         Both menu selection and dragging resolve a graph and, for a track graph, a track name. The
-        plots panel obtains the axis and waveform vectors at insertion time and maps the element to
+        plot window obtains the axis and waveform vectors at insertion time and maps the element to
         the track's first Y axis. Following a trace selects and focuses a docked destination after
         insertion. Selection lives in each graph's legend state. Removing a plotted element leaves
         the source trace and its vectors available for reuse.
@@ -1579,15 +1581,19 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
 
 }
 
-oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
+
+oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
     classmethod _ruffClassHook {} {
-        # Supply the class overview and property descriptions to Ruff.
+        # Describe the options shared by panel defaults and individual windows.
         #
         # Returns: Class documentation dictionary.
         return {
             preamble {
-                Manages a splitlayout of RBC plots. A graphtoolbar remains registered across tab switches, pane
-                moves, hiding and undocking. Its destruction releases the associated preference state.
+                TclOO mixin for the five shared plot properties, their defaults and validation.
+                Each host calls `my InitializeGraphPreferences` in its constructor and implements
+                `SetGraphPreference` to handle writes. [PlotsPanel] propagates changed defaults to
+                following windows. [PlotWindow] applies local changes to a single graph and stops
+                following the panel. Each object has its own values.
             }
             propertydescriptions {
                 -showplottitles {
@@ -1605,6 +1611,88 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 -plotgrid {
                     Use `default`, `on` or `off` for graph grid visibility.
                 }
+            }
+        }
+    }
+    variable GraphPreferences
+    method InitializeGraphPreferences {} {
+        # Initialise the five shared preferences before a panel or window applies its options.
+        set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -tracklegendmode global\
+                                      -plotgrid default -tracelabelformat full]
+    }
+    property showplottitles -get {
+        return [dict get $GraphPreferences -showplottitles]
+    } -set {
+        my SetGraphPreference -showplottitles $value
+    }
+    property showplotlegend -get {
+        return [dict get $GraphPreferences -showplotlegend]
+    } -set {
+        my SetGraphPreference -showplotlegend $value
+    }
+    property tracelabelformat -get {
+        return [dict get $GraphPreferences -tracelabelformat]
+    } -set {
+        my SetGraphPreference -tracelabelformat $value
+    }
+    property tracklegendmode -get {
+        return [dict get $GraphPreferences -tracklegendmode]
+    } -set {
+        my SetGraphPreference -tracklegendmode $value
+    }
+    property plotgrid -get {
+        return [dict get $GraphPreferences -plotgrid]
+    } -set {
+        my SetGraphPreference -plotgrid $value
+    }
+    method ValidatePreference {key value} {
+        # Check a graph option before changing any widget state.
+        #  key - Property name with leading dash.
+        #  value - Proposed value.
+        #
+        # Returns: The validated value with booleans normalised to zero or one.
+        switch -- $key {
+            -plotgrid {
+                if {$value ni {default on off}} {
+                    return -code error {Expected default, on or off for -plotgrid}
+                }
+            }
+            -tracelabelformat {
+                if {$value ni {short plot full}} {
+                    return -code error {Expected short, plot or full for -tracelabelformat}
+                }
+            }
+            -tracklegendmode {
+                if {$value ni {global perTrack both}} {
+                    return -code error {Expected global, perTrack or both for -tracklegendmode}
+                }
+            }
+            -showplottitles - -showplotlegend - -inheritpreferences {
+                if {![string is boolean -strict $value]} {
+                    return -code error "Expected boolean for $key"
+                }
+                return [expr {!!$value}]
+            }
+            default {
+                return -code error "Unknown graph preference '$key'"
+            }
+        }
+        return $value
+    }
+}
+
+oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
+    mixin ::spicetracesurfer::gui::PlotPreferences
+    classmethod _ruffClassHook {} {
+        # Supply the class overview and property descriptions to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Manages a splitlayout of RBC plots. The panel enumerates [PlotWindow] children through the layout
+                so that changes reach inactive, hidden and floating plots without maintaining a second registry.
+            }
+            propertydescriptions {
                 -followtrace {
                     Select and focus a docked destination after adding a trace.
                 }
@@ -1621,34 +1709,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     variable FollowTrace
-    variable GraphSettings
     variable GraphPreferences
-    variable GraphMenu
-    property showplottitles -get {
-        return [dict get $GraphPreferences title]
-    } -set {
-        my SetGraphPreference title $value
-    }
-    property showplotlegend -get {
-        return [dict get $GraphPreferences legend]
-    } -set {
-        my SetGraphPreference legend $value
-    }
-    property tracelabelformat -get {
-        return [dict get $GraphPreferences labels]
-    } -set {
-        my SetGraphPreference labels $value
-    }
-    property tracklegendmode -get {
-        return [dict get $GraphPreferences mode]
-    } -set {
-        my SetGraphPreference mode $value
-    }
-    property plotgrid -get {
-        return [dict get $GraphPreferences grid]
-    } -set {
-        my SetGraphPreference grid $value
-    }
     property followtrace -get {
         return $FollowTrace
     } -set {
@@ -1689,22 +1750,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     }
     variable Subwidgets
     variable PlotWindowCount
-    initialize {
-        variable ElementActions
-        const ElementActions {
-            {Properties... EditElement 1 {graph barchart stripchart polar trackgraph}}
-            {{Change X vector...} ChangeElementsX 1 {graph barchart stripchart}}
-            {{Change axis...} ChangeElementsAxis 1 {graph barchart stripchart trackgraph}}
-            {separator}
-            {{Move to plot...} MoveElementsToPlot 1+ {graph barchart stripchart polar trackgraph}}
-            {{Move to track...} MoveElementsToTrack 2+ trackgraph}
-            {Export... ExportElements 1+ {graph barchart stripchart polar trackgraph}}
-            {separator}
-            {Hide HideElements 1+ {graph barchart stripchart polar trackgraph}}
-            {Remove RemoveElements 1+ {graph barchart stripchart polar trackgraph}}
-            {{Clear selection} ClearSelection 1+ {graph barchart stripchart polar trackgraph}}
-        }
-    }
     constructor {frameName args} {
         # Construct the nested layout and create the first ordinary plot using the supplied preferences.
         #  frameName - New panel widget pathname.
@@ -1712,12 +1757,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         if {[llength $args] % 2} {
             return -code error {Expected option/value pairs}
         }
-        namespace import ::rbc::graphtoolbar::graphtoolbar
+        my InitializeGraphPreferences
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Subwidgets(frame) [ttk::frame $frameName]
         set FollowTrace 1
-        set GraphSettings {}
-        set GraphPreferences [dict create title 0 legend 1 mode global grid default labels full]
+        set PlotWindowCount 0
         set Subwidgets(layoutManager)\
                 [::splitlayout::splitlayout $frameName.topLayout -draghandles true\
                          -lockbuttonmode outer -protectlastpane true\
@@ -1734,9 +1778,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $Subwidgets(layoutManager) configure -panerenamevalcommand [namespace code {my ValidatePaneTitle}]
         $Subwidgets(layoutManager) addtab [NameGenerator nextName [my GetTabsTitles] {Tab }]
         my InitializeFonts
+        my SetLayoutTheme
+        bind [namespace current]::plotEvents <<PlotWindowTraceAdded>> [namespace code {my FollowTrace %W}]
+        bind $frameName <<ThemeChanged>> +[namespace code {my SetLayoutTheme}]
         my AddGraph graph {} [$Subwidgets(layoutManager) root]\
                 [$Subwidgets(layoutManager) frame [$Subwidgets(layoutManager) root]]
-        set PlotWindowCount 0
         $Subwidgets(layoutManager) configure -addpanechoicescommand [namespace code {my PaneChoices}]
         pack $Subwidgets(layoutManager) -side top -fill both -expand yes
         # Finish construction of the megawidget command.
@@ -1866,206 +1912,588 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 -size [dict get $arguments fixedFontSize]
     }
     ### Graph preferences
+    method SetLayoutTheme {} {
+        # Match the layout background to the plot surface during live resizing.
+        set theme [ttk::style theme use]
+        if {$theme in {arc equilux}} {
+            upvar #0 ::ttk::theme::${theme}::colors palette
+            $Subwidgets(layoutManager) configure -leafopts [list -background $palette(-window)]
+        }
+    }
+    method plotWindows {} {
+        # Enumerate live plot windows across all pages and detached panes.
+        #
+        # Returns: A list in splitlayout content order.
+        set windows {}
+        foreach w [$Subwidgets(layoutManager) contents] {
+            if {[info object isa typeof $w ::spicetracesurfer::gui::PlotWindow]} {
+                lappend windows $w
+            }
+        }
+        return $windows
+    }
+    method PlotFor {target} {
+        # Resolve a plot window, graphtoolbar or graph within this panel.
+        #  target - Widget pathname.
+        #
+        # Returns: The owning plot window or an error for an unmanaged widget.
+        set manager $Subwidgets(layoutManager)
+        if {[winfo exists $target] && [$manager locate $target -state {docked floating hidden}] ne {}} {
+            for {set w $target} {$w ne {} && $w ne $manager} {set w [winfo parent $w]} {
+                if {[info object isa typeof $w ::spicetracesurfer::gui::PlotWindow]} {
+                    return $w
+                }
+            }
+        }
+        return -code error "Unknown graph '$target'"
+    }
     method inheritPreferences {args} {
-        # Query or change preference inheritance for a managed graphtoolbar.
-        #  args - Managed graphtoolbar pathname followed by an optional boolean.
+        # Query or change inheritance through the owning plot window.
+        #  args - Managed graphtoolbar or plot window followed by an optional boolean.
         #
-        # Enabling immediately applies all current graph defaults. Disabling preserves the current appearance.
-        # Fonts and theme updates remain independent.
-        #
-        # Returns: The resulting boolean inheritance flag.
+        # Returns: The resulting inheritance flag.
         argparse -pfirst {
-            {graphtoolbar -help {Managed graphtoolbar pathname}}
+            {graphtoolbar -help {Managed graphtoolbar or plot window pathname}}
             {value -optional -type boolean -help {Follow global graph preferences}}
         }
-        if {![dict exists $GraphSettings $graphtoolbar]} {
-            return -code error "Unknown graph '$graphtoolbar'"
-        }
+        set w [my PlotFor $graphtoolbar]
         if {[info exists value]} {
-            if {$value} {
-                my ApplyGraphPreferences $graphtoolbar
-            }
-            dict set GraphSettings $graphtoolbar inheritPreferences [expr {!!$value}]
+            $w configure -inheritpreferences $value
         }
-        return [dict get $GraphSettings $graphtoolbar inheritPreferences]
+        return [$w configure -inheritpreferences]
     }
     method SetGraphPreference {key value} {
-        # Validate and store a panel default and propagate changes to following graphs only.
-        #  key - Graph setting, one of `title`, `legend`, `mode`, `grid` or `labels`.
+        # Propagate a changed default and share one vector lookup across the batch.
+        #  key - Preference switch.
         #  value - Proposed panel default.
-        if {$key eq {grid}} {
-            if {$value ni {default on off}} {
-                return -code error {Expected default, on or off for -plotgrid}
-            }
-        } elseif {$key eq {labels}} {
-            if {$value ni {short plot full}} {
-                return -code error {Expected short, plot or full for -tracelabelformat}
-            }
-        } elseif {$key eq {mode}} {
-            if {$value ni {global perTrack both}} {
-                return -code error {Expected global, perTrack or both for -tracklegendmode}
-            }
-        } else {
-            if {![string is boolean -strict $value]} {
-                return -code error "Expected boolean for graph preference '$key'"
-            }
-            set value [expr {!!$value}]
-        }
+        set value [my ValidatePreference $key $value]
         if {[dict get $GraphPreferences $key] eq $value} {
             return
         }
         dict set GraphPreferences $key $value
-        set following [dict keys [dict filter $GraphSettings script {path settings} {
-            dict get $settings inheritPreferences
-        }]]
-        if {$key eq {labels}} {
-            my UpdateTraceLabels $following $value
-            return
-        }
-        foreach graphtoolbar $following {
-            my ApplyGraphOption $graphtoolbar $key $value
+        foreach w [my plotWindows] {
+            if {![$w configure -inheritpreferences]} {
+                continue
+            }
+            if {$key eq {-tracelabelformat} && [llength [$w graph element names]]} {
+                if {![info exists owners]} {
+                    set owners [::spicetracesurfer::Trace vectorOwners]
+                }
+                $w applyPreferences [dict create $key $value] $owners
+            } else {
+                $w applyPreferences [dict create $key $value]
+            }
         }
     }
-    method ApplyGraphPreferences {graphtoolbar} {
-        # Copy all panel defaults to one graph without changing its inheritance flag.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        my ApplyGraphOption $graphtoolbar labels [dict get $GraphPreferences labels]
-        my ApplyGraphOption $graphtoolbar title [dict get $GraphPreferences title]
-        my ApplyGraphOption $graphtoolbar grid [dict get $GraphPreferences grid]
-        my SetLegends $graphtoolbar [dict get $GraphPreferences legend] [dict get $GraphPreferences mode]
-    }
-    method SetLegends {graphtoolbar visible mode} {
-        # Set legend visibility and remember the placement for track graphs.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        #  visible - Master legend visibility flag.
-        #  mode - Legend placement, one of `global`, `perTrack` or `both`.
+    method GetGraphPreferences {w} {
+        # Supply the current panel defaults and resolve the latest pane title on reset.
+        #  w - Managed plot window.
         #
-        # A hidden legend retains its mode so adding a track or restoring visibility uses the same placement.
-        set graph [$graphtoolbar subwidget graph]
-        if {[$graphtoolbar configure -type] eq {trackgraph}} {
-            $graph legend configure -hide [expr {!$visible || $mode eq {perTrack}}]
-            foreach track [$graph track order] {
-                $graph track legend $track configure -hide [expr {!$visible || $mode eq {global}}]
-            }
-            dict set GraphSettings $graphtoolbar mode $mode
-            dict set GraphSettings $graphtoolbar legend $visible
-        } else {
-            $graph legend configure -hide [expr {!$visible}]
-        }
-    }
-    method ApplyGraphOption {graphtoolbar key value} {
-        # Apply one title, label, legend, placement or grid setting to a graph.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        #  key - Graph setting, one of `title`, `legend`, `mode`, `grid` or `labels`.
-        #  value - Validated option value.
-        #
-        # The default grid value restores the visibility captured at registration. Grid changes use RBC's graph
-        # grid and preserve explicit track overrides.
-        set graph [$graphtoolbar subwidget graph]
-        switch -- $key {
-            title {
-                set title {}
-                if {$value} {
-                    set manager $Subwidgets(layoutManager)
-                    set id [$manager locate $graphtoolbar -state {docked floating hidden}]
-                    set title [$manager header $id -title]
-                }
-                $graph configure -title $title
-            }
-            labels {
-                my UpdateTraceLabels [list $graphtoolbar] $value
-            }
-            legend {
-                my SetLegends $graphtoolbar $value [dict getdef $GraphSettings $graphtoolbar mode global]
-            }
-            mode {
-                if {[$graphtoolbar configure -type] eq {trackgraph}} {
-                    my SetLegends $graphtoolbar [dict get $GraphSettings $graphtoolbar legend] $value
-                }
-            }
-            grid {
-                if {$value eq {default}} {
-                    set value [dict get $GraphSettings $graphtoolbar defaultGrid]
-                }
-                $graph grid configure -hide [expr {!$value}]
-            }
-        }
+        # Returns: Option dictionary for the plot window.
+        set manager $Subwidgets(layoutManager)
+        set id [$manager locate $w -state {docked floating hidden}]
+        return [dict replace $GraphPreferences -title [$manager header $id -title]]
     }
     method GraphPaneChanged {change} {
-        # Synchronise a renamed pane's title with its following graphs when titles are enabled.
+        # Forward pane renames to following plots even when titles are currently hidden.
         #  change - Splitlayout change event dictionary.
-        if {([dict get $change operation] ne {panetitle}) || ![dict get $GraphPreferences title]} {
+        if {[dict get $change operation] ne {panetitle}} {
             return
         }
-        foreach graphtoolbar [winfo children [dict get $change frame]] {
-            if {[dict getdef $GraphSettings $graphtoolbar inheritPreferences 0]} {
-                $graphtoolbar graph configure -title [dict get $change title]
+        foreach w [winfo children [dict get $change frame]] {
+            if {[info object isa typeof $w ::spicetracesurfer::gui::PlotWindow] && [$w configure -inheritpreferences]} {
+                $w applyPreferences [dict create -title [dict get $change title]]
             }
         }
     }
-    method RegisterGraph {graphtoolbar} {
-        # Capture the initial grid state, apply defaults and install the preferences menu and destruction binding.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        set grid [expr {![$graphtoolbar graph grid cget -hide]}]
-        dict set GraphSettings $graphtoolbar [dict create inheritPreferences 1 defaultGrid $grid]
-        bind $graphtoolbar <Destroy> +[namespace code {dict unset GraphSettings %W}]
-        my ApplyGraphPreferences $graphtoolbar
-        set menu [$graphtoolbar addContextMenu {Graph preferences}\
-                          -postcommand [namespace code [list my PostGraphPreferences $graphtoolbar]]]
+    method AddGraph {type layout leaf frame} {
+        # Create a plot window and connect the panel callbacks.
+        #  type - RBC graph type.
+        #  layout - Manager supplied by the pane creation callback.
+        #  leaf - Destination leaf identifier.
+        #  frame - Pane content frame.
+        set title [NameGenerator nextName [my GetPanesTitles] {Plot }]
+        $Subwidgets(layoutManager) header $leaf -title $title
+        set w $frame.plotWin[incr PlotWindowCount]
+        PlotWindow $w -type $type -title $title {*}$GraphPreferences\
+                -preferencescommand [namespace code [list my GetGraphPreferences $w]]\
+                -destinationscommand [namespace code {my getGraphs}]
+        # A caller can replace its own event binding without disabling panel navigation.
+        set tag [namespace current]::plotEvents
+        bindtags $w [linsert [bindtags $w] 0 $tag]
+        pack $w -fill both -expand yes
+        return $w
+    }
+    method FollowTrace {w} {
+        # Select and focus the current docked pane after successful insertion.
+        #  w - Plot window that emitted the event.
+        if {!$FollowTrace} {
+            return
+        }
+        set manager $Subwidgets(layoutManager)
+        set id [$manager locate $w]
+        if {$id eq {}} {
+            return
+        }
+        set tab [$manager tab $id]
+        if {($tab ne {}) && ($tab ne [$manager selecttab])} {
+            $manager selecttab $tab
+        }
+        if {![$manager hasfocus $id]} {
+            focus [$manager frame $id]
+        }
+    }
+    method dropTarget {graph X Y} {
+        # Resolve a destination for the session drag handler.
+        #  graph - Managed RBC graph pathname.
+        #  X - Screen X coordinate.
+        #  Y - Screen Y coordinate.
+        #
+        # Returns: Graph and optional track or an empty list for a rejected drop.
+        # Another panel or a standalone plot can share the traceDropTarget bindtag.
+        if {[catch {my PlotFor $graph} w]} {
+            return
+        }
+        set target [$w dropTarget $X $Y]
+        if {$target eq {}} {
+            return
+        }
+        if {[lindex $target 0] eq {}} {
+            return [list $graph]
+        }
+        return [list $graph {*}$target]
+    }
+    method getGraphs {} {
+        # Group graph records by pane state, omitting empty groups.
+        #
+        # Docked records are grouped by unique tab title in notebook order. Floating and hidden groups contain
+        # lists in registration order. The `path` key remains the graphtoolbar. Managed records add `window`. Docked
+        # records include the tab pathname in `tab`. Track graphs include `tracks` in display order.
+        #
+        # Returns: A dictionary keyed by the available states `docked`, `floating` and `hidden`.
+        set manager $Subwidgets(layoutManager)
+        set graphs {}
+        foreach tab [$manager tabs] {
+            set records [my GraphRecords [$manager panes -state docked -tab $tab] $tab]
+            if {[llength $records]} {
+                dict set graphs docked [$manager tabtitle $tab] $records
+            }
+        }
+        foreach state {floating hidden} {
+            set records [my GraphRecords [$manager panes -state $state]]
+            if {[llength $records]} {
+                dict set graphs $state $records
+            }
+        }
+        return $graphs
+    }
+    method GraphRecords {ids {tab {}}} {
+        # Collect graphtoolbar records for a sequence of panes.
+        #  ids - Ordered pane identifiers.
+        #  tab - Page pathname for docked records, otherwise empty.
+        #
+        # Returns: A list of graph dictionaries in pane order.
+        set manager $Subwidgets(layoutManager)
+        set records {}
+        foreach id $ids {
+            set title [$manager header $id -title]
+            foreach widget [$manager contents $id] {
+                set record [dict create path $widget id $id title $title type [$widget configure -type]]
+                if {[info object isa typeof $widget ::spicetracesurfer::gui::PlotWindow]} {
+                    dict set record window $widget
+                    dict set record path [$widget subwidget graphtoolbar]
+                }
+                if {[dict get $record type] eq {trackgraph}} {
+                    dict set record tracks [$widget graph track order]
+                }
+                if {$tab ne {}} {
+                    dict set record tab $tab
+                }
+                lappend records $record
+            }
+        }
+        return $records
+    }
+    method refreshTraceLabels {} {
+        # Refresh trace labels after a source or trace rename, preserving each graph's format.
+        #
+        # Includes hidden, floating and locally configured graphs. Labels on elements without
+        # an identifiable Y trace are preserved. No graph or element is recreated.
+        # Returns: The number of labels changed.
+        set changed 0
+        foreach w [my plotWindows] {
+            if {![llength [$w graph element names]]} {
+                continue
+            }
+            if {![info exists owners]} {
+                set owners [::spicetracesurfer::Trace vectorOwners]
+            }
+            incr changed [$w refreshTraceLabels $owners]
+        }
+        return $changed
+    }
+    method addTrace {trace target {track {}}} {
+        # Plot a trace against its associated axis and optionally follow its docked destination.
+        #  trace - Trace object command.
+        #  target - RBC graph inside a managed plot window.
+        #  track - Destination track name for a track graph, otherwise empty.
+        #
+        # With trace following enabled, a successful insertion selects the destination tab when necessary and
+        # focuses its pane. Floating and hidden destinations do not change the selected tab.
+        #
+        # Returns: The result of element creation.
+        return [[my PlotFor $target] addTrace $trace $track]
+    }
+    method addElement {label xTrace yTrace target {track {}}} {
+        # Delegate explicit vector pairing to the destination window.
+        #  label - Element label.
+        #  xTrace - Horizontal trace.
+        #  yTrace - Vertical trace.
+        #  target - Destination graph.
+        #  track - Optional destination track.
+        #
+        # Returns: The created element name.
+        return [[my PlotFor $target] addElement $label $xTrace $yTrace $track]
+    }
+    destructor {
+        # Release the navigation binding and dispose of the panel frame.
+        bind [namespace current]::plotEvents <<PlotWindowTraceAdded>> {}
+        # Construction can fail before the frame and object commands are renamed.
+        if {[info exists Subwidgets(frame)] && [winfo exists $Subwidgets(frame)]} {
+            bind $Subwidgets(frame) <Destroy> {}
+            destroy $Subwidgets(frame)
+        }
+    }
+
+}
+
+oo::configurable create ::spicetracesurfer::gui::PlotWindow {
+    mixin ::spicetracesurfer::gui::PlotPreferences
+    classmethod _ruffClassHook {} {
+        # Describe the window interface and its event contracts.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                One graph, its graphtoolbar and local preferences. This widget has no layout dependency.
+                Load Tk, rbc::graphtoolbar and ttkmenu before construction.
+
+                ```tcl
+                ::spicetracesurfer::gui::PlotWindow .plot -type trackgraph -title Output -showplottitles true
+                pack .plot -fill both -expand yes
+                set second [.plot addTrack]
+                set graph [.plot subwidget graph]
+                ```
+
+                The constructor accepts the five [PlotPreferences] settings and two optional command prefixes.
+                The preferences provider returns a dictionary of option/value pairs for reset and resynchronisation.
+                Without a provider, reset restores the construction settings. The destinations provider supplies
+                the graph groups for cross-plot operations. Both callbacks run at global scope without extra arguments.
+
+                ## Virtual events
+
+                Bind to the plot window itself. Each event carries a dictionary in `%d` with `window` and `graph`
+                pathnames. Use a list-safe binding such as `bind .plot <<PlotWindowTraceAdded>> {report %d}`.
+
+                * `<<PlotWindowTraceAdded>>` fires synchronously after successful insertion by addTrace or
+                  addElement. Additional keys are `element`, `trace` (Y), `axis` (X) and `track` (empty for
+                  ordinary plots). The panel uses this event for focus and tab selection.
+                * `<<PlotWindowSelectionChanged>>` reports `elements`, the complete active selection. Queued
+                  legend notifications are reconciled against the live selection, so several changes in one
+                  event loop iteration can produce a single notification. Clearing or removing selected
+                  waveforms can produce an empty list.
+                * `<<PlotWindowPreferencesChanged>>` reports `reason` (local, inherited, reset or inheritance),
+                  `changes` (changed switches and new values) and `inheritpreferences` (the current flag).
+                  Construction and unchanged values produce no notification.
+
+                Low-level RBC commands bypass window operations. Persistent legend state changes made through
+                the graphtoolbar are observed via `<<GraphtoolbarLegendChanged>>`.
+            }
+            propertydescriptions {
+                -type {Read-only graph type selected at construction. Defaults to `graph`.}
+                -title {Text used when title display is enabled.}
+                -inheritpreferences {Follow panel defaults. Enabling immediately restores current defaults.}
+                -preferencescommand {Read-only command prefix supplying the latest defaults.}
+                -destinationscommand {Read-only command prefix supplying graph destinations.}
+            }
+        }
+    }
+    self method unknown {w args} {
+        # Construct the megawidget for a dot-prefixed pathname and delegate other class calls.
+        #  w - Requested widget pathname or unrecognised class subcommand.
+        #  args - Constructor arguments or arguments forwarded to the next implementation.
+        #
+        # Returns: The widget pathname on successful construction or the delegated result.
+        if {[string match .* $w]} {
+            set instance [[self] new $w {*}$args]
+            if {$instance eq {}} {
+                return
+            }
+            return $w
+        }
+        next $w {*}$args
+    }
+    initialize {
+        variable ElementActions
+        const ElementActions {
+            {Properties... EditElement 1 {graph barchart stripchart polar trackgraph}}
+            {{Change X vector...} ChangeElementsX 1 {graph barchart stripchart}}
+            {{Change axis...} ChangeElementsAxis 1 {graph barchart stripchart trackgraph}}
+            {separator}
+            {{Move to plot...} MoveElementsToPlot 1+ {graph barchart stripchart polar trackgraph}}
+            {{Move to track...} MoveElementsToTrack 2+ trackgraph}
+            {Export... ExportElements 1+ {graph barchart stripchart polar trackgraph}}
+            {separator}
+            {Hide HideElements 1+ {graph barchart stripchart polar trackgraph}}
+            {Remove RemoveElements 1+ {graph barchart stripchart polar trackgraph}}
+            {{Clear selection} clearSelection 1+ {graph barchart stripchart polar trackgraph}}
+        }
+    }
+    variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid InitialPreferences Selection
+    variable type preferencescommand destinationscommand
+    property type -kind readable
+    property preferencescommand -kind readable
+    property destinationscommand -kind readable
+    property title -get {
+        return [dict get $GraphPreferences -title]
+    } -set {
+        my SetGraphPreference -title $value
+    }
+    property inheritpreferences -get {
+        return [dict get $GraphPreferences -inheritpreferences]
+    } -set {
+        set value [my ValidatePreference -inheritpreferences $value]
+        set options {}
+        if {$value} {
+            set options [my Defaults]
+        }
+        dict set options -inheritpreferences $value
+        my ApplyOptions $options inheritance
+    }
+    constructor {path args} {
+        # Build one independent plot and install its menus, selection and theme bindings.
+        #  path - New widget pathname.
+        #  args - Graph properties and optional construction callbacks.
+        #
+        # Synopsis: path ?-type type? ?-title title? ?-inheritpreferences boolean? ?option value ...?
+        my InitializeGraphPreferences
+        if {[llength $args] % 2} {
+            return -code error {Expected option/value pairs}
+        }
+        namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
+        set options [dict create {*}$args]
+        set type [dict getdef $options -type graph]
+        set preferencescommand [dict getdef $options -preferencescommand {}]
+        set destinationscommand [dict getdef $options -destinationscommand {}]
+        set options [dict remove $options -type -preferencescommand -destinationscommand]
+        set Selection {}
+        set Path [ttk::frame $path]
+        set Graphtoolbar [::rbc::graphtoolbar::graphtoolbar $Path.graphtoolbar -type $type -controlmode context\
+                                  -interactive -menupostcommand ::ttkmenu::popup]
+        set Graph [$Graphtoolbar subwidget graph]
+        set DefaultGrid [expr {![$Graph grid cget -hide]}]
+        dict set GraphPreferences -title {}
+        dict set GraphPreferences -inheritpreferences 1
+        if {$type eq {trackgraph}} {
+            my addTrack
+            set tracks [$Graphtoolbar addContextMenu Tracks]
+            menu $tracks.add -tearoff 0
+            $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks]]
+        }
+        my CreateElementMenu
+        my SetTheme
+        my ApplyOptions [dict merge $GraphPreferences $options] initial
+        set InitialPreferences [dict remove $GraphPreferences -inheritpreferences]
+        my CreatePreferencesMenu
+        pack $Graphtoolbar -fill both -expand yes
+        rename ::$Path ::$Path.fr
+        rename [self] ::$Path
+        bind $Path <Destroy> +[list [self] destroy]
+        bind $Path <<ThemeChanged>> +[namespace code {my SetTheme}]
+        bind $Graphtoolbar <<GraphtoolbarLegendChanged>> +[namespace code {my SelectionChanged}]
+        # Handle selection before the graphtoolbar starts a rectangle zoom.
+        set tag [namespace current]::traceSelect
+        bind $tag <Control-ButtonPress-1> [namespace code {
+            my IdentifyElement %x %y
+            break
+        }]
+        bindtags $Graph [linsert [bindtags $Graph] 0 traceDropTarget $tag]
+    }
+    destructor {
+        # Release the private selection binding and dispose of the frame after either destruction path.
+        bind [namespace current]::traceSelect <Control-ButtonPress-1> {}
+        if {[info exists Path] && [winfo exists $Path]} {
+            bind $Path <Destroy> {}
+            destroy $Path
+        }
+    }
+    method subwidget {name} {
+        # Resolve a child by role.
+        #  name - `graph`, `graphtoolbar` or another subwidget known to the graphtoolbar.
+        #
+        # Returns: The Tk pathname.
+        if {$name eq {graphtoolbar}} {
+            return $Graphtoolbar
+        }
+        return [$Graphtoolbar subwidget $name]
+    }
+    method graph {args} {
+        # Forward an RBC graph operation without altering the inheritance flag.
+        #  args - Graph subcommand and arguments.
+        #
+        # Returns: Result of the graph command.
+        tailcall $Graph {*}$args
+    }
+    method destinations {} {
+        # Ask the host for current cross-plot destinations.
+        #
+        # Returns: Graph groups or an empty dictionary for a standalone window.
+        if {$destinationscommand eq {}} {
+            return {}
+        }
+        return [uplevel #0 [list {*}$destinationscommand]]
+    }
+    method Notify {event data} {
+        # Send a virtual event on this widget after a successful operation.
+        #  event - Virtual event name including angle brackets.
+        #  data - Event-specific dictionary.
+        event generate $Path $event -data [dict merge [dict create window $Path graph $Graph] $data]
+    }
+
+    ### Graph preferences
+    method Defaults {} {
+        # Resolve live host settings or the defaults of an independent plot.
+        #
+        # Returns: Preference dictionary without the inheritance flag.
+        if {$preferencescommand eq {}} {
+            return $InitialPreferences
+        }
+        return [dict remove [uplevel #0 [list {*}$preferencescommand]] -inheritpreferences]
+    }
+    method resetPreferences {} {
+        # Apply the latest defaults once and preserve the inheritance flag.
+        my ApplyOptions [my Defaults] reset
+    }
+    method applyPreferences {options args} {
+        # Apply a host update only while this window follows its host.
+        #  options - Dictionary of changed graph settings.
+        #  args - Optional shared vector ownership snapshot for label updates.
+        #
+        # Use configure for local edits. A host update preserves inheritance and accepts only
+        # the five shared properties and the current title.
+        if {[my configure -inheritpreferences]} {
+            my ApplyOptions [dict remove $options -inheritpreferences] inherited {*}$args
+        }
+    }
+    method SetGraphPreference {key value} {
+        # Treat a direct edit as local, disabling inheritance after validation.
+        #  key - Graph preference switch.
+        #  value - New local value.
+        my ApplyOptions [dict create $key $value -inheritpreferences 0] local
+    }
+    method ApplyOptions {options reason args} {
+        # Validate the batch, apply each affected visual once and report effective changes.
+        #  options - Graph property dictionary.
+        #  reason - Origin of this update.
+        #  args - Optional shared vector ownership snapshot.
+        set changes {}
+        dict for {key value} $options {
+            if {$key ne {-title}} {
+                set value [my ValidatePreference $key $value]
+            }
+            if {[dict get $GraphPreferences $key] ne $value} {
+                dict set changes $key $value
+            }
+        }
+        set settings [dict merge $GraphPreferences $changes]
+        if {[dict exists $options -title] || [dict exists $options -showplottitles]} {
+            set title {}
+            if {[dict get $settings -showplottitles]} {
+                set title [dict get $settings -title]
+            }
+            $Graph configure -title $title
+        }
+        if {[dict exists $options -plotgrid]} {
+            set grid [dict get $settings -plotgrid]
+            if {$grid eq {default}} {
+                set grid $DefaultGrid
+            }
+            $Graph grid configure -hide [expr {!$grid}]
+        }
+        if {[dict exists $options -showplotlegend] || [dict exists $options -tracklegendmode]} {
+            my SetLegends [dict get $settings -showplotlegend] [dict get $settings -tracklegendmode]
+        }
+        if {[dict exists $options -tracelabelformat] && [llength [$Graph element names]]} {
+            my UpdateTraceLabels [dict get $settings -tracelabelformat] {*}$args
+        }
+        set GraphPreferences $settings
+        if {$reason ne {initial} && [dict size $changes]} {
+            my Notify <<PlotWindowPreferencesChanged>> [dict create reason $reason changes $changes\
+                    inheritpreferences [dict get $settings -inheritpreferences]]
+        }
+    }
+    method SetLegends {visible mode} {
+        # Apply master visibility and placement without losing the selected mode.
+        #  visible - Master visibility flag.
+        #  mode - Shared, per-track or combined placement.
+        $Graph legend configure -hide [expr {!$visible || ($type eq {trackgraph} && $mode eq {perTrack})}]
+        if {$type eq {trackgraph}} {
+            foreach track [$Graph track order] {
+                $Graph track legend $track configure -hide [expr {!$visible || $mode eq {global}}]
+            }
+        }
+    }
+    method CreatePreferencesMenu {} {
+        # Create this window's checkbuttons and radio groups.
+        set menu [$Graphtoolbar addContextMenu {Graph preferences}\
+                          -postcommand [namespace code [list my PostGraphPreferences]]]
         $menu add checkbutton -label {Follow global preferences} -variable [my varname GraphMenu](inherit)\
-                -command [namespace code [list my EditGraphPreference $graphtoolbar inherit]]
-        $menu add command -label {Reset to global preferences}\
-                -command [namespace code [list my ApplyGraphPreferences $graphtoolbar]]
+                -command [namespace code [list my EditGraphPreference inherit]]
+        $menu add command -label {Reset to global preferences} -command [namespace code [list my resetPreferences]]
         $menu add separator
         foreach {key label} {title {Show pane title} legend {Show legend} grid {Show grid}} {
             $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
-                    -command [namespace code [list my EditGraphPreference $graphtoolbar $key]]
+                    -command [namespace code [list my EditGraphPreference $key]]
         }
         menu $menu.labels -tearoff 0
         $menu add cascade -label {Trace label format} -menu $menu.labels
         foreach format {short plot full} {
             $menu.labels add radiobutton -label [string totitle $format] -value $format\
                     -variable [my varname GraphMenu](labels)\
-                    -command [namespace code [list my EditGraphPreference $graphtoolbar labels]]
+                    -command [namespace code [list my EditGraphPreference labels]]
         }
-        if {[$graphtoolbar configure -type] eq {trackgraph}} {
+        if {$type eq {trackgraph}} {
             menu $menu.mode -tearoff 0
             $menu add cascade -label {Track legends} -menu $menu.mode
             foreach {mode label} {global Global perTrack {Per track} both Both} {
                 $menu.mode add radiobutton -label $label -value $mode -variable [my varname GraphMenu](mode)\
-                        -command [namespace code [list my EditGraphPreference $graphtoolbar mode]]
+                        -command [namespace code [list my EditGraphPreference mode]]
             }
         }
     }
-    method PostGraphPreferences {graphtoolbar} {
-        # Refresh the menu variables from the selected graph before posting.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        #
-        # Track graphs store the master visibility and placement separately because the shared legend may be
-        # hidden in per-track mode.
-        set GraphMenu(inherit) [dict get $GraphSettings $graphtoolbar inheritPreferences]
-        set GraphMenu(labels) [dict get $GraphSettings $graphtoolbar labels]
-        set GraphMenu(title) [expr {[$graphtoolbar graph cget -title] ne {}}]
-        if {[$graphtoolbar configure -type] eq {trackgraph}} {
-            set GraphMenu(mode) [dict get $GraphSettings $graphtoolbar mode]
-            set GraphMenu(legend) [dict get $GraphSettings $graphtoolbar legend]
+    method PostGraphPreferences {} {
+        # Refresh this window's menu variables before posting.
+        set GraphMenu(inherit) [my configure -inheritpreferences]
+        set GraphMenu(title) [expr {[$Graph cget -title] ne {}}]
+        set GraphMenu(grid) [expr {![$Graph grid cget -hide]}]
+        set GraphMenu(labels) [my configure -tracelabelformat]
+        set GraphMenu(mode) [my configure -tracklegendmode]
+        if {$type eq {trackgraph}} {
+            set GraphMenu(legend) [my configure -showplotlegend]
         } else {
-            set GraphMenu(legend) [expr {![$graphtoolbar graph legend cget -hide]}]
+            set GraphMenu(legend) [expr {![$Graph legend cget -hide]}]
         }
-        set GraphMenu(grid) [expr {![$graphtoolbar graph grid cget -hide]}]
     }
-    method EditGraphPreference {graphtoolbar key} {
-        # Handle a menu edit, disabling inheritance after a successful local change.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        #  key - Menu setting, one of `inherit`, `title`, `legend`, `mode`, `grid` or `labels`.
-        #
-        # The inheritance checkbutton itself delegates to the public inheritance method.
-        if {$key eq {inherit}} {
-            my inheritPreferences $graphtoolbar $GraphMenu(inherit)
-        } else {
-            my ApplyGraphOption $graphtoolbar $key $GraphMenu($key)
-            my inheritPreferences $graphtoolbar false
+    method EditGraphPreference {key} {
+        # Route a menu edit through the same setters as a programmatic change.
+        #  key - Selected menu variable.
+        set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
+                                      grid -plotgrid mode -tracklegendmode labels -tracelabelformat} $key]
+        set value $GraphMenu($key)
+        if {$key eq {grid}} {
+            set value [expr {$value ? {on} : {off}}]
         }
+        my configure $option $value
     }
     ### Graph appearance
     method GenerateLineStyle {index} {
@@ -2096,26 +2524,22 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return [my GenerateLineStyle [expr {$index - 1}]]
     }
-    method SetLineStyles {graph} {
+    method SetLineStyles {} {
         # Refresh automatic pens for the current theme and leave other named pens untouched.
-        #  graph - RBC graph widget pathname.
-        foreach pen [$graph pen names auto*] {
+        foreach pen [$Graph pen names auto*] {
             set style [my AutoPenStyle $pen]
             if {$style ne {}} {
-                $graph pen configure $pen {*}$style
+                $Graph pen configure $pen {*}$style
             }
         }
     }
-    method SetTheme {graphtoolbar} {
+    method SetTheme {} {
         # Refresh graph colours and then restyle automatic pens.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        my SetGraphTheme $graphtoolbar
-        my SetLineStyles [$graphtoolbar subwidget graph]
+        my SetGraphTheme
+        my SetLineStyles
     }
-    method SetGraphTheme {graphtoolbar} {
+    method SetGraphTheme {} {
         # Apply theme colours to the graph, axes, grid, legends and interactive markers.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        set graph [$graphtoolbar subwidget graph]
         set theme [ttk::style theme use]
         switch $theme {
             arc {
@@ -2147,120 +2571,98 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         upvar #0 ::ttk::theme::${theme}::colors palette
         set bg $palette(-bg)
         set plot $palette(-window)
-        $graph pen configure activeLine -symbol {} -color $active -linewidth 3
-        $Subwidgets(layoutManager) configure -leafopts [list -background $plot]
+        $Graph pen configure activeLine -symbol {} -color $active -linewidth 3
         # graph appearance
-        $graph configure -background $bg -foreground $fg -plotbackground $plot -highlightbackground $bg\
-                -highlightcolor $accent -plotrelief flat -markersaboveactive true
+        $Graph configure -background $bg -foreground $fg -plotbackground $plot -highlightbackground $bg\
+                -highlightcolor $accent -plotrelief flat
+        # Support RBC builds predating the optional active-element stacking control.
+        if {![catch {$Graph cget -markersaboveactive}]} {
+            $Graph configure -markersaboveactive true
+        }
         # track separators
-        if {[$graphtoolbar configure -type] eq {trackgraph}} {
-            $graph configure -trackseparatorcolor $cross
+        if {$type eq {trackgraph}} {
+            $Graph configure -trackseparatorcolor $cross
         }
         # axes
-        set axes [$graph axis names]
+        set axes [$Graph axis names]
         if {[llength $axes]} {
-            $graph axis configure {*}$axes -color $fg -titlecolor $fg -limitscolor $fg
+            $Graph axis configure {*}$axes -color $fg -titlecolor $fg -limitscolor $fg
         }
         # grid
-        $graph grid configure -color $grid
+        $Graph grid configure -color $grid
         # legend
-        $graph legend configure -background $plot -foreground $fg  -activebackground $legendActiveBg \
+        $Graph legend configure -background $plot -foreground $fg  -activebackground $legendActiveBg \
                 -activeforeground $legendActiveFg -activerelief flat
-        if {[$graphtoolbar configure -type] eq {trackgraph}} {
-            foreach track [$graph track order] {
-                my StyleTrackLegend $graph $track
+        if {$type eq {trackgraph}} {
+            foreach track [$Graph track order] {
+                my StyleTrackLegend $track
             }
         }
         # interactive markers
         set title [list -foreground $accent -shadow {}]
         set line [list -outline $accent]
-        $graphtoolbar configure -zoomtitleopts $title -zoomboxopts $line -zoommarkopts $text -zoommarkboxopts $box\
+        $Graphtoolbar configure -zoomtitleopts $title -zoomboxopts $line -zoommarkopts $text -zoommarkboxopts $box\
                 -pointeropts $line -crosshairsmarkopts $text -crosshairsmarkboxopts $box -crosshairsbarlineopts $line\
-                -crosshairsopts [list -color $cross] 
+                -crosshairsopts [list -color $cross]
         # update an existing zoom title
-        if {[$graph marker exists gtbZoomTitle]} {
-            $graph marker configure gtbZoomTitle {*}$title
+        if {[$Graph marker exists gtbZoomTitle]} {
+            $Graph marker configure gtbZoomTitle {*}$title
         }
     }
-    method StyleTrackLegend {graph track} {
+    method StyleTrackLegend {track} {
         # Copy shared legend colours and active relief to a track without changing visibility.
-        #  graph - RBC graph widget pathname.
         #  track - Track name within the graph.
         set options {}
         foreach option {-background -foreground -activebackground -activeforeground -activerelief} {
-            lappend options $option [$graph legend cget $option]
+            lappend options $option [$Graph legend cget $option]
         }
-        $graph track legend $track configure {*}$options
+        $Graph track legend $track configure {*}$options
     }
-    method AddGraph {type layout leaf frame} {
-        # Populate a pane with an RBC graphtoolbar and install the appropriate menus and bindings.
-        #  type - RBC graph type requested for this pane.
-        #  layout - Splitlayout manager supplied by the callback.
-        #  leaf - New leaf identifier.
-        #  frame - Content frame pathname.
-        $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
-        set graphtoolbar [graphtoolbar $frame.plotWin[incr PlotWindowCount] -type $type -controlmode context\
-                                  -interactive -menupostcommand ::ttkmenu::popup]
-        if {$type eq {trackgraph}} {
-            my AddTrack $graphtoolbar
-            set tracks [$graphtoolbar addContextMenu Tracks]
-            menu $tracks.add -tearoff 0
-            $graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $graphtoolbar $tracks]]
-        }
-        my CreateElementMenu $graphtoolbar
-        my SetTheme $graphtoolbar
-        my RegisterGraph $graphtoolbar
-        bind $graphtoolbar <<ThemeChanged>> +[namespace code {my SetTheme %W}]
-        # Handle selection before the graphtoolbar starts a rectangle zoom on Button-1.
-        set graph [$graphtoolbar subwidget graph]
-        set tag [namespace current]::traceSelect
-        bind $tag <Control-ButtonPress-1> [namespace code {
-            my IdentifyElement %x %y %W
-            break
-        }]
-        bindtags $graph [linsert [bindtags $graph] 0 traceDropTarget $tag]
-        pack $graphtoolbar -fill both -expand yes
-    }
-    method TrackAt {graph X Y} {
+
+    ### Tracks and drop targets
+    method TrackAt {X Y} {
         # Identify the track under a screen position, accounting for inverted axes.
-        #  graph - RBC graph widget pathname.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
         #
         # Returns: The track name or an empty string outside a track.
-        set x [expr {$X - [winfo rootx $graph]}]
-        set y [expr {$Y - [winfo rooty $graph]}]
-        if {![$graph inside $x $y]} {
+        set x [expr {$X - [winfo rootx $Graph]}]
+        set y [expr {$Y - [winfo rooty $Graph]}]
+        if {![$Graph inside $x $y]} {
             return
         }
-        return [$graph track identify [expr {[$graph cget -invertxy] ? $x : $y}]]
+        return [$Graph track identify [expr {[$Graph cget -invertxy] ? $x : $y}]]
     }
-    method dropTarget {graph X Y} {
+    method dropTarget {X Y} {
         # Resolve a graph destination for trace insertion.
-        #  graph - RBC graph widget pathname.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
         #
-        # Returns: A list containing the graph and optional track, or an empty list for track margins or gaps.
-        if {[[winfo parent $graph] configure -type] ne {trackgraph}} {
-            return [list $graph]
+        # A valid result can be expanded as the optional track argument to addTrace.
+        # Returns: A one-item list (empty track for ordinary graphs), or an empty list for a rejected drop.
+        if {$type ne {trackgraph}} {
+            # Ordinary graphs accept the entire widget, including the axes.
+            set x [expr {$X - [winfo rootx $Graph]}]
+            set y [expr {$Y - [winfo rooty $Graph]}]
+            if {$x >= 0 && $x < [winfo width $Graph] && $y >= 0 && $y < [winfo height $Graph]} {
+                return [list {}]
+            }
+            return
         }
-        set track [my TrackAt $graph $X $Y]
+        set track [my TrackAt $X $Y]
         if {$track eq {}} {
             return
         }
-        return [list $graph $track]
+        return [list $track]
     }
-    method PostTrackMenu {graphtoolbar tracks menu X Y args} {
+    method PostTrackMenu {tracks menu X Y args} {
         # Resolve the clicked track before posting and rebuild the insertion and removal choices.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         #  tracks - Tracks submenu pathname.
         #  menu - Parent menu pathname.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
         #  args - Remaining arguments passed to the popup command.
-        set graph [$graphtoolbar subwidget graph]
-        set track [my TrackAt $graph $X $Y]
+        set track [my TrackAt $X $Y]
         $tracks delete 0 end
         $tracks.add delete 0 end
         if {$track eq {}} {
@@ -2269,19 +2671,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             $tracks add command -label $track -state disabled
             foreach side {before after} {
                 $tracks.add add command -label "[string totitle $side] $track"\
-                        -command [namespace code [list my AddTrack $graphtoolbar $track $side]]
+                        -command [namespace code [list my addTrack $track $side]]
             }
         }
         $tracks add separator
         $tracks add cascade -label {Add track} -menu $tracks.add\
                 -state [expr {$track eq {} ? {disabled} : {normal}}]
-        $tracks add command -label {Remove track} -command [namespace code [list my RemoveTrack $graph $track]]\
-                -state [expr {[my CanRemoveTrack $graph $track] ? {normal} : {disabled}}]
+        $tracks add command -label {Remove track} -command [namespace code [list my removeTrack $track]]\
+                -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
         ttkmenu::popup $menu $X $Y {*}$args
     }
-    method AddTrack {graphtoolbar {anchor {}} {side after}} {
+    method addTrack {{anchor {}} {side after}} {
         # Create a track with a generated Y axis and optionally insert it beside another track.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         #  anchor - Existing track name or an empty string to append.
         #  side - Position relative to the anchor, either `before` or `after`.
         #
@@ -2289,85 +2690,88 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # settings.
         #
         # Returns: The new track name or an empty string for a stale anchor.
-        set graph [$graphtoolbar subwidget graph]
-        set order [$graph track order]
+        if {$type ne {trackgraph}} {
+            return -code error {Tracks require a trackgraph}
+        }
+        if {$side ni {before after}} {
+            return -code error {Expected before or after}
+        }
+        set order [$Graph track order]
         if {($anchor ne {}) && ($anchor ni $order)} {
             return
         }
         set track [NameGenerator nextName $order track]
-        set axis [NameGenerator nextName [$graph axis names] yAuto]
+        set axis [NameGenerator nextName [$Graph axis names] yAuto]
         # Match the themed axis colors without changing existing axes or navigation settings.
-        $graph axis create $axis -title {} -color [$graph axis cget x -color]\
-                -titlecolor [$graph axis cget x -titlecolor] -limitscolor [$graph axis cget x -limitscolor]
+        $Graph axis create $axis -title {} -color [$Graph axis cget x -color]\
+                -titlecolor [$Graph axis cget x -titlecolor] -limitscolor [$Graph axis cget x -limitscolor]
         try {
-            $graph track create $track -yaxes [list $axis]
-            # Registration handles the first track. Later additions follow this graph's local settings.
-            if {[dict exists $GraphSettings $graphtoolbar]} {
-                my StyleTrackLegend $graph $track
-                set settings [dict get $GraphSettings $graphtoolbar]
-                $graph track legend $track configure -hide \
-                        [expr {![dict get $settings legend] || [dict get $settings mode] eq {global}}]
-            }
+            $Graph track create $track -yaxes [list $axis]
+            my StyleTrackLegend $track
+            $Graph track legend $track configure -hide\
+                    [expr {![my configure -showplotlegend] || [my configure -tracklegendmode] eq {global}}]
             if {$anchor ne {}} {
                 set index [lsearch -exact $order $anchor]
                 if {$side eq {after}} {
                     incr index
                 }
-                $graph track order [linsert $order $index $track]
+                $Graph track order [linsert $order $index $track]
             }
         } on error {message options} {
-            if {[$graph track exists $track]} {
-                $graph track delete $track
+            if {[$Graph track exists $track]} {
+                $Graph track delete $track
             }
-            $graph axis delete $axis
+            $Graph axis delete $axis
             return -options $options $message
         }
         return $track
     }
-    method CanRemoveTrack {graph track} {
+    method CanRemoveTrack {track} {
         # Check whether the requested track can be removed safely.
-        #  graph - RBC graph widget pathname.
         #  track - Track name within the graph.
         #
         # Returns: True for an existing track with no attached markers when another track would remain.
-        set order [$graph track order]
+        if {$type ne {trackgraph}} {
+            return 0
+        }
+        set order [$Graph track order]
         if {([llength $order] < 2) || ($track ni $order)} {
             return 0
         }
-        foreach marker [$graph marker names] {
-            if {[$graph marker cget $marker -track] eq $track} {
+        foreach marker [$Graph marker names] {
+            if {[$Graph marker cget $marker -track] eq $track} {
                 return 0
             }
         }
         return 1
     }
-    method RemoveTrack {graph track} {
+    method removeTrack {track} {
         # Remove an eligible track, its plotted elements and its generated primary Y axis.
-        #  graph - RBC graph widget pathname.
         #  track - Track name within the graph.
         #
         # Source vectors survive removal. A missing, protected or last track is left in place.
-        if {![my CanRemoveTrack $graph $track]} {
+        if {![my CanRemoveTrack $track]} {
             return
         }
-        set axis [lindex [$graph track cget $track -yaxes] 0]
+        set axis [lindex [$Graph track cget $track -yaxes] 0]
         set elements {}
-        foreach element [$graph element names] {
-            if {[$graph element cget $element -track] eq $track} {
+        foreach element [$Graph element names] {
+            if {[$Graph element cget $element -track] eq $track} {
                 lappend elements $element
             }
         }
-        my DeleteElements $graph $elements
-        $graph track delete $track
+        my DeleteElements $elements
+        $Graph track delete $track
         if {[regexp {^yAuto[1-9][0-9]*$} $axis]} {
-            $graph axis delete $axis
+            $Graph axis delete $axis
         }
     }
-    method CreateElementMenu {graphtoolbar} {
+
+    ### Waveform operations
+    method CreateElementMenu {} {
         # Build the waveform context menu and record the requirements for each action.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         classvariable ElementActions
-        set menu [$graphtoolbar addContextMenu {Selected waveforms}]
+        set menu [$Graphtoolbar addContextMenu {Selected waveforms}]
         $menu add command -label {No waveforms selected} -state disabled
         set titleIndex [$menu index end]
         $menu add separator
@@ -2378,28 +2782,26 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 $menu add separator
                 continue
             }
-            $menu add command -label $label -state disabled -command [namespace code [list my $method $graphtoolbar]]
+            $menu add command -label $label -state disabled -command [namespace code [list my $method]]
             dict set requirements [$menu index end] [list $number $graphtype]
         }
-        $menu configure -postcommand [namespace code [list my PostElementMenu $graphtoolbar $menu $titleIndex\
+        $menu configure -postcommand [namespace code [list my PostElementMenu $menu $titleIndex\
                                                               $requirements]]
         return $menu
     }
-    method PostElementMenu {graphtoolbar menu titleIndex requirements} {
+    method PostElementMenu {menu titleIndex requirements} {
         # Refresh the selection label and enable actions by graph type and selection count.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         #  menu - Parent menu pathname.
         #  titleIndex - Index of the selection summary entry.
         #  requirements - Dictionary mapping menu indices to count rules and supported graph types.
-        set selected [my SelectedElements $graphtoolbar]
-        set currentGraphType [$graphtoolbar configure -type]
+        set selected [my selectedElements]
         set count [llength $selected]
         switch $count {
             0 {
                 set title {No waveforms selected}
             }
             1 {
-                set title [$graphtoolbar graph element cget [lindex $selected 0] -label]
+                set title [$Graphtoolbar graph element cget [lindex $selected 0] -label]
             }
             default {
                 set title "$count waveforms selected"
@@ -2408,7 +2810,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $menu entryconfigure $titleIndex -label $title
         dict for {index requirement} $requirements {
             lassign $requirement number graphtype
-            if {$currentGraphType in $graphtype} {
+            if {$type in $graphtype} {
                 if {[string index $number end] eq {+}} {
                     set enabled [expr {$count >= [string range $number 0 end-1]}]
                 } else {
@@ -2420,156 +2822,100 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             $menu entryconfigure $index -state [expr {$enabled ? {normal} : {disabled}}]
         }
     }
-    method EditElement {graphtoolbar} {
+    method EditElement {} {
         # Reserve the selected waveform properties action. This callback currently does nothing.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
-    method ChangeElementsX {graphtoolbar} {
+    method ChangeElementsX {} {
         # Reserve the action for replacing selected X vectors. This callback currently does nothing.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
-    method ChangeElementsAxis {graphtoolbar} {
+    method ChangeElementsAxis {} {
         # Reserve the axis reassignment action. This callback currently does nothing.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
-    method MoveElementsToPlot {graphtoolbar} {
+    method MoveElementsToPlot {} {
         # Reserve the action for moving waveforms between plots. This callback currently does nothing.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
-    method MoveElementsToTrack {graphtoolbar} {
+    method MoveElementsToTrack {} {
         # Reserve the action for moving waveforms between tracks. This callback currently does nothing.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
-    method ExportElements {graphtoolbar} {
+    method ExportElements {} {
         # Reserve the selected waveform export action. This callback currently does nothing.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
-    method HideElements {graphtoolbar} {
+    method HideElements {} {
         # Reserve the selected waveform hide action. This callback currently does nothing.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
-    method RemoveElements {graphtoolbar} {
+    method RemoveElements {} {
         # Remove the selected waveforms from the graph while retaining their source data.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        my DeleteElements [$graphtoolbar subwidget graph] [my SelectedElements $graphtoolbar]
+        my DeleteElements [my selectedElements]
     }
-    method DeleteElements {graph elements} {
+    method DeleteElements {elements} {
         # Delete the requested elements and release automatic pens no longer referenced by surviving elements.
-        #  graph - RBC graph widget pathname.
         #  elements - List of graph element names.
         if {![llength $elements]} {
             return
         }
         set pens {}
         foreach element $elements {
-            set pen [$graph element cget $element -pen]
+            set pen [$Graph element cget $element -pen]
             if {[regexp {^auto[1-9][0-9]*$} $pen]} {
                 dict set pens $pen 1
             }
         }
-        $graph element delete {*}$elements
-        foreach element [$graph element names] {
-            dict unset pens [$graph element cget $element -pen]
+        $Graph element delete {*}$elements
+        foreach element [$Graph element names] {
+            dict unset pens [$Graph element cget $element -pen]
         }
         foreach pen [dict keys $pens] {
-            $graph pen delete $pen
+            $Graph pen delete $pen
         }
+        my SelectionChanged
     }
-    method ClearSelection {graphtoolbar} {
+    method clearSelection {} {
         # Return all active legend entries in this graph to their normal state.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
-        foreach element [my SelectedElements $graphtoolbar] {
-            $graphtoolbar legend state $element normal
+        foreach element [my selectedElements] {
+            $Graphtoolbar legend state $element normal
         }
     }
-    method getGraphs {} {
-        # Group graph records by pane state, omitting empty groups.
+
+    ### Trace insertion and labels
+    method refreshTraceLabels {args} {
+        # Rebuild labels from live Y trace ownership without changing the local format.
+        #  args - Optional vector ownership dictionary shared by the calling panel.
         #
-        # Docked records are grouped by unique tab title in notebook order. Floating and hidden groups contain
-        # lists in registration order. Each record contains `path`, `id`, `title` and `type`. Docked records
-        # include the tab pathname in `tab`. Track graphs include `tracks` in display order.
-        #
-        # Returns: A dictionary keyed by the available states `docked`, `floating` and `hidden`.
-        set manager $Subwidgets(layoutManager)
-        set graphs {}
-        foreach tab [$manager tabs] {
-            set records [my GraphRecords [$manager panes -state docked -tab $tab] $tab]
-            if {[llength $records]} {
-                dict set graphs docked [$manager tabtitle $tab] $records
-            }
-        }
-        foreach state {floating hidden} {
-            set records [my GraphRecords [$manager panes -state $state]]
-            if {[llength $records]} {
-                dict set graphs $state $records
-            }
-        }
-        return $graphs
+        # Returns: Number of changed labels.
+        return [my UpdateTraceLabels [my configure -tracelabelformat] {*}$args]
     }
-    method GraphRecords {ids {tab {}}} {
-        # Collect graphtoolbar records for a sequence of panes.
-        #  ids - Ordered pane identifiers.
-        #  tab - Page pathname for docked records, otherwise empty.
+    method UpdateTraceLabels {format args} {
+        # Relabel recognised elements using their Y vector commands.
+        #  format - Label format to apply.
+        #  args - Optional ownership snapshot from the panel.
         #
-        # Returns: A list of graph dictionaries in pane order.
-        set manager $Subwidgets(layoutManager)
-        set records {}
-        foreach id $ids {
-            set title [$manager header $id -title]
-            foreach widget [$manager contents $id] {
-                set record [dict create path $widget id $id title $title type [$widget configure -type]]
-                if {[dict get $record type] eq {trackgraph}} {
-                    dict set record tracks [$widget graph track order]
-                }
-                if {$tab ne {}} {
-                    dict set record tab $tab
-                }
-                lappend records $record
-            }
+        # Returns: Number of changed labels.
+        set elements [$Graph element names]
+        if {[llength $args] > 1} {
+            return -code error {Expected at most one vector ownership dictionary}
         }
-        return $records
-    }
-    method refreshTraceLabels {} {
-        # Refresh trace labels after a source or trace rename, preserving each graph's format.
-        #
-        # Includes hidden, floating and locally configured graphs. Labels on elements without
-        # an identifiable Y trace are preserved. No graph or element is recreated.
-        # Returns: The number of labels changed.
-        return [my UpdateTraceLabels [dict keys $GraphSettings]]
-    }
-    method UpdateTraceLabels {graphtoolbars {format {}}} {
-        # Apply a format or refresh the current labels using one ownership snapshot per batch.
-        # graphtoolbars - Managed graphtoolbar pathnames.
-        # format - Optional replacement format. Omit to retain each graph's setting.
-        #
-        # Returns: The number of labels changed.
+        if {[llength $args]} {
+            set owners [lindex $args 0]
+        } elseif {[llength $elements]} {
+            set owners [::spicetracesurfer::Trace vectorOwners]
+        }
         set changed 0
-        foreach graphtoolbar $graphtoolbars {
-            if {$format ne {}} {
-                dict set GraphSettings $graphtoolbar labels $format
+        foreach element $elements {
+            set vector [$Graph element cget $element -ydata]
+            if {![dict exists $owners $vector]} {
+                continue
             }
-            set style [dict get $GraphSettings $graphtoolbar labels]
-            set graph [$graphtoolbar subwidget graph]
-            foreach element [$graph element names] {
-                if {![info exists owners]} {
-                    set owners [::spicetracesurfer::Trace vectorOwners]
-                }
-                set vector [$graph element cget $element -ydata]
-                if {![dict exists $owners $vector]} {
-                    continue
-                }
-                set label [my TraceLabel [dict get $owners $vector] $style]
-                if {[$graph element cget $element -label] ne $label} {
-                    $graph element configure $element -label $label
-                    incr changed
-                }
+            set label [my TraceLabel [dict get $owners $vector] $format]
+            if {[$Graph element cget $element -label] ne $label} {
+                $Graph element configure $element -label $label
+                incr changed
             }
         }
         return $changed
@@ -2596,43 +2942,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         lappend parts [$trace configure -name]
         return [join $parts " \u2192 "]
     }
-    method addTrace {trace target {track {}}} {
-        # Plot a trace against its associated axis and optionally follow its docked destination.
-        #  trace - Trace object command.
-        #  target - Destination RBC graph pathname.
-        #  track - Destination track name for a track graph, otherwise empty.
+    method addTrace {trace {track {}}} {
+        # Insert a trace using its associated axis and the window's current label format.
+        #  trace - Waveform trace.
+        #  track - Destination track for a track graph.
         #
-        # With trace following enabled, a successful insertion selects the destination tab when necessary and
-        # focuses its pane. Floating and hidden destinations do not change the selected tab.
-        #
-        # Returns: The result of element creation.
-        set axis [$trace configure -axis]
-        set graphtoolbar [winfo parent $target]
-        set format [dict getdef $GraphSettings $graphtoolbar labels [dict get $GraphPreferences labels]]
-        set element [my addElement [my TraceLabel $trace $format] $axis $trace $target $track]
-        if {$FollowTrace} {
-            # Resolve the live destination only after the graph accepts the trace.
-            # The default lookup excludes floating and hidden panes.
-            set manager $Subwidgets(layoutManager)
-            set id [$manager locate $target]
-            if {$id ne {}} {
-                set tab [$manager tab $id]
-                if {($tab ne {}) && ($tab ne [$manager selecttab])} {
-                    $manager selecttab $tab
-                }
-                if {![$manager hasfocus $id]} {
-                    focus [$manager frame $id]
-                }
-            }
-        }
-        return $element
+        # Returns: Created element name.
+        set label [my TraceLabel $trace [my configure -tracelabelformat]]
+        return [my addElement $label [$trace configure -axis] $trace $track]
     }
-    method addElement {label xTrace yTrace target {track {}}} {
+    method addElement {label xTrace yTrace {track {}}} {
         # Create an RBC element using a new automatic pen and two trace vectors.
         #  label - Literal display label.
         #  xTrace - Trace supplying the X vector.
         #  yTrace - Trace supplying the Y vector.
-        #  target - Destination RBC graph pathname.
         #  track - Optional track whose first Y axis receives the waveform.
         #
         # The first local Y axis is resolved when a track is supplied. If element creation fails, the new pen is
@@ -2641,7 +2964,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # Returns: The result of the RBC element creation command.
         set mapping {}
         if {$track ne {}} {
-            set yAxis [lindex [$target track cget $track -yaxes] 0]
+            set yAxis [lindex [$Graph track cget $track -yaxes] 0]
             if {$yAxis eq {}} {
                 return -code error "Track '$track' has no Y axis"
             }
@@ -2649,59 +2972,57 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
-        set element [NameGenerator nextName [$target element names] line]
-        set pen [NameGenerator nextName [$target pen names] auto]
-        $target pen create $pen {*}[my AutoPenStyle $pen]
+        set element [NameGenerator nextName [$Graph element names] line]
+        set pen [NameGenerator nextName [$Graph pen names] auto]
+        $Graph pen create $pen {*}[my AutoPenStyle $pen]
         try {
-            $target element create $element -label $label -x $xVec -y $yVec -pen $pen {*}$mapping
+            $Graph element create $element -label $label -x $xVec -y $yVec -pen $pen {*}$mapping
         } on error {message options} {
-            $target pen delete $pen
+            $Graph pen delete $pen
             return -options $options $message
         }
+        my Notify <<PlotWindowTraceAdded>> [dict create element $element trace $yTrace axis $xTrace track $track]
+        return $element
     }
-    method SelectedElements {graphtoolbar} {
+
+    ### Selection
+    method SelectionChanged {} {
+        # Reconcile queued legend changes and element removal with the current selection.
+        set current [my selectedElements]
+        if {$current ne $Selection} {
+            set Selection $current
+            my Notify <<PlotWindowSelectionChanged>> [dict create elements $Selection]
+        }
+    }
+    method selectedElements {} {
         # Read the active legend entries for this graph.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         #
         # Returns: Selected element names in graph enumeration order.
         set selected [list]
-        foreach element [$graphtoolbar graph element names] {
-            if {[$graphtoolbar legend state $element] eq {active}} {
+        foreach element [$Graphtoolbar graph element names] {
+            if {[$Graphtoolbar legend state $element] eq {active}} {
                 lappend selected $element
             }
         }
         return $selected
     }
-    method ToggleElementSelection {graphtoolbar element} {
+    method ToggleElementSelection {element} {
         # Switch one legend entry between active and normal states.
-        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         #  element - Graph element name.
-        if {[$graphtoolbar legend state $element] eq {active}} {
-            $graphtoolbar legend state $element normal
+        if {[$Graphtoolbar legend state $element] eq {active}} {
+            $Graphtoolbar legend state $element normal
         } else {
-            $graphtoolbar legend state $element active
+            $Graphtoolbar legend state $element active
         }
     }
-    method IdentifyElement {x y graph} {
+    method IdentifyElement {x y} {
         # Toggle the closest waveform within ten pixels or clear the selection when no waveform is nearby.
         #  x - Horizontal coordinate relative to the event widget.
         #  y - Vertical coordinate relative to the event widget.
-        #  graph - RBC graph widget pathname.
-        set graphtoolbar [winfo parent $graph]
-        if {[$graph element closest $x $y info -halo 10 -interpolate yes]} {
-            my ToggleElementSelection $graphtoolbar $info(name)
+        if {[$Graph element closest $x $y info -halo 10 -interpolate yes]} {
+            my ToggleElementSelection $info(name)
         } else {
-            my ClearSelection $graphtoolbar
+            my clearSelection
         }
     }
-    destructor {
-        # Remove the panel selection binding and dispose of the frame if it still exists.
-        bind [namespace current]::traceSelect <Control-ButtonPress-1> {}
-        # Construction can fail before the frame and object commands are renamed.
-        if {[info exists Subwidgets(frame)] && [winfo exists $Subwidgets(frame)]} {
-            bind $Subwidgets(frame) <Destroy> {}
-            destroy $Subwidgets(frame)
-        }
-    }
-
 }

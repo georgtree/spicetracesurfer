@@ -1,0 +1,198 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require argparse
+source [file join [file dirname [info script]] .. src guiClasses.tcl]
+
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    package require rbc::graphtoolbar
+    package require ttkmenu
+}
+
+namespace eval ::pwtest {
+    proc make {args} {
+        ::spicetracesurfer::gui::PlotWindow .plot {*}$args
+        pack .plot -fill both -expand 1
+        update
+        return [.plot subwidget graph]
+    }
+    proc waveform {operation args} {
+        switch -- $operation {
+            configure {
+                switch -- [lindex $args 0] {
+                    -axis {return ::pwtest::waveform}
+                    -name {return {V(3) / I(VMON)}}
+                }
+            }
+            getVector {
+                return {1 2 3}
+            }
+        }
+    }
+    proc record {event} {
+        variable events
+        lappend events $event
+    }
+    proc cleanup {} {
+        destroy .plot
+        unset -nocomplain ::pwtest::events
+        update
+    }
+}
+
+test plotWindow-mixin-1.1 {shared preferences leave write handling to each widget} -body {
+    set mixin ::spicetracesurfer::gui::PlotPreferences
+    lmap widget {PlotsPanel PlotWindow} {
+        set class ::spicetracesurfer::gui::$widget
+        list [expr {$mixin in [info class mixins $class]}] \
+                [expr {$mixin ni [info class superclasses $class]}] \
+                [expr {{SetGraphPreference} in [info class methods $class -private] &&
+                       {SetGraphPreference} ni [info class methods $mixin -private]}]
+    }
+} -result {{1 1 1} {1 1 1}}
+
+test plotWindow-1.1 {standalone construction, public graph access and independent defaults} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -title Scope -showplottitles true -plotgrid on]
+} -body {
+    set result [list [.plot configure -type] [.plot graph cget -title] [.plot destinations] \
+            [expr {[.plot subwidget graphtoolbar] eq [winfo parent $g]}] [catch {.plot configure -type polar}]]
+    .plot configure -plotgrid off
+    .plot resetPreferences
+    lappend result [.plot configure -inheritpreferences] [.plot configure -plotgrid] [.plot graph grid cget -hide]
+    .plot configure -inheritpreferences true
+    lappend result [.plot configure -inheritpreferences] [catch {.plot addTrack}]
+} -cleanup ::pwtest::cleanup -result {graph Scope {} 1 1 0 on 0 1 1}
+
+test plotWindow-1.2 {insertion reports both traces once and failed insertion leaves no notification} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph -tracklegendmode perTrack]
+    set ::pwtest::events {}
+    bind .plot <<PlotWindowTraceAdded>> {::pwtest::record %d}
+} -body {
+    set t [.plot addTrack track1 before]
+    set result [list [.plot graph track order] [$g track legend $t cget -hide]]
+    lappend result [.plot addTrace ::pwtest::waveform $t] \
+            [catch {.plot addTrace ::pwtest::waveform missing}] [llength $::pwtest::events]
+    set event [lindex $::pwtest::events 0]
+    foreach key {window element axis trace track} {
+        lappend result [dict get $event $key]
+    }
+    lappend result [expr {[dict get $event graph] eq $g}]
+    .plot removeTrack $t
+    .plot removeTrack track1
+    lappend result [$g track order] [$g element names] [$g pen names auto*]
+} -cleanup ::pwtest::cleanup -result {{track2 track1} 0 line1 1 1 .plot line1 ::pwtest::waveform ::pwtest::waveform track2 1 track1 {} {}}
+
+test plotWindow-1.3 {legend changes, clearing and removal notify only on a changed selection} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    set gt [.plot subwidget graphtoolbar]
+    set t [.plot addTrack]
+    .plot addTrace ::pwtest::waveform $t
+    .plot addTrace ::pwtest::waveform track1
+    set ::pwtest::events {}
+    bind .plot <<PlotWindowSelectionChanged>> {::pwtest::record %d}
+} -body {
+    $gt legend state line1 active
+    $gt legend state line2 active
+    update
+    set selected [lsort [.plot selectedElements]]
+    .plot clearSelection
+    update
+    .plot clearSelection
+    $gt legend state line1 active
+    update
+    .plot removeTrack $t
+    update
+    list $selected [lmap event $::pwtest::events {
+        lsort [dict get $event elements]
+    }]
+} -cleanup ::pwtest::cleanup -result {{line1 line2} {{line1 line2} {} line1 {}}}
+
+test plotWindow-1.4 {local and inherited changes, explicit reset and invalid preferences} \
+        -constraints displayAvailable -setup {
+    ::pwtest::make -preferencescommand [list dict create -showplotlegend 1 -plotgrid on] \
+            -destinationscommand [list dict create floating {}]
+    set ::pwtest::events {}
+    bind .plot <<PlotWindowPreferencesChanged>> {::pwtest::record %d}
+} -body {
+    set invalid [catch {.plot configure -plotgrid invalid}]
+    .plot applyPreferences {-plotgrid off}
+    .plot configure -showplotlegend false
+    .plot applyPreferences {-plotgrid on}
+    .plot resetPreferences
+    .plot configure -inheritpreferences true
+    .plot configure -inheritpreferences true
+    list $invalid [.plot destinations] [lmap event $::pwtest::events {
+        list [dict get $event reason] [dict get $event inheritpreferences] [lsort [dict keys [dict get $event changes]]]
+    }]
+} -cleanup ::pwtest::cleanup -result {1 {floating {}} {{inherited 1 -plotgrid} {local 0 {-inheritpreferences -showplotlegend}} {reset 0 {-plotgrid -showplotlegend}} {inheritance 1 -inheritpreferences}}}
+
+test plotWindow-1.5 {failed construction and both destruction paths release widget and private bindtag} \
+        -constraints displayAvailable -body {
+    set result [list [catch {::pwtest::make -tracelabelformat bad}] [winfo exists .plot]]
+    foreach command {{.plot destroy} {destroy .plot}} {
+        set g [::pwtest::make]
+        set tag [lsearch -inline [bindtags $g] *::traceSelect]
+        lappend result [expr {[bind $tag <Control-ButtonPress-1>] ne {}}]
+        {*}$command
+        update
+        lappend result [winfo exists .plot] [info commands .plot] [bind $tag <Control-ButtonPress-1>]
+    }
+    set result
+} -cleanup ::pwtest::cleanup -result {1 0 1 0 {} {} 1 0 {} {}}
+
+test plotWindow-1.6 {registered windows expose destinations and isolate local settings and menu variables} \
+        -constraints displayAvailable -setup {
+    package require splitlayout
+    ::spicetracesurfer::gui::PlotsPanel .plots
+    pack .plots -fill both -expand 1
+    set m .plots.topLayout
+    set first [lindex [.plots plotWindows] 0]
+    set page [$m selecttab]
+    set second [namespace eval [info object namespace .plots] {my AddTabButton}]
+    update
+} -body {
+    set records [dict get [$first destinations] docked [$m tabtitle $page]]
+    set record [lindex $records 0]
+    set other [lindex [.plots plotWindows] 1]
+    set menus [lmap w [list $first $other] {
+        set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+        $menu entrycget {Show legend} -variable
+    }]
+    $first configure -showplotlegend false
+    .plots configure -plotgrid on
+    set result [list [expr {[dict get $record window] eq $first}] \
+            [expr {[dict get $record path] eq [$first subwidget graphtoolbar]}] \
+            [expr {[lindex $menus 0] ne [lindex $menus 1]}] [$first configure -plotgrid] [$other configure -plotgrid] \
+            [.plots inheritPreferences [$first subwidget graphtoolbar]]]
+    set ::pwtest::events {}
+    bind $first <<PlotWindowTraceAdded>> {::pwtest::record %d}
+    $first addTrace ::pwtest::waveform
+    lappend result [expr {[$m selecttab] eq $page}] [llength $::pwtest::events]
+    $m deletetab $second
+    lappend result [expr {[.plots plotWindows] eq [list $first]}] [winfo exists $other]
+} -cleanup {
+    destroy .plots
+    unset -nocomplain ::pwtest::events
+} -result {1 1 1 default on 0 1 1 1 0}
+
+test plotWindow-1.7 {a standalone graph resolves its own drops and stays outside panel routing} \
+        -constraints displayAvailable -setup {
+    package require splitlayout
+    set g [::pwtest::make]
+    ::spicetracesurfer::gui::PlotsPanel .plots
+    set x [expr {[winfo rootx $g] + [winfo width $g] / 2}]
+    set y [expr {[winfo rooty $g] + [winfo height $g] / 2}]
+} -body {
+    set target [.plot dropTarget $x $y]
+    list [llength $target] [.plot addTrace ::pwtest::waveform {*}$target] [.plot dropTarget -1 -1] \
+            [.plots dropTarget $g $x $y] [catch {.plots inheritPreferences .plot}]
+} -cleanup {
+    destroy .plots
+    ::pwtest::cleanup
+} -result {1 line1 {} {} 1}
+
+cleanupTests

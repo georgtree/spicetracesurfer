@@ -16,12 +16,6 @@ namespace eval ::graphprefs {
     oo::class create Panel {
         superclass ::spicetracesurfer::gui::PlotsPanel
         method InitializeFonts {} {}
-        method SetGraphTheme {graphtoolbar} {
-            $graphtoolbar graph configure -background navy
-        }
-        method addTrack {graphtoolbar} {
-            my AddTrack $graphtoolbar
-        }
         method add {type} {
             my variable Subwidgets
             set m $Subwidgets(layoutManager)
@@ -133,12 +127,12 @@ test graphPreferences-1.4 {default grid restores native graph settings and theme
     .plots configure -plotgrid off
     .plots configure -plotgrid default
     ::graphprefs::invoke $a {Show grid}
-    $a graph configure -background red
+    $a graph pen create auto1 -color red
     event generate $a <<ThemeChanged>>
-    list [::graphprefs::readGraph $a] [::graphprefs::readGraph $b] [$a graph cget -background]
+    list [::graphprefs::readGraph $a] [::graphprefs::readGraph $b] [$a graph pen cget auto1 -color]
 } -cleanup {
     destroy .plots
-} -result {{0 {} 1 1} {1 {} 1 1} navy}
+} -result {{0 {} 1 1} {1 {} 1 1} #0068c8}
 
 test graphPreferences-1.5 {invalid values and destroyed or foreign graphs do not affect propagation} \
         -constraints displayAvailable -setup {
@@ -172,7 +166,7 @@ test graphPreferences-1.6 {track legend modes, visibility and ordinary graphs} \
 } -body {
     set result [list [::graphprefs::legends $b]]
     $session preferences -trackLegendMode perTrack
-    .plots addTrack $b
+    $b addTrack
     lappend result [::graphprefs::legends $b] [::graphprefs::readGraph $a]
     $session preferences -trackLegendMode both -showPlotLegend false
     lappend result [::graphprefs::legends $b]
@@ -193,7 +187,7 @@ test graphPreferences-1.7 {local placement survives hiding, track creation and p
     set result [list [.plots inheritPreferences $b] [::graphprefs::legends $b]]
     ::graphprefs::invoke $b {Show legend}
     .plots configure -tracklegendmode both
-    .plots addTrack $b
+    $b addTrack
     lappend result [::graphprefs::legends $b]
     ::graphprefs::invoke $b {Show legend}
     lappend result [::graphprefs::legends $b]
@@ -210,7 +204,7 @@ test graphPreferences-1.8 {native grid inheritance preserves explicit local grid
     set g [$b subwidget graph]
 } -body {
     set first [lindex [$g track order] 0]
-    set second [.plots addTrack $b]
+    set second [$b addTrack]
     $g track grid $second configure -hide yes
     .plots configure -plotgrid on
     list [::graphprefs::legends $b] [$g track grid $first cget -hide] [$g track grid $second cget -hide]
