@@ -1,6 +1,85 @@
-namespace eval ::spicetracesurfer::gui {}
+namespace eval ::spicetracesurfer::gui {
+    variable _ruff_preamble {
+        ## GUI architecture
+
+        These notes describe the current implementation for maintainers. The interfaces are still evolving.
+        Loading the class definitions does not start Tk. The package entry point `launchGui` loads the GUI
+        dependencies and constructs a [Session] around the existing root window.
+
+        ### Ownership and identity
+
+        [Session] coordinates the data panel, plots panel and embedded console in the outer splitlayout.
+        [PlotsPanel] owns a second splitlayout for plot tabs and panes. Keep cross-panel decisions in the
+        session. For example, [DataPanel] reports a context request and the session asks the plots panel
+        for destinations when it builds the menu.
+
+        The panel and preferences classes accept a dot-prefixed pathname through their class-level
+        `unknown` methods. For example, `DataPanel .data -showheadings true` creates the panel and
+        returns `.data`. Other unknown subcommands are passed to the next implementation.
+
+        A panel replaces the Tk frame command with its TclOO object command. Use the widget pathname to
+        call the object. Moving a pane preserves its content widgets. A graph record's `path` identifies
+        the RBC graphtoolbar. Its `graph` subwidget owns the elements, pens, axes and tracks. Use the
+        graphtoolbar for preference inheritance and the graph for element creation. Resolve pane and tab
+        membership from the layout when needed, since either can change independently of the widget.
+
+        ### Preference flow
+
+        The session specification groups fields into pages. A field supplies a default and type, and can
+        name several session actions and widget targets. The same definitions drive the dialog, argument
+        validation and initial widget options. To add a field, choose its editor through its type and
+        route it to the component that owns the setting. Use a values provider for dynamic choices.
+
+        Two methods on the session class prepare the schema during initialisation. The call
+        `Session preferenceFields $pages` indexes fields by key and checks for duplicates.
+        `Session preferenceArguments $fields` builds the argparse definition for partial updates.
+        Keep defaults out of this parser so changing one field preserves the remaining values.
+
+        [PreferencesWindow] edits a draft. Apply and OK pass option/value pairs to the session, which
+        validates the request, stores changed values, runs each affected action once and then configures
+        each affected widget. Programmatic writes use the same path. A failure during propagation does
+        not roll back earlier changes. Reopening the dialog reloads the committed values.
+
+        ### Graph preference inheritance
+
+        Each plots panel keeps the latest defaults and one inheritance flag per graphtoolbar. New graphs
+        receive all defaults. Later changes reach following graphs even on inactive tabs or in hidden or
+        floating panes. Pane renames update inherited titles when title display is enabled.
+
+        A local menu edit stops propagation for the entire graph. Reset copies the current defaults once
+        and leaves the flag unchanged. Enabling inheritance copies them and resumes propagation. Direct
+        RBC calls bypass this policy. A future property editor should disable inheritance after a successful
+        local edit. Theme changes, automatic pen colours and named fonts remain independent of this flag.
+
+        The grid setting `default` restores the visibility recorded at graph creation. Tracks use the
+        graph grid until explicitly configured in RBC. Changing the graph grid leaves such overrides
+        intact. For track graphs, `trackLegendMode` selects a shared legend (`global`), local legends
+        (`perTrack`) or `both`. Hiding legends preserves this choice. A new track uses the graph's
+        current settings, including local edits made while inheritance is disabled.
+
+        ### From a trace to a plotted element
+
+        Tree item IDs are model object commands. Display names need not identify a trace uniquely.
+        Both menu selection and dragging resolve a graph and, for a track graph, a track name. The
+        plots panel obtains the axis and waveform vectors at insertion time and maps the element to
+        the track's first Y axis. Following a trace selects and focuses a docked destination after
+        insertion. Selection lives in each graph's legend state. Removing a plotted element leaves
+        the source trace and its vectors available for reuse.
+    }
+}
 
 oo::abstract create ::spicetracesurfer::gui::LineStyle {
+    classmethod _ruffClassHook {} {
+        # Supply the class overview and property descriptions to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Generates deterministic RBC pen options from zero-based indices. Each background has its own
+                palette cache.
+            }
+        }
+    }
     initialize {
         variable symbols {circle square triangle diamond plus cross arrow splus scross}
         # Ten patterns and nine symbols give 90 distinct pairs.
@@ -14,11 +93,20 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         set colors(dark) {#50c8f8 #f8b048 #68e880 #f088e8}
     }
     classmethod Linear {value} {
+        # Decode one eight-bit sRGB channel.
+        #  value - Eight-bit sRGB channel.
+        #
+        # Returns: Linear intensity in the range zero to one.
         set c [expr {$value / 255.0}]
         return [expr {$c <= 0.04045 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4}]
     }
-    # Convert linear sRGB to OKLab.
     classmethod Lab {r g b} {
+        # Convert linear RGB components to OKLab coordinates.
+        #  r - Linear red intensity.
+        #  g - Linear green intensity.
+        #  b - Linear blue intensity.
+        #
+        # Returns: A list containing lightness and the two chromatic components.
         set l [expr {(0.41222147*$r + 0.53633254*$g + 0.05144599*$b) ** (1.0/3)}]
         set m [expr {(0.21190350*$r + 0.68069955*$g + 0.10739696*$b) ** (1.0/3)}]
         set s [expr {(0.08830246*$r + 0.28171884*$g + 0.62997870*$b) ** (1.0/3)}]
@@ -28,6 +116,10 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
     }
 
     classmethod Candidates {background} {
+        # Filter the RGB sampling grid for background contrast and chroma.
+        #  background - Palette background, either `light` or `dark`.
+        #
+        # Returns: Flat groups of three OKLab coordinates and a Tk colour.
         set grid [list]
         for {set i 0} {$i < 256} {incr i 24} {
             lappend grid $i [my Linear $i]
@@ -53,6 +145,11 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         return $points
     }
     classmethod Color {index background} {
+        # Extend the palette lazily by maximising distance from earlier colours.
+        #  index - Zero-based style index.
+        #  background - Palette background, either `light` or `dark`.
+        #
+        # Returns: A Tk colour from the repeating 256-entry palette.
         my variable colors points nearest
         set index [expr {$index % 256}]
         if {$index < [llength $colors($background)]} {
@@ -92,8 +189,12 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         }
         return [lindex $colors($background) $index]
     }
-    # Start at both extremes, then bisect the gaps at each level.
     classmethod Grey {index background} {
+        # Alternate intensity extremes and fill the intervening gaps by bisection.
+        #  index - Zero-based style index.
+        #  background - Palette background, either `light` or `dark`.
+        #
+        # Returns: A grey Tk colour from a 129-entry cycle.
         set i [expr {$index % 129}]
         if {$i < 2} {
             set v [expr {24 + 128 * $i}]
@@ -112,6 +213,15 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         return [format "#%02x%02x%02x" $v $v $v]
     }
     classmethod generate {args} {
+        # Build an RBC line style for a nonnegative integer index.
+        #  args - Index followed by optional `-mode`, `-background`, `-color`, `-linewidth`, `-symbol`, `-filled`
+        #      and `-size` pairs.
+        #
+        # Choose `-mode` from `color`, `greyscale`, `grayscale` or `dash`. The dash cycle accepts a fixed
+        # `-color`. Use `-background light` or `-background dark` to select the palette. The defaults are colour
+        # mode, a light background and a line width of two. Symbols are disabled by default.
+        #
+        # Returns: A dictionary of pen options suitable for argument expansion.
         my variable patterns symbols
         argparse -exact -pfirst {
             {index -validate {[string is entier -strict $arg] && $arg >= 0}\
@@ -158,12 +268,22 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
 }
 
 oo::abstract create ::spicetracesurfer::gui::NameGenerator {
-    classmethod nextName {names prefix} {
-        # Generates a name using the smallest available positive integer.
-        #  names - List of existing names.
-        #  prefix - Literal prefix for the generated name.
+    classmethod _ruffClassHook {} {
+        # Supply the class overview and property descriptions to Ruff.
         #
-        # Returns: First available name starting from index 1.
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Allocates display names and RBC identifiers within a caller-supplied collection.
+            }
+        }
+    }
+    classmethod nextName {names prefix} {
+        # Find the smallest unused positive suffix for a literal prefix.
+        #  names - Existing names to exclude.
+        #  prefix - Literal name prefix.
+        #
+        # Returns: The prefix followed by the first available integer, starting at one.
         set occupied {}
         foreach name $names {
             dict set occupied $name 1
@@ -177,7 +297,23 @@ oo::abstract create ::spicetracesurfer::gui::NameGenerator {
 }
 
 oo::abstract create ::spicetracesurfer::gui::ColorsBlender {
+    classmethod _ruffClassHook {} {
+        # Supply the class overview and property descriptions to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Provides colour arithmetic for Tk theme settings.
+            }
+        }
+    }
     classmethod blendColors {color1 color2 weight} {
+        # Interpolate two Tk colours component by component.
+        #  color1 - Tk colour at weight zero.
+        #  color2 - Tk colour at weight one.
+        #  weight - Fraction contributed by the second colour, from zero to one.
+        #
+        # Returns: An RGB colour in hexadecimal notation.
         set rgb [lmap a [winfo rgb . $color1] b [winfo rgb . $color2] {
             expr {round(($a*(1.0-$weight)+$b*$weight)/257.0)}
         }]
@@ -186,7 +322,23 @@ oo::abstract create ::spicetracesurfer::gui::ColorsBlender {
 }
 
 oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
+    classmethod _ruffClassHook {} {
+        # Supply the class overview and property descriptions to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                A reusable modal editor generated from the session preference specification. The apply callback
+                receives option/value pairs and must return the committed dictionary.
+            }
+        }
+    }
     self method unknown {w args} {
+        # Construct the megawidget for a dot-prefixed pathname and delegate other class calls.
+        #  w - Requested widget pathname or unrecognised class subcommand.
+        #  args - Constructor arguments or arguments forwarded to the next implementation.
+        #
+        # Returns: The widget pathname on successful construction or the delegated result.
         if {[string match .* $w]} {
             set instance [[self] new $w {*}$args]
             if {$instance eq {}} {
@@ -203,6 +355,8 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
     variable ApplyCommand
     variable PreviousFocus
     constructor {args} {
+        # Build a withdrawn preferences window and bind its controls to the draft.
+        #  args - Window pathname followed by the required `-spec` and `-applycommand` options.
         set arguments [argparse -inline -pfirst {
             path
             {-applycommand= -required}
@@ -232,6 +386,11 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         bind $windowName <Destroy> +[namespace code {my WindowDestroyed %W}]
     }
     method show {preferences} {
+        # Raise the window and take a local grab when opening it.
+        #  preferences - Dictionary of preference keys and values.
+        #
+        # Opening a withdrawn window refreshes dynamic choices and reloads the draft. Raising an already visible
+        # window preserves pending edits.
         set w $Subwidgets(window)
         if {[wm state $w] eq {withdrawn}} {
             set PreviousFocus [focus]
@@ -245,6 +404,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         focus $w
     }
     method hide {} {
+        # Release the dialog grab, withdraw the window and restore focus if possible.
         set w $Subwidgets(window)
         if {[grab current $w] eq $w} {
             grab release $w
@@ -255,6 +415,9 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
     }
     method Apply {} {
+        # Submit the draft and reload the values returned by the callback.
+        #
+        # Returns: True on success or false after displaying an error.
         set arguments [list]
         foreach key [dict keys $Fields] {
             lappend arguments -$key $Draft($key)
@@ -271,16 +434,21 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
     }
 
     method Accept {} {
+        # Apply the draft and close the dialog only on success.
         if {[my Apply]} {
             my hide
         }
     }
     method WindowDestroyed {w} {
+        # Destroy the object when the toplevel itself receives a destruction event.
+        #  w - Widget pathname received by the callback.
         if {$w eq $Subwidgets(window)} {
             my destroy
         }
     }
     method CreateNotebook {pages} {
+        # Create a notebook tab for each nonempty page in specification order.
+        #  pages - Ordered page triples from the session specification.
         set w $Subwidgets(container)
         set Subwidgets(notebook) [ttk::notebook $w.notebook -style Preferences.TNotebook]
         foreach {name title options} $pages {
@@ -305,7 +473,15 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         grid columnconfigure $w 0 -weight 1
     }
     method CreateControl {frame row key field} {
-        # Bind each control to its draft value. Only Apply or OK commits the draft.
+        # Place a field editor and bind it to the corresponding draft entry.
+        #  frame - Parent frame for the preference page.
+        #  row - Zero-based grid row.
+        #  key - Preference name without the leading dash.
+        #  field - Field specification dictionary.
+        #
+        # Booleans use checkbuttons, integers use spinboxes and enums use read-only comboboxes. Strings with a
+        # provider use a combobox. Other strings and doubles use entries so partial input can survive until
+        # validation.
         set w $frame.$key
         set label [dict get $field label]
         set var [my varname Draft]($key)
@@ -343,7 +519,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         grid $w -row $row -column 1 -sticky ew -pady 5
     }
     method RefreshChoices {} {
-        # Execute each distinct command prefix once per opening, including shared font lists.
+        # Call each distinct provider once and share its choices among the associated controls.
         dict for {command widgets} $Providers {
             set values [uplevel #0 [list {*}$command]]
             foreach widget $widgets {
@@ -352,12 +528,14 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
     }
     method LoadDraft {preferences} {
-        # An empty dictionary restores defaults locally until the user applies them.
+        # Populate draft values, using field defaults for missing keys.
+        #  preferences - Dictionary of preference keys and values.
         dict for {key field} $Fields {
             set Draft($key) [dict getdef $preferences $key [dict get $field default]]
         }
     }
     method CreateButtons {} {
+        # Build the dialog actions for accepting, cancelling and applying changes.
         set w $Subwidgets(container)
         set frame [ttk::frame $w.buttons]
         ttk::button $frame.defaults -text {Restore defaults} -command [namespace code {my LoadDraft {}}]
@@ -369,6 +547,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         grid $frame -row 1 -column 0 -sticky ew -padx 4 -pady {0 8}
     }
     destructor {
+        # Remove the destruction binding and dispose of the toplevel if it still exists.
         if {[info exists Subwidgets(window)] && [winfo exists $Subwidgets(window)]} {
             bind $Subwidgets(window) <Destroy> {}
             destroy $Subwidgets(window)
@@ -377,6 +556,17 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
 }
 
 oo::configurable create ::spicetracesurfer::gui::Session {
+    classmethod _ruffClassHook {} {
+        # Supply the class overview and property descriptions to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Owns the main window and committed preferences. It coordinates the panels through events and
+                callbacks and supplies their initial options.
+            }
+        }
+    }
     variable WidgetsPaths
     variable CalculationDataSource
     variable FileDataSources
@@ -389,7 +579,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     variable DefaultFamilies
 
     self method preferenceFields {pages} {
-        # Index the fields independently of their presentation order.
+        # Check page and field definitions and index the fields by preference name.
+        #  pages - Ordered page triples from the session specification.
+        #
+        # Returns: An ordered dictionary mapping unique keys to field specifications.
         if {[llength $pages] % 3} {
             return -code error {Expected page name, title and options for each preference page}
         }
@@ -417,9 +610,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
 
     self method preferenceArguments {fields} {
-        # Build the partial-update parser without injecting defaults for omitted switches.
-        # A trusted argparse validate expression sees $arg and is combined with the built-in checks.
-        # For example: type double min 0 max 1 validate {$arg != 0.5} errormsg {Invalid ratio}
+        # Compile the field definitions into an argparse specification for partial updates.
+        #  fields - Indexed field definitions.
+        #
+        # A trusted `validate` expression sees `$arg` and runs alongside the type and range checks. For enums with
+        # a custom expression, membership is checked in the expression as well.
+        #
+        # Returns: Argument definitions without defaults for omitted switches.
         set definition [list]
         dict for {key field} $fields {
             set option [list -${key}=]
@@ -477,7 +674,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
 
     classmethod preferenceUpdates {fields preferences} {
-        # Group constructor or configure arguments by widget and preserve the first use of each action.
+        # Group changed values by target widget and deduplicate actions in specification order.
+        #  fields - Indexed field definitions.
+        #  preferences - Dictionary of preference keys and values.
+        #
+        # Returns: A two-element list containing action names and a dictionary of widget option lists.
         set actions [dict create]
         set options [dict create]
         dict for {key field} $fields {
@@ -495,13 +696,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
 
     classmethod preferenceSpec {} {
-        # Return the ordered pages used by the preferences dialog.
+        # Read the shared definition used to build and validate the preferences dialog.
+        #
+        # Returns: Ordered triples of page name, tab title and field dictionary.
         my variable PreferenceSpec
         return $PreferenceSpec
     }
 
     classmethod fontFamilies {} {
-        # Resolve both font lists at display time. Keep the platform default selectable.
+        # Query installed font families when opening the preferences window.
+        #
+        # Returns: Sorted unique family names preceded by `default`.
         return [linsert [lsort -dictionary -unique [font families]] 0 default]
     }
 
@@ -562,6 +767,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         const PreferencesArgDefinition [my preferenceArguments $PreferenceFields]
     }
     constructor {path} {
+        # Initialise appearance, construct the panel layout and install the trace drag bindings.
+        #  path - Existing Tk toplevel pathname.
         classvariable DefaultPreferences PreferenceFields
         namespace import ::splitlayout::splitlayout
         namespace import ::rbc::graphtoolbar::graphtoolbar
@@ -582,6 +789,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
     }
     destructor {
+        # Destroy the main window and remove the session's drag bindings.
         if {[winfo exists $WidgetsPaths(topWinPath)]} {
             destroy $WidgetsPaths(topWinPath)
         }
@@ -590,9 +798,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method Close {} {
+        # Destroy the session in response to a close request.
         my destroy
     }
     method SetWindowGeometry {} {
+        # Apply the configured initial dimensions and minimum size, then request maximisation when enabled on
+        # Windows or X11.
         set w $WidgetsPaths(topWinPath)
         set width [dict get $Preferences winWidth]
         set height [dict get $Preferences winHeight]
@@ -610,6 +821,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method InitializeThemes {} {
+        # Prepare the Arc and Equilux styles used by the session and its panels.
         foreach theme {arc equilux} {
             ttk::style theme settings $theme {
                 set bg [ttk::style lookup TFrame -background]
@@ -691,7 +903,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method InitializeFonts {} {
-        # Capture the platform defaults before setFonts modifies the named fonts.
+        # Choose default families and initialise the Tk font resources.
         if {[tk windowingsystem] eq {win32}} {
             set DefaultFamilies(fontFamily) {Segoe UI}
             set DefaultFamilies(fixedFontFamily) Consolas
@@ -705,6 +917,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ::tooltip::tooltip configure -font TkTooltipFont
     }
     method setFonts {} {
+        # Apply the current interface and fixed-width font preferences to the named fonts and plots.
         set fontFamily [dict get $Preferences fontFamily]
         set fixedFontFamily [dict get $Preferences fixedFontFamily]
         if {$fontFamily eq {default}} {
@@ -725,6 +938,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
     }
     method setTheme {} {
+        # Activate Arc or Equilux and update the menu, tooltip and console colours.
         if {[dict get $Preferences theme] eq {light}} {
             set theme arc
         } else {
@@ -772,6 +986,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ::tkcon::tkcon console tag configure find -background $colors(blink)
     }
     method SetMenusTheme {w} {
+        # Apply the active theme colours to all menus in a widget subtree.
+        #  w - Widget pathname received by the callback.
         if {[winfo class $w] eq {Menu}} {
             foreach resource {background foreground activeBackground activeForeground disabledForeground selectColor} {
                 set value [option get $w $resource [string toupper $resource 0 0]]
@@ -785,6 +1001,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method CreateMenu {} {
+        # Construct the application menu bar and its session commands.
         set parent [string trimright $WidgetsPaths(topWinPath) .]
         set model [menu $parent.mainMenu -tearoff 0]
         set fileMenu [menu $model.file -tearoff 0]
@@ -807,7 +1024,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set FileDataSourcesId 0
     }
     method CreateTopLayout {options} {
-        # create top splitlayout manager
+        # Create the outer splitlayout, populate its panes and connect the panel callbacks.
+        #  options - Dictionary of constructor option lists keyed by widget role.
         set WidgetsPaths(topLayout)\
                 [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout\
                          -resizeinterval 32 -draghandles true -showstructure true -tabmanagement independent\
@@ -849,6 +1067,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #$WidgetsPaths(plotsPanel) getGraphs
     }
     method showPreferences {} {
+        # Create the preferences window on first use and show it with the current session values.
         if {![info exists WidgetsPaths(preferences)] || ![winfo exists $WidgetsPaths(preferences)]} {
             set parent [string trimright $WidgetsPaths(topWinPath) .]
             set WidgetsPaths(preferences) [PreferencesWindow $parent.preferences -spec [Session preferenceSpec]\
@@ -857,6 +1076,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $WidgetsPaths(preferences) show [my preferences]
     }
     method resetPreferences {} {
+        # Submit the complete set of defaults through the normal preference update path.
+        #
+        # Returns: The resulting preferences dictionary.
         classvariable DefaultPreferences
         set arguments [list]
         dict for {key value} $DefaultPreferences {
@@ -865,6 +1087,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return [my preferences {*}$arguments]
     }
     method PropagatePreferences {changed} {
+        # Run the affected session actions, then configure each target with its grouped options.
+        #  changed - Dictionary containing only the changed preference values.
         classvariable PreferenceFields
         lassign [my preferenceUpdates $PreferenceFields $changed] actions options
         foreach action $actions {
@@ -875,6 +1099,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method preferences {args} {
+        # Query or update the session preferences.
+        #  args - No arguments, one option name or a sequence of option/value pairs.
+        #
+        # Pass a single switch such as `-theme` to read its value. Supply option/value pairs to update several
+        # fields together. Only changed values propagate to existing widgets.
+        #
+        # Returns: The requested value for one switch, or the full dictionary for a query without arguments or an
+        # update.
         classvariable PreferencesArgDefinition PreferenceFields
         switch [llength $args] {
             0 {
@@ -906,6 +1138,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return $Preferences
     }
     method UpdateViewMenu {} {
+        # Refresh menu checkbuttons from the layout, counting floating panes as visible.
         dict for {name data} $ToggleablePanes {
             set displayedName [dict get $data name]
             set frame [dict get $data frame]
@@ -913,6 +1146,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method TogglePane {frame} {
+        # Show a hidden frame or hide its current docked or floating pane.
+        #  frame - Content frame pathname.
         if {$frame in [$WidgetsPaths(topLayout) hidden]} {
             $WidgetsPaths(topLayout) show $frame
             return
@@ -930,13 +1165,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method DataContextMenu {data} {
+        # Post the trace menu for a trace row reported by the data panel.
+        #  data - Event dictionary with `item`, `tags`, `X` and `Y` fields.
         dict with data {}
         if {{trace} in $tags} {
             ttkmenu::popup [my BuildTraceMenu $item] $X $Y
         }
     }
     method BuildTraceMenu {trace} {
-        # Build the graph destinations from the current layout each time the menu is requested.
+        # Rebuild the destination menu from live docked, floating and hidden plots.
+        #  trace - Trace object command.
+        #
+        # Returns: The pathname of the trace popup menu.
         set menu $WidgetsPaths(dataPanel).traceMenu
         destroy $menu
         menu $menu -tearoff 0
@@ -955,7 +1195,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return $menu
     }
     method AddGraphSubmenu {menu label records trace} {
-        # Use generated widget names so tab and plot titles remain literal labels.
+        # Append one destination group with a nested choice for each track graph.
+        #  menu - Parent menu pathname.
+        #  label - Literal display label.
+        #  records - Graph records belonging to this group.
+        #  trace - Trace object command.
         set submenu [menu $menu.group[llength [winfo children $menu]] -tearoff 0]
         $menu add cascade -label $label -menu $submenu
         foreach record $records {
@@ -976,6 +1220,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
 
     method GetDataSourcesNames {args} {
+        # Collect registered names for the requested source category.
+        #  args - Source category, one of `file`, `calculation` or `all`.
+        #
+        # Returns: A list of file source names, the calculation name or both.
         set arguments [argparse -inline {
             {type -enum {file calculation all}}
         }]
@@ -993,6 +1241,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return $result
     }
     method CreateDataSource {args} {
+        # Create the calculation source or prompt for a file and populate the data panel.
+        #  args - Source category `calculation` or `file`. For files supply `-filetype raw` or `-filetype csv`.
+        #
+        # Cancelling the file chooser leaves the source collection unchanged.
         set arguments [argparse -inline {
             {type -enum {file calculation}}
             {-filetype= -enum {raw csv}}
@@ -1016,6 +1268,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method InitializeTraceDrag {} {
+        # Install a session-specific bindtag for mouse gestures and Escape on the data tree.
         set treeview [$WidgetsPaths(dataPanel) subwidget treeview]
         set DragTag [info object namespace [self]]::drag
         set tags [bindtags $treeview]
@@ -1028,6 +1281,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $DragTag <Escape> [namespace code {my TraceDrag cancel}]
     }
     method TraceDrag {action {x {}} {y {}} {X {}} {Y {}}} {
+        # Handle one transition of the trace drag gesture.
+        #  action - Gesture phase, one of `press`, `motion`, `release` or `cancel`.
+        #  x - Horizontal coordinate relative to the event widget.
+        #  y - Vertical coordinate relative to the event widget.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #
+        # A press on a trace becomes a drag once either coordinate reaches the movement threshold. Release
+        # resolves the target again. Cancellation restores the saved cursor and clears the gesture.
         switch -exact -- $action {
             press {
                 set DragState {}
@@ -1096,6 +1358,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method FindDropTarget {X Y} {
+        # Check the widget under the pointer for the trace drop bindtag.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #
+        # Returns: The graph and optional track arguments, or an empty list outside a valid destination.
         set target [winfo containing -displayof [$WidgetsPaths(dataPanel) subwidget treeview] $X $Y]
         if {$target eq {}} {
             return
@@ -1108,6 +1375,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 }
 
 oo::configurable create ::spicetracesurfer::gui::DataPanel {
+    classmethod _ruffClassHook {} {
+        # Supply the class overview and property descriptions to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Displays sources, raw plots and traces in a tree. Object commands identify rows. The panel reports
+                context requests through `<<DataPanelContext>>` and leaves destination selection to the session.
+            }
+            propertydescriptions {
+                -showheadings {
+                    Show the column headings while retaining the tree column.
+                }
+            }
+        }
+    }
     property showheadings -get {
         return [expr {{headings} in [$Subwidgets(treeview) cget -show]}]
     } -set {
@@ -1117,6 +1400,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         $Subwidgets(treeview) configure -show [expr {$value ? {tree headings} : {tree}}]
     }
     self method unknown {w args} {
+        # Construct the megawidget for a dot-prefixed pathname and delegate other class calls.
+        #  w - Requested widget pathname or unrecognised class subcommand.
+        #  args - Constructor arguments or arguments forwarded to the next implementation.
+        #
+        # Returns: The widget pathname on successful construction or the delegated result.
         if {[string match .* $w]} {
             set instance [[self] new $w {*}$args]
             if {$instance eq {}} {
@@ -1133,6 +1421,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         const ColumnsNames [dict create type Type numtype {Num. type} length Length axis Axis]
     }
     constructor {frameName args} {
+        # Build the source tree, its scrollbars and the data panel controls.
+        #  frameName - New panel widget pathname.
+        #  args - Panel property/value pairs.
         classvariable ColumnsNames
         if {[llength $args] % 2} {
             return -code error {Expected option/value pairs}
@@ -1172,6 +1463,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         bind $frameName <Destroy> +[list [self] destroy]
     }
     method ContextMenu {x y X Y} {
+        # Identify the row under the pointer and report its item ID, tags and screen coordinates.
+        #  x - Horizontal coordinate relative to the event widget.
+        #  y - Vertical coordinate relative to the event widget.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
         set tree $Subwidgets(treeview)
         set item [$tree identify item $x $y]
         if {$item eq {}} {
@@ -1181,6 +1477,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         event generate $Subwidgets(frame) <<DataPanelContext>> -data [dict create item $item tags $tags X $X Y $Y]
     }
     method GetItemTags {item} {
+        # Collect the recognised model tags for a tree item.
+        #  item - Treeview item ID.
+        #
+        # Returns: A subset of `object`, `source`, `rawplot` and `trace`.
         set tags [list]
         puts $item
         foreach tag {object source rawplot trace} {
@@ -1191,6 +1491,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         return $tags
     }
     method addDataSource {source} {
+        # Insert the source and its traces, using intermediate raw plot rows when present.
+        #  source - Data source object command.
         set sourceName [$source configure -name]
         $Subwidgets(treeview) insert {} end -id $source -text $sourceName -tags {object source}
         $Subwidgets(treeview) set $source type [$source configure -type]
@@ -1211,6 +1513,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
     }
     method addTrace {trace} {
+        # Insert a trace beneath its owner and display its metadata and optional axis name.
+        #  trace - Trace object command.
         set owner [$trace getOwner]
         $Subwidgets(treeview) insert $owner end -id $trace -text [$trace configure -name] -tags {object trace}
         $Subwidgets(treeview) set $trace type [$trace configure -type] numtype [$trace configure -numtype]\
@@ -1222,10 +1526,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
     }
     method subwidget {name} {
-        # Returns the Tk pathname of a named subwidget.
-        #  name - subwidget name as returned by [names].
+        # Look up a named child of the panel.
+        #  name - Subwidget key such as `treeview`.
         #
-        # Returns: Tk pathname of the requested subwidget.
+        # Returns: The Tk pathname. An unknown name raises an error.
         if {[info exists Subwidgets($name)]} {
             return $Subwidgets($name)   
         } else {
@@ -1233,9 +1537,17 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
     }
     method treeview {args} {
+        # Forward a subcommand to the underlying treeview.
+        #  args - Treeview subcommand and its arguments.
+        #
+        # Returns: The result of the treeview command.
         tailcall $Subwidgets(treeview) {*}$args
     }
     method getTrace {item} {
+        # Resolve an item tagged as a trace.
+        #  item - Treeview item ID.
+        #
+        # Returns: The trace object command or an empty string for another row type.
         if {[$Subwidgets(treeview) tag has trace $item]} {
             return $item
         } else {
@@ -1243,7 +1555,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
     }
     destructor {
-        # Construction can fail before the frame and object commands are renamed.
+        # Detach the frame destruction binding and release any frame created during construction.
         if {[info exists Subwidgets(frame)] && [winfo exists $Subwidgets(frame)]} {
             bind $Subwidgets(frame) <Destroy> {}
             destroy $Subwidgets(frame)
@@ -1253,6 +1565,43 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
 }
 
 oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
+    classmethod _ruffClassHook {} {
+        # Supply the class overview and property descriptions to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Manages a splitlayout of RBC plots. A graphtoolbar remains registered across tab switches, pane
+                moves, hiding and undocking. Its destruction releases the associated preference state.
+            }
+            propertydescriptions {
+                -showplottitles {
+                    Display the pane title inside each following graph.
+                }
+                -showplotlegend {
+                    Control the visibility of shared and local legends.
+                }
+                -tracklegendmode {
+                    Choose `global`, `perTrack` or `both` for track graph legends.
+                }
+                -plotgrid {
+                    Use `default`, `on` or `off` for graph grid visibility.
+                }
+                -followtrace {
+                    Select and focus a docked destination after adding a trace.
+                }
+                -opaqueresize {
+                    Forward live resizing to the nested splitlayout.
+                }
+                -tooltips {
+                    Enable the nested layout tooltips.
+                }
+                -showstructure {
+                    Forward structure display to the nested layout.
+                }
+            }
+        }
+    }
     variable FollowTrace
     variable GraphSettings
     variable GraphPreferences
@@ -1301,6 +1650,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $Subwidgets(layoutManager) configure -showstructure $value
     }
     self method unknown {w args} {
+        # Construct the megawidget for a dot-prefixed pathname and delegate other class calls.
+        #  w - Requested widget pathname or unrecognised class subcommand.
+        #  args - Constructor arguments or arguments forwarded to the next implementation.
+        #
+        # Returns: The widget pathname on successful construction or the delegated result.
         if {[string match .* $w]} {
             set instance [[self] new $w {*}$args]
             if {$instance eq {}} {
@@ -1329,6 +1683,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     constructor {frameName args} {
+        # Construct the nested layout and create the first ordinary plot using the supplied preferences.
+        #  frameName - New panel widget pathname.
+        #  args - Panel property/value pairs.
         if {[llength $args] % 2} {
             return -code error {Expected option/value pairs}
         }
@@ -1365,11 +1722,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         bind $frameName <Destroy> +[list [self] destroy]
     }
     method GetTabsTitles {} {
+        # Read the current tab labels.
+        #
+        # Returns: Titles in notebook order.
         set titles [lmap page [$Subwidgets(layoutManager) tabs] {
             $Subwidgets(layoutManager) tabtitle $page
         }]
     }
     method ValidateTabTitle {layout id oldTitle newTitle} {
+        # Check a proposed tab title against all current tab labels.
+        #  layout - Splitlayout manager supplied by the callback.
+        #  id - Identifier of the item being renamed.
+        #  oldTitle - Previous display title.
+        #  newTitle - Proposed display title.
+        #
+        # Returns: True for a nonblank title absent from the current list.
         if {([string trim $newTitle] ne {}) && ($newTitle ni [my GetTabsTitles])} {
             return true
         } else {
@@ -1377,6 +1744,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method GetPanesTitles {args} {
+        # Collect pane titles with optional state and tab filters.
+        #  args - Optional `-tab` page and `-state` list. All pane states are included by default.
+        #
+        # Returns: Titles in the order returned by splitlayout.
         set arguments [argparse -inline {
             -tab=
             {-state= -default {docked floating hidden}}
@@ -1392,6 +1763,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }]
     }
     method ValidatePaneTitle {layout id oldTitle newTitle} {
+        # Check a proposed title against docked, floating and hidden pane titles.
+        #  layout - Splitlayout manager supplied by the callback.
+        #  id - Identifier of the item being renamed.
+        #  oldTitle - Previous display title.
+        #  newTitle - Proposed display title.
+        #
+        # Returns: True for a nonblank title absent from the current list.
         if {([string trim $newTitle] ne {}) && ($newTitle ni [my GetPanesTitles])} {
             return true
         } else {
@@ -1399,6 +1777,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method AddTabButton {args} {
+        # Create and select a uniquely named tab containing an ordinary graph.
+        #  args - Additional splitlayout callback arguments, ignored.
+        #
+        # Returns: The new page pathname.
         set titles [my GetTabsTitles]
         set page [$Subwidgets(layoutManager) addtab [NameGenerator nextName $titles {Tab }]]
         set leaf [$Subwidgets(layoutManager) root $page]
@@ -1412,11 +1794,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     }
 
     method PaneChoices {layout source target side} {
+        # Supply graph creation callbacks for a proposed pane placement.
+        #  layout - Splitlayout manager supplied by the callback.
+        #  source - Originating leaf identifier.
+        #  target - Layout node beside which the pane would be added.
+        #  side - Placement relative to the target node.
+        #
+        # Returns: Menu records for ordinary, track and polar graphs.
         return [list [dict create label {Ordinary graph} command [namespace code [list my AddGraph graph]]]\
                         [dict create label {Track graph} command [namespace code [list my AddGraph trackgraph]]]\
                         [dict create label {Polar graph} command [namespace code [list my AddGraph polar]]]]
     }
     method InitializeFonts {} {
+        # Prepare the named fonts used by graph labels, axes, titles and markers.
         foreach name {PlotFont PlotTitleFont PlotAxisFont PlotMarkerFont} {
             if {$name ni [font names]} {
                 font create $name
@@ -1435,6 +1825,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         option add *gtbZoomTitleFont PlotTitleFont
     }
     method setFonts {args} {
+        # Update the shared plot fonts from the interface and fixed-width settings.
+        #  args - Required `-fontFamily`, `-fontSize`, `-fixedFontFamily` and `-fixedFontSize` pairs.
         set arguments [argparse -inline {
             {-fontFamily= -required}
             {-fontSize= -required}
@@ -1452,25 +1844,32 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     }
     ### Graph preferences
     method inheritPreferences {args} {
-        # Query or change inheritance for one graphtoolbar. Enabling applies the current preferences.
-        # Disabling preserves the current graph. Theme and font updates are independent of this flag.
+        # Query or change preference inheritance for a managed graphtoolbar.
+        #  args - Managed graphtoolbar pathname followed by an optional boolean.
+        #
+        # Enabling immediately applies all current graph defaults. Disabling preserves the current appearance.
+        # Fonts and theme updates remain independent.
+        #
+        # Returns: The resulting boolean inheritance flag.
         argparse -pfirst {
-            {toolbar -help {Managed graphtoolbar pathname}}
+            {graphtoolbar -help {Managed graphtoolbar pathname}}
             {value -optional -type boolean -help {Follow global graph preferences}}
         }
-        if {![dict exists $GraphSettings $toolbar]} {
-            return -code error "Unknown graph '$toolbar'"
+        if {![dict exists $GraphSettings $graphtoolbar]} {
+            return -code error "Unknown graph '$graphtoolbar'"
         }
         if {[info exists value]} {
             if {$value} {
-                my ApplyGraphPreferences $toolbar
+                my ApplyGraphPreferences $graphtoolbar
             }
-            dict set GraphSettings $toolbar inheritPreferences [expr {!!$value}]
+            dict set GraphSettings $graphtoolbar inheritPreferences [expr {!!$value}]
         }
-        return [dict get $GraphSettings $toolbar inheritPreferences]
+        return [dict get $GraphSettings $graphtoolbar inheritPreferences]
     }
     method SetGraphPreference {key value} {
-        # Only propagate the changed property. New graphs receive the complete set on creation.
+        # Validate and store a panel default and propagate changes to following graphs only.
+        #  key - Graph setting, one of `title`, `legend`, `mode` or `grid`.
+        #  value - Proposed panel default.
         if {$key eq {grid}} {
             if {$value ni {default on off}} {
                 return -code error {Expected default, on or off for -plotgrid}
@@ -1489,119 +1888,147 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             return
         }
         dict set GraphPreferences $key $value
-        dict for {toolbar settings} $GraphSettings {
+        dict for {graphtoolbar settings} $GraphSettings {
             if {[dict get $settings inheritPreferences]} {
-                my ApplyGraphOption $toolbar $key $value
+                my ApplyGraphOption $graphtoolbar $key $value
             }
         }
     }
-    method ApplyGraphPreferences {toolbar} {
-        # Apply global values once, leaving the inheritance flag unchanged.
-        my ApplyGraphOption $toolbar title [dict get $GraphPreferences title]
-        my ApplyGraphOption $toolbar grid [dict get $GraphPreferences grid]
-        my SetLegends $toolbar [dict get $GraphPreferences legend] [dict get $GraphPreferences mode]
+    method ApplyGraphPreferences {graphtoolbar} {
+        # Copy all panel defaults to one graph without changing its inheritance flag.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        my ApplyGraphOption $graphtoolbar title [dict get $GraphPreferences title]
+        my ApplyGraphOption $graphtoolbar grid [dict get $GraphPreferences grid]
+        my SetLegends $graphtoolbar [dict get $GraphPreferences legend] [dict get $GraphPreferences mode]
     }
-    method SetLegends {toolbar visible mode} {
-        # Remember the placement even while all legends are hidden.
-        set graph [$toolbar subwidget graph]
-        if {[$toolbar configure -type] eq {trackgraph}} {
+    method SetLegends {graphtoolbar visible mode} {
+        # Set legend visibility and remember the placement for track graphs.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        #  visible - Master legend visibility flag.
+        #  mode - Legend placement, one of `global`, `perTrack` or `both`.
+        #
+        # A hidden legend retains its mode so adding a track or restoring visibility uses the same placement.
+        set graph [$graphtoolbar subwidget graph]
+        if {[$graphtoolbar configure -type] eq {trackgraph}} {
             $graph legend configure -hide [expr {!$visible || $mode eq {perTrack}}]
             foreach track [$graph track order] {
                 $graph track legend $track configure -hide [expr {!$visible || $mode eq {global}}]
             }
-            dict set GraphSettings $toolbar mode $mode
-            dict set GraphSettings $toolbar legend $visible
+            dict set GraphSettings $graphtoolbar mode $mode
+            dict set GraphSettings $graphtoolbar legend $visible
         } else {
             $graph legend configure -hide [expr {!$visible}]
         }
     }
-    method ApplyGraphOption {toolbar key value} {
-        set graph [$toolbar subwidget graph]
+    method ApplyGraphOption {graphtoolbar key value} {
+        # Apply one title, legend, placement or grid setting to a graph.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        #  key - Graph setting, one of `title`, `legend`, `mode` or `grid`.
+        #  value - Validated option value.
+        #
+        # The default grid value restores the visibility captured at registration. Grid changes use RBC's graph
+        # grid and preserve explicit track overrides.
+        set graph [$graphtoolbar subwidget graph]
         switch -- $key {
             title {
                 set title {}
                 if {$value} {
                     set manager $Subwidgets(layoutManager)
-                    set id [$manager locate $toolbar -state {docked floating hidden}]
+                    set id [$manager locate $graphtoolbar -state {docked floating hidden}]
                     set title [$manager header $id -title]
                 }
                 $graph configure -title $title
             }
             legend {
-                my SetLegends $toolbar $value [dict getdef $GraphSettings $toolbar mode global]
+                my SetLegends $graphtoolbar $value [dict getdef $GraphSettings $graphtoolbar mode global]
             }
             mode {
-                if {[$toolbar configure -type] eq {trackgraph}} {
-                    my SetLegends $toolbar [dict get $GraphSettings $toolbar legend] $value
+                if {[$graphtoolbar configure -type] eq {trackgraph}} {
+                    my SetLegends $graphtoolbar [dict get $GraphSettings $graphtoolbar legend] $value
                 }
             }
             grid {
                 if {$value eq {default}} {
-                    set value [dict get $GraphSettings $toolbar defaultGrid]
+                    set value [dict get $GraphSettings $graphtoolbar defaultGrid]
                 }
                 $graph grid configure -hide [expr {!$value}]
             }
         }
     }
     method GraphPaneChanged {change} {
-        # Keep inherited titles in sync with edits to the owning pane, including detached panes.
+        # Synchronise a renamed pane's title with its following graphs when titles are enabled.
+        #  change - Splitlayout change event dictionary.
         if {([dict get $change operation] ne {panetitle}) || ![dict get $GraphPreferences title]} {
             return
         }
-        foreach toolbar [winfo children [dict get $change frame]] {
-            if {[dict getdef $GraphSettings $toolbar inheritPreferences 0]} {
-                $toolbar graph configure -title [dict get $change title]
+        foreach graphtoolbar [winfo children [dict get $change frame]] {
+            if {[dict getdef $GraphSettings $graphtoolbar inheritPreferences 0]} {
+                $graphtoolbar graph configure -title [dict get $change title]
             }
         }
     }
-    method RegisterGraph {toolbar} {
-        # The toolbar pathname survives pane moves, hiding and undocking.
-        set grid [expr {![$toolbar graph grid cget -hide]}]
-        dict set GraphSettings $toolbar [dict create inheritPreferences 1 defaultGrid $grid]
-        bind $toolbar <Destroy> +[namespace code {dict unset GraphSettings %W}]
-        my ApplyGraphPreferences $toolbar
-        set menu [$toolbar addContextMenu {Graph preferences}\
-                          -postcommand [namespace code [list my PostGraphPreferences $toolbar]]]
+    method RegisterGraph {graphtoolbar} {
+        # Capture the initial grid state, apply defaults and install the preferences menu and destruction binding.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        set grid [expr {![$graphtoolbar graph grid cget -hide]}]
+        dict set GraphSettings $graphtoolbar [dict create inheritPreferences 1 defaultGrid $grid]
+        bind $graphtoolbar <Destroy> +[namespace code {dict unset GraphSettings %W}]
+        my ApplyGraphPreferences $graphtoolbar
+        set menu [$graphtoolbar addContextMenu {Graph preferences}\
+                          -postcommand [namespace code [list my PostGraphPreferences $graphtoolbar]]]
         $menu add checkbutton -label {Follow global preferences} -variable [my varname GraphMenu](inherit)\
-                -command [namespace code [list my EditGraphPreference $toolbar inherit]]
+                -command [namespace code [list my EditGraphPreference $graphtoolbar inherit]]
         $menu add command -label {Reset to global preferences}\
-                -command [namespace code [list my ApplyGraphPreferences $toolbar]]
+                -command [namespace code [list my ApplyGraphPreferences $graphtoolbar]]
         $menu add separator
         foreach {key label} {title {Show pane title} legend {Show legend} grid {Show grid}} {
             $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
-                    -command [namespace code [list my EditGraphPreference $toolbar $key]]
+                    -command [namespace code [list my EditGraphPreference $graphtoolbar $key]]
         }
-        if {[$toolbar configure -type] eq {trackgraph}} {
+        if {[$graphtoolbar configure -type] eq {trackgraph}} {
             menu $menu.mode -tearoff 0
             $menu add cascade -label {Track legends} -menu $menu.mode
             foreach {mode label} {global Global perTrack {Per track} both Both} {
                 $menu.mode add radiobutton -label $label -value $mode -variable [my varname GraphMenu](mode)\
-                        -command [namespace code [list my EditGraphPreference $toolbar mode]]
+                        -command [namespace code [list my EditGraphPreference $graphtoolbar mode]]
             }
         }
     }
-    method PostGraphPreferences {toolbar} {
-        # Read the live settings on posting. The menu variables are temporary checkbutton values.
-        set GraphMenu(inherit) [dict get $GraphSettings $toolbar inheritPreferences]
-        set GraphMenu(title) [expr {[$toolbar graph cget -title] ne {}}]
-        if {[$toolbar configure -type] eq {trackgraph}} {
-            set GraphMenu(mode) [dict get $GraphSettings $toolbar mode]
-            set GraphMenu(legend) [dict get $GraphSettings $toolbar legend]
+    method PostGraphPreferences {graphtoolbar} {
+        # Refresh the menu variables from the selected graph before posting.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        #
+        # Track graphs store the master visibility and placement separately because the shared legend may be
+        # hidden in per-track mode.
+        set GraphMenu(inherit) [dict get $GraphSettings $graphtoolbar inheritPreferences]
+        set GraphMenu(title) [expr {[$graphtoolbar graph cget -title] ne {}}]
+        if {[$graphtoolbar configure -type] eq {trackgraph}} {
+            set GraphMenu(mode) [dict get $GraphSettings $graphtoolbar mode]
+            set GraphMenu(legend) [dict get $GraphSettings $graphtoolbar legend]
         } else {
-            set GraphMenu(legend) [expr {![$toolbar graph legend cget -hide]}]
+            set GraphMenu(legend) [expr {![$graphtoolbar graph legend cget -hide]}]
         }
-        set GraphMenu(grid) [expr {![$toolbar graph grid cget -hide]}]
+        set GraphMenu(grid) [expr {![$graphtoolbar graph grid cget -hide]}]
     }
-    method EditGraphPreference {toolbar key} {
+    method EditGraphPreference {graphtoolbar key} {
+        # Handle a menu edit, disabling inheritance after a successful local change.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        #  key - Menu setting, one of `inherit`, `title`, `legend`, `mode` or `grid`.
+        #
+        # The inheritance checkbutton itself delegates to the public inheritance method.
         if {$key eq {inherit}} {
-            my inheritPreferences $toolbar $GraphMenu(inherit)
+            my inheritPreferences $graphtoolbar $GraphMenu(inherit)
         } else {
-            my ApplyGraphOption $toolbar $key $GraphMenu($key)
-            my inheritPreferences $toolbar false
+            my ApplyGraphOption $graphtoolbar $key $GraphMenu($key)
+            my inheritPreferences $graphtoolbar false
         }
     }
     ### Graph appearance
     method GenerateLineStyle {index} {
+        # Select a palette for the active ttk theme.
+        #  index - Zero-based style index.
+        #
+        # Returns: The RBC pen options for this style index.
         switch [ttk::style theme use] {
             arc {
                 set background light
@@ -1616,12 +2043,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return [LineStyle generate $index -background $background]
     }
     method AutoPenStyle {pen} {
+        # Translate an automatic pen name into a zero-based style index.
+        #  pen - Graph-local pen name.
+        #
+        # Returns: Pen options for a positive `autoN` suffix or an empty dictionary for other names.
         if {![regexp {^auto([1-9][0-9]*)$} $pen -> index]} {
             return {}
         }
         return [my GenerateLineStyle [expr {$index - 1}]]
     }
     method SetLineStyles {graph} {
+        # Refresh automatic pens for the current theme and leave other named pens untouched.
+        #  graph - RBC graph widget pathname.
         foreach pen [$graph pen names auto*] {
             set style [my AutoPenStyle $pen]
             if {$style ne {}} {
@@ -1630,10 +2063,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method SetTheme {graphtoolbar} {
+        # Refresh graph colours and then restyle automatic pens.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         my SetGraphTheme $graphtoolbar
         my SetLineStyles [$graphtoolbar subwidget graph]
     }
     method SetGraphTheme {graphtoolbar} {
+        # Apply theme colours to the graph, axes, grid, legends and interactive markers.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         set graph [$graphtoolbar subwidget graph]
         set theme [ttk::style theme use]
         switch $theme {
@@ -1702,7 +2139,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method StyleTrackLegend {graph track} {
-        # Keep local legends consistent with the themed graph legend.
+        # Copy shared legend colours and active relief to a track without changing visibility.
+        #  graph - RBC graph widget pathname.
+        #  track - Track name within the graph.
         set options {}
         foreach option {-background -foreground -activebackground -activeforeground -activerelief} {
             lappend options $option [$graph legend cget $option]
@@ -1710,6 +2149,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $graph track legend $track configure {*}$options
     }
     method AddGraph {type layout leaf frame} {
+        # Populate a pane with an RBC graphtoolbar and install the appropriate menus and bindings.
+        #  type - RBC graph type requested for this pane.
+        #  layout - Splitlayout manager supplied by the callback.
+        #  leaf - New leaf identifier.
+        #  frame - Content frame pathname.
         $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
         set graphtoolbar [graphtoolbar $frame.plotWin[incr PlotWindowCount] -type $type -controlmode context\
                                   -interactive -menupostcommand ::ttkmenu::popup]
@@ -1723,7 +2167,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         my SetTheme $graphtoolbar
         my RegisterGraph $graphtoolbar
         bind $graphtoolbar <<ThemeChanged>> +[namespace code {my SetTheme %W}]
-        # Handle selection before the toolbar starts a rectangle zoom on Button-1.
+        # Handle selection before the graphtoolbar starts a rectangle zoom on Button-1.
         set graph [$graphtoolbar subwidget graph]
         set tag [namespace current]::traceSelect
         bind $tag <Control-ButtonPress-1> [namespace code {
@@ -1734,7 +2178,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         pack $graphtoolbar -fill both -expand yes
     }
     method TrackAt {graph X Y} {
-        # Convert the original screen coordinates to the graph's row or inverted column.
+        # Identify the track under a screen position, accounting for inverted axes.
+        #  graph - RBC graph widget pathname.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #
+        # Returns: The track name or an empty string outside a track.
         set x [expr {$X - [winfo rootx $graph]}]
         set y [expr {$Y - [winfo rooty $graph]}]
         if {![$graph inside $x $y]} {
@@ -1743,7 +2192,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return [$graph track identify [expr {[$graph cget -invertxy] ? $x : $y}]]
     }
     method dropTarget {graph X Y} {
-        # Return the destination arguments for addTrace. Gaps and margins reject track drops.
+        # Resolve a graph destination for trace insertion.
+        #  graph - RBC graph widget pathname.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #
+        # Returns: A list containing the graph and optional track, or an empty list for track margins or gaps.
         if {[[winfo parent $graph] configure -type] ne {trackgraph}} {
             return [list $graph]
         }
@@ -1753,9 +2207,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return [list $graph $track]
     }
-    method PostTrackMenu {toolbar tracks menu X Y args} {
-        # Capture the right-click before the pointer moves into the nested menus.
-        set graph [$toolbar subwidget graph]
+    method PostTrackMenu {graphtoolbar tracks menu X Y args} {
+        # Resolve the clicked track before posting and rebuild the insertion and removal choices.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        #  tracks - Tracks submenu pathname.
+        #  menu - Parent menu pathname.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #  args - Remaining arguments passed to the popup command.
+        set graph [$graphtoolbar subwidget graph]
         set track [my TrackAt $graph $X $Y]
         $tracks delete 0 end
         $tracks.add delete 0 end
@@ -1765,7 +2225,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             $tracks add command -label $track -state disabled
             foreach side {before after} {
                 $tracks.add add command -label "[string totitle $side] $track"\
-                        -command [namespace code [list my AddTrack $toolbar $track $side]]
+                        -command [namespace code [list my AddTrack $graphtoolbar $track $side]]
             }
         }
         $tracks add separator
@@ -1775,9 +2235,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 -state [expr {[my CanRemoveTrack $graph $track] ? {normal} : {disabled}}]
         ttkmenu::popup $menu $X $Y {*}$args
     }
-    method AddTrack {toolbar {anchor {}} {side after}} {
-        # Create the initial track or insert a new track beside the clicked one.
-        set graph [$toolbar subwidget graph]
+    method AddTrack {graphtoolbar {anchor {}} {side after}} {
+        # Create a track with a generated Y axis and optionally insert it beside another track.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        #  anchor - Existing track name or an empty string to append.
+        #  side - Position relative to the anchor, either `before` or `after`.
+        #
+        # On failure the newly created track and axis are removed. Later additions use the graph's current legend
+        # settings.
+        #
+        # Returns: The new track name or an empty string for a stale anchor.
+        set graph [$graphtoolbar subwidget graph]
         set order [$graph track order]
         if {($anchor ne {}) && ($anchor ni $order)} {
             return
@@ -1790,9 +2258,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         try {
             $graph track create $track -yaxes [list $axis]
             # Registration handles the first track. Later additions follow this graph's local settings.
-            if {[dict exists $GraphSettings $toolbar]} {
+            if {[dict exists $GraphSettings $graphtoolbar]} {
                 my StyleTrackLegend $graph $track
-                set settings [dict get $GraphSettings $toolbar]
+                set settings [dict get $GraphSettings $graphtoolbar]
                 $graph track legend $track configure -hide \
                         [expr {![dict get $settings legend] || [dict get $settings mode] eq {global}}]
             }
@@ -1813,7 +2281,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return $track
     }
     method CanRemoveTrack {graph track} {
-        # Keep a drop target and protect annotations owned by other code.
+        # Check whether the requested track can be removed safely.
+        #  graph - RBC graph widget pathname.
+        #  track - Track name within the graph.
+        #
+        # Returns: True for an existing track with no attached markers when another track would remain.
         set order [$graph track order]
         if {([llength $order] < 2) || ($track ni $order)} {
             return 0
@@ -1826,7 +2298,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return 1
     }
     method RemoveTrack {graph track} {
-        # Delete the plotted elements before releasing the track and its generated Y axis.
+        # Remove an eligible track, its plotted elements and its generated primary Y axis.
+        #  graph - RBC graph widget pathname.
+        #  track - Track name within the graph.
+        #
+        # Source vectors survive removal. A missing, protected or last track is left in place.
         if {![my CanRemoveTrack $graph $track]} {
             return
         }
@@ -1844,6 +2320,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method CreateElementMenu {graphtoolbar} {
+        # Build the waveform context menu and record the requirements for each action.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         classvariable ElementActions
         set menu [$graphtoolbar addContextMenu {Selected waveforms}]
         $menu add command -label {No waveforms selected} -state disabled
@@ -1864,6 +2342,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return $menu
     }
     method PostElementMenu {graphtoolbar menu titleIndex requirements} {
+        # Refresh the selection label and enable actions by graph type and selection count.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        #  menu - Parent menu pathname.
+        #  titleIndex - Index of the selection summary entry.
+        #  requirements - Dictionary mapping menu indices to count rules and supported graph types.
         set selected [my SelectedElements $graphtoolbar]
         set currentGraphType [$graphtoolbar configure -type]
         set count [llength $selected]
@@ -1894,31 +2377,49 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method EditElement {graphtoolbar} {
+        # Reserve the selected waveform properties action. This callback currently does nothing.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
     method ChangeElementsX {graphtoolbar} {
+        # Reserve the action for replacing selected X vectors. This callback currently does nothing.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
     method ChangeElementsAxis {graphtoolbar} {
+        # Reserve the axis reassignment action. This callback currently does nothing.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
     method MoveElementsToPlot {graphtoolbar} {
+        # Reserve the action for moving waveforms between plots. This callback currently does nothing.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
     method MoveElementsToTrack {graphtoolbar} {
+        # Reserve the action for moving waveforms between tracks. This callback currently does nothing.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
     method ExportElements {graphtoolbar} {
+        # Reserve the selected waveform export action. This callback currently does nothing.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
     method HideElements {graphtoolbar} {
+        # Reserve the selected waveform hide action. This callback currently does nothing.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         return
     }
     method RemoveElements {graphtoolbar} {
+        # Remove the selected waveforms from the graph while retaining their source data.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         my DeleteElements [$graphtoolbar subwidget graph] [my SelectedElements $graphtoolbar]
     }
     method DeleteElements {graph elements} {
-        # Retain source vectors and pens still used by other elements.
+        # Delete the requested elements and release automatic pens no longer referenced by surviving elements.
+        #  graph - RBC graph widget pathname.
+        #  elements - List of graph element names.
         if {![llength $elements]} {
             return
         }
@@ -1938,16 +2439,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method ClearSelection {graphtoolbar} {
+        # Return all active legend entries in this graph to their normal state.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
         foreach element [my SelectedElements $graphtoolbar] {
             $graphtoolbar legend state $element normal
         }
     }
     method getGraphs {} {
         # Group graph records by pane state, omitting empty groups.
-        # Docked records are grouped by unique tab title in notebook order. Floating and hidden
-        # records are lists in registration order. Each record contains path, id, title and type.
-        # Docked records also retain the tab pathname independently of its displayed title.
-        # Track graphs include a tracks list in display order.
+        #
+        # Docked records are grouped by unique tab title in notebook order. Floating and hidden groups contain
+        # lists in registration order. Each record contains `path`, `id`, `title` and `type`. Docked records
+        # include the tab pathname in `tab`. Track graphs include `tracks` in display order.
+        #
+        # Returns: A dictionary keyed by the available states `docked`, `floating` and `hidden`.
         set manager $Subwidgets(layoutManager)
         set graphs {}
         foreach tab [$manager tabs] {
@@ -1965,7 +2470,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return $graphs
     }
     method GraphRecords {ids {tab {}}} {
-        # Collect the toolbars in pane order. Only docked graphs carry a tab pathname.
+        # Collect graphtoolbar records for a sequence of panes.
+        #  ids - Ordered pane identifiers.
+        #  tab - Page pathname for docked records, otherwise empty.
+        #
+        # Returns: A list of graph dictionaries in pane order.
         set manager $Subwidgets(layoutManager)
         set records {}
         foreach id $ids {
@@ -1984,7 +2493,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return $records
     }
     method addTrace {trace target {track {}}} {
-        # For a track graph, pass the destination track name as the third argument.
+        # Plot a trace against its associated axis and optionally follow its docked destination.
+        #  trace - Trace object command.
+        #  target - Destination RBC graph pathname.
+        #  track - Destination track name for a track graph, otherwise empty.
+        #
+        # With trace following enabled, a successful insertion selects the destination tab when necessary and
+        # focuses its pane. Floating and hidden destinations do not change the selected tab.
+        #
+        # Returns: The result of element creation.
         set axis [$trace configure -axis]
         set element [my addElement [$trace configure -name] $axis $trace $target $track]
         if {$FollowTrace} {
@@ -2005,7 +2522,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return $element
     }
     method addElement {label xTrace yTrace target {track {}}} {
-        # Resolve the first local Y axis at insertion time, including for reordered tracks.
+        # Create an RBC element using a new automatic pen and two trace vectors.
+        #  label - Literal display label.
+        #  xTrace - Trace supplying the X vector.
+        #  yTrace - Trace supplying the Y vector.
+        #  target - Destination RBC graph pathname.
+        #  track - Optional track whose first Y axis receives the waveform.
+        #
+        # The first local Y axis is resolved when a track is supplied. If element creation fails, the new pen is
+        # deleted and the original error is propagated.
+        #
+        # Returns: The result of the RBC element creation command.
         set mapping {}
         if {$track ne {}} {
             set yAxis [lindex [$target track cget $track -yaxes] 0]
@@ -2027,6 +2554,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method SelectedElements {graphtoolbar} {
+        # Read the active legend entries for this graph.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        #
+        # Returns: Selected element names in graph enumeration order.
         set selected [list]
         foreach element [$graphtoolbar graph element names] {
             if {[$graphtoolbar legend state $element] eq {active}} {
@@ -2036,6 +2567,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return $selected
     }
     method ToggleElementSelection {graphtoolbar element} {
+        # Switch one legend entry between active and normal states.
+        #  graphtoolbar - Pathname of the RBC graphtoolbar containing the graph.
+        #  element - Graph element name.
         if {[$graphtoolbar legend state $element] eq {active}} {
             $graphtoolbar legend state $element normal
         } else {
@@ -2043,6 +2577,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     method IdentifyElement {x y graph} {
+        # Toggle the closest waveform within ten pixels or clear the selection when no waveform is nearby.
+        #  x - Horizontal coordinate relative to the event widget.
+        #  y - Vertical coordinate relative to the event widget.
+        #  graph - RBC graph widget pathname.
         set graphtoolbar [winfo parent $graph]
         if {[$graph element closest $x $y info -halo 10 -interpolate yes]} {
             my ToggleElementSelection $graphtoolbar $info(name)
@@ -2051,6 +2589,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     destructor {
+        # Remove the panel selection binding and dispose of the frame if it still exists.
         bind [namespace current]::traceSelect <Control-ButtonPress-1> {}
         # Construction can fail before the frame and object commands are renamed.
         if {[info exists Subwidgets(frame)] && [winfo exists $Subwidgets(frame)]} {

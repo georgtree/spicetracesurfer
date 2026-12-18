@@ -16,7 +16,7 @@ namespace eval ::tracktest {
     oo::class create Panel {
         superclass ::spicetracesurfer::gui::PlotsPanel
         method InitializeFonts {} {}
-        method SetGraphTheme {toolbar} {}
+        method SetGraphTheme {graphtoolbar} {}
         method makeTrackGraph {} {
             my variable Subwidgets
             set m $Subwidgets(layoutManager)
@@ -67,12 +67,12 @@ namespace eval ::tracktest {
         set session [Session new]
         set tree [.app.data subwidget treeview]
         $tree insert {} end -id ::tracktest::trace -text Waveform -tags trace
-        set toolbar [.app.plots makeTrackGraph]
-        set graph [$toolbar subwidget graph]
-        set tracks [[$toolbar subwidget contextMenu] entrycget Tracks -menu]
+        set graphtoolbar [.app.plots makeTrackGraph]
+        set graph [$graphtoolbar subwidget graph]
+        set tracks [[$graphtoolbar subwidget contextMenu] entrycget Tracks -menu]
         raise .app
         update
-        return [list $graph $tracks $toolbar $tree]
+        return [list $graph $tracks $graphtoolbar $tree]
     }
     proc cleanup {} {
         variable vector
@@ -144,7 +144,7 @@ test trackGraph-1.2 {tree menu follows display order and maps the waveform to th
 
 test trackGraph-1.3 {tree drag uses the release point, rejects gaps and handles inverted columns} \
         -constraints displayAvailable -setup {
-    lassign [::tracktest::setup] g tracks toolbar tree
+    lassign [::tracktest::setup] g tracks graphtoolbar tree
     ::tracktest::add $g $tracks track1 After
 } -body {
     ::tracktest::drop $tree $g {*}[::tracktest::center $g track2]
@@ -159,7 +159,7 @@ test trackGraph-1.3 {tree drag uses the release point, rejects gaps and handles 
 
 test trackGraph-1.4 {Ctrl-click selects only the waveform in the clicked track and supports multiple selection} \
         -constraints displayAvailable -setup {
-    lassign [::tracktest::setup] g tracks toolbar
+    lassign [::tracktest::setup] g tracks graphtoolbar
     ::tracktest::add $g $tracks track1 After
     foreach track [$g track order] {
         .app.plots addTrace ::tracktest::trace $g $track
@@ -173,12 +173,12 @@ test trackGraph-1.4 {Ctrl-click selects only the waveform in the clicked track a
             event generate $g $event -x [expr {round($x)}] -y [expr {round($y)}]
         }
         update
-        lappend result [$toolbar legend state line1] [$toolbar legend state line2]
+        lappend result [$graphtoolbar legend state line1] [$graphtoolbar legend state line2]
     }
-    set menu [[$toolbar subwidget contextMenu] entrycget {Selected waveforms} -menu]
+    set menu [[$graphtoolbar subwidget contextMenu] entrycget {Selected waveforms} -menu]
     uplevel #0 [$menu cget -postcommand]
     $menu invoke {Clear selection}
-    lappend result [$toolbar legend state line1]
+    lappend result [$graphtoolbar legend state line1]
 } -cleanup ::tracktest::cleanup -result {normal active active active active normal normal}
 
 test trackGraph-1.5 {removal releases only the target plots, generated pens and axis, retaining the vector} \

@@ -15,11 +15,11 @@ namespace eval ::graphprefs {
     oo::class create Panel {
         superclass ::spicetracesurfer::gui::PlotsPanel
         method InitializeFonts {} {}
-        method SetGraphTheme {toolbar} {
-            $toolbar graph configure -background navy
+        method SetGraphTheme {graphtoolbar} {
+            $graphtoolbar graph configure -background navy
         }
-        method addTrack {toolbar} {
-            my AddTrack $toolbar
+        method addTrack {graphtoolbar} {
+            my AddTrack $graphtoolbar
         }
         method add {type} {
             my variable Subwidgets

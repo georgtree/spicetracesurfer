@@ -15,7 +15,7 @@ namespace eval ::followtest {
     # Use real graph elements and pane focus without loading the application themes or a RAW file.
     oo::class create Panel {
         superclass ::spicetracesurfer::gui::PlotsPanel
-        method SetTheme {toolbar} {}
+        method SetTheme {graphtoolbar} {}
         method InitializeFonts {} {}
     }
     proc trace {operation args} {
@@ -37,13 +37,13 @@ namespace eval ::followtest {
         set from [$m selecttab]
         set to [$m addtab Target]
         lassign [$m split [$m root $to]] a b
-        set toolbar [::rbc::graphtoolbar::graphtoolbar [$m frame $b].plot -type graph -controlmode context]
-        pack $toolbar -fill both -expand 1
+        set graphtoolbar [::rbc::graphtoolbar::graphtoolbar [$m frame $b].plot -type graph -controlmode context]
+        pack $graphtoolbar -fill both -expand 1
         $m selecttab $from
         update
         focus -force .input
         update
-        return [list $m $from $to $b [$toolbar subwidget graph]]
+        return [list $m $from $to $b [$graphtoolbar subwidget graph]]
     }
     proc cleanup {} {
         destroy .panel .input
