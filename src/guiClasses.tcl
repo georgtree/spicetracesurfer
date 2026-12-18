@@ -2492,6 +2492,22 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return $records
     }
+    method TraceLabel {trace} {
+        # Construct the display label from the trace ownership hierarchy.
+        #  trace - Trace object command.
+        #
+        # Returns: Hierarchical display label.
+        set parts [list]
+        set owner [$trace getOwner]
+        if {[info object isa typeof $owner ::spicetracesurfer::RawPlot]} {
+            lappend parts [[$owner configure -source] configure -name]
+            lappend parts [$owner configure -name]
+        } else {
+            lappend parts [$owner configure -name]
+        }
+        lappend parts [$trace configure -name]
+        return [join $parts " \u2192 "]
+    }
     method addTrace {trace target {track {}}} {
         # Plot a trace against its associated axis and optionally follow its docked destination.
         #  trace - Trace object command.
@@ -2503,7 +2519,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #
         # Returns: The result of element creation.
         set axis [$trace configure -axis]
-        set element [my addElement [$trace configure -name] $axis $trace $target $track]
+        set element [my addElement [my TraceLabel $trace] $axis $trace $target $track]
         if {$FollowTrace} {
             # Resolve the live destination only after the graph accepts the trace.
             # The default lookup excludes floating and hidden panes.
