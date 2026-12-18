@@ -537,6 +537,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                   targets {dataPanel -showheadings}}
             }
             plots Plots {
+                showPlotTitles    {label {Show pane titles on graphs} type boolean default false
+                                   targets {plotsPanel -showplottitles}}
+                showPlotLegend    {label {Show graph legends} type boolean default true
+                                   targets {plotsPanel -showplotlegend}}
+                trackLegendMode   {label {Track graph legends} type enum default global values {global perTrack both}
+                                   targets {plotsPanel -tracklegendmode}}
+                plotGrid          {label {Graph grid} type enum default default values {default on off}
+                                   targets {plotsPanel -plotgrid}}
                 followTrace       {label {Focus the destination pane when adding a trace} type boolean default true
                                    targets {plotsPanel -followtrace}}
                 plotTooltips      {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
@@ -1246,6 +1254,29 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
 
 oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     variable FollowTrace
+    variable GraphSettings
+    variable GraphPreferences
+    variable GraphMenu
+    property showplottitles -get {
+        return [dict get $GraphPreferences title]
+    } -set {
+        my SetGraphPreference title $value
+    }
+    property showplotlegend -get {
+        return [dict get $GraphPreferences legend]
+    } -set {
+        my SetGraphPreference legend $value
+    }
+    property tracklegendmode -get {
+        return [dict get $GraphPreferences mode]
+    } -set {
+        my SetGraphPreference mode $value
+    }
+    property plotgrid -get {
+        return [dict get $GraphPreferences grid]
+    } -set {
+        my SetGraphPreference grid $value
+    }
     property followtrace -get {
         return $FollowTrace
     } -set {
@@ -1305,6 +1336,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Subwidgets(frame) [ttk::frame $frameName]
         set FollowTrace 1
+        set GraphSettings {}
+        set GraphPreferences [dict create title 0 legend 1 mode global grid default]
         set Subwidgets(layoutManager)\
                 [::splitlayout::splitlayout $frameName.topLayout -draghandles true\
                          -lockbuttonmode outer -protectlastpane true\
@@ -1315,6 +1348,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         if {[llength $args]} {
             my configure {*}$args
         }
+        bind $Subwidgets(layoutManager) <<SplitlayoutChanged>> +[namespace code {my GraphPaneChanged %d}]
         $Subwidgets(layoutManager) configure -tabaddcommand [namespace code {my AddTabButton}]
         $Subwidgets(layoutManager) configure -tabrenamevalcommand [namespace code {my ValidateTabTitle}]
         $Subwidgets(layoutManager) configure -panerenamevalcommand [namespace code {my ValidatePaneTitle}]
@@ -1416,6 +1450,157 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         font configure PlotMarkerFont -family [dict get $arguments fixedFontFamily]\
                 -size [dict get $arguments fixedFontSize]
     }
+    ### Graph preferences
+    method inheritPreferences {args} {
+        # Query or change inheritance for one graphtoolbar. Enabling applies the current preferences.
+        # Disabling preserves the current graph. Theme and font updates are independent of this flag.
+        argparse -pfirst {
+            {toolbar -help {Managed graphtoolbar pathname}}
+            {value -optional -type boolean -help {Follow global graph preferences}}
+        }
+        if {![dict exists $GraphSettings $toolbar]} {
+            return -code error "Unknown graph '$toolbar'"
+        }
+        if {[info exists value]} {
+            if {$value} {
+                my ApplyGraphPreferences $toolbar
+            }
+            dict set GraphSettings $toolbar inheritPreferences [expr {!!$value}]
+        }
+        return [dict get $GraphSettings $toolbar inheritPreferences]
+    }
+    method SetGraphPreference {key value} {
+        # Only propagate the changed property. New graphs receive the complete set on creation.
+        if {$key eq {grid}} {
+            if {$value ni {default on off}} {
+                return -code error {Expected default, on or off for -plotgrid}
+            }
+        } elseif {$key eq {mode}} {
+            if {$value ni {global perTrack both}} {
+                return -code error {Expected global, perTrack or both for -tracklegendmode}
+            }
+        } else {
+            if {![string is boolean -strict $value]} {
+                return -code error "Expected boolean for graph preference '$key'"
+            }
+            set value [expr {!!$value}]
+        }
+        if {[dict get $GraphPreferences $key] eq $value} {
+            return
+        }
+        dict set GraphPreferences $key $value
+        dict for {toolbar settings} $GraphSettings {
+            if {[dict get $settings inheritPreferences]} {
+                my ApplyGraphOption $toolbar $key $value
+            }
+        }
+    }
+    method ApplyGraphPreferences {toolbar} {
+        # Apply global values once, leaving the inheritance flag unchanged.
+        my ApplyGraphOption $toolbar title [dict get $GraphPreferences title]
+        my ApplyGraphOption $toolbar grid [dict get $GraphPreferences grid]
+        my SetLegends $toolbar [dict get $GraphPreferences legend] [dict get $GraphPreferences mode]
+    }
+    method SetLegends {toolbar visible mode} {
+        # Remember the placement even while all legends are hidden.
+        set graph [$toolbar subwidget graph]
+        if {[$toolbar configure -type] eq {trackgraph}} {
+            $graph legend configure -hide [expr {!$visible || $mode eq {perTrack}}]
+            foreach track [$graph track order] {
+                $graph track legend $track configure -hide [expr {!$visible || $mode eq {global}}]
+            }
+            dict set GraphSettings $toolbar mode $mode
+            dict set GraphSettings $toolbar legend $visible
+        } else {
+            $graph legend configure -hide [expr {!$visible}]
+        }
+    }
+    method ApplyGraphOption {toolbar key value} {
+        set graph [$toolbar subwidget graph]
+        switch -- $key {
+            title {
+                set title {}
+                if {$value} {
+                    set manager $Subwidgets(layoutManager)
+                    set id [$manager locate $toolbar -state {docked floating hidden}]
+                    set title [$manager header $id -title]
+                }
+                $graph configure -title $title
+            }
+            legend {
+                my SetLegends $toolbar $value [dict getdef $GraphSettings $toolbar mode global]
+            }
+            mode {
+                if {[$toolbar configure -type] eq {trackgraph}} {
+                    my SetLegends $toolbar [dict get $GraphSettings $toolbar legend] $value
+                }
+            }
+            grid {
+                if {$value eq {default}} {
+                    set value [dict get $GraphSettings $toolbar defaultGrid]
+                }
+                $graph grid configure -hide [expr {!$value}]
+            }
+        }
+    }
+    method GraphPaneChanged {change} {
+        # Keep inherited titles in sync with edits to the owning pane, including detached panes.
+        if {([dict get $change operation] ne {panetitle}) || ![dict get $GraphPreferences title]} {
+            return
+        }
+        foreach toolbar [winfo children [dict get $change frame]] {
+            if {[dict getdef $GraphSettings $toolbar inheritPreferences 0]} {
+                $toolbar graph configure -title [dict get $change title]
+            }
+        }
+    }
+    method RegisterGraph {toolbar} {
+        # The toolbar pathname survives pane moves, hiding and undocking.
+        set grid [expr {![$toolbar graph grid cget -hide]}]
+        dict set GraphSettings $toolbar [dict create inheritPreferences 1 defaultGrid $grid]
+        bind $toolbar <Destroy> +[namespace code {dict unset GraphSettings %W}]
+        my ApplyGraphPreferences $toolbar
+        set menu [$toolbar addContextMenu {Graph preferences}\
+                          -postcommand [namespace code [list my PostGraphPreferences $toolbar]]]
+        $menu add checkbutton -label {Follow global preferences} -variable [my varname GraphMenu](inherit)\
+                -command [namespace code [list my EditGraphPreference $toolbar inherit]]
+        $menu add command -label {Reset to global preferences}\
+                -command [namespace code [list my ApplyGraphPreferences $toolbar]]
+        $menu add separator
+        foreach {key label} {title {Show pane title} legend {Show legend} grid {Show grid}} {
+            $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
+                    -command [namespace code [list my EditGraphPreference $toolbar $key]]
+        }
+        if {[$toolbar configure -type] eq {trackgraph}} {
+            menu $menu.mode -tearoff 0
+            $menu add cascade -label {Track legends} -menu $menu.mode
+            foreach {mode label} {global Global perTrack {Per track} both Both} {
+                $menu.mode add radiobutton -label $label -value $mode -variable [my varname GraphMenu](mode)\
+                        -command [namespace code [list my EditGraphPreference $toolbar mode]]
+            }
+        }
+    }
+    method PostGraphPreferences {toolbar} {
+        # Read the live settings on posting. The menu variables are temporary checkbutton values.
+        set GraphMenu(inherit) [dict get $GraphSettings $toolbar inheritPreferences]
+        set GraphMenu(title) [expr {[$toolbar graph cget -title] ne {}}]
+        if {[$toolbar configure -type] eq {trackgraph}} {
+            set GraphMenu(mode) [dict get $GraphSettings $toolbar mode]
+            set GraphMenu(legend) [dict get $GraphSettings $toolbar legend]
+        } else {
+            set GraphMenu(legend) [expr {![$toolbar graph legend cget -hide]}]
+        }
+        set GraphMenu(grid) [expr {![$toolbar graph grid cget -hide]}]
+    }
+    method EditGraphPreference {toolbar key} {
+        if {$key eq {inherit}} {
+            my inheritPreferences $toolbar $GraphMenu(inherit)
+        } else {
+            my ApplyGraphOption $toolbar $key $GraphMenu($key)
+            my inheritPreferences $toolbar false
+        }
+    }
+    ### Graph appearance
     method GenerateLineStyle {index} {
         switch [ttk::style theme use] {
             arc {
@@ -1500,6 +1685,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # legend
         $graph legend configure -background $plot -foreground $fg  -activebackground $legendActiveBg \
                 -activeforeground $legendActiveFg -activerelief flat
+        if {[$graphtoolbar configure -type] eq {trackgraph}} {
+            foreach track [$graph track order] {
+                my StyleTrackLegend $graph $track
+            }
+        }
         # interactive markers
         set title [list -foreground $accent -shadow {}]
         set line [list -outline $accent]
@@ -1510,6 +1700,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         if {[$graph marker exists gtbZoomTitle]} {
             $graph marker configure gtbZoomTitle {*}$title
         }
+    }
+    method StyleTrackLegend {graph track} {
+        # Keep local legends consistent with the themed graph legend.
+        set options {}
+        foreach option {-background -foreground -activebackground -activeforeground -activerelief} {
+            lappend options $option [$graph legend cget $option]
+        }
+        $graph track legend $track configure {*}$options
     }
     method AddGraph {type layout leaf frame} {
         $Subwidgets(layoutManager) header $leaf -title [NameGenerator nextName [my GetPanesTitles] {Plot }]
@@ -1523,6 +1721,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         my CreateElementMenu $graphtoolbar
         my SetTheme $graphtoolbar
+        my RegisterGraph $graphtoolbar
         bind $graphtoolbar <<ThemeChanged>> +[namespace code {my SetTheme %W}]
         # Handle selection before the toolbar starts a rectangle zoom on Button-1.
         set graph [$graphtoolbar subwidget graph]
@@ -1590,6 +1789,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 -titlecolor [$graph axis cget x -titlecolor] -limitscolor [$graph axis cget x -limitscolor]
         try {
             $graph track create $track -yaxes [list $axis]
+            # Registration handles the first track. Later additions follow this graph's local settings.
+            if {[dict exists $GraphSettings $toolbar]} {
+                my StyleTrackLegend $graph $track
+                set settings [dict get $GraphSettings $toolbar]
+                $graph track legend $track configure -hide \
+                        [expr {![dict get $settings legend] || [dict get $settings mode] eq {global}}]
+            }
             if {$anchor ne {}} {
                 set index [lsearch -exact $order $anchor]
                 if {$side eq {after}} {

@@ -41,7 +41,7 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
     set parsed [::preftest::parse {*}$options]
     list [dict size $parsed] [dict get $parsed theme] [dict get $parsed winWidth] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {13 dark 1200 {fontFamily {Segoe UI}}}
+} -result {17 dark 1200 {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
@@ -134,6 +134,12 @@ test preferenceSpec-1.11 {followTrace defaults on and routes to the plots panel}
             [catch {::preftest::parse -followTrace maybe}]
 } -result {true {{} {plotsPanel {-followtrace false}}} 1}
 
+test preferenceSpec-1.12 {graph options target the plots panel and preserve graph-specific grid defaults} -body {
+    set values [::preftest::parse -plotGrid off -showPlotLegend false -showPlotTitles true]
+    list [dict get $::preftest::defaults plotGrid] [$::preftest::spec preferenceUpdates $::preftest::fields $values] \
+            [catch {::preftest::parse -plotGrid invalid}]
+} -result {default {{} {plotsPanel {-showplottitles true -showplotlegend false -plotgrid off}}} 1}
+
 testConstraint displayAvailable [expr {![catch {package require Tk}]}]
 if {[testConstraint displayAvailable]} {
     wm deiconify .
@@ -158,6 +164,23 @@ test preferenceSpec-2.1 {generate the pages, controls and limits from the applic
 } -cleanup {
     destroy .prefs
 } -result {{General Appearance Data Plots} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton}
+
+test preferenceSpec-2.1a {the Plots page commits graph visibility and grid choices} \
+        -constraints displayAvailable -setup {
+    set ::preftest::committed {}
+    $windowClass .prefs -spec [$::preftest::spec preferenceSpec] -applycommand ::preftest::commit
+    .prefs show {}
+} -body {
+    $nb.plots.showPlotTitles invoke
+    $nb.plots.showPlotLegend invoke
+    $nb.plots.trackLegendMode set perTrack
+    $nb.plots.plotGrid set on
+    $buttons.apply invoke
+    list [dict get $::preftest::committed showPlotTitles] [dict get $::preftest::committed showPlotLegend] \
+            [dict get $::preftest::committed plotGrid] [dict get $::preftest::committed trackLegendMode]
+} -cleanup {
+    destroy .prefs
+} -result {true false on perTrack}
 
 test preferenceSpec-2.2 {font selectors share installed families and preserve a configured family} \
         -constraints displayAvailable -setup {

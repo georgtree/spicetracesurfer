@@ -1,0 +1,220 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require argparse
+source [file join [file dirname [info script]] .. src guiClasses.tcl]
+
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    package require splitlayout
+    package require rbc::graphtoolbar
+    package require ttkmenu
+}
+
+namespace eval ::graphprefs {
+    oo::class create Panel {
+        superclass ::spicetracesurfer::gui::PlotsPanel
+        method InitializeFonts {} {}
+        method SetGraphTheme {toolbar} {
+            $toolbar graph configure -background navy
+        }
+        method addTrack {toolbar} {
+            my AddTrack $toolbar
+        }
+        method add {type} {
+            my variable Subwidgets
+            set m $Subwidgets(layoutManager)
+            set page [$m addtab Test]
+            set id [$m root $page]
+            my AddGraph $type $m $id [$m frame $id]
+            return [lindex [$m contents $id] 0]
+        }
+    }
+    oo::class create Session {
+        superclass ::spicetracesurfer::gui::Session
+        constructor {} {
+            my variable WidgetsPaths Preferences
+            set spec ::spicetracesurfer::gui::Session
+            set Preferences [dict map {key field} [$spec preferenceFields [$spec preferenceSpec]] {
+                dict get $field default
+            }]
+            set WidgetsPaths(plotsPanel) .plots
+        }
+        destructor {
+            destroy .plots
+        }
+    }
+    proc setup {args} {
+        Panel new .plots {*}$args
+        pack .plots -fill both -expand 1
+        update
+        return [lindex [.plots.topLayout contents] 0]
+    }
+    proc readGraph {w} {
+        return [list [.plots inheritPreferences $w] [$w graph cget -title] \
+                        [expr {![$w graph legend cget -hide]}] [expr {![$w graph grid cget -hide]}]]
+    }
+    proc invoke {w label} {
+        set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+        uplevel #0 [$menu cget -postcommand]
+        $menu invoke $label
+    }
+}
+
+test graphPreferences-1.1 {session changes skip opted-out graphs and initialize new graphs} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup]
+    set b [.plots add trackgraph]
+    set session [::graphprefs::Session new]
+} -body {
+    .plots inheritPreferences $a false
+    $a graph configure -title Custom
+    $session preferences -showPlotTitles true -showPlotLegend false -plotGrid on
+    set c [.plots add graph]
+    set result [lmap w [list $a $b $c] {
+        ::graphprefs::readGraph $w
+    }]
+    .plots inheritPreferences $a true
+    lappend result [::graphprefs::readGraph $a]
+} -cleanup {
+    $session destroy
+} -result {{0 Custom 1 0} {1 {Plot 2} 0 1} {1 {Plot 3} 0 1} {1 {Plot 1} 0 1}}
+
+test graphPreferences-1.2 {local edits opt out, reset copies once and following immediately resynchronizes} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup -showplottitles true]
+} -body {
+    ::graphprefs::invoke $a {Show legend}
+    .plots configure -showplottitles false -plotgrid on
+    set result [list [::graphprefs::readGraph $a]]
+    ::graphprefs::invoke $a {Reset to global preferences}
+    lappend result [::graphprefs::readGraph $a]
+    .plots configure -plotgrid off
+    lappend result [::graphprefs::readGraph $a]
+    ::graphprefs::invoke $a {Follow global preferences}
+    lappend result [::graphprefs::readGraph $a]
+    ::graphprefs::invoke $a {Follow global preferences}
+    lappend result [.plots inheritPreferences $a]
+} -cleanup {
+    destroy .plots
+} -result {{0 {Plot 1} 0 0} {0 {} 1 1} {0 {} 1 1} {1 {} 1 0} 0}
+
+test graphPreferences-1.3 {title changes and propagation respect hidden and floating graph ownership} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup]
+    set b [.plots add graph]
+    set m .plots.topLayout
+    foreach page [$m tabs] {
+        $m split [$m root $page]
+    }
+    set f [$m undock [$m locate $a]]
+    set h [$m hide [$m locate $b]]
+} -body {
+    .plots configure -showplottitles true
+    .plots inheritPreferences $b false
+    $m header $f -title {Floating [1]}
+    $m header $h -title Hidden
+    .plots configure -showplotlegend false
+    set result [list [::graphprefs::readGraph $a] [::graphprefs::readGraph $b]]
+    .plots inheritPreferences $b true
+    $m show $h
+    $m dock $f
+    lappend result [::graphprefs::readGraph $b]
+} -cleanup {
+    destroy .plots
+} -result {{1 {Floating [1]} 0 0} {0 {Plot 2} 1 0} {1 Hidden 0 0}}
+
+test graphPreferences-1.4 {default grid restores native graph settings and theme updates remain independent} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup -plotgrid on]
+    set b [.plots add polar]
+} -body {
+    .plots configure -plotgrid off
+    .plots configure -plotgrid default
+    ::graphprefs::invoke $a {Show grid}
+    $a graph configure -background red
+    event generate $a <<ThemeChanged>>
+    list [::graphprefs::readGraph $a] [::graphprefs::readGraph $b] [$a graph cget -background]
+} -cleanup {
+    destroy .plots
+} -result {{0 {} 1 1} {1 {} 1 1} navy}
+
+test graphPreferences-1.5 {invalid values and destroyed or foreign graphs do not affect propagation} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup]
+    set b [.plots add graph]
+} -body {
+    set result [list [catch {.plots inheritPreferences $a maybe}] [catch {.plots inheritPreferences .unknown}] \
+            [catch {.plots configure -plotgrid unknown}] [catch {.plots configure -showplottitles invalid}]]
+    destroy $b
+    lappend result [catch {.plots inheritPreferences $b}]
+    .plots configure -showplotlegend false
+    lappend result [::graphprefs::readGraph $a]
+} -cleanup {
+    destroy .plots
+} -result {1 1 1 1 1 {1 {} 0 0}}
+
+proc ::graphprefs::legends {w} {
+    set g [$w subwidget graph]
+    set visible [list [expr {![$g legend cget -hide]}]]
+    foreach track [$g track order] {
+        lappend visible [expr {![$g track legend $track cget -hide]}]
+    }
+    return $visible
+}
+
+test graphPreferences-1.6 {track legend modes, visibility and ordinary graphs} \
+        -constraints displayAvailable -setup {
+    set a [::graphprefs::setup]
+    set b [.plots add trackgraph]
+    set session [::graphprefs::Session new]
+} -body {
+    set result [list [::graphprefs::legends $b]]
+    $session preferences -trackLegendMode perTrack
+    .plots addTrack $b
+    lappend result [::graphprefs::legends $b] [::graphprefs::readGraph $a]
+    $session preferences -trackLegendMode both -showPlotLegend false
+    lappend result [::graphprefs::legends $b]
+    $session preferences -showPlotLegend true
+    lappend result [::graphprefs::legends $b] [catch {.plots configure -tracklegendmode unknown}]
+} -cleanup {
+    $session destroy
+} -result {{1 0} {0 1 1} {1 {} 1 0} {0 0 0} {1 1 1} 1}
+
+test graphPreferences-1.7 {local placement survives hiding, track creation and preference changes} \
+        -constraints displayAvailable -setup {
+    ::graphprefs::setup
+    set b [.plots add trackgraph]
+} -body {
+    set menu [[$b subwidget contextMenu] entrycget {Graph preferences} -menu]
+    uplevel #0 [$menu cget -postcommand]
+    [$menu entrycget {Track legends} -menu] invoke {Per track}
+    set result [list [.plots inheritPreferences $b] [::graphprefs::legends $b]]
+    ::graphprefs::invoke $b {Show legend}
+    .plots configure -tracklegendmode both
+    .plots addTrack $b
+    lappend result [::graphprefs::legends $b]
+    ::graphprefs::invoke $b {Show legend}
+    lappend result [::graphprefs::legends $b]
+    ::graphprefs::invoke $b {Follow global preferences}
+    lappend result [::graphprefs::legends $b]
+} -cleanup {
+    destroy .plots
+} -result {0 {0 1} {0 0 0} {0 1 1} {1 1 1}}
+
+test graphPreferences-1.8 {native grid inheritance preserves explicit local grids} \
+        -constraints displayAvailable -setup {
+    ::graphprefs::setup -tracklegendmode perTrack
+    set b [.plots add trackgraph]
+    set g [$b subwidget graph]
+} -body {
+    set first [lindex [$g track order] 0]
+    set second [.plots addTrack $b]
+    $g track grid $second configure -hide yes
+    .plots configure -plotgrid on
+    list [::graphprefs::legends $b] [$g track grid $first cget -hide] [$g track grid $second cget -hide]
+} -cleanup {
+    destroy .plots
+} -result {{0 1 1} 0 1}
+
+cleanupTests
