@@ -44,6 +44,9 @@ namespace eval ::filetest {
         method open {path} {
             return [my OpenFileSource $path raw]
         }
+        method sourceMenu {source} {
+            return [my BuildSourceMenu $source]
+        }
         method edit {source} {
             my variable WidgetsPaths
             set menu [my BuildSourceMenu $source]
@@ -203,6 +206,47 @@ Values:
     $session destroy
     removeDirectory sources
 } -result {0 1 1 1 1 1 Custom b.raw Local Local}
+
+test fileSources-2.3 {calculation defaults to disabled and overrides belong to individual sources} \
+        -constraints displayAvailable -setup {
+    set session [::filetest::Session new]
+    set calc [::spicetracesurfer::DataSource new derived calculation]
+    set source [$session open $::filetest::fixture]
+} -body {
+    set menu [$session sourceMenu $calc]
+    set result [list [$menu entrycget {Rename source...} -state] [winfo exists [$session edit $calc]]]
+    lappend result [$session sourceRenameEnabled $source] [$session sourceRenameEnabled $calc true]
+    lappend result [[$session sourceMenu $calc] entrycget {Rename source...} -state]
+    $session sourceRenameEnabled $source false
+    $source configure -name renamed
+    lappend result [[$session sourceMenu $source] entrycget {Rename source...} -state] \
+            [$session sourceRenameEnabled $calc] [catch {$session sourceRenameEnabled $source invalid}]
+} -cleanup {
+    $calc destroy
+    $session destroy
+} -result {disabled 0 1 1 normal disabled 1 1}
+
+test fileSources-2.4 {recheck permission for a previously built menu and an open editor} \
+        -constraints displayAvailable -setup {
+    set session [::filetest::Session new]
+    set source [$session open $::filetest::fixture]
+    set old [$source configure -name]
+} -body {
+    set menu [$session sourceMenu $source]
+    $session sourceRenameEnabled $source false
+    $menu invoke {Rename source...}
+    set result [list [winfo exists [winfo parent $menu].renameSource]]
+    $session sourceRenameEnabled $source true
+    set f [$session edit $source]
+    $f.name insert end changed
+    $session sourceRenameEnabled $source false
+    $f.rename invoke
+    lappend result [expr {[$source configure -name] eq $old}] [expr {[$f.message cget -text] ne {}}]
+    $f.cancel invoke
+    set result
+} -cleanup {
+    $session destroy
+} -result {0 1 1}
 
 cleanupTests
 if {[testConstraint displayAvailable]} {

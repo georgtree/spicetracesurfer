@@ -82,6 +82,11 @@ namespace eval ::spicetracesurfer::gui {
         future additions to that graph. Right-click a source row and choose **Rename source...** to change
         its display name. Names must contain non-whitespace text and be unique within the session. Comparison
         is literal and case-sensitive. The file path, trace objects and existing evaluator aliases stay unchanged.
+        Calculation sources have renaming disabled by default. Other sources allow it. Use
+        `$session sourceRenameEnabled $source false` to disable the action for one source or pass
+        `true` to enable it. The disabled action stays visible. This setting is local to the session
+        and does not restrict direct changes to the data model.
+
         The session refreshes full labels for this source even in hidden, floating or locally configured graphs.
         A direct change to `-name` emits no notification. Call `$plotsPanel refreshTraceLabels $source` to
         refresh one source or omit the argument for all labels. Each refresh uses a temporary Y vector index.
@@ -601,6 +606,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     variable WidgetsPaths
     variable CalculationDataSource
     variable FileDataSources
+    variable SourceRenameEnabled
     variable DragTag
     variable StartupTag
     variable RevealAfter
@@ -1274,6 +1280,30 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             ttkmenu::popup [my BuildTraceMenu $item] $X $Y
         }
     }
+    method sourceRenameEnabled {args} {
+        # Query or change whether this session allows a source to be renamed from the tree.
+        #  args - DataSource object followed by an optional boolean.
+        #
+        # Calculation sources default to disabled. Other sources default to enabled. Overrides
+        # follow object identity, including when the source display name changes.
+        #
+        # Returns: The effective boolean setting.
+        argparse -pfirst {
+            {source -help {DataSource object}}
+            {value -optional -type boolean -help {Allow renaming from the source menu}}
+        }
+        if {![info object isa typeof $source ::spicetracesurfer::DataSource]} {
+            return -code error {Expected a DataSource object}
+        }
+        set id [info object creationid $source]
+        if {[info exists value]} {
+            set SourceRenameEnabled($id) [expr {!!$value}]
+        }
+        if {[info exists SourceRenameEnabled($id)]} {
+            return $SourceRenameEnabled($id)
+        }
+        return [expr {[$source configure -type] ne {calculation}}]
+    }
     method BuildSourceMenu {source} {
         # Build actions for the clicked source independently of the current selection.
         #  source - DataSource object used as the tree item ID.
@@ -1282,12 +1312,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set menu $WidgetsPaths(dataPanel).sourceMenu
         destroy $menu
         menu $menu -tearoff 0
-        $menu add command -label {Rename source...} -command [namespace code [list my EditSourceName $source]]
+        $menu add command -label {Rename source...} -command [namespace code [list my EditSourceName $source]]\
+                -state [expr {[my sourceRenameEnabled $source] ? {normal} : {disabled}}]
         return $menu
     }
     method EditSourceName {source} {
         # Open a modal editor over the data panel, including when it is floating.
         #  source - Source whose display name should be selected.
+        if {![my sourceRenameEnabled $source]} {
+            return
+        }
         set parent [winfo toplevel $WidgetsPaths(dataPanel)]
         set w [toplevel $WidgetsPaths(dataPanel).renameSource]
         wm withdraw $w
@@ -1326,7 +1360,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             ::tk::RestoreFocusGrab $w $f.name destroy
             return
         }
-        if {[string trim $name] eq {}} {
+        if {![my sourceRenameEnabled $source]} {
+            $f.message configure -text {Renaming is disabled for this source.}
+        } elseif {[string trim $name] eq {}} {
             $f.message configure -text {Enter a nonblank source name.}
         } elseif {$name in [my UnavailableSourceNames]} {
             $f.message configure -text {This name is already in use or reserved.}
