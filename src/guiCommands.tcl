@@ -49,14 +49,14 @@ namespace eval ::spicetracesurfer::gui::commands {
         #
         # Returns: An empty string.
         set choices [Operations $group]
-        argparse -exact -synopsiscmd $group -help "Use $group operation -help for details" [list \
+        argparse -hidehelp -exact -synopsiscmd $group -help "Use $group operation -help for details" [list \
                 [list operation -enum $choices -help {Operation to perform}]] {-help}
     }
 
     proc Parse {command description spec argv} {
         # Tailcall keeps argparse's help return in the operation procedure, before any GUI action.
         if {$argv eq {-help}} {
-            tailcall argparse -inline -exact -pfirst -synopsiscmd $command -help $description $spec $argv
+            tailcall argparse -hidehelp -inline -exact -pfirst -synopsiscmd $command -help $description $spec $argv
         }
         if {$argv eq {-- -help}} {
             set argv {-help}

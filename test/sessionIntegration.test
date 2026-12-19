@@ -600,11 +600,23 @@ test commands-1.1 {every group and operation prints help without executing it} \
     set result [::tkcon::EmbeddedEval {
         set output $::tkcon::PRIV(console)
         foreach group [session commands] {
+            set before [$output index output]
             $group -help
+            set message [$output get $before end]
+            if {[string first {Operation to perform} $message] < 0 || [string first {Switches:} $message] >= 0} {
+                error "Unexpected group help for $group"
+            }
             foreach operation [session commands -group $group] {
                 set before [$output index output]
                 $group $operation -help
-                if {[string first "$group $operation" [$output get $before end]] < 0} {
+                set message [$output get $before end]
+                if {[regexp -line {^ +--?help( |$)} $message]} {
+                    error "Redundant help switch for $group $operation"
+                }
+                if {$group eq {trace} && $operation eq {add} && [string first {-track} $message] < 0} {
+                    error "Missing track option for trace add"
+                }
+                if {[string first "$group $operation" $message] < 0} {
                     error "Missing help for $group $operation"
                 }
             }
