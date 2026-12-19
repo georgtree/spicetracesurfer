@@ -1371,6 +1371,9 @@ proc ::tkcon::Eval {w} {
 	    if {![winfo exists $w]} { return }
 	}
 	$w insert insert $last {}
+	if {$last ne {}} {
+	    TagInput $w
+	}
     } elseif {$complete} {
 	EvalCmd $w $last
     }
@@ -6054,6 +6057,7 @@ proc ::tkcon::Bindings {} {
 	    }
 	    if {[$w compare insert < limit]} { $w mark set insert end }
 	    $w insert insert $txt
+	    TagInput $w
 	    $w see insert
 	    if {[string match *\n* $txt]} { ::tkcon::Eval $w }
 	}
@@ -6072,7 +6076,10 @@ proc ::tkcon::Bindings {} {
     ::tkcon::ClipboardKeysyms <Copy> <Cut> <Paste>
 
     bind TkConsole <Insert> {
-	catch { ::tkcon::Insert %W [::tkcon::GetSelection %W] }
+	catch {
+	    ::tkcon::Insert %W [::tkcon::GetSelection %W]
+	    ::tkcon::TagInput %W
+	}
     }
 
     bind TkConsole <Triple-1> {+
@@ -6236,6 +6243,7 @@ proc ::tkcon::Bindings {} {
 	    } else {
 		%W insert @%x,%y $::tkcon::PRIV(tmp)
 	    }
+	    ::tkcon::TagInput %W
 	    if {[string match *\n* $::tkcon::PRIV(tmp)]} {::tkcon::Eval %W}
 	}
     }
@@ -6402,16 +6410,53 @@ proc ::tkcon::TagProc w {
     set exp "\[^\\\\\]\[\[ \t\n\r\;{}\"\$\]"
     set i [$w search -backwards -regexp $exp insert-1c limit-1c]
     if {[string compare {} $i]} {append i +2c} else {set i limit}
-    regsub -all "\[\[\\\\\\?\\*\]" [$w get $i "insert-1c wordend"] {\\\0} c
-    if {[llength [EvalAttached [list info commands $c]]]} {
-	$w tag add proc $i "insert-1c wordend"
-    } else {
-	$w tag remove proc $i "insert-1c wordend"
+    set tags [WordTags [$w get $i "insert-1c wordend"]]
+    foreach tag {proc var} {
+	if {$tag in $tags} {
+	    $w tag add $tag $i "insert-1c wordend"
+	} else {
+	    $w tag remove $tag $i "insert-1c wordend"
+	}
     }
-    if {[llength [EvalAttached [list info vars $c]]]} {
-	$w tag add var $i "insert-1c wordend"
-    } else {
-	$w tag remove var $i "insert-1c wordend"
+}
+
+## ::tkcon::WordTags - look up a literal word in the attached context.
+## Quote glob metacharacters and pass the word as data, never as a script.
+##
+proc ::tkcon::WordTags {word} {
+    regsub -all {[][\\?*]} $word {\\&} pattern
+    set tags {}
+    foreach tag {proc var} kind {commands vars} {
+	if {[llength [EvalAttached [list info $kind $pattern]]]} {
+	    lappend tags $tag
+	}
+    }
+    return $tags
+}
+
+## ::tkcon::TagInput - refresh highlighting after a bulk edit.
+## A paste may split or complete a word on either side of the cursor.
+## Leave the prompt, transcript, selection and insertion mark alone.
+##
+proc ::tkcon::TagInput {w} {
+    variable OPT
+    if {!$OPT(lightcmd)} {
+	return
+    }
+    set text [$w get limit end-1c]
+    set cache {}
+    foreach tag {proc var} {
+	$w tag remove $tag limit end-1c
+    }
+    foreach range [regexp -all -inline -indices {[^][\s;{}"$]+} $text] {
+	lassign $range first last
+	set word [string range $text $first $last]
+	if {![dict exists $cache $word]} {
+	    dict set cache $word [WordTags $word]
+	}
+	foreach tag [dict get $cache $word] {
+	    $w tag add $tag "limit + $first chars" "limit + [expr {$last + 1}] chars"
+	}
     }
 }
 
