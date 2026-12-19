@@ -130,6 +130,42 @@ namespace eval ::app {
     }
 }
 
+### Functional coverage of the live command registry
+
+# Instrument only a complete run. Individual cases must remain independently runnable.
+testConstraint fullIntegration [expr {[testConstraint displayAvailable] && [configure -match] eq {*} &&
+        [configure -skip] eq {} && ![configure -limitconstraints]}]
+
+namespace eval ::integration {
+    variable exercised {}
+    variable expected {}
+
+    proc completed {group words code result operation} {
+        # Ensemble arguments start with the implicit session and the public operation.
+        variable exercised
+        if {$code == 0 && [lindex $words 2] ne {-help} && [lrange $words 3 end] ne {-help}} {
+            dict set exercised [list $group [lindex $words 2]] 1
+        }
+    }
+
+    proc monitor {action} {
+        variable expected
+        set root ::spicetracesurfer::gui::commands
+        foreach group [set ${root}::Groups] {
+            if {$action eq {add}} {
+                foreach op [${root}::Operations $group] {
+                    lappend expected [list $group $op]
+                }
+            }
+            ::trace $action execution ${root}::$group leave [list ::integration::completed $group]
+        }
+    }
+}
+
+if {[testConstraint fullIntegration]} {
+    ::integration::monitor add
+}
+
 ### File menu, source identity and rename validation
 
 test fileSources-1.1 {extend only the new name and preserve literal characters} \
@@ -933,6 +969,510 @@ test recording-1.4 {record folding, preferences, local settings, track removal a
     set result [::app::record stop]
     list [lmap cmd $result {lrange $cmd 0 1}] [lrange $result end-1 end]
 } -cleanup ::app::cleanup -result {{{data expand} {data collapse} {prefs set} {plot configure} {plot reset} {plot inherit} {track add} {track remove} {plot lock} {plot lock}} {{plot lock {Plot 2} 1} {plot lock {Plot 2} 0}}}
+
+### Main panels and nested content
+
+test commands-2.1 {panel placement, focus and locking preserve the original content widgets} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set original [list [::app::tree] [::app::graph] [::app::widget console]]
+} -body {
+    focus -force .app
+    set result [::tkcon::EmbeddedEval {
+        set root [panel layout]
+        set summary [list [lsort [panel list]] [dict get $root orient] [dict get [lindex [dict get $root children] 0] title]]
+        panel swap Console {Plots panel}
+        set split [lindex [dict get [panel layout] children] 1]
+        lappend summary [dict get [lindex [dict get $split children] 0] title]
+        panel move Console {Plots panel} -side bottom
+        set split [lindex [dict get [panel layout] children] 1]
+        lappend summary [dict get $split orient] [dict get [lindex [dict get $split children] 1] title]
+        panel proportions Console -weights {2 1}
+        lappend summary [expr {abs([lindex [panel proportions Console] 0] - 2.0/3) < 0.01}]
+        panel lock Console true
+        lappend summary [dict get [panel info Console] locked] [catch {panel undock Console}]
+        panel lock Console false
+        panel undock Console -geometry 420x300+45+45
+        update
+        set floating [panel info Console]
+        panel hide Console
+        lappend summary [dict get [panel info Console] state] [catch {panel focus Console}]
+        panel show Console
+        update
+        set shown [panel info Console]
+        lappend summary [dict get $shown state] [expr {[dict get $floating geometry] eq [dict get $shown geometry]}]
+        panel dock Console
+        lappend summary [dict get [panel info Console] state]
+    }]
+    update
+    focus -force .app
+    update
+    ::app::panel focus {Plots panel}
+    set frame [winfo parent [::app::widget plotsPanel]]
+    lappend result [expr {[focus -lastfor .app] eq $frame}] \
+            [expr {$original eq [list [::app::tree] [::app::graph] [::app::widget console]]}]
+} -cleanup ::app::cleanup -result {{Console {Data panel} {Plots panel}} horizontal {Data panel} Console vertical Console 1 1 1 hidden 1 floating 1 docked 1 1}
+
+test commands-2.2 {preference dialog reuse, atomic validation, global reset and local reset} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set defaults [::app::prefs get]
+    set p [lindex [::app::plot list] 0]
+    ::app::prefs show
+    set window [winfo id .app.preferences]
+    .app.preferences.container.buttons.cancel invoke
+    ::app::prefs show
+    set result [list [expr {$window eq [winfo id .app.preferences]}]]
+    .app.preferences.container.buttons.cancel invoke
+    set other [expr {![dict get $defaults showPlotLegend]}]
+    lappend result [catch {::app::prefs set -showPlotLegend $other -fontSize 0}] \
+            [expr {$defaults eq [::app::prefs get]}]
+    ::app::prefs set -showPlotLegend $other
+    ::app::plot configure $p -tracelabelformat short
+    ::app::prefs reset
+    lappend result [expr {$defaults eq [::app::prefs get]}] [dict get [::app::plot info $p] tracelabelformat]
+    ::app::plot reset $p
+    set info [::app::plot info $p]
+    lappend result [dict get $info inheritpreferences] \
+            [expr {[dict get $info tracelabelformat] eq [dict get $defaults traceLabelFormat]}]
+} -cleanup ::app::cleanup -result {1 1 1 1 short 0 1}
+
+test commands-2.3 {file and calculation metadata, failed opens and literal source names} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory badInput]
+    set calc [::spicetracesurfer::DataSource new derived calculation]
+    lappend ::app::files $calc
+    [::app::widget dataPanel] addDataSource $calc
+} -body {
+    set csv [::app::loadFile [file join [file dirname $::app::fixture] IGBT.txt] csv]
+    set raw [::app::loadFile $::app::fixture]
+    set title [::app::data rename [$raw configure -name] {raw [1] $ref}]
+    set info [::app::data info $title]
+    set csvName [$csv configure -name]
+    set before [::app::data list]
+    set bad [makeFile garbage bad.raw $dir]
+    list [dict get $info name] [dict get $info filetype] [dict get $info renameEnabled] \
+            [dict get [::app::data info $csvName] filetype] [::app::trace list $csvName] \
+            [dict get [::app::data info derived] type] [dict get [::app::data info derived] renameEnabled] \
+            [catch {::app::data open $bad}] [catch {::app::data open [file join $dir absent.raw]}] \
+            [expr {$before eq [::app::data list]}]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory badInput
+} -result {{raw [1] $ref} raw 1 csv {V1 V(n001) V(n002) I(V1)} calculation 0 1 1 1}
+
+test commands-2.4 {duplicate traces on separate tracks have independent selections and shared data} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+} -body {
+    ::tkcon::EmbeddedEval {
+        set p [plot add -type trackgraph]
+        set second [track add $p]
+        set path [list [lindex [data list] 0] signal]
+        set a [trace add $p $path]
+        set b [trace add $p $path -track $second]
+        set ordinary {Plot 1}
+        set c [trace add $ordinary $path]
+        element select $ordinary [list $c]
+        element select $p [list $a]
+        set summary [list [lsort [element select $p [list $b] -mode add]] \
+                [element select $p [list $a $a] -mode toggle]]
+        data rename [lindex $path 0] renamed
+        lappend summary [element selected $p] [dict get [element info $p $b] ydata]
+        element remove $p -elements [list $a]
+        lappend summary [element selected $p]
+        element clear $p
+        lappend summary [element selected $p] [element list $p] [element selected $ordinary]
+    }
+} -cleanup ::app::cleanup -result {{line1 line2} line2 line2 {renamed signal} line2 {} line2 line1}
+
+test commands-2.5 {theme updates an existing automatic pen and preserves selection and user pens} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set g [::app::graph]
+    set p {Plot 1}
+    set element [::app::trace add $p {sample.csv signal}]
+    ::app::element select $p [list $element]
+    set pen [dict get [::app::element info $p $element] pen]
+    $g pen create manual -color #123456
+} -body {
+    foreach theme {light dark} {
+        ::app::prefs set -theme $theme
+        update
+        set colors($theme) [list [$g cget -plotbackground] [$g pen cget $pen -color]]
+    }
+    list [expr {[lindex $colors(light) 0] ne [lindex $colors(dark) 0]}] \
+            [expr {[lindex $colors(light) 1] ne [lindex $colors(dark) 1]}] \
+            [$g pen cget manual -color] [::app::element selected $p]
+} -cleanup ::app::cleanup -result {1 1 #123456 line1}
+
+test commands-2.6 {identical trace names resolve by both source and RAW plot} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory duplicates]
+} -body {
+    set results {}
+    foreach folder {one two} {
+        set source [::app::loadFile [::app::copyRaw [file join $dir $folder] sample.raw]]
+        set name [$source configure -name]
+        foreach raw {plot0 plot1} {
+            set path [list $name $raw v(1)]
+            set info [::app::trace info $path]
+            lappend results [expr {[dict get $info numtype] eq {complex} &&
+                    [dict get $info axis] eq [list $name $raw frequency]}]
+        }
+    }
+    # A complex waveform cannot be plotted directly. Its failed insertion must not leak the new pen.
+    set g [::app::graph]
+    list [llength [::app::data list]] $results [catch {::app::trace add {Plot 1} $path}] \
+            [::app::element list {Plot 1}] [$g pen names auto*]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory duplicates
+} -result {2 {1 1 1 1} 1 {} {}}
+
+### Navigation and graph output
+
+test commands-3.1 {pan units, scale modes, cancellation and automatic limits} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    ::app::trace add $p {sample.csv signal}
+    set g [::app::graph]
+    update
+} -body {
+    set initial [::app::view get $p]
+    set result [list [expr {"x" in [::app::axis list $p]}]]
+    set first [::app::view pan $p 0.1 0 -axes x -units fraction]
+    set next [::app::view pan $p 12 0 -axes x -units pixels]
+    lappend result [expr {[dict get $first x -min] ne {} && [dict get $next x -min] != [dict get $first x -min]}] \
+            [expr {[dict get $initial y] eq [dict get [::app::view get $p] y]}]
+    foreach mode {log toggle linear} {
+        ::app::view scale $p x $mode
+        lappend result [expr {!![dict get [::app::axis info $p x] logscale]}]
+    }
+    ::app::view autoscale $p -axes x
+    lappend result [expr {[::app::view get $p] eq $initial}]
+    ::app::view zoom $p 0.6 -axes x -centers {x 2}
+    set before [::app::view get $p]
+    event generate $g <ButtonPress-1> -x [expr {[winfo width $g]/2}] -y [expr {[winfo height $g]/2}]
+    lappend result [expr {!![::app::view cancel $p]}] [expr {!![::app::view cancel $p]}] \
+            [expr {$before eq [::app::view get $p]}]
+    ::app::view reset $p
+    lappend result [expr {$initial eq [::app::view get $p]}]
+} -cleanup ::app::cleanup -result {1 1 1 1 0 0 1 1 0 1 1}
+
+test commands-3.2 {track navigation changes the shared X and only the chosen local Y axis} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p [::app::plot add -type trackgraph]
+    set other [::app::track add $p]
+    foreach name [::app::track list $p] {
+        ::app::trace add $p {sample.csv signal} -track $name
+    }
+    update
+} -body {
+    set y1 [lindex [dict get [::app::track info $p track1] yaxes] 0]
+    set y2 [lindex [dict get [::app::track info $p $other] yaxes] 0]
+    set original [::app::view get $p]
+    ::app::view zoom $p 0.75 -track track1
+    set changed [::app::view get $p]
+    ::app::view autoscale $p -track track1
+    set scoped [::app::view get $p -track $other]
+    list [dict exists $scoped $y2] [dict exists $scoped $y1] \
+            [expr {[dict get $original $y1] ne [dict get $changed $y1]}] \
+            [expr {[dict get $original x] ne [dict get $changed x]}] \
+            [expr {[dict get $original $y2] eq [dict get $changed $y2]}] \
+            [expr {$original eq [::app::view get $p]}] [catch {::app::view get $p -track missing}]
+} -cleanup ::app::cleanup -result {1 0 1 1 1 1 1}
+
+test commands-3.3 {polar closest format and crosshair settings remain local to one graph} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p [::app::plot add -type polar]
+} -body {
+    set result {}
+    foreach mode {none closest disabled current} {
+        ::app::view crosshairs $p -mode $mode
+        lappend result [::app::view crosshairs $p]
+    }
+    ::app::view closest $p -format polardegrees
+    lappend result [::app::view closest $p] [catch {::app::view closest {Plot 1} -format polar}] \
+            [::app::view closest {Plot 1}]
+} -cleanup ::app::cleanup -result {none closest disabled current polardegrees 1 axis}
+
+test commands-3.4 {export actual files, reject bad formats and exclude exports from replay} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory exports]
+    # Unembedded PDF text must fit Windows-1252. Avoid the hierarchy arrow in the legend.
+    ::app::plot configure {Plot 1} -tracelabelformat short
+    ::app::sample
+    ::app::trace add {Plot 1} {sample.csv signal}
+    update
+    ::app::record start
+} -body {
+    set result {}
+    foreach ext {png svg pdf ps eps} {
+        set file [file join $dir [format {plot [1].%s} $ext]]
+        set options {}
+        if {$ext in {pdf svg}} {
+            set options {-embedfonts false}
+        }
+        if {[::app::plot export {Plot 1} $file {*}$options] ne $file || ![file size $file]} {
+            error "No $ext output"
+        }
+        set channel [open $file rb]
+        try {
+            set header [read $channel 512]
+        } finally {
+            close $channel
+        }
+        switch -- $ext {
+            png {
+                set image [image create photo -file $file]
+                try {
+                    set g [::app::graph]
+                    lappend result [expr {[image width $image] == [winfo width $g] &&
+                            [image height $image] == [winfo height $g]}]
+                } finally {
+                    image delete $image
+                }
+            }
+            svg {
+                lappend result [regexp {<svg [^>]*viewBox=} $header]
+            }
+            pdf {
+                lappend result [string match {%PDF-*} $header]
+            }
+            ps - eps {
+                lappend result [string match {%!PS-Adobe*%%BoundingBox:*} $header]
+            }
+        }
+    }
+    lappend result [catch {::app::plot export {Plot 1} [file join $dir bad.png] -width 200}] \
+            [catch {::app::plot export {Plot 1} [file join $dir bad.txt]}] \
+            [catch {::app::plot export {Plot 1} [file join $dir missing bad.png]}] [::app::record stop]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory exports
+} -result {1 1 1 1 1 1 1 1 {}}
+
+### Session state comparisons for replay
+
+namespace eval ::integration {
+    proc layoutState {node} {
+        # Round pixel-dependent sash ratios, retaining the order of every split.
+        if {![dict exists $node children]} {
+            return $node
+        }
+        set weights [lmap weight [dict get $node proportions] {format %.2f $weight}]
+        set children [lmap child [dict get $node children] {layoutState $child}]
+        return [list [dict get $node orient] $weights $children]
+    }
+
+    proc paneState {info} {
+        # Window managers may adjust the desktop position of a restored floating window.
+        if {[dict exists $info geometry]} {
+            dict set info geometry [lindex [split [dict get $info geometry] +-] 0]
+        }
+        return [lsort -stride 2 $info]
+    }
+
+    proc sessionState {} {
+        # Use public names as keys. Preserve display order but sort unordered properties and axes.
+        set state [dict create preferences [lsort -stride 2 [::app::prefs get]] sources [::app::data list]]
+        foreach source [dict get $state sources] {
+            dict set state [list data $source] [::app::data info $source]
+            foreach name [::app::trace list $source] {
+                set path [list $source $name]
+                dict set state [list trace $path] [::app::trace info $path]
+            }
+            foreach raw [::app::rawplot list $source] {
+                dict set state [list rawplot $source $raw] [::app::rawplot info $source $raw]
+                foreach name [::app::trace list $source -rawplot $raw] {
+                    set path [list $source $raw $name]
+                    dict set state [list trace $path] [::app::trace info $path]
+                }
+            }
+        }
+        dict set state panels [layoutState [::app::panel layout]]
+        foreach panel [::app::panel list] {
+            dict set state [list panel $panel] [paneState [::app::panel info $panel]]
+        }
+        dict set state tabs [::app::tab list]
+        dict set state selected [::app::tab current]
+        foreach tab [dict get $state tabs] {
+            dict set state [list tab $tab] [layoutState [::app::tab layout $tab]]
+        }
+        foreach p [::app::plot list] {
+            set info [::app::plot info $p]
+            dict set state [list plot $p] [paneState $info]
+            if {[dict get $info type] eq {trackgraph}} {
+                dict set state [list tracks $p] [::app::track list $p]
+                foreach track [dict get $state [list tracks $p]] {
+                    dict set state [list track $p $track] [::app::track info $p $track]
+                }
+            }
+            dict set state [list elements $p] [::app::element list $p]
+            foreach name [dict get $state [list elements $p]] {
+                dict set state [list element $p $name] [::app::element info $p $name]
+            }
+            dict set state [list crosshairs $p] [::app::view crosshairs $p]
+            dict set state [list closest $p] [::app::view closest $p]
+            foreach axis [::app::axis list $p] {
+                # Compare configured ranges. Auto-computed limits depend on viewport size and font metrics.
+                set properties [dict remove [::app::axis info $p $axis] limits]
+                foreach bound {min max} {
+                    if {[dict get $properties $bound] ne {}} {
+                        dict set properties $bound [format %.10g [dict get $properties $bound]]
+                    }
+                }
+                dict set state [list axis $p $axis] $properties
+            }
+        }
+        return [lsort -stride 2 $state]
+    }
+
+    proc replay {file} {
+        # Rebuild from a fresh session and report only missing, extra or changed records.
+        update
+        ::app::record stop
+        ::app::record save $file
+        set expected [sessionState]
+        ::app::cleanup
+        ::app::setup
+        try {
+            uplevel #0 [list source -encoding utf-8 $file]
+            update
+            set actual [sessionState]
+        } finally {
+            set ::app::files [[::app::tree] children {}]
+        }
+        set differences {}
+        foreach key [lsort -unique [concat [dict keys $expected] [dict keys $actual]]] {
+            if {![dict exists $actual $key] || ![dict exists $expected $key] ||
+                    [dict get $actual $key] ne [dict get $expected $key]} {
+                dict set differences $key [list [dict getdef $expected $key missing] [dict getdef $actual $key missing]]
+            }
+        }
+        return $differences
+    }
+}
+
+test recording-2.1 {replay a mixed session after graph edits, repeated renames and failed operations} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory mixedSession]
+    ::app::record start
+} -body {
+    set base [file dirname $::app::fixture]
+    ::app::loadFile [file join $base tran.raw]
+    ::app::loadFile [file join $base IGBT.txt] csv
+    ::tkcon::EmbeddedEval {
+        lassign [data list] raw csv
+        set p [plot rename {Plot 1} Ordinary]
+        set p [plot rename $p {Output [A]}]
+        set path [list $raw plot0 v(vdd)]
+        set a [trace add $p $path]
+        set b [trace add $p $path]
+        element select $p [list $a $b]
+        element remove $p -elements [list $a]
+        element clear $p
+        data rename $raw First
+        data rename First {Run $2}
+        set t [plot add -type trackgraph -relative $p -side bottom]
+        set second [track add $t]
+        set line [trace add $t [list $csv V(n001)] -track $second]
+        element select $t [list $line]
+        prefs set -traceLabelFormat plot
+        plot configure $t -plotgrid on
+        plot reset $t
+        plot configure $t -tracklegendmode both
+        catch {plot rename $t $p}
+        set tabName [tab rename [tab current] First]
+        tab rename $tabName Waveforms
+        set page [tab add]
+        set polar [plot add -type polar]
+        view closest $polar -format polar
+        view crosshairs $polar -mode closest
+        tab select Waveforms
+        update
+        view zoom $p 0.75 -axes x
+    }
+    ::integration::replay [file join $dir mixed.tcl]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory mixedSession
+} -result {}
+
+test recording-2.2 {replay panel changes, tab and pane deletion and independent widget notifications} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory layoutSession]
+    set m [::app::layout]
+    ::app::record start
+} -body {
+    set panel .app.topLayout
+    set frame [winfo parent [::app::widget console]]
+    set token [$panel undock [$panel node $frame] -geometry 420x300+50+50]
+    update
+    $panel dock $token
+    .app.mainMenu.view invoke Console
+    set w [::app::addPane {Track graph}]
+    $m remove [$m locate $w]
+    $m.tabAdd invoke
+    $m deletetab [$m selecttab]
+    update
+    ::app::panel lock {Data panel} true
+    ::integration::replay [file join $dir layout.tcl]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory layoutSession
+} -result {}
+
+test recording-2.3 {individual branch notifications, failed commands and restarting an empty buffer} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set source [::app::loadFile $::app::fixture]
+    set tree [::app::tree]
+    set raw [$source getRawPlot plot0]
+    set path [list [$source configure -name] plot0]
+    ::app::data expand
+} -body {
+    ::app::record start
+    $tree focus $raw
+    $tree item $raw -open false
+    event generate $tree <<TreeviewClose>>
+    set result [list [catch {::app::data expand -path [list missing plot0]}]]
+    set commands [::app::record stop]
+    lappend result [expr {$commands eq [list [list data collapse -path $path]]}]
+    ::app::data expand
+    ::tkcon::EmbeddedEval [lindex $commands 0]
+    lappend result [expr {!![$tree item $raw -open]}] [expr {!![$tree item [$source getRawPlot plot1] -open]}]
+    ::app::record start
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 0 1 {}}
+
+if {[testConstraint fullIntegration]} {
+    ::integration::monitor remove
+}
+
+test coverage-1.1 {every public operation succeeds at least once outside help} -constraints fullIntegration -body {
+    set missing {}
+    foreach command $::integration::expected {
+        if {![dict exists $::integration::exercised $command]} {
+            lappend missing $command
+        }
+    }
+    set missing
+} -result {}
 
 cleanupTests
 if {[testConstraint displayAvailable]} {
