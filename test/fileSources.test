@@ -11,10 +11,16 @@ testConstraint displayAvailable [expr {![catch {package require Tk}]}]
 if {[testConstraint displayAvailable]} {
     package require splitlayout
     package require tooltip
+    package require rbc::graphtoolbar
+    package require ttkmenu
 }
 
 namespace eval ::filetest {
     variable fixture [file join [file dirname [info script]] ac_multiplot.raw]
+    oo::class create Panel {
+        superclass ::spicetracesurfer::gui::PlotsPanel
+        method InitializeFonts {} {}
+    }
     oo::class create Session {
         superclass ::spicetracesurfer::gui::Session
         constructor {} {
@@ -30,13 +36,27 @@ namespace eval ::filetest {
         }
         destructor {
             my variable FileDataSources
-            destroy .layout
+            destroy .plots .layout
             dict for {path source} $FileDataSources {
                 $source destroy
             }
         }
         method open {path} {
             return [my OpenFileSource $path raw]
+        }
+        method edit {source} {
+            my variable WidgetsPaths
+            set menu [my BuildSourceMenu $source]
+            $menu invoke {Rename source...}
+            return $WidgetsPaths(dataPanel).renameSource.form
+        }
+        method graph {} {
+            my variable WidgetsPaths
+            ::filetest::Panel new .plots
+            set WidgetsPaths(plotsPanel) .plots
+            pack .plots -fill both -expand true
+            update
+            return [[lindex [.plots.topLayout contents] 0] subwidget graph]
         }
         method frame {} {
             my variable ToggleablePanes
@@ -105,6 +125,84 @@ test fileSources-1.3 {avoid the default result alias and calculation name} \
     $session destroy
     removeDirectory sources
 } -result {sources/results sources/calculation}
+
+test fileSources-2.1 {invalid names keep the editor open and cancellation preserves the source} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    set session [::filetest::Session new]
+    set source [$session open [::filetest::copyRaw $dir a.raw]]
+    $session open [::filetest::copyRaw $dir b.raw]
+    set tree [$session tree]
+} -body {
+    set f [$session edit $source]
+    set result [list [$f.name get]]
+    foreach name {{} {   } b.raw results calculation} {
+        $f.name delete 0 end
+        $f.name insert 0 $name
+        $f.rename invoke
+        lappend result [expr {[$f.message cget -text] ne {} && [$f.name get] eq $name}]
+    }
+    $f.cancel invoke
+    lappend result [winfo exists $f] [$tree item $source -text] [$source configure -name]
+} -cleanup {
+    $session destroy
+    removeDirectory sources
+} -result {a.raw 1 1 1 1 1 0 a.raw a.raw}
+
+test fileSources-2.2 {rename the clicked source, preserve other labels and reopen by original path} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    set session [::filetest::Session new]
+    set path [makeFile {Title: source labels
+Date: test
+Plotname: Transient Analysis
+Flags: real
+No. Variables: 2
+No. Points: 2
+Variables:
+0 time time
+1 v(1) voltage
+Values:
+0 0
+  1
+1 1
+  2
+} a.raw $dir]
+    file copy $path [file join $dir b.raw]
+    set source [$session open $path]
+    set other [$session open [file join $dir b.raw]]
+    set tree [$session tree]
+    set graph [$session graph]
+    set trace [[$source getRawPlot plot0] getTrace v(1)]
+    .plots addTrace $trace $graph
+    .plots addTrace [[$other getRawPlot plot0] getTrace v(1)] $graph
+    $graph element configure line2 -label Custom
+    set vector [$graph element cget line1 -ydata]
+} -body {
+    set name {-run [1] $gain / 2}
+    set f [$session edit $source]
+    $f.name delete 0 end
+    $f.name insert 0 $name
+    $f.rename invoke
+    set result [list [winfo exists $f] [expr {[$source configure -name] eq $name}] \
+            [expr {[$tree item $source -text] eq $name}] [expr {[$session open $path] eq $source}] \
+            [expr {[$graph element cget line1 -ydata] eq $vector}] \
+            [expr {[$graph element cget line1 -label] eq "$name \u2192 plot0 \u2192 v(1)"}] \
+            [$graph element cget line2 -label] [$other configure -name]]
+    foreach format {plot short} {
+        .plots configure -tracelabelformat $format
+        $graph element configure line1 -label Local
+        set f [$session edit $source]
+        $f.name delete 0 end
+        $f.name insert 0 "new $format"
+        $f.rename invoke
+        lappend result [$graph element cget line1 -label]
+    }
+    set result
+} -cleanup {
+    $session destroy
+    removeDirectory sources
+} -result {0 1 1 1 1 1 Custom b.raw Local Local}
 
 cleanupTests
 if {[testConstraint displayAvailable]} {

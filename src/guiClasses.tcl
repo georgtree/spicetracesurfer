@@ -79,9 +79,12 @@ namespace eval ::spicetracesurfer::gui {
         directly owned by a source omits the plot component. The arrow is a display separator only.
 
         A format change updates existing elements in following graphs. A local choice also applies to
-        future additions to that graph. After renaming a source, call `$plotsPanel refreshTraceLabels`
-        to update all managed graphs, including those with local formats. Renaming alone emits no
-        notification. Each refresh matches Y vector commands against a temporary ownership dictionary.
+        future additions to that graph. Right-click a source row and choose **Rename source...** to change
+        its display name. Names must contain non-whitespace text and be unique within the session. Comparison
+        is literal and case-sensitive. The file path, trace objects and existing evaluator aliases stay unchanged.
+        The session refreshes full labels for this source even in hidden, floating or locally configured graphs.
+        A direct change to `-name` emits no notification. Call `$plotsPanel refreshTraceLabels $source` to
+        refresh one source or omit the argument for all labels. Each refresh uses a temporary Y vector index.
         It leaves unknown vectors alone and replaces custom labels on recognised Y vectors. Independent
         X vectors, element names and pen assignments do not participate in the lookup.
 
@@ -1262,12 +1265,80 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method DataContextMenu {data} {
-        # Post the trace menu for a trace row reported by the data panel.
+        # Post the menu for the source or trace under the pointer.
         #  data - Event dictionary with `item`, `tags`, `X` and `Y` fields.
         dict with data {}
-        if {{trace} in $tags} {
+        if {{source} in $tags} {
+            ttkmenu::popup [my BuildSourceMenu $item] $X $Y
+        } elseif {{trace} in $tags} {
             ttkmenu::popup [my BuildTraceMenu $item] $X $Y
         }
+    }
+    method BuildSourceMenu {source} {
+        # Build actions for the clicked source independently of the current selection.
+        #  source - DataSource object used as the tree item ID.
+        #
+        # Returns: The source popup menu pathname.
+        set menu $WidgetsPaths(dataPanel).sourceMenu
+        destroy $menu
+        menu $menu -tearoff 0
+        $menu add command -label {Rename source...} -command [namespace code [list my EditSourceName $source]]
+        return $menu
+    }
+    method EditSourceName {source} {
+        # Open a modal editor over the data panel, including when it is floating.
+        #  source - Source whose display name should be selected.
+        set parent [winfo toplevel $WidgetsPaths(dataPanel)]
+        set w [toplevel $WidgetsPaths(dataPanel).renameSource]
+        wm withdraw $w
+        wm transient $w $parent
+        wm title $w {Rename source}
+        wm resizable $w false false
+        set f [ttk::frame $w.form -padding 12]
+        pack $f -fill both -expand true
+        ttk::label $f.label -text {Source name}
+        ttk::entry $f.name -width 40
+        $f.name insert 0 [$source configure -name]
+        $f.name selection range 0 end
+        ttk::label $f.message -text {}
+        set close [list ::tk::RestoreFocusGrab $w $f.name destroy]
+        ttk::button $f.rename -text Rename -command [namespace code [list my CommitSourceName $source $w]]
+        ttk::button $f.cancel -text Cancel -command $close
+        grid $f.label -columnspan 3 -sticky w -pady {0 4}
+        grid $f.name -columnspan 3 -sticky ew
+        grid $f.message -columnspan 3 -sticky w -pady 4
+        grid x $f.rename $f.cancel -padx 3
+        grid columnconfigure $f 0 -weight 1
+        bind $f.name <Return> [list $f.rename invoke]
+        bind $f.name <KP_Enter> [list $f.rename invoke]
+        bind $w <Escape> $close
+        wm protocol $w WM_DELETE_WINDOW $close
+        ::tk::PlaceWindow $w widget $parent
+        ::tk::SetFocusGrab $w $f.name
+    }
+    method CommitSourceName {source w} {
+        # Validate against live names and keep the editor open on invalid input.
+        #  source - Source selected by the context menu.
+        #  w - Rename dialog pathname.
+        set f $w.form
+        set name [$f.name get]
+        if {$name eq [$source configure -name]} {
+            ::tk::RestoreFocusGrab $w $f.name destroy
+            return
+        }
+        if {[string trim $name] eq {}} {
+            $f.message configure -text {Enter a nonblank source name.}
+        } elseif {$name in [my UnavailableSourceNames]} {
+            $f.message configure -text {This name is already in use or reserved.}
+        } else {
+            $source configure -name $name
+            $WidgetsPaths(dataPanel) treeview item $source -text $name
+            $WidgetsPaths(plotsPanel) refreshTraceLabels $source
+            ::tk::RestoreFocusGrab $w $f.name destroy
+            return
+        }
+        focus $f.name
+        $f.name selection range 0 end
     }
     method BuildTraceMenu {trace} {
         # Rebuild the destination menu from live docked, floating and hidden plots.
@@ -1339,14 +1410,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return $result
     }
+    method UnavailableSourceNames {} {
+        # Reserve the calculation source and default evaluator alias for both opening and renaming.
+        #
+        # Returns: Current and reserved source names.
+        return [list {*}[my GetDataSourcesNames all] calculation results]
+    }
     method FileSourceName {path} {
         # Choose a stable display name without renaming existing sources.
         #  path - Normalized file path.
         #
         # Reserve the calculation source name and the default Evaluator result alias even before creation.
         # Returns: The shortest unused path suffix, with a numeric fallback for an occupied absolute path.
-        set names [my GetDataSourcesNames all]
-        lappend names calculation results
+        set names [my UnavailableSourceNames]
         set parts [file split $path]
         for {set i [expr {[llength $parts] - 1}]} {$i >= 0} {incr i -1} {
             set name [file join {*}[lrange $parts $i end]]
@@ -1633,7 +1709,6 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         #
         # Returns: A subset of `object`, `source`, `rawplot` and `trace`.
         set tags [list]
-        puts $item
         foreach tag {object source rawplot trace} {
             if {[$Subwidgets(treeview) tag has $tag $item]} {
                 lappend tags $tag
@@ -2248,8 +2323,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return $records
     }
-    method refreshTraceLabels {} {
+    method refreshTraceLabels {{source {}}} {
         # Refresh trace labels after a source or trace rename, preserving each graph's format.
+        #  source - For a source rename, restrict updates to its full labels. Omit to refresh all labels.
         #
         # Includes hidden, floating and locally configured graphs. Labels on elements without
         # an identifiable Y trace are preserved. No graph or element is recreated.
@@ -2259,8 +2335,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             if {![llength [$w graph element names]]} {
                 continue
             }
+            if {($source ne {}) && ([$w configure -tracelabelformat] ne {full})} {
+                continue
+            }
             if {![info exists owners]} {
                 set owners [::spicetracesurfer::Trace vectorOwners]
+                if {$source ne {}} {
+                    set owners [dict filter $owners script {vector trace} {
+                        expr {[$trace configure -source] eq $source}
+                    }]
+                }
             }
             incr changed [$w refreshTraceLabels $owners]
         }
