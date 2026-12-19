@@ -299,6 +299,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
 .br
+\fBSESSIONOBJ ConsoleHasFocus\fP
+.br
 \fBSESSIONOBJ CreateDataSource\fP \fI?args?\fP
 .br
 \fBSESSIONOBJ CreateMenu\fP
@@ -599,7 +601,7 @@ trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .IP [4]
 \fBResolve and validate\&.\fP The trace add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. Resolving the names again gives a drop the same validation and errors as a typed command\&.
 .IP [5]
-\fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addElement, which maps the first local Y axis, obtains the vectors and creates the pen and RBC element\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. Following the trace is part of this action\&.
+\fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addElement, which maps the first local Y axis, obtains the vectors and creates the pen and RBC element\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
 .IP [6]
 \fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the element name\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
 .PP
@@ -712,8 +714,10 @@ X vectors, element names and pen assignments do not participate in the lookup\&.
 Tree item IDs are model object commands\&. Display names need not identify a trace uniquely\&.
 Both menu selection and dragging resolve a graph and, for a track graph, a track name\&. The
 plot window obtains the axis and waveform vectors at insertion time and maps the element to
-the track's first Y axis\&. Following a trace selects and focuses a docked destination after
-insertion\&. Selection lives in each graph's legend state\&. Removing a plotted element leaves
+the track's first Y axis\&. With followTrace enabled, the panel selects the docked destination
+tab after insertion\&. It also focuses the plot unless the docked or floating console currently
+holds keyboard focus\&. This depends on the focused pane, regardless of how the trace was added\&.
+Selection lives in each graph's legend state\&. Removing a plotted element leaves
 the source trace and its vectors available for reuse\&.
 .SH CLASSES
 .PP
@@ -1623,7 +1627,7 @@ dropTarget
 Resolve a destination for the session drag handler\&.
 .TP
 FollowTrace
-Select and focus the current docked pane after successful insertion\&.
+Reveal the docked destination after insertion and respect the host's keyboard focus policy\&.
 .TP
 GetGraphPreferences
 Supply the current panel defaults and resolve the latest pane title on reset\&.
@@ -1720,7 +1724,7 @@ Check a proposed tab title against all current tab labels\&.
 .RS 4n
 .TP
 -followtrace
-Readable, writable\&. Select and focus a docked destination after adding a trace\&.
+Readable, writable\&. Select the docked destination tab and focus the plot unless the host requests that keyboard focus stay in the current pane\&.
 .TP
 -opaqueresize
 Readable, writable\&. Forward live resizing to the nested splitlayout\&.
@@ -1770,8 +1774,13 @@ frameName
 New panel widget pathname\&.
 .TP
 args
-Panel property/value pairs\&.
+Panel property/value pairs and an optional constructor-only -keepfocuscommand prefix\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+The prefix receives no arguments\&. Return true to preserve keyboard focus when following a
+trace\&. The destination tab is still selected\&. By default the destination pane receives focus\&.
 .PP
 .RS -4n
 \fBdestructor\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -1889,7 +1898,7 @@ Destination track name for a track graph, otherwise empty\&. Optional, default "
 \fBDescription\fR
 .PP
 With trace following enabled, a successful insertion selects the destination tab when necessary and
-focuses its pane\&. Floating and hidden destinations do not change the selected tab\&.
+focuses its pane unless the host preserves focus\&. Floating and hidden destinations leave the tab unchanged\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -1927,7 +1936,7 @@ Another panel or a standalone plot can share the traceDropTarget bindtag\&.
 \fBFollowTrace\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Select and focus the current docked pane after successful insertion\&.
+Reveal the docked destination after insertion and respect the host's keyboard focus policy\&.
 .RS 4n
 \fBPLOTSPANELOBJ FollowTrace\fP \fIw\fP
 .br
@@ -3683,6 +3692,9 @@ Destroy the session in response to a close request\&.
 CommitSourceName
 Validate the submitted name against live permissions and registered names\&.
 .TP
+ConsoleHasFocus
+Check the current pane identity because docking can replace its leaf ID\&.
+.TP
 CreateDataSource
 Create the calculation source or prompt for a file and populate the data panel\&.
 .TP
@@ -4023,6 +4035,20 @@ Source selected by the context menu\&.
 name
 Proposed literal source name\&.
 .RE
+.PP
+.RS -4n
+\fBConsoleHasFocus\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Check the current pane identity because docking can replace its leaf ID\&.
+.RS 4n
+\fBSESSIONOBJ ConsoleHasFocus\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True while the docked or floating console pane contains the keyboard focus\&.
 .PP
 .RS -4n
 \fBCreateDataSource\fR (::spicetracesurfer::gui::Session)

@@ -187,7 +187,7 @@ namespace eval ::spicetracesurfer::gui {
         5. **Update the plot.** The panel locates the owning `PlotWindow`. Its `addTrace` builds the label
            and passes both traces to `addElement`, which maps the first local Y axis, obtains the vectors
            and creates the pen and RBC element. The panel handles `<<PlotWindowTraceAdded>>` according to
-           the followTrace preference. Following the trace is part of this action.
+           the followTrace preference. The session supplies the focus exception for console input.
         6. **Finish the command.** On success, `Execute` appends one command while recording and returns
            the element name. On error, it propagates the error without appending the command. In either
            case the recording guard is released and the baseline refreshed. The drag handler restores
@@ -298,8 +298,10 @@ namespace eval ::spicetracesurfer::gui {
         Tree item IDs are model object commands. Display names need not identify a trace uniquely.
         Both menu selection and dragging resolve a graph and, for a track graph, a track name. The
         plot window obtains the axis and waveform vectors at insertion time and maps the element to
-        the track's first Y axis. Following a trace selects and focuses a docked destination after
-        insertion. Selection lives in each graph's legend state. Removing a plotted element leaves
+        the track's first Y axis. With `followTrace` enabled, the panel selects the docked destination
+        tab after insertion. It also focuses the plot unless the docked or floating console currently
+        holds keyboard focus. This depends on the focused pane, regardless of how the trace was added.
+        Selection lives in each graph's legend state. Removing a plotted element leaves
         the source trace and its vectors available for reuse.
     }
 }
@@ -1597,7 +1599,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # create PlotsPanel
         set topRightNodeFrame [$manager frame $topRightNode]
         $manager header $topRightNode -title {Plots panel}
-        set WidgetsPaths(plotsPanel) [PlotsPanel $topRightNodeFrame.plotsPanel {*}[dict getdef $options plotsPanel {}]]
+        set WidgetsPaths(plotsPanel) [PlotsPanel $topRightNodeFrame.plotsPanel\
+                -keepfocuscommand [namespace code {my ConsoleHasFocus}] {*}[dict getdef $options plotsPanel {}]]
         pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
         dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
         # create console
@@ -1612,6 +1615,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my CreateMenu
         pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayout)
         #$WidgetsPaths(plotsPanel) getGraphs
+    }
+    method ConsoleHasFocus {} {
+        # Check the current pane identity because docking can replace its leaf ID.
+        #
+        # Returns: True while the docked or floating console pane contains the keyboard focus.
+        set manager $WidgetsPaths(topLayout)
+        set id [$manager locate $WidgetsPaths(console) -state {docked floating}]
+        return [expr {$id ne {} && [$manager hasfocus $id]}]
     }
     method showPreferences {} {
         # Create the preferences window on first use and show it with the current session values.
@@ -2998,7 +3009,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             }
             propertydescriptions {
                 -followtrace {
-                    Select and focus a docked destination after adding a trace.
+                    Select the docked destination tab and focus the plot unless the host requests that
+                    keyboard focus stay in the current pane.
                 }
                 -opaqueresize {
                     Forward live resizing to the nested splitlayout.
@@ -3013,6 +3025,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     variable FollowTrace
+    variable KeepFocusCommand
     variable GraphPreferences
     property followtrace -get {
         return $FollowTrace
@@ -3057,9 +3070,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     constructor {frameName args} {
         # Construct the nested layout and create the first ordinary plot using the supplied preferences.
         #  frameName - New panel widget pathname.
-        #  args - Panel property/value pairs.
+        #  args - Panel property/value pairs and an optional constructor-only -keepfocuscommand prefix.
+        #
+        # The prefix receives no arguments. Return true to preserve keyboard focus when following a
+        # trace. The destination tab is still selected. By default the destination pane receives focus.
         if {[llength $args] % 2} {
             return -code error {Expected option/value pairs}
+        }
+        set KeepFocusCommand [dict getdef $args -keepfocuscommand {}]
+        if {[dict exists $args -keepfocuscommand]} {
+            set args [dict remove $args -keepfocuscommand]
         }
         my InitializeGraphPreferences
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
@@ -3336,7 +3356,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return $w
     }
     method FollowTrace {w} {
-        # Select and focus the current docked pane after successful insertion.
+        # Reveal the docked destination after insertion and respect the host's keyboard focus policy.
         #  w - Plot window that emitted the event.
         if {!$FollowTrace} {
             return
@@ -3346,11 +3366,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         if {$id eq {}} {
             return
         }
+        set keepFocus [expr {$KeepFocusCommand ne {} && [uplevel #0 [list {*}$KeepFocusCommand]]}]
         set tab [$manager tab $id]
         if {($tab ne {}) && ($tab ne [$manager selecttab])} {
             $manager selecttab $tab
         }
-        if {![$manager hasfocus $id]} {
+        if {!$keepFocus && ![$manager hasfocus $id]} {
             focus [$manager frame $id]
         }
     }
@@ -3459,7 +3480,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #  track - Destination track name for a track graph, otherwise empty.
         #
         # With trace following enabled, a successful insertion selects the destination tab when necessary and
-        # focuses its pane. Floating and hidden destinations do not change the selected tab.
+        # focuses its pane unless the host preserves focus. Floating and hidden destinations leave the tab unchanged.
         #
         # Returns: The result of element creation.
         return [[my PlotFor $target] addTrace $trace $track]

@@ -343,7 +343,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -traceLabelFormat format - Use `short`, `plot` or `full` waveform labels.
         #  -trackLegendMode mode - Use `global`, `perTrack` or `both` for track graph legends.
         #  -plotGrid mode - Set grid visibility to `default`, `on` or `off`.
-        #  -followTrace boolean - Select and focus the destination of a newly plotted waveform.
+        #  -followTrace boolean - Reveal the destination and focus it unless the console has focus.
         #  -plotTooltips boolean - Show plot pane tooltips.
         #  -plotShowStructure boolean - Outline plot split regions.
         #
@@ -612,7 +612,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         #
         # Uses the associated trace for X and the selected trace for Y. On a track graph the first Y axis of the
         # chosen track receives the waveform. A missing axis or invalid track raises an error. The `followTrace`
-        # preference controls focus after insertion.
+        # preference reveals a docked destination and leaves keyboard focus in the console when typing there.
         #
         #     set source [data open test/tran.raw]
         #     set scope [plot add -type trackgraph]

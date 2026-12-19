@@ -476,6 +476,39 @@ test session-2.3 {CSV menu insertion follows the target tab and refreshes existi
     set result
 } -cleanup ::app::cleanup -result [list 1 {sample.csv → signal} signal 1]
 
+foreach state {docked floating} {
+    test session-2.4-$state "trace add follows tabs while the $state console keeps keyboard focus" \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        ::app::sample
+        set m [::app::layout]
+        set first [$m selecttab]
+        set id [$m locate [::app::graph]]
+        set input $::tkcon::PRIV(console)
+        ::app::tab add
+        if {$state eq {floating}} {
+            ::app::panel undock Console
+        }
+        update
+        focus -force $input
+        update
+    } -body {
+        set result [list [expr {[focus] eq $input}]]
+        # The first insertion switches tabs. The next one targets the current tab.
+        foreach pass {1 2} {
+            set line [::tkcon::EmbeddedEval {trace add {Plot 1} {sample.csv signal}}]
+            update
+            lappend result $line [expr {[$m selecttab] eq $first}] [expr {[focus] eq $input}]
+        }
+        # The exception follows the live focus, even when using the same command entry point.
+        focus -force [::app::tree]
+        update
+        ::tkcon::EmbeddedEval {trace add {Plot 1} {sample.csv signal}}
+        update
+        lappend result [$m hasfocus $id]
+    } -cleanup ::app::cleanup -result {1 line1 1 1 line2 1 1 1}
+}
+
 test graphMenu-1.2 {route a trace to docked, floating and hidden graphs, then remove the last target} \
         -constraints displayAvailable -setup {
     ::app::setup

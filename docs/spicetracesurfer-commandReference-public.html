@@ -463,6 +463,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#buildtracemenu"><code class="docutils literal notranslate"><span class="pre">BuildTraceMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#close"><code class="docutils literal notranslate"><span class="pre">Close</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#commitsourcename"><code class="docutils literal notranslate"><span class="pre">CommitSourceName</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#consolehasfocus"><code class="docutils literal notranslate"><span class="pre">ConsoleHasFocus</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createdatasource"><code class="docutils literal notranslate"><span class="pre">CreateDataSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createmenu"><code class="docutils literal notranslate"><span class="pre">CreateMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createrecordingmenu"><code class="docutils literal notranslate"><span class="pre">CreateRecordingMenu</span></code></a></li>
@@ -1557,7 +1558,7 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-fixedFontSize</span> <span class="pre">points</span></code></dt><dd><p>Fixed-width font size from 6 to 40 points.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-followTrace</span> <span class="pre">boolean</span></code></dt><dd><p>Select and focus the destination of a newly plotted waveform.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-followTrace</span> <span class="pre">boolean</span></code></dt><dd><p>Reveal the destination and focus it unless the console has focus.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-fontFamily</span> <span class="pre">family</span></code></dt><dd><p>Interface font family or <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
 </dd>
@@ -2001,7 +2002,7 @@ defaults.</p>
 <p class="rubric">Description</p>
 <p>Uses the associated trace for X and the selected trace for Y. On a track graph the first Y axis of the
 chosen track receives the waveform. A missing axis or invalid track raises an error. The <code class="docutils literal notranslate"><span class="pre">followTrace</span></code>
-preference controls focus after insertion.</p>
+preference reveals a docked destination and leaves keyboard focus in the console when typing there.</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>set source [data open test/tran.raw]
 set scope [plot add -type trackgraph]
 trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
