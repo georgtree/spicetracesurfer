@@ -547,6 +547,7 @@ test session-3.1 {cancel a drag, drop a trace, select, clear and remove without 
     set plot [lindex [[::app::widget plotsPanel] plotWindows] 0]
     set menu [[$plot subwidget contextMenu] entrycget {Selected waveforms} -menu]
 } -body {
+    ::app::record start
     focus -force $tree
     ::app::press $trace
     event generate $tree <ButtonRelease-1>
@@ -570,7 +571,8 @@ test session-3.1 {cancel a drag, drop a trace, select, clear and remove without 
         lappend result [$plot selectedElements]
     }
     lappend result [$g element names] [$g pen names auto*] [[$trace getVector] length]
-} -cleanup ::app::cleanup -result {{} 1 {} line1 normal {} line1 normal {} {} {} 3}
+    lappend result [lmap command [::app::record stop] {lrange $command 0 1}]
+} -cleanup ::app::cleanup -result {{} 1 {} line1 normal {} line1 normal {} {} {} 3 {{trace add} {element select} {element select} {element select} {element remove}}}
 
 test session-4.1 {launch and close the actual root from the File menu in an isolated interpreter} \
         -constraints displayAvailable -setup {
@@ -774,6 +776,151 @@ test commands-1.6 {native ensemble maps control discovery, exact matching and he
     lappend result [namespace eval ${root}::plot {list [namespace which list] [namespace which info]}] \
             [namespace eval ${root}::prefs {namespace which set}] [::app::plot list]
 } -cleanup ::app::cleanup -result {1 1 1 1 1 1 {::list ::info} ::set {{Plot 1}}}
+
+### Record and replay through the real application console and widget callbacks
+
+test recording-1.1 {menu and TkCon share a buffer, exclude queries, errors, help and queued echoes} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set menu .app.mainMenu.record
+} -body {
+    set result [list [::app::record status]]
+    $menu invoke Start
+    uplevel #0 [$menu cget -postcommand]
+    lappend result [$menu entrycget Start -state] [::app::record status]
+    ::tkcon::EmbeddedEval {
+        plot list
+        plot add -help
+        plot proportions -help
+        prefs get
+        view crosshairs {Plot 1}
+        catch {plot rename missing rejected}
+        catch {prefs set -fontSize 0}
+        tab add
+        tab rename {Tab 2} Scope
+        prefs set -showPlotLegend false
+        plot configure {Plot 2} -plotgrid on
+        view zoom {Plot 2} 0.8
+    }
+    update
+    lappend result [lmap cmd [::app::record commands] {lrange $cmd 0 1}]
+    uplevel #0 [$menu cget -postcommand]
+    $menu invoke Clear
+    lappend result [::app::record status] [::app::record commands]
+    .app.mainMenu.view invoke Console
+    $menu invoke Stop
+    .app.mainMenu.view invoke Console
+    lappend result [::app::record status] [::app::record commands]
+    ::app::record start
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result {0 disabled 1 {{tab add} {tab rename} {prefs set} {plot configure} {view zoom}} 1 {} 0 {{panel hide Console}} {}}
+
+test recording-1.2 {replay real file, rename, Add pane, track menu, selection and navigation in another session} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory recordings]
+    set path [file join $dir {session [1].tcl}]
+    set name {run [error injection] $gain ; # λ}
+    ::app::setup
+} -body {
+    ::app::record start
+    set source [::app::loadFile [file join [file dirname $::app::fixture] tran.raw]]
+    set form [::app::edit $source]
+    $form.name delete 0 end
+    $form.name insert 0 $name
+    $form.ok invoke
+    set trace [[$source getRawPlot plot0] getTrace v(vdd)]
+    set w [::app::addPane {Track graph}]
+    set g [$w subwidget graph]
+    lassign [::app::center $g track1] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set tracks [[$w subwidget contextMenu] entrycget Tracks -menu]
+    [$tracks entrycget {Add track} -menu] invoke {Before track1}
+    set menu [::app::context $trace trace]
+    set tab [$menu.addTo entrycget {Tab 1} -menu]
+    [$tab entrycget {Plot 2} -menu] invoke track2
+    update
+    set toolbar [$w subwidget graphtoolbar]
+    $toolbar legend state line1 active
+    $toolbar view zoom 0.75 -axes x
+    set expected [$toolbar view get]
+    update
+    set commands [::app::record stop]
+    set result [list [lmap cmd $commands {lrange $cmd 0 1}]]
+    ::app::record save $path
+    lappend result [catch {::app::record save $path}]
+    ::app::record save $path -force true
+    ::app::cleanup
+    ::app::setup
+    source -encoding utf-8 $path
+    update
+    set p {Plot 2}
+    set element [::app::element info $p line1]
+    lappend result [expr {[::app::data list] eq [list $name]}] [::app::track list $p] \
+            [dict get $element track] [::app::element selected $p] [expr {[::app::view get $p] eq $expected}] \
+            [expr {[dict get $element ydata] eq [list $name plot0 v(vdd)]}]
+} -cleanup {
+    set ::app::files [[::app::tree] children {}]
+    ::app::cleanup
+    removeDirectory recordings
+} -result {{{data open} {data rename} {plot add} {track add} {trace add} {element select} {view set}} 1 1 {track2 track1} track2 line1 1 1}
+
+test recording-1.3 {layout events resolve old titles and final placements without exposing widget identifiers} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set m [::app::layout]
+} -body {
+    ::app::record start
+    set w [::app::addPane {Track graph}]
+    set id [$m locate $w]
+    $m header $id -title {Current [A]}
+    $m proportions [$m parent $id] {2 1}
+    $m swap {*}[$m leaves]
+    $m move [$m locate $w] -bottom [lindex [$m leaves] 1]
+    set floating [$m undock [$m locate $w]]
+    $m dock $floating -left [$m root]
+    set page [namespace eval [info object namespace $m] {my InvokeTabAdd}]
+    $m tabtitle $page Overview
+    $m movetab $page -before [lindex [$m tabs] 0]
+    $m selecttab [lindex [$m tabs] 1]
+    update
+    set commands [::app::record stop]
+    set result [list [expr {[string first .app $commands] < 0}] [lmap cmd $commands {lrange $cmd 0 1}]]
+    ::app::cleanup
+    ::app::setup
+    foreach cmd $commands {
+        ::tkcon::EmbeddedEval $cmd
+    }
+    lappend result [::app::tab list] [::app::tab current] [::app::plot list -tab {Tab 1}] \
+            [dict get [::app::tab layout {Tab 1}] orient]
+} -cleanup ::app::cleanup -result {1 {{plot add} {plot rename} {plot proportions} {plot swap} {plot move} {plot undock} {plot dock} {plot proportions} {tab add} {tab rename} {tab move} {tab select}} {Overview {Tab 1}} {Tab 1} {{Current [A]} {Plot 1}} horizontal}
+
+test recording-1.4 {record folding, preferences, local settings, track removal and lock buttons} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set source [::app::loadFile $::app::fixture]
+    set fold [[::app::widget dataPanel] subwidget collapseButton]
+    set m [::app::layout]
+    set w [::app::addPane {Track graph}]
+    set leaf [$m locate $w]
+} -body {
+    ::app::record start
+    $fold invoke
+    $fold invoke
+    .app.mainMenu.file invoke Preferences...
+    .app.preferences.container.notebook.plots.followTrace invoke
+    .app.preferences.container.buttons.apply invoke
+    .app.preferences.container.buttons.cancel invoke
+    $w configure -plotgrid on
+    $w resetPreferences
+    $w configure -inheritpreferences true
+    set track [$w addTrack]
+    $w removeTrack $track
+    namespace eval [info object namespace $m] [list my GripAction $leaf lock]
+    namespace eval [info object namespace $m] [list my GripAction $leaf lock]
+    update
+    set result [::app::record stop]
+    list [lmap cmd $result {lrange $cmd 0 1}] [lrange $result end-1 end]
+} -cleanup ::app::cleanup -result {{{data expand} {data collapse} {prefs set} {plot configure} {plot reset} {plot inherit} {track add} {track remove} {plot lock} {plot lock}} {{plot lock {Plot 2} 1} {plot lock {Plot 2} 0}}}
 
 cleanupTests
 if {[testConstraint displayAvailable]} {

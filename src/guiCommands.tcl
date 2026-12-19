@@ -1,6 +1,6 @@
 # Session commands for the embedded console. Each ensemble has one hidden session parameter.
 namespace eval ::spicetracesurfer::gui::commands {
-    variable Groups {session prefs data rawplot trace tab panel plot track element axis view}
+    variable Groups {session prefs data rawplot trace tab panel plot track element axis view record}
 
     proc Install {session} {
         # Check every name before installing any aliases.
@@ -28,7 +28,7 @@ namespace eval ::spicetracesurfer::gui::commands {
 
     proc Invoke {ensemble session {operation -help} args} {
         # A bare group requests help. Tcl resolves the operation using the ensemble map.
-        tailcall $ensemble $session $operation {*}$args
+        tailcall Call $session Execute [namespace tail $ensemble] $operation {*}$args
     }
 
     proc Operations {group} {
@@ -1920,5 +1920,78 @@ namespace eval ::spicetracesurfer::gui::commands::view {
             $graphtoolbar configure -crosshairsmode [dict get $opts mode]
         }
         return [$graphtoolbar configure -crosshairsmode]
+    }
+}
+
+namespace eval ::spicetracesurfer::gui::commands::record {
+    namespace path [namespace parent]
+    namespace ensemble create -parameters {session} -prefixes false -map {
+        start    Start
+        stop     Stop
+        clear    Clear
+        status   Status
+        commands Commands
+        save     Save
+        -help    {::spicetracesurfer::gui::commands::Help record}
+    }
+
+    proc Start {session args} {
+        # Start a fresh recording from the current application state.
+        #
+        # Discards the previous recording. Replay requires the same starting tabs, plots, data and preferences.
+        # Start in a new session to build a script for another fresh session.
+        #
+        # Returns: An empty string.
+        Parse {record start} {Clear the buffer and start recording actions} {} $args
+        Call $session RecordingControl start
+    }
+
+    proc Stop {session args} {
+        # Finish recording and retain the buffer for inspection or saving.
+        #
+        # Returns: A list of Tcl command lists in execution order.
+        Parse {record stop} {Stop recording and return the recorded commands} {} $args
+        return [Call $session RecordingControl stop]
+    }
+
+    proc Status {session args} {
+        # Check whether the current session is recording.
+        #
+        # Returns: One while recording, otherwise zero.
+        Parse {record status} {Return whether recording is active} {} $args
+        return [Call $session RecordingControl status]
+    }
+
+    proc Clear {session args} {
+        # Discard recorded commands without changing the recording state.
+        #
+        # Returns: An empty string.
+        Parse {record clear} {Clear the buffer without stopping recording} {} $args
+        Call $session RecordingControl clear
+    }
+
+    proc Commands {session args} {
+        # Inspect the recording without stopping it.
+        #
+        # Returns: A list of Tcl command lists using the short names available in the application console.
+        Parse {record commands} {List recorded commands} {} $args
+        return [Call $session RecordingControl commands]
+    }
+
+    proc Save {session args} {
+        # Write a replay script using fully qualified application commands.
+        #  file - Destination Tcl script.
+        #  -force boolean - Allow replacement of an existing file. Defaults to false.
+        #
+        # Replay with `source -encoding utf-8 session.tcl`. Data files are referenced by absolute path.
+        # Saving leaves the recording state unchanged.
+        #
+        # Synopsis: file ?-force boolean?
+        # Returns: The supplied file path.
+        set opts [Parse {record save} {Save a UTF-8 Tcl replay script} {
+            {file -help {Destination file}}
+            {-force= -type boolean -default false -help {Overwrite an existing script}}
+        } $args]
+        return [Call $session RecordingControl save [dict get $opts file] [dict get $opts force]]
     }
 }

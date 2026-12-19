@@ -95,6 +95,138 @@ namespace eval ::spicetracesurfer::gui {
         in `sessionIntegration.test`. Session creation checks all aliases for collisions before installation.
         Closing the session removes its aliases and preserves unrelated procedures and variables in `::app`.
 
+        ### Action recording and replay
+
+        Start with a fresh window to record a complete workflow. Choose Start in the Record menu or run
+        `record start` in TkCon. Use Stop before saving. Replay the script in an equivalent starting session.
+
+            record start
+            set source [data open test/tran.raw]
+            set scope [plot add -type trackgraph]
+            trace add $scope [list $source plot0 v(vdd)]
+            record stop
+            record save session.tcl
+
+        In a fresh session, run `source -encoding utf-8 session.tcl`. Paths to input files are absolute.
+        The script uses `::app` commands and can also be sourced outside the console after GUI startup.
+        Only run replay scripts from trusted sources. They are executable Tcl programs.
+
+        ``` -caption {Recording and replay} diagram
+          +---------------+       +----------------+       +-----------------+
+          | GUI callbacks |       | TkCon commands |       | Replay script   |
+          +-------+-------+       +--------+-------+       +--------+--------+
+                  |                        |                        |
+                  +------------------------+------------------------+
+                                           |
+                                           v
+                                  +--------+--------+
+                                  | Session Execute |
+                                  +--------+--------+
+                                           |
+                                           v
+                                  +--------+--------+
+                                  | Tcl ensembles   |
+                                  +--------+--------+
+                                           |
+                                           v
+          +----------------+      +--------+--------+
+          | Widget actions |----->| Model and GUI   |
+          +-------+--------+      +--------+--------+
+                  |                        |
+                  | committed events       | successful commands
+                  v                        v
+          +-------+--------+      +--------+--------+      +-----------------+
+          | Event handlers |----->| Session recorder|----->| Saved Tcl file  |
+          +----------------+      +-----------------+      +-----------------+
+        ```
+
+        The `Session` class owns the recording buffer and execution guard. GUI callbacks resolve objects
+        to literal names, then pass the same arguments as the console to `Execute`. Only a successful outer
+        mutation appends a command. Queries, help, recorder controls, session closure, opening the preferences
+        dialog and file exports stay out of the buffer. A submitted preference change is a mutation.
+
+        Independent widget operations have already happened when the session observes them. Translate their
+        notifications into commands without executing them again. Each layout keeps a local index from frames
+        to titles and from split IDs to a descendant title and ancestor level. This preserves the old identity
+        across removal, movement and rename. An Add pane event precedes the graph factory. The session waits
+        for `<<PlotsPanelGraphAdded>>` with the leaf and window before recording the graph type. Dock events
+        omit the target. Use the resulting sibling order and proportions to recover the placement.
+
+        Graphtoolbar queues navigation and legend notifications. Compare the final ranges and selection with
+        the previous state to suppress echoes of scripted changes. The same comparison runs before recording
+        another command and when reading, stopping or saving the buffer. Several changes between observations
+        can collapse into one command. Replays reproduce axis ranges, not the exact navigation history.
+
+        The recording contains actions since Start or Clear. It does not serialize the initial layout, input
+        samples, arbitrary Tcl code, native window gestures or custom widget contents. Keep the starting
+        titles, preferences and input files consistent. A script stops at the first Tcl error and leaves
+        earlier actions in place. A new recording replaces the old buffer.
+
+        ### Dropping a waveform onto a track
+
+        Suppose the source is named `tran.raw`, its RAW plot is `plot0`, and the destination is an existing
+        track named `track2` in `Plot 1`. Dropping the waveform, choosing the same destination in the tree
+        menu and typing the following command all create the same element.
+
+            trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+
+        1. **Collect the destination.** `Session TraceDrag` handles the threshold and cursor. On release,
+           `FindDropTarget` uses the final pointer position to identify the graph and track. An invalid
+           drop ends here. The context menu already knows the destination and skips hit testing.
+        2. **Translate the GUI choice.** Both callbacks call `Session PlotTrace`. It finds the pane title
+           with `locate` and `header`. The `TracePath` helper walks the trace owners to build a Tcl list.
+           Changing the legend label format therefore has no effect on the recorded path. It then calls
+           `my Execute trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2`.
+        3. **Enter the shared execution point.** GUI callbacks call `Session Execute` directly. TkCon and
+           replay enter through the `::app::trace` alias and `commands::Invoke`, which supplies the owning
+           session and forwards the same words to `Execute`. While recording, the session first collects
+           earlier tab and graph changes, then sets `Executing` and invokes the trace ensemble.
+        4. **Resolve and validate.** The `trace add` handler parses the public arguments, looks up the
+           trace and plot, checks the track and associated axis, and calls `PlotsPanel addTrace`.
+           Resolving the names again gives a drop the same validation and errors as a typed command.
+        5. **Update the plot.** The panel locates the owning `PlotWindow`. Its `addTrace` builds the label
+           and passes both traces to `addElement`, which maps the first local Y axis, obtains the vectors
+           and creates the pen and RBC element. The panel handles `<<PlotWindowTraceAdded>>` according to
+           the followTrace preference. Following the trace is part of this action.
+        6. **Finish the command.** On success, `Execute` appends one command while recording and returns
+           the element name. On error, it propagates the error without appending the command. In either
+           case the recording guard is released and the baseline refreshed. The drag handler restores
+           the cursor in its own cleanup. Saving the successful operation produces this script line.
+
+            ::app::trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+
+        ### Choosing a route for a new feature
+
+        Start with the public command and its arguments. Keep widget behavior in the owning class and
+        put parsing, name resolution and validation in the ensemble handler. Register the subcommand in
+        the ensemble map and document its arguments in Ruff and argparse. Then choose who initiates the edit.
+
+        * **Application callback before the edit.** Collect the accepted dialog values or menu choice,
+          translate internal references into public names and call `my Execute` with separate Tcl words.
+          Leave cancellation in the callback. Let `Execute` record the successful change once.
+        * **Widget notification after the edit.** A sash drag has already changed the split. In
+          `LayoutChanged`, use the previous layout index to identify the split and record its final
+          weights as a proportions command. Calling `Execute` here would apply the edit a second time.
+          Ignore events during command execution and compare queued changes with the saved baseline.
+        * **Read-only operation.** Check the exclusions in `Execute` when adding a query or a command
+          with both query and setter forms. Keep help, inspection and canceled dialogs out of the script.
+
+        In `sessionIntegration.test`, check the typed command and the GUI action, assert one recorded
+        change and replay it in a fresh session with the same inputs. Check the resulting widget state
+        and verify that cancellation and invalid arguments leave the recording unchanged.
+
+        ### Building the manual
+
+        Install Ruff and Tcllib (fileutil) for the Tcl interpreter used by make. Install the Python
+        packages in one environment. Set `DOC_PYTHON` to its interpreter path if `python` uses a
+        different environment. Put an SVG-capable ditaa on PATH for diagrams.
+
+            python -m pip install sphinx sphinx-rtd-theme
+            make doc
+
+        Ruff writes reStructuredText into `docs/sphinx` and nroff pages into `docs`. Sphinx builds
+        the Read the Docs site in `docs` using `_static/manual.css`. Open `docs/index.html` to read it.
+
         ### Modal dialogs
 
         [ModalDialog] owns the input widgets, focus, grab and validation feedback. The caller supplies a
@@ -908,6 +1040,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     variable PaneVisibility
     variable Preferences
     variable DefaultFamilies
+    variable Recording
+    variable Recorded
+    variable Executing
+    variable Managers
+    variable Previous
+    variable PendingAdd
+    variable GraphState
+    variable SelectedPage
 
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
@@ -1123,6 +1263,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set DragThreshold 5
         lassign [my preferenceUpdates $PreferenceFields $Preferences] actions options
         my CreateTopLayout $options
+        my InstallActions
         ::spicetracesurfer::gui::commands::Install [self]
         my InitializeTraceDrag
         foreach action $actions {
@@ -1132,6 +1273,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my ShowWindow
     }
     destructor {
+        set Recording 0
         ::spicetracesurfer::gui::commands::Uninstall [self]
         # Cancel either pending reveal stage before destroying the window and its session bindings.
         if {[info exists RevealAfter]} {
@@ -1412,6 +1554,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set viewMenu [menu $model.view -tearoff 0 -postcommand [namespace code {my UpdateViewMenu}]]
         $model add cascade -label File -underline 0 -menu $fileMenu
         $model add cascade -label View -underline 0 -menu $viewMenu
+        my CreateRecordingMenu $model
         set WidgetsPaths(menubarPath) [::ttkmenu::menubar $parent.menubar -menu $model]
         $fileMenu add command -label "Open raw..." -underline 0\
                 -command [namespace code {my CreateDataSource -filetype raw file}]
@@ -1475,7 +1618,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {![info exists WidgetsPaths(preferences)] || ![winfo exists $WidgetsPaths(preferences)]} {
             set parent [string trimright $WidgetsPaths(topWinPath) .]
             set WidgetsPaths(preferences) [PreferencesWindow $parent.preferences -spec [Session preferenceSpec]\
-                    -applycommand [namespace code {my preferences}]]
+                    -applycommand [namespace code {my Execute prefs set}]]
         }
         $WidgetsPaths(preferences) show [my preferences]
     }
@@ -1550,20 +1693,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method TogglePane {frame} {
-        # Show a hidden frame or hide its current docked or floating pane.
-        #  frame - Content frame pathname.
-        if {$frame in [$WidgetsPaths(topLayout) hidden]} {
-            $WidgetsPaths(topLayout) show $frame
-            return
-        }
-        set leaf [$WidgetsPaths(topLayout) node $frame]
-        if {$leaf ne {}} {
-            $WidgetsPaths(topLayout) hide $leaf
-            return
-        }
-        foreach token [$WidgetsPaths(topLayout) floating] {
-            if {[$WidgetsPaths(topLayout) frame $token] eq $frame} {
-                $WidgetsPaths(topLayout) hide $token
+        # Resolve the menu entry by its stable frame, including an undocked console.
+        dict for {key pane} $ToggleablePanes {
+            if {[dict get $pane frame] eq $frame} {
+                set hidden [expr {[$WidgetsPaths(topLayout) state $frame] eq {hidden}}]
+                my Execute panel [expr {$hidden ? {show} : {hide}}] [dict get $pane name]
                 return
             }
         }
@@ -1623,7 +1757,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set spec [dict create type entry title {Rename source} label {Source name} oktext Rename\
                 initial [$source configure -name]]
         set w [::spicetracesurfer::gui::ModalDialog $WidgetsPaths(dataPanel).renameSource -spec $spec\
-                -applycommand [namespace code [list my CommitSourceName $source]]]
+                -applycommand [namespace code [list my RenameSource $source]]]
         $w show
     }
     method CommitSourceName {source name} {
@@ -1678,7 +1812,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $menu add cascade -label $label -menu $submenu
         foreach record $records {
             set widget [dict get $record path]
-            set command [list $WidgetsPaths(plotsPanel) addTrace $trace [$widget subwidget graph]]
+            set command [namespace code [list my PlotTrace $trace [$widget subwidget graph]]]
             if {[dict get $record type] eq {trackgraph}} {
                 set tracks [dict get $record tracks]
                 set choices [menu $submenu.tracks[llength [winfo children $submenu]] -tearoff 0]
@@ -1797,7 +1931,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {$filePath eq {}} {
                 return
             }
-            return [my OpenFileSource $filePath [dict get $arguments filetype]]
+            set name [my Execute data open $filePath -type [dict get $arguments filetype]]
+            return [dict get [::spicetracesurfer::gui::commands::Sources [self]] $name]
         }
     }
     method InitializeTraceDrag {} {
@@ -1873,7 +2008,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 try {
                     set target [my FindDropTarget $X $Y]
                     if {$target ne {}} {
-                        $WidgetsPaths(plotsPanel) addTrace [dict get $DragState trace] {*}$target
+                        my PlotTrace [dict get $DragState trace] {*}$target
                     }
                 } finally {
                     my TraceDrag cancel
@@ -1904,6 +2039,580 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return [$WidgetsPaths(plotsPanel) dropTarget $target $X $Y]
         }
         return
+    }
+
+    ### Recording menu
+
+    method CreateRecordingMenu {model} {
+        # Add the Record cascade to the application menu and register its posting callback.
+        #  model - Tk menu model used by the application menubar.
+        set menu [menu $model.record -tearoff 0 -postcommand [namespace code [list my RecordingMenuState $model.record]]]
+        $model add cascade -label Record -menu $menu
+        $menu add command -label Start -command [namespace code {my Execute record start}]
+        $menu add command -label Stop -command [namespace code {my Execute record stop}]
+        $menu add command -label Clear -command [namespace code {my Execute record clear}]
+        $menu add command -label Save... -command [namespace code {my SaveRecording}]
+    }
+
+    method RecordingMenuState {menu} {
+        # Refresh the Record menu just before posting it.
+        #  menu - Record submenu whose entries reflect the current session.
+        #
+        # Collect pending graph changes before deciding whether Clear and Save are available.
+        my SampleGraphs 1
+        $menu entryconfigure Start -state [expr {$Recording ? {disabled} : {normal}}]
+        $menu entryconfigure Stop -state [expr {$Recording ? {normal} : {disabled}}]
+        foreach label {Clear Save...} {
+            $menu entryconfigure $label -state [expr {[llength $Recorded] ? {normal} : {disabled}}]
+        }
+    }
+
+    method SaveRecording {} {
+        # Ask for a script path and submit the save command after the user confirms replacement.
+        #
+        # Cancellation leaves the buffer untouched. Report file errors in the application window.
+        set path [tk_getSaveFile -parent $WidgetsPaths(topWinPath) -defaultextension .tcl -initialfile session.tcl]
+        if {$path ne {}} {
+            try {
+                my Execute record save $path -force true
+            } on error {message} {
+                tk_messageBox -parent $WidgetsPaths(topWinPath) -icon error -message $message
+            }
+        }
+    }
+
+    ### Command execution and recording
+
+    method InstallActions {} {
+        # Initialize the session recorder and connect the panels after their widgets exist.
+        #
+        # Install overrides for actions the session can execute directly. Observe completed layout edits
+        # and changes in both the initial plot windows and windows created later.
+        set Recording 0
+        set Executing 0
+        set Recorded {}
+        set panel $WidgetsPaths(plotsPanel)
+        set book [::spicetracesurfer::gui::commands::PlotLayout [self]]
+        set Managers [dict create plot $book panel $WidgetsPaths(topLayout)]
+        dict for {kind manager} $Managers {
+            bind $manager <<SplitlayoutChanged>> +[namespace code [list my LayoutChanged $kind %d]]
+            $manager configure -headeractioncommand [namespace code [list my HeaderAction $kind]]
+        }
+        $book configure -tabaddcommand [namespace code {my NewTab}]
+        bind $book <<SplitlayoutTabSelected>> +[namespace code {my TabSelected}]
+        bind $panel <<PlotsPanelGraphAdded>> +[namespace code {my GraphAdded %d}]
+        foreach w [$panel plotWindows] {
+            my WatchGraph $w
+        }
+        set data $WidgetsPaths(dataPanel)
+        [$data subwidget collapseButton] configure -command [namespace code {my FoldTree}]
+        set tree [$data subwidget treeview]
+        bind $tree <<TreeviewOpen>> +[namespace code {my BranchChanged expand}]
+        bind $tree <<TreeviewClose>> +[namespace code {my BranchChanged collapse}]
+    }
+
+    method Execute {group operation args} {
+        # Run the same public operation for a GUI callback, a console command or a replay script.
+        #  group - Registered ensemble name without its namespace, such as trace.
+        #  operation - Public subcommand, such as add, or the help switch.
+        #  args - Remaining public arguments as separate Tcl words, excluding the session.
+        #
+        # Flush earlier tab and graph changes before executing a recordable command. Guard nested calls
+        # and synchronous events. Append the successful outer action and refresh the baseline even on
+        # error so queued notifications cannot duplicate work. Pass dialogs through without the guard
+        # so their Apply callbacks can submit independent changes.
+        #
+        # Returns: The ensemble result. Command errors propagate to the caller.
+        set ensemble ::spicetracesurfer::gui::commands::$group
+        if {!$Recording || $Executing || $group in {record session} || $operation in {
+                -help list info get current layout selected export
+            } || $args eq {-help} || ($group eq {prefs} && $operation eq {show}) ||
+            ($group eq {view} && $operation in {closest crosshairs} && [llength $args] == 1) ||
+            ($operation eq {proportions} && [lsearch -exact [lrange $args 1 end] -weights] < 0)} {
+            tailcall $ensemble [self] $operation {*}$args
+        }
+        my TabSelected
+        my SampleGraphs 1
+        set Executing 1
+        set previousPreferences $Preferences
+        try {
+            set result [$ensemble [self] $operation {*}$args]
+            if {$group eq {data} && $operation eq {open}} {
+                set source [dict get [::spicetracesurfer::gui::commands::Sources [self]] $result]
+                set args [list [$source configure -filepath] -type [$source configure -filetype]]
+            }
+            if {$group eq {prefs} && $operation eq {set}} {
+                # Apply submits the whole dialog. Leave unrelated settings out of the script.
+                set args {}
+                dict for {key value} $Preferences {
+                    if {$value ne [dict get $previousPreferences $key]} {
+                        lappend args -$key $value
+                    }
+                }
+                if {![llength $args]} {
+                    return $result
+                }
+            }
+            if {$group eq {element} && $operation eq {select}} {
+                # Store the result of toggles so replay does not depend on mouse state.
+                set title [lindex $args 0]
+                set args [list $title $result]
+            }
+            lappend Recorded [list $group $operation {*}$args]
+            return $result
+        } finally {
+            set Executing 0
+            my Baseline
+        }
+    }
+
+    method Baseline {} {
+        # Remember the current layouts, selected page and graph state without recording changes.
+        #
+        # Discard incomplete pane additions and refresh the reference state for queued events.
+        set PendingAdd {}
+        dict for {kind manager} $Managers {
+            my RememberLayout $kind
+        }
+        set SelectedPage [[dict get $Managers plot] selecttab]
+        my SampleGraphs 0
+    }
+
+    method RecordingControl {operation args} {
+        # Control the session buffer or write its commands as a UTF-8 Tcl script.
+        #  operation - One of start, stop, clear, status, commands or save.
+        #  args - For save, the output path followed by a boolean allowing replacement. Otherwise empty.
+        #
+        # Start resets the buffer. Clear preserves the recording mode. Stop, commands and save collect
+        # pending tab and graph changes before reading the buffer.
+        #
+        # Returns: The recording flag for status, command lists for commands or stop, the path for save,
+        # or an empty string for start or clear.
+        if {$Recording && $operation in {stop commands save}} {
+            my TabSelected
+            my SampleGraphs 1
+        }
+        switch -- $operation {
+            start {
+                my Baseline
+                set Recorded {}
+                set Recording 1
+            }
+            stop {
+                set Recording 0
+                return $Recorded
+            }
+            clear {
+                if {$Recording} {
+                    my Baseline
+                }
+                set Recorded {}
+            }
+            status {
+                return $Recording
+            }
+            commands {
+                return $Recorded
+            }
+            save {
+                lassign $args path force
+                set flags {WRONLY CREAT}
+                lappend flags [expr {$force ? {TRUNC} : {EXCL}}]
+                set channel [open $path $flags]
+                try {
+                    fconfigure $channel -encoding utf-8 -translation lf
+                    foreach command $Recorded {
+                        puts $channel [list ::app::[lindex $command 0] {*}[lrange $command 1 end]]
+                    }
+                } finally {
+                    close $channel
+                }
+                return $path
+            }
+        }
+        return
+    }
+
+    ### GUI actions
+
+    method RenameSource {source name} {
+        # Submit an accepted source rename using the current name at the time of confirmation.
+        #  source - DataSource object selected in the tree.
+        #  name - Proposed replacement name from the dialog.
+        my Execute data rename [$source configure -name] $name
+    }
+
+    method PlotTrace {trace graph {track {}}} {
+        # Translate a tree drop or context menu choice into one trace add command.
+        #  trace - Trace object selected in the data panel.
+        #  graph - Destination RBC widget in a docked, floating or hidden plot.
+        #  track - Destination track name. An empty value leaves the choice to the command.
+        #
+        # Use the current pane title and trace ownership path so replay is independent of widget
+        # paths, object commands and the waveform label format.
+        #
+        # Returns: The element name assigned by the destination plot.
+        set manager [dict get $Managers plot]
+        set id [$manager locate $graph -state {docked floating hidden}]
+        set path [::spicetracesurfer::gui::commands::TracePath $trace]
+        set options {}
+        if {$track ne {}} {
+            set options [list -track $track]
+        }
+        return [my Execute trace add [$manager header $id -title] $path {*}$options]
+    }
+
+    method NewTab {book} {
+        # Handle the plot notebook's add button through the tab ensemble.
+        #  book - Plot splitlayout manager invoking the callback.
+        #
+        # Returns: The selected page path required by the add button callback.
+        my Execute tab add
+        return [$book selecttab]
+    }
+
+    method HeaderAction {kind manager data} {
+        # Route lock and unlock through the public command before splitlayout acts.
+        #  kind - Command group, panel for the main layout or plot for the plot notebook.
+        #  manager - Splitlayout manager that owns the header.
+        #  data - Header callback dictionary containing the action and pane id.
+        #
+        # Returns: False when the session handled the request, true to run the default action.
+        set action [dict get $data action]
+        if {$action ni {lock unlock}} {
+            return true
+        }
+        my Execute $kind lock [$manager header [dict get $data id] -title] [expr {$action eq {lock}}]
+        return false
+    }
+
+    method FoldTree {} {
+        # Query the current tree state and submit the toolbar's expand or collapse action.
+        set action [::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) NextFoldAction]
+        my Execute data [expr {$action eq {expandAll} ? {expand} : {collapse}}]
+    }
+
+    ### Tree and layout notifications
+
+    method BranchChanged {operation} {
+        # Record an individual branch toggle using the focused row and its ancestors.
+        #  operation - Expand or collapse subcommand supplied by the treeview binding.
+        #
+        # Ignore leaves and notifications produced while running a command.
+        if {!$Recording || $Executing} {
+            return
+        }
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set row [$tree focus]
+        if {$row eq {} || ![llength [$tree children $row]]} {
+            return
+        }
+        set path {}
+        while {$row ne {}} {
+            set path [linsert $path 0 [$tree item $row -text]]
+            set row [$tree parent $row]
+        }
+        lappend Recorded [list data $operation -path $path]
+    }
+
+    method RecordTitle {group operation title} {
+        # Append a command that takes one literal title, escaping the help switch if necessary.
+        #  group - Public ensemble name.
+        #  operation - Subcommand accepting a single title.
+        #  title - Tab or pane title as it should appear during replay.
+        if {$title eq {-help}} {
+            lappend Recorded [list $group $operation -- $title]
+        } else {
+            lappend Recorded [list $group $operation $title]
+        }
+    }
+
+    method TabSelected {} {
+        # Record the selected tab by title when its page differs from the remembered page.
+        #
+        # Check the live page so delayed notifications for a command already recorded are harmless.
+        if {!$Recording || $Executing} {
+            return
+        }
+        set book [dict get $Managers plot]
+        set page [$book selecttab]
+        if {$page ne {} && $page ne $SelectedPage} {
+            my RecordTitle tab select [$book tabtitle $page]
+        }
+        set SelectedPage $page
+    }
+
+    method RememberLayout {kind} {
+        # Index pane frames and split nodes before a layout operation can invalidate their IDs.
+        #  kind - Layout key, panel for the main layout or plot for the plot notebook.
+        #
+        # A frame identifies its previous title. A split is addressed by a descendant title and the
+        # number of levels to climb from that leaf.
+        set manager [dict get $Managers $kind]
+        set memory {}
+        foreach id [$manager panes] {
+            set title [$manager header $id -title]
+            set frame [$manager frame $id]
+            dict set memory frames $frame $title
+            dict set memory targets $id [list $title 0]
+            if {[$manager state $frame] ne {docked}} {
+                continue
+            }
+            set level 0
+            while {[set id [$manager parent $id]] ne {} && ![dict exists $memory targets $id]} {
+                dict set memory targets $id [list $title [incr level]]
+            }
+        }
+        dict set Previous $kind $memory
+    }
+
+    method LayoutChanged {kind change} {
+        # Translate a completed splitlayout edit using the previous layout index.
+        #  kind - Layout key and command group, panel or plot.
+        #  change - SplitlayoutChanged dictionary containing the operation and its event-specific fields.
+        #
+        # Defer an added pane until GraphAdded supplies its graph type. Refresh the layout index after
+        # processing the event so the next edit sees the new identities.
+        if {!$Recording || $Executing} {
+            return
+        }
+        set manager [dict get $Managers $kind]
+        set before [dict get $Previous $kind]
+        set operation [dict get $change operation]
+        switch -- $operation {
+            tabtitle {
+                lappend Recorded [list tab rename [dict get $change oldtitle] [dict get $change title]]
+            }
+            deletetab {
+                my RecordTitle tab remove [dict get $change title]
+                set SelectedPage [$manager selecttab]
+            }
+            movetab {
+                set index [dict get $change index]
+                set tabs [$manager tabs]
+                set other [lindex $tabs [expr {$index ? $index - 1 : 1}]]
+                lappend Recorded [list tab move [$manager tabtitle [dict get $change page]] \
+                        [$manager tabtitle $other] -side [expr {$index ? {after} : {before}}]]
+            }
+            panetitle {
+                set old [dict get $change oldtitle]
+                if {$old ne {} && [dict getdef $before frames [dict get $change frame] {}] eq $old} {
+                    lappend Recorded [list plot rename $old [dict get $change title]]
+                }
+            }
+            add - move {
+                lassign [dict get $before targets [dict get $change target]] title level
+                set placement [list -side [dict get $change side] -level $level]
+                if {$operation eq {add}} {
+                    # The add notification precedes the plot factory, which supplies the graph type.
+                    set leaf [dict get [lindex [dict get $change added] 0] leaf]
+                    dict set PendingAdd $leaf [list plot add -relative $title {*}$placement]
+                } else {
+                    set name [dict get $before frames [dict get $change frame]]
+                    lappend Recorded [list $kind move $name $title {*}$placement]
+                }
+            }
+            remove {
+                foreach frame [dict get $change removed] {
+                    if {[dict exists $before frames $frame]} {
+                        my RecordTitle $kind remove [dict get $before frames $frame]
+                    }
+                }
+            }
+            swap {
+                lassign [dict get $change frames] a b
+                lappend Recorded [list $kind swap [dict get $before frames $a] [dict get $before frames $b]]
+            }
+            hide - show - dock - undock {
+                set name [dict get $before frames [dict get $change frame]]
+                if {$operation eq {undock}} {
+                    set geometry [dict get [$manager floating [dict get $change token]] geometry]
+                    lappend Recorded [list $kind undock $name -geometry $geometry]
+                } elseif {$operation eq {dock}} {
+                    my RecordDock $kind $manager $name [dict get $change leaf]
+                } else {
+                    my RecordTitle $kind $operation $name
+                }
+            }
+            proportions {
+                lassign [dict get $before targets [dict get $change node]] title level
+                lappend Recorded [list $kind proportions $title -level [expr {$level - 1}] \
+                        -weights [dict get $change proportions]]
+            }
+        }
+        my RememberLayout $kind
+    }
+
+    method RecordDock {kind manager name leaf} {
+        # Recover a dock destination from the resulting sibling order and split orientation.
+        #  kind - Command group for the layout, panel or plot.
+        #  manager - Splitlayout manager after docking.
+        #  name - Public title of the pane before docking.
+        #  leaf - Newly docked leaf identifier in the manager.
+        #
+        # Record the final proportions after docking beside a sibling. A root leaf needs only its title.
+        set parent [$manager parent $leaf]
+        if {$parent eq {}} {
+            my RecordTitle $kind dock $name
+            return
+        }
+        set split [$manager tree $parent]
+        set siblings [$manager children $parent]
+        set index [lsearch -exact $siblings $leaf]
+        set target [lindex $siblings [expr {$index ? $index - 1 : 1}]]
+        set level 0
+        while {[$manager type $target] eq {split}} {
+            set target [lindex [$manager children $target] 0]
+            incr level
+        }
+        if {[dict get $split orient] eq {horizontal}} {
+            set edge [expr {$index ? {right} : {left}}]
+        } else {
+            set edge [expr {$index ? {bottom} : {top}}]
+        }
+        lappend Recorded [list $kind dock $name -relative [$manager header $target -title] -level $level -side $edge]
+        lappend Recorded [list $kind proportions $name -weights [dict get $split proportions]]
+    }
+
+    ### Plot notifications and state sampling
+
+    method WatchGraph {w} {
+        # Connect a plot's committed edits and its graphtoolbar notifications to the recorder.
+        #  w - PlotWindow widget to observe for the rest of its lifetime.
+        foreach event {TrackAdded TrackRemoved ElementsRemoved PreferencesChanged} {
+            bind $w <<PlotWindow$event>> +[namespace code [list my PlotChanged $event %d]]
+        }
+        set toolbar [$w subwidget graphtoolbar]
+        foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged} {
+            bind $toolbar <<$event>> +[namespace code [list my SampleWindow $w 1]]
+        }
+    }
+
+    method GraphAdded {data} {
+        # Observe a newly populated pane and complete any pending interactive plot addition.
+        #  data - PlotsPanelGraphAdded pair containing the splitlayout leaf ID and PlotWindow path.
+        #
+        # Install bindings even when recording is off. During recording, combine the saved placement
+        # with the new graph type and remember its initial state.
+        lassign $data leaf w
+        my WatchGraph $w
+        if {!$Recording || $Executing} {
+            return
+        }
+        if {[dict exists $PendingAdd $leaf]} {
+            lappend Recorded [list {*}[dict get $PendingAdd $leaf] -type [$w configure -type]]
+            dict unset PendingAdd $leaf
+        }
+        my RememberLayout plot
+        my SampleWindow $w 0
+    }
+
+    method PlotChanged {event data} {
+        # Translate an independent plot edit into its public command.
+        #  event - PlotWindow event suffix, TrackAdded, TrackRemoved, ElementsRemoved or PreferencesChanged.
+        #  data - Event dictionary containing the window and the fields for the completed edit.
+        #
+        # Ignore preference propagation already handled by the session. Refresh the graph baseline
+        # after structural changes that can also affect selection or axis ranges.
+        if {!$Recording || $Executing} {
+            return
+        }
+        set manager [dict get $Managers plot]
+        set id [$manager locate [dict get $data window] -state {docked floating hidden}]
+        set title [$manager header $id -title]
+        switch -- $event {
+            TrackAdded {
+                set command [list track add $title]
+                if {[dict get $data anchor] ne {}} {
+                    lappend command -relative [dict get $data anchor] -side [dict get $data side]
+                }
+                lappend Recorded $command
+            }
+            TrackRemoved {
+                lappend Recorded [list track remove $title [dict get $data track]]
+            }
+            ElementsRemoved {
+                lappend Recorded [list element remove $title -elements [dict get $data elements]]
+            }
+            PreferencesChanged {
+                switch -- [dict get $data reason] {
+                    local {
+                        set changes [dict remove [dict get $data changes] -title -inheritpreferences]
+                        if {[dict size $changes]} {
+                            lappend Recorded [list plot configure $title {*}$changes]
+                        } else {
+                            lappend Recorded [list plot inherit $title 0]
+                        }
+                    }
+                    inheritance {
+                        lappend Recorded [list plot inherit $title [dict get $data inheritpreferences]]
+                    }
+                    reset {
+                        my RecordTitle plot reset $title
+                    }
+                }
+            }
+        }
+        if {$event ne {PreferencesChanged}} {
+            # Track and element deletion can implicitly change selection and available axes.
+            my SampleWindow [dict get $data window] 0
+        }
+    }
+
+    method SampleGraphs {emit} {
+        # Synchronize all plot windows at a command or recording boundary.
+        #  emit - True to record differences during recording, false to rebuild the graph baseline.
+        if {$emit && (!$Recording || $Executing)} {
+            return
+        }
+        if {!$emit} {
+            set GraphState {}
+        }
+        foreach w [$WidgetsPaths(plotsPanel) plotWindows] {
+            my SampleWindow $w $emit
+        }
+    }
+
+    method SampleWindow {w emit} {
+        # Compare a plot's selection, axis ranges, crosshair mode and coordinate format.
+        #  w - PlotWindow whose graph and graphtoolbar supply the current values.
+        #  emit - True to append changes since the last sample, false to remember the values silently.
+        #
+        # The first sample establishes a baseline. Repeated notifications with identical values
+        # produce no additional commands.
+        if {$emit && (!$Recording || $Executing)} {
+            return
+        }
+        set toolbar [$w subwidget graphtoolbar]
+        set state [dict create selection [$w selectedElements] view [$toolbar view get] \
+                mode [$toolbar configure -crosshairsmode] format [$toolbar configure -coordclosestmark]]
+        set previous [dict getdef $GraphState $w {}]
+        dict set GraphState $w $state
+        if {!$emit || $previous eq {} || $state eq $previous} {
+            return
+        }
+        set manager [dict get $Managers plot]
+        set id [$manager locate $w -state {docked floating hidden}]
+        set title [$manager header $id -title]
+        dict for {key value} $state {
+            if {$value eq [dict get $previous $key]} {
+                continue
+            }
+            switch -- $key {
+                selection {
+                    lappend Recorded [list element select $title $value]
+                }
+                view {
+                    lappend Recorded [list view set $title $value]
+                }
+                mode {
+                    lappend Recorded [list view crosshairs $title -mode $value]
+                }
+                format {
+                    lappend Recorded [list view closest $title -format $value]
+                }
+            }
+        }
     }
 }
 
@@ -2028,8 +2737,12 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     }
     method ToggleBranches {} {
         # Read live expansion state even when a script has just modified the tree before redraw.
+        my [my NextFoldAction]
+    }
+    method NextFoldAction {} {
+        # Return the current toolbar action for a standalone panel or its host session.
         my SyncFoldButton
-        my $FoldAction
+        return $FoldAction
     }
     method TreeScroll {first last} {
         # Synchronise the toolbar when the visible row range changes, including programmatic opens.
@@ -2619,6 +3332,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set tag [namespace current]::plotEvents
         bindtags $w [linsert [bindtags $w] 0 $tag]
         pack $w -fill both -expand yes
+        event generate [winfo parent $Subwidgets(layoutManager)] <<PlotsPanelGraphAdded>> -data [list $leaf $w]
         return $w
     }
     method FollowTrace {w} {
@@ -2796,7 +3510,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 Without a provider, reset restores the construction settings. The destinations provider supplies
                 the graph groups for cross-plot operations. Both callbacks run at global scope without extra arguments.
 
-                ## Virtual events
+                #### Virtual events
 
                 Bind to the plot window itself. Each event carries a dictionary in `%d` with `window` and `graph`
                 pathnames. Use a list-safe binding such as `bind .plot <<PlotWindowTraceAdded>> {report %d}`.
@@ -2808,6 +3522,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                   legend notifications are reconciled against the live selection, so several changes in one
                   event loop iteration can produce a single notification. Clearing or removing selected
                   waveforms can produce an empty list.
+                * `<<PlotWindowTrackAdded>>` reports track, anchor and side after adding a track.
+                * `<<PlotWindowTrackRemoved>>` reports the removed track after its elements are gone.
+                * `<<PlotWindowElementsRemoved>>` reports elements deleted through the selection menu.
                 * `<<PlotWindowPreferencesChanged>>` reports `reason` (local, inherited, reset or inheritance),
                   `changes` (changed switches and new values) and `inheritpreferences` (the current flag).
                   Construction and unchanged values produce no notification.
@@ -3330,6 +4047,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $Graph axis delete $axis
             return -options $options $message
         }
+        if {[info exists InitialPreferences]} {
+            my Notify <<PlotWindowTrackAdded>> [dict create track $track anchor $anchor side $side]
+        }
         return $track
     }
     method CanRemoveTrack {track} {
@@ -3371,6 +4091,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[regexp {^yAuto[1-9][0-9]*$} $axis]} {
             $Graph axis delete $axis
         }
+        my Notify <<PlotWindowTrackRemoved>> [dict create track $track]
     }
 
     ### Waveform operations
@@ -3458,7 +4179,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method RemoveElements {} {
         # Remove the selected waveforms from the graph while retaining their source data.
-        my DeleteElements [my selectedElements]
+        set elements [my selectedElements]
+        my DeleteElements $elements
+        if {[llength $elements]} {
+            my Notify <<PlotWindowElementsRemoved>> [dict create elements $elements]
+        }
     }
     method DeleteElements {elements} {
         # Delete the requested elements and release automatic pens no longer referenced by surviving elements.

@@ -1,0 +1,3014 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer" 3tcl 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer"
+.SH NAME
+spicetracesurfer - Commands in namespace spicetracesurfer
+.SH SYNOPSIS
+\fBlaunchGui\fP
+.br
+\fBDataSource create OBJNAME\fP \fIname ?type? ?-filepath path? ?-filetype format? ?-dialect dialect? ?-csvbatchsize count? ?-csvdelimiter delimiter? ?-csvencoding encoding? ?-csvheader boolean? ?-csvnametemplate template?\fP
+.br
+\fBDataSource new\fP \fIname ?type? ?-filepath path? ?-filetype format? ?-dialect dialect? ?-csvbatchsize count? ?-csvdelimiter delimiter? ?-csvencoding encoding? ?-csvheader boolean? ?-csvnametemplate template?\fP
+.br
+\fBDATASOURCEOBJ destroy\fP
+.br
+\fBDATASOURCEOBJ addTrace\fP \fItrace\fP
+.br
+\fBDATASOURCEOBJ addTraceOwned\fP \fItrace\fP
+.br
+\fBDATASOURCEOBJ beginUse\fP \fIevaluator\fP
+.br
+\fBDATASOURCEOBJ CheckMetadataWritable\fP
+.br
+\fBDATASOURCEOBJ checkNotInUse\fP
+.br
+\fBDATASOURCEOBJ CheckNotReloading\fP
+.br
+\fBDATASOURCEOBJ CheckRawUnchanged\fP
+.br
+\fBDATASOURCEOBJ CommitStage\fP \fIstageVar\fP
+.br
+\fBDATASOURCEOBJ destroy\fP
+.br
+\fBDATASOURCEOBJ DetectCsvDelimiter\fP \fIchannel\fP
+.br
+\fBDATASOURCEOBJ DisposeData\fP
+.br
+\fBDATASOURCEOBJ DisposeStage\fP \fIstage\fP
+.br
+\fBDATASOURCEOBJ endUse\fP \fIevaluator\fP
+.br
+\fBDATASOURCEOBJ getRawPlot\fP \fIname\fP
+.br
+\fBDATASOURCEOBJ getRawPlots\fP
+.br
+\fBDATASOURCEOBJ getTrace\fP \fIname\fP
+.br
+\fBDATASOURCEOBJ getTraces\fP
+.br
+\fBDATASOURCEOBJ MergeTraces\fP \fIowner incoming\fP
+.br
+\fBDATASOURCEOBJ NewStage\fP
+.br
+\fBDATASOURCEOBJ RawSignature\fP \fI?path?\fP
+.br
+\fBDATASOURCEOBJ readRawVector\fP \fIplot name namespace\fP
+.br
+\fBDATASOURCEOBJ RegisterTrace\fP \fItrace internal\fP
+.br
+\fBDATASOURCEOBJ reload\fP
+.br
+\fBDATASOURCEOBJ removeTraceOwned\fP \fIname\fP
+.br
+\fBDATASOURCEOBJ sealFileData\fP
+.br
+\fBDATASOURCEOBJ StageCsv\fP \fIstageVar\fP
+.br
+\fBDATASOURCEOBJ StageFile\fP
+.br
+\fBDATASOURCEOBJ StageRaw\fP \fIstageVar\fP
+.br
+\fBEvaluator create OBJNAME\fP \fI-resultsource source ?-resultalias alias? ?-imports commands?\fP
+.br
+\fBEvaluator new\fP \fI-resultsource source ?-resultalias alias? ?-imports commands?\fP
+.br
+\fBEVALUATOROBJ AsyncBody\fP \fIscript\fP
+.br
+\fBEVALUATOROBJ attach\fP \fIsource ?-name alias?\fP
+.br
+\fBEVALUATOROBJ cancel\fP
+.br
+\fBEVALUATOROBJ CheckCancellation\fP
+.br
+\fBEVALUATOROBJ CheckIdle\fP \fIoperation\fP
+.br
+\fBEVALUATOROBJ Checkpoint\fP
+.br
+\fBEVALUATOROBJ CheckResultName\fP \fIname\fP
+.br
+\fBEVALUATOROBJ CheckResultSource\fP
+.br
+\fBEVALUATOROBJ CheckSource\fP \fIsource\fP
+.br
+\fBEVALUATOROBJ CreateScriptNamespace\fP
+.br
+\fBEVALUATOROBJ derive\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
+.br
+\fBEVALUATOROBJ DeriveImpl\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
+.br
+\fBEVALUATOROBJ destroy\fP
+.br
+\fBEVALUATOROBJ detach\fP \fIalias\fP
+.br
+\fBEVALUATOROBJ evaluate\fP \fIscript\fP
+.br
+\fBEVALUATOROBJ evaluateAsync\fP \fIscript ?-oncomplete commandPrefix? ?-onerror commandPrefix? ?-timeslice milliseconds?\fP
+.br
+\fBEVALUATOROBJ getSources\fP
+.br
+\fBEVALUATOROBJ ImportCommands\fP \fItarget\fP
+.br
+\fBEVALUATOROBJ measure\fP \fI?measurementArguments \&.\&.\&.?\fP
+.br
+\fBEVALUATOROBJ NewVectorName\fP
+.br
+\fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
+.br
+\fBEVALUATOROBJ PublishImpl\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
+.br
+\fBEVALUATOROBJ PublishVector\fP \fIarguments vector inputs\fP
+.br
+\fBEVALUATOROBJ ReleaseAsync\fP
+.br
+\fBEVALUATOROBJ reset\fP
+.br
+\fBEVALUATOROBJ ResolveAxis\fP \fIpath\fP
+.br
+\fBEVALUATOROBJ ResolveTrace\fP \fI?args?\fP
+.br
+\fBEVALUATOROBJ ResultAxis\fP \fIarguments vector inputs\fP
+.br
+\fBEVALUATOROBJ ResumeAsync\fP \fIid\fP
+.br
+\fBEVALUATOROBJ RunCommand\fP \fIcommand arguments\fP
+.br
+\fBEVALUATOROBJ trace\fP \fIalias tracename\fP
+.br
+\fBEVALUATOROBJ trace\fP \fIalias plotname tracename\fP
+.br
+\fBEVALUATOROBJ TraceImpl\fP \fI?args?\fP
+.br
+\fBRawPlot create OBJNAME\fP \fIname index source\fP
+.br
+\fBRawPlot new\fP \fIname index source\fP
+.br
+\fBRAWPLOTOBJ destroy\fP
+.br
+\fBRAWPLOTOBJ addTrace\fP \fItrace\fP
+.br
+\fBRAWPLOTOBJ addTraceOwned\fP \fItrace\fP
+.br
+\fBRAWPLOTOBJ CheckMetadataWritable\fP
+.br
+\fBRAWPLOTOBJ destroy\fP
+.br
+\fBRAWPLOTOBJ disposeOwned\fP
+.br
+\fBRAWPLOTOBJ getTrace\fP \fIname\fP
+.br
+\fBRAWPLOTOBJ getTraces\fP
+.br
+\fBRAWPLOTOBJ RegisterTrace\fP \fItrace internal\fP
+.br
+\fBRAWPLOTOBJ removeTraceOwned\fP \fIname\fP
+.br
+\fBRAWPLOTOBJ sealFileData\fP
+.br
+\fBRAWPLOTOBJ updateIndex\fP \fIvalue ?rawName?\fP
+.br
+\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName?\fP
+.br
+\fBTrace new\fP \fIname type source ?-vector vectorName?\fP
+.br
+\fBTRACEOBJ destroy\fP
+.br
+\fBTRACEOBJ attachTo\fP \fIowner\fP
+.br
+\fBTRACEOBJ CheckMetadataWritable\fP
+.br
+\fBTRACEOBJ destroy\fP
+.br
+\fBTRACEOBJ disposeOwned\fP
+.br
+\fBTRACEOBJ findByVector\fP \fIvector\fP
+.br
+\fBTRACEOBJ getLoadedVector\fP
+.br
+\fBTRACEOBJ getOwner\fP
+.br
+\fBTRACEOBJ getVector\fP
+.br
+\fBTRACEOBJ registerOwner\fP \fIowner\fP
+.br
+\fBTRACEOBJ sealFileData\fP
+.br
+\fBTRACEOBJ updateFrom\fP \fIreplacement\fP
+.br
+\fBTRACEOBJ vectorOwners\fP \fI?only?\fP
+.br
+.SH ::SPICETRACESURFER
+.SH COMMANDS
+.PP
+.RS -4n
+\fBlaunchGui\fR (::spicetracesurfer)
+.RE
+.RS 4n
+\fBlaunchGui\fP
+.br
+.RE
+.SH CLASSES
+.PP
+.RS -4n
+\fBDataSource\fR (::spicetracesurfer)
+.RE
+.PP
+A named owner of waveform data, raw plots and traces\&.
+.PP
+RAW files create plot/trace metadata at construction and load individual RBC vectors on demand\&. CSV
+files populate all vectors immediately in bounded batches and attach traces directly to the
+source\&. Calculation sources hold results published by an Evaluator\&. Other source/file types are
+accepted as metadata but do not yet have acquisition implementations\&.
+.PP
+Use inherited configure -property to read a property and configure -property value to set it\&.
+Construction and reconfiguration share the property setters\&. Invalid values leave that property's old
+value intact; a multi-property configure call is not transactional\&. Loaded RAW/CSV acquisition
+settings are locked\&. The source display name and trace axis association remain editable\&.
+.PP
+\fBCSV input\fR
+.PP
+CSV input defaults to UTF-8, automatic delimiter detection and a header in the first nonblank
+record\&. Header presence is explicit, not guessed\&. With -csvheader false, the first record determines
+the column count and remains data\&. -csvnametemplate is a Tcl format template receiving a one-based
+column number; the default yields column1, column2, and so on\&.
+.PP
+.RS 4n
+.nf
+set source [::spicetracesurfer::DataSource new measurements file -filepath measurements\&.csv -filetype csv -csvheader false -csvnametemplate {signal_%03d} -csvdelimiter {;} -csvbatchsize 4096]
+set trace [$source getTrace signal_002]
+set vector [$trace getVector]
+puts [$trace configure -name]
+.fi
+.RE
+.PP
+Column names must be nonempty and unique\&. Header names retain punctuation and spaces; internal vector
+names are generated independently\&. Each data record must have the same field count\&.
+.PP
+The first data cell in each column fixes its numeric type for that import\&. A single Tcl number selects
+real storage\&. A pair of numbers selects complex storage, in real then imaginary order\&. Separate the
+components with a comma or one or more spaces\&. For example, "1\&.5,-2e-3" and 1\&.5 -2e-3 both
+represent the same complex sample\&. Quote the entire pair when its separator is also the CSV field
+delimiter\&. Use a decimal point for fractions\&. Both pair forms may occur in the same complex column\&.
+Every subsequent real cell must contain one number and every complex cell must contain both
+components, even when the imaginary part is zero\&. Reload determines the types again from the file\&.
+.PP
+Surrounding whitespace is ignored\&. Empty cells, text and SPICE suffixes such as 10k are rejected\&.
+tclcsv handles quoting and skips blank lines\&. Diagnostics count logical CSV records, which can span
+physical lines\&. Header-only input creates empty real vectors; input with no records is an error\&.
+CSV trace physical types start as unknown\&. The first column supplies the default X axis\&.
+.PP
+The loader reads rows in batches, transposes each batch and appends one list per column\&. Temporary list
+storage is bounded by the batch size; all completed vectors remain resident\&. Loading is synchronous and
+does not yield to the Tk event loop\&. The file channel and parser are closed after loading\&. No RawPlot
+objects are created for CSV sources\&.
+.PP
+\fBOwnership\fR
+.PP
+A source owns its directly registered traces and raw plots; each plot owns its traces, and each
+trace owns its vector\&. Destroying the source destroys this owned data and closes a RAW reader\&.
+addTrace rejects a different object with an existing name before changing either object; registering
+the identical object again is a no-op\&. Failed registration leaves the incoming trace caller-owned\&.
+A trace cannot be registered with two owners\&. Calculation metadata remains editable, but changing
+a registered name does not rekey its dictionary\&.
+.PP
+Ownership is established through addTrace or Trace\&.attachTo, which update both sides together\&.
+Trace\&.getOwner reports membership; rawplot is a read-only view of that owner\&. Public sealFileData
+only adds protection\&. Owner protocol methods (addTraceOwned, removeTraceOwned, registerOwner,
+updateFrom, updateIndex and disposeOwned) check the TclOO caller before bypassing file locks\&.
+These checks prevent accidental API misuse; Tcl introspection remains outside the protection model\&.
+.PP
+\fBFile protection and reload\fR
+.PP
+Loaded RAW/CSV sources lock type, filepath, filetype, dialect and all CSV settings\&. Their plot
+names/indices/source links, trace metadata/vector references and collection membership are sealed\&.
+Public destroy of sealed child objects is rejected; destroy the source or use reload instead\&.
+CSV vectors are protected immediately and RAW vectors when first loaded, using RBC readonly true\&.
+RBC 0\&.8\&.1 is required\&. This is accidental-change protection, not a security boundary: users can
+deliberately unlock, rename or destroy an RBC vector or bypass TclOO setters via introspection\&.
+.PP
+Construction and reload share private loaders that return a staging dictionary containing plain
+metadata records, temporary vectors and a RAW reader when applicable\&. Staging creates no DataSource,
+RawPlot or Trace objects\&. Temporary vectors live in a private namespace; adopted vectors are renamed
+into their owning Trace namespace\&. Cleanup releases all resources not transferred during commit\&.
+.PP
+Nested reload and source destruction are rejected until the active reload and its cleanup finish\&.
+.PP
+$source reload stages replacement data, then updates matching plots and traces in place\&. Plots match
+by plot key/index; traces match by local name, so CSV column reordering preserves identity\&. Matching
+Trace objects retain explicit axis assignments\&. Loaded same-type vectors are updated using dup and
+retain their identity and graph connections\&. Numeric-type changes replace the vector only; reacquire
+that vector reference and rebind its consumers\&. Added entries are created; removed entries are
+destroyed\&. Existing calculation results are not recalculated\&. Source identity and acquisition settings
+are preserved\&.
+.PP
+CSV reload stages all samples\&. RAW reload stages metadata and samples only for matching traces with
+loaded vectors; other traces remain lazy and sample errors may surface on a later getVector\&. Staging
+failures preserve existing objects and loaded vectors\&. Temporary memory includes replacement data for
+loaded traces\&. Commit-time copy/allocation errors do not roll back earlier updates, and notifications
+are not batched across vectors\&. Protection is restored after each in-place copy, including errors\&.
+.PP
+RAW readers open the original file directly: there is no temporary copy\&. Keep that file unchanged while
+using unloaded traces\&. Before and after lazy reads, file size, timestamps and available file identity
+fields are checked; a detected change requires reload\&. These checks are best effort, not a content hash
+or a guarantee against concurrent writes\&. A failed reload cannot restore overwritten file bytes, so
+unloaded old traces may no longer be readable\&. Already loaded vectors remain usable\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+addTrace
+Registers a trace using its local name and assigns both sides of ownership\&.
+.TP
+addTraceOwned
+Registers a newly committed trace in a potentially sealed collection\&.
+.TP
+beginUse
+Borrows this source for an asynchronous evaluation, preventing reload and deletion\&.
+.TP
+CheckMetadataWritable
+Rejects changes to the acquisition settings of a loaded file source\&.
+.TP
+checkNotInUse
+Rejects destructive operations while asynchronous evaluators borrow this source\&.
+.TP
+CheckNotReloading
+Rejects reentrant reload and destruction while replacement data is being prepared or committed\&.
+.TP
+CheckRawUnchanged
+Rejects further lazy reads after a detected change to the RAW file\&.
+.TP
+CommitStage
+Updates owned objects from prepared metadata and vectors without reading samples\&.
+.TP
+destroy
+Destroys the source and its owned data when no reload is active\&.
+.TP
+DetectCsvDelimiter
+Only offer separators that actually split the first records\&. Otherwise sniff can prefer a consistently absent separator when a quoted field contains a comma\&.
+.TP
+DisposeData
+Releases owned payload objects and the RAW reader, including partial loads\&.
+.TP
+DisposeStage
+Releases resources still owned by a staging dictionary\&.
+.TP
+endUse
+Releases an evaluator's borrow after completion or cancellation\&.
+.TP
+getRawPlot
+Looks up a registered RAW plot\&.
+.TP
+getRawPlots
+Returns the registered RAW plot dictionary\&. Dictionary mapping local plot names to RawPlot objects\&.
+.TP
+getTrace
+Looks up a directly owned trace\&.
+.TP
+getTraces
+Returns directly registered traces without loading vectors\&. Dictionary mapping local trace names to Trace objects\&.
+.TP
+MergeTraces
+Commits staged trace records into an existing source or plot\&.
+.TP
+NewStage
+Allocates a private staging dictionary and a namespace for temporary vector commands\&.
+.TP
+RawSignature
+Reads inexpensive filesystem metadata for a RAW path\&.
+.TP
+readRawVector
+Reads one RAW variable into a named RBC vector\&.
+.TP
+RegisterTrace
+Validates collection membership and asks the trace to accept this owner\&.
+.TP
+reload
+Stages replacement data before updating the source's owned objects\&.
+.TP
+removeTraceOwned
+Removes and destroys a trace during source commit\&.
+.TP
+sealFileData
+Locks registered metadata and any already loaded file vectors\&.
+.TP
+StageCsv
+Parses numeric CSV data in batches into staged column vectors and metadata\&.
+.TP
+StageFile
+Reads replacement data into a dedicated staging dictionary\&.
+.TP
+StageRaw
+Stages RAW metadata and any samples required by already loaded matching traces\&.
+.RE
+.PP
+\fBProperties\fR
+.RS 4n
+.TP
+-csvbatchsize
+Readable, writable\&. Positive integer batch size; default 8192 records\&. Validated before assignment\&.
+.TP
+-csvdelimiter
+Readable, writable\&. A single ASCII delimiter or auto (default)\&. On open and reload, auto uses tclcsv to choose among comma, semicolon, colon and tab\&. Comma is the fallback\&. Set the delimiter explicitly for ambiguous files or other separators\&. Header and quoting settings are independent\&.
+.TP
+-csvencoding
+Readable, writable\&. Valid Tcl channel encoding; default utf-8\&. The setter validates the name through encoding convertfrom\&.
+.TP
+-csvheader
+Readable, writable\&. Tcl boolean indicating a header record; default true\&. Locked after file acquisition\&.
+.TP
+-csvnametemplate
+Readable, writable\&. Tcl format template for headerless column names; default column%d\&. Receives a one-based index\&. The setter checks nonempty, distinct names for indices 1 and 2; loading checks uniqueness for every actual column\&.
+.TP
+-dialect
+Readable, writable\&. RAW reader dialect\&. Defaults to generic for RAW construction and is passed to tclsimrawreader\&.
+.TP
+-filepath
+Readable, writable\&. File path\&. Can be assigned only when type is file; construction opens it for RAW or CSV input\&.
+.TP
+-filetype
+Readable, writable\&. File format: raw, csv or touchstone\&. Can be assigned only when type is file\&. RAW and CSV acquisition are implemented\&.
+.TP
+-name
+Readable, writable\&. Nonempty display name\&. Application-level uniqueness is the caller's responsibility\&.
+.TP
+-type
+Readable, writable\&. Source category: file, calculation, network or spreadsheet\&. Defaults to file\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Constructs a source and acquires its initial data or metadata\&.
+.RS 4n
+\fBDataSource create OBJNAME\fP \fIname ?type? ?-filepath path? ?-filetype format? ?-dialect dialect? ?-csvbatchsize count? ?-csvdelimiter delimiter? ?-csvencoding encoding? ?-csvheader boolean? ?-csvnametemplate template?\fP
+.br
+\fBDataSource new\fP \fIname ?type? ?-filepath path? ?-filetype format? ?-dialect dialect? ?-csvbatchsize count? ?-csvdelimiter delimiter? ?-csvencoding encoding? ?-csvheader boolean? ?-csvnametemplate template?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-csvbatchsize
+Count: Positive number of records per batch; defaults to 8192\&.
+.TP
+-csvdelimiter
+Delimiter: Single ASCII field separator or auto (default)\&.
+.TP
+-csvencoding
+Encoding: Tcl input encoding; defaults to utf-8\&.
+.TP
+-csvheader
+Boolean: Whether the first nonblank record contains names; defaults to true\&.
+.TP
+-csvnametemplate
+Template: Headerless column-name format receiving a one-based index; defaults to column%d\&.
+.TP
+-dialect
+Dialect: RAW reader dialect; defaults to generic\&.
+.TP
+-filepath
+Path: File path; required for a file source\&.
+.TP
+-filetype
+Format: File format: raw, csv or touchstone; required for a file source\&.
+.TP
+name
+Nonempty source display name\&.
+.TP
+type
+Source category: file (default), calculation, network or spreadsheet\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The name is required and the source type defaults to file\&. File sources require filepath and
+filetype\&. RAW input builds plot metadata; CSV input eagerly loads numeric vectors\&.
+CSV settings are configured through their property setters before acquisition\&.
+.PP
+\fBReturn value\fR
+.PP
+The new DataSource object command\&.
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Destroys owned traces and raw plots, then closes an existing RAW reader\&.
+.RS 4n
+\fBDATASOURCEOBJ destroy\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Registered objects and vectors must not be shared between owners\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBaddTrace\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Registers a trace using its local name and assigns both sides of ownership\&.
+.RS 4n
+\fBDATASOURCEOBJ addTrace\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Unattached Trace from the same DataSource, or an already registered identical object\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Duplicate names and conflicting owners are rejected without mutation\&. Sealed collections reject
+additions; registering the identical object again is a no-op\&.
+.PP
+\fBReturn value\fR
+.PP
+No public result\&.
+.PP
+.RS -4n
+\fBaddTraceOwned\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Registers a newly committed trace in a potentially sealed collection\&.
+.RS 4n
+\fBDATASOURCEOBJ addTraceOwned\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+New Trace belonging to this collection's DataSource\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol: callable only from a method of the owning DataSource, not from a script\&.
+The caller is checked from TclOO call context; an owner name supplied as an argument is insufficient\&.
+.PP
+\fBReturn value\fR
+.PP
+No public result\&.
+.PP
+.RS -4n
+\fBbeginUse\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Borrows this source for an asynchronous evaluation, preventing reload and deletion\&.
+.RS 4n
+\fBDATASOURCEOBJ beginUse\fP \fIevaluator\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+evaluator
+Evaluator acquiring the borrow on its own behalf\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol; validates the actual calling object\&. Multiple evaluators may borrow a source\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBCheckMetadataWritable\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Rejects changes to the acquisition settings of a loaded file source\&.
+.RS 4n
+\fBDATASOURCEOBJ CheckMetadataWritable\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing on success; an error when metadata is locked\&.
+.PP
+.RS -4n
+\fBcheckNotInUse\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Rejects destructive operations while asynchronous evaluators borrow this source\&.
+.RS 4n
+\fBDATASOURCEOBJ checkNotInUse\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing when unused; a structured busy error otherwise\&.
+.PP
+.RS -4n
+\fBCheckNotReloading\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Rejects reentrant reload and destruction while replacement data is being prepared or committed\&.
+.RS 4n
+\fBDATASOURCEOBJ CheckNotReloading\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing when idle; a structured busy error during reload, including staging cleanup\&.
+.PP
+.RS -4n
+\fBCheckRawUnchanged\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Rejects further lazy reads after a detected change to the RAW file\&.
+.RS 4n
+\fBDATASOURCEOBJ CheckRawUnchanged\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method\&. Does not read file contents\&. Loaded vectors need no filesystem check\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing on success; an error if the path is missing or its signature differs\&.
+.PP
+.RS -4n
+\fBCommitStage\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Updates owned objects from prepared metadata and vectors without reading samples\&.
+.RS 4n
+\fBDATASOURCEOBJ CommitStage\fP \fIstageVar\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+stageVar
+Caller variable holding a staging dictionary; reader ownership is updated in place\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method\&. Matching objects survive; new entries are constructed and removed entries
+are destroyed\&. Copy/allocation errors propagate without rollback of earlier updates\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. The caller must dispose the remaining stage in a finally block\&.
+.PP
+.RS -4n
+\fBdestroy\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Destroys the source and its owned data when no reload is active\&.
+.RS 4n
+\fBDATASOURCEOBJ destroy\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. Reentrant destruction during reload is rejected before cleanup starts\&.
+.PP
+.RS -4n
+\fBDetectCsvDelimiter\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Only offer separators that actually split the first records\&. Otherwise sniff
+can prefer a consistently absent separator when a quoted field contains a comma\&.
+.RS 4n
+\fBDATASOURCEOBJ DetectCsvDelimiter\fP \fIchannel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+channel
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBDisposeData\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Releases owned payload objects and the RAW reader, including partial loads\&.
+.RS 4n
+\fBDATASOURCEOBJ DisposeData\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal cleanup is allowed to dispose locked children\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBDisposeStage\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Releases resources still owned by a staging dictionary\&.
+.RS 4n
+\fBDATASOURCEOBJ DisposeStage\fP \fIstage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+stage
+Dictionary returned by NewStage or StageFile\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Transferred vectors have been renamed outside the temporary namespace\&. Commit clears reader
+when transferring it to the source\&. Safe for partial loads and after partial commit errors\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBendUse\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Releases an evaluator's borrow after completion or cancellation\&.
+.RS 4n
+\fBDATASOURCEOBJ endUse\fP \fIevaluator\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+evaluator
+Evaluator releasing its own borrow\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. Repeated release is harmless\&.
+.PP
+.RS -4n
+\fBgetRawPlot\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Looks up a registered RAW plot\&.
+.RS 4n
+\fBDATASOURCEOBJ getRawPlot\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Local plot name, such as plot0\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+An unknown name raises a dictionary lookup error\&.
+.PP
+\fBReturn value\fR
+.PP
+The RawPlot object command\&.
+.PP
+.RS -4n
+\fBgetRawPlots\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Returns the registered RAW plot dictionary\&.
+Dictionary mapping local plot names to RawPlot objects\&.
+.RS 4n
+\fBDATASOURCEOBJ getRawPlots\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+CSV and calculation sources normally have an empty dictionary\&.
+.PP
+\fBReturn value\fR
+.PP
+Returns the registered RAW plot dictionary\&.
+Dictionary mapping local plot names to RawPlot objects\&.
+.PP
+.RS -4n
+\fBgetTrace\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Looks up a directly owned trace\&.
+.RS 4n
+\fBDATASOURCEOBJ getTrace\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Local trace name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Does not search RAW plots\&. An unknown name raises a dictionary lookup error\&.
+.PP
+\fBReturn value\fR
+.PP
+The Trace object command\&.
+.PP
+.RS -4n
+\fBgetTraces\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Returns directly registered traces without loading vectors\&.
+Dictionary mapping local trace names to Trace objects\&.
+.RS 4n
+\fBDATASOURCEOBJ getTraces\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Returns directly registered traces without loading vectors\&.
+Dictionary mapping local trace names to Trace objects\&.
+.PP
+.RS -4n
+\fBMergeTraces\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Commits staged trace records into an existing source or plot\&.
+.RS 4n
+\fBDATASOURCEOBJ MergeTraces\fP \fIowner incoming\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owner
+Surviving DataSource or RawPlot that owns the destination collection\&.
+.TP
+incoming
+Dictionary mapping trace names to metadata records with type and optional vector\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method\&. Matching traces are updated; only new names create Trace objects\&. A newly
+created trace is cleaned up if its initialization fails\&. Removed names are disposed by the owner\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. Commit errors propagate and do not roll back earlier updates\&.
+.PP
+.RS -4n
+\fBNewStage\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Allocates a private staging dictionary and a namespace for temporary vector commands\&.
+.RS 4n
+\fBDATASOURCEOBJ NewStage\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal schema: traces maps names to records containing type and optional vector; plots maps
+keys to records containing index and traces\&. Reader, rawpath and rawstamp describe RAW input\&.
+No DataSource, RawPlot or Trace objects are created\&. The caller must use DisposeStage\&.
+.PP
+\fBReturn value\fR
+.PP
+A staging dictionary with namespace, traces, plots and reader fields\&.
+.PP
+.RS -4n
+\fBRawSignature\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Reads inexpensive filesystem metadata for a RAW path\&.
+.RS 4n
+\fBDATASOURCEOBJ RawSignature\fP \fI?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Optional filename; defaults to the current source RAW path\&. Optional, default ""\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method\&. Excludes access time, which reads may change\&. File identity fields are platform
+dependent and timestamps may have coarse resolution; this is not a content fingerprint\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of available identity, size and timestamp fields; errors if the path is unavailable\&.
+.PP
+.RS -4n
+\fBreadRawVector\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Reads one RAW variable into a named RBC vector\&.
+.RS 4n
+\fBDATASOURCEOBJ readRawVector\fP \fIplot name namespace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+RAW plot index\&.
+.TP
+name
+RAW variable name\&.
+.TP
+namespace
+Namespace prefix for the destination vector name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Requires a file source whose filetype is raw\&. The reader constructs namespace::name and uses its configured
+collision policy\&. Called by Trace\&.getVector for lazy loading\&. Checks the original file signature
+before and after reading; a detected change discards the new vector and requires reload\&.
+.PP
+\fBReturn value\fR
+.PP
+The RBC vector name returned by the RAW reader\&.
+.PP
+.RS -4n
+\fBRegisterTrace\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Validates collection membership and asks the trace to accept this owner\&.
+.RS 4n
+\fBDATASOURCEOBJ RegisterTrace\fP \fItrace internal\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object to register\&.
+.TP
+internal
+True only for the checked owner commit path, which bypasses collection locking\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method shared by public registration and source commit\&. No user callbacks or event-loop
+processing occur between accepting ownership and inserting the dictionary entry\&.
+.PP
+\fBReturn value\fR
+.PP
+No public result\&.
+.PP
+.RS -4n
+\fBreload\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Stages replacement data before updating the source's owned objects\&.
+.RS 4n
+\fBDATASOURCEOBJ reload\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Matching plot keys and local trace names preserve object identity and explicit axis assignments\&.
+Loaded matching vectors of the same numeric type are updated with dup and retain identity\&.
+A numeric-type change replaces the vector, requiring consumers to reacquire its reference\&.
+CSV stages all samples\&. RAW stages samples only for matching traces already loaded in this source;
+other traces stay lazy\&. All required reads finish before existing data is changed\&.
+Read failures preserve objects and loaded vectors, but cannot restore externally overwritten RAW bytes\&.
+Commit-time copy/allocation errors are propagated without rollback of earlier updates\&. Notifications
+are not batched across vectors\&. The owner restores vector protection even when a copy fails\&.
+Nested reload and source destruction are rejected until staging, commit and cleanup finish\&.
+.PP
+\fBReturn value\fR
+.PP
+This DataSource object\&.
+.PP
+.RS -4n
+\fBremoveTraceOwned\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Removes and destroys a trace during source commit\&.
+.RS 4n
+\fBDATASOURCEOBJ removeTraceOwned\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Registered local trace name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol: callable only from a method of the owning DataSource\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBsealFileData\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Locks registered metadata and any already loaded file vectors\&.
+.RS 4n
+\fBDATASOURCEOBJ sealFileData\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBStageCsv\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Parses numeric CSV data in batches into staged column vectors and metadata\&.
+.RS 4n
+\fBDATASOURCEOBJ StageCsv\fP \fIstageVar\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+stageVar
+Caller variable holding a staging dictionary, updated in place\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Shared by construction and reload\&. Validates headers, row widths and numeric cells before commit\&.
+The parser/channel are closed here; StageFile cleans up staged vectors if any operation fails\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. The stage contains trace records but no Trace objects\&.
+.PP
+.RS -4n
+\fBStageFile\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Reads replacement data into a dedicated staging dictionary\&.
+.RS 4n
+\fBDATASOURCEOBJ StageFile\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method shared by construction and reload\&. CSV stages every column; RAW stages headers
+and samples only for matching traces whose vectors are already loaded\&. Failure cleans up all
+staging resources before returning an error and leaves existing objects untouched\&.
+.PP
+\fBReturn value\fR
+.PP
+A complete staging dictionary owned by the caller; dispose it with DisposeStage\&.
+.PP
+.RS -4n
+\fBStageRaw\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Stages RAW metadata and any samples required by already loaded matching traces\&.
+.RS 4n
+\fBDATASOURCEOBJ StageRaw\fP \fIstageVar\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+stageVar
+Caller variable holding a staging dictionary, updated in place\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Opens the original file directly\&. Initial loading and new traces remain lazy\&. Generated vector
+names avoid using file variable names as command syntax\&. File signatures bracket staging reads\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. StageFile owns failure cleanup, including partially created vectors\&.
+.PP
+.RS -4n
+\fBEvaluator\fR (::spicetracesurfer)
+.RE
+.PP
+Persistent calculation session with explicitly attached, borrowed DataSource objects\&.
+.PP
+The supplied result source must have type calculation\&. It is automatically attached as results, or the
+alias specified by -resultalias\&. Aliases are literal strings, remain stable when source display names
+change, and must be nonempty and unique\&. The trace resolver consults only attached sources\&. Separate
+arguments permit filenames and trace names containing dots, spaces and parentheses\&.
+.PP
+.RS 4n
+.nf
+set calculations [::spicetracesurfer::DataSource new derived calculation]
+set evaluator [::spicetracesurfer::Evaluator new -resultsource $calculations]
+$evaluator attach $rawSource -name simulation
+$evaluator evaluate {
+    set scale 1000
+    derive output_mV {
+        $scale * [trace simulation plot0 {v(out)}]
+    } -type voltage
+    derive magnitude {abs([trace results output_mV])}
+}
+set resultVector [[$calculations getTrace magnitude] getVector]
+.fi
+.RE
+.PP
+\fBExecution environment\fR
+.PP
+User variables and helper procedures persist in a child namespace of the evaluator object namespace\&.
+The commands trace, derive and publish are aliases to evaluator methods\&. RBC substitutions execute
+in the script namespace, allowing session variables, helper procedures and trace lookups in expressions\&.
+Separate evaluator objects have separate script namespaces\&. This is organisation for trusted scripts,
+not a security sandbox: fully qualified Tcl commands can access other application state\&.
+.PP
+\fBEvaluation errors and reset\fR
+.PP
+Evaluation errors propagate with their Tcl error options and stack trace\&. Variables, helper procedures
+and completed results remain available for inspection and continued work; an error does not reset the
+session\&. The busy state is cleared on every exit\&. During evaluation, nested evaluate, reset, destroy,
+attach and detach calls are rejected\&. trace, derive and publish remain available to the running
+script\&.
+.PP
+$evaluator reset explicitly replaces the script namespace, restoring built-in aliases and configured
+imports\&. Attached sources, published calculation traces, configuration and the result-vector name
+counter survive\&. Variables, procedures, extra imports and temporary vector commands in the old script
+namespace are removed\&. The replacement is fully initialized first; import failure leaves the old
+environment intact\&.  Reset also rejects reentrant lifecycle changes while deleting the old
+environment\&. Arbitrary after callbacks and resources created outside the script namespace are not
+tracked or canceled\&. These guards prevent overlapping operations; they do not interrupt a long-running
+script or keep the GUI responsive\&.
+.PP
+\fBPreloaded commands\fR
+.PP
+The spicetracesurfer package loads tclmeasure\&. By default each evaluator imports its exported
+::tclmeasure::measure command as measure in the script namespace\&. Imports persist across evaluate
+calls and are local to that evaluator; loaded packages and their package-level state remain shared\&.
+Destroying the evaluator removes imports without deleting the original extension commands\&.
+.PP
+The constructor's -imports option replaces the default with a list of explicit fully qualified
+exported command names\&. Use -imports {} for no imports\&. Packages must already be loaded; the
+evaluator does not infer package names or load packages from command names\&. Wildcards, missing or
+unexported commands, duplicate short names and collisions with trace, derive or publish are
+errors\&. The measure command is wrapped by the evaluator for cooperative checkpoints; other commands
+use ordinary namespace imports\&. Imports never use -force\&. The read-only -imports property reports
+the configured list\&.
+.PP
+With a vector-enabled build of tclmeasure, a script can measure real trace vectors directly:
+.PP
+.RS 4n
+.nf
+$evaluator evaluate {
+    measure -xname [trace simulation plot0 time] -avg [list -vec [trace simulation plot0 {v(out)}]]
+}
+.fi
+.RE
+.PP
+This reads the vectors without converting samples to lists or changing their protection\&. Direct
+vector input requires tclmeasure built with --with-rbc; complex input is not supported by measure\&.
+.PP
+\fBAsynchronous evaluation\fR
+.PP
+evaluateAsync schedules a coroutine on this interpreter's event loop; it does not use threads\&. Calls
+to trace, derive, publish and the wrapped tclmeasure measure yield automatically at outer
+command boundaries when -timeslice expires\&. No yield occurs during ownership changes or nested native
+expression substitutions\&. Pure Tcl loops without these commands and long native operations still block
+the GUI\&. The event loop must run (Tk main loop, or vwait in headless tests)\&.
+.PP
+Use -oncomplete {command prefix} to receive the result and -onerror {command prefix} to receive a
+message and Tcl options dictionary\&. Callbacks execute globally after the evaluator becomes idle\&.
+Without -onerror, failures are background errors\&. cancel requests normal error unwinding at the
+next checkpoint, with error code SPICETRACESURFER EVALUATOR CANCELLED\&. Published results and script
+state survive errors and cancellation\&. No automatic reset occurs\&. External direct calls to predefined
+evaluator commands are rejected while an async job is active; scripts continue using those commands
+normally\&.
+.PP
+Attached sources (including results) are borrowed until completion\&. Source reload and destruction and
+registered child destruction are blocked\&. Borrows do not protect against deliberate vector destruction,
+readonly removal or namespace manipulation\&. Multiple evaluators can borrow a source concurrently\&.
+.PP
+\fBX axes\fR
+.PP
+In a RAW plot the first variable supplies the default X trace for its siblings\&. In CSV input the
+first column serves the same purpose\&. The first trace itself has an empty axis\&. File reload follows
+the new column order and preserves explicit overrides\&.
+.PP
+Both derive and publish accept -axis as a Tcl list: {traceName} within the result source,
+{alias traceName} for a source, or {alias plotName traceName} for a RAW plot\&. Use list to preserve
+literal names containing spaces\&. An explicit path must resolve at publication\&. The result stores
+the Trace object, and querying its -axis returns empty if that object has been destroyed\&.
+An explicit -axis {} disables automatic assignment for this result\&.
+.PP
+Without -axis, derive observes successful trace calls made while evaluating its expression,
+including calls from helper procedures\&. A single distinct live input axis is inherited\&. Conflicting
+axes leave the result unassigned, even with a configured default\&. Inputs without a trace axis
+contribute no candidate\&. Each nested derive tracks its own expression independently\&.
+.PP
+Configure -defaultaxis once to supply a fallback when derive observes no axis or publish receives
+a vector directly\&. The default is a trace path resolved in this evaluator\&. An unavailable default
+leaves the result unassigned\&. Automatic assignment requires a known axis length equal to the result
+length\&. Direct vector reads supply no trace lookup evidence\&. Specify -axis explicitly for operations
+that change the independent variable, such as an FFT, even when the output length is unchanged\&.
+.PP
+.RS 4n
+.nf
+$evaluator configure -defaultaxis {simulation plot0 time}
+$evaluator evaluate {
+    derive mv {1000 * [trace simulation plot0 v(out)]}
+    publish filtered $filteredVector
+    derive scalar {1} -axis {}
+}
+.fi
+.RE
+.PP
+\fBResults and ownership\fR
+.PP
+The calculation source owns published traces and vectors\&. The evaluator borrows sources and never
+destroys them\&. Destroying the evaluator removes its script namespace, aliases and user procedures;
+published results survive\&. Destroying the calculation source destroys its traces and their vectors\&.
+Lookups validate source liveness; external renaming of source object commands is not tracked\&.
+.PP
+Automatic numeric typing requires RBC's named expression result API, added in rbc-tk9 commit 8c1713e\&.
+The evaluator evaluates each expression once without converting its result through a Tcl list\&.
+Complex inputs can produce real results, such as abs of a complex vector\&. Explicit real and complex
+modes remain available\&. The physical -type option is independent of numeric type\&.
+.PP
+Only derive and publish create registered result traces; arbitrary temporary user vectors do not
+become traces automatically\&. Publication moves the vector command into the calculation source's
+namespace without copying samples, and removes any mapped array association\&. The old command name
+becomes invalid; retrieve the new command through the returned trace's getVector method\&.
+.PP
+Result names must be nonempty and unique\&. Failed evaluation does not register its result trace and
+cleans up its uncommitted destination\&. User-script side effects, including successful nested derives,
+are not rolled back\&. Supplying a vector already assigned to any existing Trace is rejected\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+AsyncBody
+Executes the script inside the job coroutine with normal Tcl method return semantics\&.
+.TP
+attach
+Attaches a borrowed source under a stable evaluator-local alias\&.
+.TP
+cancel
+Requests cancellation of the active asynchronous evaluation\&.
+.TP
+CheckCancellation
+Raises a sticky cancellation error in the running async job when requested\&.
+.TP
+CheckIdle
+Rejects operations that would replace or mutate an active evaluator environment\&.
+.TP
+Checkpoint
+Suspends the evaluator coroutine at a consistent outer command boundary when its budget expires\&.
+.TP
+CheckResultName
+Validates a proposed result name against the calculation source\&.
+.TP
+CheckResultSource
+Checks that the borrowed result source is live and has type calculation\&.
+.TP
+CheckSource
+Checks that a source is a live DataSource object or subclass instance\&.
+.TP
+CreateScriptNamespace
+Builds a fresh script namespace with evaluator aliases and configured extension imports\&.
+.TP
+derive
+Evaluates an RBC expression once and publishes its result as a new trace\&.
+.TP
+DeriveImpl
+Evaluates an RBC expression once and publishes its result as a new trace\&.
+.TP
+destroy
+Destroys an idle evaluator's script environment without destroying borrowed sources or results\&.
+.TP
+detach
+Removes an attachment without destroying its source\&.
+.TP
+evaluate
+Evaluates a Tcl script in the persistent session namespace\&.
+.TP
+evaluateAsync
+Schedules a cooperative evaluation and returns before executing the script\&.
+.TP
+getSources
+Returns a snapshot of the source attachment registry\&. Dictionary mapping evaluator aliases to DataSource objects\&.
+.TP
+ImportCommands
+Imports the configured exported commands into a prepared script namespace\&.
+.TP
+measure
+Invokes tclmeasure with automatic async checkpoints in the evaluator script namespace\&.
+.TP
+NewVectorName
+Generates an unused internal vector name in the result source namespace\&.
+.TP
+publish
+Transfers an existing vector into a new trace owned by the calculation source\&.
+.TP
+PublishImpl
+Transfers an existing vector into a new trace owned by the calculation source\&.
+.TP
+PublishVector
+Not documented\&.
+.TP
+ReleaseAsync
+Cancels the pending resume timer and releases every acquired source borrow\&.
+.TP
+reset
+Replaces the scripting environment while retaining attachments, configuration and published results\&.
+.TP
+ResolveAxis
+Not documented\&.
+.TP
+ResolveTrace
+Resolves the same literal path as trace, without reading samples\&.
+.TP
+ResultAxis
+Not documented\&.
+.TP
+ResumeAsync
+Starts or resumes one coroutine interval from a scheduled event-loop callback\&.
+.TP
+RunCommand
+Runs one predefined operation with checkpoints only at outermost command boundaries\&.
+.TP
+\fItrace\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Resolves an attached waveform and returns its vector\&.
+.TP
+TraceImpl
+Not documented\&.
+.RE
+.PP
+\fBProperties\fR
+.RS 4n
+.TP
+-defaultaxis
+Readable, writable\&. Fallback X trace path for derive and publish\&. Set after attaching the source\&. An empty list clears it\&.
+.TP
+-imports
+Readable\&. Read-only list of explicitly imported exported commands\&. Defaults to ::tclmeasure::measure\&. Set only at construction; an empty list disables imports\&.
+.TP
+-resultalias
+Readable\&. Read-only alias under which the result source is attached\&. Defaults to results and cannot be detached\&.
+.TP
+-resultsource
+Readable\&. Read-only supplied DataSource with type calculation\&. Owns result traces and vectors; borrowed by the evaluator\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Creates a persistent script environment borrowing a calculation source\&.
+.RS 4n
+\fBEvaluator create OBJNAME\fP \fI-resultsource source ?-resultalias alias? ?-imports commands?\fP
+.br
+\fBEvaluator new\fP \fI-resultsource source ?-resultalias alias? ?-imports commands?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-imports
+Commands: Explicit fully qualified exported commands; defaults to ::tclmeasure::measure\&.
+.TP
+-resultalias
+Alias: Nonempty source lookup alias for results; defaults to results\&.
+.TP
+-resultsource
+Source: Required live DataSource of type calculation; borrowed by the evaluator\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Validates and automatically attaches the result source, then installs trace, derive and publish aliases in a
+child namespace of the evaluator object namespace, followed by imports from already loaded packages\&.
+Import errors fail construction and remove the partial script namespace without destroying borrowed sources\&.
+.PP
+\fBReturn value\fR
+.PP
+The new Evaluator object command\&.
+.PP
+.RS -4n
+\fBAsyncBody\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Executes the script inside the job coroutine with normal Tcl method return semantics\&.
+.RS 4n
+\fBEVALUATOROBJ AsyncBody\fP \fIscript\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+script
+User script\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Script result; script errors and cancellation propagate to ResumeAsync\&.
+.PP
+.RS -4n
+\fBattach\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Attaches a borrowed source under a stable evaluator-local alias\&.
+.RS 4n
+\fBEVALUATOROBJ attach\fP \fIsource ?-name alias?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-name
+Alias: Optional attachment alias; defaults to the source's current name\&.
+.TP
+source
+Live DataSource object to borrow\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Defaults to the source's current name\&. Empty or already attached aliases are rejected\&. No data is copied or
+loaded, and changing the source name later does not change this alias\&. Requires an idle evaluator\&.
+.PP
+\fBReturn value\fR
+.PP
+The attachment alias\&.
+.PP
+.RS -4n
+\fBcancel\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Requests cancellation of the active asynchronous evaluation\&.
+.RS 4n
+\fBEVALUATOROBJ cancel\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Cancellation is observed at the next checkpoint or before script start\&. It raises an error in the
+coroutine so finally blocks execute; completed work remains\&. It cannot interrupt a native operation\&.
+.PP
+\fBReturn value\fR
+.PP
+One if a job is active, otherwise zero\&.
+.PP
+.RS -4n
+\fBCheckCancellation\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Raises a sticky cancellation error in the running async job when requested\&.
+.RS 4n
+\fBEVALUATOROBJ CheckCancellation\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing unless cancellation was requested\&.
+.PP
+.RS -4n
+\fBCheckIdle\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Rejects operations that would replace or mutate an active evaluator environment\&.
+.RS 4n
+\fBEVALUATOROBJ CheckIdle\fP \fIoperation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Operation name included in the error message\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method\&. Call before setting a busy state or entering the finally block that clears it\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing when idle; a structured busy error otherwise\&.
+.PP
+.RS -4n
+\fBCheckpoint\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Suspends the evaluator coroutine at a consistent outer command boundary when its budget expires\&.
+.RS 4n
+\fBEVALUATOROBJ Checkpoint\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Synchronous evaluation is unaffected\&. The resume callback, rather than yield itself, returns control
+to the event loop and schedules the next interval\&. No callbacks or timers are created here\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing after resumption; cancellation raises an error and unwinds normally\&.
+.PP
+.RS -4n
+\fBCheckResultName\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Validates a proposed result name against the calculation source\&.
+.RS 4n
+\fBEVALUATOROBJ CheckResultName\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Proposed local trace name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method\&. Requires a live calculation source and a nonempty, unused name\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing on success\&.
+.PP
+.RS -4n
+\fBCheckResultSource\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Checks that the borrowed result source is live and has type calculation\&.
+.RS 4n
+\fBEVALUATOROBJ CheckResultSource\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method\&. Used before creating or publishing result data\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing on success\&.
+.PP
+.RS -4n
+\fBCheckSource\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Checks that a source is a live DataSource object or subclass instance\&.
+.RS 4n
+\fBEVALUATOROBJ CheckSource\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Object command to validate\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method\&. Invalid or destroyed objects raise an error\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing on success\&.
+.PP
+.RS -4n
+\fBCreateScriptNamespace\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Builds a fresh script namespace with evaluator aliases and configured extension imports\&.
+.RS 4n
+\fBEVALUATOROBJ CreateScriptNamespace\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method shared by construction and reset\&. Does not change the active ScriptNamespace\&.
+On initialization failure the candidate is removed and the previous environment remains active\&.
+.PP
+\fBReturn value\fR
+.PP
+The new fully qualified namespace, owned by the evaluator\&.
+.PP
+.RS -4n
+\fBderive\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Evaluates an RBC expression once and publishes its result as a new trace\&.
+.RS 4n
+\fBEVALUATOROBJ derive\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-axis
+TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name\&.
+.TP
+-numtype
+NumericType: Destination numeric type: auto (default), real or complex\&.
+.TP
+-type
+PhysicalType: Physical data type assigned to the trace; defaults to unknown\&.
+.TP
+expression
+RBC vector expression evaluated in the script namespace\&.
+.TP
+name
+Nonempty, unused trace name in the calculation source\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The physical type defaults to unknown\&. Numeric type defaults to auto, using RBC expr with -name to preserve
+the evaluated real or complex type without a Tcl result list\&.  Explicit real rejects complex results; explicit
+complex promotes real results with zero imaginary components\&. Variable and command substitutions run in the
+script namespace\&.
+.PP
+An unused result name is required\&. Failed evaluation/publication cleans up the uncommitted vector\&. Arbitrary
+expression side effects, including nested successful derives, remain\&.
+.PP
+\fBReturn value\fR
+.PP
+The newly registered Trace object command\&.
+.PP
+.RS -4n
+\fBDeriveImpl\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Evaluates an RBC expression once and publishes its result as a new trace\&.
+.RS 4n
+\fBEVALUATOROBJ DeriveImpl\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-axis
+TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name\&.
+.TP
+-numtype
+NumericType: Destination numeric type: auto (default), real or complex\&.
+.TP
+-type
+PhysicalType: Physical data type assigned to the trace; defaults to unknown\&.
+.TP
+expression
+RBC vector expression evaluated in the script namespace\&.
+.TP
+name
+Nonempty, unused trace name in the calculation source\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The physical type defaults to unknown\&. Numeric type defaults to auto, using RBC expr with -name to preserve
+the evaluated real or complex type without a Tcl result list\&.  Explicit real rejects complex results; explicit
+complex promotes real results with zero imaginary components\&. Variable and command substitutions run in the
+script namespace\&.
+.PP
+An unused result name is required\&. Failed evaluation/publication cleans up the uncommitted vector\&. Arbitrary
+expression side effects, including nested successful derives, remain\&.
+.PP
+\fBReturn value\fR
+.PP
+The newly registered Trace object command\&.
+.PP
+.RS -4n
+\fBdestroy\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Destroys an idle evaluator's script environment without destroying borrowed sources or results\&.
+.RS 4n
+\fBEVALUATOROBJ destroy\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. Destruction is rejected during evaluation and reset\&.
+.PP
+.RS -4n
+\fBdetach\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Removes an attachment without destroying its source\&.
+.RS 4n
+\fBEVALUATOROBJ detach\fP \fIalias\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+alias
+Attached source alias\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The designated result alias cannot be detached\&. Unknown aliases raise an error\&. Requires an idle evaluator\&.
+.PP
+\fBReturn value\fR
+.PP
+No public result\&.
+.PP
+.RS -4n
+\fBevaluate\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Evaluates a Tcl script in the persistent session namespace\&.
+.RS 4n
+\fBEVALUATOROBJ evaluate\fP \fIscript\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+script
+Tcl script to execute\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Variables and helper procedures survive subsequent calls\&. The trace, derive and publish commands forward to
+this evaluator's methods\&. Errors propagate; earlier script side effects are not rolled back\&. Execution is
+synchronous in the application's interpreter\&.
+Errors preserve script definitions and completed results\&. The busy guard is cleared for every completion
+code; reset, destroy, attachment changes and nested evaluate calls are rejected until evaluation returns\&.
+.PP
+\fBReturn value\fR
+.PP
+The script result, subject to normal Tcl completion semantics\&.
+.PP
+.RS -4n
+\fBevaluateAsync\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Schedules a cooperative evaluation and returns before executing the script\&.
+.RS 4n
+\fBEVALUATOROBJ evaluateAsync\fP \fIscript ?-oncomplete commandPrefix? ?-onerror commandPrefix? ?-timeslice milliseconds?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-oncomplete
+CommandPrefix: Global callback receiving the script result; defaults to no callback\&.
+.TP
+-onerror
+CommandPrefix: Global callback receiving message and Tcl options; defaults to background error\&.
+.TP
+-timeslice
+Milliseconds: Nonnegative checkpoint time budget; defaults to 10\&. Zero yields every checkpoint\&.
+.TP
+script
+Tcl script evaluated in the persistent session namespace\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Callbacks run after busy state and source borrows are released\&. Callback errors become background errors\&.
+Automatic checkpoints exist only in trace, derive, publish and wrapped measure\&. Long native commands and loops
+without these calls still block\&. Reset, destruction and attachment changes remain blocked while suspended\&.
+.PP
+\fBReturn value\fR
+.PP
+A monotonically increasing job number local to this evaluator\&.
+.PP
+.RS -4n
+\fBgetSources\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Returns a snapshot of the source attachment registry\&.
+Dictionary mapping evaluator aliases to DataSource objects\&.
+.RS 4n
+\fBEVALUATOROBJ getSources\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The returned objects are borrowed references, not copies or newly owned objects\&.
+.PP
+\fBReturn value\fR
+.PP
+Returns a snapshot of the source attachment registry\&.
+Dictionary mapping evaluator aliases to DataSource objects\&.
+.PP
+.RS -4n
+\fBImportCommands\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Imports the configured exported commands into a prepared script namespace\&.
+.RS 4n
+\fBEVALUATOROBJ ImportCommands\fP \fItarget\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Fully qualified destination namespace created by CreateScriptNamespace\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal initialization helper\&. Requires literal fully qualified names and checks local name collisions
+before importing\&. Uses namespace import without -force, then verifies an import actually occurred:
+Tcl silently ignores existing commands that are not exported by their namespace\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. An invalid import aborts construction or replacement environment preparation\&.
+.PP
+.RS -4n
+\fBmeasure\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Invokes tclmeasure with automatic async checkpoints in the evaluator script namespace\&.
+.RS 4n
+\fBEVALUATOROBJ measure\fP \fI?measurementArguments \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+measurementArguments
+Options accepted by ::tclmeasure::measure, forwarded unchanged\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Direct vector names and caller namespace resolution are preserved\&. No sample lists are created here\&.
+.PP
+\fBReturn value\fR
+.PP
+The measurement result\&.
+.PP
+.RS -4n
+\fBNewVectorName\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Generates an unused internal vector name in the result source namespace\&.
+.RS 4n
+\fBEVALUATOROBJ NewVectorName\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method\&. Combines the evaluator's creation identifier and increasing serial, checking both command and
+vector registries\&. It does not create or reserve the vector\&.
+.PP
+\fBReturn value\fR
+.PP
+A fully qualified candidate vector name\&.
+.PP
+.RS -4n
+\fBpublish\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Transfers an existing vector into a new trace owned by the calculation source\&.
+.RS 4n
+\fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-axis
+TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name\&.
+.TP
+-type
+PhysicalType: Physical data type assigned to the trace; defaults to unknown\&.
+.TP
+name
+Nonempty, unused trace name in the calculation source\&.
+.TP
+vector
+Existing, unowned RBC vector with its standard command name; relative names resolve in the session namespace\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Relative commands resolve in the session namespace even for direct method calls\&. Requires an existing vector
+with its standard RBC command name; aliases/custom commands and vectors already assigned to another Trace are
+rejected\&. Duplicate result names are rejected\&.
+.PP
+Renames the vector into the result source namespace without copying samples and removes its mapped array
+association, including watchunset-based session lifetime coupling\&. The old vector command name is invalid
+after success; use the returned trace's getVector\&.  On an unsuccessful transfer, cleanup attempts to restore
+the original name and mapping\&.
+.PP
+.RS 4n
+.nf
+$evaluator evaluate {
+    rbc::vector create temporary -variable {}
+    temporary set {1 2 3}
+    set resultTrace [publish samples temporary -type voltage]
+    set resultVector [$resultTrace getVector]
+}
+.fi
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The newly registered Trace object command\&.
+.PP
+.RS -4n
+\fBPublishImpl\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Transfers an existing vector into a new trace owned by the calculation source\&.
+.RS 4n
+\fBEVALUATOROBJ PublishImpl\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-axis
+TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name\&.
+.TP
+-type
+PhysicalType: Physical data type assigned to the trace; defaults to unknown\&.
+.TP
+name
+Nonempty, unused trace name in the calculation source\&.
+.TP
+vector
+Existing, unowned RBC vector with its standard command name; relative names resolve in the session namespace\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Relative commands resolve in the session namespace even for direct method calls\&. Requires an existing vector
+with its standard RBC command name; aliases/custom commands and vectors already assigned to another Trace are
+rejected\&. Duplicate result names are rejected\&.
+.PP
+Renames the vector into the result source namespace without copying samples and removes its mapped array
+association, including watchunset-based session lifetime coupling\&. The old vector command name is invalid
+after success; use the returned trace's getVector\&.  On an unsuccessful transfer, cleanup attempts to restore
+the original name and mapping\&.
+.PP
+.RS 4n
+.nf
+$evaluator evaluate {
+    rbc::vector create temporary -variable {}
+    temporary set {1 2 3}
+    set resultTrace [publish samples temporary -type voltage]
+    set resultVector [$resultTrace getVector]
+}
+.fi
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The newly registered Trace object command\&.
+.PP
+.RS -4n
+\fBPublishVector\fR (::spicetracesurfer::Evaluator)
+.RE
+.RS 4n
+\fBEVALUATOROBJ PublishVector\fP \fIarguments vector inputs\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+arguments
+Not documented\&.
+.TP
+vector
+Not documented\&.
+.TP
+inputs
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBReleaseAsync\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Cancels the pending resume timer and releases every acquired source borrow\&.
+.RS 4n
+\fBEVALUATOROBJ ReleaseAsync\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal finalization for startup errors and completed jobs\&. The coroutine has already finished\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. Busy state is cleared before application callbacks run\&.
+.PP
+.RS -4n
+\fBreset\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Replaces the scripting environment while retaining attachments, configuration and published results\&.
+.RS 4n
+\fBEVALUATOROBJ reset\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Removes script variables, helper procedures, user-added imports and commands residing in the old
+namespace, including temporary vectors\&. Restores evaluator aliases and configured imports\&. The result
+vector-name counter is preserved\&. Initialization failure preserves the old environment\&. Arbitrary
+after callbacks and resources created outside the script namespace are not tracked or canceled\&.
+.PP
+\fBReturn value\fR
+.PP
+This Evaluator object\&. Reset is rejected while evaluating or already resetting\&.
+.PP
+.RS -4n
+\fBResolveAxis\fR (::spicetracesurfer::Evaluator)
+.RE
+.RS 4n
+\fBEVALUATOROBJ ResolveAxis\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBResolveTrace\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Resolves the same literal path as trace, without reading samples\&.
+.RS 4n
+\fBEVALUATOROBJ ResolveTrace\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.RE
+.PP
+.RS -4n
+\fBResultAxis\fR (::spicetracesurfer::Evaluator)
+.RE
+.RS 4n
+\fBEVALUATOROBJ ResultAxis\fP \fIarguments vector inputs\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+arguments
+Not documented\&.
+.TP
+vector
+Not documented\&.
+.TP
+inputs
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBResumeAsync\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Starts or resumes one coroutine interval from a scheduled event-loop callback\&.
+.RS 4n
+\fBEVALUATOROBJ ResumeAsync\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Job generation; obsolete callbacks are ignored\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Releases all lifecycle guards before notifying completion\&. A 1 ms timer between intervals allows
+other events to run\&. Raw user yield also suspends, but only predefined checkpoints check cancellation\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing; unhandled job errors and callback errors follow Tcl background-error handling\&.
+.PP
+.RS -4n
+\fBRunCommand\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Runs one predefined operation with checkpoints only at outermost command boundaries\&.
+.RS 4n
+\fBEVALUATOROBJ RunCommand\fP \fIcommand arguments\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+command
+Trace, derive, publish or measure\&.
+.TP
+arguments
+Argument list forwarded to the implementation\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Nested calls, including RBC expression substitutions, never yield across a native C evaluation stack\&.
+External callbacks cannot use this evaluator's commands while its async coroutine is suspended\&.
+.PP
+\fBReturn value\fR
+.PP
+The operation result; errors propagate after restoring nesting depth\&.
+.PP
+.RS -4n
+\fBtrace\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Resolves an attached waveform and returns its vector\&.
+.RS 4n
+\fBEVALUATOROBJ trace\fP \fIalias tracename\fP
+.br
+\fBEVALUATOROBJ trace\fP \fIalias plotname tracename\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+alias
+Evaluator-local alias of an attached source\&.
+.TP
+plotname
+Optional RAW plot name; omit for directly owned traces\&.
+.TP
+tracename
+Local trace name within the source or selected plot\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+With two arguments, looks up a directly owned trace\&. With three, looks within a RAW plot\&. Rejects unattached
+or destroyed sources\&. Missing names raise lookup errors\&. Calling the trace's getVector method can trigger lazy
+RAW loading\&. Names are separate literal arguments\&.
+.PP
+\fBReturn value\fR
+.PP
+The resolved RBC vector command name\&.
+.PP
+.RS -4n
+\fBTraceImpl\fR (::spicetracesurfer::Evaluator)
+.RE
+.RS 4n
+\fBEVALUATOROBJ TraceImpl\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.RE
+.PP
+.RS -4n
+\fBRawPlot\fR (::spicetracesurfer)
+.RE
+.PP
+Metadata and trace ownership for one plot within a RAW data source\&.
+.PP
+The source constructs plots when committing staged RAW metadata\&. Plot construction alone does not read
+sample vectors\&.
+.PP
+Loaded file plots have locked names, indices, source references and trace membership\&. Public destroy
+is rejected after sealing\&. Source destruction or reload disposes plots and their registered traces\&.
+A duplicate trace name is rejected; registering the same object again is a no-op\&. Trace and vector
+ownership must be unique\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+addTrace
+Registers a trace using its local name and assigns both sides of ownership\&.
+.TP
+addTraceOwned
+Registers a newly committed trace in a potentially sealed collection\&.
+.TP
+CheckMetadataWritable
+Rejects public metadata or membership changes after file data is sealed\&.
+.TP
+destroy
+Destroys an editable object\&. Locked file children are disposed by their source\&.
+.TP
+disposeOwned
+Allows the owning source or collection to release this object despite file protection\&.
+.TP
+getTrace
+Looks up a trace within this plot\&.
+.TP
+getTraces
+Returns trace metadata without loading vectors\&. Dictionary mapping local trace names to Trace objects\&.
+.TP
+RegisterTrace
+Validates collection membership and asks the trace to accept this owner\&.
+.TP
+removeTraceOwned
+Removes and destroys a trace during source commit\&.
+.TP
+sealFileData
+Seals file metadata and all registered traces\&.
+.TP
+updateIndex
+Updates the RAW reader index and header plot name during source reload\&.
+.RE
+.PP
+\fBProperties\fR
+.RS 4n
+.TP
+-index
+Readable, writable\&. Plot index passed to the RAW reader when fetching a vector\&.
+.TP
+-name
+Readable, writable\&. Local plot name, normally plot followed by the RAW plot index\&. No automatic registry rekeying on change\&.
+.TP
+-plotname
+Readable\&. Original Plotname field from the RAW header\&.
+.TP
+-source
+Readable, writable\&. Owning DataSource object, validated by the setter\&. Supplied at construction\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Constructs metadata for a RAW plot with an empty trace collection\&.
+.RS 4n
+\fBRawPlot create OBJNAME\fP \fIname index source\fP
+.br
+\fBRawPlot new\fP \fIname index source\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+RAW reader plot index\&.
+.TP
+name
+Local plot name, normally plot followed by its index\&.
+.TP
+source
+Owning DataSource object\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The new RawPlot object command\&.
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Destroys every registered trace and its owned vector\&.
+.RS 4n
+\fBRAWPLOTOBJ destroy\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBaddTrace\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Registers a trace using its local name and assigns both sides of ownership\&.
+.RS 4n
+\fBRAWPLOTOBJ addTrace\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Unattached Trace from the same DataSource, or an already registered identical object\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Duplicate names and conflicting owners are rejected without mutation\&. Sealed collections reject
+additions; registering the identical object again is a no-op\&.
+.PP
+\fBReturn value\fR
+.PP
+No public result\&.
+.PP
+.RS -4n
+\fBaddTraceOwned\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Registers a newly committed trace in a potentially sealed collection\&.
+.RS 4n
+\fBRAWPLOTOBJ addTraceOwned\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+New Trace belonging to this collection's DataSource\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol: callable only from a method of the owning DataSource, not from a script\&.
+The caller is checked from TclOO call context; an owner name supplied as an argument is insufficient\&.
+.PP
+\fBReturn value\fR
+.PP
+No public result\&.
+.PP
+.RS -4n
+\fBCheckMetadataWritable\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Rejects public metadata or membership changes after file data is sealed\&.
+.RS 4n
+\fBRAWPLOTOBJ CheckMetadataWritable\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing on success\&.
+.PP
+.RS -4n
+\fBdestroy\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Destroys an editable object\&. Locked file children are disposed by their source\&.
+.RS 4n
+\fBRAWPLOTOBJ destroy\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBdisposeOwned\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Allows the owning source or collection to release this object despite file protection\&.
+.RS 4n
+\fBRAWPLOTOBJ disposeOwned\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol: validates the actual TclOO caller before bypassing the public destroy lock\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBgetTrace\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Looks up a trace within this plot\&.
+.RS 4n
+\fBRAWPLOTOBJ getTrace\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Local trace name; unknown names raise a dictionary lookup error\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The Trace object command\&.
+.PP
+.RS -4n
+\fBgetTraces\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Returns trace metadata without loading vectors\&.
+Dictionary mapping local trace names to Trace objects\&.
+.RS 4n
+\fBRAWPLOTOBJ getTraces\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Returns trace metadata without loading vectors\&.
+Dictionary mapping local trace names to Trace objects\&.
+.PP
+.RS -4n
+\fBRegisterTrace\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Validates collection membership and asks the trace to accept this owner\&.
+.RS 4n
+\fBRAWPLOTOBJ RegisterTrace\fP \fItrace internal\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object to register\&.
+.TP
+internal
+True only for the checked owner commit path, which bypasses collection locking\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Internal method shared by public registration and source commit\&. No user callbacks or event-loop
+processing occur between accepting ownership and inserting the dictionary entry\&.
+.PP
+\fBReturn value\fR
+.PP
+No public result\&.
+.PP
+.RS -4n
+\fBremoveTraceOwned\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Removes and destroys a trace during source commit\&.
+.RS 4n
+\fBRAWPLOTOBJ removeTraceOwned\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Registered local trace name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol: callable only from a method of the owning DataSource\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBsealFileData\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Seals file metadata and all registered traces\&.
+.RS 4n
+\fBRAWPLOTOBJ sealFileData\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBupdateIndex\fR (::spicetracesurfer::RawPlot)
+.RE
+.PP
+Updates the RAW reader index and header plot name during source reload\&.
+.RS 4n
+\fBRAWPLOTOBJ updateIndex\fP \fIvalue ?rawName?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Replacement plot index from staged metadata\&.
+.TP
+rawName
+Original plot name from the RAW header\&. Optional, default ""\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol: callable only from a method of this plot's source\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBTrace\fR (::spicetracesurfer)
+.RE
+.PP
+A named waveform descriptor owning an optional RBC vector\&.
+.PP
+RAW traces are initially metadata-only\&. Calling getVector reads and caches the vector through the
+source and plot\&. CSV and derived traces receive populated vectors immediately\&. Physical type (for
+example voltage or time) is separate from numeric type (real or complex)\&.
+.PP
+Use Trace findByVector $vector for one reverse lookup or Trace vectorOwners for a batch\&.
+These class methods inspect assigned command names without reading samples or parsing namespaces\&.
+.PP
+Evaluator lookups take the source alias, optional plot name and local trace name as separate arguments\&.
+.PP
+File-backed traces reject changes to name, type, numtype, length, source, rawplot and vector after
+loading\&. The owner may internally assign the first lazy RAW vector, already marked readonly\&.
+Axis remains editable\&. Public destruction of sealed traces is rejected; their owner handles cleanup\&.
+The trace destroys its assigned nonempty vector on destruction\&. Vector ownership must be unique\&. The
+vector property is a low-level assignment: replacing it does not destroy the former vector\&. An unset
+vector means not loaded; assigning an empty vector name is intended for ownership cleanup, not for
+subsequent length, numtype or getVector queries\&. RAW headers supply length and numeric type before
+the vector is loaded\&. RAW and CSV traces default to the first trace in their plot or source\&.
+That first trace has no default axis of its own\&. An explicit axis survives reload\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+attachTo
+Registers this trace through an owner's public collection interface\&.
+.TP
+CheckMetadataWritable
+Rejects public metadata or membership changes after file data is sealed\&.
+.TP
+destroy
+Destroys an editable object\&. Locked file children are disposed by their source\&.
+.TP
+disposeOwned
+Allows the owning source or collection to release this object despite file protection\&.
+.TP
+findByVector
+Find the trace assigned to one RBC vector without loading RAW samples\&.
+.TP
+getLoadedVector
+Inspects assigned vector storage without triggering lazy loading\&.
+.TP
+getOwner
+Returns the registered collection owner without exposing object variables\&. A DataSource or RawPlot command, or an empty string when unattached\&.
+.TP
+getVector
+Returns the assigned vector, lazily loading RAW samples when it is unset\&. The RBC vector command name\&.
+.TP
+registerOwner
+Accepts ownership as part of the owner's registration operation\&.
+.TP
+sealFileData
+Protects metadata and already loaded vector data using RBC readonly\&.
+.TP
+updateFrom
+Updates this trace from a staged metadata record without public metadata setters\&.
+.TP
+vectorOwners
+Build a temporary index of assigned vectors across traces and their subclasses\&.
+.RE
+.PP
+\fBProperties\fR
+.RS 4n
+.TP
+-axis
+Readable, writable\&. X trace object, or empty for no axis\&. An explicit assignment overrides the file default\&. Legacy application-defined values are also accepted\&.
+.TP
+-length
+Readable, writable\&. Sample count\&. When a vector exists, getter and setter use its actual length; assignment does not resize it\&. Otherwise stores supplied metadata\&.
+.TP
+-name
+Readable, writable\&. Local trace name; changing it does not rekey the owning source or plot dictionary\&.
+.TP
+-numtype
+Readable, writable\&. Numeric type\&. When a vector exists, getter and setter use its actual type; assignment does not convert the vector\&. Otherwise stores supplied metadata\&.
+.TP
+-rawplot
+Readable\&. Read-only RawPlot owner, or empty for directly source-owned and unattached traces\&. Derived from getOwner; use attachTo or the owner's addTrace to register a trace\&.
+.TP
+-source
+Readable, writable\&. Owning DataSource object, validated by the setter\&.
+.TP
+-type
+Readable, writable\&. Physical data type or unit category; CSV and derived traces default to unknown\&.
+.TP
+-vector
+Readable, writable\&. Owned RBC vector command name\&. Optional at construction; getVector loads RAW data when unset\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Constructs a waveform descriptor, optionally taking ownership of an existing vector\&.
+.RS 4n
+\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName?\fP
+.br
+\fBTrace new\fP \fIname type source ?-vector vectorName?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-vector
+VectorName: Optional existing RBC vector whose ownership is assigned to the trace\&.
+.TP
+name
+Local trace name\&.
+.TP
+source
+Owning DataSource object\&.
+.TP
+type
+Physical data type, for example voltage or time\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The constructor validates the source through its setter\&. Registration with a source or plot is a separate
+operation performed by that owner's addTrace method\&.
+.PP
+\fBReturn value\fR
+.PP
+The new Trace object command\&.
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Destroys the assigned vector when its property exists and is nonempty\&.
+.RS 4n
+\fBTRACEOBJ destroy\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBattachTo\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Registers this trace through an owner's public collection interface\&.
+.RS 4n
+\fBTRACEOBJ attachTo\fP \fIowner\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owner
+DataSource or RawPlot that should own this trace\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Delegates to addTrace so ownership and collection membership change together\&. Duplicate names,
+conflicting owners and locked collections are rejected; existing identical membership is a no-op\&.
+.PP
+\fBReturn value\fR
+.PP
+This Trace object\&.
+.PP
+.RS -4n
+\fBCheckMetadataWritable\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Rejects public metadata or membership changes after file data is sealed\&.
+.RS 4n
+\fBTRACEOBJ CheckMetadataWritable\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing on success\&.
+.PP
+.RS -4n
+\fBdestroy\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Destroys an editable object\&. Locked file children are disposed by their source\&.
+.RS 4n
+\fBTRACEOBJ destroy\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBdisposeOwned\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Allows the owning source or collection to release this object despite file protection\&.
+.RS 4n
+\fBTRACEOBJ disposeOwned\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol: validates the actual TclOO caller before bypassing the public destroy lock\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBfindByVector\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Find the trace assigned to one RBC vector without loading RAW samples\&.
+.RS 4n
+\fBTRACEOBJ findByVector\fP \fIvector\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+vector
+Fully qualified vector command name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The trace object, or an empty string for an empty or unknown name\&.
+.PP
+.RS -4n
+\fBgetLoadedVector\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Inspects assigned vector storage without triggering lazy loading\&.
+.RS 4n
+\fBTRACEOBJ getLoadedVector\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The current vector command, or an empty string when none is assigned\&.
+.PP
+.RS -4n
+\fBgetOwner\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Returns the registered collection owner without exposing object variables\&.
+A DataSource or RawPlot command, or an empty string when unattached\&.
+.RS 4n
+\fBTRACEOBJ getOwner\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Returns the registered collection owner without exposing object variables\&.
+A DataSource or RawPlot command, or an empty string when unattached\&.
+.PP
+.RS -4n
+\fBgetVector\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Returns the assigned vector, lazily loading RAW samples when it is unset\&.
+The RBC vector command name\&.
+.RS 4n
+\fBTRACEOBJ getVector\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Lazy loading requires a source and rawplot with a valid reader index\&. The resulting vector name is cached in
+the vector property\&. CSV and calculated traces return their already assigned vector directly; this method does
+not copy its data\&.
+.PP
+\fBReturn value\fR
+.PP
+Returns the assigned vector, lazily loading RAW samples when it is unset\&.
+The RBC vector command name\&.
+.PP
+.RS -4n
+\fBregisterOwner\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Accepts ownership as part of the owner's registration operation\&.
+.RS 4n
+\fBTRACEOBJ registerOwner\fP \fIowner\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owner
+DataSource or RawPlot registering this trace\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol: only that owner's RegisterTrace method may call this operation\&. Public callers
+should use attachTo or owner addTrace, which also maintain the collection dictionary\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. An already assigned different owner is rejected without mutation\&.
+.PP
+.RS -4n
+\fBsealFileData\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Protects metadata and already loaded vector data using RBC readonly\&.
+.RS 4n
+\fBTRACEOBJ sealFileData\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&.
+.PP
+.RS -4n
+\fBupdateFrom\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Updates this trace from a staged metadata record without public metadata setters\&.
+.RS 4n
+\fBTRACEOBJ updateFrom\fP \fIreplacement\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+replacement
+Trace type, optional readonly vector, and length and numtype for RAW traces\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Owner protocol: only a method of this trace's DataSource may invoke it\&.
+Preserves this object and any explicit axis association\&. Same-type vectors are
+copied in place; different types transfer the staged vector into this object's namespace and
+destroy the old vector\&. An unloaded replacement keeps an unloaded destination lazy\&.
+.PP
+\fBReturn value\fR
+.PP
+Nothing\&. Copy failures restore readonly protection but do not undo prior source updates\&.
+.PP
+.RS -4n
+\fBvectorOwners\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Build a temporary index of assigned vectors across traces and their subclasses\&.
+.RS 4n
+\fBTRACEOBJ vectorOwners\fP \fI?only?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+only
+Optional fully qualified vector name to stop at the first match\&. Optional, default ""\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Includes unattached traces\&. Discard the snapshot after use because a reload or
+ownership transfer can replace a vector\&. Unloaded traces have no entry\&.
+.PP
+\fBReturn value\fR
+.PP
+Dictionary mapping vector command names to trace objects\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-commandreference-public(n)
+.br
+spicetracesurfer-spicetracesurfer(n)
+.br
+spicetracesurfer-spicetracesurfer-gui(n)

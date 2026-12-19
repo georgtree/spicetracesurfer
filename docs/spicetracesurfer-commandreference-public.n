@@ -1,0 +1,3367 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "commandReference::public" 3tcl 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer"
+.SH NAME
+commandReference::public - Commands in namespace commandReference::public
+.SH SYNOPSIS
+\fBaxis\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBaxis -help\fP
+.br
+\fBaxis info\fP \fIplot axis\fP
+.br
+\fBaxis list\fP \fIplot\fP
+.br
+\fBdata\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBdata -help\fP
+.br
+\fBdata collapse\fP \fI?-path path?\fP
+.br
+\fBdata expand\fP \fI?-path path?\fP
+.br
+\fBdata info\fP \fIsource\fP
+.br
+\fBdata list\fP
+.br
+\fBdata open\fP \fIpath ?-type type?\fP
+.br
+\fBdata rename\fP \fIsource name\fP
+.br
+\fBelement\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBelement -help\fP
+.br
+\fBelement clear\fP \fIplot\fP
+.br
+\fBelement info\fP \fIplot element\fP
+.br
+\fBelement list\fP \fIplot\fP
+.br
+\fBelement remove\fP \fIplot ?-elements names?\fP
+.br
+\fBelement select\fP \fIplot elements ?-mode mode?\fP
+.br
+\fBelement selected\fP \fIplot\fP
+.br
+\fBpanel\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBpanel -help\fP
+.br
+\fBpanel dock\fP \fIpane ?-relative title? ?-side side? ?-level count?\fP
+.br
+\fBpanel focus\fP \fIpane\fP
+.br
+\fBpanel hide\fP \fIpane\fP
+.br
+\fBpanel info\fP \fIpanel\fP
+.br
+\fBpanel layout\fP
+.br
+\fBpanel list\fP
+.br
+\fBpanel lock\fP \fIpane enabled\fP
+.br
+\fBpanel move\fP \fIpane target ?-side side? ?-level count?\fP
+.br
+\fBpanel proportions\fP \fIpane ?-level count? ?-weights weights?\fP
+.br
+\fBpanel show\fP \fIpane\fP
+.br
+\fBpanel swap\fP \fIpane target\fP
+.br
+\fBpanel undock\fP \fIpane ?-geometry geometry?\fP
+.br
+\fBplot\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBplot -help\fP
+.br
+\fBplot add\fP \fI?-type type? ?-relative title? ?-side side? ?-level count?\fP
+.br
+\fBplot configure\fP \fIplot option value ?option value \&.\&.\&.?\fP
+.br
+\fBplot dock\fP \fIpane ?-relative title? ?-side side? ?-level count?\fP
+.br
+\fBplot export\fP \fIplot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value? ?-paperheight value? ?-colormode value?\fP
+.br
+\fBplot focus\fP \fIpane\fP
+.br
+\fBplot hide\fP \fIpane\fP
+.br
+\fBplot info\fP \fIplot\fP
+.br
+\fBplot inherit\fP \fIplot enabled\fP
+.br
+\fBplot list\fP \fI?-tab title? ?-state state?\fP
+.br
+\fBplot lock\fP \fIpane enabled\fP
+.br
+\fBplot move\fP \fIpane target ?-side side? ?-level count?\fP
+.br
+\fBplot proportions\fP \fIpane ?-level count? ?-weights weights?\fP
+.br
+\fBplot remove\fP \fIplot\fP
+.br
+\fBplot rename\fP \fIplot name\fP
+.br
+\fBplot reset\fP \fIplot\fP
+.br
+\fBplot show\fP \fIpane\fP
+.br
+\fBplot swap\fP \fIpane target\fP
+.br
+\fBplot undock\fP \fIpane ?-geometry geometry?\fP
+.br
+\fBprefs\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBprefs -help\fP
+.br
+\fBprefs get\fP \fI?-key name?\fP
+.br
+\fBprefs reset\fP
+.br
+\fBprefs set\fP \fIoption value ?option value \&.\&.\&.?\fP
+.br
+\fBprefs show\fP
+.br
+\fBrawplot\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBrawplot -help\fP
+.br
+\fBrawplot info\fP \fIsource rawplot\fP
+.br
+\fBrawplot list\fP \fIsource\fP
+.br
+\fBrecord\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBrecord -help\fP
+.br
+\fBrecord clear\fP
+.br
+\fBrecord commands\fP
+.br
+\fBrecord save\fP \fIfile ?-force boolean?\fP
+.br
+\fBrecord start\fP
+.br
+\fBrecord status\fP
+.br
+\fBrecord stop\fP
+.br
+\fBsession\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBsession -help\fP
+.br
+\fBsession close\fP
+.br
+\fBsession commands\fP \fI?-group name?\fP
+.br
+\fBtab\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBtab -help\fP
+.br
+\fBtab add\fP
+.br
+\fBtab current\fP
+.br
+\fBtab info\fP \fItab\fP
+.br
+\fBtab layout\fP \fItab\fP
+.br
+\fBtab list\fP
+.br
+\fBtab move\fP \fItab target ?-side side?\fP
+.br
+\fBtab remove\fP \fItab\fP
+.br
+\fBtab rename\fP \fItab name\fP
+.br
+\fBtab select\fP \fItab\fP
+.br
+\fBtrace\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBtrace -help\fP
+.br
+\fBtrace add\fP \fIplot path ?-track name?\fP
+.br
+\fBtrace info\fP \fIpath\fP
+.br
+\fBtrace list\fP \fIsource ?-rawplot name?\fP
+.br
+\fBtrack\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBtrack -help\fP
+.br
+\fBtrack add\fP \fIplot ?-relative track? ?-side side?\fP
+.br
+\fBtrack info\fP \fIplot track\fP
+.br
+\fBtrack list\fP \fIplot\fP
+.br
+\fBtrack remove\fP \fIplot track\fP
+.br
+\fBview\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBview -help\fP
+.br
+\fBview autoscale\fP \fIplot ?-axes axes? ?-track name?\fP
+.br
+\fBview cancel\fP \fIplot\fP
+.br
+\fBview closest\fP \fIplot ?-format format?\fP
+.br
+\fBview crosshairs\fP \fIplot ?-mode mode?\fP
+.br
+\fBview get\fP \fIplot ?-axes axes? ?-track name?\fP
+.br
+\fBview pan\fP \fIplot dx dy ?-axes axes? ?-track name? ?-units units?\fP
+.br
+\fBview previous\fP \fIplot\fP
+.br
+\fBview reset\fP \fIplot\fP
+.br
+\fBview scale\fP \fIplot axis mode\fP
+.br
+\fBview set\fP \fIplot ranges\fP
+.br
+\fBview zoom\fP \fIplot factor ?-axes axes? ?-track name? ?-centers dict?\fP
+.br
+.SH ::COMMANDREFERENCE::PUBLIC
+.SH COMMANDS
+.PP
+.RS -4n
+\fBaxis\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBaxis\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIinfo\fP
+Read axis properties\&.
+.TP
+\fIlist\fP
+List axis names\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBaxis -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBaxis -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBaxis info\fR (::commandReference::public)
+.RE
+.PP
+Read axis properties\&.
+.RS 4n
+\fBaxis info\fP \fIplot axis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+axis
+Axis name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The limits field reports the displayed range\&. Empty configured min or max values indicate automatic
+limits\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with name, limits, title, min, max, logscale and hide\&.
+.PP
+.RS -4n
+\fBaxis list\fR (::commandReference::public)
+.RE
+.PP
+List axis names\&.
+.RS 4n
+\fBaxis list\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The names of the axes defined on the plot\&.
+.PP
+.RS -4n
+\fBdata\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBdata\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIcollapse\fP
+Collapse all branches or one source or RAW plot\&.
+.TP
+\fIexpand\fP
+Expand all branches or one source or RAW plot\&.
+.TP
+\fIinfo\fP
+Read source properties\&.
+.TP
+\fIlist\fP
+List registered sources in opening order\&.
+.TP
+\fIopen\fP
+Open a file or select its existing source and return the source name\&.
+.TP
+\fIrename\fP
+Rename a source and refresh plotted labels\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBdata -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBdata -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata collapse\fR (::commandReference::public)
+.RE
+.PP
+Collapse all branches or one source or RAW plot\&.
+.RS 4n
+\fBdata collapse\fP \fI?-path path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-path path
+Tcl list containing a source name and optionally a RAW plot name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -path to affect all branches\&. To address one RAW plot, use data collapse -path [list $source
+plot0]\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata expand\fR (::commandReference::public)
+.RE
+.PP
+Expand all branches or one source or RAW plot\&.
+.RS 4n
+\fBdata expand\fP \fI?-path path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-path path
+Tcl list containing a source name and optionally a RAW plot name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -path to affect all branches\&. To address one RAW plot, use data expand -path [list $source
+plot0]\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata info\fR (::commandReference::public)
+.RE
+.PP
+Read source properties\&.
+.RS 4n
+\fBdata info\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with name, type and renameEnabled\&. File sources also report filepath, filetype and
+the RAW dialect or CSV reader settings\&.
+.PP
+.RS -4n
+\fBdata list\fR (::commandReference::public)
+.RE
+.PP
+List registered sources in opening order\&.
+.RS 4n
+\fBdata list\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Pass a name directly to data info or rawplot list\&. Names may contain spaces and punctuation\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of source names in tree order\&.
+.PP
+.RS -4n
+\fBdata open\fR (::commandReference::public)
+.RE
+.PP
+Open a file or select its existing source and return the source name\&.
+.RS 4n
+\fBdata open\fP \fIpath ?-type type?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+File to read\&.
+.TP
+-type type
+Reader, either raw or csv\&. Defaults to raw for \&.raw files and csv otherwise\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Opening a registered file selects its existing row without reloading the samples\&. If two files have the
+same name, the new source name includes enough of its path to distinguish it\&.
+.PP
+\fBReturn value\fR
+.PP
+The display name assigned to the source\&.
+.PP
+.RS -4n
+\fBdata rename\fR (::commandReference::public)
+.RE
+.PP
+Rename a source and refresh plotted labels\&.
+.RS 4n
+\fBdata rename\fP \fIsource name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Current source name\&.
+.TP
+name
+New unique name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Updates the tree and labels of plotted waveforms\&. A blank, reserved or duplicate name raises an error\&.
+Check renameEnabled with data info before offering a rename\&.
+.PP
+\fBReturn value\fR
+.PP
+The accepted source name\&.
+.PP
+.RS -4n
+\fBelement\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBelement\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIclear\fP
+Clear the selection\&.
+.TP
+\fIinfo\fP
+Read element properties\&.
+.TP
+\fIlist\fP
+List element names\&.
+.TP
+\fIremove\fP
+Remove elements, defaulting to the current selection\&.
+.TP
+\fIselect\fP
+Replace, extend or toggle the selection\&.
+.TP
+\fIselected\fP
+List selected elements\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBelement -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBelement -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBelement clear\fR (::commandReference::public)
+.RE
+.PP
+Clear the selection\&.
+.RS 4n
+\fBelement clear\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Clears the active legend entries and keeps the plotted waveforms\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBelement info\fR (::commandReference::public)
+.RE
+.PP
+Read element properties\&.
+.RS 4n
+\fBelement info\fP \fIplot element\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+element
+Element name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The xdata and ydata fields are trace paths\&. An empty path indicates that the vector has no known trace
+owner\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with name, selected, label, pen, mapx, mapy, xdata and ydata\&. Track graphs also
+report track\&.
+.PP
+.RS -4n
+\fBelement list\fR (::commandReference::public)
+.RE
+.PP
+List element names\&.
+.RS 4n
+\fBelement list\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+An element name identifies a plotted waveform within this plot\&. Its displayed label can change
+independently\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of element names in graph enumeration order\&.
+.PP
+.RS -4n
+\fBelement remove\fR (::commandReference::public)
+.RE
+.PP
+Remove elements, defaulting to the current selection\&.
+.RS 4n
+\fBelement remove\fP \fIplot ?-elements names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-elements names
+List of element names\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omitting -elements removes the selection\&. Supplying an empty list removes nothing\&. Unused automatic pens
+are released and source data is preserved\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBelement select\fR (::commandReference::public)
+.RE
+.PP
+Replace, extend or toggle the selection\&.
+.RS 4n
+\fBelement select\fP \fIplot elements ?-mode mode?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+elements
+List of element names\&.
+.TP
+-mode mode
+Selection mode\&. Choose from replace, add, toggle\&. Defaults to replace\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+All names are checked before the selection changes\&. Duplicate names are processed once\&.
+.PP
+\fBReturn value\fR
+.PP
+The resulting list of selected element names\&.
+.PP
+.RS -4n
+\fBelement selected\fR (::commandReference::public)
+.RE
+.PP
+List selected elements\&.
+.RS 4n
+\fBelement selected\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Selected element names in graph enumeration order\&.
+.PP
+.RS -4n
+\fBpanel\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBpanel\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIdock\fP
+Dock at the remembered location or beside another pane\&.
+.TP
+\fIfocus\fP
+Focus a visible pane\&.
+.TP
+\fIhide\fP
+Hide a pane\&.
+.TP
+\fIinfo\fP
+Read the state and placement of a main panel\&.
+.TP
+\fIlayout\fP
+Read the hierarchy and proportions of the main panels\&.
+.TP
+\fIlist\fP
+List main panel titles\&.
+.TP
+\fIlock\fP
+Change pane locking\&.
+.TP
+\fImove\fP
+Move a docked pane\&.
+.TP
+\fIproportions\fP
+Read or set the enclosing split proportions\&.
+.TP
+\fIshow\fP
+Restore a hidden pane\&.
+.TP
+\fIswap\fP
+Exchange two docked panes\&.
+.TP
+\fIundock\fP
+Float a pane in a separate window\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBpanel -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBpanel -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel dock\fR (::commandReference::public)
+.RE
+.PP
+Dock at the remembered location or beside another pane\&.
+.RS 4n
+\fBpanel dock\fP \fIpane ?-relative title? ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-level count
+Extra levels above the destination\&. Defaults to zero\&.
+.TP
+-relative title
+Docked destination title\&.
+.TP
+-side side
+Destination edge, defaults to right\&. Choose from left, right, top, bottom, before, after\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+With no options, restores the remembered position of a floating pane\&. Placement options require a docked
+reference pane in the same manager\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel focus\fR (::commandReference::public)
+.RE
+.PP
+Focus a visible pane\&.
+.RS 4n
+\fBpanel focus\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Selects the containing tab for a docked plot and raises the window\&. Show a hidden pane before focusing it\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel hide\fR (::commandReference::public)
+.RE
+.PP
+Hide a pane\&.
+.RS 4n
+\fBpanel hide\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Preserves the contents and remembers the docked or floating placement\&. Hiding an already hidden pane has
+no effect\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel info\fR (::commandReference::public)
+.RE
+.PP
+Read the state and placement of a main panel\&.
+.RS 4n
+\fBpanel info\fP \fIpanel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+panel
+Visible panel title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with title, state and locked\&. Floating panels also report geometry\&.
+.PP
+.RS -4n
+\fBpanel layout\fR (::commandReference::public)
+.RE
+.PP
+Read the hierarchy and proportions of the main panels\&.
+.RS 4n
+\fBpanel layout\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Only docked main panels appear in this tree\&.
+.PP
+\fBReturn value\fR
+.PP
+A nested dictionary or an empty dictionary for an empty layout\&. A leaf has a title\&. A split has
+orient, proportions and an ordered list of children\&.
+.PP
+.RS -4n
+\fBpanel list\fR (::commandReference::public)
+.RE
+.PP
+List main panel titles\&.
+.RS 4n
+\fBpanel list\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list of main panel titles including hidden and floating panels\&.
+.PP
+.RS -4n
+\fBpanel lock\fR (::commandReference::public)
+.RE
+.PP
+Change pane locking\&.
+.RS 4n
+\fBpanel lock\fP \fIpane enabled\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+enabled
+Boolean indicating whether to lock the pane\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Locking a docked pane prevents moving and undocking it and protects the edges selected by the layout lock
+policy\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel move\fR (::commandReference::public)
+.RE
+.PP
+Move a docked pane\&.
+.RS 4n
+\fBpanel move\fP \fIpane target ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+target
+Reference pane title\&.
+.TP
+-level count
+Number of ancestors above the target\&. Defaults to zero\&.
+.TP
+-side side
+Position relative to target\&. Choose from left, right, top, bottom, before, after\&. Defaults to right\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both panes must be docked\&. Edge placements can create a new split\&. The before and after placements insert
+a sibling within the existing parent\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel proportions\fR (::commandReference::public)
+.RE
+.PP
+Read or set the enclosing split proportions\&.
+.RS 4n
+\fBpanel proportions\fP \fIpane ?-level count? ?-weights weights?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-level count
+Extra levels above the parent\&. Defaults to zero\&.
+.TP
+-weights weights
+One positive weight per child\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -weights to read the current split\&. For two children, weights of {2 1} give the first child twice
+the share of the second\&.
+.PP
+\fBReturn value\fR
+.PP
+The normalized list of proportions in child order\&.
+.PP
+.RS -4n
+\fBpanel show\fR (::commandReference::public)
+.RE
+.PP
+Restore a hidden pane\&.
+.RS 4n
+\fBpanel show\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the previous placement\&. Showing a visible pane has no effect\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel swap\fR (::commandReference::public)
+.RE
+.PP
+Exchange two docked panes\&.
+.RS 4n
+\fBpanel swap\fP \fIpane target\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+target
+Other pane title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both panes must be docked in the same manager and allow movement\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBpanel undock\fR (::commandReference::public)
+.RE
+.PP
+Float a pane in a separate window\&.
+.RS 4n
+\fBpanel undock\fP \fIpane ?-geometry geometry?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-geometry geometry
+Window geometry such as 640x400+80+60\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The pane must be docked and allow undocking\&. Its contents remain available under the same title\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBplot\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIadd\fP
+Create a plot beside a docked plot or an enclosing group\&.
+.TP
+\fIconfigure\fP
+Edit local graph settings, disabling preference inheritance\&.
+.TP
+\fIdock\fP
+Dock at the remembered location or beside another pane\&.
+.TP
+\fIexport\fP
+Save the plot using its current export settings\&.
+.TP
+\fIfocus\fP
+Focus a visible pane\&.
+.TP
+\fIhide\fP
+Hide a pane\&.
+.TP
+\fIinfo\fP
+Read the placement and effective settings of a plot\&.
+.TP
+\fIinherit\fP
+Enable or disable following session preferences\&.
+.TP
+\fIlist\fP
+List plots in tab order followed by floating and hidden plots\&.
+.TP
+\fIlock\fP
+Change pane locking\&.
+.TP
+\fImove\fP
+Move a docked pane\&.
+.TP
+\fIproportions\fP
+Read or set the enclosing split proportions\&.
+.TP
+\fIremove\fP
+Delete a plot and its waveforms\&.
+.TP
+\fIrename\fP
+Rename a plot\&.
+.TP
+\fIreset\fP
+Apply current defaults once\&.
+.TP
+\fIshow\fP
+Restore a hidden pane\&.
+.TP
+\fIswap\fP
+Exchange two docked panes\&.
+.TP
+\fIundock\fP
+Float a pane in a separate window\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBplot -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBplot -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot add\fR (::commandReference::public)
+.RE
+.PP
+Create a plot beside a docked plot or an enclosing group\&.
+.RS 4n
+\fBplot add\fP \fI?-type type? ?-relative title? ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-level count
+Number of ancestors above the reference plot\&. Defaults to zero\&.
+.TP
+-relative title
+Docked plot title, defaults to the first on the selected tab\&.
+.TP
+-side side
+Placement edge\&. Choose from left, right, top, bottom\&. Defaults to right\&.
+.TP
+-type type
+Graph type\&. Choose from graph, trackgraph, polar\&. Defaults to graph\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Uses the same placement constraints as the Add pane menu\&. A positive level places the new plot beside an
+enclosing group\&.
+.PP
+.RS 4n
+.nf
+plot add -type trackgraph -relative {Plot 1} -side bottom
+.fi
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The generated plot title\&.
+.PP
+.RS -4n
+\fBplot configure\fR (::commandReference::public)
+.RE
+.PP
+Edit local graph settings, disabling preference inheritance\&.
+.RS 4n
+\fBplot configure\fP \fIplot option value ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-plotgrid mode
+Grid visibility\&. Choose from on, off, default\&.
+.TP
+-showplotlegend boolean
+Display legend\&.
+.TP
+-showplottitles boolean
+Display plot title\&.
+.TP
+-tracelabelformat format
+Label depth\&. Use short for the trace, plot to include its RAW plot, or full to include the source\&.
+.TP
+-tracklegendmode mode
+Track legend placement\&. Choose from global, perTrack, both\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Supply at least one setting\&. A local edit disables inheritance for the entire plot\&. Use plot info to
+read the effective settings and plot inherit to resume following session changes\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot dock\fR (::commandReference::public)
+.RE
+.PP
+Dock at the remembered location or beside another pane\&.
+.RS 4n
+\fBplot dock\fP \fIpane ?-relative title? ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-level count
+Extra levels above the destination\&. Defaults to zero\&.
+.TP
+-relative title
+Docked destination title\&.
+.TP
+-side side
+Destination edge, defaults to right\&. Choose from left, right, top, bottom, before, after\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+With no options, restores the remembered position of a floating pane\&. Placement options require a docked
+reference pane in the same manager\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot export\fR (::commandReference::public)
+.RE
+.PP
+Save the plot using its current export settings\&.
+.RS 4n
+\fBplot export\fP \fIplot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value? ?-paperheight value? ?-colormode value?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+file
+Output path ending in \&.png, \&.ps, \&.eps, \&.svg or \&.pdf\&.
+.TP
+-center boolean
+Center PostScript output\&.
+.TP
+-colormode value
+PostScript color mode, one of color, grayscale, greyscale or monochrome\&.
+.TP
+-decorations boolean
+Include decorations in vector output\&.
+.TP
+-embedfonts boolean
+Embed fonts in SVG or PDF\&.
+.TP
+-height value
+Vector output height\&.
+.TP
+-landscape boolean
+Rotate PostScript output\&.
+.TP
+-maxpect boolean
+Maximize PostScript size preserving aspect ratio\&.
+.TP
+-padx value
+PostScript horizontal padding\&.
+.TP
+-pady value
+PostScript vertical padding\&.
+.TP
+-paperheight value
+PostScript paper height\&.
+.TP
+-paperwidth value
+PostScript paper width\&.
+.TP
+-width value
+Vector output width\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The filename extension selects the output format\&. PNG captures the current widget and accepts no vector
+export options\&. PDF and SVG support font embedding\&. PostScript settings apply only to PS and EPS files\&.
+.PP
+\fBReturn value\fR
+.PP
+The requested output path\&.
+.PP
+.RS -4n
+\fBplot focus\fR (::commandReference::public)
+.RE
+.PP
+Focus a visible pane\&.
+.RS 4n
+\fBplot focus\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Selects the containing tab for a docked plot and raises the window\&. Show a hidden pane before focusing it\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot hide\fR (::commandReference::public)
+.RE
+.PP
+Hide a pane\&.
+.RS 4n
+\fBplot hide\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Preserves the contents and remembers the docked or floating placement\&. Hiding an already hidden pane has
+no effect\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot info\fR (::commandReference::public)
+.RE
+.PP
+Read the placement and effective settings of a plot\&.
+.RS 4n
+\fBplot info\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Visible plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+For a detached pane, tab identifies its remembered home\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with title, state, locked, tab, type, inheritpreferences and local graph settings\&.
+Floating panes also report geometry\&.
+.PP
+.RS -4n
+\fBplot inherit\fR (::commandReference::public)
+.RE
+.PP
+Enable or disable following session preferences\&.
+.RS 4n
+\fBplot inherit\fP \fIplot enabled\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+enabled
+Boolean indicating whether to follow session preferences\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Enabling inheritance immediately applies current session defaults\&. Disabling it keeps the present
+settings\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot list\fR (::commandReference::public)
+.RE
+.PP
+List plots in tab order followed by floating and hidden plots\&.
+.RS 4n
+\fBplot list\fP \fI?-tab title? ?-state state?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-state state
+Restrict to a pane state\&. Choose from docked, floating, hidden\&.
+.TP
+-tab title
+Restrict to plots docked on this tab\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Docked plots appear in tab and layout order, followed by floating and hidden plots\&. A tab filter includes
+only plots docked on that tab\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of matching plot titles\&.
+.PP
+.RS -4n
+\fBplot lock\fR (::commandReference::public)
+.RE
+.PP
+Change pane locking\&.
+.RS 4n
+\fBplot lock\fP \fIpane enabled\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+enabled
+Boolean indicating whether to lock the pane\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Locking a docked pane prevents moving and undocking it and protects the edges selected by the layout lock
+policy\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot move\fR (::commandReference::public)
+.RE
+.PP
+Move a docked pane\&.
+.RS 4n
+\fBplot move\fP \fIpane target ?-side side? ?-level count?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+target
+Reference pane title\&.
+.TP
+-level count
+Number of ancestors above the target\&. Defaults to zero\&.
+.TP
+-side side
+Position relative to target\&. Choose from left, right, top, bottom, before, after\&. Defaults to right\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both panes must be docked\&. Edge placements can create a new split\&. The before and after placements insert
+a sibling within the existing parent\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot proportions\fR (::commandReference::public)
+.RE
+.PP
+Read or set the enclosing split proportions\&.
+.RS 4n
+\fBplot proportions\fP \fIpane ?-level count? ?-weights weights?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-level count
+Extra levels above the parent\&. Defaults to zero\&.
+.TP
+-weights weights
+One positive weight per child\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -weights to read the current split\&. For two children, weights of {2 1} give the first child twice
+the share of the second\&.
+.PP
+\fBReturn value\fR
+.PP
+The normalized list of proportions in child order\&.
+.PP
+.RS -4n
+\fBplot remove\fR (::commandReference::public)
+.RE
+.PP
+Delete a plot and its waveforms\&.
+.RS 4n
+\fBplot remove\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Visible plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Deletes the pane and its plotted elements while retaining their source data\&. Layout constraints protect
+the last docked pane\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot rename\fR (::commandReference::public)
+.RE
+.PP
+Rename a plot\&.
+.RS 4n
+\fBplot rename\fP \fIplot name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+name
+New unique title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Titles must be nonblank and unique across docked, floating and hidden plots\&.
+.PP
+\fBReturn value\fR
+.PP
+The accepted plot title\&.
+.PP
+.RS -4n
+\fBplot reset\fR (::commandReference::public)
+.RE
+.PP
+Apply current defaults once\&.
+.RS 4n
+\fBplot reset\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Copies the current session defaults to this plot once, preserving its inheritance flag\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot show\fR (::commandReference::public)
+.RE
+.PP
+Restore a hidden pane\&.
+.RS 4n
+\fBplot show\fP \fIpane\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the previous placement\&. Showing a visible pane has no effect\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot swap\fR (::commandReference::public)
+.RE
+.PP
+Exchange two docked panes\&.
+.RS 4n
+\fBplot swap\fP \fIpane target\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+target
+Other pane title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both panes must be docked in the same manager and allow movement\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBplot undock\fR (::commandReference::public)
+.RE
+.PP
+Float a pane in a separate window\&.
+.RS 4n
+\fBplot undock\fP \fIpane ?-geometry geometry?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of the pane in this layout\&.
+.TP
+-geometry geometry
+Window geometry such as 640x400+80+60\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The pane must be docked and allow undocking\&. Its contents remain available under the same title\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBprefs\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBprefs\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIget\fP
+Read all preferences or one key\&.
+.TP
+\fIreset\fP
+Restore the application defaults\&.
+.TP
+\fIset\fP
+Apply one or more session preferences\&.
+.TP
+\fIshow\fP
+Open the preferences window\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBprefs -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBprefs -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBprefs get\fR (::commandReference::public)
+.RE
+.PP
+Read all preferences or one key\&.
+.RS 4n
+\fBprefs get\fP \fI?-key name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-key name
+Preference name without a dash\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Keys are case-sensitive\&. For example, use prefs get -key traceLabelFormat\&.
+.PP
+\fBReturn value\fR
+.PP
+The current preference dictionary or the value of the requested key\&.
+.PP
+.RS -4n
+\fBprefs reset\fR (::commandReference::public)
+.RE
+.PP
+Restore the application defaults\&.
+.RS 4n
+\fBprefs reset\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Applies the defaults through the same update path as prefs set\&. Local plot overrides remain in effect\&.
+.PP
+\fBReturn value\fR
+.PP
+The complete dictionary of default preferences\&.
+.PP
+.RS -4n
+\fBprefs set\fR (::commandReference::public)
+.RE
+.PP
+Apply one or more session preferences\&.
+.RS 4n
+\fBprefs set\fP \fIoption value ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-dataShowHeadings boolean
+Show column headings in the data tree\&.
+.TP
+-fixedFontFamily family
+Fixed-width font family or default\&.
+.TP
+-fixedFontSize points
+Fixed-width font size from 6 to 40 points\&.
+.TP
+-followTrace boolean
+Select and focus the destination of a newly plotted waveform\&.
+.TP
+-fontFamily family
+Interface font family or default\&.
+.TP
+-fontSize points
+Interface font size from 6 to 40 points\&.
+.TP
+-opaqueResize boolean
+Resize pane contents continuously while dragging a sash\&.
+.TP
+-plotGrid mode
+Set grid visibility to default, on or off\&.
+.TP
+-plotShowStructure boolean
+Outline plot split regions\&.
+.TP
+-plotTooltips boolean
+Show plot pane tooltips\&.
+.TP
+-showPlotLegend boolean
+Display graph legends\&.
+.TP
+-showPlotTitles boolean
+Display pane titles on graphs\&.
+.TP
+-theme theme
+Use light or dark\&.
+.TP
+-traceLabelFormat format
+Use short, plot or full waveform labels\&.
+.TP
+-trackLegendMode mode
+Use global, perTrack or both for track graph legends\&.
+.TP
+-winHeight pixels
+Initial window height, at least 480 pixels\&.
+.TP
+-winMaximized boolean
+Start the main window maximized\&.
+.TP
+-winWidth pixels
+Initial window width, at least 640 pixels\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Supply at least one option and value\&. Omitted keys retain their values\&. Plot settings propagate to plots
+that follow session preferences\&. The startup geometry options take effect when a window is created\&.
+.PP
+\fBReturn value\fR
+.PP
+The complete preference dictionary after the update\&.
+.PP
+.RS -4n
+\fBprefs show\fR (::commandReference::public)
+.RE
+.PP
+Open the preferences window\&.
+.RS 4n
+\fBprefs show\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Opens the preferences dialog with the current settings\&. Apply or OK commits the draft\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBrawplot\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBrawplot\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIinfo\fP
+Read RAW plot metadata\&.
+.TP
+\fIlist\fP
+List RAW plots in a source\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBrawplot -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBrawplot -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBrawplot info\fR (::commandReference::public)
+.RE
+.PP
+Read RAW plot metadata\&.
+.RS 4n
+\fBrawplot info\fP \fIsource rawplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.TP
+rawplot
+RAW plot name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with the local name, zero-based index and original plotname from the file\&.
+.PP
+.RS -4n
+\fBrawplot list\fR (::commandReference::public)
+.RE
+.PP
+List RAW plots in a source\&.
+.RS 4n
+\fBrawplot list\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+These names identify data in the source file\&. Use plot list to inspect the plots displayed in the GUI\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of local RAW plot names, empty for sources without RAW plots\&.
+.PP
+.RS -4n
+\fBrecord\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBrecord\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIclear\fP
+Discard recorded commands without changing the recording state\&.
+.TP
+\fIcommands\fP
+Inspect the recording without stopping it\&.
+.TP
+\fIsave\fP
+Write a replay script using fully qualified application commands\&.
+.TP
+\fIstart\fP
+Start a fresh recording from the current application state\&.
+.TP
+\fIstatus\fP
+Check whether the current session is recording\&.
+.TP
+\fIstop\fP
+Finish recording and retain the buffer for inspection or saving\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBrecord -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBrecord -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBrecord clear\fR (::commandReference::public)
+.RE
+.PP
+Discard recorded commands without changing the recording state\&.
+.RS 4n
+\fBrecord clear\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBrecord commands\fR (::commandReference::public)
+.RE
+.PP
+Inspect the recording without stopping it\&.
+.RS 4n
+\fBrecord commands\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list of Tcl command lists using the short names available in the application console\&.
+.PP
+.RS -4n
+\fBrecord save\fR (::commandReference::public)
+.RE
+.PP
+Write a replay script using fully qualified application commands\&.
+.RS 4n
+\fBrecord save\fP \fIfile ?-force boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Destination Tcl script\&.
+.TP
+-force boolean
+Allow replacement of an existing file\&. Defaults to false\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Replay with source -encoding utf-8 session\&.tcl\&. Data files are referenced by absolute path\&.
+Saving leaves the recording state unchanged\&.
+.PP
+\fBReturn value\fR
+.PP
+The supplied file path\&.
+.PP
+.RS -4n
+\fBrecord start\fR (::commandReference::public)
+.RE
+.PP
+Start a fresh recording from the current application state\&.
+.RS 4n
+\fBrecord start\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Discards the previous recording\&. Replay requires the same starting tabs, plots, data and preferences\&.
+Start in a new session to build a script for another fresh session\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBrecord status\fR (::commandReference::public)
+.RE
+.PP
+Check whether the current session is recording\&.
+.RS 4n
+\fBrecord status\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+One while recording, otherwise zero\&.
+.PP
+.RS -4n
+\fBrecord stop\fR (::commandReference::public)
+.RE
+.PP
+Finish recording and retain the buffer for inspection or saving\&.
+.RS 4n
+\fBrecord stop\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list of Tcl command lists in execution order\&.
+.PP
+.RS -4n
+\fBsession\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBsession\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIclose\fP
+Close the application\&.
+.TP
+\fIcommands\fP
+List groups or the operations in one group\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBsession -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBsession -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBsession close\fR (::commandReference::public)
+.RE
+.PP
+Close the application\&.
+.RS 4n
+\fBsession close\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Closing the session destroys its window and removes its application command aliases\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBsession commands\fR (::commandReference::public)
+.RE
+.PP
+List groups or the operations in one group\&.
+.RS 4n
+\fBsession commands\fP \fI?-group name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-group name
+Command group\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use plot -help to discover plot operations and plot add -help for the arguments of one operation\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of group names, or the operations in the requested group\&.
+.PP
+.RS -4n
+\fBtab\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBtab\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIadd\fP
+Create and select a tab with an ordinary plot and return its title\&.
+.TP
+\fIcurrent\fP
+Return the selected tab title\&.
+.TP
+\fIinfo\fP
+Read tab properties\&.
+.TP
+\fIlayout\fP
+Read a tab hierarchy and split proportions\&.
+.TP
+\fIlist\fP
+List tab titles in display order\&.
+.TP
+\fImove\fP
+Reorder a tab\&.
+.TP
+\fIremove\fP
+Delete a tab and its panes\&.
+.TP
+\fIrename\fP
+Rename a tab\&.
+.TP
+\fIselect\fP
+Select a tab\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBtab -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBtab -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtab add\fR (::commandReference::public)
+.RE
+.PP
+Create and select a tab with an ordinary plot and return its title\&.
+.RS 4n
+\fBtab add\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The new tab contains one ordinary graph\&. Use plot list -tab $title to find its name\&.
+.PP
+\fBReturn value\fR
+.PP
+The generated title of the selected tab\&.
+.PP
+.RS -4n
+\fBtab current\fR (::commandReference::public)
+.RE
+.PP
+Return the selected tab title\&.
+.RS 4n
+\fBtab current\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The selected title or an empty string when no tab is selected\&.
+.PP
+.RS -4n
+\fBtab info\fR (::commandReference::public)
+.RE
+.PP
+Read tab properties\&.
+.RS 4n
+\fBtab info\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with title, selected and plots\&. The plots field contains docked titles in layout
+order\&.
+.PP
+.RS -4n
+\fBtab layout\fR (::commandReference::public)
+.RE
+.PP
+Read a tab hierarchy and split proportions\&.
+.RS 4n
+\fBtab layout\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Reports the docked hierarchy without selecting the tab\&.
+.PP
+\fBReturn value\fR
+.PP
+A nested dictionary or an empty dictionary for an empty layout\&. A leaf has a title\&. A split has
+orient, proportions and an ordered list of children\&.
+.PP
+.RS -4n
+\fBtab list\fR (::commandReference::public)
+.RE
+.PP
+List tab titles in display order\&.
+.RS 4n
+\fBtab list\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list of tab titles in notebook order\&.
+.PP
+.RS -4n
+\fBtab move\fR (::commandReference::public)
+.RE
+.PP
+Reorder a tab\&.
+.RS 4n
+\fBtab move\fP \fItab target ?-side side?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.TP
+target
+Reference tab title\&.
+.TP
+-side side
+Position relative to target\&. Choose from before, after\&. Defaults to after\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Reorders the tab together with its panes\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtab remove\fR (::commandReference::public)
+.RE
+.PP
+Delete a tab and its panes\&.
+.RS 4n
+\fBtab remove\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Deletes the tab and its docked plots, including hidden and floating panes whose remembered home is this
+tab\&. Source data remains available\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtab rename\fR (::commandReference::public)
+.RE
+.PP
+Rename a tab\&.
+.RS 4n
+\fBtab rename\fP \fItab name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.TP
+name
+New unique title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The title must be nonblank and unique among tabs\&.
+.PP
+\fBReturn value\fR
+.PP
+The accepted tab title\&.
+.PP
+.RS -4n
+\fBtab select\fR (::commandReference::public)
+.RE
+.PP
+Select a tab\&.
+.RS 4n
+\fBtab select\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Tab title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtrace\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBtrace\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIadd\fP
+Plot a trace against its axis and return the new element name\&.
+.TP
+\fIinfo\fP
+Read trace metadata without loading samples\&.
+.TP
+\fIlist\fP
+List trace names in a source or RAW plot\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBtrace -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBtrace -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtrace add\fR (::commandReference::public)
+.RE
+.PP
+Plot a trace against its axis and return the new element name\&.
+.RS 4n
+\fBtrace add\fP \fIplot path ?-track name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+path
+Tcl list of source and trace names, with the RAW plot name between them for RAW files\&.
+.TP
+-track name
+Destination track, defaults to the first\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Uses the associated trace for X and the selected trace for Y\&. On a track graph the first Y axis of the
+chosen track receives the waveform\&. A missing axis or invalid track raises an error\&. The followTrace
+preference controls focus after insertion\&.
+.PP
+.RS 4n
+.nf
+set source [data open test/tran\&.raw]
+set scope [plot add -type trackgraph]
+trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
+.fi
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The new element name, local to the destination plot\&.
+.PP
+.RS -4n
+\fBtrace info\fR (::commandReference::public)
+.RE
+.PP
+Read trace metadata without loading samples\&.
+.RS 4n
+\fBtrace info\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list of source and trace names, with the RAW plot name between them for RAW files\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with name, type, numtype, length and axis\&. The axis is a trace path or an empty list
+if no axis is associated\&.
+.PP
+.RS -4n
+\fBtrace list\fR (::commandReference::public)
+.RE
+.PP
+List trace names in a source or RAW plot\&.
+.RS 4n
+\fBtrace list\fP \fIsource ?-rawplot name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.TP
+-rawplot name
+RAW plot name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use trace list $source -rawplot plot0 for a RAW plot and trace list $source for CSV columns\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of trace names directly owned by the selected source or RAW plot\&.
+.PP
+.RS -4n
+\fBtrack\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBtrack\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIadd\fP
+Add a track and return its name\&.
+.TP
+\fIinfo\fP
+Read track properties\&.
+.TP
+\fIlist\fP
+List track names\&.
+.TP
+\fIremove\fP
+Remove a track and its plotted waveforms\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBtrack -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBtrack -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBtrack add\fR (::commandReference::public)
+.RE
+.PP
+Add a track and return its name\&.
+.RS 4n
+\fBtrack add\fP \fIplot ?-relative track? ?-side side?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Track graph title\&.
+.TP
+-relative track
+Reference track, omit to append\&.
+.TP
+-side side
+Placement relative to the reference\&. Choose from before, after\&. Defaults to after\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Creates a track with its own primary Y axis\&. Without a reference track, the new track is appended\&.
+.PP
+\fBReturn value\fR
+.PP
+The generated track name\&.
+.PP
+.RS -4n
+\fBtrack info\fR (::commandReference::public)
+.RE
+.PP
+Read track properties\&.
+.RS 4n
+\fBtrack info\fP \fIplot track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+track
+Track name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with name and yaxes\&. The first Y axis is the default for new waveforms\&.
+.PP
+.RS -4n
+\fBtrack list\fR (::commandReference::public)
+.RE
+.PP
+List track names\&.
+.RS 4n
+\fBtrack list\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Requires a track graph\&. Track names are local to the plot\&.
+.PP
+\fBReturn value\fR
+.PP
+Track names in display order\&.
+.PP
+.RS -4n
+\fBtrack remove\fR (::commandReference::public)
+.RE
+.PP
+Remove a track and its plotted waveforms\&.
+.RS 4n
+\fBtrack remove\fP \fIplot track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Track graph title\&.
+.TP
+track
+Track name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Removes the plotted elements and the generated primary Y axis\&. Source vectors survive\&. Removing the last
+or a protected track raises an error\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBview\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBview\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIautoscale\fP
+Fit the displayed ranges to the data\&.
+.TP
+\fIcancel\fP
+Cancel the current gesture\&.
+.TP
+\fIclosest\fP
+Read or change the closest crosshair coordinate format\&.
+.TP
+\fIcrosshairs\fP
+Read or change the crosshair mode\&.
+.TP
+\fIget\fP
+Read axis ranges\&.
+.TP
+\fIpan\fP
+Pan selected axes\&.
+.TP
+\fIprevious\fP
+Undo the previous view change\&.
+.TP
+\fIreset\fP
+Restore the initial view\&.
+.TP
+\fIscale\fP
+Change axis scale\&.
+.TP
+\fIset\fP
+Restore axis ranges\&.
+.TP
+\fIzoom\fP
+Zoom selected axes\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBview -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBview -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBview autoscale\fR (::commandReference::public)
+.RE
+.PP
+Fit the displayed ranges to the data\&.
+.RS 4n
+\fBview autoscale\fP \fIplot ?-axes axes? ?-track name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-axes axes
+List of axis names\&. Omit to use all eligible axes in the selected scope\&.
+.TP
+-track name
+Track name\&. Includes the shared X axes and the selected track's Y axes\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores automatic limits for the selected axes without changing their scale\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview cancel\fR (::commandReference::public)
+.RE
+.PP
+Cancel the current gesture\&.
+.RS 4n
+\fBview cancel\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Leaves completed navigation steps in history\&.
+.PP
+\fBReturn value\fR
+.PP
+True if a pan or rectangle zoom was cancelled, otherwise false\&.
+.PP
+.RS -4n
+\fBview closest\fR (::commandReference::public)
+.RE
+.PP
+Read or change the closest crosshair coordinate format\&.
+.RS 4n
+\fBview closest\fP \fIplot ?-format format?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-format format
+Format supported by the plot, for example axis or polar\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -format to query the format\&. Supported formats depend on the plot representation\&.
+.PP
+\fBReturn value\fR
+.PP
+The current closest-point coordinate format\&.
+.PP
+.RS -4n
+\fBview crosshairs\fR (::commandReference::public)
+.RE
+.PP
+Read or change the crosshair mode\&.
+.RS 4n
+\fBview crosshairs\fP \fIplot ?-mode mode?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-mode mode
+Crosshair mode\&. Choose from current, closest, none, disabled\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit -mode to query the mode without changing it\&.
+.PP
+\fBReturn value\fR
+.PP
+The current crosshair mode\&.
+.PP
+.RS -4n
+\fBview get\fR (::commandReference::public)
+.RE
+.PP
+Read axis ranges\&.
+.RS 4n
+\fBview get\fP \fIplot ?-axes axes? ?-track name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-axes axes
+List of axis names\&. Omit to use all eligible axes in the selected scope\&.
+.TP
+-track name
+Track name\&. Includes the shared X axes and the selected track's Y axes\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The result can be passed to view set\&. Use axis info for the current numerical limits of an
+automatically scaled axis\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview pan\fR (::commandReference::public)
+.RE
+.PP
+Pan selected axes\&.
+.RS 4n
+\fBview pan\fP \fIplot dx dy ?-axes axes? ?-track name? ?-units units?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+dx
+Horizontal shift\&.
+.TP
+dy
+Vertical shift\&.
+.TP
+-axes axes
+List of axis names\&. Omit to use all eligible axes in the selected scope\&.
+.TP
+-track name
+Track name\&. Includes the shared X axes and the selected track's Y axes\&.
+.TP
+-units units
+Distance units\&. Choose from fraction, pixels\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Positive distances move the viewport toward increasing axis values\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview previous\fR (::commandReference::public)
+.RE
+.PP
+Undo the previous view change\&.
+.RS 4n
+\fBview previous\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the most recent saved ranges and scales\&. An empty history leaves the view unchanged\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBview reset\fR (::commandReference::public)
+.RE
+.PP
+Restore the initial view\&.
+.RS 4n
+\fBview reset\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the oldest saved view and clears navigation history\&. An empty history leaves the view unchanged\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBview scale\fR (::commandReference::public)
+.RE
+.PP
+Change axis scale\&.
+.RS 4n
+\fBview scale\fP \fIplot axis mode\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+axis
+Axis name\&.
+.TP
+mode
+Scale mode\&. Choose from linear, log, toggle\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Changes one axis and records its previous scale in navigation history\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview set\fR (::commandReference::public)
+.RE
+.PP
+Restore axis ranges\&.
+.RS 4n
+\fBview set\fP \fIplot ranges\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+ranges
+Dictionary returned by view get\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Restores the supplied settings through the navigation history\&.
+.PP
+.RS 4n
+.nf
+set saved [view get $plot]
+view zoom $plot 0\&.5
+view set $plot $saved
+.fi
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBview zoom\fR (::commandReference::public)
+.RE
+.PP
+Zoom selected axes\&.
+.RS 4n
+\fBview zoom\fP \fIplot factor ?-axes axes? ?-track name? ?-centers dict?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+factor
+Below one zooms in\&.
+.TP
+-axes axes
+List of axis names\&. Omit to use all eligible axes in the selected scope\&.
+.TP
+-centers dict
+Dictionary mapping selected axis names to zoom centers\&.
+.TP
+-track name
+Track name\&. Includes the shared X axes and the selected track's Y axes\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A factor below one zooms in\&. A factor above one zooms out\&. The change shares navigation history with mouse
+gestures\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-commandreference-public(n)
+.br
+spicetracesurfer-spicetracesurfer(n)
+.br
+spicetracesurfer-spicetracesurfer-gui(n)

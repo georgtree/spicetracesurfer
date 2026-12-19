@@ -17,7 +17,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 value intact; a multi-property configure call is not transactional. Loaded RAW/CSV acquisition
                 settings are locked. The source display name and trace axis association remain editable.
 
-                ## CSV input
+                #### CSV input
                 CSV input defaults to UTF-8, automatic delimiter detection and a header in the first nonblank
                 record. Header presence is explicit, not guessed. With `-csvheader false`, the first record determines
                 the column count and remains data. `-csvnametemplate` is a Tcl format template receiving a one-based
@@ -53,7 +53,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 does not yield to the Tk event loop. The file channel and parser are closed after loading. No RawPlot
                 objects are created for CSV sources.
 
-                ## Ownership
+                #### Ownership
                 A source owns its directly registered traces and raw plots; each plot owns its traces, and each
                 trace owns its vector. Destroying the source destroys this owned data and closes a RAW reader.
                 addTrace rejects a different object with an existing name before changing either object; registering
@@ -67,7 +67,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 updateFrom, updateIndex and disposeOwned) check the TclOO caller before bypassing file locks.
                 These checks prevent accidental API misuse; Tcl introspection remains outside the protection model.
 
-                ## File protection and reload
+                #### File protection and reload
                 Loaded RAW/CSV sources lock type, filepath, filetype, dialect and all CSV settings. Their plot
                 names/indices/source links, trace metadata/vector references and collection membership are sealed.
                 Public destroy of sealed child objects is rejected; destroy the source or use reload instead.
@@ -1528,14 +1528,14 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 set resultVector [[$calculations getTrace magnitude] getVector]
                 ```
 
-                ## Execution environment
+                #### Execution environment
                 User variables and helper procedures persist in a child namespace of the evaluator object namespace.
                 The commands `trace`, `derive` and `publish` are aliases to evaluator methods. RBC substitutions execute
                 in the script namespace, allowing session variables, helper procedures and trace lookups in expressions.
                 Separate evaluator objects have separate script namespaces. This is organisation for trusted scripts,
                 not a security sandbox: fully qualified Tcl commands can access other application state.
 
-                ## Evaluation errors and reset
+                #### Evaluation errors and reset
                 Evaluation errors propagate with their Tcl error options and stack trace. Variables, helper procedures
                 and completed results remain available for inspection and continued work; an error does not reset the
                 session. The busy state is cleared on every exit. During evaluation, nested evaluate, reset, destroy,
@@ -1551,7 +1551,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 tracked or canceled. These guards prevent overlapping operations; they do not interrupt a long-running
                 script or keep the GUI responsive.
 
-                ## Preloaded commands
+                #### Preloaded commands
                 The spicetracesurfer package loads tclmeasure. By default each evaluator imports its exported
                 `::tclmeasure::measure` command as `measure` in the script namespace. Imports persist across evaluate
                 calls and are local to that evaluator; loaded packages and their package-level state remain shared.
@@ -1576,7 +1576,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 This reads the vectors without converting samples to lists or changing their protection. Direct
                 vector input requires tclmeasure built with `--with-rbc`; complex input is not supported by measure.
 
-                ## Asynchronous evaluation
+                #### Asynchronous evaluation
                 `evaluateAsync` schedules a coroutine on this interpreter's event loop; it does not use threads. Calls
                 to `trace`, `derive`, `publish` and the wrapped `tclmeasure` measure yield automatically at outer
                 command boundaries when `-timeslice` expires. No yield occurs during ownership changes or nested native
@@ -1595,7 +1595,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 registered child destruction are blocked. Borrows do not protect against deliberate vector destruction,
                 readonly removal or namespace manipulation. Multiple evaluators can borrow a source concurrently.
 
-                ## X axes
+                #### X axes
                 In a RAW plot the first variable supplies the default X trace for its siblings. In CSV input the
                 first column serves the same purpose. The first trace itself has an empty axis. File reload follows
                 the new column order and preserves explicit overrides.
@@ -1626,7 +1626,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 }
                 ```
 
-                ## Results and ownership
+                #### Results and ownership
                 The calculation source owns published traces and vectors. The evaluator borrows sources and never
                 destroys them. Destroying the evaluator removes its script namespace, aliases and user procedures;
                 published results survive. Destroying the calculation source destroys its traces and their vectors.

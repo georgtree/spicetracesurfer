@@ -1,0 +1,5030 @@
+'\"
+'\" '\" Copyright (c) George Yashin
+'\"
+.TH "spicetracesurfer::gui" 3tcl 0\&.1 "SpiceTraceSurfer" "SpiceTraceSurfer"
+.SH NAME
+spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
+.SH SYNOPSIS
+\fBColorsBlender create OBJNAME\fP
+.br
+\fBColorsBlender new\fP
+.br
+\fBCOLORSBLENDEROBJ blendColors\fP \fIcolor1 color2 weight\fP
+.br
+\fBDataPanel create OBJNAME\fP \fIframeName ?args?\fP
+.br
+\fBDataPanel new\fP \fIframeName ?args?\fP
+.br
+\fBDATAPANELOBJ destroy\fP
+.br
+\fBDATAPANELOBJ addDataSource\fP \fIsource\fP
+.br
+\fBDATAPANELOBJ addTrace\fP \fItrace\fP
+.br
+\fBDATAPANELOBJ collapseAll\fP
+.br
+\fBDATAPANELOBJ ContextMenu\fP \fIx y X Y\fP
+.br
+\fBDATAPANELOBJ expandAll\fP
+.br
+\fBDATAPANELOBJ GetItemTags\fP \fIitem\fP
+.br
+\fBDATAPANELOBJ getTrace\fP \fIitem\fP
+.br
+\fBDATAPANELOBJ NextFoldAction\fP
+.br
+\fBDATAPANELOBJ RefreshCollapseIcon\fP
+.br
+\fBDATAPANELOBJ SetBranches\fP \fIopen\fP
+.br
+\fBDATAPANELOBJ subwidget\fP \fIname\fP
+.br
+\fBDATAPANELOBJ SyncFoldButton\fP
+.br
+\fBDATAPANELOBJ ToggleBranches\fP
+.br
+\fBDATAPANELOBJ TreeScroll\fP \fIfirst last\fP
+.br
+\fBDATAPANELOBJ treeview\fP \fI?args?\fP
+.br
+\fBIcons create OBJNAME\fP
+.br
+\fBIcons new\fP
+.br
+\fBICONSOBJ svg\fP \fIname color\fP
+.br
+\fBLineStyle create OBJNAME\fP
+.br
+\fBLineStyle new\fP
+.br
+\fBLINESTYLEOBJ Candidates\fP \fIbackground\fP
+.br
+\fBLINESTYLEOBJ Color\fP \fIindex background\fP
+.br
+\fBLINESTYLEOBJ generate\fP \fI?args?\fP
+.br
+\fBLINESTYLEOBJ Grey\fP \fIindex background\fP
+.br
+\fBLINESTYLEOBJ Lab\fP \fIr g b\fP
+.br
+\fBLINESTYLEOBJ Linear\fP \fIvalue\fP
+.br
+\fBModalDialog create OBJNAME\fP \fI?args?\fP
+.br
+\fBModalDialog new\fP \fI?args?\fP
+.br
+\fBMODALDIALOGOBJ destroy\fP
+.br
+\fBMODALDIALOGOBJ accept\fP
+.br
+\fBMODALDIALOGOBJ CreateSelection\fP \fIf choices initial multiple\fP
+.br
+\fBMODALDIALOGOBJ show\fP
+.br
+\fBMODALDIALOGOBJ value\fP
+.br
+\fBMODALDIALOGOBJ WindowDestroyed\fP \fIw\fP
+.br
+\fBNameGenerator create OBJNAME\fP
+.br
+\fBNameGenerator new\fP
+.br
+\fBNAMEGENERATOROBJ nextName\fP \fInames prefix\fP
+.br
+\fBPlotPreferences create OBJNAME\fP
+.br
+\fBPlotPreferences new\fP
+.br
+\fBPLOTPREFERENCESOBJ InitializeGraphPreferences\fP
+.br
+\fBPLOTPREFERENCESOBJ ValidatePreference\fP \fIkey value\fP
+.br
+\fBPlotsPanel create OBJNAME\fP \fIframeName ?args?\fP
+.br
+\fBPlotsPanel new\fP \fIframeName ?args?\fP
+.br
+\fBPLOTSPANELOBJ destroy\fP
+.br
+\fBPLOTSPANELOBJ addElement\fP \fIlabel xTrace yTrace target ?track?\fP
+.br
+\fBPLOTSPANELOBJ AddGraph\fP \fItype layout leaf frame\fP
+.br
+\fBPLOTSPANELOBJ AddTabButton\fP \fI?args?\fP
+.br
+\fBPLOTSPANELOBJ addTrace\fP \fItrace target ?track?\fP
+.br
+\fBPLOTSPANELOBJ dropTarget\fP \fIgraph X Y\fP
+.br
+\fBPLOTSPANELOBJ FollowTrace\fP \fIw\fP
+.br
+\fBPLOTSPANELOBJ GetGraphPreferences\fP \fIw\fP
+.br
+\fBPLOTSPANELOBJ getGraphs\fP
+.br
+\fBPLOTSPANELOBJ GetPanesTitles\fP \fI?args?\fP
+.br
+\fBPLOTSPANELOBJ GetTabsTitles\fP
+.br
+\fBPLOTSPANELOBJ GraphPaneChanged\fP \fIchange\fP
+.br
+\fBPLOTSPANELOBJ GraphRecords\fP \fIids ?tab?\fP
+.br
+\fBPLOTSPANELOBJ inheritPreferences\fP \fI?args?\fP
+.br
+\fBPLOTSPANELOBJ InitializeFonts\fP
+.br
+\fBPLOTSPANELOBJ PaneChoice\fP \fItype\fP
+.br
+\fBPLOTSPANELOBJ PaneChoices\fP \fIlayout source target side\fP
+.br
+\fBPLOTSPANELOBJ PlotFor\fP \fItarget\fP
+.br
+\fBPLOTSPANELOBJ plotWindows\fP
+.br
+\fBPLOTSPANELOBJ refreshTraceLabels\fP \fI?source?\fP
+.br
+\fBPLOTSPANELOBJ setFonts\fP \fI?args?\fP
+.br
+\fBPLOTSPANELOBJ SetGraphPreference\fP \fIkey value\fP
+.br
+\fBPLOTSPANELOBJ SetLayoutTheme\fP
+.br
+\fBPLOTSPANELOBJ ValidatePaneTitle\fP \fIlayout id oldTitle newTitle\fP
+.br
+\fBPLOTSPANELOBJ ValidateTabTitle\fP \fIlayout id oldTitle newTitle\fP
+.br
+\fBPlotWindow create OBJNAME\fP \fIpath ?-type type? ?-title title? ?-inheritpreferences boolean? ?option value \&.\&.\&.?\fP
+.br
+\fBPlotWindow new\fP \fIpath ?-type type? ?-title title? ?-inheritpreferences boolean? ?option value \&.\&.\&.?\fP
+.br
+\fBPLOTWINDOWOBJ destroy\fP
+.br
+\fBPLOTWINDOWOBJ addElement\fP \fIlabel xTrace yTrace ?track?\fP
+.br
+\fBPLOTWINDOWOBJ addTrace\fP \fItrace ?track?\fP
+.br
+\fBPLOTWINDOWOBJ addTrack\fP \fI?anchor? ?side?\fP
+.br
+\fBPLOTWINDOWOBJ ApplyOptions\fP \fIoptions reason ?args?\fP
+.br
+\fBPLOTWINDOWOBJ applyPreferences\fP \fIoptions ?args?\fP
+.br
+\fBPLOTWINDOWOBJ AutoPenStyle\fP \fIpen\fP
+.br
+\fBPLOTWINDOWOBJ CanRemoveTrack\fP \fItrack\fP
+.br
+\fBPLOTWINDOWOBJ ChangeElementsAxis\fP
+.br
+\fBPLOTWINDOWOBJ ChangeElementsX\fP
+.br
+\fBPLOTWINDOWOBJ clearSelection\fP
+.br
+\fBPLOTWINDOWOBJ CreateElementMenu\fP
+.br
+\fBPLOTWINDOWOBJ CreatePreferencesMenu\fP
+.br
+\fBPLOTWINDOWOBJ Defaults\fP
+.br
+\fBPLOTWINDOWOBJ DeleteElements\fP \fIelements\fP
+.br
+\fBPLOTWINDOWOBJ destinations\fP
+.br
+\fBPLOTWINDOWOBJ dropTarget\fP \fIX Y\fP
+.br
+\fBPLOTWINDOWOBJ EditElement\fP
+.br
+\fBPLOTWINDOWOBJ EditGraphPreference\fP \fIkey\fP
+.br
+\fBPLOTWINDOWOBJ ExportElements\fP
+.br
+\fBPLOTWINDOWOBJ GenerateLineStyle\fP \fIindex\fP
+.br
+\fBPLOTWINDOWOBJ graph\fP \fI?args?\fP
+.br
+\fBPLOTWINDOWOBJ HideElements\fP
+.br
+\fBPLOTWINDOWOBJ IdentifyElement\fP \fIx y\fP
+.br
+\fBPLOTWINDOWOBJ MoveElementsToPlot\fP
+.br
+\fBPLOTWINDOWOBJ MoveElementsToTrack\fP
+.br
+\fBPLOTWINDOWOBJ Notify\fP \fIevent data\fP
+.br
+\fBPLOTWINDOWOBJ PostElementMenu\fP \fImenu titleIndex requirements\fP
+.br
+\fBPLOTWINDOWOBJ PostGraphPreferences\fP
+.br
+\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks menu X Y ?args?\fP
+.br
+\fBPLOTWINDOWOBJ refreshTraceLabels\fP \fI?args?\fP
+.br
+\fBPLOTWINDOWOBJ RemoveElements\fP
+.br
+\fBPLOTWINDOWOBJ removeTrack\fP \fItrack\fP
+.br
+\fBPLOTWINDOWOBJ resetPreferences\fP
+.br
+\fBPLOTWINDOWOBJ selectedElements\fP
+.br
+\fBPLOTWINDOWOBJ SelectionChanged\fP
+.br
+\fBPLOTWINDOWOBJ SetGraphPreference\fP \fIkey value\fP
+.br
+\fBPLOTWINDOWOBJ SetGraphTheme\fP
+.br
+\fBPLOTWINDOWOBJ SetLegends\fP \fIvisible mode\fP
+.br
+\fBPLOTWINDOWOBJ SetLineStyles\fP
+.br
+\fBPLOTWINDOWOBJ SetTheme\fP
+.br
+\fBPLOTWINDOWOBJ StyleTrackLegend\fP \fItrack\fP
+.br
+\fBPLOTWINDOWOBJ subwidget\fP \fIname\fP
+.br
+\fBPLOTWINDOWOBJ ToggleElementSelection\fP \fIelement\fP
+.br
+\fBPLOTWINDOWOBJ TraceLabel\fP \fItrace format\fP
+.br
+\fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
+.br
+\fBPLOTWINDOWOBJ UpdateTraceLabels\fP \fIformat ?args?\fP
+.br
+\fBPreferencesWindow create OBJNAME\fP \fI?args?\fP
+.br
+\fBPreferencesWindow new\fP \fI?args?\fP
+.br
+\fBPREFERENCESWINDOWOBJ destroy\fP
+.br
+\fBPREFERENCESWINDOWOBJ Accept\fP
+.br
+\fBPREFERENCESWINDOWOBJ Apply\fP
+.br
+\fBPREFERENCESWINDOWOBJ CreateButtons\fP
+.br
+\fBPREFERENCESWINDOWOBJ CreateControl\fP \fIframe row key field\fP
+.br
+\fBPREFERENCESWINDOWOBJ CreateNotebook\fP \fIpages\fP
+.br
+\fBPREFERENCESWINDOWOBJ hide\fP
+.br
+\fBPREFERENCESWINDOWOBJ LoadDraft\fP \fIpreferences\fP
+.br
+\fBPREFERENCESWINDOWOBJ RefreshChoices\fP
+.br
+\fBPREFERENCESWINDOWOBJ show\fP \fIpreferences\fP
+.br
+\fBPREFERENCESWINDOWOBJ WindowDestroyed\fP \fIw\fP
+.br
+\fBSession create OBJNAME\fP \fIpath\fP
+.br
+\fBSession new\fP \fIpath\fP
+.br
+\fBSESSIONOBJ destroy\fP
+.br
+\fBSESSIONOBJ ActivateTheme\fP
+.br
+\fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace\fP
+.br
+\fBSESSIONOBJ Baseline\fP
+.br
+\fBSESSIONOBJ BranchChanged\fP \fIoperation\fP
+.br
+\fBSESSIONOBJ BuildSourceMenu\fP \fIsource\fP
+.br
+\fBSESSIONOBJ BuildTraceMenu\fP \fItrace\fP
+.br
+\fBSESSIONOBJ Close\fP
+.br
+\fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
+.br
+\fBSESSIONOBJ CreateDataSource\fP \fI?args?\fP
+.br
+\fBSESSIONOBJ CreateMenu\fP
+.br
+\fBSESSIONOBJ CreateRecordingMenu\fP \fImodel\fP
+.br
+\fBSESSIONOBJ CreateTopLayout\fP \fIoptions\fP
+.br
+\fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
+.br
+\fBSESSIONOBJ EditSourceName\fP \fIsource\fP
+.br
+\fBSESSIONOBJ Execute\fP \fIgroup operation ?args?\fP
+.br
+\fBSESSIONOBJ FileSourceName\fP \fIpath\fP
+.br
+\fBSESSIONOBJ FindDropTarget\fP \fIX Y\fP
+.br
+\fBSESSIONOBJ FoldTree\fP
+.br
+\fBSESSIONOBJ fontFamilies\fP
+.br
+\fBSESSIONOBJ GetDataSourcesNames\fP \fI?args?\fP
+.br
+\fBSESSIONOBJ GraphAdded\fP \fIdata\fP
+.br
+\fBSESSIONOBJ HeaderAction\fP \fIkind manager data\fP
+.br
+\fBSESSIONOBJ InitializeFonts\fP
+.br
+\fBSESSIONOBJ InitializeThemes\fP
+.br
+\fBSESSIONOBJ InitializeTraceDrag\fP
+.br
+\fBSESSIONOBJ InstallActions\fP
+.br
+\fBSESSIONOBJ LayoutChanged\fP \fIkind change\fP
+.br
+\fBSESSIONOBJ NewTab\fP \fIbook\fP
+.br
+\fBSESSIONOBJ OpenFileSource\fP \fIpath fileType\fP
+.br
+\fBSESSIONOBJ PlotChanged\fP \fIevent data\fP
+.br
+\fBSESSIONOBJ PlotTrace\fP \fItrace graph ?track?\fP
+.br
+\fBSESSIONOBJ preferences\fP \fI?args?\fP
+.br
+\fBSESSIONOBJ preferenceSpec\fP
+.br
+\fBSESSIONOBJ preferenceUpdates\fP \fIfields preferences\fP
+.br
+\fBSESSIONOBJ PrepareWindowReveal\fP
+.br
+\fBSESSIONOBJ PropagatePreferences\fP \fIchanged\fP
+.br
+\fBSESSIONOBJ RecordDock\fP \fIkind manager name leaf\fP
+.br
+\fBSESSIONOBJ RecordingControl\fP \fIoperation ?args?\fP
+.br
+\fBSESSIONOBJ RecordingMenuState\fP \fImenu\fP
+.br
+\fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
+.br
+\fBSESSIONOBJ RememberLayout\fP \fIkind\fP
+.br
+\fBSESSIONOBJ RemoveStartupTag\fP
+.br
+\fBSESSIONOBJ RenameSource\fP \fIsource name\fP
+.br
+\fBSESSIONOBJ resetPreferences\fP
+.br
+\fBSESSIONOBJ RevealWindow\fP
+.br
+\fBSESSIONOBJ SampleGraphs\fP \fIemit\fP
+.br
+\fBSESSIONOBJ SampleWindow\fP \fIw emit\fP
+.br
+\fBSESSIONOBJ SaveRecording\fP
+.br
+\fBSESSIONOBJ ScheduleWindowReveal\fP
+.br
+\fBSESSIONOBJ setFonts\fP
+.br
+\fBSESSIONOBJ SetMenusTheme\fP \fIw\fP
+.br
+\fBSESSIONOBJ setTheme\fP
+.br
+\fBSESSIONOBJ SetWindowGeometry\fP
+.br
+\fBSESSIONOBJ showPreferences\fP
+.br
+\fBSESSIONOBJ ShowWindow\fP
+.br
+\fBSESSIONOBJ sourceRenameEnabled\fP \fI?args?\fP
+.br
+\fBSESSIONOBJ TabSelected\fP
+.br
+\fBSESSIONOBJ TogglePane\fP \fIframe\fP
+.br
+\fBSESSIONOBJ TraceDrag\fP \fIaction ?x? ?y? ?X? ?Y?\fP
+.br
+\fBSESSIONOBJ UnavailableSourceNames\fP
+.br
+\fBSESSIONOBJ UpdateViewMenu\fP
+.br
+\fBSESSIONOBJ WatchGraph\fP \fIw\fP
+.br
+\fBSESSIONOBJ WindowMapped\fP
+.br
+.SH ::SPICETRACESURFER::GUI
+.SH "GUI ARCHITECTURE"
+.PP
+These notes describe the current implementation for maintainers\&. The interfaces are still evolving\&.
+Loading the class definitions does not start Tk\&. The package entry point launchGui loads the GUI
+dependencies and constructs a \fISession\fP around the existing root window\&.
+.PP
+During startup launchGui withdraws the root before loading GUI dependencies\&. The session
+activates the selected theme and colours the toplevel before creating its children\&. Once
+the panels, menus and embedded console exist, the usual preference actions configure them\&.
+The session then processes pending geometry work and shows the window in its requested state\&.
+On Windows the first map is transparent\&. A one-shot bindtag waits for the toplevel's own
+mapping, then schedules a 10 ms timer at idle to let the first paint finish before revealing it\&.
+This timing workaround applies only to startup\&. Later restores use normal window mapping\&.
+.SS "OWNERSHIP AND IDENTITY"
+.PP
+\fISession\fP coordinates the data panel, plots panel and embedded console in the outer splitlayout\&.
+\fIPlotsPanel\fP owns a second splitlayout for plot tabs and panes\&. Keep cross-panel decisions in the
+session\&. For example, \fIDataPanel\fP reports a context request and the session asks the plots panel
+for destinations when it builds the menu\&.
+.PP
+The plot, panel and preferences classes accept a dot-prefixed pathname through their class-level
+unknown methods\&. For example, DataPanel \&.data -showheadings true creates the panel and
+returns \&.data\&. Other unknown subcommands are passed to the next implementation\&.
+.PP
+A panel replaces the Tk frame command with its TclOO object command\&. Use the widget pathname to
+call the object\&. Moving a pane preserves its content widgets\&. A graph record's path identifies
+the RBC graphtoolbar\&. The window field identifies the \fIPlotWindow\fP that wraps it\&. Each window owns
+one graph, its context menus, track operations, selection and local preferences\&. It can run without
+a layout\&. The panel owns shared fonts and follows successful insertions\&. Resolve pane and tab
+membership from the layout when needed, since either can change independently of the widget\&.
+.PP
+File sources are indexed by normalized path\&. Opening a file again reveals its existing row without
+reloading it\&. A new source starts with the filename and gains parent directories from right to left
+until the name is available\&. Opening another file never renames an existing source\&. Hover over the
+source row to see its full path\&. Display names are literal strings, including spaces and punctuation\&.
+.SS "APPLICATION COMMANDS"
+.PP
+The embedded console starts in ::app\&. Return there with Application context after inspecting
+another namespace\&. Run session commands to list command groups and session commands -group plot
+to list a group's operations\&. Try plot -help or plot add -help for interactive help\&. Scripts can
+call ::app::plot from other namespaces\&. Use ::trace for Tcl's built-in variable tracing command\&.
+Pass -- -help if a single positional name is literally -help\&.
+.PP
+Commands use visible source, tab and pane names\&. After a rename, use the returned name in subsequent
+calls\&. A trace path is a Tcl list of source, optional RAW plot and local trace name\&. Use list to
+construct it even when a name contains whitespace, brackets or an arrow\&. The xdata and ydata
+fields of element info use the same representation\&. Track, axis and element names are local to a plot\&.
+A query returns Tcl values suitable for another command\&. No script needs to parse a waveform label\&.
+.PP
+Run this example from the repository root in a fresh application console, or save it and use
+source example\&.tcl in that console\&.
+.PP
+.RS 4n
+.nf
+set raw [data open test/tran\&.raw]
+set csv [data open test/IGBT\&.txt]
+set first [lindex [plot list -tab [tab current]] 0]
+trace add $first [list $csv V(n001)]
+set scope [plot add -relative $first -type trackgraph -side bottom]
+set second [track add $scope]
+set waveform [trace add $scope [list $raw plot0 v(vdd)] -track $second]
+element select $scope [list $waveform]
+element info $scope $waveform
+.fi
+.RE
+.TP
+\(bu
+data, rawplot and trace inspect the live data tree\&. Use trace list $raw -rawplot plot0 for RAW data and trace list $csv for columns\&. File opening uses the same duplicate-file handling as the menu\&. Removing elements or tracks leaves source data available\&.
+.TP
+\(bu
+panel layout and tab layout [tab current] describe docked panes as nested dictionaries\&. A leaf contains its title\&. A split contains its orientation, proportions and ordered children\&. Use plot list -state floating or plot list -state hidden for detached plots\&. Their plot info reports the remembered home tab\&. Relative placements use the target itself at level zero and walk up one split per additional level\&.
+.TP
+\(bu
+tab add creates an ordinary plot like the plus button\&. plot add returns the new plot title\&. Capture generated names and use tab rename and plot rename to give them application-specific titles\&.
+.TP
+\(bu
+prefs set -plotGrid on updates following plots\&. plot configure $scope -plotgrid off makes a local edit\&. Use plot reset $scope to copy the current defaults once or plot inherit $scope true to follow future changes\&. prefs get returns all settings, including startup-only options\&.
+.TP
+\(bu
+axis list, track list and element list take a plot title\&. Supply a local name as the next argument to the corresponding info operation\&. view get returns a dictionary accepted by view set\&. Navigation shares history with the toolbar\&. Use plot export for file output\&.
+.PP
+Each group in guiCommands\&.tcl is a Tcl namespace ensemble with an explicit map and disabled
+prefix matching\&. For example, plot list maps to plot::List\&. Capitalized procedure names keep
+Tcl's list, info and set available inside the implementation namespaces\&. The application
+aliases supply the session through the ensemble's leading parameter\&. A bare group defaults to
+-help\&. The map determines the operations reported by session commands -group and group help\&.
+The panel and plot maps reuse the same pane procedures by binding the layout kind in the prefix\&.
+.PP
+Keep GUI and console operations together when adding a feature\&. Implement the behaviour in the
+owning class, add a procedure with its argparse definition to the appropriate ensemble namespace,
+and add its public name to the map\&. Call Parse before resolving widgets so help has no side effects\&.
+For a new group, also add its name to Groups\&. Test the shared action through the embedded console
+in sessionIntegration\&.test\&. Session creation checks all aliases for collisions before installation\&.
+Closing the session removes its aliases and preserves unrelated procedures and variables in ::app\&.
+.SS "ACTION RECORDING AND REPLAY"
+.PP
+Start with a fresh window to record a complete workflow\&. Choose Start in the Record menu or run
+record start in TkCon\&. Use Stop before saving\&. Replay the script in an equivalent starting session\&.
+.PP
+.RS 4n
+.nf
+record start
+set source [data open test/tran\&.raw]
+set scope [plot add -type trackgraph]
+trace add $scope [list $source plot0 v(vdd)]
+record stop
+record save session\&.tcl
+.fi
+.RE
+.PP
+In a fresh session, run source -encoding utf-8 session\&.tcl\&. Paths to input files are absolute\&.
+The script uses ::app commands and can also be sourced outside the console after GUI startup\&.
+Only run replay scripts from trusted sources\&. They are executable Tcl programs\&.
+.PP
+.RS 4n
+.nf
+  +---------------+       +----------------+       +-----------------+
+  | GUI callbacks |       | TkCon commands |       | Replay script   |
+  +-------+-------+       +--------+-------+       +--------+--------+
+          |                        |                        |
+          +------------------------+------------------------+
+                                   |
+                                   v
+                          +--------+--------+
+                          | Session Execute |
+                          +--------+--------+
+                                   |
+                                   v
+                          +--------+--------+
+                          | Tcl ensembles   |
+                          +--------+--------+
+                                   |
+                                   v
+  +----------------+      +--------+--------+
+  | Widget actions |----->| Model and GUI   |
+  +-------+--------+      +--------+--------+
+          |                        |
+          | committed events       | successful commands
+          v                        v
+  +-------+--------+      +--------+--------+      +-----------------+
+  | Event handlers |----->| Session recorder|----->| Saved Tcl file  |
+  +----------------+      +-----------------+      +-----------------+
+
+\fIRecording and replay\fP
+
+.fi
+.RE
+.PP
+The Session class owns the recording buffer and execution guard\&. GUI callbacks resolve objects
+to literal names, then pass the same arguments as the console to Execute\&. Only a successful outer
+mutation appends a command\&. Queries, help, recorder controls, session closure, opening the preferences
+dialog and file exports stay out of the buffer\&. A submitted preference change is a mutation\&.
+.PP
+Independent widget operations have already happened when the session observes them\&. Translate their
+notifications into commands without executing them again\&. Each layout keeps a local index from frames
+to titles and from split IDs to a descendant title and ancestor level\&. This preserves the old identity
+across removal, movement and rename\&. An Add pane event precedes the graph factory\&. The session waits
+for <<PlotsPanelGraphAdded>> with the leaf and window before recording the graph type\&. Dock events
+omit the target\&. Use the resulting sibling order and proportions to recover the placement\&.
+.PP
+Graphtoolbar queues navigation and legend notifications\&. Compare the final ranges and selection with
+the previous state to suppress echoes of scripted changes\&. The same comparison runs before recording
+another command and when reading, stopping or saving the buffer\&. Several changes between observations
+can collapse into one command\&. Replays reproduce axis ranges, not the exact navigation history\&.
+.PP
+The recording contains actions since Start or Clear\&. It does not serialize the initial layout, input
+samples, arbitrary Tcl code, native window gestures or custom widget contents\&. Keep the starting
+titles, preferences and input files consistent\&. A script stops at the first Tcl error and leaves
+earlier actions in place\&. A new recording replaces the old buffer\&.
+.SS "DROPPING A WAVEFORM ONTO A TRACK"
+.PP
+Suppose the source is named tran\&.raw, its RAW plot is plot0, and the destination is an existing
+track named track2 in Plot 1\&. Dropping the waveform, choosing the same destination in the tree
+menu and typing the following command all create the same element\&.
+.PP
+.RS 4n
+.nf
+trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
+.fi
+.RE
+.IP [1]
+\fBCollect the destination\&.\fP Session TraceDrag handles the threshold and cursor\&. On release, FindDropTarget uses the final pointer position to identify the graph and track\&. An invalid drop ends here\&. The context menu already knows the destination and skips hit testing\&.
+.IP [2]
+\fBTranslate the GUI choice\&.\fP Both callbacks call Session PlotTrace\&. It finds the pane title with locate and header\&. The TracePath helper walks the trace owners to build a Tcl list\&. Changing the legend label format therefore has no effect on the recorded path\&. It then calls my Execute trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2\&.
+.IP [3]
+\fBEnter the shared execution point\&.\fP GUI callbacks call Session Execute directly\&. TkCon and replay enter through the ::app::trace alias and commands::Invoke, which supplies the owning session and forwards the same words to Execute\&. While recording, the session first collects earlier tab and graph changes, then sets Executing and invokes the trace ensemble\&.
+.IP [4]
+\fBResolve and validate\&.\fP The trace add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. Resolving the names again gives a drop the same validation and errors as a typed command\&.
+.IP [5]
+\fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addElement, which maps the first local Y axis, obtains the vectors and creates the pen and RBC element\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. Following the trace is part of this action\&.
+.IP [6]
+\fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the element name\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
+.PP
+.RS 4n
+.nf
+::app::trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
+.fi
+.RE
+.SS "CHOOSING A ROUTE FOR A NEW FEATURE"
+.PP
+Start with the public command and its arguments\&. Keep widget behavior in the owning class and
+put parsing, name resolution and validation in the ensemble handler\&. Register the subcommand in
+the ensemble map and document its arguments in Ruff and argparse\&. Then choose who initiates the edit\&.
+.TP
+\(bu
+\fBApplication callback before the edit\&.\fP Collect the accepted dialog values or menu choice, translate internal references into public names and call my Execute with separate Tcl words\&. Leave cancellation in the callback\&. Let Execute record the successful change once\&.
+.TP
+\(bu
+\fBWidget notification after the edit\&.\fP A sash drag has already changed the split\&. In LayoutChanged, use the previous layout index to identify the split and record its final weights as a proportions command\&. Calling Execute here would apply the edit a second time\&. Ignore events during command execution and compare queued changes with the saved baseline\&.
+.TP
+\(bu
+\fBRead-only operation\&.\fP Check the exclusions in Execute when adding a query or a command with both query and setter forms\&. Keep help, inspection and canceled dialogs out of the script\&.
+.PP
+In sessionIntegration\&.test, check the typed command and the GUI action, assert one recorded
+change and replay it in a fresh session with the same inputs\&. Check the resulting widget state
+and verify that cancellation and invalid arguments leave the recording unchanged\&.
+.SS "BUILDING THE MANUAL"
+.PP
+Install Ruff and Tcllib (fileutil) for the Tcl interpreter used by make\&. Install the Python
+packages in one environment\&. Set DOC_PYTHON to its interpreter path if python uses a
+different environment\&. Put an SVG-capable ditaa on PATH for diagrams\&.
+.PP
+.RS 4n
+.nf
+python -m pip install sphinx sphinx-rtd-theme
+make doc
+.fi
+.RE
+.PP
+Ruff writes reStructuredText into docs/sphinx and nroff pages into docs\&. Sphinx builds
+the Read the Docs site in docs using _static/manual\&.css\&. Open docs/index\&.html to read it\&.
+.SS "MODAL DIALOGS"
+.PP
+\fIModalDialog\fP owns the input widgets, focus, grab and validation feedback\&. The caller supplies a
+specification and a command prefix\&. Put application validation and changes in that callback\&.
+Selection IDs are independent of visible labels, so different plots can share a title\&.
+.PP
+.RS 4n
+.nf
+set spec [dict create type selection title {Select axes} choices {x Time y Voltage} initial {y}]
+ModalDialog \&.axes -spec $spec -applycommand [namespace code {my UseAxes}]
+\&.axes show
+.fi
+.RE
+.SS "PREFERENCE FLOW"
+.PP
+The session specification groups fields into pages\&. A field supplies a default and type, and can
+name several session actions and widget targets\&. The same definitions drive the dialog, argument
+validation and initial widget options\&. To add a field, choose its editor through its type and
+route it to the component that owns the setting\&. Use a values provider for dynamic choices\&.
+.PP
+Two methods on the session class prepare the schema during initialisation\&. The call
+Session preferenceFields $pages indexes fields by key and checks for duplicates\&.
+Session preferenceArguments $fields builds the argparse definition for partial updates\&.
+Keep defaults out of this parser so changing one field preserves the remaining values\&.
+.PP
+\fIPreferencesWindow\fP edits a draft\&. Apply and OK pass option/value pairs to the session, which
+validates the request, stores changed values, runs each affected action once and then configures
+each affected widget\&. Programmatic writes use the same path\&. A failure during propagation does
+not roll back earlier changes\&. Reopening the dialog reloads the committed values\&.
+.SS "GRAPH PREFERENCE INHERITANCE"
+.PP
+\fIPlotsPanel\fP and \fIPlotWindow\fP both use the \fIPlotPreferences\fP mixin\&.
+Each panel keeps the defaults\&. Each plot window owns its inheritance flag and current values\&. New graphs
+receive all defaults\&. Later changes reach following graphs even on inactive tabs or in hidden or
+floating panes\&. Pane renames update inherited titles when title display is enabled\&.
+.PP
+A local menu or property edit stops propagation for the entire graph\&. Reset copies the current defaults once
+and leaves the flag unchanged\&. Enabling inheritance copies them and resumes propagation\&. Direct
+RBC calls bypass this policy\&. Use the plot window properties for edits that should stop
+inheritance\&. Theme changes, automatic pen colours and named fonts remain independent of this flag\&.
+.PP
+The grid setting default restores the visibility recorded at graph creation\&. Tracks use the
+graph grid until explicitly configured in RBC\&. Changing the graph grid leaves such overrides
+intact\&. For track graphs, trackLegendMode selects a shared legend (global), local legends
+(perTrack) or both\&. Hiding legends preserves this choice\&. A new track uses the graph's
+current settings, including local edits made while inheritance is disabled\&.
+.SS "TRACE LABELS"
+.PP
+The traceLabelFormat preference controls legend text\&. For a RAW trace, short shows the trace
+name, plot adds the plot name and full (the default) also includes the source name\&. A trace
+directly owned by a source omits the plot component\&. The arrow is a display separator only\&.
+.PP
+A format change updates existing elements in following graphs\&. A local choice also applies to
+future additions to that graph\&. Right-click a source row and choose \fBRename source\&.\&.\&.\fP to change
+its display name\&. Names must contain non-whitespace text and be unique within the session\&. Comparison
+is literal and case-sensitive\&. The file path, trace objects and existing evaluator aliases stay unchanged\&.
+Calculation sources have renaming disabled by default\&. Other sources allow it\&. Use
+$session sourceRenameEnabled $source false to disable the action for one source or pass
+true to enable it\&. The disabled action stays visible\&. This setting is local to the session
+and does not restrict direct changes to the data model\&.
+.PP
+The session refreshes full labels for this source even in hidden, floating or locally configured graphs\&.
+A direct change to -name emits no notification\&. Call $plotsPanel refreshTraceLabels $source to
+refresh one source or omit the argument for all labels\&. Each refresh uses a temporary Y vector index\&.
+It leaves unknown vectors alone and replaces custom labels on recognised Y vectors\&. Independent
+X vectors, element names and pen assignments do not participate in the lookup\&.
+.SS "FROM A TRACE TO A PLOTTED ELEMENT"
+.PP
+Tree item IDs are model object commands\&. Display names need not identify a trace uniquely\&.
+Both menu selection and dragging resolve a graph and, for a track graph, a track name\&. The
+plot window obtains the axis and waveform vectors at insertion time and maps the element to
+the track's first Y axis\&. Following a trace selects and focuses a docked destination after
+insertion\&. Selection lives in each graph's legend state\&. Removing a plotted element leaves
+the source trace and its vectors available for reuse\&.
+.SH CLASSES
+.PP
+.RS -4n
+\fBColorsBlender\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Provides colour arithmetic for Tk theme settings\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+blendColors
+Interpolate two Tk colours component by component\&.
+.RE
+.PP
+.RS -4n
+\fBblendColors\fR (::spicetracesurfer::gui::ColorsBlender)
+.RE
+.PP
+Interpolate two Tk colours component by component\&.
+.RS 4n
+\fBCOLORSBLENDEROBJ blendColors\fP \fIcolor1 color2 weight\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+color1
+Tk colour at weight zero\&.
+.TP
+color2
+Tk colour at weight one\&.
+.TP
+weight
+Fraction contributed by the second colour, from zero to one\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An RGB colour in hexadecimal notation\&.
+.PP
+.RS -4n
+\fBDataPanel\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Displays sources, raw plots and traces in a tree\&. Object commands identify rows\&. The panel reports
+context requests through <<DataPanelContext>> and leaves destination selection to the session\&.
+The toolbar button shows the next action\&. A plus expands every source and RAW plot\&. A minus
+collapses them when any source is open\&. Plots hidden under closed sources do not affect the
+action\&. The tooltip follows the icon\&. Both \fIexpandAll\fP and \fIcollapseAll\fP preserve selection\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+addDataSource
+Insert the source and its traces, using intermediate raw plot rows when present\&.
+.TP
+addTrace
+Insert a trace beneath its owner and display its metadata and optional axis name\&.
+.TP
+collapseAll
+Close all branches, including plots below already closed sources\&.
+.TP
+ContextMenu
+Identify the row under the pointer and report its item ID, tags and screen coordinates\&.
+.TP
+expandAll
+Open all sources and RAW plots without changing selection or loading vectors\&.
+.TP
+GetItemTags
+Collect the recognised model tags for a tree item\&.
+.TP
+getTrace
+Resolve an item tagged as a trace\&.
+.TP
+NextFoldAction
+Return the current toolbar action for a standalone panel or its host session\&.
+.TP
+RefreshCollapseIcon
+Render the next action in the current theme's foreground colour\&.
+.TP
+SetBranches
+Apply the requested state to branch rows only\&.
+.TP
+subwidget
+Look up a named child of the panel\&.
+.TP
+SyncFoldButton
+Offer collapse when any source is open\&. Only inspect top-level rows, never individual traces\&.
+.TP
+ToggleBranches
+Read live expansion state even when a script has just modified the tree before redraw\&.
+.TP
+TreeScroll
+Synchronise the toolbar when the visible row range changes, including programmatic opens\&.
+.TP
+treeview
+Forward a subcommand to the underlying treeview\&.
+.RE
+.PP
+\fBProperties\fR
+.RS 4n
+.TP
+-showheadings
+Readable, writable\&. Show the column headings while retaining the tree column\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Build the source tree, its scrollbars and the data panel controls\&.
+.RS 4n
+\fBDataPanel create OBJNAME\fP \fIframeName ?args?\fP
+.br
+\fBDataPanel new\fP \fIframeName ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+frameName
+New panel widget pathname\&.
+.TP
+args
+Panel property/value pairs\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Release the toolbar image and any frame created during construction\&.
+.RS 4n
+\fBDATAPANELOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBaddDataSource\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Insert the source and its traces, using intermediate raw plot rows when present\&.
+.RS 4n
+\fBDATAPANELOBJ addDataSource\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Data source object command\&.
+.RE
+.PP
+.RS -4n
+\fBaddTrace\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Insert a trace beneath its owner and display its metadata and optional axis name\&.
+.RS 4n
+\fBDATAPANELOBJ addTrace\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object command\&.
+.RE
+.PP
+.RS -4n
+\fBcollapseAll\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Close all branches, including plots below already closed sources\&.
+.RS 4n
+\fBDATAPANELOBJ collapseAll\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBContextMenu\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Identify the row under the pointer and report its item ID, tags and screen coordinates\&.
+.RS 4n
+\fBDATAPANELOBJ ContextMenu\fP \fIx y X Y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal coordinate relative to the event widget\&.
+.TP
+y
+Vertical coordinate relative to the event widget\&.
+.TP
+X
+Horizontal screen coordinate\&.
+.TP
+Y
+Vertical screen coordinate\&.
+.RE
+.PP
+.RS -4n
+\fBexpandAll\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Open all sources and RAW plots without changing selection or loading vectors\&.
+.RS 4n
+\fBDATAPANELOBJ expandAll\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBGetItemTags\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Collect the recognised model tags for a tree item\&.
+.RS 4n
+\fBDATAPANELOBJ GetItemTags\fP \fIitem\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Treeview item ID\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A subset of object, source, rawplot and trace\&.
+.PP
+.RS -4n
+\fBgetTrace\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Resolve an item tagged as a trace\&.
+.RS 4n
+\fBDATAPANELOBJ getTrace\fP \fIitem\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Treeview item ID\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The trace object command or an empty string for another row type\&.
+.PP
+.RS -4n
+\fBNextFoldAction\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Return the current toolbar action for a standalone panel or its host session\&.
+.RS 4n
+\fBDATAPANELOBJ NextFoldAction\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBRefreshCollapseIcon\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Render the next action in the current theme's foreground colour\&.
+.RS 4n
+\fBDATAPANELOBJ RefreshCollapseIcon\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSetBranches\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Apply the requested state to branch rows only\&.
+.RS 4n
+\fBDATAPANELOBJ SetBranches\fP \fIopen\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+open
+Boolean expansion state\&.
+.RE
+.PP
+.RS -4n
+\fBsubwidget\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Look up a named child of the panel\&.
+.RS 4n
+\fBDATAPANELOBJ subwidget\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Subwidget key such as treeview\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The Tk pathname\&. An unknown name raises an error\&.
+.PP
+.RS -4n
+\fBSyncFoldButton\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Offer collapse when any source is open\&. Only inspect top-level rows, never individual traces\&.
+.RS 4n
+\fBDATAPANELOBJ SyncFoldButton\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBToggleBranches\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Read live expansion state even when a script has just modified the tree before redraw\&.
+.RS 4n
+\fBDATAPANELOBJ ToggleBranches\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBTreeScroll\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Synchronise the toolbar when the visible row range changes, including programmatic opens\&.
+.RS 4n
+\fBDATAPANELOBJ TreeScroll\fP \fIfirst last\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+first
+First visible fraction reported by the tree\&.
+.TP
+last
+Last visible fraction reported by the tree\&.
+.RE
+.PP
+.RS -4n
+\fBtreeview\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Forward a subcommand to the underlying treeview\&.
+.RS 4n
+\fBDATAPANELOBJ treeview\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Treeview subcommand and its arguments\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The result of the treeview command\&.
+.PP
+.RS -4n
+\fBIcons\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Shared SVG templates for application widgets\&. Each caller owns its Tk photo and can
+recolour it on <<ThemeChanged>> without affecting other users of the same template\&.
+Loading this file does not require Tk or create any images\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+svg
+Resolve a named icon using a Tk colour, including system colour names\&.
+.RE
+.PP
+.RS -4n
+\fBsvg\fR (::spicetracesurfer::gui::Icons)
+.RE
+.PP
+Resolve a named icon using a Tk colour, including system colour names\&.
+.RS 4n
+\fBICONSOBJ svg\fP \fIname color\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Icon key in the template dictionary\&.
+.TP
+color
+Foreground colour to substitute for currentColor\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+SVG data suitable for a Tk photo image\&.
+.PP
+.RS -4n
+\fBLineStyle\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Generates deterministic RBC pen options from zero-based indices\&. Each background has its own
+palette cache\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+Candidates
+Filter the RGB sampling grid for background contrast and chroma\&.
+.TP
+Color
+Extend the palette lazily by maximising distance from earlier colours\&.
+.TP
+generate
+Build an RBC line style for a nonnegative integer index\&.
+.TP
+Grey
+Alternate intensity extremes and fill the intervening gaps by bisection\&.
+.TP
+Lab
+Convert linear RGB components to OKLab coordinates\&.
+.TP
+Linear
+Decode one eight-bit sRGB channel\&.
+.RE
+.PP
+.RS -4n
+\fBCandidates\fR (::spicetracesurfer::gui::LineStyle)
+.RE
+.PP
+Filter the RGB sampling grid for background contrast and chroma\&.
+.RS 4n
+\fBLINESTYLEOBJ Candidates\fP \fIbackground\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+background
+Palette background, either light or dark\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Flat groups of three OKLab coordinates and a Tk colour\&.
+.PP
+.RS -4n
+\fBColor\fR (::spicetracesurfer::gui::LineStyle)
+.RE
+.PP
+Extend the palette lazily by maximising distance from earlier colours\&.
+.RS 4n
+\fBLINESTYLEOBJ Color\fP \fIindex background\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Zero-based style index\&.
+.TP
+background
+Palette background, either light or dark\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A Tk colour from the repeating 256-entry palette\&.
+.PP
+.RS -4n
+\fBgenerate\fR (::spicetracesurfer::gui::LineStyle)
+.RE
+.PP
+Build an RBC line style for a nonnegative integer index\&.
+.RS 4n
+\fBLINESTYLEOBJ generate\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Index followed by optional -mode, -background, -color, -linewidth, -symbol, -filled and -size pairs\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Choose -mode from color, greyscale, grayscale or dash\&. The dash cycle accepts a fixed
+-color\&. Use -background light or -background dark to select the palette\&. The defaults are colour
+mode, a light background and a line width of two\&. Symbols are disabled by default\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary of pen options suitable for argument expansion\&.
+.PP
+.RS -4n
+\fBGrey\fR (::spicetracesurfer::gui::LineStyle)
+.RE
+.PP
+Alternate intensity extremes and fill the intervening gaps by bisection\&.
+.RS 4n
+\fBLINESTYLEOBJ Grey\fP \fIindex background\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Zero-based style index\&.
+.TP
+background
+Palette background, either light or dark\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A grey Tk colour from a 129-entry cycle\&.
+.PP
+.RS -4n
+\fBLab\fR (::spicetracesurfer::gui::LineStyle)
+.RE
+.PP
+Convert linear RGB components to OKLab coordinates\&.
+.RS 4n
+\fBLINESTYLEOBJ Lab\fP \fIr g b\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+r
+Linear red intensity\&.
+.TP
+g
+Linear green intensity\&.
+.TP
+b
+Linear blue intensity\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list containing lightness and the two chromatic components\&.
+.PP
+.RS -4n
+\fBLinear\fR (::spicetracesurfer::gui::LineStyle)
+.RE
+.PP
+Decode one eight-bit sRGB channel\&.
+.RS 4n
+\fBLINESTYLEOBJ Linear\fP \fIvalue\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Eight-bit sRGB channel\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Linear intensity in the range zero to one\&.
+.PP
+.RS -4n
+\fBModalDialog\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Construct a one-shot dialog with a widget pathname, -spec dictionary and -applycommand
+command prefix\&. Call show to open it\&. The prefix receives one argument, either the entry
+text or a list of selected IDs in display order\&. Return normally to accept\&. Raise a Tcl error
+to display its message and keep the draft open\&. Cancel, Escape and the window close button
+discard the draft without calling the prefix\&. Closing destroys the dialog\&.
+.PP
+Both types require type and title\&. Optional keys are label, initial, oktext and
+canceltext\&. For entry, the initial value is literal text\&. For selection, supply
+choices as an ordered dictionary of IDs to labels and initial as a list of IDs\&.
+Labels may repeat\&. By default a click toggles a row\&. Set multiple to false for single
+selection without bulk actions\&. An empty selection is valid unless the callback rejects it\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+accept
+Apply the draft, preserving it and displaying an inline message on error\&.
+.TP
+CreateSelection
+Build a scrollable list with private row IDs and optional bulk actions\&.
+.TP
+show
+Centre the window over its owner and take a local grab without waiting for a result\&.
+.TP
+value
+Read the current draft without applying it\&.
+.TP
+WindowDestroyed
+Release the dialog object if the window was destroyed externally\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Build a withdrawn dialog and prepare the initial draft\&.
+.RS 4n
+\fBModalDialog create OBJNAME\fP \fI?args?\fP
+.br
+\fBModalDialog new\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Window pathname followed by required -spec and -applycommand options\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Restore the previous focus and grab and release the window, including on construction failure\&.
+.RS 4n
+\fBMODALDIALOGOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBaccept\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Apply the draft, preserving it and displaying an inline message on error\&.
+.RS 4n
+\fBMODALDIALOGOBJ accept\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True if accepted or false if the callback rejected the draft\&.
+.PP
+.RS -4n
+\fBCreateSelection\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Build a scrollable list with private row IDs and optional bulk actions\&.
+.RS 4n
+\fBMODALDIALOGOBJ CreateSelection\fP \fIf choices initial multiple\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+f
+Dialog form\&.
+.TP
+choices
+Dictionary mapping caller IDs to display labels\&.
+.TP
+initial
+List of initially selected IDs\&.
+.TP
+multiple
+Allow independent toggling of several choices\&.
+.RE
+.PP
+.RS -4n
+\fBshow\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Centre the window over its owner and take a local grab without waiting for a result\&.
+.RS 4n
+\fBMODALDIALOGOBJ show\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBvalue\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Read the current draft without applying it\&.
+.RS 4n
+\fBMODALDIALOGOBJ value\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Entry text or a list of selected IDs in tree order\&.
+.PP
+.RS -4n
+\fBWindowDestroyed\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Release the dialog object if the window was destroyed externally\&.
+.RS 4n
+\fBMODALDIALOGOBJ WindowDestroyed\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Widget receiving the destruction event\&.
+.RE
+.PP
+.RS -4n
+\fBNameGenerator\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Allocates display names and RBC identifiers within a caller-supplied collection\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+nextName
+Find the smallest unused positive suffix for a literal prefix\&.
+.RE
+.PP
+.RS -4n
+\fBnextName\fR (::spicetracesurfer::gui::NameGenerator)
+.RE
+.PP
+Find the smallest unused positive suffix for a literal prefix\&.
+.RS 4n
+\fBNAMEGENERATOROBJ nextName\fP \fInames prefix\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+names
+Existing names to exclude\&.
+.TP
+prefix
+Literal name prefix\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The prefix followed by the first available integer, starting at one\&.
+.PP
+.RS -4n
+\fBPlotPreferences\fR (::spicetracesurfer::gui)
+.RE
+.PP
+TclOO mixin for the five shared plot properties, their defaults and validation\&.
+Each host calls my InitializeGraphPreferences in its constructor and implements
+SetGraphPreference to handle writes\&. \fIPlotsPanel\fP propagates changed defaults to
+following windows\&. \fIPlotWindow\fP applies local changes to a single graph and stops
+following the panel\&. Each object has its own values\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+InitializeGraphPreferences
+Initialise the five shared preferences before a panel or window applies its options\&.
+.TP
+ValidatePreference
+Check a graph option before changing any widget state\&.
+.RE
+.PP
+\fBProperties\fR
+.RS 4n
+.TP
+-plotgrid
+Readable, writable\&. Use default, on or off for graph grid visibility\&.
+.TP
+-showplotlegend
+Readable, writable\&. Control the visibility of shared and local legends\&.
+.TP
+-showplottitles
+Readable, writable\&. Display the pane title inside each following graph\&.
+.TP
+-tracelabelformat
+Readable, writable\&. Choose short, plot or full for new traces and existing following graphs\&.
+.TP
+-tracklegendmode
+Readable, writable\&. Choose global, perTrack or both for track graph legends\&.
+.RE
+.PP
+\fBSubclasses\fR
+.PP
+\fIPlotsPanel\fP, \fIPlotWindow\fP
+.PP
+.RS -4n
+\fBInitializeGraphPreferences\fR (::spicetracesurfer::gui::PlotPreferences)
+.RE
+.PP
+Initialise the five shared preferences before a panel or window applies its options\&.
+.RS 4n
+\fBPLOTPREFERENCESOBJ InitializeGraphPreferences\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBValidatePreference\fR (::spicetracesurfer::gui::PlotPreferences)
+.RE
+.PP
+Check a graph option before changing any widget state\&.
+.RS 4n
+\fBPLOTPREFERENCESOBJ ValidatePreference\fP \fIkey value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Property name with leading dash\&.
+.TP
+value
+Proposed value\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The validated value with booleans normalised to zero or one\&.
+.PP
+.RS -4n
+\fBPlotsPanel\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Manages a splitlayout of RBC plots\&. The panel enumerates \fIPlotWindow\fP children through the layout
+so that changes reach inactive, hidden and floating plots without maintaining a second registry\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+addElement
+Delegate explicit vector pairing to the destination window\&.
+.TP
+AddGraph
+Create a plot window and connect the panel callbacks\&.
+.TP
+AddTabButton
+Create and select a uniquely named tab containing an ordinary graph\&.
+.TP
+addTrace
+Plot a trace against its associated axis and optionally follow its docked destination\&.
+.TP
+dropTarget
+Resolve a destination for the session drag handler\&.
+.TP
+FollowTrace
+Select and focus the current docked pane after successful insertion\&.
+.TP
+GetGraphPreferences
+Supply the current panel defaults and resolve the latest pane title on reset\&.
+.TP
+getGraphs
+Group graph records by pane state, omitting empty groups\&.
+.TP
+GetPanesTitles
+Collect pane titles with optional state and tab filters\&.
+.TP
+GetTabsTitles
+Read the current tab labels\&.
+.TP
+GraphPaneChanged
+Forward pane renames to following plots even when titles are currently hidden\&.
+.TP
+GraphRecords
+Collect graphtoolbar records for a sequence of panes\&.
+.TP
+inheritPreferences
+Query or change inheritance through the owning plot window\&.
+.TP
+InitializeFonts
+Prepare the named fonts used by graph labels, axes, titles and markers\&.
+.TP
+PaneChoice
+Supply the same pane factory to the Add menu and the console\&.
+.TP
+PaneChoices
+Supply graph creation callbacks for a proposed pane placement\&.
+.TP
+PlotFor
+Resolve a plot window, graphtoolbar or graph within this panel\&.
+.TP
+PlotPreferences\&.<ReadProp-plotgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-showplotlegend>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-showplottitles>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-tracelabelformat>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-plotgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-showplotlegend>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-showplottitles>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-tracelabelformat>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.InitializeGraphPreferences
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.ValidatePreference
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+plotWindows
+Enumerate live plot windows across all pages and detached panes\&.
+.TP
+refreshTraceLabels
+Refresh trace labels after a source or trace rename, preserving each graph's format\&.
+.TP
+setFonts
+Update the shared plot fonts from the interface and fixed-width settings\&.
+.TP
+SetGraphPreference
+Propagate a changed default and share one vector lookup across the batch\&.
+.TP
+SetLayoutTheme
+Match the layout background to the plot surface during live resizing\&.
+.TP
+ValidatePaneTitle
+Check a proposed title against docked, floating and hidden pane titles\&.
+.TP
+ValidateTabTitle
+Check a proposed tab title against all current tab labels\&.
+.RE
+.PP
+\fBProperties\fR
+.RS 4n
+.TP
+-followtrace
+Readable, writable\&. Select and focus a docked destination after adding a trace\&.
+.TP
+-opaqueresize
+Readable, writable\&. Forward live resizing to the nested splitlayout\&.
+.TP
+-plotgrid
+Readable, writable\&. Inherited\&.
+.TP
+-showplotlegend
+Readable, writable\&. Inherited\&.
+.TP
+-showplottitles
+Readable, writable\&. Inherited\&.
+.TP
+-showstructure
+Readable, writable\&. Forward structure display to the nested layout\&.
+.TP
+-tooltips
+Readable, writable\&. Enable the nested layout tooltips\&.
+.TP
+-tracelabelformat
+Readable, writable\&. Inherited\&.
+.TP
+-tracklegendmode
+Readable, writable\&. Inherited\&.
+.RE
+.PP
+\fBMixins\fR
+.PP
+\fIPlotPreferences\fP
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Construct the nested layout and create the first ordinary plot using the supplied preferences\&.
+.RS 4n
+\fBPlotsPanel create OBJNAME\fP \fIframeName ?args?\fP
+.br
+\fBPlotsPanel new\fP \fIframeName ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+frameName
+New panel widget pathname\&.
+.TP
+args
+Panel property/value pairs\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Release the navigation binding and dispose of the panel frame\&.
+.RS 4n
+\fBPLOTSPANELOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBaddElement\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Delegate explicit vector pairing to the destination window\&.
+.RS 4n
+\fBPLOTSPANELOBJ addElement\fP \fIlabel xTrace yTrace target ?track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+label
+Element label\&.
+.TP
+xTrace
+Horizontal trace\&.
+.TP
+yTrace
+Vertical trace\&.
+.TP
+target
+Destination graph\&.
+.TP
+track
+Optional destination track\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The created element name\&.
+.PP
+.RS -4n
+\fBAddGraph\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Create a plot window and connect the panel callbacks\&.
+.RS 4n
+\fBPLOTSPANELOBJ AddGraph\fP \fItype layout leaf frame\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+RBC graph type\&.
+.TP
+layout
+Manager supplied by the pane creation callback\&.
+.TP
+leaf
+Destination leaf identifier\&.
+.TP
+frame
+Pane content frame\&.
+.RE
+.PP
+.RS -4n
+\fBAddTabButton\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Create and select a uniquely named tab containing an ordinary graph\&.
+.RS 4n
+\fBPLOTSPANELOBJ AddTabButton\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Additional splitlayout callback arguments, ignored\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The new page pathname\&.
+.PP
+.RS -4n
+\fBaddTrace\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Plot a trace against its associated axis and optionally follow its docked destination\&.
+.RS 4n
+\fBPLOTSPANELOBJ addTrace\fP \fItrace target ?track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object command\&.
+.TP
+target
+RBC graph inside a managed plot window\&.
+.TP
+track
+Destination track name for a track graph, otherwise empty\&. Optional, default ""\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+With trace following enabled, a successful insertion selects the destination tab when necessary and
+focuses its pane\&. Floating and hidden destinations do not change the selected tab\&.
+.PP
+\fBReturn value\fR
+.PP
+The result of element creation\&.
+.PP
+.RS -4n
+\fBdropTarget\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Resolve a destination for the session drag handler\&.
+.RS 4n
+\fBPLOTSPANELOBJ dropTarget\fP \fIgraph X Y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+graph
+Managed RBC graph pathname\&.
+.TP
+X
+Screen X coordinate\&.
+.TP
+Y
+Screen Y coordinate\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Graph and optional track or an empty list for a rejected drop\&.
+Another panel or a standalone plot can share the traceDropTarget bindtag\&.
+.PP
+.RS -4n
+\fBFollowTrace\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Select and focus the current docked pane after successful insertion\&.
+.RS 4n
+\fBPLOTSPANELOBJ FollowTrace\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Plot window that emitted the event\&.
+.RE
+.PP
+.RS -4n
+\fBGetGraphPreferences\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Supply the current panel defaults and resolve the latest pane title on reset\&.
+.RS 4n
+\fBPLOTSPANELOBJ GetGraphPreferences\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Managed plot window\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Option dictionary for the plot window\&.
+.PP
+.RS -4n
+\fBgetGraphs\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Group graph records by pane state, omitting empty groups\&.
+.RS 4n
+\fBPLOTSPANELOBJ getGraphs\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Docked records are grouped by unique tab title in notebook order\&. Floating and hidden groups contain
+lists in registration order\&. The path key remains the graphtoolbar\&. Managed records add window\&. Docked
+records include the tab pathname in tab\&. Track graphs include tracks in display order\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by the available states docked, floating and hidden\&.
+.PP
+.RS -4n
+\fBGetPanesTitles\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Collect pane titles with optional state and tab filters\&.
+.RS 4n
+\fBPLOTSPANELOBJ GetPanesTitles\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Optional -tab page and -state list\&. All pane states are included by default\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Titles in the order returned by splitlayout\&.
+.PP
+.RS -4n
+\fBGetTabsTitles\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Read the current tab labels\&.
+.RS 4n
+\fBPLOTSPANELOBJ GetTabsTitles\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Titles in notebook order\&.
+.PP
+.RS -4n
+\fBGraphPaneChanged\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Forward pane renames to following plots even when titles are currently hidden\&.
+.RS 4n
+\fBPLOTSPANELOBJ GraphPaneChanged\fP \fIchange\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+change
+Splitlayout change event dictionary\&.
+.RE
+.PP
+.RS -4n
+\fBGraphRecords\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Collect graphtoolbar records for a sequence of panes\&.
+.RS 4n
+\fBPLOTSPANELOBJ GraphRecords\fP \fIids ?tab?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+ids
+Ordered pane identifiers\&.
+.TP
+tab
+Page pathname for docked records, otherwise empty\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list of graph dictionaries in pane order\&.
+.PP
+.RS -4n
+\fBinheritPreferences\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Query or change inheritance through the owning plot window\&.
+.RS 4n
+\fBPLOTSPANELOBJ inheritPreferences\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Managed graphtoolbar or plot window followed by an optional boolean\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The resulting inheritance flag\&.
+.PP
+.RS -4n
+\fBInitializeFonts\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Prepare the named fonts used by graph labels, axes, titles and markers\&.
+.RS 4n
+\fBPLOTSPANELOBJ InitializeFonts\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBPaneChoice\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Supply the same pane factory to the Add menu and the console\&.
+.RS 4n
+\fBPLOTSPANELOBJ PaneChoice\fP \fItype\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+Graph type to create\&.
+.RE
+.PP
+.RS -4n
+\fBPaneChoices\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Supply graph creation callbacks for a proposed pane placement\&.
+.RS 4n
+\fBPLOTSPANELOBJ PaneChoices\fP \fIlayout source target side\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+layout
+Splitlayout manager supplied by the callback\&.
+.TP
+source
+Originating leaf identifier\&.
+.TP
+target
+Layout node beside which the pane would be added\&.
+.TP
+side
+Placement relative to the target node\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Menu records for ordinary, track and polar graphs\&.
+.PP
+.RS -4n
+\fBPlotFor\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Resolve a plot window, graphtoolbar or graph within this panel\&.
+.RS 4n
+\fBPLOTSPANELOBJ PlotFor\fP \fItarget\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Widget pathname\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The owning plot window or an error for an unmanaged widget\&.
+.PP
+.RS -4n
+\fBplotWindows\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Enumerate live plot windows across all pages and detached panes\&.
+.RS 4n
+\fBPLOTSPANELOBJ plotWindows\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list in splitlayout content order\&.
+.PP
+.RS -4n
+\fBrefreshTraceLabels\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Refresh trace labels after a source or trace rename, preserving each graph's format\&.
+.RS 4n
+\fBPLOTSPANELOBJ refreshTraceLabels\fP \fI?source?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+For a source rename, restrict updates to its full labels\&. Omit to refresh all labels\&. Optional, default ""\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Includes hidden, floating and locally configured graphs\&. Labels on elements without
+an identifiable Y trace are preserved\&. No graph or element is recreated\&.
+.PP
+\fBReturn value\fR
+.PP
+The number of labels changed\&.
+.PP
+.RS -4n
+\fBsetFonts\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Update the shared plot fonts from the interface and fixed-width settings\&.
+.RS 4n
+\fBPLOTSPANELOBJ setFonts\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Required -fontFamily, -fontSize, -fixedFontFamily and -fixedFontSize pairs\&.
+.RE
+.PP
+.RS -4n
+\fBSetGraphPreference\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Propagate a changed default and share one vector lookup across the batch\&.
+.RS 4n
+\fBPLOTSPANELOBJ SetGraphPreference\fP \fIkey value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Preference switch\&.
+.TP
+value
+Proposed panel default\&.
+.RE
+.PP
+.RS -4n
+\fBSetLayoutTheme\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Match the layout background to the plot surface during live resizing\&.
+.RS 4n
+\fBPLOTSPANELOBJ SetLayoutTheme\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBValidatePaneTitle\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Check a proposed title against docked, floating and hidden pane titles\&.
+.RS 4n
+\fBPLOTSPANELOBJ ValidatePaneTitle\fP \fIlayout id oldTitle newTitle\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+layout
+Splitlayout manager supplied by the callback\&.
+.TP
+id
+Identifier of the item being renamed\&.
+.TP
+oldTitle
+Previous display title\&.
+.TP
+newTitle
+Proposed display title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True for a nonblank title absent from the current list\&.
+.PP
+.RS -4n
+\fBValidateTabTitle\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Check a proposed tab title against all current tab labels\&.
+.RS 4n
+\fBPLOTSPANELOBJ ValidateTabTitle\fP \fIlayout id oldTitle newTitle\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+layout
+Splitlayout manager supplied by the callback\&.
+.TP
+id
+Identifier of the item being renamed\&.
+.TP
+oldTitle
+Previous display title\&.
+.TP
+newTitle
+Proposed display title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True for a nonblank title absent from the current list\&.
+.PP
+.RS -4n
+\fBPlotWindow\fR (::spicetracesurfer::gui)
+.RE
+.PP
+One graph, its graphtoolbar and local preferences\&. This widget has no layout dependency\&.
+Load Tk, rbc::graphtoolbar and ttkmenu before construction\&.
+.PP
+.RS 4n
+.nf
+::spicetracesurfer::gui::PlotWindow \&.plot -type trackgraph -title Output -showplottitles true
+pack \&.plot -fill both -expand yes
+set second [\&.plot addTrack]
+set graph [\&.plot subwidget graph]
+.fi
+.RE
+.PP
+The constructor accepts the five \fIPlotPreferences\fP settings and two optional command prefixes\&.
+The preferences provider returns a dictionary of option/value pairs for reset and resynchronisation\&.
+Without a provider, reset restores the construction settings\&. The destinations provider supplies
+the graph groups for cross-plot operations\&. Both callbacks run at global scope without extra arguments\&.
+.PP
+\fBVirtual events\fR
+.PP
+Bind to the plot window itself\&. Each event carries a dictionary in %d with window and graph
+pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded>> {report %d}\&.
+.TP
+\(bu
+<<PlotWindowTraceAdded>> fires synchronously after successful insertion by addTrace or addElement\&. Additional keys are element, trace (Y), axis (X) and track (empty for ordinary plots)\&. The panel uses this event for focus and tab selection\&.
+.TP
+\(bu
+<<PlotWindowSelectionChanged>> reports elements, the complete active selection\&. Queued legend notifications are reconciled against the live selection, so several changes in one event loop iteration can produce a single notification\&. Clearing or removing selected waveforms can produce an empty list\&.
+.TP
+\(bu
+<<PlotWindowTrackAdded>> reports track, anchor and side after adding a track\&.
+.TP
+\(bu
+<<PlotWindowTrackRemoved>> reports the removed track after its elements are gone\&.
+.TP
+\(bu
+<<PlotWindowElementsRemoved>> reports elements deleted through the selection menu\&.
+.TP
+\(bu
+<<PlotWindowPreferencesChanged>> reports reason (local, inherited, reset or inheritance), changes (changed switches and new values) and inheritpreferences (the current flag)\&. Construction and unchanged values produce no notification\&.
+.PP
+Low-level RBC commands bypass window operations\&. Persistent legend state changes made through
+the graphtoolbar are observed via <<GraphtoolbarLegendChanged>>\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+addElement
+Create an RBC element using a new automatic pen and two trace vectors\&.
+.TP
+addTrace
+Insert a trace using its associated axis and the window's current label format\&.
+.TP
+addTrack
+Create a track with a generated Y axis and optionally insert it beside another track\&.
+.TP
+ApplyOptions
+Validate the batch, apply each affected visual once and report effective changes\&.
+.TP
+applyPreferences
+Apply a host update only while this window follows its host\&.
+.TP
+AutoPenStyle
+Translate an automatic pen name into a zero-based style index\&.
+.TP
+CanRemoveTrack
+Check whether the requested track can be removed safely\&.
+.TP
+ChangeElementsAxis
+Reserve the axis reassignment action\&. This callback currently does nothing\&.
+.TP
+ChangeElementsX
+Reserve the action for replacing selected X vectors\&. This callback currently does nothing\&.
+.TP
+clearSelection
+Return all active legend entries in this graph to their normal state\&.
+.TP
+CreateElementMenu
+Build the waveform context menu and record the requirements for each action\&.
+.TP
+CreatePreferencesMenu
+Create this window's checkbuttons and radio groups\&.
+.TP
+Defaults
+Resolve live host settings or the defaults of an independent plot\&.
+.TP
+DeleteElements
+Delete the requested elements and release automatic pens no longer referenced by surviving elements\&.
+.TP
+destinations
+Ask the host for current cross-plot destinations\&.
+.TP
+dropTarget
+Resolve a graph destination for trace insertion\&.
+.TP
+EditElement
+Reserve the selected waveform properties action\&. This callback currently does nothing\&.
+.TP
+EditGraphPreference
+Route a menu edit through the same setters as a programmatic change\&.
+.TP
+ExportElements
+Reserve the selected waveform export action\&. This callback currently does nothing\&.
+.TP
+GenerateLineStyle
+Select a palette for the active ttk theme\&.
+.TP
+graph
+Forward an RBC graph operation without altering the inheritance flag\&.
+.TP
+HideElements
+Reserve the selected waveform hide action\&. This callback currently does nothing\&.
+.TP
+IdentifyElement
+Toggle the closest waveform within ten pixels or clear the selection when no waveform is nearby\&.
+.TP
+MoveElementsToPlot
+Reserve the action for moving waveforms between plots\&. This callback currently does nothing\&.
+.TP
+MoveElementsToTrack
+Reserve the action for moving waveforms between tracks\&. This callback currently does nothing\&.
+.TP
+Notify
+Send a virtual event on this widget after a successful operation\&.
+.TP
+PlotPreferences\&.<ReadProp-plotgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-showplotlegend>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-showplottitles>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-tracelabelformat>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-plotgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-showplotlegend>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-showplottitles>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-tracelabelformat>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.InitializeGraphPreferences
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.ValidatePreference
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PostElementMenu
+Refresh the selection label and enable actions by graph type and selection count\&.
+.TP
+PostGraphPreferences
+Refresh this window's menu variables before posting\&.
+.TP
+PostTrackMenu
+Resolve the clicked track before posting and rebuild the insertion and removal choices\&.
+.TP
+refreshTraceLabels
+Rebuild labels from live Y trace ownership without changing the local format\&.
+.TP
+RemoveElements
+Remove the selected waveforms from the graph while retaining their source data\&.
+.TP
+removeTrack
+Remove an eligible track, its plotted elements and its generated primary Y axis\&.
+.TP
+resetPreferences
+Apply the latest defaults once and preserve the inheritance flag\&.
+.TP
+selectedElements
+Read the active legend entries for this graph\&.
+.TP
+SelectionChanged
+Reconcile queued legend changes and element removal with the current selection\&.
+.TP
+SetGraphPreference
+Treat a direct edit as local, disabling inheritance after validation\&.
+.TP
+SetGraphTheme
+Apply theme colours to the graph, axes, grid, legends and interactive markers\&.
+.TP
+SetLegends
+Apply master visibility and placement without losing the selected mode\&.
+.TP
+SetLineStyles
+Refresh automatic pens for the current theme and leave other named pens untouched\&.
+.TP
+SetTheme
+Refresh graph colours and then restyle automatic pens\&.
+.TP
+StyleTrackLegend
+Copy shared legend colours and active relief to a track without changing visibility\&.
+.TP
+subwidget
+Resolve a child by role\&.
+.TP
+ToggleElementSelection
+Switch one legend entry between active and normal states\&.
+.TP
+TraceLabel
+Format the current trace hierarchy without parsing names or existing labels\&.
+.TP
+TrackAt
+Identify the track under a screen position, accounting for inverted axes\&.
+.TP
+UpdateTraceLabels
+Relabel recognised elements using their Y vector commands\&.
+.RE
+.PP
+\fBProperties\fR
+.RS 4n
+.TP
+-destinationscommand
+Readable\&. Read-only command prefix supplying graph destinations\&.
+.TP
+-inheritpreferences
+Readable, writable\&. Follow panel defaults\&. Enabling immediately restores current defaults\&.
+.TP
+-plotgrid
+Readable, writable\&. Inherited\&.
+.TP
+-preferencescommand
+Readable\&. Read-only command prefix supplying the latest defaults\&.
+.TP
+-showplotlegend
+Readable, writable\&. Inherited\&.
+.TP
+-showplottitles
+Readable, writable\&. Inherited\&.
+.TP
+-title
+Readable, writable\&. Text used when title display is enabled\&.
+.TP
+-tracelabelformat
+Readable, writable\&. Inherited\&.
+.TP
+-tracklegendmode
+Readable, writable\&. Inherited\&.
+.TP
+-type
+Readable\&. Read-only graph type selected at construction\&. Defaults to graph\&.
+.RE
+.PP
+\fBMixins\fR
+.PP
+\fIPlotPreferences\fP
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Build one independent plot and install its menus, selection and theme bindings\&.
+.RS 4n
+\fBPlotWindow create OBJNAME\fP \fIpath ?-type type? ?-title title? ?-inheritpreferences boolean? ?option value \&.\&.\&.?\fP
+.br
+\fBPlotWindow new\fP \fIpath ?-type type? ?-title title? ?-inheritpreferences boolean? ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+New widget pathname\&.
+.TP
+args
+Graph properties and optional construction callbacks\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Release the private selection binding and dispose of the frame after either destruction path\&.
+.RS 4n
+\fBPLOTWINDOWOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBaddElement\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Create an RBC element using a new automatic pen and two trace vectors\&.
+.RS 4n
+\fBPLOTWINDOWOBJ addElement\fP \fIlabel xTrace yTrace ?track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+label
+Literal display label\&.
+.TP
+xTrace
+Trace supplying the X vector\&.
+.TP
+yTrace
+Trace supplying the Y vector\&.
+.TP
+track
+Optional track whose first Y axis receives the waveform\&. Optional, default ""\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The first local Y axis is resolved when a track is supplied\&. If element creation fails, the new pen is
+deleted and the original error is propagated\&.
+.PP
+\fBReturn value\fR
+.PP
+The result of the RBC element creation command\&.
+.PP
+.RS -4n
+\fBaddTrace\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Insert a trace using its associated axis and the window's current label format\&.
+.RS 4n
+\fBPLOTWINDOWOBJ addTrace\fP \fItrace ?track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Waveform trace\&.
+.TP
+track
+Destination track for a track graph\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Created element name\&.
+.PP
+.RS -4n
+\fBaddTrack\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Create a track with a generated Y axis and optionally insert it beside another track\&.
+.RS 4n
+\fBPLOTWINDOWOBJ addTrack\fP \fI?anchor? ?side?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+anchor
+Existing track name or an empty string to append\&. Optional, default ""\&.
+.TP
+side
+Position relative to the anchor, either before or after\&. Optional, default after\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+On failure the newly created track and axis are removed\&. Later additions use the graph's current legend
+settings\&.
+.PP
+\fBReturn value\fR
+.PP
+The new track name or an empty string for a stale anchor\&.
+.PP
+.RS -4n
+\fBApplyOptions\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Validate the batch, apply each affected visual once and report effective changes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ApplyOptions\fP \fIoptions reason ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Graph property dictionary\&.
+.TP
+reason
+Origin of this update\&.
+.TP
+args
+Optional shared vector ownership snapshot\&.
+.RE
+.PP
+.RS -4n
+\fBapplyPreferences\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Apply a host update only while this window follows its host\&.
+.RS 4n
+\fBPLOTWINDOWOBJ applyPreferences\fP \fIoptions ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Dictionary of changed graph settings\&.
+.TP
+args
+Optional shared vector ownership snapshot for label updates\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use configure for local edits\&. A host update preserves inheritance and accepts only
+the five shared properties and the current title\&.
+.PP
+.RS -4n
+\fBAutoPenStyle\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Translate an automatic pen name into a zero-based style index\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AutoPenStyle\fP \fIpen\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pen
+Graph-local pen name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Pen options for a positive autoN suffix or an empty dictionary for other names\&.
+.PP
+.RS -4n
+\fBCanRemoveTrack\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Check whether the requested track can be removed safely\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CanRemoveTrack\fP \fItrack\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Track name within the graph\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True for an existing track with no attached markers when another track would remain\&.
+.PP
+.RS -4n
+\fBChangeElementsAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reserve the axis reassignment action\&. This callback currently does nothing\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ChangeElementsAxis\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBChangeElementsX\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reserve the action for replacing selected X vectors\&. This callback currently does nothing\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ChangeElementsX\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBclearSelection\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Return all active legend entries in this graph to their normal state\&.
+.RS 4n
+\fBPLOTWINDOWOBJ clearSelection\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBCreateElementMenu\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Build the waveform context menu and record the requirements for each action\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CreateElementMenu\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBCreatePreferencesMenu\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Create this window's checkbuttons and radio groups\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CreatePreferencesMenu\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBDefaults\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve live host settings or the defaults of an independent plot\&.
+.RS 4n
+\fBPLOTWINDOWOBJ Defaults\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Preference dictionary without the inheritance flag\&.
+.PP
+.RS -4n
+\fBDeleteElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Delete the requested elements and release automatic pens no longer referenced by surviving elements\&.
+.RS 4n
+\fBPLOTWINDOWOBJ DeleteElements\fP \fIelements\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+elements
+List of graph element names\&.
+.RE
+.PP
+.RS -4n
+\fBdestinations\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Ask the host for current cross-plot destinations\&.
+.RS 4n
+\fBPLOTWINDOWOBJ destinations\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Graph groups or an empty dictionary for a standalone window\&.
+.PP
+.RS -4n
+\fBdropTarget\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve a graph destination for trace insertion\&.
+.RS 4n
+\fBPLOTWINDOWOBJ dropTarget\fP \fIX Y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+X
+Horizontal screen coordinate\&.
+.TP
+Y
+Vertical screen coordinate\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A valid result can be expanded as the optional track argument to addTrace\&.
+.PP
+\fBReturn value\fR
+.PP
+A one-item list (empty track for ordinary graphs), or an empty list for a rejected drop\&.
+.PP
+.RS -4n
+\fBEditElement\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reserve the selected waveform properties action\&. This callback currently does nothing\&.
+.RS 4n
+\fBPLOTWINDOWOBJ EditElement\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBEditGraphPreference\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Route a menu edit through the same setters as a programmatic change\&.
+.RS 4n
+\fBPLOTWINDOWOBJ EditGraphPreference\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Selected menu variable\&.
+.RE
+.PP
+.RS -4n
+\fBExportElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reserve the selected waveform export action\&. This callback currently does nothing\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ExportElements\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBGenerateLineStyle\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Select a palette for the active ttk theme\&.
+.RS 4n
+\fBPLOTWINDOWOBJ GenerateLineStyle\fP \fIindex\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Zero-based style index\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The RBC pen options for this style index\&.
+.PP
+.RS -4n
+\fBgraph\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Forward an RBC graph operation without altering the inheritance flag\&.
+.RS 4n
+\fBPLOTWINDOWOBJ graph\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Graph subcommand and arguments\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Result of the graph command\&.
+.PP
+.RS -4n
+\fBHideElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reserve the selected waveform hide action\&. This callback currently does nothing\&.
+.RS 4n
+\fBPLOTWINDOWOBJ HideElements\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBIdentifyElement\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Toggle the closest waveform within ten pixels or clear the selection when no waveform is nearby\&.
+.RS 4n
+\fBPLOTWINDOWOBJ IdentifyElement\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal coordinate relative to the event widget\&.
+.TP
+y
+Vertical coordinate relative to the event widget\&.
+.RE
+.PP
+.RS -4n
+\fBMoveElementsToPlot\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reserve the action for moving waveforms between plots\&. This callback currently does nothing\&.
+.RS 4n
+\fBPLOTWINDOWOBJ MoveElementsToPlot\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBMoveElementsToTrack\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reserve the action for moving waveforms between tracks\&. This callback currently does nothing\&.
+.RS 4n
+\fBPLOTWINDOWOBJ MoveElementsToTrack\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBNotify\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Send a virtual event on this widget after a successful operation\&.
+.RS 4n
+\fBPLOTWINDOWOBJ Notify\fP \fIevent data\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+event
+Virtual event name including angle brackets\&.
+.TP
+data
+Event-specific dictionary\&.
+.RE
+.PP
+.RS -4n
+\fBPostElementMenu\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Refresh the selection label and enable actions by graph type and selection count\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PostElementMenu\fP \fImenu titleIndex requirements\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Parent menu pathname\&.
+.TP
+titleIndex
+Index of the selection summary entry\&.
+.TP
+requirements
+Dictionary mapping menu indices to count rules and supported graph types\&.
+.RE
+.PP
+.RS -4n
+\fBPostGraphPreferences\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Refresh this window's menu variables before posting\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PostGraphPreferences\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBPostTrackMenu\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve the clicked track before posting and rebuild the insertion and removal choices\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks menu X Y ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tracks
+Tracks submenu pathname\&.
+.TP
+menu
+Parent menu pathname\&.
+.TP
+X
+Horizontal screen coordinate\&.
+.TP
+Y
+Vertical screen coordinate\&.
+.TP
+args
+Remaining arguments passed to the popup command\&.
+.RE
+.PP
+.RS -4n
+\fBrefreshTraceLabels\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Rebuild labels from live Y trace ownership without changing the local format\&.
+.RS 4n
+\fBPLOTWINDOWOBJ refreshTraceLabels\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Optional vector ownership dictionary shared by the calling panel\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Number of changed labels\&.
+.PP
+.RS -4n
+\fBRemoveElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Remove the selected waveforms from the graph while retaining their source data\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RemoveElements\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBremoveTrack\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Remove an eligible track, its plotted elements and its generated primary Y axis\&.
+.RS 4n
+\fBPLOTWINDOWOBJ removeTrack\fP \fItrack\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Track name within the graph\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Source vectors survive removal\&. A missing, protected or last track is left in place\&.
+.PP
+.RS -4n
+\fBresetPreferences\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Apply the latest defaults once and preserve the inheritance flag\&.
+.RS 4n
+\fBPLOTWINDOWOBJ resetPreferences\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBselectedElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read the active legend entries for this graph\&.
+.RS 4n
+\fBPLOTWINDOWOBJ selectedElements\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Selected element names in graph enumeration order\&.
+.PP
+.RS -4n
+\fBSelectionChanged\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reconcile queued legend changes and element removal with the current selection\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SelectionChanged\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSetGraphPreference\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Treat a direct edit as local, disabling inheritance after validation\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SetGraphPreference\fP \fIkey value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Graph preference switch\&.
+.TP
+value
+New local value\&.
+.RE
+.PP
+.RS -4n
+\fBSetGraphTheme\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Apply theme colours to the graph, axes, grid, legends and interactive markers\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SetGraphTheme\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSetLegends\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Apply master visibility and placement without losing the selected mode\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SetLegends\fP \fIvisible mode\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+visible
+Master visibility flag\&.
+.TP
+mode
+Shared, per-track or combined placement\&.
+.RE
+.PP
+.RS -4n
+\fBSetLineStyles\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Refresh automatic pens for the current theme and leave other named pens untouched\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SetLineStyles\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSetTheme\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Refresh graph colours and then restyle automatic pens\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SetTheme\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBStyleTrackLegend\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Copy shared legend colours and active relief to a track without changing visibility\&.
+.RS 4n
+\fBPLOTWINDOWOBJ StyleTrackLegend\fP \fItrack\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Track name within the graph\&.
+.RE
+.PP
+.RS -4n
+\fBsubwidget\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve a child by role\&.
+.RS 4n
+\fBPLOTWINDOWOBJ subwidget\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+graph, graphtoolbar or another subwidget known to the graphtoolbar\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The Tk pathname\&.
+.PP
+.RS -4n
+\fBToggleElementSelection\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Switch one legend entry between active and normal states\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ToggleElementSelection\fP \fIelement\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+element
+Graph element name\&.
+.RE
+.PP
+.RS -4n
+\fBTraceLabel\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Format the current trace hierarchy without parsing names or existing labels\&.
+.RS 4n
+\fBPLOTWINDOWOBJ TraceLabel\fP \fItrace format\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object command\&.
+.TP
+format
+One of short, plot or full\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Display label with unavailable hierarchy levels omitted\&.
+.PP
+.RS -4n
+\fBTrackAt\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Identify the track under a screen position, accounting for inverted axes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+X
+Horizontal screen coordinate\&.
+.TP
+Y
+Vertical screen coordinate\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The track name or an empty string outside a track\&.
+.PP
+.RS -4n
+\fBUpdateTraceLabels\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Relabel recognised elements using their Y vector commands\&.
+.RS 4n
+\fBPLOTWINDOWOBJ UpdateTraceLabels\fP \fIformat ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+format
+Label format to apply\&.
+.TP
+args
+Optional ownership snapshot from the panel\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Number of changed labels\&.
+.PP
+.RS -4n
+\fBPreferencesWindow\fR (::spicetracesurfer::gui)
+.RE
+.PP
+A reusable modal editor generated from the session preference specification\&. The apply callback
+receives option/value pairs and must return the committed dictionary\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+Accept
+Apply the draft and close the dialog only on success\&.
+.TP
+Apply
+Submit the draft and reload the values returned by the callback\&.
+.TP
+CreateButtons
+Build the dialog actions for accepting, cancelling and applying changes\&.
+.TP
+CreateControl
+Place a field editor and bind it to the corresponding draft entry\&.
+.TP
+CreateNotebook
+Create a notebook tab for each nonempty page in specification order\&.
+.TP
+hide
+Release the dialog grab, withdraw the window and restore focus if possible\&.
+.TP
+LoadDraft
+Populate draft values, using field defaults for missing keys\&.
+.TP
+RefreshChoices
+Call each distinct provider once and share its choices among the associated controls\&.
+.TP
+show
+Raise the window and take a local grab when opening it\&.
+.TP
+WindowDestroyed
+Destroy the object when the toplevel itself receives a destruction event\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Build a withdrawn preferences window and bind its controls to the draft\&.
+.RS 4n
+\fBPreferencesWindow create OBJNAME\fP \fI?args?\fP
+.br
+\fBPreferencesWindow new\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Window pathname followed by the required -spec and -applycommand options\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Remove the destruction binding and dispose of the toplevel if it still exists\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBAccept\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Apply the draft and close the dialog only on success\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ Accept\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBApply\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Submit the draft and reload the values returned by the callback\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ Apply\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True on success or false after displaying an error\&.
+.PP
+.RS -4n
+\fBCreateButtons\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Build the dialog actions for accepting, cancelling and applying changes\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ CreateButtons\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBCreateControl\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Place a field editor and bind it to the corresponding draft entry\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ CreateControl\fP \fIframe row key field\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+frame
+Parent frame for the preference page\&.
+.TP
+row
+Zero-based grid row\&.
+.TP
+key
+Preference name without the leading dash\&.
+.TP
+field
+Field specification dictionary\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Booleans use checkbuttons, integers use spinboxes and enums use read-only comboboxes\&. Strings with a
+provider use a combobox\&. Other strings and doubles use entries so partial input can survive until
+validation\&.
+.PP
+.RS -4n
+\fBCreateNotebook\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Create a notebook tab for each nonempty page in specification order\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ CreateNotebook\fP \fIpages\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pages
+Ordered page triples from the session specification\&.
+.RE
+.PP
+.RS -4n
+\fBhide\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Release the dialog grab, withdraw the window and restore focus if possible\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ hide\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBLoadDraft\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Populate draft values, using field defaults for missing keys\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ LoadDraft\fP \fIpreferences\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+preferences
+Dictionary of preference keys and values\&.
+.RE
+.PP
+.RS -4n
+\fBRefreshChoices\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Call each distinct provider once and share its choices among the associated controls\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ RefreshChoices\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBshow\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Raise the window and take a local grab when opening it\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ show\fP \fIpreferences\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+preferences
+Dictionary of preference keys and values\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Opening a withdrawn window refreshes dynamic choices and reloads the draft\&. Raising an already visible
+window preserves pending edits\&.
+.PP
+.RS -4n
+\fBWindowDestroyed\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Destroy the object when the toplevel itself receives a destruction event\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ WindowDestroyed\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Widget pathname received by the callback\&.
+.RE
+.PP
+.RS -4n
+\fBSession\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Owns the main window and committed preferences\&. It coordinates the panels through events and
+callbacks and supplies their initial options\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+\fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+ActivateTheme
+Select the session theme and match the classic Tk toplevel to the frame background\&. This step can run before any child widgets exist\&.
+.TP
+AddGraphSubmenu
+Append one destination group with a nested choice for each track graph\&.
+.TP
+Baseline
+Remember the current layouts, selected page and graph state without recording changes\&.
+.TP
+BranchChanged
+Record an individual branch toggle using the focused row and its ancestors\&.
+.TP
+BuildSourceMenu
+Build actions for the clicked source independently of the current selection\&.
+.TP
+BuildTraceMenu
+Rebuild the destination menu from live docked, floating and hidden plots\&.
+.TP
+Close
+Destroy the session in response to a close request\&.
+.TP
+CommitSourceName
+Validate the submitted name against live permissions and registered names\&.
+.TP
+CreateDataSource
+Create the calculation source or prompt for a file and populate the data panel\&.
+.TP
+CreateMenu
+Construct the application menu bar and its session commands\&.
+.TP
+CreateRecordingMenu
+Add the Record cascade to the application menu and register its posting callback\&.
+.TP
+CreateTopLayout
+Create the outer splitlayout, populate its panes and connect the panel callbacks\&.
+.TP
+DataContextMenu
+Post the menu for the source or trace under the pointer\&.
+.TP
+EditSourceName
+Open a modal editor over the data panel, including when it is floating\&.
+.TP
+Execute
+Run the same public operation for a GUI callback, a console command or a replay script\&.
+.TP
+FileSourceName
+Choose a stable display name without renaming existing sources\&.
+.TP
+FindDropTarget
+Check the widget under the pointer for the trace drop bindtag\&.
+.TP
+FoldTree
+Query the current tree state and submit the toolbar's expand or collapse action\&.
+.TP
+fontFamilies
+Query installed font families when opening the preferences window\&.
+.TP
+GetDataSourcesNames
+Collect registered names for the requested source category\&.
+.TP
+GraphAdded
+Observe a newly populated pane and complete any pending interactive plot addition\&.
+.TP
+HeaderAction
+Route lock and unlock through the public command before splitlayout acts\&.
+.TP
+InitializeFonts
+Choose default families and initialise the Tk font resources\&.
+.TP
+InitializeThemes
+Prepare the Arc and Equilux styles used by the session and its panels\&.
+.TP
+InitializeTraceDrag
+Install a session-specific bindtag for mouse gestures and Escape on the data tree\&.
+.TP
+InstallActions
+Initialize the session recorder and connect the panels after their widgets exist\&.
+.TP
+LayoutChanged
+Translate a completed splitlayout edit using the previous layout index\&.
+.TP
+NewTab
+Handle the plot notebook's add button through the tab ensemble\&.
+.TP
+OpenFileSource
+Open a file once per session and select its row, restoring a hidden data panel if necessary\&.
+.TP
+PlotChanged
+Translate an independent plot edit into its public command\&.
+.TP
+PlotTrace
+Translate a tree drop or context menu choice into one trace add command\&.
+.TP
+preferences
+Query or update the session preferences\&.
+.TP
+preferenceSpec
+Read the shared definition used to build and validate the preferences dialog\&.
+.TP
+preferenceUpdates
+Group changed values by target widget and deduplicate actions in specification order\&.
+.TP
+PrepareWindowReveal
+Keep the Windows toplevel transparent during its initial paint, including a maximised launch\&.
+.TP
+PropagatePreferences
+Run the affected session actions, then configure each target with its grouped options\&.
+.TP
+RecordDock
+Recover a dock destination from the resulting sibling order and split orientation\&.
+.TP
+RecordingControl
+Control the session buffer or write its commands as a UTF-8 Tcl script\&.
+.TP
+RecordingMenuState
+Refresh the Record menu just before posting it\&.
+.TP
+RecordTitle
+Append a command that takes one literal title, escaping the help switch if necessary\&.
+.TP
+RememberLayout
+Index pane frames and split nodes before a layout operation can invalidate their IDs\&.
+.TP
+RemoveStartupTag
+Remove only this session's private tag and preserve all other bindings and their order\&.
+.TP
+RenameSource
+Submit an accepted source rename using the current name at the time of confirmation\&.
+.TP
+resetPreferences
+Submit the complete set of defaults through the normal preference update path\&.
+.TP
+RevealWindow
+Complete the one-time reveal if the session window still exists\&.
+.TP
+SampleGraphs
+Synchronize all plot windows at a command or recording boundary\&.
+.TP
+SampleWindow
+Compare a plot's selection, axis ranges, crosshair mode and coordinate format\&.
+.TP
+SaveRecording
+Ask for a script path and submit the save command after the user confirms replacement\&.
+.TP
+ScheduleWindowReveal
+A zero-delay timer can run before Windows paints the newly mapped children\&.
+.TP
+setFonts
+Apply the current interface and fixed-width font preferences to the named fonts and plots\&.
+.TP
+SetMenusTheme
+Apply the active theme colours to all menus in a widget subtree\&.
+.TP
+setTheme
+Apply the selected theme to the existing menus, tooltips and embedded console\&.
+.TP
+SetWindowGeometry
+Set the normal and minimum sizes while the window is still withdrawn\&.
+.TP
+showPreferences
+Create the preferences window on first use and show it with the current session values\&.
+.TP
+ShowWindow
+Process pending startup geometry and theme changes before showing the session window\&.
+.TP
+sourceRenameEnabled
+Query or change whether this session allows a source to be renamed from the tree\&.
+.TP
+TabSelected
+Record the selected tab by title when its page differs from the remembered page\&.
+.TP
+TogglePane
+Resolve the menu entry by its stable frame, including an undocked console\&.
+.TP
+TraceDrag
+Handle one transition of the trace drag gesture\&.
+.TP
+UnavailableSourceNames
+Reserve the calculation source and default evaluator alias for both opening and renaming\&.
+.TP
+UpdateViewMenu
+Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
+.TP
+WatchGraph
+Connect a plot's committed edits and its graphtoolbar notifications to the recorder\&.
+.TP
+WindowMapped
+Only the toplevel carries this tag\&. Disarm it before processing further events\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Initialise appearance, construct the panel layout and install the trace drag bindings\&.
+.RS 4n
+\fBSession create OBJNAME\fP \fIpath\fP
+.br
+\fBSession new\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Existing Tk toplevel pathname\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::Session)
+.RE
+.RS 4n
+\fBSESSIONOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBActivateTheme\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Select the session theme and match the classic Tk toplevel to the frame background\&.
+This step can run before any child widgets exist\&.
+.RS 4n
+\fBSESSIONOBJ ActivateTheme\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The active ttk theme name\&.
+.PP
+.RS -4n
+\fBAddGraphSubmenu\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Append one destination group with a nested choice for each track graph\&.
+.RS 4n
+\fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Parent menu pathname\&.
+.TP
+label
+Literal display label\&.
+.TP
+records
+Graph records belonging to this group\&.
+.TP
+trace
+Trace object command\&.
+.RE
+.PP
+.RS -4n
+\fBBaseline\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Remember the current layouts, selected page and graph state without recording changes\&.
+.RS 4n
+\fBSESSIONOBJ Baseline\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Discard incomplete pane additions and refresh the reference state for queued events\&.
+.PP
+.RS -4n
+\fBBranchChanged\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Record an individual branch toggle using the focused row and its ancestors\&.
+.RS 4n
+\fBSESSIONOBJ BranchChanged\fP \fIoperation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Expand or collapse subcommand supplied by the treeview binding\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Ignore leaves and notifications produced while running a command\&.
+.PP
+.RS -4n
+\fBBuildSourceMenu\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Build actions for the clicked source independently of the current selection\&.
+.RS 4n
+\fBSESSIONOBJ BuildSourceMenu\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+DataSource object used as the tree item ID\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The source popup menu pathname\&.
+.PP
+.RS -4n
+\fBBuildTraceMenu\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Rebuild the destination menu from live docked, floating and hidden plots\&.
+.RS 4n
+\fBSESSIONOBJ BuildTraceMenu\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object command\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The pathname of the trace popup menu\&.
+.PP
+.RS -4n
+\fBClose\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Destroy the session in response to a close request\&.
+.RS 4n
+\fBSESSIONOBJ Close\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBCommitSourceName\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Validate the submitted name against live permissions and registered names\&.
+.RS 4n
+\fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source selected by the context menu\&.
+.TP
+name
+Proposed literal source name\&.
+.RE
+.PP
+.RS -4n
+\fBCreateDataSource\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Create the calculation source or prompt for a file and populate the data panel\&.
+.RS 4n
+\fBSESSIONOBJ CreateDataSource\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Source category calculation or file\&. For files supply -filetype raw or -filetype csv\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Cancelling the file chooser leaves the source collection unchanged\&.
+.PP
+.RS -4n
+\fBCreateMenu\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Construct the application menu bar and its session commands\&.
+.RS 4n
+\fBSESSIONOBJ CreateMenu\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBCreateRecordingMenu\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Add the Record cascade to the application menu and register its posting callback\&.
+.RS 4n
+\fBSESSIONOBJ CreateRecordingMenu\fP \fImodel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+model
+Tk menu model used by the application menubar\&.
+.RE
+.PP
+.RS -4n
+\fBCreateTopLayout\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Create the outer splitlayout, populate its panes and connect the panel callbacks\&.
+.RS 4n
+\fBSESSIONOBJ CreateTopLayout\fP \fIoptions\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Dictionary of constructor option lists keyed by widget role\&.
+.RE
+.PP
+.RS -4n
+\fBDataContextMenu\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Post the menu for the source or trace under the pointer\&.
+.RS 4n
+\fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+data
+Event dictionary with item, tags, X and Y fields\&.
+.RE
+.PP
+.RS -4n
+\fBEditSourceName\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Open a modal editor over the data panel, including when it is floating\&.
+.RS 4n
+\fBSESSIONOBJ EditSourceName\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source whose display name should be selected\&.
+.RE
+.PP
+.RS -4n
+\fBExecute\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Run the same public operation for a GUI callback, a console command or a replay script\&.
+.RS 4n
+\fBSESSIONOBJ Execute\fP \fIgroup operation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Registered ensemble name without its namespace, such as trace\&.
+.TP
+operation
+Public subcommand, such as add, or the help switch\&.
+.TP
+args
+Remaining public arguments as separate Tcl words, excluding the session\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Flush earlier tab and graph changes before executing a recordable command\&. Guard nested calls
+and synchronous events\&. Append the successful outer action and refresh the baseline even on
+error so queued notifications cannot duplicate work\&. Pass dialogs through without the guard
+so their Apply callbacks can submit independent changes\&.
+.PP
+\fBReturn value\fR
+.PP
+The ensemble result\&. Command errors propagate to the caller\&.
+.PP
+.RS -4n
+\fBFileSourceName\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Choose a stable display name without renaming existing sources\&.
+.RS 4n
+\fBSESSIONOBJ FileSourceName\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Normalized file path\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Reserve the calculation source name and the default Evaluator result alias even before creation\&.
+.PP
+\fBReturn value\fR
+.PP
+The shortest unused path suffix, with a numeric fallback for an occupied absolute path\&.
+.PP
+.RS -4n
+\fBFindDropTarget\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Check the widget under the pointer for the trace drop bindtag\&.
+.RS 4n
+\fBSESSIONOBJ FindDropTarget\fP \fIX Y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+X
+Horizontal screen coordinate\&.
+.TP
+Y
+Vertical screen coordinate\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The graph and optional track arguments, or an empty list outside a valid destination\&.
+.PP
+.RS -4n
+\fBFoldTree\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Query the current tree state and submit the toolbar's expand or collapse action\&.
+.RS 4n
+\fBSESSIONOBJ FoldTree\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBfontFamilies\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Query installed font families when opening the preferences window\&.
+.RS 4n
+\fBSESSIONOBJ fontFamilies\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Sorted unique family names preceded by default\&.
+.PP
+.RS -4n
+\fBGetDataSourcesNames\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Collect registered names for the requested source category\&.
+.RS 4n
+\fBSESSIONOBJ GetDataSourcesNames\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Source category, one of file, calculation or all\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list of file source names, the calculation name or both\&.
+.PP
+.RS -4n
+\fBGraphAdded\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Observe a newly populated pane and complete any pending interactive plot addition\&.
+.RS 4n
+\fBSESSIONOBJ GraphAdded\fP \fIdata\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+data
+PlotsPanelGraphAdded pair containing the splitlayout leaf ID and PlotWindow path\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Install bindings even when recording is off\&. During recording, combine the saved placement
+with the new graph type and remember its initial state\&.
+.PP
+.RS -4n
+\fBHeaderAction\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Route lock and unlock through the public command before splitlayout acts\&.
+.RS 4n
+\fBSESSIONOBJ HeaderAction\fP \fIkind manager data\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Command group, panel for the main layout or plot for the plot notebook\&.
+.TP
+manager
+Splitlayout manager that owns the header\&.
+.TP
+data
+Header callback dictionary containing the action and pane id\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+False when the session handled the request, true to run the default action\&.
+.PP
+.RS -4n
+\fBInitializeFonts\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Choose default families and initialise the Tk font resources\&.
+.RS 4n
+\fBSESSIONOBJ InitializeFonts\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBInitializeThemes\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Prepare the Arc and Equilux styles used by the session and its panels\&.
+.RS 4n
+\fBSESSIONOBJ InitializeThemes\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBInitializeTraceDrag\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Install a session-specific bindtag for mouse gestures and Escape on the data tree\&.
+.RS 4n
+\fBSESSIONOBJ InitializeTraceDrag\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBInstallActions\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Initialize the session recorder and connect the panels after their widgets exist\&.
+.RS 4n
+\fBSESSIONOBJ InstallActions\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Install overrides for actions the session can execute directly\&. Observe completed layout edits
+and changes in both the initial plot windows and windows created later\&.
+.PP
+.RS -4n
+\fBLayoutChanged\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Translate a completed splitlayout edit using the previous layout index\&.
+.RS 4n
+\fBSESSIONOBJ LayoutChanged\fP \fIkind change\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Layout key and command group, panel or plot\&.
+.TP
+change
+SplitlayoutChanged dictionary containing the operation and its event-specific fields\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Defer an added pane until GraphAdded supplies its graph type\&. Refresh the layout index after
+processing the event so the next edit sees the new identities\&.
+.PP
+.RS -4n
+\fBNewTab\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Handle the plot notebook's add button through the tab ensemble\&.
+.RS 4n
+\fBSESSIONOBJ NewTab\fP \fIbook\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+book
+Plot splitlayout manager invoking the callback\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The selected page path required by the add button callback\&.
+.PP
+.RS -4n
+\fBOpenFileSource\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Open a file once per session and select its row, restoring a hidden data panel if necessary\&.
+.RS 4n
+\fBSESSIONOBJ OpenFileSource\fP \fIpath fileType\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+File selected by the user\&.
+.TP
+fileType
+Reader to use for a new source, either raw or csv\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The new or previously registered DataSource object\&.
+.PP
+.RS -4n
+\fBPlotChanged\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Translate an independent plot edit into its public command\&.
+.RS 4n
+\fBSESSIONOBJ PlotChanged\fP \fIevent data\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+event
+PlotWindow event suffix, TrackAdded, TrackRemoved, ElementsRemoved or PreferencesChanged\&.
+.TP
+data
+Event dictionary containing the window and the fields for the completed edit\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Ignore preference propagation already handled by the session\&. Refresh the graph baseline
+after structural changes that can also affect selection or axis ranges\&.
+.PP
+.RS -4n
+\fBPlotTrace\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Translate a tree drop or context menu choice into one trace add command\&.
+.RS 4n
+\fBSESSIONOBJ PlotTrace\fP \fItrace graph ?track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object selected in the data panel\&.
+.TP
+graph
+Destination RBC widget in a docked, floating or hidden plot\&.
+.TP
+track
+Destination track name\&. An empty value leaves the choice to the command\&. Optional, default ""\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use the current pane title and trace ownership path so replay is independent of widget
+paths, object commands and the waveform label format\&.
+.PP
+\fBReturn value\fR
+.PP
+The element name assigned by the destination plot\&.
+.PP
+.RS -4n
+\fBpreferences\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Query or update the session preferences\&.
+.RS 4n
+\fBSESSIONOBJ preferences\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+No arguments, one option name or a sequence of option/value pairs\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Pass a single switch such as -theme to read its value\&. Supply option/value pairs to update several
+fields together\&. Only changed values propagate to existing widgets\&.
+.PP
+\fBReturn value\fR
+.PP
+The requested value for one switch, or the full dictionary for a query without arguments or an
+update\&.
+.PP
+.RS -4n
+\fBpreferenceSpec\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Read the shared definition used to build and validate the preferences dialog\&.
+.RS 4n
+\fBSESSIONOBJ preferenceSpec\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Ordered triples of page name, tab title and field dictionary\&.
+.PP
+.RS -4n
+\fBpreferenceUpdates\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Group changed values by target widget and deduplicate actions in specification order\&.
+.RS 4n
+\fBSESSIONOBJ preferenceUpdates\fP \fIfields preferences\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+fields
+Indexed field definitions\&.
+.TP
+preferences
+Dictionary of preference keys and values\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A two-element list containing action names and a dictionary of widget option lists\&.
+.PP
+.RS -4n
+\fBPrepareWindowReveal\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Keep the Windows toplevel transparent during its initial paint, including a maximised launch\&.
+.RS 4n
+\fBSESSIONOBJ PrepareWindowReveal\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBPropagatePreferences\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Run the affected session actions, then configure each target with its grouped options\&.
+.RS 4n
+\fBSESSIONOBJ PropagatePreferences\fP \fIchanged\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+changed
+Dictionary containing only the changed preference values\&.
+.RE
+.PP
+.RS -4n
+\fBRecordDock\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Recover a dock destination from the resulting sibling order and split orientation\&.
+.RS 4n
+\fBSESSIONOBJ RecordDock\fP \fIkind manager name leaf\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Command group for the layout, panel or plot\&.
+.TP
+manager
+Splitlayout manager after docking\&.
+.TP
+name
+Public title of the pane before docking\&.
+.TP
+leaf
+Newly docked leaf identifier in the manager\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Record the final proportions after docking beside a sibling\&. A root leaf needs only its title\&.
+.PP
+.RS -4n
+\fBRecordingControl\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Control the session buffer or write its commands as a UTF-8 Tcl script\&.
+.RS 4n
+\fBSESSIONOBJ RecordingControl\fP \fIoperation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+One of start, stop, clear, status, commands or save\&.
+.TP
+args
+For save, the output path followed by a boolean allowing replacement\&. Otherwise empty\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Start resets the buffer\&. Clear preserves the recording mode\&. Stop, commands and save collect
+pending tab and graph changes before reading the buffer\&.
+.PP
+\fBReturn value\fR
+.PP
+The recording flag for status, command lists for commands or stop, the path for save,
+or an empty string for start or clear\&.
+.PP
+.RS -4n
+\fBRecordingMenuState\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Refresh the Record menu just before posting it\&.
+.RS 4n
+\fBSESSIONOBJ RecordingMenuState\fP \fImenu\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Record submenu whose entries reflect the current session\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Collect pending graph changes before deciding whether Clear and Save are available\&.
+.PP
+.RS -4n
+\fBRecordTitle\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Append a command that takes one literal title, escaping the help switch if necessary\&.
+.RS 4n
+\fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Public ensemble name\&.
+.TP
+operation
+Subcommand accepting a single title\&.
+.TP
+title
+Tab or pane title as it should appear during replay\&.
+.RE
+.PP
+.RS -4n
+\fBRememberLayout\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Index pane frames and split nodes before a layout operation can invalidate their IDs\&.
+.RS 4n
+\fBSESSIONOBJ RememberLayout\fP \fIkind\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Layout key, panel for the main layout or plot for the plot notebook\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A frame identifies its previous title\&. A split is addressed by a descendant title and the
+number of levels to climb from that leaf\&.
+.PP
+.RS -4n
+\fBRemoveStartupTag\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Remove only this session's private tag and preserve all other bindings and their order\&.
+.RS 4n
+\fBSESSIONOBJ RemoveStartupTag\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBRenameSource\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Submit an accepted source rename using the current name at the time of confirmation\&.
+.RS 4n
+\fBSESSIONOBJ RenameSource\fP \fIsource name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+DataSource object selected in the tree\&.
+.TP
+name
+Proposed replacement name from the dialog\&.
+.RE
+.PP
+.RS -4n
+\fBresetPreferences\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Submit the complete set of defaults through the normal preference update path\&.
+.RS 4n
+\fBSESSIONOBJ resetPreferences\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The resulting preferences dictionary\&.
+.PP
+.RS -4n
+\fBRevealWindow\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Complete the one-time reveal if the session window still exists\&.
+.RS 4n
+\fBSESSIONOBJ RevealWindow\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSampleGraphs\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Synchronize all plot windows at a command or recording boundary\&.
+.RS 4n
+\fBSESSIONOBJ SampleGraphs\fP \fIemit\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+emit
+True to record differences during recording, false to rebuild the graph baseline\&.
+.RE
+.PP
+.RS -4n
+\fBSampleWindow\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Compare a plot's selection, axis ranges, crosshair mode and coordinate format\&.
+.RS 4n
+\fBSESSIONOBJ SampleWindow\fP \fIw emit\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+PlotWindow whose graph and graphtoolbar supply the current values\&.
+.TP
+emit
+True to append changes since the last sample, false to remember the values silently\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The first sample establishes a baseline\&. Repeated notifications with identical values
+produce no additional commands\&.
+.PP
+.RS -4n
+\fBSaveRecording\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Ask for a script path and submit the save command after the user confirms replacement\&.
+.RS 4n
+\fBSESSIONOBJ SaveRecording\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Cancellation leaves the buffer untouched\&. Report file errors in the application window\&.
+.PP
+.RS -4n
+\fBScheduleWindowReveal\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+A zero-delay timer can run before Windows paints the newly mapped children\&.
+.RS 4n
+\fBSESSIONOBJ ScheduleWindowReveal\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBsetFonts\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Apply the current interface and fixed-width font preferences to the named fonts and plots\&.
+.RS 4n
+\fBSESSIONOBJ setFonts\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSetMenusTheme\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Apply the active theme colours to all menus in a widget subtree\&.
+.RS 4n
+\fBSESSIONOBJ SetMenusTheme\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Widget pathname received by the callback\&.
+.RE
+.PP
+.RS -4n
+\fBsetTheme\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Apply the selected theme to the existing menus, tooltips and embedded console\&.
+.RS 4n
+\fBSESSIONOBJ setTheme\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSetWindowGeometry\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Set the normal and minimum sizes while the window is still withdrawn\&.
+.RS 4n
+\fBSESSIONOBJ SetWindowGeometry\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBshowPreferences\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Create the preferences window on first use and show it with the current session values\&.
+.RS 4n
+\fBSESSIONOBJ showPreferences\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBShowWindow\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Process pending startup geometry and theme changes before showing the session window\&.
+.RS 4n
+\fBSESSIONOBJ ShowWindow\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBsourceRenameEnabled\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Query or change whether this session allows a source to be renamed from the tree\&.
+.RS 4n
+\fBSESSIONOBJ sourceRenameEnabled\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+DataSource object followed by an optional boolean\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Calculation sources default to disabled\&. Other sources default to enabled\&. Overrides
+follow object identity, including when the source display name changes\&.
+.PP
+\fBReturn value\fR
+.PP
+The effective boolean setting\&.
+.PP
+.RS -4n
+\fBTabSelected\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Record the selected tab by title when its page differs from the remembered page\&.
+.RS 4n
+\fBSESSIONOBJ TabSelected\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Check the live page so delayed notifications for a command already recorded are harmless\&.
+.PP
+.RS -4n
+\fBTogglePane\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve the menu entry by its stable frame, including an undocked console\&.
+.RS 4n
+\fBSESSIONOBJ TogglePane\fP \fIframe\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+frame
+Not documented\&.
+.RE
+.PP
+.RS -4n
+\fBTraceDrag\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Handle one transition of the trace drag gesture\&.
+.RS 4n
+\fBSESSIONOBJ TraceDrag\fP \fIaction ?x? ?y? ?X? ?Y?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+action
+Gesture phase, one of press, motion, release or cancel\&.
+.TP
+x
+Horizontal coordinate relative to the event widget\&. Optional, default ""\&.
+.TP
+y
+Vertical coordinate relative to the event widget\&. Optional, default ""\&.
+.TP
+X
+Horizontal screen coordinate\&. Optional, default ""\&.
+.TP
+Y
+Vertical screen coordinate\&. Optional, default ""\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A press on a trace becomes a drag once either coordinate reaches the movement threshold\&. Release
+resolves the target again\&. Cancellation restores the saved cursor and clears the gesture\&.
+.PP
+.RS -4n
+\fBUnavailableSourceNames\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Reserve the calculation source and default evaluator alias for both opening and renaming\&.
+.RS 4n
+\fBSESSIONOBJ UnavailableSourceNames\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current and reserved source names\&.
+.PP
+.RS -4n
+\fBUpdateViewMenu\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
+.RS 4n
+\fBSESSIONOBJ UpdateViewMenu\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBWatchGraph\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Connect a plot's committed edits and its graphtoolbar notifications to the recorder\&.
+.RS 4n
+\fBSESSIONOBJ WatchGraph\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+PlotWindow widget to observe for the rest of its lifetime\&.
+.RE
+.PP
+.RS -4n
+\fBWindowMapped\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Only the toplevel carries this tag\&. Disarm it before processing further events\&.
+.RS 4n
+\fBSESSIONOBJ WindowMapped\fP
+.br
+.RE
+
+
+.SH SEE ALSO
+spicetracesurfer(n)
+.br
+spicetracesurfer-commandreference-public(n)
+.br
+spicetracesurfer-spicetracesurfer(n)
+.br
+spicetracesurfer-spicetracesurfer-gui(n)
