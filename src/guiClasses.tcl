@@ -150,7 +150,21 @@ namespace eval ::spicetracesurfer::gui {
 
         Check `dict get [trace info {calculation scaled}] stale` in the application console. Stale
         samples are still readable through `evaluate {[trace results scaled] range 0 end}`. Plotting
-        and deriving from stale inputs are blocked. Recompute under a new name using current inputs.
+        and deriving from stale inputs are blocked. Remove a stale result to reuse its name.
+
+        #### Removing a calculation
+
+        Right-click a calculated trace and choose **Remove trace**, or run
+        `trace remove {calculation scaled}` at the application prompt. In the evaluator context use
+        `::app::trace remove {calculation scaled}`. This action is disabled for file traces.
+
+        Removal releases the vector and removes every plotted copy, including copies on other tabs,
+        hidden plots and floating windows. Other calculations keep their saved samples. If the deleted
+        trace supplied an axis override, a compatible default replaces it. Waveforms with no usable
+        replacement are removed. Reusing a name creates a new trace and leaves old references detached.
+
+        The recorder saves one removal by path. The result must already exist at that point in replay
+        because evaluator scripts are not recorded.
 
         #### Axis compatibility
 
@@ -2026,7 +2040,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $menu add cascade -label {Add to graph} -menu $menu.addTo\
                 -state [expr {$enabled ? {normal} : {disabled}}]
         $menu add command -label {Change axis...} -command [namespace code [list my EditAxis $trace]]
+        $menu add command -label {Remove trace} -command [namespace code [list my RequestTraceRemoval $trace]]\
+                -state [expr {[$trace getOwner] eq $CalculationDataSource ? {normal} : {disabled}}]
         return $menu
+    }
+    method RequestTraceRemoval {trace} {
+        # Resolve the clicked object at invocation time so an old menu cannot delete a replacement.
+        #  trace - Trace captured when building the context menu.
+        if {![info object isa object $trace] || [$trace getOwner] ne $CalculationDataSource} {
+            return
+        }
+        try {
+            my Execute trace remove [::spicetracesurfer::gui::commands::TracePath $trace]
+        } on error {message options} {
+            tk_messageBox -parent [winfo toplevel $WidgetsPaths(dataPanel)] -icon error -type ok\
+                    -title {Remove trace} -message $message
+        }
     }
     method EditAxis {trace} {
         # Offer compatible traces from every source, using object IDs even when labels coincide.
@@ -2223,14 +2252,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set panel $WidgetsPaths(plotsPanel)
         set bindings [$panel sourceElements $source]
         $source reload
-        if {$DragState ne {} && ![info object isa object [dict get $DragState trace]]} {
-            my TraceDrag cancel
-        }
         $WidgetsPaths(dataPanel) refreshDataSource $source
-        dict for {window elements} $bindings {
-            $window refreshSourceElements $elements
-        }
-        my RefreshCalculations
+        my RefreshCalculations $bindings
     }
     method RemoveFileSource {source} {
         # Close a session-owned file and reconnect surviving traces to their fallback axes.
@@ -2245,21 +2268,33 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         unset -nocomplain SourceRenameEnabled([info object creationid $source])
         dict unset FileDataSources $key
         $source destroy
-        dict for {window elements} $bindings {
-            $window refreshSourceElements $elements
-        }
-        my RefreshCalculations
+        my RefreshCalculations $bindings
     }
-    method RefreshCalculations {} {
-        # Retain stale samples for inspection but remove their X and Y bindings from every plot.
+    method RemoveCalculation {trace} {
+        # Remove a result from this session and reconcile plots using it on either coordinate.
+        #  trace - Trace resolved from the current data tree.
+        if {[$trace getOwner] ne $CalculationDataSource} {
+            return -code error {Only traces from this session's calculation source can be removed}
+        }
+        set bindings [$WidgetsPaths(plotsPanel) sourceElements $CalculationDataSource $trace]
+        $Evaluator removeResult [$trace configure -name]
+        my RefreshCalculations $bindings
+    }
+    method RefreshCalculations {bindings} {
+        # Reconnect surviving plots and remove unusable bindings without discarding stale samples.
+        #  bindings - Per-window vector associations captured before reload or removal.
         if {$DragState ne {}} {
             set dragged [dict get $DragState trace]
-            if {[$dragged configure -stale] || [$dragged configure -axisstatus] ne {valid}} {
+            if {![info object isa object $dragged] || [$dragged configure -stale] ||
+                    [$dragged configure -axisstatus] ne {valid}} {
                 my TraceDrag cancel
             }
         }
         $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
         $WidgetsPaths(dataPanel) refreshAxisOverrides
+        dict for {window elements} $bindings {
+            $window refreshSourceElements $elements
+        }
         set stale {}
         dict for {name trace} [$CalculationDataSource getTraces] {
             if {[$trace configure -stale] && [$trace getLoadedVector] ne {}} {
@@ -3985,17 +4020,23 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return $bindings
     }
-    method sourceElements {source} {
-        # Snapshot all graph bindings to a source before reloading it.
-        #  source - File source to inspect.
+    method sourceElements {source {trace {}}} {
+        # Snapshot graph bindings before a source or trace changes.
+        #  source - Source to inspect.
+        #  trace - Optional trace restricting the snapshot to elements using it on X or Y.
         #
-        # Returns: A dictionary keyed by affected plot windows, valid for this reload only.
+        # Returns: A dictionary keyed by affected plot windows, valid for this operation only.
         # Both owners are needed when only the X coordinate belongs to the reloaded source.
         set owners [my TraceOwners {}]
         set bindings {}
         if {[dict size $owners]} {
             foreach w [my plotWindows] {
                 set elements [$w vectorElements $owners $source]
+                if {$trace ne {}} {
+                    set elements [dict filter $elements script {name binding} {
+                        expr {$trace eq [lindex $binding 0] || $trace eq [lindex $binding 1]}
+                    }]
+                }
                 if {[dict size $elements]} {
                     dict set bindings $w $elements
                 }

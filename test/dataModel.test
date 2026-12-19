@@ -1274,6 +1274,32 @@ test evaluator-help-1.1 {help preserves literal trace names and option values} -
     list [$first configure -name] [[$first getVector] range 0 end] [$second configure -type]
 } -cleanup {::evtest::cleanup} -result {-help 1.0 -help}
 
+test evaluator-remove-1.1 {remove releases the vector and name without rebinding old axis references} -body {
+    lassign [::evtest::setup] result e
+    set x [$e derive x 1]
+    set vector [$x getVector]
+    set y [$e derive y {[trace results x] + 1} -axis {x}]
+    $e removeResult x
+    set state [list [info object isa object $x] [namespace which -command $vector] \
+            [catch {$e trace results x}] [catch {$e removeResult x}]]
+    $e derive x 3
+    lappend state [$y configure -axis] [$y configure -stale] [[$y getVector] range 0 end] \
+            [[$e trace results x] range 0 end]
+} -cleanup ::evtest::cleanup -result {0 {} 1 1 {} 0 2.0 3.0}
+
+test evaluator-remove-1.2 {protect file sources and active evaluator input} -body {
+    lassign [::evtest::setup] result e
+    set path [makeFile "time,y\n0,2" protected.csv]
+    set source [::evtest::new DataSource input file -filepath $path -filetype csv]
+    $e derive keep 1
+    set code [catch {$e evaluate [list $e removeResult keep]} msg opts]
+    list [catch {$source removeTrace y}] [dict keys [$source getTraces]] $code [dict get $opts -errorcode] \
+            [dict keys [$result getTraces]]
+} -cleanup {
+    ::evtest::cleanup
+    removeFile protected.csv
+} -result {1 {time y} 1 {SPICETRACESURFER EVALUATOR BUSY} keep}
+
 test evaluator-vector-2.1 {derive evaluates in session scope and registers its trace} -body {
     lassign [::evtest::setup] result e
     set tr [$e evaluate {

@@ -145,6 +145,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#trace-axis"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trace-info"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trace-list"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#trace-remove"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#track"><code class="docutils literal notranslate"><span class="pre">track</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#track-help"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#track-add"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code></a></li>
@@ -205,6 +206,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#readrawvector"><code class="docutils literal notranslate"><span class="pre">readRawVector</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#registertrace"><code class="docutils literal notranslate"><span class="pre">RegisterTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#reload"><code class="docutils literal notranslate"><span class="pre">reload</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#removetrace"><code class="docutils literal notranslate"><span class="pre">removeTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#removetraceowned"><code class="docutils literal notranslate"><span class="pre">removeTraceOwned</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#sealfiledata"><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#stagecsv"><code class="docutils literal notranslate"><span class="pre">StageCsv</span></code></a></li>
@@ -245,6 +247,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#publishimpl"><code class="docutils literal notranslate"><span class="pre">PublishImpl</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#publishvector"><code class="docutils literal notranslate"><span class="pre">PublishVector</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#releaseasync"><code class="docutils literal notranslate"><span class="pre">ReleaseAsync</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#removeresult"><code class="docutils literal notranslate"><span class="pre">removeResult</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#reset"><code class="docutils literal notranslate"><span class="pre">reset</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#resolveaxis"><code class="docutils literal notranslate"><span class="pre">ResolveAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#resolvetrace"><code class="docutils literal notranslate"><span class="pre">ResolveTrace</span></code></a></li>
@@ -301,6 +304,7 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#application-commands">Application commands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#console-calculations">Console calculations</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#stale-calculations">Stale calculations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-calculation">Removing a calculation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axis-compatibility">Axis compatibility</a></li>
 </ul>
 </li>
@@ -546,10 +550,12 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshcalculations"><code class="docutils literal notranslate"><span class="pre">RefreshCalculations</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reloadfilesource"><code class="docutils literal notranslate"><span class="pre">ReloadFileSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#rememberlayout"><code class="docutils literal notranslate"><span class="pre">RememberLayout</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removecalculation"><code class="docutils literal notranslate"><span class="pre">RemoveCalculation</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removefilesource"><code class="docutils literal notranslate"><span class="pre">RemoveFileSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removestartuptag"><code class="docutils literal notranslate"><span class="pre">RemoveStartupTag</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#renamesource"><code class="docutils literal notranslate"><span class="pre">RenameSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#requestfileaction"><code class="docutils literal notranslate"><span class="pre">RequestFileAction</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#requesttraceremoval"><code class="docutils literal notranslate"><span class="pre">RequestTraceRemoval</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences"><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#revealwindow"><code class="docutils literal notranslate"><span class="pre">RevealWindow</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#samplegraphs"><code class="docutils literal notranslate"><span class="pre">SampleGraphs</span></code></a></li>
@@ -2096,6 +2102,8 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrace20list"><span class="std std-ref">list</span></a></dt><dd><p>List trace names in a source or RAW plot.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrace20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Delete a calculation trace, its vector and its plotted waveforms.</p>
+</dd>
 </dl>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
@@ -2186,8 +2194,26 @@ field contains the assigned path or an empty list when using the default.</p>
 <p class="rubric">Return value</p>
 <p>A list of trace names directly owned by the selected source or RAW plot.</p>
 </section>
+<section id="trace-remove">
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20remove"></span><span id="index-195"></span><span id="index-194"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span></code><a class="headerlink" href="#trace-remove" title="Link to this heading"></a></h3>
+<p>Delete a calculation trace, its vector and its plotted waveforms.</p>
+<pre class="literal-block"><strong>trace remove</strong> <em>path</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Tcl list containing the calculation source and local result name.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Both current and stale results can be removed. Other snapshots keep their samples.
+Use <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">remove</span></code> to remove a waveform from a graph while retaining the trace.</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>trace remove {calculation scaled}
+</pre></div>
+</div>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
 <section id="track">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack"></span><span id="index-195"></span><span id="index-194"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span></code><a class="headerlink" href="#track" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack"></span><span id="index-197"></span><span id="index-196"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span></code><a class="headerlink" href="#track" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -2209,7 +2235,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="track-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack202dhelp"></span><span id="index-197"></span><span id="index-196"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code><a class="headerlink" href="#track-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack202dhelp"></span><span id="index-199"></span><span id="index-198"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code><a class="headerlink" href="#track-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>track -help</strong></pre>
 <p class="rubric">Description</p>
@@ -2219,7 +2245,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="track-add">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20add"></span><span id="index-199"></span><span id="index-198"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code><a class="headerlink" href="#track-add" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20add"></span><span id="index-201"></span><span id="index-200"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code><a class="headerlink" href="#track-add" title="Link to this heading"></a></h3>
 <p>Add a track and return its name.</p>
 <pre class="literal-block"><strong>track add</strong> <em>plot ?-relative track? ?-side side?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2237,7 +2263,7 @@ defaults.</p>
 <p>The generated track name.</p>
 </section>
 <section id="track-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20info"></span><span id="index-201"></span><span id="index-200"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code><a class="headerlink" href="#track-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20info"></span><span id="index-203"></span><span id="index-202"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code><a class="headerlink" href="#track-info" title="Link to this heading"></a></h3>
 <p>Read track properties.</p>
 <pre class="literal-block"><strong>track info</strong> <em>plot track</em></pre>
 <p class="rubric">Parameters</p>
@@ -2251,7 +2277,7 @@ defaults.</p>
 <p>A dictionary with name and yaxes. The first Y axis is the default for new waveforms.</p>
 </section>
 <section id="track-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20list"></span><span id="index-203"></span><span id="index-202"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code><a class="headerlink" href="#track-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20list"></span><span id="index-205"></span><span id="index-204"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code><a class="headerlink" href="#track-list" title="Link to this heading"></a></h3>
 <p>List track names.</p>
 <pre class="literal-block"><strong>track list</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -2265,7 +2291,7 @@ defaults.</p>
 <p>Track names in display order.</p>
 </section>
 <section id="track-remove">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20remove"></span><span id="index-205"></span><span id="index-204"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">remove</span></code><a class="headerlink" href="#track-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20remove"></span><span id="index-207"></span><span id="index-206"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">remove</span></code><a class="headerlink" href="#track-remove" title="Link to this heading"></a></h3>
 <p>Remove a track and its plotted waveforms.</p>
 <pre class="literal-block"><strong>track remove</strong> <em>plot track</em></pre>
 <p class="rubric">Parameters</p>
@@ -2282,7 +2308,7 @@ or a protected track raises an error.</p>
 <p>An empty string.</p>
 </section>
 <section id="view">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview"></span><span id="index-207"></span><span id="index-206"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview"></span><span id="index-209"></span><span id="index-208"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -2318,7 +2344,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="view-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview202dhelp"></span><span id="index-209"></span><span id="index-208"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code><a class="headerlink" href="#view-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview202dhelp"></span><span id="index-211"></span><span id="index-210"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code><a class="headerlink" href="#view-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>view -help</strong></pre>
 <p class="rubric">Description</p>
@@ -2328,7 +2354,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="view-autoscale">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20autoscale"></span><span id="index-211"></span><span id="index-210"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code><a class="headerlink" href="#view-autoscale" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20autoscale"></span><span id="index-213"></span><span id="index-212"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code><a class="headerlink" href="#view-autoscale" title="Link to this heading"></a></h3>
 <p>Fit the displayed ranges to the data.</p>
 <pre class="literal-block"><strong>view autoscale</strong> <em>plot ?-axes axes? ?-track name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2346,7 +2372,7 @@ defaults.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-cancel">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cancel"></span><span id="index-213"></span><span id="index-212"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code><a class="headerlink" href="#view-cancel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cancel"></span><span id="index-215"></span><span id="index-214"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code><a class="headerlink" href="#view-cancel" title="Link to this heading"></a></h3>
 <p>Cancel the current gesture.</p>
 <pre class="literal-block"><strong>view cancel</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -2360,7 +2386,7 @@ defaults.</p>
 <p>True if a pan or rectangle zoom was cancelled, otherwise false.</p>
 </section>
 <section id="view-closest">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20closest"></span><span id="index-215"></span><span id="index-214"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code><a class="headerlink" href="#view-closest" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20closest"></span><span id="index-217"></span><span id="index-216"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code><a class="headerlink" href="#view-closest" title="Link to this heading"></a></h3>
 <p>Read or change the closest crosshair coordinate format.</p>
 <pre class="literal-block"><strong>view closest</strong> <em>plot ?-format format?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2376,7 +2402,7 @@ defaults.</p>
 <p>The current closest-point coordinate format.</p>
 </section>
 <section id="view-crosshairs">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20crosshairs"></span><span id="index-217"></span><span id="index-216"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code><a class="headerlink" href="#view-crosshairs" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20crosshairs"></span><span id="index-219"></span><span id="index-218"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code><a class="headerlink" href="#view-crosshairs" title="Link to this heading"></a></h3>
 <p>Read or change the crosshair mode.</p>
 <pre class="literal-block"><strong>view crosshairs</strong> <em>plot ?-mode mode?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2392,7 +2418,7 @@ defaults.</p>
 <p>The current crosshair mode.</p>
 </section>
 <section id="view-get">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20get"></span><span id="index-219"></span><span id="index-218"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code><a class="headerlink" href="#view-get" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20get"></span><span id="index-221"></span><span id="index-220"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code><a class="headerlink" href="#view-get" title="Link to this heading"></a></h3>
 <p>Read axis ranges.</p>
 <pre class="literal-block"><strong>view get</strong> <em>plot ?-axes axes? ?-track name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2411,7 +2437,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-pan">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20pan"></span><span id="index-221"></span><span id="index-220"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">pan</span></code><a class="headerlink" href="#view-pan" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20pan"></span><span id="index-223"></span><span id="index-222"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">pan</span></code><a class="headerlink" href="#view-pan" title="Link to this heading"></a></h3>
 <p>Pan selected axes.</p>
 <pre class="literal-block"><strong>view pan</strong> <em>plot dx dy ?-axes axes? ?-track name? ?-units units?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2435,7 +2461,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-previous">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20previous"></span><span id="index-223"></span><span id="index-222"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span></code><a class="headerlink" href="#view-previous" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20previous"></span><span id="index-225"></span><span id="index-224"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span></code><a class="headerlink" href="#view-previous" title="Link to this heading"></a></h3>
 <p>Undo the previous view change.</p>
 <pre class="literal-block"><strong>view previous</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -2449,7 +2475,7 @@ automatically scaled axis.</p>
 <p>An empty string.</p>
 </section>
 <section id="view-reset">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20reset"></span><span id="index-225"></span><span id="index-224"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span></code><a class="headerlink" href="#view-reset" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20reset"></span><span id="index-227"></span><span id="index-226"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span></code><a class="headerlink" href="#view-reset" title="Link to this heading"></a></h3>
 <p>Restore the initial view.</p>
 <pre class="literal-block"><strong>view reset</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -2463,7 +2489,7 @@ automatically scaled axis.</p>
 <p>An empty string.</p>
 </section>
 <section id="view-scale">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20scale"></span><span id="index-227"></span><span id="index-226"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">scale</span></code><a class="headerlink" href="#view-scale" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20scale"></span><span id="index-229"></span><span id="index-228"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">scale</span></code><a class="headerlink" href="#view-scale" title="Link to this heading"></a></h3>
 <p>Change axis scale.</p>
 <pre class="literal-block"><strong>view scale</strong> <em>plot axis mode</em></pre>
 <p class="rubric">Parameters</p>
@@ -2481,7 +2507,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-set">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20set"></span><span id="index-229"></span><span id="index-228"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code><a class="headerlink" href="#view-set" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20set"></span><span id="index-231"></span><span id="index-230"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code><a class="headerlink" href="#view-set" title="Link to this heading"></a></h3>
 <p>Restore axis ranges.</p>
 <pre class="literal-block"><strong>view set</strong> <em>plot ranges</em></pre>
 <p class="rubric">Parameters</p>
@@ -2502,7 +2528,7 @@ view set $plot $saved
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-zoom">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20zoom"></span><span id="index-231"></span><span id="index-230"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">zoom</span></code><a class="headerlink" href="#view-zoom" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20zoom"></span><span id="index-233"></span><span id="index-232"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">zoom</span></code><a class="headerlink" href="#view-zoom" title="Link to this heading"></a></h3>
 <p>Zoom selected axes.</p>
 <pre class="literal-block"><strong>view zoom</strong> <em>plot factor ?-axes axes? ?-track name? ?-centers dict?</em></pre>
 <p class="rubric">Parameters</p>

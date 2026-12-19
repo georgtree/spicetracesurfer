@@ -869,8 +869,21 @@ oo::configurable create ::spicetracesurfer::DataSource {
         }
         my RegisterTrace $trace true
     }
+    method removeTrace {name} {
+        # Remove one directly owned calculation trace and release its vector.
+        # name - Literal local trace name.
+        #
+        # File traces are managed by reload. A borrowed source must be idle before deletion.
+        # Returns: An empty string. Unknown names raise a lookup error.
+        if {$type ne {calculation}} {
+            return -code error {Only calculation traces can be removed individually}
+        }
+        my checkIdle
+        my removeTraceOwned $name
+        return
+    }
     method removeTraceOwned {name} {
-        # Removes and destroys a trace during source commit.
+        # Removes and destroys a registered trace on behalf of the source.
         # name - Registered local trace name.
         #
         # Owner protocol: callable only from a method of the owning DataSource.
@@ -2304,6 +2317,20 @@ oo::configurable create ::spicetracesurfer::Evaluator {
             return $axis
         }
         return
+    }
+    method removeResult {name} {
+        # Delete a published or derived result when the evaluator is idle.
+        # name - Local trace name in the result source.
+        #
+        # Other snapshots retain their samples. A future publication may reuse the name.
+        # Returns: An empty string.
+        my CheckIdle {remove a result}
+        if {$NativeDepth} {
+            return -code error -errorcode {SPICETRACESURFER EVALUATOR BUSY}\
+                    {Cannot remove a result during an evaluator operation}
+        }
+        my CheckResultSource
+        $ResultSource removeTrace $name
     }
     method CheckResultName {name} {
         # Validates a proposed result name against the calculation source.

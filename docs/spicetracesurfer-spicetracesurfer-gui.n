@@ -171,7 +171,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ SetLayoutTheme\fP
 .br
-\fBPLOTSPANELOBJ sourceElements\fP \fIsource\fP
+\fBPLOTSPANELOBJ sourceElements\fP \fIsource ?trace?\fP
 .br
 \fBPLOTSPANELOBJ TraceOwners\fP \fIsource\fP
 .br
@@ -415,11 +415,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
 .br
-\fBSESSIONOBJ RefreshCalculations\fP
+\fBSESSIONOBJ RefreshCalculations\fP \fIbindings\fP
 .br
 \fBSESSIONOBJ ReloadFileSource\fP \fIsource\fP
 .br
 \fBSESSIONOBJ RememberLayout\fP \fIkind\fP
+.br
+\fBSESSIONOBJ RemoveCalculation\fP \fItrace\fP
 .br
 \fBSESSIONOBJ RemoveFileSource\fP \fIsource\fP
 .br
@@ -428,6 +430,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RenameSource\fP \fIsource name\fP
 .br
 \fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
+.br
+\fBSESSIONOBJ RequestTraceRemoval\fP \fItrace\fP
 .br
 \fBSESSIONOBJ resetPreferences\fP
 .br
@@ -605,6 +609,9 @@ In the evaluator, trace source ?rawplot? name returns a vector\&. Use the curren
 display name, including after renaming\&. Both results and calculation refer to the result
 source\&. Use ::app::trace for application operations and ::trace for Tcl tracing\&.
 .PP
+Run derive -help or publish -help at the evaluator prompt\&. At the application prompt,
+use evaluate {derive -help} or evaluate {publish -help} without switching contexts\&.
+.PP
 derive computes a snapshot\&. publish transfers an existing unowned vector to a new trace\&.
 Both add a tree row immediately and return its local trace name, whether entered directly
 or through evaluate\&. For example, use set name [derive offset {1 + 2}] followed by
@@ -626,7 +633,21 @@ inspection\&. A missing axis leaves the cell blank\&.
 .PP
 Check dict get [trace info {calculation scaled}] stale in the application console\&. Stale
 samples are still readable through evaluate {[trace results scaled] range 0 end}\&. Plotting
-and deriving from stale inputs are blocked\&. Recompute under a new name using current inputs\&.
+and deriving from stale inputs are blocked\&. Remove a stale result to reuse its name\&.
+.PP
+\fBRemoving a calculation\fR
+.PP
+Right-click a calculated trace and choose \fBRemove trace\fP, or run
+trace remove {calculation scaled} at the application prompt\&. In the evaluator context use
+::app::trace remove {calculation scaled}\&. This action is disabled for file traces\&.
+.PP
+Removal releases the vector and removes every plotted copy, including copies on other tabs,
+hidden plots and floating windows\&. Other calculations keep their saved samples\&. If the deleted
+trace supplied an axis override, a compatible default replaces it\&. Waveforms with no usable
+replacement are removed\&. Reusing a name creates a new trace and leaves old references detached\&.
+.PP
+The recorder saves one removal by path\&. The result must already exist at that point in replay
+because evaluator scripts are not recorded\&.
 .PP
 \fBAxis compatibility\fR
 .PP
@@ -2118,7 +2139,7 @@ SetLayoutTheme
 Match the layout background to the plot surface during live resizing\&.
 .TP
 sourceElements
-Snapshot all graph bindings to a source before reloading it\&.
+Snapshot graph bindings before a source or trace changes\&.
 .TP
 TraceOwners
 Index loaded vector names without materializing lazy RAW traces\&.
@@ -2704,9 +2725,9 @@ Match the layout background to the plot surface during live resizing\&.
 \fBsourceElements\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Snapshot all graph bindings to a source before reloading it\&.
+Snapshot graph bindings before a source or trace changes\&.
 .RS 4n
-\fBPLOTSPANELOBJ sourceElements\fP \fIsource\fP
+\fBPLOTSPANELOBJ sourceElements\fP \fIsource ?trace?\fP
 .br
 .RE
 .PP
@@ -2714,12 +2735,15 @@ Snapshot all graph bindings to a source before reloading it\&.
 .RS 4n
 .TP
 source
-File source to inspect\&.
+Source to inspect\&.
+.TP
+trace
+Optional trace restricting the snapshot to elements using it on X or Y\&. Optional, default ""\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-A dictionary keyed by affected plot windows, valid for this reload only\&.
+A dictionary keyed by affected plot windows, valid for this operation only\&.
 Both owners are needed when only the X coordinate belongs to the reloaded source\&.
 .PP
 .RS -4n
@@ -4383,13 +4407,16 @@ RecordTitle
 Append a command that takes one literal title, escaping the help switch if necessary\&.
 .TP
 RefreshCalculations
-Retain stale samples for inspection but remove their X and Y bindings from every plot\&.
+Reconnect surviving plots and remove unusable bindings without discarding stale samples\&.
 .TP
 ReloadFileSource
 Capture vector dependencies before the model can replace or destroy them\&.
 .TP
 RememberLayout
 Index pane frames and split nodes before a layout operation can invalidate their IDs\&.
+.TP
+RemoveCalculation
+Remove a result from this session and reconcile plots using it on either coordinate\&.
 .TP
 RemoveFileSource
 Close a session-owned file and reconnect surviving traces to their fallback axes\&.
@@ -4402,6 +4429,9 @@ Submit an accepted source rename using the current name at the time of confirmat
 .TP
 RequestFileAction
 Resolve the clicked object's current name only if it still belongs to this session\&.
+.TP
+RequestTraceRemoval
+Resolve the clicked object at invocation time so an old menu cannot delete a replacement\&.
 .TP
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
@@ -5346,7 +5376,7 @@ Arguments forwarded unchanged to the evaluator\&.
 .PP
 \fBReturn value\fR
 .PP
-The local trace name for use with the results alias\&.
+The local trace name, or an empty result when the evaluator printed help\&.
 .PP
 .RS -4n
 \fBRecordDock\fR (::spicetracesurfer::gui::Session)
@@ -5456,10 +5486,17 @@ Tab or pane title as it should appear during replay\&.
 \fBRefreshCalculations\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Retain stale samples for inspection but remove their X and Y bindings from every plot\&.
+Reconnect surviving plots and remove unusable bindings without discarding stale samples\&.
 .RS 4n
-\fBSESSIONOBJ RefreshCalculations\fP
+\fBSESSIONOBJ RefreshCalculations\fP \fIbindings\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+bindings
+Per-window vector associations captured before reload or removal\&.
 .RE
 .PP
 .RS -4n
@@ -5500,6 +5537,23 @@ Layout key, panel for the main layout or plot for the plot notebook\&.
 .PP
 A frame identifies its previous title\&. A split is addressed by a descendant title and the
 number of levels to climb from that leaf\&.
+.PP
+.RS -4n
+\fBRemoveCalculation\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Remove a result from this session and reconcile plots using it on either coordinate\&.
+.RS 4n
+\fBSESSIONOBJ RemoveCalculation\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace resolved from the current data tree\&.
+.RE
 .PP
 .RS -4n
 \fBRemoveFileSource\fR (::spicetracesurfer::gui::Session)
@@ -5566,6 +5620,23 @@ File command, reload or remove\&.
 .TP
 source
 File source captured when the menu was built\&.
+.RE
+.PP
+.RS -4n
+\fBRequestTraceRemoval\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve the clicked object at invocation time so an old menu cannot delete a replacement\&.
+.RS 4n
+\fBSESSIONOBJ RequestTraceRemoval\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace captured when building the context menu\&.
 .RE
 .PP
 .RS -4n

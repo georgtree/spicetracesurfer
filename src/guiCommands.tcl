@@ -647,6 +647,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         info          Info
         add           Add
         axis          Axis
+        remove        Remove
         -help         {::spicetracesurfer::gui::commands::Help trace}
     }
 
@@ -683,6 +684,24 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         dict set result axis [TracePath [$trace configure -axis]]
         dict set result axisoverride [TracePath [$trace configure -axisoverride]]
         return $result
+    }
+
+    proc Remove {session args} {
+        # Delete a calculation trace, its vector and its plotted waveforms.
+        #  path - Tcl list containing the calculation source and local result name.
+        #
+        # Both current and stale results can be removed. Other snapshots keep their samples.
+        # Use `element remove` to remove a waveform from a graph while retaining the trace.
+        #
+        #     trace remove {calculation scaled}
+        #
+        # Synopsis: path
+        # Returns: An empty string.
+        set opts [Parse {trace remove} {Delete a trace from the calculation source} {
+            {path -type list -help {Calculation source and result name}}
+        } $args]
+        Call $session RemoveCalculation [ResolveTrace $session [dict get $opts path]]
+        return
     }
 
     proc Axis {session args} {

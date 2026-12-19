@@ -199,6 +199,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtrace list\fP \fIsource ?-rawplot name?\fP
 .br
+\fBtrace remove\fP \fIpath\fP
+.br
 \fBtrack\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBtrack -help\fP
@@ -2795,6 +2797,9 @@ Read trace metadata without loading samples\&.
 .TP
 \fIlist\fP
 List trace names in a source or RAW plot\&.
+.TP
+\fIremove\fP
+Delete a calculation trace, its vector and its plotted waveforms\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -2946,6 +2951,38 @@ Use trace list $source -rawplot plot0 for a RAW plot and trace list $source for 
 \fBReturn value\fR
 .PP
 A list of trace names directly owned by the selected source or RAW plot\&.
+.PP
+.RS -4n
+\fBtrace remove\fR (::commandReference::public)
+.RE
+.PP
+Delete a calculation trace, its vector and its plotted waveforms\&.
+.RS 4n
+\fBtrace remove\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list containing the calculation source and local result name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both current and stale results can be removed\&. Other snapshots keep their samples\&.
+Use element remove to remove a waveform from a graph while retaining the trace\&.
+.PP
+.RS 4n
+.nf
+trace remove {calculation scaled}
+.fi
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
 .PP
 .RS -4n
 \fBtrack\fR (::commandReference::public)

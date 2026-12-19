@@ -63,6 +63,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBDATASOURCEOBJ reload\fP
 .br
+\fBDATASOURCEOBJ removeTrace\fP \fIname\fP
+.br
 \fBDATASOURCEOBJ removeTraceOwned\fP \fIname\fP
 .br
 \fBDATASOURCEOBJ sealFileData\fP
@@ -99,6 +101,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBEVALUATOROBJ derive\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
 .br
+\fBEVALUATOROBJ derive\fP \fI-help\fP
+.br
 \fBEVALUATOROBJ DeriveImpl\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
 .br
 \fBEVALUATOROBJ destroy\fP
@@ -119,11 +123,15 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
 .br
+\fBEVALUATOROBJ publish\fP \fI-help\fP
+.br
 \fBEVALUATOROBJ PublishImpl\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
 .br
 \fBEVALUATOROBJ PublishVector\fP \fIarguments vector inputs\fP
 .br
 \fBEVALUATOROBJ ReleaseAsync\fP
+.br
+\fBEVALUATOROBJ removeResult\fP \fIname\fP
 .br
 \fBEVALUATOROBJ reset\fP
 .br
@@ -410,8 +418,11 @@ Validates collection membership and asks the trace to accept this owner\&.
 reload
 Stages replacement data before updating the source's owned objects\&.
 .TP
+removeTrace
+Remove one directly owned calculation trace and release its vector\&.
+.TP
 removeTraceOwned
-Removes and destroys a trace during source commit\&.
+Removes and destroys a registered trace on behalf of the source\&.
 .TP
 sealFileData
 Locks registered metadata and any already loaded file vectors\&.
@@ -1072,10 +1083,35 @@ Nested reload and source destruction are rejected until staging, commit and clea
 This DataSource object\&.
 .PP
 .RS -4n
+\fBremoveTrace\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Remove one directly owned calculation trace and release its vector\&.
+.RS 4n
+\fBDATASOURCEOBJ removeTrace\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Literal local trace name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+File traces are managed by reload\&. A borrowed source must be idle before deletion\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&. Unknown names raise a lookup error\&.
+.PP
+.RS -4n
 \fBremoveTraceOwned\fR (::spicetracesurfer::DataSource)
 .RE
 .PP
-Removes and destroys a trace during source commit\&.
+Removes and destroys a registered trace on behalf of the source\&.
 .RS 4n
 \fBDATASOURCEOBJ removeTraceOwned\fP \fIname\fP
 .br
@@ -1282,6 +1318,10 @@ Attached sources (including results) are borrowed until completion\&. Source rel
 registered child destruction are blocked\&. Borrows do not protect against deliberate vector destruction,
 readonly removal or namespace manipulation\&. Multiple evaluators can borrow a source concurrently\&.
 .PP
+Run derive -help or publish -help in the evaluator namespace to print the available
+parameters, switches and defaults without creating a trace or transferring a vector\&.
+Only a sole -help argument requests help\&.
+.PP
 \fBX axes\fR
 .PP
 In a RAW plot the first variable supplies the default X trace for its siblings\&. In CSV input the
@@ -1430,6 +1470,9 @@ Not documented\&.
 .TP
 ReleaseAsync
 Cancels the pending resume timer and releases every acquired source borrow\&.
+.TP
+removeResult
+Delete a published or derived result when the evaluator is idle\&.
 .TP
 reset
 Replaces the scripting environment while retaining attachments, configuration and published results\&.
@@ -1729,6 +1772,8 @@ Evaluates an RBC expression once and publishes its result as a new trace\&.
 .RS 4n
 \fBEVALUATOROBJ derive\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
 .br
+\fBEVALUATOROBJ derive\fP \fI-help\fP
+.br
 .RE
 .PP
 \fBParameters\fR
@@ -1762,7 +1807,7 @@ expression side effects, including nested successful derives, remain\&.
 .PP
 \fBReturn value\fR
 .PP
-The newly registered Trace object command\&.
+The newly registered Trace object command, or an empty result after printing help\&.
 .PP
 .RS -4n
 \fBDeriveImpl\fR (::spicetracesurfer::Evaluator)
@@ -1806,6 +1851,7 @@ expression side effects, including nested successful derives, remain\&.
 \fBReturn value\fR
 .PP
 The newly registered Trace object command\&.
+Only the single argument requests help\&. Names and option values can literally be -help\&.
 .PP
 .RS -4n
 \fBdestroy\fR (::spicetracesurfer::Evaluator)
@@ -2010,6 +2056,8 @@ Transfers an existing vector into a new trace owned by the calculation source\&.
 .RS 4n
 \fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
 .br
+\fBEVALUATOROBJ publish\fP \fI-help\fP
+.br
 .RE
 .PP
 \fBParameters\fR
@@ -2052,7 +2100,7 @@ $evaluator evaluate {
 .PP
 \fBReturn value\fR
 .PP
-The newly registered Trace object command\&.
+The newly registered Trace object command, or an empty result after printing help\&.
 .PP
 .RS -4n
 \fBPublishImpl\fR (::spicetracesurfer::Evaluator)
@@ -2144,6 +2192,31 @@ Internal finalization for startup errors and completed jobs\&. The coroutine has
 \fBReturn value\fR
 .PP
 Nothing\&. Busy state is cleared before application callbacks run\&.
+.PP
+.RS -4n
+\fBremoveResult\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Delete a published or derived result when the evaluator is idle\&.
+.RS 4n
+\fBEVALUATOROBJ removeResult\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Local trace name in the result source\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Other snapshots retain their samples\&. A future publication may reuse the name\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
 .PP
 .RS -4n
 \fBreset\fR (::spicetracesurfer::Evaluator)

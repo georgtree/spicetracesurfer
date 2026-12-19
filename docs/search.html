@@ -145,6 +145,7 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace-axis"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace-info"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace-list"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace-remove"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#track"><code class="docutils literal notranslate"><span class="pre">track</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#track-help"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#track-add"><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code></a></li>
@@ -205,6 +206,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#readrawvector"><code class="docutils literal notranslate"><span class="pre">readRawVector</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#registertrace"><code class="docutils literal notranslate"><span class="pre">RegisterTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#reload"><code class="docutils literal notranslate"><span class="pre">reload</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#removetrace"><code class="docutils literal notranslate"><span class="pre">removeTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#removetraceowned"><code class="docutils literal notranslate"><span class="pre">removeTraceOwned</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#sealfiledata"><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#stagecsv"><code class="docutils literal notranslate"><span class="pre">StageCsv</span></code></a></li>
@@ -245,6 +247,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#publishimpl"><code class="docutils literal notranslate"><span class="pre">PublishImpl</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#publishvector"><code class="docutils literal notranslate"><span class="pre">PublishVector</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#releaseasync"><code class="docutils literal notranslate"><span class="pre">ReleaseAsync</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#removeresult"><code class="docutils literal notranslate"><span class="pre">removeResult</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#reset"><code class="docutils literal notranslate"><span class="pre">reset</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#resolveaxis"><code class="docutils literal notranslate"><span class="pre">ResolveAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#resolvetrace"><code class="docutils literal notranslate"><span class="pre">ResolveTrace</span></code></a></li>
@@ -301,6 +304,7 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#application-commands">Application commands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#console-calculations">Console calculations</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#stale-calculations">Stale calculations</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-calculation">Removing a calculation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axis-compatibility">Axis compatibility</a></li>
 </ul>
 </li>
@@ -546,10 +550,12 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshcalculations"><code class="docutils literal notranslate"><span class="pre">RefreshCalculations</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reloadfilesource"><code class="docutils literal notranslate"><span class="pre">ReloadFileSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#rememberlayout"><code class="docutils literal notranslate"><span class="pre">RememberLayout</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removecalculation"><code class="docutils literal notranslate"><span class="pre">RemoveCalculation</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removefilesource"><code class="docutils literal notranslate"><span class="pre">RemoveFileSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removestartuptag"><code class="docutils literal notranslate"><span class="pre">RemoveStartupTag</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#renamesource"><code class="docutils literal notranslate"><span class="pre">RenameSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#requestfileaction"><code class="docutils literal notranslate"><span class="pre">RequestFileAction</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#requesttraceremoval"><code class="docutils literal notranslate"><span class="pre">RequestTraceRemoval</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences"><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#revealwindow"><code class="docutils literal notranslate"><span class="pre">RevealWindow</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#samplegraphs"><code class="docutils literal notranslate"><span class="pre">SampleGraphs</span></code></a></li>
