@@ -248,6 +248,41 @@ test fileSources-2.4 {recheck permission for a previously built menu and an open
     $session destroy
 } -result {0 1 1}
 
+test fileSources-3.1 {collapse all closes nested plots and preserves trace selection and focus} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    set session [::filetest::Session new]
+    set panel [$session frame].data
+    set tree [$session tree]
+    set button [$panel subwidget collapseButton]
+    set icon [$button cget -image]
+} -body {
+    $button invoke
+    set a [$session open [::filetest::copyRaw $dir a.raw]]
+    set b [$session open [::filetest::copyRaw $dir b.raw]]
+    set trace [[$a getRawPlot plot0] getTrace v(1)]
+    $tree item $a -open true
+    foreach plot [$tree tag has rawplot] {
+        $tree item $plot -open true
+    }
+    $tree selection set $trace
+    $tree focus $trace
+    $button invoke
+    set open {}
+    foreach item [concat [$tree tag has source] [$tree tag has rawplot]] {
+        if {[$tree item $item -open]} {
+            lappend open $item
+        }
+    }
+    set result [list $open [expr {[$tree selection] eq [list $trace]}] [expr {[$tree focus] eq $trace}] \
+            [expr {[$tree children {}] eq [list $a $b]}] [image width $icon]]
+    destroy $panel
+    lappend result [expr {$icon in [image names]}]
+} -cleanup {
+    $session destroy
+    removeDirectory sources
+} -result {{} 1 1 1 16 0}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

@@ -114,6 +114,8 @@ namespace eval ::spicetracesurfer::gui {
     }
 }
 
+source [file join [file dirname [info script]] guiIcons.tcl]
+
 oo::abstract create ::spicetracesurfer::gui::LineStyle {
     classmethod _ruffClassHook {} {
         # Supply the class overview and property descriptions to Ruff.
@@ -1851,6 +1853,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             preamble {
                 Displays sources, raw plots and traces in a tree. Object commands identify rows. The panel reports
                 context requests through `<<DataPanelContext>>` and leaves destination selection to the session.
+                The **Collapse all** toolbar button closes every source and RAW plot without clearing the
+                selection. Use [collapseAll] for the same operation from a script.
             }
             propertydescriptions {
                 -showheadings {
@@ -1883,6 +1887,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         next $w {*}$args
     }
     variable Subwidgets
+    variable CollapseIcon
     variable ContextCommand
     initialize {
         variable ColumnsNames
@@ -1900,7 +1905,14 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set Subwidgets(frame) [ttk::frame $frameName]
         ttk::style configure Treeview -indent 12
         set Subwidgets(toolbarFrame) [ttk::frame $frameName.toolbarFr]
-        set Subwidgets(toolbarButton1) [ttk::button $Subwidgets(toolbarFrame).button1 -text 1]
+        set CollapseIcon [image create photo]
+        my RefreshCollapseIcon
+        set Subwidgets(collapseButton) [ttk::button $Subwidgets(toolbarFrame).collapse -style Toolbutton\
+                -image $CollapseIcon -text {Collapse all} -padding {1 2} -command [namespace code {my collapseAll}]]
+        bind $Subwidgets(collapseButton) <<ThemeChanged>> [namespace code {my RefreshCollapseIcon}]
+        if {![catch {package require tooltip}]} {
+            ::tooltip::tooltip $Subwidgets(collapseButton) {Collapse all}
+        }
         set Subwidgets(treeviewFrame) [ttk::frame $frameName.treeviewFr]
         set Subwidgets(treeview) [ttk::treeview $Subwidgets(treeviewFrame).treeview -columns [dict keys $ColumnsNames]\
                                           -yscrollcommand [list $Subwidgets(treeviewFrame).vscroll set]\
@@ -1921,7 +1933,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         pack $Subwidgets(hscroll) -side bottom -fill x
         pack $Subwidgets(treeview) -side left -fill both -expand true
         pack $Subwidgets(toolbarFrame) -side top -fill x
-        pack $Subwidgets(toolbarButton1) -side left
+        pack $Subwidgets(collapseButton) -side left
         pack $Subwidgets(treeviewFrame) -side top -after $Subwidgets(toolbarFrame) -fill both -expand yes
         # context menu event on treeview
         bind $Subwidgets(treeview) <ButtonPress-3> [namespace code {my ContextMenu %x %y %X %Y}]
@@ -1929,6 +1941,21 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         rename ::$frameName ::$frameName.fr
         rename [self] ::$frameName
         bind $frameName <Destroy> +[list [self] destroy]
+    }
+    method collapseAll {} {
+        # Close all source and plot branches, including plots below already closed sources.
+        # Selection, focus item and loaded data remain unchanged.
+        set tree $Subwidgets(treeview)
+        foreach tag {source rawplot} {
+            foreach item [$tree tag has $tag] {
+                $tree item $item -open false
+            }
+        }
+    }
+    method RefreshCollapseIcon {} {
+        # Redraw the stacked panes and minus sign in the current theme's foreground colour.
+        set color [ttk::style lookup Toolbutton -foreground {} [ttk::style lookup TLabel -foreground]]
+        $CollapseIcon configure -format svg -data [Icons svg collapseAll $color]
     }
     method ContextMenu {x y X Y} {
         # Identify the row under the pointer and report its item ID, tags and screen coordinates.
@@ -2022,7 +2049,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
     }
     destructor {
-        # Detach the frame destruction binding and release any frame created during construction.
+        # Release the toolbar image and any frame created during construction.
+        if {[info exists CollapseIcon]} {
+            image delete $CollapseIcon
+        }
         if {[info exists Subwidgets(frame)] && [winfo exists $Subwidgets(frame)]} {
             bind $Subwidgets(frame) <Destroy> {}
             destroy $Subwidgets(frame)
