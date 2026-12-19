@@ -67,6 +67,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBDATASOURCEOBJ removeTraceOwned\fP \fIname\fP
 .br
+\fBDATASOURCEOBJ renameTrace\fP \fIold new\fP
+.br
 \fBDATASOURCEOBJ sealFileData\fP
 .br
 \fBDATASOURCEOBJ StageCsv\fP \fIstageVar\fP
@@ -90,6 +92,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 \fBEVALUATOROBJ CheckIdle\fP \fIoperation\fP
 .br
 \fBEVALUATOROBJ Checkpoint\fP
+.br
+\fBEVALUATOROBJ CheckResultEdit\fP \fIaction\fP
 .br
 \fBEVALUATOROBJ CheckResultName\fP \fIname\fP
 .br
@@ -132,6 +136,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 \fBEVALUATOROBJ ReleaseAsync\fP
 .br
 \fBEVALUATOROBJ removeResult\fP \fIname\fP
+.br
+\fBEVALUATOROBJ renameResult\fP \fIold new\fP
 .br
 \fBEVALUATOROBJ reset\fP
 .br
@@ -423,6 +429,9 @@ Remove one directly owned calculation trace and release its vector\&.
 .TP
 removeTraceOwned
 Removes and destroys a registered trace on behalf of the source\&.
+.TP
+renameTrace
+Rename a directly owned calculation without changing its position or vector\&.
 .TP
 sealFileData
 Locks registered metadata and any already loaded file vectors\&.
@@ -1133,6 +1142,30 @@ Owner protocol: callable only from a method of the owning DataSource\&.
 Nothing\&.
 .PP
 .RS -4n
+\fBrenameTrace\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Rename a directly owned calculation without changing its position or vector\&.
+.RS 4n
+\fBDATASOURCEOBJ renameTrace\fP \fIold new\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+old
+Registered local result name\&.
+.TP
+new
+Unique nonblank name, compared literally\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The accepted name\&.
+.PP
+.RS -4n
 \fBsealFileData\fR (::spicetracesurfer::DataSource)
 .RE
 .PP
@@ -1417,6 +1450,9 @@ Rejects operations that would replace or mutate an active evaluator environment\
 Checkpoint
 Suspends the evaluator coroutine at a consistent outer command boundary when its budget expires\&.
 .TP
+CheckResultEdit
+Require an idle evaluator and a live calculation source before editing a result\&.
+.TP
 CheckResultName
 Validates a proposed result name against the calculation source\&.
 .TP
@@ -1473,6 +1509,9 @@ Cancels the pending resume timer and releases every acquired source borrow\&.
 .TP
 removeResult
 Delete a published or derived result when the evaluator is idle\&.
+.TP
+renameResult
+Rename an existing result while preserving its axis and calculation dependencies\&.
 .TP
 reset
 Replaces the scripting environment while retaining attachments, configuration and published results\&.
@@ -1676,6 +1715,23 @@ to the event loop and schedules the next interval\&. No callbacks or timers are 
 \fBReturn value\fR
 .PP
 Nothing after resumption; cancellation raises an error and unwinds normally\&.
+.PP
+.RS -4n
+\fBCheckResultEdit\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Require an idle evaluator and a live calculation source before editing a result\&.
+.RS 4n
+\fBEVALUATOROBJ CheckResultEdit\fP \fIaction\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+action
+Verb for the busy diagnostic\&.
+.RE
 .PP
 .RS -4n
 \fBCheckResultName\fR (::spicetracesurfer::Evaluator)
@@ -2217,6 +2273,30 @@ Other snapshots retain their samples\&. A future publication may reuse the name\
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBrenameResult\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Rename an existing result while preserving its axis and calculation dependencies\&.
+.RS 4n
+\fBEVALUATOROBJ renameResult\fP \fIold new\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+old
+Current local name\&.
+.TP
+new
+Proposed local name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The accepted name\&.
 .PP
 .RS -4n
 \fBreset\fR (::spicetracesurfer::Evaluator)
@@ -2841,7 +2921,7 @@ Readable\&. Live compatibility of the associated axis for real-valued plotting\&
 Readable, writable\&. Sample count\&. When a vector exists, getter and setter use its actual length; assignment does not resize it\&. Otherwise stores supplied metadata\&.
 .TP
 -name
-Readable, writable\&. Local trace name; changing it does not rekey the owning source or plot dictionary\&.
+Readable, writable\&. Local trace name\&. Direct assignment does not rekey the owner dictionary\&. Use renameResult on the evaluator to rename a registered calculation\&.
 .TP
 -numtype
 Readable, writable\&. Numeric type\&. When a vector exists, getter and setter use its actual type; assignment does not convert the vector\&. Otherwise stores supplied metadata\&.

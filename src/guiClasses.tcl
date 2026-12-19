@@ -150,7 +150,16 @@ namespace eval ::spicetracesurfer::gui {
 
         Check `dict get [trace info {calculation scaled}] stale` in the application console. Stale
         samples are still readable through `evaluate {[trace results scaled] range 0 end}`. Plotting
-        and deriving from stale inputs are blocked. Remove a stale result to reuse its name.
+        and deriving from stale inputs are blocked. Rename or remove a stale result to reuse its name.
+
+        #### Renaming a calculation
+
+        Choose **Rename trace...** on a calculation row or run
+        `trace rename {calculation scaled} {scaled output}`. Use `::app::trace rename` in the evaluator
+        context. File traces keep their imported names. Both stale and current results accept a nonblank
+        name unique within the calculation source. The same vector, axis associations and plotted elements
+        survive. Use the new name in subsequent expressions, for example `[trace results {scaled output}]`.
+        Existing scripts are unchanged.
 
         #### Removing a calculation
 
@@ -382,7 +391,13 @@ namespace eval ::spicetracesurfer::gui {
         `true` to enable it. The disabled action stays visible. This setting is local to the session
         and does not restrict direct changes to the data model.
 
-        The session refreshes full labels for this source even in hidden, floating or locally configured graphs.
+        Source and calculation names share an inline editor in the first tree column. Press Enter to
+        submit or Escape to cancel. Rejection prints the reason in the console and keeps the draft open.
+        Leaving the editor commits a valid change and discards an invalid one. Only accepted changes
+        are recorded as `data rename` or `trace rename`.
+
+        A source rename refreshes full labels for that source. A trace rename refreshes every label
+        format for the affected Y vector. This includes hidden, floating and locally configured graphs.
         A direct change to `-name` emits no notification. Call `$plotsPanel refreshTraceLabels $source` to
         refresh one source or omit the argument for all labels. Each refresh uses a temporary Y vector index.
         It leaves unknown vectors alone and replaces custom labels on recognised Y vectors. Independent
@@ -1950,7 +1965,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set menu $WidgetsPaths(dataPanel).sourceMenu
         destroy $menu
         menu $menu -tearoff 0
-        $menu add command -label {Rename source...} -command [namespace code [list my EditSourceName $source]]\
+        $menu add command -label {Rename source...} -command [namespace code [list my EditName $source]]\
                 -state [expr {[my sourceRenameEnabled $source] ? {normal} : {disabled}}]
         set state [expr {$source in [dict values $FileDataSources] ? {normal} : {disabled}}]
         foreach operation {reload remove} {
@@ -1978,17 +1993,20 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     -title "[string totitle $operation] source" -message $message
         }
     }
-    method EditSourceName {source} {
-        # Open a modal editor over the data panel, including when it is floating.
-        #  source - Source whose display name should be selected.
-        if {![my sourceRenameEnabled $source]} {
+    method EditName {item} {
+        # Start an inline edit for the object captured when opening the menu.
+        #  item - Registered source or a result in this session.
+        if {![info object isa object $item]} {
             return
         }
-        set spec [dict create type entry title {Rename source} label {Source name} oktext Rename\
-                initial [$source configure -name]]
-        set w [::spicetracesurfer::gui::ModalDialog $WidgetsPaths(dataPanel).renameSource -spec $spec\
-                -applycommand [namespace code [list my RenameSource $source]]]
-        $w show
+        if {[info object isa typeof $item ::spicetracesurfer::Trace]} {
+            if {[$item getOwner] ne $CalculationDataSource} {
+                return
+            }
+        } elseif {![my sourceRenameEnabled $item]} {
+            return
+        }
+        $WidgetsPaths(dataPanel) editName $item [namespace code [list my RenameItem $item]]
     }
     method CommitSourceName {source name} {
         # Validate the submitted name against live permissions and registered names.
@@ -2040,8 +2058,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $menu add cascade -label {Add to graph} -menu $menu.addTo\
                 -state [expr {$enabled ? {normal} : {disabled}}]
         $menu add command -label {Change axis...} -command [namespace code [list my EditAxis $trace]]
+        set state [expr {[$trace getOwner] eq $CalculationDataSource ? {normal} : {disabled}}]
+        $menu add command -label {Rename trace...} -command [namespace code [list my EditName $trace]] -state $state
         $menu add command -label {Remove trace} -command [namespace code [list my RequestTraceRemoval $trace]]\
-                -state [expr {[$trace getOwner] eq $CalculationDataSource ? {normal} : {disabled}}]
+                -state $state
         return $menu
     }
     method RequestTraceRemoval {trace} {
@@ -2269,6 +2289,24 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         dict unset FileDataSources $key
         $source destroy
         my RefreshCalculations $bindings
+    }
+    method RenameCalculation {trace name} {
+        # Rename a result and update rows and labels referencing that particular object.
+        #  trace - Trace resolved from its live path.
+        #  name - Proposed result name.
+        #
+        # Returns: The accepted local name.
+        if {[$trace getOwner] ne $CalculationDataSource} {
+            return -code error {Only traces from this session's calculation source can be renamed}
+        }
+        set old [$trace configure -name]
+        if {$old ne $name} {
+            $Evaluator renameResult $old $name
+            $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+            $WidgetsPaths(dataPanel) refreshAxisOverrides
+            $WidgetsPaths(plotsPanel) refreshTraceLabels $trace
+        }
+        return $name
     }
     method RemoveCalculation {trace} {
         # Remove a result from this session and reconcile plots using it on either coordinate.
@@ -2687,11 +2725,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 
     ### GUI actions
 
-    method RenameSource {source name} {
-        # Submit an accepted source rename using the current name at the time of confirmation.
-        #  source - DataSource object selected in the tree.
-        #  name - Proposed replacement name from the dialog.
-        my Execute data rename [$source configure -name] $name
+    method RenameItem {item name} {
+        # Resolve the edited row at submission time and dispatch the same command as TkCon.
+        #  item - Source or calculation trace object.
+        #  name - Literal text from the inline editor.
+        if {[info object isa typeof $item ::spicetracesurfer::Trace]} {
+            my Execute trace rename [::spicetracesurfer::gui::commands::TracePath $item] $name
+        } else {
+            my Execute data rename [$item configure -name] $name
+        }
     }
 
     method PlotTrace {trace graph {track {}}} {
@@ -3118,6 +3160,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     }
     variable Subwidgets
     variable CollapseIcon FoldAction AutoAxisWidth
+    variable EditItem EditCommand EditOwner RejectedName CheckingName
     variable ContextCommand
     initialize {
         variable ColumnsNames
@@ -3143,7 +3186,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set Subwidgets(treeviewFrame) [ttk::frame $frameName.treeviewFr]
         set Subwidgets(treeview) [ttk::treeview $Subwidgets(treeviewFrame).treeview -columns [dict keys $ColumnsNames]\
                                           -yscrollcommand [namespace code {my TreeScroll}]\
-                                          -xscrollcommand [list $Subwidgets(treeviewFrame).hscroll set]]
+                                          -xscrollcommand [namespace code {my TreeHorizontalScroll}]]
         if {[llength $args]} {
             my configure {*}$args
         }
@@ -3160,6 +3203,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         pack $Subwidgets(vscroll) -side right -fill y
         pack $Subwidgets(hscroll) -side bottom -fill x
         pack $Subwidgets(treeview) -side left -fill both -expand true
+        bind $Subwidgets(treeview) <Configure> [namespace code {my PositionEditor}]
+        bind $Subwidgets(treeview) <Unmap> [namespace code {my CloseEditor}]
         # Deleting the selected source can leave the scrollbar fractions unchanged.
         bind $Subwidgets(treeview) <<TreeviewSelect>> [namespace code {my SyncFoldButton}]
         bind $Subwidgets(collapseButton) <Enter> [namespace code {my SyncFoldButton}]
@@ -3173,6 +3218,123 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         rename ::$frameName ::$frameName.fr
         rename [self] ::$frameName
         bind $frameName <Destroy> +[list [self] destroy]
+    }
+    method editName {item command} {
+        # Edit a source or trace name in the first column of the tree.
+        #  item - Live object used as the row ID.
+        #  command - Command prefix accepting the new name. Raise an error to reject it.
+        my CloseEditor
+        set tree $Subwidgets(treeview)
+        if {![$tree exists $item]} {
+            return
+        }
+        $tree see $item
+        $tree xview moveto 0
+        set entry [ttk::entry $tree.rename]
+        set EditItem $item
+        set EditCommand $command
+        set CheckingName 0
+        set EditOwner [winfo toplevel $tree]
+        $entry insert 0 [$item configure -name]
+        $entry selection range 0 end
+        $entry icursor end
+        my PositionEditor
+        if {![winfo exists $entry]} {
+            return
+        }
+        foreach key {Return KP_Enter} {
+            bind $entry <$key> [namespace code {
+                my SubmitName true
+                break
+            }]
+        }
+        bind $entry <Escape> [namespace code {
+            my CloseEditor
+            break
+        }]
+        bind $entry <FocusOut> [namespace code {
+            if {[focus -displayof %W] ne {%W}} {
+                my SubmitName false
+            }
+        }]
+        # A click on a frame can leave keyboard focus in the entry.
+        bind $EditOwner <ButtonPress-1> +[namespace code {my OutsideClick %W}]
+        focus $entry
+    }
+    method OutsideClick {widget} {
+        # Finish the edit when a click lands outside the entry.
+        #  widget - Recipient of the mouse press.
+        if {$widget ne "$Subwidgets(treeview).rename"} {
+            my SubmitName false
+        }
+    }
+    method PositionEditor {} {
+        # Follow the row during scrolling and dismiss the editor if the row disappears.
+        if {![info exists EditItem]} {
+            return
+        }
+        set tree $Subwidgets(treeview)
+        if {![$tree exists $EditItem]} {
+            my CloseEditor
+            return
+        }
+        set box [$tree bbox $EditItem #0]
+        if {$box eq {}} {
+            my CloseEditor
+            return
+        }
+        lassign $box x y width height
+        place $tree.rename -x $x -y $y -width $width -height $height
+    }
+    method SubmitName {keep} {
+        # Apply a changed draft through the host callback and report validation errors to TkCon.
+        #  keep - True for Enter, false when leaving the editor.
+        if {![info exists EditItem] || $CheckingName} {
+            return
+        }
+        set tree $Subwidgets(treeview)
+        set entry $tree.rename
+        set name [$entry get]
+        if {![$tree exists $EditItem] || ![info object isa object $EditItem] ||
+                $name eq [$EditItem configure -name] ||
+                (!$keep && [info exists RejectedName] && $name eq $RejectedName)} {
+            my CloseEditor
+            return
+        }
+        set CheckingName 1
+        try {
+            {*}$EditCommand $name
+        } on error {message options} {
+            puts stderr "Name not accepted: $message"
+            if {$keep && [winfo exists $entry]} {
+                set RejectedName $name
+                focus $entry
+                return
+            }
+        } finally {
+            set CheckingName 0
+        }
+        my CloseEditor
+    }
+    method CloseEditor {} {
+        # Drop the draft and remove only this panel's temporary outside-click binding.
+        if {![info exists EditItem]} {
+            return
+        }
+        unset EditItem EditCommand
+        unset -nocomplain RejectedName
+        if {[winfo exists $EditOwner]} {
+            set script [namespace code {my OutsideClick %W}]
+            set lines [split [bind $EditOwner <ButtonPress-1>] \n]
+            bind $EditOwner <ButtonPress-1> [join [lsearch -all -inline -not -exact $lines $script] \n]
+        }
+        set tree $Subwidgets(treeview)
+        if {[winfo exists $tree.rename]} {
+            if {[focus -displayof $tree] eq "$tree.rename"} {
+                focus $tree
+            }
+            destroy $tree.rename
+        }
     }
     method collapseAll {} {
         # Close all branches, including plots below already closed sources.
@@ -3202,11 +3364,19 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         my SyncFoldButton
         return $FoldAction
     }
+    method TreeHorizontalScroll {first last} {
+        # Follow horizontal movement of the name column.
+        #  first - First visible fraction.
+        #  last - Last visible fraction.
+        $Subwidgets(hscroll) set $first $last
+        my PositionEditor
+    }
     method TreeScroll {first last} {
         # Synchronise the toolbar when the visible row range changes, including programmatic opens.
         #  first - First visible fraction reported by the tree.
         #  last - Last visible fraction reported by the tree.
         $Subwidgets(vscroll) set $first $last
+        my PositionEditor
         my SyncFoldButton
     }
     method SyncFoldButton {} {
@@ -3312,6 +3482,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
         if {[llength $obsolete]} {
             $tree delete $obsolete
+            my PositionEditor
         }
     }
     method RefreshTraces {owner} {
@@ -3333,6 +3504,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set tree $Subwidgets(treeview)
         ::tooltip::tooltip clear $tree,$source
         $tree delete [list $source]
+        my PositionEditor
         my SyncFoldButton
     }
     method addTrace {trace} {
@@ -3348,9 +3520,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set tree $Subwidgets(treeview)
         $tree set $trace type [$trace configure -type] numtype [$trace configure -numtype]\
                 length [$trace configure -length]
+        set label [$trace configure -name]
         if {[$trace configure -stale]} {
-            $tree item $trace -text "\[stale\] [$trace configure -name]"
+            set label "\[stale\] $label"
         }
+        $tree item $trace -text $label
         my refreshAxis $trace
     }
     method refreshAxisOverrides {} {
@@ -3424,7 +3598,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
     }
     destructor {
-        # Release the toolbar image and any frame created during construction.
+        # Release the editor, toolbar image and any frame created during construction.
+        my CloseEditor
         if {[info exists CollapseIcon]} {
             image delete $CollapseIcon
         }
@@ -4054,23 +4229,31 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             }
         }
     }
-    method refreshTraceLabels {{source {}}} {
+    method refreshTraceLabels {{target {}}} {
         # Refresh trace labels after a source or trace rename, preserving each graph's format.
-        #  source - For a source rename, restrict updates to its full labels. Omit to refresh all labels.
+        #  target - A source for full labels, a single trace for any format, or empty for all labels.
         #
         # Includes hidden, floating and locally configured graphs. Labels on elements without
         # an identifiable Y trace are preserved. No graph or element is recreated.
         # Returns: The number of labels changed.
         set changed 0
+        set single [info object isa typeof $target ::spicetracesurfer::Trace]
+        if {$single} {
+            set vector [$target getLoadedVector]
+            if {$vector eq {}} {
+                return 0
+            }
+            set owners [dict create $vector $target]
+        }
         foreach w [my plotWindows] {
             if {![llength [$w graph element names]]} {
                 continue
             }
-            if {($source ne {}) && ([$w configure -tracelabelformat] ne {full})} {
+            if {!$single && ($target ne {}) && ([$w configure -tracelabelformat] ne {full})} {
                 continue
             }
             if {![info exists owners]} {
-                set owners [my TraceOwners $source]
+                set owners [my TraceOwners $target]
             }
             incr changed [$w refreshTraceLabels $owners]
         }

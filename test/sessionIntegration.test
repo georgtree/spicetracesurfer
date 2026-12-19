@@ -111,9 +111,13 @@ namespace eval ::app {
         set data [dict create item $item tags [list object $kind] X [winfo rootx $panel] Y [winfo rooty $panel]]
         return [::testPopup $panel <<DataPanelContext>> -data $data]
     }
-    proc edit {source} {
-        [context $source source] invoke {Rename source...}
-        return [widget dataPanel].renameSource.form
+    proc edit {item {kind source}} {
+        [context $item $kind] invoke "Rename $kind..."
+        update
+        return [tree].rename
+    }
+    proc renameError {} {
+        return [expr {[::tkcon::tkcon console search {Name not accepted:} 1.0 end] ne {}}]
     }
     proc sample {} {
         set source [loadFile [makeFile "time,signal\n1,1\n2,2\n3,3\n" sample.csv] csv]
@@ -230,14 +234,14 @@ test fileSources-2.1 {invalid names keep the editor open and cancellation preser
     set tree [::app::tree]
 } -body {
     set f [::app::edit $source]
-    set result [list [$f.name get]]
+    set result [list [$f get]]
     foreach name {{} {   } b.raw results calculation} {
-        $f.name delete 0 end
-        $f.name insert 0 $name
-        $f.ok invoke
-        lappend result [expr {[$f.message cget -text] ne {} && [$f.name get] eq $name}]
+        $f delete 0 end
+        $f insert 0 $name
+        event generate $f <Return>
+        lappend result [expr {[::app::renameError] && [$f get] eq $name}]
     }
-    $f.cancel invoke
+    event generate $f <Escape>
     lappend result [winfo exists $f] [$tree item $source -text] [$source configure -name]
 } -cleanup {
     ::app::cleanup
@@ -276,9 +280,9 @@ Values:
 } -body {
     set name {-run [1] $gain / 2}
     set f [::app::edit $source]
-    $f.name delete 0 end
-    $f.name insert 0 $name
-    $f.ok invoke
+    $f delete 0 end
+    $f insert 0 $name
+    event generate $f <Return>
     set result [list [winfo exists $f] [expr {[$source configure -name] eq $name}] \
             [expr {[$tree item $source -text] eq $name}] [expr {[::app::loadFile $path] eq $source}] \
             [expr {[$graph element cget line1 -ydata] eq $vector}] \
@@ -288,9 +292,9 @@ Values:
         [::app::widget plotsPanel] configure -tracelabelformat $format
         $graph element configure line1 -label Local
         set f [::app::edit $source]
-        $f.name delete 0 end
-        $f.name insert 0 "new $format"
-        $f.ok invoke
+        $f delete 0 end
+        $f insert 0 "new $format"
+        event generate $f <Return>
         lappend result [$graph element cget line1 -label]
     }
     set result
@@ -327,14 +331,14 @@ test fileSources-2.4 {recheck permission for a previously built menu and an open
     set menu [::app::context $source source]
     $session sourceRenameEnabled $source false
     $menu invoke {Rename source...}
-    set result [list [winfo exists [winfo parent $menu].renameSource]]
+    set result [list [winfo exists [::app::tree].rename]]
     $session sourceRenameEnabled $source true
     set f [::app::edit $source]
-    $f.name insert end changed
+    $f insert end changed
     $session sourceRenameEnabled $source false
-    $f.ok invoke
-    lappend result [expr {[$source configure -name] eq $old}] [expr {[$f.message cget -text] ne {}}]
-    $f.cancel invoke
+    event generate $f <Return>
+    lappend result [expr {[$source configure -name] eq $old}] [expr {[::app::renameError]}]
+    event generate $f <Escape>
     set result
 } -cleanup {
     ::app::cleanup
@@ -914,9 +918,9 @@ test recording-1.2 {replay real file, rename, Add pane, track menu, selection an
     ::app::record start
     set source [::app::loadFile [file join [file dirname $::app::fixture] tran.raw]]
     set form [::app::edit $source]
-    $form.name delete 0 end
-    $form.name insert 0 $name
-    $form.ok invoke
+    $form delete 0 end
+    $form insert 0 $name
+    event generate $form <Return>
     set trace [[$source getRawPlot plot0] getTrace v(vdd)]
     set w [::app::addPane {Track graph}]
     set g [$w subwidget graph]
@@ -2409,6 +2413,84 @@ test traceAxis-1.5 {RAW picker and an unplotted override keep vectors lazy} \
     ::app::data reload tran.raw
     list $selected [$tr getLoadedVector] [$x getLoadedVector] [[::app::tree] set $tr axis]
 } -cleanup ::app::cleanup -result {1 {} {} {tran.raw → plot0 → v(vdd2)}}
+
+test traceRename-1.1 {reject duplicate inline, correct it and replay one literal rename} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set input [::app::sample]
+    ::app::evaluate {
+        derive scaled {[trace sample.csv signal] * 2}
+        derive copy {[trace results scaled] * 3} -axis {scaled}
+    }
+    set tree [::app::tree]
+    set calc [lindex [$tree children {}] 0]
+    set row [$calc getTrace scaled]
+    set copy [$calc getTrace copy]
+    set g [::app::graph]
+    ::app::trace add {Plot 1} {calculation scaled}
+    ::app::trace add {Plot 1} {calculation copy}
+    $g element configure line2 -label Custom
+    ::app::element select {Plot 1} line1
+    ::app::trace axis {sample.csv signal} {calculation scaled}
+    set name {gain [1] $ref}
+    set path [list calculation $name]
+    set vector [$row getVector]
+    $tree selection set $copy
+} -body {
+    ::app::record start
+    set f [::app::edit $row trace]
+    set result [list [$f get] [winfo ismapped $f]]
+    $f delete 0 end
+    $f insert 0 copy
+    event generate $f <Return>
+    update
+    lappend result [$f get] [::app::renameError] [$row configure -name] [::app::record commands]
+    $f delete 0 end
+    $f insert 0 $name
+    event generate $f <Return>
+    update
+    set commands [::app::record stop]
+    set full "calculation \u2192 $name"
+    lappend result [winfo exists $f] [expr {$commands eq [list [list trace rename {calculation scaled} $name]]}] \
+            [expr {[$tree item $row -text] eq $name && [$calc getTrace $name] eq $row}] \
+            [expr {[$tree set $input axis] eq $full && [$tree set $copy axis] eq $full}] \
+            [expr {[$g element cget line1 -label] eq $full && [$g element cget line1 -ydata] eq $vector}] \
+            [$g element cget line2 -label] [::app::element selected {Plot 1}] \
+            [expr {[dict get [::app::element info {Plot 1} line2] xdata] eq $path}]
+    ::app::trace rename $path scaled
+    namespace eval ::app [lindex $commands 0]
+    lappend result [expr {[$row configure -name] eq $name}]
+} -cleanup ::app::cleanup -result {scaled 1 copy 1 scaled {} 0 1 1 1 1 Custom line1 1 1}
+
+test traceRename-1.2 {file protection, stale text, focus loss and editor cleanup on removal} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set input [::app::sample]
+    ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
+    ::app::data reload sample.csv
+    set tree [::app::tree]
+    set calc [lindex [$tree children {}] 0]
+    set row [$calc getTrace scaled]
+} -body {
+    set result [list [[::app::context $input trace] entrycget {Rename trace...} -state] \
+            [catch {::app::trace rename {sample.csv signal} other}]]
+    set f [::app::edit $row trace]
+    lappend result [$f get]
+    $f delete 0 end
+    event generate $f <Return>
+    lappend result [winfo exists $f]
+    focus -force $tree
+    update
+    lappend result [winfo exists $f] [$row configure -name]
+    set f [::app::edit $row trace]
+    $f insert end 2
+    focus -force $tree
+    update
+    lappend result [$tree item $row -text] [dict get [::app::trace info {calculation scaled2}] stale]
+    set f [::app::edit $row trace]
+    ::app::trace remove {calculation scaled2}
+    lappend result [winfo exists $f]
+} -cleanup ::app::cleanup -result {disabled 1 scaled 1 0 scaled {[stale] scaled2} 1 0}
 
 test traceRemoval-1.1 {menu removes only the clicked result across tracks, hidden and floating plots} \
         -constraints displayAvailable -setup {

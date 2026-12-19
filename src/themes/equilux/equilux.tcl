@@ -68,6 +68,7 @@ namespace eval ::ttk::theme::equilux {
         ttk::style configure . \
             -background $colors(-bg) \
             -foreground $colors(-fg) \
+            -insertcolor $colors(-selectfg) \
             -troughcolor $colors(-bg) \
             -selectbackground $colors(-selectbg) \
             -selectforeground $colors(-selectfg) \

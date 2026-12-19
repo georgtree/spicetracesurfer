@@ -201,6 +201,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtrace remove\fP \fIpath\fP
 .br
+\fBtrace rename\fP \fIpath name\fP
+.br
 \fBtrack\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBtrack -help\fP
@@ -2800,6 +2802,9 @@ List trace names in a source or RAW plot\&.
 .TP
 \fIremove\fP
 Delete a calculation trace, its vector and its plotted waveforms\&.
+.TP
+\fIrename\fP
+Rename a calculation trace in place and refresh plotted labels and axis paths\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -2983,6 +2988,34 @@ trace remove {calculation scaled}
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBtrace rename\fR (::commandReference::public)
+.RE
+.PP
+Rename a calculation trace in place and refresh plotted labels and axis paths\&.
+.RS 4n
+\fBtrace rename\fP \fIpath name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list containing the calculation source and current result name\&.
+.TP
+name
+New nonblank name unique within the calculation source\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+trace rename {calculation scaled} {scaled output}
+.PP
+\fBReturn value\fR
+.PP
+The accepted local name\&.
 .PP
 .RS -4n
 \fBtrack\fR (::commandReference::public)

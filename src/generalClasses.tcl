@@ -869,6 +869,37 @@ oo::configurable create ::spicetracesurfer::DataSource {
         }
         my RegisterTrace $trace true
     }
+    method renameTrace {old new} {
+        # Rename a directly owned calculation without changing its position or vector.
+        # old - Registered local result name.
+        # new - Unique nonblank name, compared literally.
+        #
+        # Returns: The accepted name.
+        if {$type ne {calculation}} {
+            return -code error {Only calculation traces can be renamed individually}
+        }
+        my checkIdle
+        set trace [dict get $Traces $old]
+        if {$old eq $new} {
+            return $old
+        }
+        if {[string trim $new] eq {}} {
+            return -code error {Enter a nonblank trace name.}
+        }
+        if {[dict exists $Traces $new]} {
+            return -code error "Result trace '$new' already exists."
+        }
+        set renamed {}
+        dict for {key item} $Traces {
+            if {$key eq $old} {
+                set key $new
+            }
+            dict set renamed $key $item
+        }
+        $trace configure -name $new
+        set Traces $renamed
+        return $new
+    }
     method removeTrace {name} {
         # Remove one directly owned calculation trace and release its vector.
         # name - Literal local trace name.
@@ -1178,7 +1209,8 @@ oo::configurable create ::spicetracesurfer::Trace {
             }
             propertydescriptions {
                 -name {
-                    Local trace name; changing it does not rekey the owning source or plot dictionary.
+                    Local trace name. Direct assignment does not rekey the owner dictionary. Use
+                    `renameResult` on the evaluator to rename a registered calculation.
                 }
                 -type {
                     Physical data type or unit category; CSV and derived traces default to unknown.
@@ -2318,18 +2350,32 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         }
         return
     }
+    method CheckResultEdit {action} {
+        # Require an idle evaluator and a live calculation source before editing a result.
+        # action - Verb for the busy diagnostic.
+        my CheckIdle "$action a result"
+        if {$NativeDepth} {
+            return -code error -errorcode {SPICETRACESURFER EVALUATOR BUSY}\
+                    "Cannot $action a result during an evaluator operation"
+        }
+        my CheckResultSource
+    }
+    method renameResult {old new} {
+        # Rename an existing result while preserving its axis and calculation dependencies.
+        # old - Current local name.
+        # new - Proposed local name.
+        #
+        # Returns: The accepted name.
+        my CheckResultEdit rename
+        return [$ResultSource renameTrace $old $new]
+    }
     method removeResult {name} {
         # Delete a published or derived result when the evaluator is idle.
         # name - Local trace name in the result source.
         #
         # Other snapshots retain their samples. A future publication may reuse the name.
         # Returns: An empty string.
-        my CheckIdle {remove a result}
-        if {$NativeDepth} {
-            return -code error -errorcode {SPICETRACESURFER EVALUATOR BUSY}\
-                    {Cannot remove a result during an evaluator operation}
-        }
-        my CheckResultSource
+        my CheckResultEdit remove
         $ResultSource removeTrace $name
     }
     method CheckResultName {name} {

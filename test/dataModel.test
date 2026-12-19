@@ -1274,6 +1274,31 @@ test evaluator-help-1.1 {help preserves literal trace names and option values} -
     list [$first configure -name] [[$first getVector] range 0 end] [$second configure -type]
 } -cleanup {::evtest::cleanup} -result {-help 1.0 -help}
 
+test evaluator-rename-1.1 {rename preserves order, object, vector and axis while releasing the old name} -body {
+    lassign [::evtest::setup] result e
+    set x [$e derive x 1]
+    set vector [$x getVector]
+    set y [$e derive y {[trace results x] + 1} -axis {x}]
+    set state [list [catch {$e renameResult x y}] [catch {$e renameResult x { }}] \
+            [catch {$e renameResult missing z}] [dict keys [$result getTraces]]]
+    lappend state [$e renameResult x z] [dict keys [$result getTraces]] [catch {$e trace results x}]
+    $e derive x 3
+    lappend state [expr {[$result getTrace z] eq $x && [$e trace results z] eq $vector}] \
+            [expr {[$y configure -axis] eq $x}] [$y configure -stale] [[$e trace results x] range 0 end]
+} -cleanup ::evtest::cleanup -result {1 1 1 {x y} z {z y} 1 1 1 0 3.0}
+
+test evaluator-rename-1.2 {protect imported traces and active calculations} -body {
+    lassign [::evtest::setup] result e
+    set path [makeFile "time,y\n0,2" protected.csv]
+    set source [::evtest::new DataSource input file -filepath $path -filetype csv]
+    $e derive keep 1
+    set code [catch {$e evaluate [list $e renameResult keep changed]} msg opts]
+    list [catch {$source renameTrace y z}] $code [dict get $opts -errorcode] [dict keys [$result getTraces]]
+} -cleanup {
+    ::evtest::cleanup
+    removeFile protected.csv
+} -result {1 1 {SPICETRACESURFER EVALUATOR BUSY} keep}
+
 test evaluator-remove-1.1 {remove releases the vector and name without rebinding old axis references} -body {
     lassign [::evtest::setup] result e
     set x [$e derive x 1]

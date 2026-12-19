@@ -647,6 +647,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         info          Info
         add           Add
         axis          Axis
+        rename        Rename
         remove        Remove
         -help         {::spicetracesurfer::gui::commands::Help trace}
     }
@@ -684,6 +685,22 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         dict set result axis [TracePath [$trace configure -axis]]
         dict set result axisoverride [TracePath [$trace configure -axisoverride]]
         return $result
+    }
+
+    proc Rename {session args} {
+        # Rename a calculation trace in place and refresh plotted labels and axis paths.
+        #  path - Tcl list containing the calculation source and current result name.
+        #  name - New nonblank name unique within the calculation source.
+        #
+        #     trace rename {calculation scaled} {scaled output}
+        #
+        # Synopsis: path name
+        # Returns: The accepted local name.
+        set opts [Parse {trace rename} {Rename a calculated trace} {
+            {path -type list -help {Calculation source and result name}}
+            {name -help {New unique trace name}}
+        } $args]
+        return [Call $session RenameCalculation [ResolveTrace $session [dict get $opts path]] [dict get $opts name]]
     }
 
     proc Remove {session args} {

@@ -23,9 +23,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ addTrace\fP \fItrace\fP
 .br
+\fBDATAPANELOBJ CloseEditor\fP
+.br
 \fBDATAPANELOBJ collapseAll\fP
 .br
 \fBDATAPANELOBJ ContextMenu\fP \fIx y X Y\fP
+.br
+\fBDATAPANELOBJ editName\fP \fIitem command\fP
 .br
 \fBDATAPANELOBJ expandAll\fP
 .br
@@ -36,6 +40,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBDATAPANELOBJ getTrace\fP \fIitem\fP
 .br
 \fBDATAPANELOBJ NextFoldAction\fP
+.br
+\fBDATAPANELOBJ OutsideClick\fP \fIwidget\fP
+.br
+\fBDATAPANELOBJ PositionEditor\fP
 .br
 \fBDATAPANELOBJ PruneRows\fP \fIparent children\fP
 .br
@@ -55,11 +63,15 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ SetTraceValues\fP \fItrace\fP
 .br
+\fBDATAPANELOBJ SubmitName\fP \fIkeep\fP
+.br
 \fBDATAPANELOBJ subwidget\fP \fIname\fP
 .br
 \fBDATAPANELOBJ SyncFoldButton\fP
 .br
 \fBDATAPANELOBJ ToggleBranches\fP
+.br
+\fBDATAPANELOBJ TreeHorizontalScroll\fP \fIfirst last\fP
 .br
 \fBDATAPANELOBJ TreeScroll\fP \fIfirst last\fP
 .br
@@ -161,7 +173,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ plotWindows\fP
 .br
-\fBPLOTSPANELOBJ refreshTraceLabels\fP \fI?source?\fP
+\fBPLOTSPANELOBJ refreshTraceLabels\fP \fI?target?\fP
 .br
 \fBPLOTSPANELOBJ removeSourceElements\fP \fIsource\fP
 .br
@@ -351,7 +363,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ EditAxis\fP \fItrace\fP
 .br
-\fBSESSIONOBJ EditSourceName\fP \fIsource\fP
+\fBSESSIONOBJ EditName\fP \fIitem\fP
 .br
 \fBSESSIONOBJ EvaluateScript\fP \fIscript\fP
 .br
@@ -427,7 +439,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RemoveStartupTag\fP
 .br
-\fBSESSIONOBJ RenameSource\fP \fIsource name\fP
+\fBSESSIONOBJ RenameCalculation\fP \fItrace name\fP
+.br
+\fBSESSIONOBJ RenameItem\fP \fIitem name\fP
 .br
 \fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
 .br
@@ -633,7 +647,16 @@ inspection\&. A missing axis leaves the cell blank\&.
 .PP
 Check dict get [trace info {calculation scaled}] stale in the application console\&. Stale
 samples are still readable through evaluate {[trace results scaled] range 0 end}\&. Plotting
-and deriving from stale inputs are blocked\&. Remove a stale result to reuse its name\&.
+and deriving from stale inputs are blocked\&. Rename or remove a stale result to reuse its name\&.
+.PP
+\fBRenaming a calculation\fR
+.PP
+Choose \fBRename trace\&.\&.\&.\fP on a calculation row or run
+trace rename {calculation scaled} {scaled output}\&. Use ::app::trace rename in the evaluator
+context\&. File traces keep their imported names\&. Both stale and current results accept a nonblank
+name unique within the calculation source\&. The same vector, axis associations and plotted elements
+survive\&. Use the new name in subsequent expressions, for example [trace results {scaled output}]\&.
+Existing scripts are unchanged\&.
 .PP
 \fBRemoving a calculation\fR
 .PP
@@ -874,7 +897,13 @@ $session sourceRenameEnabled $source false to disable the action for one source 
 true to enable it\&. The disabled action stays visible\&. This setting is local to the session
 and does not restrict direct changes to the data model\&.
 .PP
-The session refreshes full labels for this source even in hidden, floating or locally configured graphs\&.
+Source and calculation names share an inline editor in the first tree column\&. Press Enter to
+submit or Escape to cancel\&. Rejection prints the reason in the console and keeps the draft open\&.
+Leaving the editor commits a valid change and discards an invalid one\&. Only accepted changes
+are recorded as data rename or trace rename\&.
+.PP
+A source rename refreshes full labels for that source\&. A trace rename refreshes every label
+format for the affected Y vector\&. This includes hidden, floating and locally configured graphs\&.
 A direct change to -name emits no notification\&. Call $plotsPanel refreshTraceLabels $source to
 refresh one source or omit the argument for all labels\&. Each refresh uses a temporary Y vector index\&.
 It leaves unknown vectors alone and replaces custom labels on recognised Y vectors\&. Independent
@@ -1052,11 +1081,17 @@ Insert the source and its traces, using intermediate raw plot rows when present\
 addTrace
 Insert a trace beneath its owner and display its metadata and optional axis name\&.
 .TP
+CloseEditor
+Drop the draft and remove only this panel's temporary outside-click binding\&.
+.TP
 collapseAll
 Close all branches, including plots below already closed sources\&.
 .TP
 ContextMenu
 Identify the row under the pointer and report its item ID, tags and screen coordinates\&.
+.TP
+editName
+Edit a source or trace name in the first column of the tree\&.
 .TP
 expandAll
 Open all sources and RAW plots without changing selection or loading vectors\&.
@@ -1072,6 +1107,12 @@ Resolve an item tagged as a trace\&.
 .TP
 NextFoldAction
 Return the current toolbar action for a standalone panel or its host session\&.
+.TP
+OutsideClick
+Finish the edit when a click lands outside the entry\&.
+.TP
+PositionEditor
+Follow the row during scrolling and dismiss the editor if the row disappears\&.
 .TP
 PruneRows
 Delete only rows missing from the updated model collection\&.
@@ -1100,6 +1141,9 @@ Apply the requested state to branch rows only\&.
 SetTraceValues
 Refresh a trace row after insertion or reload\&.
 .TP
+SubmitName
+Apply a changed draft through the host callback and report validation errors to TkCon\&.
+.TP
 subwidget
 Look up a named child of the panel\&.
 .TP
@@ -1108,6 +1152,9 @@ Offer collapse when any source is open\&. Only inspect top-level rows, never ind
 .TP
 ToggleBranches
 Read live expansion state even when a script has just modified the tree before redraw\&.
+.TP
+TreeHorizontalScroll
+Follow horizontal movement of the name column\&.
 .TP
 TreeScroll
 Synchronise the toolbar when the visible row range changes, including programmatic opens\&.
@@ -1149,7 +1196,7 @@ Panel property/value pairs\&.
 \fBdestructor\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
-Release the toolbar image and any frame created during construction\&.
+Release the editor, toolbar image and any frame created during construction\&.
 .RS 4n
 \fBDATAPANELOBJ destroy\fP
 .br
@@ -1190,6 +1237,16 @@ Trace object command\&.
 .RE
 .PP
 .RS -4n
+\fBCloseEditor\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Drop the draft and remove only this panel's temporary outside-click binding\&.
+.RS 4n
+\fBDATAPANELOBJ CloseEditor\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBcollapseAll\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
@@ -1223,6 +1280,26 @@ Horizontal screen coordinate\&.
 .TP
 Y
 Vertical screen coordinate\&.
+.RE
+.PP
+.RS -4n
+\fBeditName\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Edit a source or trace name in the first column of the tree\&.
+.RS 4n
+\fBDATAPANELOBJ editName\fP \fIitem command\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Live object used as the row ID\&.
+.TP
+command
+Command prefix accepting the new name\&. Raise an error to reject it\&.
 .RE
 .PP
 .RS -4n
@@ -1301,6 +1378,33 @@ The trace object command or an empty string for another row type\&.
 Return the current toolbar action for a standalone panel or its host session\&.
 .RS 4n
 \fBDATAPANELOBJ NextFoldAction\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBOutsideClick\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Finish the edit when a click lands outside the entry\&.
+.RS 4n
+\fBDATAPANELOBJ OutsideClick\fP \fIwidget\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+widget
+Recipient of the mouse press\&.
+.RE
+.PP
+.RS -4n
+\fBPositionEditor\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Follow the row during scrolling and dismiss the editor if the row disappears\&.
+.RS 4n
+\fBDATAPANELOBJ PositionEditor\fP
 .br
 .RE
 .PP
@@ -1447,6 +1551,23 @@ Trace object used as the row ID\&.
 .RE
 .PP
 .RS -4n
+\fBSubmitName\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Apply a changed draft through the host callback and report validation errors to TkCon\&.
+.RS 4n
+\fBDATAPANELOBJ SubmitName\fP \fIkeep\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+keep
+True for Enter, false when leaving the editor\&.
+.RE
+.PP
+.RS -4n
 \fBsubwidget\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
@@ -1485,6 +1606,26 @@ Read live expansion state even when a script has just modified the tree before r
 .RS 4n
 \fBDATAPANELOBJ ToggleBranches\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBTreeHorizontalScroll\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Follow horizontal movement of the name column\&.
+.RS 4n
+\fBDATAPANELOBJ TreeHorizontalScroll\fP \fIfirst last\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+first
+First visible fraction\&.
+.TP
+last
+Last visible fraction\&.
 .RE
 .PP
 .RS -4n
@@ -2637,15 +2778,15 @@ A list in splitlayout content order\&.
 .PP
 Refresh trace labels after a source or trace rename, preserving each graph's format\&.
 .RS 4n
-\fBPLOTSPANELOBJ refreshTraceLabels\fP \fI?source?\fP
+\fBPLOTSPANELOBJ refreshTraceLabels\fP \fI?target?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-source
-For a source rename, restrict updates to its full labels\&. Omit to refresh all labels\&. Optional, default ""\&.
+target
+A source for full labels, a single trace for any format, or empty for all labels\&. Optional, default ""\&.
 .RE
 .PP
 \fBDescription\fR
@@ -4310,8 +4451,8 @@ Keep the evaluator and its result source alive until the running script returns\
 EditAxis
 Offer compatible traces from every source, using object IDs even when labels coincide\&.
 .TP
-EditSourceName
-Open a modal editor over the data panel, including when it is floating\&.
+EditName
+Start an inline edit for the object captured when opening the menu\&.
 .TP
 EvaluateScript
 Evaluate synchronously, keeping the current TkCon prompt and namespace\&.
@@ -4424,8 +4565,11 @@ Close a session-owned file and reconnect surviving traces to their fallback axes
 RemoveStartupTag
 Remove only this session's private tag and preserve all other bindings and their order\&.
 .TP
-RenameSource
-Submit an accepted source rename using the current name at the time of confirmation\&.
+RenameCalculation
+Rename a result and update rows and labels referencing that particular object\&.
+.TP
+RenameItem
+Resolve the edited row at submission time and dispatch the same command as TkCon\&.
 .TP
 RequestFileAction
 Resolve the clicked object's current name only if it still belongs to this session\&.
@@ -4832,20 +4976,20 @@ Trace selected in the data tree\&.
 .RE
 .PP
 .RS -4n
-\fBEditSourceName\fR (::spicetracesurfer::gui::Session)
+\fBEditName\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Open a modal editor over the data panel, including when it is floating\&.
+Start an inline edit for the object captured when opening the menu\&.
 .RS 4n
-\fBSESSIONOBJ EditSourceName\fP \fIsource\fP
+\fBSESSIONOBJ EditName\fP \fIitem\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-source
-Source whose display name should be selected\&.
+item
+Registered source or a result in this session\&.
 .RE
 .PP
 .RS -4n
@@ -5583,23 +5727,47 @@ Remove only this session's private tag and preserve all other bindings and their
 .RE
 .PP
 .RS -4n
-\fBRenameSource\fR (::spicetracesurfer::gui::Session)
+\fBRenameCalculation\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Submit an accepted source rename using the current name at the time of confirmation\&.
+Rename a result and update rows and labels referencing that particular object\&.
 .RS 4n
-\fBSESSIONOBJ RenameSource\fP \fIsource name\fP
+\fBSESSIONOBJ RenameCalculation\fP \fItrace name\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-source
-DataSource object selected in the tree\&.
+trace
+Trace resolved from its live path\&.
 .TP
 name
-Proposed replacement name from the dialog\&.
+Proposed result name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The accepted local name\&.
+.PP
+.RS -4n
+\fBRenameItem\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve the edited row at submission time and dispatch the same command as TkCon\&.
+.RS 4n
+\fBSESSIONOBJ RenameItem\fP \fIitem name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Source or calculation trace object\&.
+.TP
+name
+Literal text from the inline editor\&.
 .RE
 .PP
 .RS -4n
