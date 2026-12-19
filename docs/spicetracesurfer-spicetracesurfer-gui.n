@@ -393,6 +393,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ PropagatePreferences\fP \fIchanged\fP
 .br
+\fBSESSIONOBJ PublishResult\fP \fIoperation ?args?\fP
+.br
 \fBSESSIONOBJ RecordDock\fP \fIkind manager name leaf\fP
 .br
 \fBSESSIONOBJ RecordingControl\fP \fIoperation ?args?\fP
@@ -414,8 +416,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
 .br
 \fBSESSIONOBJ resetPreferences\fP
-.br
-\fBSESSIONOBJ ResultPublished\fP \fIcommand code result operation\fP
 .br
 \fBSESSIONOBJ RevealWindow\fP
 .br
@@ -590,7 +590,11 @@ display name, including after renaming\&. Both results and calculation refer to 
 source\&. Use ::app::trace for application operations and ::trace for Tcl tracing\&.
 .PP
 derive computes a snapshot\&. publish transfers an existing unowned vector to a new trace\&.
-Both add a tree row immediately\&. Supply an explicit axis when inference is ambiguous, for
+Both add a tree row immediately and return its local trace name, whether entered directly
+or through evaluate\&. For example, use set name [derive offset {1 + 2}] followed by
+trace results $name to retrieve the vector\&. Standalone Evaluator methods return Trace objects\&.
+.PP
+Supply an explicit axis when inference is ambiguous, for
 example publish samples $v -axis {tran\&.raw plot0 time}\&. Reloading an input changes future
 reads\&. It does not recompute existing results\&. Removing an input can invalidate a result's
 axis\&. Completed results survive a later script error\&.
@@ -4185,6 +4189,9 @@ Keep the Windows toplevel transparent during its initial paint, including a maxi
 PropagatePreferences
 Run the affected session actions, then configure each target with its grouped options\&.
 .TP
+PublishResult
+Add a completed calculation to the tree before returning control to the script\&.
+.TP
 RecordDock
 Recover a dock destination from the resulting sibling order and split orientation\&.
 .TP
@@ -4217,9 +4224,6 @@ Resolve the clicked object's current name only if it still belongs to this sessi
 .TP
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
-.TP
-ResultPublished
-Mirror a completed publication immediately in the data panel\&.
 .TP
 RevealWindow
 Complete the one-time reveal if the session window still exists\&.
@@ -5100,6 +5104,30 @@ Dictionary containing only the changed preference values\&.
 .RE
 .PP
 .RS -4n
+\fBPublishResult\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Add a completed calculation to the tree before returning control to the script\&.
+.RS 4n
+\fBSESSIONOBJ PublishResult\fP \fIoperation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Evaluator operation, derive or publish\&.
+.TP
+args
+Arguments forwarded unchanged to the evaluator\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The local trace name for use with the results alias\&.
+.PP
+.RS -4n
 \fBRecordDock\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -5322,32 +5350,6 @@ Submit the complete set of defaults through the normal preference update path\&.
 \fBReturn value\fR
 .PP
 The resulting preferences dictionary\&.
-.PP
-.RS -4n
-\fBResultPublished\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Mirror a completed publication immediately in the data panel\&.
-.RS 4n
-\fBSESSIONOBJ ResultPublished\fP \fIcommand code result operation\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-command
-Expanded evaluator command\&.
-.TP
-code
-Tcl completion code\&.
-.TP
-result
-Published trace on success\&.
-.TP
-operation
-Execution trace phase (leave)\&.
-.RE
 .PP
 .RS -4n
 \fBRevealWindow\fR (::spicetracesurfer::gui::Session)

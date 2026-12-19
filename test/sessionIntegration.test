@@ -1965,22 +1965,23 @@ test evaluatorGui-1.2 {derive, plot, chain and publish from both console context
     ::app::setup
     ::app::sample
 } -body {
-    set tr [::tkcon::EmbeddedEval {evaluate {derive doubled {[trace sample.csv signal] * 2} -type voltage}}]
+    set name [::tkcon::EmbeddedEval {evaluate {derive doubled {[trace sample.csv signal] * 2} -type voltage}}]
     set tree [::app::tree]
-    set result [list [[$tr getVector] range 0 end] [$tree item $tr -text] [$tree set $tr type] \
+    set tr [[lindex [$tree children {}] 0] getTrace $name]
+    set result [list $name [[$tr getVector] range 0 end] [$tree item $tr -text] [$tree set $tr type] \
             [dict get [::app::trace info {calculation doubled}] axis] [::app::trace add {Plot 1} {calculation doubled}]]
     ::app::session context evaluator
     lappend result [::tkcon::EmbeddedEval {
         set v [vector create #auto -variable {}]
         $v set {3 4 5}
-        publish manual $v -axis {sample.csv time}
-        derive total {[trace results manual] + [trace calculation doubled]}
-        [trace results total] range 0 end
+        set input [publish manual $v -axis {sample.csv time}]
+        set output [derive total {[trace results $input] + [trace calculation doubled]}]
+        list $input $output [[trace results $output] range 0 end]
     }]
     lappend result [::app::trace list calculation] [lmap row [$tree children [$tree parent $tr]] {
         $tree item $row -text
     }]
-} -cleanup ::app::cleanup -result {{2.0 4.0 6.0} doubled voltage {sample.csv time} line1 {5.0 8.0 11.0} {doubled manual total} {doubled manual total}}
+} -cleanup ::app::cleanup -result {doubled {2.0 4.0 6.0} doubled voltage {sample.csv time} line1 {manual total {5.0 8.0 11.0}} {doubled manual total} {doubled manual total}}
 
 test evaluatorGui-1.3 {preserve committed results and recover after script errors} \
         -constraints displayAvailable -setup {
@@ -2004,7 +2005,8 @@ test evaluatorGui-1.4 {file aliases follow rename, reload, removal and reopening
     set alias {run [1] $ref}
     ::app::data rename sample.csv $alias
     set result [list [catch {::app::evaluate {trace sample.csv signal}}]]
-    set tr [::app::evaluate [list derive copy {[trace {run [1] $ref} signal] * 1}]]
+    set name [::app::evaluate [list derive copy {[trace {run [1] $ref} signal] * 1}]]
+    set tr [[lindex [[::app::tree] children {}] 0] getTrace $name]
     ::integration::rewrite $file "time,signal\n1,10\n2,20\n3,30"
     ::app::data reload $alias
     lappend result [[::app::evaluate [list trace $alias signal]] range 0 end] [[$tr getVector] range 0 end]
@@ -2073,6 +2075,19 @@ test evaluatorGui-1.7 {right-click inspection retains its own commands and both 
     $menu invoke {Application context}
     lappend result [::app::session context]
 } -cleanup ::app::cleanup -result {normal evaluator app}
+
+test evaluatorGui-1.8 {publish returns a literal name through evaluate and preserves ordinary results} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set name [::app::evaluate {
+        set v [vector create #auto -variable {}]
+        $v set {7 8}
+        publish {gain [1] $ref} $v
+    }]
+    set vector [::app::evaluate [list trace results $name]]
+    list $name [$vector range 0 end] [::app::evaluate {expr {6 * 7}}]
+} -cleanup ::app::cleanup -result {{gain [1] $ref} {7.0 8.0} 42}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove

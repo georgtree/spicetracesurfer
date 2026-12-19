@@ -517,6 +517,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#preferenceupdates"><code class="docutils literal notranslate"><span class="pre">preferenceUpdates</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#preparewindowreveal"><code class="docutils literal notranslate"><span class="pre">PrepareWindowReveal</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#propagatepreferences"><code class="docutils literal notranslate"><span class="pre">PropagatePreferences</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#publishresult"><code class="docutils literal notranslate"><span class="pre">PublishResult</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#recorddock"><code class="docutils literal notranslate"><span class="pre">RecordDock</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#recordingcontrol"><code class="docutils literal notranslate"><span class="pre">RecordingControl</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#recordingmenustate"><code class="docutils literal notranslate"><span class="pre">RecordingMenuState</span></code></a></li>
@@ -528,7 +529,6 @@
 <li class="toctree-l4"><a class="reference internal" href="#renamesource"><code class="docutils literal notranslate"><span class="pre">RenameSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#requestfileaction"><code class="docutils literal notranslate"><span class="pre">RequestFileAction</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences"><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="#resultpublished"><code class="docutils literal notranslate"><span class="pre">ResultPublished</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#revealwindow"><code class="docutils literal notranslate"><span class="pre">RevealWindow</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#samplegraphs"><code class="docutils literal notranslate"><span class="pre">SampleGraphs</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#samplewindow"><code class="docutils literal notranslate"><span class="pre">SampleWindow</span></code></a></li>
@@ -689,7 +689,10 @@ made with <code class="docutils literal notranslate"><span class="pre">session</
 display name, including after renaming. Both <code class="docutils literal notranslate"><span class="pre">results</span></code> and <code class="docutils literal notranslate"><span class="pre">calculation</span></code> refer to the result
 source. Use <code class="docutils literal notranslate"><span class="pre">::app::trace</span></code> for application operations and <code class="docutils literal notranslate"><span class="pre">::trace</span></code> for Tcl tracing.</p>
 <p><code class="docutils literal notranslate"><span class="pre">derive</span></code> computes a snapshot. <code class="docutils literal notranslate"><span class="pre">publish</span></code> transfers an existing unowned vector to a new trace.
-Both add a tree row immediately. Supply an explicit axis when inference is ambiguous, for
+Both add a tree row immediately and return its local trace name, whether entered directly
+or through <code class="docutils literal notranslate"><span class="pre">evaluate</span></code>. For example, use <code class="docutils literal notranslate"><span class="pre">set</span> <span class="pre">name</span> <span class="pre">[derive</span> <span class="pre">offset</span> <span class="pre">{1</span> <span class="pre">+</span> <span class="pre">2}]</span></code> followed by
+<code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">results</span> <span class="pre">$name</span></code> to retrieve the vector. Standalone Evaluator methods return Trace objects.</p>
+<p>Supply an explicit axis when inference is ambiguous, for
 example <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">samples</span> <span class="pre">$v</span> <span class="pre">-axis</span> <span class="pre">{tran.raw</span> <span class="pre">plot0</span> <span class="pre">time}</span></code>. Reloading an input changes future
 reads. It does not recompute existing results. Removing an input can invalidate a result’s
 axis. Completed results survive a later script error.</p>
@@ -2889,6 +2892,8 @@ callbacks and supplies their initial options.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3apropagatepreferences"><span class="std std-ref">PropagatePreferences</span></a></dt><dd><p>Run the affected session actions, then configure each target with its grouped options.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3apublishresult"><span class="std std-ref">PublishResult</span></a></dt><dd><p>Add a completed calculation to the tree before returning control to the script.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecorddock"><span class="std std-ref">RecordDock</span></a></dt><dd><p>Recover a dock destination from the resulting sibling order and split orientation.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingcontrol"><span class="std std-ref">RecordingControl</span></a></dt><dd><p>Control the session buffer or write its commands as a UTF-8 Tcl script.</p>
@@ -2910,8 +2915,6 @@ callbacks and supplies their initial options.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequestfileaction"><span class="std std-ref">RequestFileAction</span></a></dt><dd><p>Resolve the clicked object’s current name only if it still belongs to this session.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences"><span class="std std-ref">resetPreferences</span></a></dt><dd><p>Submit the complete set of defaults through the normal preference update path.</p>
-</dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresultpublished"><span class="std std-ref">ResultPublished</span></a></dt><dd><p>Mirror a completed publication immediately in the data panel.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arevealwindow"><span class="std std-ref">RevealWindow</span></a></dt><dd><p>Complete the one-time reveal if the session window still exists.</p>
 </dd>
@@ -3419,8 +3422,22 @@ update.</p>
 </dd>
 </dl>
 </section>
+<section id="publishresult">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3apublishresult"></span><span id="index-344"></span><span id="index-343"></span><h4><code class="docutils literal notranslate"><span class="pre">PublishResult</span></code><a class="headerlink" href="#publishresult" title="Link to this heading"></a></h4>
+<p>Add a completed calculation to the tree before returning control to the script.</p>
+<pre class="literal-block"><strong>SESSIONOBJ PublishResult</strong> <em>operation ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Evaluator operation, derive or publish.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Arguments forwarded unchanged to the evaluator.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The local trace name for use with the results alias.</p>
+</section>
 <section id="recorddock">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecorddock"></span><span id="index-344"></span><span id="index-343"></span><h4><code class="docutils literal notranslate"><span class="pre">RecordDock</span></code><a class="headerlink" href="#recorddock" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecorddock"></span><span id="index-346"></span><span id="index-345"></span><h4><code class="docutils literal notranslate"><span class="pre">RecordDock</span></code><a class="headerlink" href="#recorddock" title="Link to this heading"></a></h4>
 <p>Recover a dock destination from the resulting sibling order and split orientation.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordDock</strong> <em>kind manager name leaf</em></pre>
 <p class="rubric">Parameters</p>
@@ -3438,7 +3455,7 @@ update.</p>
 <p>Record the final proportions after docking beside a sibling. A root leaf needs only its title.</p>
 </section>
 <section id="recordingcontrol">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingcontrol"></span><span id="index-346"></span><span id="index-345"></span><h4><code class="docutils literal notranslate"><span class="pre">RecordingControl</span></code><a class="headerlink" href="#recordingcontrol" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingcontrol"></span><span id="index-348"></span><span id="index-347"></span><h4><code class="docutils literal notranslate"><span class="pre">RecordingControl</span></code><a class="headerlink" href="#recordingcontrol" title="Link to this heading"></a></h4>
 <p>Control the session buffer or write its commands as a UTF-8 Tcl script.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordingControl</strong> <em>operation ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3456,7 +3473,7 @@ pending tab and graph changes before reading the buffer.</p>
 or an empty string for start or clear.</p>
 </section>
 <section id="recordingmenustate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingmenustate"></span><span id="index-348"></span><span id="index-347"></span><h4><code class="docutils literal notranslate"><span class="pre">RecordingMenuState</span></code><a class="headerlink" href="#recordingmenustate" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordingmenustate"></span><span id="index-350"></span><span id="index-349"></span><h4><code class="docutils literal notranslate"><span class="pre">RecordingMenuState</span></code><a class="headerlink" href="#recordingmenustate" title="Link to this heading"></a></h4>
 <p>Refresh the Record menu just before posting it.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordingMenuState</strong> <em>menu</em></pre>
 <p class="rubric">Parameters</p>
@@ -3468,7 +3485,7 @@ or an empty string for start or clear.</p>
 <p>Collect pending graph changes before deciding whether Clear and Save are available.</p>
 </section>
 <section id="recordtitle">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordtitle"></span><span id="index-350"></span><span id="index-349"></span><h4><code class="docutils literal notranslate"><span class="pre">RecordTitle</span></code><a class="headerlink" href="#recordtitle" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arecordtitle"></span><span id="index-352"></span><span id="index-351"></span><h4><code class="docutils literal notranslate"><span class="pre">RecordTitle</span></code><a class="headerlink" href="#recordtitle" title="Link to this heading"></a></h4>
 <p>Append a command that takes one literal title, escaping the help switch if necessary.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RecordTitle</strong> <em>group operation title</em></pre>
 <p class="rubric">Parameters</p>
@@ -3482,7 +3499,7 @@ or an empty string for start or clear.</p>
 </dl>
 </section>
 <section id="reloadfilesource">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3areloadfilesource"></span><span id="index-352"></span><span id="index-351"></span><h4><code class="docutils literal notranslate"><span class="pre">ReloadFileSource</span></code><a class="headerlink" href="#reloadfilesource" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3areloadfilesource"></span><span id="index-354"></span><span id="index-353"></span><h4><code class="docutils literal notranslate"><span class="pre">ReloadFileSource</span></code><a class="headerlink" href="#reloadfilesource" title="Link to this heading"></a></h4>
 <p>Capture vector dependencies before the model can replace or destroy them.</p>
 <pre class="literal-block"><strong>SESSIONOBJ ReloadFileSource</strong> <em>source</em></pre>
 <p class="rubric">Parameters</p>
@@ -3492,7 +3509,7 @@ or an empty string for start or clear.</p>
 </dl>
 </section>
 <section id="rememberlayout">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arememberlayout"></span><span id="index-354"></span><span id="index-353"></span><h4><code class="docutils literal notranslate"><span class="pre">RememberLayout</span></code><a class="headerlink" href="#rememberlayout" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arememberlayout"></span><span id="index-356"></span><span id="index-355"></span><h4><code class="docutils literal notranslate"><span class="pre">RememberLayout</span></code><a class="headerlink" href="#rememberlayout" title="Link to this heading"></a></h4>
 <p>Index pane frames and split nodes before a layout operation can invalidate their IDs.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RememberLayout</strong> <em>kind</em></pre>
 <p class="rubric">Parameters</p>
@@ -3505,7 +3522,7 @@ or an empty string for start or clear.</p>
 number of levels to climb from that leaf.</p>
 </section>
 <section id="removefilesource">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aremovefilesource"></span><span id="index-356"></span><span id="index-355"></span><h4><code class="docutils literal notranslate"><span class="pre">RemoveFileSource</span></code><a class="headerlink" href="#removefilesource" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aremovefilesource"></span><span id="index-358"></span><span id="index-357"></span><h4><code class="docutils literal notranslate"><span class="pre">RemoveFileSource</span></code><a class="headerlink" href="#removefilesource" title="Link to this heading"></a></h4>
 <p>Close a session-owned file after releasing its consumers. Keep the input file on disk.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RemoveFileSource</strong> <em>source</em></pre>
 <p class="rubric">Parameters</p>
@@ -3515,12 +3532,12 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="removestartuptag">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aremovestartuptag"></span><span id="index-358"></span><span id="index-357"></span><h4><code class="docutils literal notranslate"><span class="pre">RemoveStartupTag</span></code><a class="headerlink" href="#removestartuptag" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aremovestartuptag"></span><span id="index-360"></span><span id="index-359"></span><h4><code class="docutils literal notranslate"><span class="pre">RemoveStartupTag</span></code><a class="headerlink" href="#removestartuptag" title="Link to this heading"></a></h4>
 <p>Remove only this session’s private tag and preserve all other bindings and their order.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RemoveStartupTag</strong></pre>
 </section>
 <section id="renamesource">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arenamesource"></span><span id="index-360"></span><span id="index-359"></span><h4><code class="docutils literal notranslate"><span class="pre">RenameSource</span></code><a class="headerlink" href="#renamesource" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arenamesource"></span><span id="index-362"></span><span id="index-361"></span><h4><code class="docutils literal notranslate"><span class="pre">RenameSource</span></code><a class="headerlink" href="#renamesource" title="Link to this heading"></a></h4>
 <p>Submit an accepted source rename using the current name at the time of confirmation.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RenameSource</strong> <em>source name</em></pre>
 <p class="rubric">Parameters</p>
@@ -3532,7 +3549,7 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="requestfileaction">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequestfileaction"></span><span id="index-362"></span><span id="index-361"></span><h4><code class="docutils literal notranslate"><span class="pre">RequestFileAction</span></code><a class="headerlink" href="#requestfileaction" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arequestfileaction"></span><span id="index-364"></span><span id="index-363"></span><h4><code class="docutils literal notranslate"><span class="pre">RequestFileAction</span></code><a class="headerlink" href="#requestfileaction" title="Link to this heading"></a></h4>
 <p>Resolve the clicked object’s current name only if it still belongs to this session.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RequestFileAction</strong> <em>operation source</em></pre>
 <p class="rubric">Parameters</p>
@@ -3544,27 +3561,11 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences">
-<span id="index-363"></span><span id="id34"></span><h4><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences" title="Link to this heading"></a></h4>
+<span id="index-365"></span><span id="id34"></span><h4><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences" title="Link to this heading"></a></h4>
 <p>Submit the complete set of defaults through the normal preference update path.</p>
 <pre class="literal-block"><strong>SESSIONOBJ resetPreferences</strong></pre>
 <p class="rubric">Return value</p>
 <p>The resulting preferences dictionary.</p>
-</section>
-<section id="resultpublished">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresultpublished"></span><span id="index-365"></span><span id="index-364"></span><h4><code class="docutils literal notranslate"><span class="pre">ResultPublished</span></code><a class="headerlink" href="#resultpublished" title="Link to this heading"></a></h4>
-<p>Mirror a completed publication immediately in the data panel.</p>
-<pre class="literal-block"><strong>SESSIONOBJ ResultPublished</strong> <em>command code result operation</em></pre>
-<p class="rubric">Parameters</p>
-<dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">command</span></code></dt><dd><p>Expanded evaluator command.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">code</span></code></dt><dd><p>Tcl completion code.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">result</span></code></dt><dd><p>Published trace on success.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Execution trace phase (leave).</p>
-</dd>
-</dl>
 </section>
 <section id="revealwindow">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3arevealwindow"></span><span id="index-367"></span><span id="index-366"></span><h4><code class="docutils literal notranslate"><span class="pre">RevealWindow</span></code><a class="headerlink" href="#revealwindow" title="Link to this heading"></a></h4>

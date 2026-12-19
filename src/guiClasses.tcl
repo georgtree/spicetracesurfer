@@ -127,7 +127,11 @@ namespace eval ::spicetracesurfer::gui {
         source. Use `::app::trace` for application operations and `::trace` for Tcl tracing.
 
         `derive` computes a snapshot. `publish` transfers an existing unowned vector to a new trace.
-        Both add a tree row immediately. Supply an explicit axis when inference is ambiguous, for
+        Both add a tree row immediately and return its local trace name, whether entered directly
+        or through `evaluate`. For example, use `set name [derive offset {1 + 2}]` followed by
+        `trace results $name` to retrieve the vector. Standalone Evaluator methods return Trace objects.
+
+        Supply an explicit axis when inference is ambiguous, for
         example `publish samples $v -axis {tran.raw plot0 time}`. Reloading an input changes future
         reads. It does not recompute existing results. Removing an input can invalidate a result's
         axis. Completed results survive a later script error.
@@ -2091,20 +2095,20 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $WidgetsPaths(dataPanel) addDataSource $CalculationDataSource
         set EvalNamespace [$Evaluator evaluate {namespace current}]
         interp alias {} ${EvalNamespace}::session {} ::app::session
-        # Observe completed publications even when a later command in the same script fails.
+        # Adapt only the session's script commands. The model continues to return Trace objects.
         foreach command {derive publish} {
-            ::trace add execution ${EvalNamespace}::$command leave [namespace code {my ResultPublished}]
+            interp alias {} ${EvalNamespace}::$command {} [namespace current]::my PublishResult $command
         }
     }
-    method ResultPublished {command code result operation} {
-        # Mirror a completed publication immediately in the data panel.
-        #  command - Expanded evaluator command.
-        #  code - Tcl completion code.
-        #  result - Published trace on success.
-        #  operation - Execution trace phase (leave).
-        if {$code == 0} {
-            $WidgetsPaths(dataPanel) addTrace $result
-        }
+    method PublishResult {operation args} {
+        # Add a completed calculation to the tree before returning control to the script.
+        #  operation - Evaluator operation, derive or publish.
+        #  args - Arguments forwarded unchanged to the evaluator.
+        #
+        # Returns: The local trace name for use with the results alias.
+        set trace [$Evaluator $operation {*}$args]
+        $WidgetsPaths(dataPanel) addTrace $trace
+        return [$trace configure -name]
     }
     method AddConsoleContexts {menu variableName} {
         # Add the same context choices to the console menubar and right-click menus.
