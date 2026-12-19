@@ -37,6 +37,16 @@ namespace eval ::spicetracesurfer::gui {
         until the name is available. Opening another file never renames an existing source. Hover over the
         source row to see its full path. Display names are literal strings, including spaces and punctuation.
 
+        ### Modal dialogs
+
+        [ModalDialog] owns the input widgets, focus, grab and validation feedback. The caller supplies a
+        specification and a command prefix. Put application validation and changes in that callback.
+        Selection IDs are independent of visible labels, so different plots can share a title.
+
+            set spec [dict create type selection title {Select axes} choices {x Time y Voltage} initial {y}]
+            ModalDialog .axes -spec $spec -applycommand [namespace code {my UseAxes}]
+            .axes show
+
         ### Preference flow
 
         The session specification groups fields into pages. A field supplies a default and type, and can
@@ -354,6 +364,227 @@ oo::abstract create ::spicetracesurfer::gui::ColorsBlender {
             expr {round(($a*(1.0-$weight)+$b*$weight)/257.0)}
         }]
         return [format "#%02x%02x%02x" {*}$rgb]
+    }
+}
+
+oo::configurable create ::spicetracesurfer::gui::ModalDialog {
+    classmethod _ruffClassHook {} {
+        # Supply the dialog specification and callback contract to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Construct a one-shot dialog with a widget pathname, `-spec` dictionary and `-applycommand`
+                command prefix. Call `show` to open it. The prefix receives one argument, either the entry
+                text or a list of selected IDs in display order. Return normally to accept. Raise a Tcl error
+                to display its message and keep the draft open. Cancel, Escape and the window close button
+                discard the draft without calling the prefix. Closing destroys the dialog.
+
+                Both types require `type` and `title`. Optional keys are `label`, `initial`, `oktext` and
+                `canceltext`. For `entry`, the initial value is literal text. For `selection`, supply
+                `choices` as an ordered dictionary of IDs to labels and `initial` as a list of IDs.
+                Labels may repeat. By default a click toggles a row. Set `multiple` to false for single
+                selection without bulk actions. An empty selection is valid unless the callback rejects it.
+            }
+        }
+    }
+    self method unknown {w args} {
+        # Construct a dialog at a dot-prefixed widget pathname.
+        #  w - Widget pathname or other class subcommand.
+        #  args - Constructor options or arguments to the delegated subcommand.
+        #
+        # Returns: The widget pathname or delegated result.
+        if {[string match .* $w]} {
+            [self] new $w {*}$args
+            return $w
+        }
+        next $w {*}$args
+    }
+    variable Window Input ApplyCommand RowIds PreviousFocus PreviousGrab GrabStatus
+    constructor {args} {
+        # Build a withdrawn dialog and prepare the initial draft.
+        #  args - Window pathname followed by required -spec and -applycommand options.
+        set arguments [argparse -inline -pfirst {
+            path
+            {-spec= -required}
+            {-applycommand= -required}
+        }]
+        set spec [dict get $arguments spec]
+        set ApplyCommand [dict get $arguments applycommand]
+        if {![llength $ApplyCommand]} {
+            return -code error {Expected a nonempty -applycommand prefix}
+        }
+        set type [dict get $spec type]
+        set keys {type title label initial oktext canceltext}
+        if {$type eq {selection}} {
+            lappend keys choices multiple
+        } elseif {$type ne {entry}} {
+            return -code error {Expected dialog type entry or selection}
+        }
+        foreach key [dict keys $spec] {
+            if {$key ni $keys} {
+                return -code error "Unknown $type dialog option '$key'"
+            }
+        }
+        set Window [toplevel [dict get $arguments path]]
+        wm withdraw $Window
+        wm transient $Window [winfo toplevel [winfo parent $Window]]
+        wm title $Window [dict get $spec title]
+        set f [ttk::frame $Window.form -padding 12]
+        pack $f -fill both -expand true
+        if {[dict exists $spec label]} {
+            ttk::label $f.label -text [dict get $spec label]
+            grid $f.label -row 0 -columnspan 3 -sticky w -pady {0 4}
+        }
+        set initial [dict getdef $spec initial {}]
+        if {$type eq {entry}} {
+            wm resizable $Window false false
+            set Input [ttk::entry $f.name -width 40]
+            $Input insert 0 $initial
+            $Input selection range 0 end
+            grid $Input -row 1 -columnspan 3 -sticky ew
+        } else {
+            my CreateSelection $f [dict get $spec choices] $initial [dict getdef $spec multiple true]
+        }
+        ttk::label $f.message -style DialogError.TLabel -wraplength 320
+        grid $f.message -row 2 -columnspan 3 -sticky ew -pady 4
+        ttk::button $f.ok -text [dict getdef $spec oktext OK] -command [namespace code {my accept}]
+        ttk::button $f.cancel -text [dict getdef $spec canceltext Cancel] -command [namespace code {my destroy}]
+        grid x $f.ok $f.cancel -row 3 -padx 3
+        grid columnconfigure $f 0 -weight 1
+        rename ::$Window ::$Window.top
+        rename [self] ::$Window
+        bind $Input <Return> [namespace code {my accept; break}]
+        bind $Input <KP_Enter> [namespace code {my accept; break}]
+        bind $Window <Escape> [namespace code {my destroy}]
+        wm protocol $Window WM_DELETE_WINDOW [namespace code {my destroy}]
+        bind $Window <Destroy> [namespace code {my WindowDestroyed %W}]
+    }
+    destructor {
+        # Restore the previous focus and grab and release the window, including on construction failure.
+        if {[info exists Window] && [winfo exists $Window]} {
+            bind $Window <Destroy> {}
+            destroy $Window
+        }
+        if {[info exists PreviousGrab] && [winfo exists $PreviousGrab] && [winfo ismapped $PreviousGrab]} {
+            if {$GrabStatus eq {global}} {
+                grab set -global $PreviousGrab
+            } else {
+                grab set $PreviousGrab
+            }
+        }
+        if {[info exists PreviousFocus] && [winfo exists $PreviousFocus]} {
+            focus $PreviousFocus
+        }
+    }
+    method show {} {
+        # Centre the window over its owner and take a local grab without waiting for a result.
+        if {![info exists PreviousFocus]} {
+            set PreviousFocus [focus]
+            set PreviousGrab [grab current $Window]
+            if {$PreviousGrab ne {}} {
+                set GrabStatus [grab status $PreviousGrab]
+            }
+            ::tk::PlaceWindow $Window widget [wm transient $Window]
+            grab set $Window
+            focus $Input
+        }
+        raise $Window
+    }
+    method value {} {
+        # Read the current draft without applying it.
+        #
+        # Returns: Entry text or a list of selected IDs in tree order.
+        if {![info exists RowIds]} {
+            return [$Input get]
+        }
+        return [lmap row [$Input selection] {
+            dict get $RowIds $row
+        }]
+    }
+    method accept {} {
+        # Apply the draft, preserving it and displaying an inline message on error.
+        #
+        # Returns: True if accepted or false if the callback rejected the draft.
+        try {
+            uplevel #0 [list {*}$ApplyCommand [my value]]
+        } on error {message options} {
+            $Window.form.message configure -text $message
+            focus $Input
+            if {![info exists RowIds]} {
+                $Input selection range 0 end
+            }
+            return false
+        }
+        my destroy
+        return true
+    }
+    method CreateSelection {f choices initial multiple} {
+        # Build a scrollable list with private row IDs and optional bulk actions.
+        #  f - Dialog form.
+        #  choices - Dictionary mapping caller IDs to display labels.
+        #  initial - List of initially selected IDs.
+        #  multiple - Allow independent toggling of several choices.
+        if {!$multiple && [llength $initial] > 1} {
+            return -code error {Single selection accepts at most one initial ID}
+        }
+        set selected {}
+        foreach id $initial {
+            if {![dict exists $choices $id]} {
+                return -code error "Unknown initial choice '$id'"
+            }
+            dict set selected $id 1
+        }
+        set pane [ttk::frame $f.list]
+        grid $pane -row 1 -columnspan 3 -sticky nsew
+        grid rowconfigure $f 1 -weight 1
+        grid columnconfigure $pane 1 -weight 1
+        grid rowconfigure $pane 0 -weight 1
+        set Input [ttk::treeview $pane.choices -columns label -show {} -height 7 \
+                -selectmode [expr {$multiple ? {multiple} : {browse}}] \
+                -yscrollcommand [list $pane.vertical set] -xscrollcommand [list $pane.horizontal set]]
+        ttk::scrollbar $pane.vertical -orient vertical -command [list $Input yview]
+        ttk::scrollbar $pane.horizontal -orient horizontal -command [list $Input xview]
+        grid $Input -row 0 -column 1 -sticky nsew
+        grid $pane.vertical -row 0 -column 2 -sticky ns
+        grid $pane.horizontal -row 1 -column 1 -sticky ew
+        if {$multiple} {
+            set buttons [ttk::frame $pane.buttons]
+            grid $buttons -row 0 -column 0 -sticky n -padx {0 12}
+            ttk::button $buttons.all -text {Select all} -command [namespace code {
+                $Input selection set [$Input children {}]
+            }]
+            ttk::button $buttons.none -text {Deselect all} -command [list $Input selection set {}]
+            pack $buttons.all $buttons.none -fill x -pady 4
+        }
+        set RowIds {}
+        set width 240
+        set font [ttk::style lookup Treeview -font {} TkDefaultFont]
+        dict for {id label} $choices {
+            set row [$Input insert {} end -values [list $label]]
+            dict set RowIds $row $id
+            set width [expr {max($width, [font measure $font $label] + 16)}]
+            if {[dict exists $selected $id]} {
+                $Input selection add $row
+            }
+        }
+        # Keep the requested width bounded and scroll the excess inside the viewport.
+        $Input column label -width 240 -minwidth $width
+        if {[dict size $RowIds]} {
+            set row [lindex [$Input selection] 0]
+            if {$row eq {}} {
+                set row [lindex [dict keys $RowIds] 0]
+            }
+            $Input focus $row
+            $Input see $row
+        }
+    }
+    method WindowDestroyed {w} {
+        # Release the dialog object if the window was destroyed externally.
+        #  w - Widget receiving the destruction event.
+        if {$w eq $Window} {
+            my destroy
+        }
     }
 }
 
@@ -951,6 +1182,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 ttk::style configure TPanedwindow -background $sash
                 ttk::style configure Sash -background $grip -sashthickness 5 -gripsize 24
                 ttk::style configure TPopupMenu -indicatormode svg
+                set errorColor [expr {$theme eq {equilux} ? {#ffb454} : {#a64400}}]
+                ttk::style configure DialogError.TLabel -foreground $errorColor
                 # preferences widget
                 set sidebar $field
                 set hover [ColorsBlender blendColors $sidebar $fg 0.12]
@@ -1322,59 +1555,31 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {![my sourceRenameEnabled $source]} {
             return
         }
-        set parent [winfo toplevel $WidgetsPaths(dataPanel)]
-        set w [toplevel $WidgetsPaths(dataPanel).renameSource]
-        wm withdraw $w
-        wm transient $w $parent
-        wm title $w {Rename source}
-        wm resizable $w false false
-        set f [ttk::frame $w.form -padding 12]
-        pack $f -fill both -expand true
-        ttk::label $f.label -text {Source name}
-        ttk::entry $f.name -width 40
-        $f.name insert 0 [$source configure -name]
-        $f.name selection range 0 end
-        ttk::label $f.message -text {}
-        set close [list ::tk::RestoreFocusGrab $w $f.name destroy]
-        ttk::button $f.rename -text Rename -command [namespace code [list my CommitSourceName $source $w]]
-        ttk::button $f.cancel -text Cancel -command $close
-        grid $f.label -columnspan 3 -sticky w -pady {0 4}
-        grid $f.name -columnspan 3 -sticky ew
-        grid $f.message -columnspan 3 -sticky w -pady 4
-        grid x $f.rename $f.cancel -padx 3
-        grid columnconfigure $f 0 -weight 1
-        bind $f.name <Return> [list $f.rename invoke]
-        bind $f.name <KP_Enter> [list $f.rename invoke]
-        bind $w <Escape> $close
-        wm protocol $w WM_DELETE_WINDOW $close
-        ::tk::PlaceWindow $w widget $parent
-        ::tk::SetFocusGrab $w $f.name
+        set spec [dict create type entry title {Rename source} label {Source name} oktext Rename\
+                initial [$source configure -name]]
+        set w [::spicetracesurfer::gui::ModalDialog $WidgetsPaths(dataPanel).renameSource -spec $spec\
+                -applycommand [namespace code [list my CommitSourceName $source]]]
+        $w show
     }
-    method CommitSourceName {source w} {
-        # Validate against live names and keep the editor open on invalid input.
+    method CommitSourceName {source name} {
+        # Validate the submitted name against live permissions and registered names.
         #  source - Source selected by the context menu.
-        #  w - Rename dialog pathname.
-        set f $w.form
-        set name [$f.name get]
+        #  name - Proposed literal source name.
         if {$name eq [$source configure -name]} {
-            ::tk::RestoreFocusGrab $w $f.name destroy
             return
         }
         if {![my sourceRenameEnabled $source]} {
-            $f.message configure -text {Renaming is disabled for this source.}
-        } elseif {[string trim $name] eq {}} {
-            $f.message configure -text {Enter a nonblank source name.}
-        } elseif {$name in [my UnavailableSourceNames]} {
-            $f.message configure -text {This name is already in use or reserved.}
-        } else {
-            $source configure -name $name
-            $WidgetsPaths(dataPanel) treeview item $source -text $name
-            $WidgetsPaths(plotsPanel) refreshTraceLabels $source
-            ::tk::RestoreFocusGrab $w $f.name destroy
-            return
+            return -code error {Renaming is disabled for this source.}
         }
-        focus $f.name
-        $f.name selection range 0 end
+        if {[string trim $name] eq {}} {
+            return -code error {Enter a nonblank source name.}
+        }
+        if {$name in [my UnavailableSourceNames]} {
+            return -code error {This name is already in use or reserved.}
+        }
+        $source configure -name $name
+        $WidgetsPaths(dataPanel) treeview item $source -text $name
+        $WidgetsPaths(plotsPanel) refreshTraceLabels $source
     }
     method BuildTraceMenu {trace} {
         # Rebuild the destination menu from live docked, floating and hidden plots.

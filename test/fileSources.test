@@ -142,7 +142,7 @@ test fileSources-2.1 {invalid names keep the editor open and cancellation preser
     foreach name {{} {   } b.raw results calculation} {
         $f.name delete 0 end
         $f.name insert 0 $name
-        $f.rename invoke
+        $f.ok invoke
         lappend result [expr {[$f.message cget -text] ne {} && [$f.name get] eq $name}]
     }
     $f.cancel invoke
@@ -186,7 +186,7 @@ Values:
     set f [$session edit $source]
     $f.name delete 0 end
     $f.name insert 0 $name
-    $f.rename invoke
+    $f.ok invoke
     set result [list [winfo exists $f] [expr {[$source configure -name] eq $name}] \
             [expr {[$tree item $source -text] eq $name}] [expr {[$session open $path] eq $source}] \
             [expr {[$graph element cget line1 -ydata] eq $vector}] \
@@ -198,7 +198,7 @@ Values:
         set f [$session edit $source]
         $f.name delete 0 end
         $f.name insert 0 "new $format"
-        $f.rename invoke
+        $f.ok invoke
         lappend result [$graph element cget line1 -label]
     }
     set result
@@ -240,7 +240,7 @@ test fileSources-2.4 {recheck permission for a previously built menu and an open
     set f [$session edit $source]
     $f.name insert end changed
     $session sourceRenameEnabled $source false
-    $f.rename invoke
+    $f.ok invoke
     lappend result [expr {[$source configure -name] eq $old}] [expr {[$f.message cget -text] ne {}}]
     $f.cancel invoke
     set result
