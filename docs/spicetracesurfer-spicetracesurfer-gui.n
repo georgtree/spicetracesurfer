@@ -413,8 +413,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ preferenceUpdates\fP \fIfields preferences\fP
 .br
-\fBSESSIONOBJ PrepareWindowReveal\fP
-.br
 \fBSESSIONOBJ PropagatePreferences\fP \fIchanged\fP
 .br
 \fBSESSIONOBJ PublishResult\fP \fIoperation ?args?\fP
@@ -437,8 +435,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RemoveFileSource\fP \fIsource\fP
 .br
-\fBSESSIONOBJ RemoveStartupTag\fP
-.br
 \fBSESSIONOBJ RenameCalculation\fP \fItrace name\fP
 .br
 \fBSESSIONOBJ RenameItem\fP \fIitem name\fP
@@ -449,15 +445,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ resetPreferences\fP
 .br
-\fBSESSIONOBJ RevealWindow\fP
-.br
 \fBSESSIONOBJ SampleGraphs\fP \fIemit\fP
 .br
 \fBSESSIONOBJ SampleWindow\fP \fIw emit\fP
 .br
 \fBSESSIONOBJ SaveRecording\fP
-.br
-\fBSESSIONOBJ ScheduleWindowReveal\fP
 .br
 \fBSESSIONOBJ SelectAxis\fP \fItrace selected\fP
 .br
@@ -487,7 +479,21 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ WatchGraph\fP \fIw\fP
 .br
-\fBSESSIONOBJ WindowMapped\fP
+\fBWindowReveal create OBJNAME\fP \fIw repeat\fP
+.br
+\fBWindowReveal new\fP \fIw repeat\fP
+.br
+\fBWINDOWREVEALOBJ destroy\fP
+.br
+\fBWINDOWREVEALOBJ Cancel\fP
+.br
+\fBWINDOWREVEALOBJ Hidden\fP
+.br
+\fBWINDOWREVEALOBJ Mapped\fP
+.br
+\fBWINDOWREVEALOBJ Reveal\fP
+.br
+\fBWINDOWREVEALOBJ Schedule\fP
 .br
 .SH ::SPICETRACESURFER::GUI
 .SH "GUI ARCHITECTURE"
@@ -502,7 +508,17 @@ the panels, menus and embedded console exist, the usual preference actions confi
 The session then processes pending geometry work and shows the window in its requested state\&.
 On Windows the first map is transparent\&. A one-shot bindtag waits for the toplevel's own
 mapping, then schedules a 10 ms timer at idle to let the first paint finish before revealing it\&.
-This timing workaround applies only to startup\&. Later restores use normal window mapping\&.
+The main window uses this workaround only at startup\&. Preferences, modal forms and embedded
+TkCon and Graphtoolbar dialogs use it each time they open\&. An unmap cancels any pending
+reveal and prepares a reused dialog for its next map\&. Destruction releases the private tag
+and cancels either callback stage\&.
+.PP
+Create application dialogs while withdrawn and call WindowReveal prepare $w before showing
+them\&. For external widgets without a before-show callback, WindowReveal watch $parent
+observes successful toplevel creation on Windows\&. Only direct dialog children of registered
+console and graph toolbar frames qualify\&. The last parent removes the execution trace\&.
+Splitlayout floating panes, menus, tooltips and native file or message dialogs are outside
+this mechanism\&.
 .SS "OWNERSHIP AND IDENTITY"
 .PP
 \fISession\fP coordinates the data panel, plots panel and embedded console in the outer splitlayout\&.
@@ -4526,9 +4542,6 @@ Read the shared definition used to build and validate the preferences dialog\&.
 preferenceUpdates
 Group changed values by target widget and deduplicate actions in specification order\&.
 .TP
-PrepareWindowReveal
-Keep the Windows toplevel transparent during its initial paint, including a maximised launch\&.
-.TP
 PropagatePreferences
 Run the affected session actions, then configure each target with its grouped options\&.
 .TP
@@ -4562,9 +4575,6 @@ Remove a result from this session and reconcile plots using it on either coordin
 RemoveFileSource
 Close a session-owned file and reconnect surviving traces to their fallback axes\&.
 .TP
-RemoveStartupTag
-Remove only this session's private tag and preserve all other bindings and their order\&.
-.TP
 RenameCalculation
 Rename a result and update rows and labels referencing that particular object\&.
 .TP
@@ -4580,9 +4590,6 @@ Resolve the clicked object at invocation time so an old menu cannot delete a rep
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
 .TP
-RevealWindow
-Complete the one-time reveal if the session window still exists\&.
-.TP
 SampleGraphs
 Synchronize all plot windows at a command or recording boundary\&.
 .TP
@@ -4591,9 +4598,6 @@ Compare a plot's selection, axis ranges, crosshair mode and coordinate format\&.
 .TP
 SaveRecording
 Ask for a script path and submit the save command after the user confirms replacement\&.
-.TP
-ScheduleWindowReveal
-A zero-delay timer can run before Windows paints the newly mapped children\&.
 .TP
 SelectAxis
 Resolve live paths only when the dialog is accepted\&.
@@ -4636,9 +4640,6 @@ Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 .TP
 WatchGraph
 Connect a plot's committed edits and its graphtoolbar notifications to the recorder\&.
-.TP
-WindowMapped
-Only the toplevel carries this tag\&. Disarm it before processing further events\&.
 .RE
 .PP
 .RS -4n
@@ -5472,16 +5473,6 @@ Dictionary of preference keys and values\&.
 A two-element list containing action names and a dictionary of widget option lists\&.
 .PP
 .RS -4n
-\fBPrepareWindowReveal\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Keep the Windows toplevel transparent during its initial paint, including a maximised launch\&.
-.RS 4n
-\fBSESSIONOBJ PrepareWindowReveal\fP
-.br
-.RE
-.PP
-.RS -4n
 \fBPropagatePreferences\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -5717,16 +5708,6 @@ DataSource resolved from the current tree\&.
 .RE
 .PP
 .RS -4n
-\fBRemoveStartupTag\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Remove only this session's private tag and preserve all other bindings and their order\&.
-.RS 4n
-\fBSESSIONOBJ RemoveStartupTag\fP
-.br
-.RE
-.PP
-.RS -4n
 \fBRenameCalculation\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -5822,16 +5803,6 @@ Submit the complete set of defaults through the normal preference update path\&.
 The resulting preferences dictionary\&.
 .PP
 .RS -4n
-\fBRevealWindow\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Complete the one-time reveal if the session window still exists\&.
-.RS 4n
-\fBSESSIONOBJ RevealWindow\fP
-.br
-.RE
-.PP
-.RS -4n
 \fBSampleGraphs\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -5886,16 +5857,6 @@ Ask for a script path and submit the save command after the user confirms replac
 \fBDescription\fR
 .PP
 Cancellation leaves the buffer untouched\&. Report file errors in the application window\&.
-.PP
-.RS -4n
-\fBScheduleWindowReveal\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-A zero-delay timer can run before Windows paints the newly mapped children\&.
-.RS 4n
-\fBSESSIONOBJ ScheduleWindowReveal\fP
-.br
-.RE
 .PP
 .RS -4n
 \fBSelectAxis\fR (::spicetracesurfer::gui::Session)
@@ -6117,12 +6078,113 @@ PlotWindow widget to observe for the rest of its lifetime\&.
 .RE
 .PP
 .RS -4n
-\fBWindowMapped\fR (::spicetracesurfer::gui::Session)
+\fBWindowReveal\fR (::spicetracesurfer::gui)
 .RE
 .PP
-Only the toplevel carries this tag\&. Disarm it before processing further events\&.
+\fBMethod summary\fR
 .RS 4n
-\fBSESSIONOBJ WindowMapped\fP
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+Cancel
+Cancel either the idle callback or the subsequent timer\&.
+.TP
+Hidden
+Prevent an old callback from revealing a subsequent opening of the dialog\&.
+.TP
+Mapped
+Begin a single reveal sequence for this mapping\&.
+.TP
+Reveal
+Finish painting and release the one-shot startup helper\&.
+.TP
+Schedule
+A zero-delay timer can run before Windows paints the newly mapped children\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::WindowReveal)
+.RE
+.PP
+Attach only to the toplevel so child map events cannot start the timer\&.
+.RS 4n
+\fBWindowReveal create OBJNAME\fP \fIw repeat\fP
+.br
+\fBWindowReveal new\fP \fIw repeat\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Window to reveal\&.
+.TP
+repeat
+Keep the private tag for future mappings\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::WindowReveal)
+.RE
+.PP
+Preserve the other bindtags and their order even when the toplevel outlives us\&.
+.RS 4n
+\fBWINDOWREVEALOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBCancel\fR (::spicetracesurfer::gui::WindowReveal)
+.RE
+.PP
+Cancel either the idle callback or the subsequent timer\&.
+.RS 4n
+\fBWINDOWREVEALOBJ Cancel\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBHidden\fR (::spicetracesurfer::gui::WindowReveal)
+.RE
+.PP
+Prevent an old callback from revealing a subsequent opening of the dialog\&.
+.RS 4n
+\fBWINDOWREVEALOBJ Hidden\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBMapped\fR (::spicetracesurfer::gui::WindowReveal)
+.RE
+.PP
+Begin a single reveal sequence for this mapping\&.
+.RS 4n
+\fBWINDOWREVEALOBJ Mapped\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBReveal\fR (::spicetracesurfer::gui::WindowReveal)
+.RE
+.PP
+Finish painting and release the one-shot startup helper\&.
+.RS 4n
+\fBWINDOWREVEALOBJ Reveal\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSchedule\fR (::spicetracesurfer::gui::WindowReveal)
+.RE
+.PP
+A zero-delay timer can run before Windows paints the newly mapped children\&.
+.RS 4n
+\fBWINDOWREVEALOBJ Schedule\fP
 .br
 .RE
 

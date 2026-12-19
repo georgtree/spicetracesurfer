@@ -12,7 +12,17 @@ namespace eval ::spicetracesurfer::gui {
         The session then processes pending geometry work and shows the window in its requested state.
         On Windows the first map is transparent. A one-shot bindtag waits for the toplevel's own
         mapping, then schedules a 10 ms timer at idle to let the first paint finish before revealing it.
-        This timing workaround applies only to startup. Later restores use normal window mapping.
+        The main window uses this workaround only at startup. Preferences, modal forms and embedded
+        TkCon and Graphtoolbar dialogs use it each time they open. An unmap cancels any pending
+        reveal and prepares a reused dialog for its next map. Destruction releases the private tag
+        and cancels either callback stage.
+
+        Create application dialogs while withdrawn and call `WindowReveal prepare $w` before showing
+        them. For external widgets without a before-show callback, `WindowReveal watch $parent`
+        observes successful toplevel creation on Windows. Only direct dialog children of registered
+        console and graph toolbar frames qualify. The last parent removes the execution trace.
+        Splitlayout floating panes, menus, tooltips and native file or message dialogs are outside
+        this mechanism.
 
         ### Ownership and identity
 
@@ -757,6 +767,124 @@ oo::abstract create ::spicetracesurfer::gui::ColorsBlender {
     }
 }
 
+oo::class create ::spicetracesurfer::gui::WindowReveal {
+    # Each instance belongs to one toplevel and has its own bindtag and pending callback.
+    variable Window Tag Pending Repeat
+
+    self method prepare {w {repeat true}} {
+        # Hide the first Windows paint before the window manager maps a toplevel.
+        #  w - New toplevel pathname.
+        #  repeat - Also prepare later mappings of a reusable dialog.
+        if {[tk windowingsystem] eq {win32}} {
+            my new $w $repeat
+        }
+    }
+    self method watch {parent} {
+        # Observe library dialogs created directly inside a particular widget on Windows.
+        #  parent - Embedded console or graph toolbar frame.
+        if {[tk windowingsystem] ne {win32}} {
+            return
+        }
+        my WatchParent $parent
+    }
+    self method WatchParent {parent} {
+        # Share one creation observer until the final registered frame is destroyed.
+        #  parent - Widget that owns the library's dialogs.
+        my variable Parents
+        if {![info exists Parents]} {
+            set Parents {}
+            trace add execution ::toplevel leave [namespace code {my Created}]
+        }
+        if {![dict exists $Parents $parent]} {
+            dict set Parents $parent 1
+            bind $parent <Destroy> +[namespace code {my ForgetParent %W}]
+        }
+    }
+    self method ForgetParent {parent} {
+        # Release the observer when no dialog owners remain.
+        #  parent - Destroyed frame.
+        my variable Parents
+        dict unset Parents $parent
+        if {![dict size $Parents]} {
+            trace remove execution ::toplevel leave [namespace code {my Created}]
+            unset Parents
+        }
+    }
+    self method Created {command code w operation} {
+        # Prepare library dialogs before their first idle geometry pass.
+        #  command - Toplevel creation command.
+        #  code - Completion code.
+        #  w - New pathname on success or diagnostic on failure.
+        #  operation - Execution trace phase.
+        my variable Parents
+        if {$code != 0 || ![winfo exists $w] || ![dict exists $Parents [winfo parent $w]] ||
+                [winfo class $w] ni {Toplevel Dialog}} {
+            return
+        }
+        $w configure -background [ttk::style lookup TFrame -background]
+        my new $w true
+    }
+    constructor {w repeat} {
+        # Attach only to the toplevel so child map events cannot start the timer.
+        #  w - Window to reveal.
+        #  repeat - Keep the private tag for future mappings.
+        set Window $w
+        set Repeat $repeat
+        set Tag [namespace current]::reveal
+        bind $Tag <Map> [namespace code {my Mapped}]
+        bind $Tag <Unmap> [namespace code {my Hidden}]
+        bind $Tag <Destroy> [list [self] destroy]
+        bindtags $w [linsert [bindtags $w] 0 $Tag]
+        wm attributes $w -alpha 0.0
+    }
+    method Mapped {} {
+        # Begin a single reveal sequence for this mapping.
+        if {![info exists Pending]} {
+            set Pending [after idle [namespace code {my Schedule}]]
+        }
+    }
+    method Schedule {} {
+        # A zero-delay timer can run before Windows paints the newly mapped children.
+        set Pending [after 10 [namespace code {my Reveal}]]
+    }
+    method Reveal {} {
+        # Finish painting and release the one-shot startup helper.
+        unset Pending
+        if {[winfo exists $Window]} {
+            wm attributes $Window -alpha 1.0
+        }
+        if {!$Repeat} {
+            my destroy
+        }
+    }
+    method Hidden {} {
+        # Prevent an old callback from revealing a subsequent opening of the dialog.
+        my Cancel
+        if {[winfo exists $Window]} {
+            wm attributes $Window -alpha 0.0
+        }
+    }
+    method Cancel {} {
+        # Cancel either the idle callback or the subsequent timer.
+        if {[info exists Pending]} {
+            after cancel $Pending
+            unset Pending
+        }
+    }
+    destructor {
+        # Preserve the other bindtags and their order even when the toplevel outlives us.
+        my Cancel
+        if {[info exists Tag]} {
+            foreach event [bind $Tag] {
+                bind $Tag $event {}
+            }
+            if {[winfo exists $Window]} {
+                bindtags $Window [lsearch -all -inline -not -exact [bindtags $Window] $Tag]
+            }
+        }
+    }
+}
+
 oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     classmethod _ruffClassHook {} {
         # Supply the dialog specification and callback contract to Ruff.
@@ -818,6 +946,8 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         }
         set Window [toplevel [dict get $arguments path]]
         wm withdraw $Window
+        $Window configure -background [ttk::style lookup TFrame -background]
+        ::spicetracesurfer::gui::WindowReveal prepare $Window
         wm transient $Window [winfo toplevel [winfo parent $Window]]
         wm title $Window [dict get $spec title]
         set f [ttk::frame $Window.form -padding 12]
@@ -1028,6 +1158,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         set Providers [dict create]
         set Subwidgets(window) [toplevel $windowName]
         wm withdraw $windowName
+        WindowReveal prepare $windowName
         wm title $windowName Preferences
         wm transient $windowName [winfo toplevel [winfo parent $windowName]]
         wm minsize $windowName 500 350
@@ -1053,6 +1184,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             set PreviousFocus [focus]
             my RefreshChoices
             my LoadDraft $preferences
+            $w.top configure -background [ttk::style lookup TFrame -background]
             wm deiconify $w
             tkwait visibility $w
             grab set $w
@@ -1230,8 +1362,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     variable FileDataSources
     variable SourceRenameEnabled
     variable DragTag
-    variable StartupTag
-    variable RevealAfter
     variable DragState
     variable DragThreshold
     variable ToggleablePanes
@@ -1448,9 +1578,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[wm state $path] ne {withdrawn}} {
             wm withdraw $path
         }
-        if {[tk windowingsystem] eq {win32}} {
-            my PrepareWindowReveal
-        }
+        WindowReveal prepare $path false
         set FileDataSources {}
         set Preferences $DefaultPreferences
         my InitializeThemes
@@ -1474,13 +1602,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     destructor {
         set Recording 0
         ::spicetracesurfer::gui::commands::Uninstall [self]
-        # Cancel either pending reveal stage before destroying the window and its session bindings.
-        if {[info exists RevealAfter]} {
-            after cancel $RevealAfter
-        }
-        if {[info exists StartupTag]} {
-            my RemoveStartupTag
-        }
         # Destroying the root also removes Tk's bind command.
         if {[info exists DragTag]} {
             foreach event [bind $DragTag] {
@@ -1514,40 +1635,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set height [dict get $Preferences winHeight]
         wm geometry $w ${width}x${height}
         wm minsize $w 640 480
-    }
-    method PrepareWindowReveal {} {
-        # Keep the Windows toplevel transparent during its initial paint, including a maximised launch.
-        set w $WidgetsPaths(topWinPath)
-        set StartupTag [namespace current]::startup
-        bind $StartupTag <Map> [namespace code {my WindowMapped}]
-        bindtags $w [linsert [bindtags $w] 0 $StartupTag]
-        wm attributes $w -alpha 0.0
-    }
-    method RemoveStartupTag {} {
-        # Remove only this session's private tag and preserve all other bindings and their order.
-        set w $WidgetsPaths(topWinPath)
-        bind $StartupTag <Map> {}
-        if {[winfo exists $w]} {
-            bindtags $w [lsearch -all -inline -not -exact [bindtags $w] $StartupTag]
-        }
-        unset StartupTag
-    }
-    method WindowMapped {} {
-        # Only the toplevel carries this tag. Disarm it before processing further events.
-        my RemoveStartupTag
-        set RevealAfter [after idle [namespace code {my ScheduleWindowReveal}]]
-    }
-    method ScheduleWindowReveal {} {
-        # A zero-delay timer can run before Windows paints the newly mapped children.
-        set RevealAfter [after 10 [namespace code {my RevealWindow}]]
-    }
-    method RevealWindow {} {
-        # Complete the one-time reveal if the session window still exists.
-        unset RevealAfter
-        set w $WidgetsPaths(topWinPath)
-        if {[winfo exists $w]} {
-            wm attributes $w -alpha 1.0
-        }
     }
     method ShowWindow {} {
         # Process pending startup geometry and theme changes before showing the session window.
@@ -1819,6 +1906,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1 -namespace ::app\
                 -contextmenucommand [namespace code {my AddConsoleContexts}]
         set WidgetsPaths(console) $bottomRightNodeFrame.console
+        WindowReveal watch $WidgetsPaths(console)
         pack $WidgetsPaths(console) -fill both -expand 1
         dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
         # create menubar
@@ -4420,6 +4508,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set Path [ttk::frame $path]
         set Graphtoolbar [::rbc::graphtoolbar::graphtoolbar $Path.graphtoolbar -type $type -controlmode context\
                                   -interactive -menupostcommand ::ttkmenu::popup]
+        WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
         set Graph [$Graphtoolbar subwidget graph]
         set DefaultGrid [expr {![$Graph grid cget -hide]}]
         dict set GraphPreferences -title {}

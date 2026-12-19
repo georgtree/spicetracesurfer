@@ -8,22 +8,18 @@ testConstraint displayAvailable [expr {![catch {package require Tk}]}]
 
 namespace eval ::revealtest {
     # Exercise the Windows startup sequence directly on any Tk display.
-    oo::class create Session {
-        superclass ::spicetracesurfer::gui::Session
-        constructor {w} {
-            my variable WidgetsPaths
-            set WidgetsPaths(topWinPath) $w
-            my PrepareWindowReveal
-        }
-        method pending {} {
-            my variable RevealAfter
-            if {[info exists RevealAfter]} {
-                return $RevealAfter
+    variable helper ::spicetracesurfer::gui::WindowReveal
+    proc pending {object} {
+        if {[info object isa object $object]} {
+            upvar #0 [info object namespace $object]::Pending id
+            if {[info exists id]} {
+                return $id
             }
-            return
         }
+        return
     }
-    proc setup {} {
+    proc setup {{repeat false}} {
+        variable helper
         toplevel .startup
         wm withdraw .startup
         frame .startup.child
@@ -31,68 +27,130 @@ namespace eval ::revealtest {
         set ::revealtest::maps 0
         bind .startup <Map> {incr ::revealtest::maps}
         set ::revealtest::tags [bindtags .startup]
-        return [Session new .startup]
+        return [$helper new .startup $repeat]
     }
 }
 
 test windowReveal-1.1 {only the first toplevel map arms the reveal and existing bindings survive} \
         -constraints displayAvailable -setup {
-    set session [::revealtest::setup]
+    set reveal [::revealtest::setup]
 } -body {
     event generate .startup.child <Map>
-    set result [list [$session pending]]
+    set result [list [::revealtest::pending $reveal]]
     event generate .startup <Map>
-    set id [$session pending]
+    set id [::revealtest::pending $reveal]
     event generate .startup <Map>
-    lappend result [expr {[bindtags .startup] eq $::revealtest::tags}] [expr {[$session pending] eq $id}] \
+    lappend result [expr {[lrange [bindtags .startup] 1 end] eq $::revealtest::tags}] \
+            [expr {[::revealtest::pending $reveal] eq $id}] \
             [lindex [after info $id] 1] $::revealtest::maps
 } -cleanup {
-    $session destroy
+    destroy .startup
 } -result {{} 1 1 idle 3}
 
-test windowReveal-1.2 {destruction before mapping removes the session binding} \
+test windowReveal-1.2 {destruction before mapping removes the reveal binding} \
         -constraints displayAvailable -setup {
-    set session [::revealtest::setup]
+    set reveal [::revealtest::setup]
 } -body {
     set tag [lindex [bindtags .startup] 0]
     set installed [expr {[bind $tag <Map>] ne {}}]
-    $session destroy
+    destroy .startup
     list $installed [bind $tag <Map>] [winfo exists .startup]
 } -result {1 {} 0}
 
 foreach stage {idle timer} {
     test windowReveal-1.3-$stage "destruction cancels the pending $stage callback" \
             -constraints displayAvailable -setup {
-        set session [::revealtest::setup]
+        set reveal [::revealtest::setup]
     } -body {
         event generate .startup <Map>
         if {$stage eq {timer}} {
             update idletasks
         }
-        set id [$session pending]
+        set id [::revealtest::pending $reveal]
         set kind [lindex [after info $id] 1]
-        $session destroy
+        destroy .startup
         list $kind [expr {$id ni [after info]}]
     } -result [list $stage 1]
 }
 
 test windowReveal-1.4 {real mapping completes the reveal without rearming it} \
         -constraints displayAvailable -setup {
-    set session [::revealtest::setup]
+    set reveal [::revealtest::setup]
 } -body {
     wm deiconify .startup
     set deadline [expr {[clock milliseconds] + 2000}]
     while {[clock milliseconds] < $deadline} {
         update
-        if {$::revealtest::maps && [$session pending] eq {}} {
+        if {$::revealtest::maps && [::revealtest::pending $reveal] eq {}} {
             break
         }
         after 1
     }
     list [winfo ismapped .startup] [expr {[bindtags .startup] eq $::revealtest::tags}] \
-            [$session pending] [expr {[wm attributes .startup -alpha] == 1.0}]
+            [::revealtest::pending $reveal] [expr {[wm attributes .startup -alpha] == 1.0}]
 } -cleanup {
-    $session destroy
+    destroy .startup
 } -result {1 1 {} 1}
+
+test windowReveal-1.5 {withdraw cancels both stages and reuse starts a fresh reveal} \
+        -constraints displayAvailable -setup {
+    set reveal [::revealtest::setup true]
+} -body {
+    set result {}
+    foreach stage {idle timer} {
+        event generate .startup <Map>
+        if {$stage eq {timer}} {
+            update idletasks
+        }
+        set id [::revealtest::pending $reveal]
+        event generate .startup <Unmap>
+        lappend result [expr {$id ni [after info]}] [::revealtest::pending $reveal]
+    }
+    foreach pass {1 2} {
+        wm deiconify .startup
+        set deadline [expr {[clock milliseconds] + 2000}]
+        while {[clock milliseconds] < $deadline} {
+            update
+            if {[winfo ismapped .startup] && [::revealtest::pending $reveal] eq {}} {
+                break
+            }
+            after 1
+        }
+        lappend result [expr {[winfo ismapped .startup] && [wm attributes .startup -alpha] == 1.0}] \
+                [::revealtest::pending $reveal]
+        wm withdraw .startup
+        update
+    }
+    destroy .startup
+    lappend result [info object isa object $reveal]
+} -cleanup {
+    destroy .startup
+} -result {1 {} 1 {} 1 {} 1 {} 0}
+
+test windowReveal-1.6 {external dialog parents share an observer without affecting unrelated toplevels} \
+        -constraints displayAvailable -setup {
+    set helper $::revealtest::helper
+    set original [trace info execution ::toplevel]
+    frame .console
+    frame .toolbar
+    foreach parent {.console .toolbar .toolbar} {
+        namespace eval [info object namespace $helper] [list my WatchParent $parent]
+    }
+} -body {
+    set result {}
+    foreach w {.console.about .toolbar.top .floating} {
+        toplevel $w
+        wm withdraw $w
+        lappend result [expr {[bind [lindex [bindtags $w] 0] <Map>] ne {}}]
+    }
+    toplevel .console.menu -class Ttkmenu
+    lappend result [lindex [bindtags .console.menu] 0] [catch {toplevel .console.about}]
+    destroy .console
+    lappend result [expr {[trace info execution ::toplevel] ne $original}]
+    destroy .toolbar
+    lappend result [expr {[trace info execution ::toplevel] eq $original}] [info class instances $helper]
+} -cleanup {
+    destroy .console .toolbar .floating
+} -result {1 1 0 .console.menu 1 1 1 {}}
 
 cleanupTests

@@ -392,6 +392,48 @@ test session-1.2 {View toggles every panel and restores an undocked console} \
     lappend states [$m state $frame] [winfo exists [::app::widget console]]
 } -cleanup ::app::cleanup -result {hidden docked hidden docked hidden docked hidden floating 1}
 
+test session-1.3-reveal {Windows reveal is scoped to owned dialogs and cleaned up with the session} \
+        -constraints displayAvailable -setup {
+    # Exercise the Windows path on any display without changing Tk's own platform checks.
+    set helper ::spicetracesurfer::gui::WindowReveal
+    set ns [info object namespace $helper]
+    proc ${ns}::tk {option} {
+        return win32
+    }
+    set original [::trace info execution ::toplevel]
+    ::app::setup
+} -body {
+    set result {}
+    foreach pass {1 2} {
+        ::app::prefs show
+        lappend result [string match *::reveal [lindex [bindtags .app.preferences] 0]] \
+                [expr {[.app.preferences.top cget -background] eq [ttk::style lookup TFrame -background]}]
+        .app.preferences hide
+    }
+    ::spicetracesurfer::gui::ModalDialog .app.form -spec {type entry title Test} -applycommand list
+    .app.form show
+    lappend result [string match *::reveal [lindex [bindtags .app.form] 0]]
+    destroy .app.form
+    ::tkcon::About
+    set about [::app::widget console].about
+    lappend result [string match *::reveal [lindex [bindtags $about] 0]]
+    destroy $about
+    set plot [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set dialog [$plot subwidget toolbarFrame].top
+    toplevel $dialog
+    lappend result [string match *::reveal [lindex [bindtags $dialog] 0]]
+    destroy $dialog
+    set m [::app::widget topLayout]
+    set frame [winfo parent [::app::widget console]]
+    $m undock [$m node $frame]
+    lappend result [expr {[lsearch -glob [bindtags $frame] *::reveal] < 0}]
+    $::app::session destroy
+    lappend result [expr {[::trace info execution ::toplevel] eq $original}] [info class instances $helper]
+} -cleanup {
+    rename ${ns}::tk {}
+    ::app::cleanup
+} -result {1 1 1 1 1 1 1 1 1 {}}
+
 test session-1.3 {open Preferences from File, apply, cancel drafts, accept defaults and reuse the window} \
         -constraints displayAvailable -setup {
     set session [::app::setup]
