@@ -293,6 +293,18 @@ namespace eval ::spicetracesurfer::gui {
         It leaves unknown vectors alone and replaces custom labels on recognised Y vectors. Independent
         X vectors, element names and pen assignments do not participate in the lookup.
 
+        ### Removing a source
+
+        Choose **Remove source** on a file row or run `data remove $name` in TkCon. Removal closes the
+        session's file source and frees its vectors. The file stays on disk. Reopening it creates a fresh
+        source. Calculation sources and externally supplied rows are protected. Rename permissions apply
+        only to renaming.
+
+        The session checks for active evaluation and reload before touching the plots. Each plot removes
+        elements whose X or Y vector belongs to the source, including duplicate waveforms on different
+        tracks. It retains the tracks, axes and unrelated elements. Recording captures one `data remove`
+        command using the current name. Replay performs the same cleanup.
+
         ### From a trace to a plotted element
 
         Tree item IDs are model object commands. Display names need not identify a trace uniquely.
@@ -1757,7 +1769,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         menu $menu -tearoff 0
         $menu add command -label {Rename source...} -command [namespace code [list my EditSourceName $source]]\
                 -state [expr {[my sourceRenameEnabled $source] ? {normal} : {disabled}}]
+        $menu add command -label {Remove source} -command [namespace code [list my RequestSourceRemoval $source]]\
+                -state [expr {$source in [dict values $FileDataSources] ? {normal} : {disabled}}]
         return $menu
+    }
+    method RequestSourceRemoval {source} {
+        # Resolve the clicked object's current name only if it still belongs to this session.
+        #  source - File source captured when the menu was built.
+        if {$source ni [dict values $FileDataSources]} {
+            return
+        }
+        set name [$source configure -name]
+        if {$name eq {-help}} {
+            return [my Execute data remove -- $name]
+        }
+        my Execute data remove $name
     }
     method EditSourceName {source} {
         # Open a modal editor over the data panel, including when it is floating.
@@ -1921,6 +1947,25 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $tree focus $source
         $tree see $source
         return $source
+    }
+    method RemoveFileSource {source} {
+        # Close a session-owned file after releasing its consumers. Keep the input file on disk.
+        #  source - DataSource resolved from the current tree.
+        dict for {key registered} $FileDataSources {
+            if {$registered eq $source} {
+                $source checkIdle
+                if {$DragState ne {} && [[dict get $DragState trace] configure -source] eq $source} {
+                    my TraceDrag cancel
+                }
+                $WidgetsPaths(plotsPanel) removeSourceElements $source
+                $WidgetsPaths(dataPanel) removeDataSource $source
+                unset -nocomplain SourceRenameEnabled([info object creationid $source])
+                dict unset FileDataSources $key
+                $source destroy
+                return
+            }
+        }
+        return -code error {Only files opened by this session can be removed.}
     }
     method CreateDataSource {args} {
         # Create the calculation source or prompt for a file and populate the data panel.
@@ -2841,6 +2886,14 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
         my SyncFoldButton
     }
+    method removeDataSource {source} {
+        # Remove the source row, its descendants and its tooltip. The session owns the data.
+        #  source - DataSource object used as the root row ID.
+        set tree $Subwidgets(treeview)
+        ::tooltip::tooltip clear $tree,$source
+        $tree delete [list $source]
+        my SyncFoldButton
+    }
     method addTrace {trace} {
         # Insert a trace beneath its owner and display its metadata and optional axis name.
         #  trace - Trace object command.
@@ -3446,6 +3499,29 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return $records
     }
+    method TraceOwners {source} {
+        # Index loaded vector names without materializing lazy RAW traces.
+        #  source - DataSource to match, or empty for all sources.
+        #
+        # Returns: A dictionary mapping vector names to trace objects.
+        set owners [::spicetracesurfer::Trace vectorOwners]
+        if {$source eq {}} {
+            return $owners
+        }
+        return [dict filter $owners script {vector trace} {
+            expr {[$trace configure -source] eq $source}
+        }]
+    }
+    method removeSourceElements {source} {
+        # Remove waveforms from all tabs and detached panes before their vectors are destroyed.
+        #  source - File source being removed.
+        set owners [my TraceOwners $source]
+        if {[dict size $owners]} {
+            foreach w [my plotWindows] {
+                $w removeVectorElements $owners
+            }
+        }
+    }
     method refreshTraceLabels {{source {}}} {
         # Refresh trace labels after a source or trace rename, preserving each graph's format.
         #  source - For a source rename, restrict updates to its full labels. Omit to refresh all labels.
@@ -3462,12 +3538,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 continue
             }
             if {![info exists owners]} {
-                set owners [::spicetracesurfer::Trace vectorOwners]
-                if {$source ne {}} {
-                    set owners [dict filter $owners script {vector trace} {
-                        expr {[$trace configure -source] eq $source}
-                    }]
-                }
+                set owners [my TraceOwners $source]
             }
             incr changed [$w refreshTraceLabels $owners]
         }
@@ -4205,6 +4276,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[llength $elements]} {
             my Notify <<PlotWindowElementsRemoved>> [dict create elements $elements]
         }
+    }
+    method removeVectorElements {owners} {
+        # Remove dependent elements as part of a source edit, without issuing another user action.
+        #  owners - Dictionary keyed by the vector commands that will be released.
+        set elements {}
+        foreach element [$Graph element names] {
+            if {[dict exists $owners [$Graph element cget $element -xdata]] ||
+                    [dict exists $owners [$Graph element cget $element -ydata]]} {
+                lappend elements $element
+            }
+        }
+        my DeleteElements $elements
     }
     method DeleteElements {elements} {
         # Delete the requested elements and release automatic pens no longer referenced by surviving elements.

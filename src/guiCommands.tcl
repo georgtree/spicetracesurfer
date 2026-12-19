@@ -395,6 +395,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         open          Open
         info          Info
         rename        Rename
+        remove        Remove
         expand        Expand
         collapse      Collapse
         -help         {::spicetracesurfer::gui::commands::Help data}
@@ -492,6 +493,23 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         set owner [Owner $session $opts]
         Call $session CommitSourceName $owner [dict get $opts name]
         return [$owner configure -name]
+    }
+
+    proc Remove {session args} {
+        # Remove a file source and its plotted waveforms from this session.
+        #  source - Current display name of a RAW or CSV source opened by this session.
+        #
+        # Removes elements using the source for either axis, including hidden and floating plots.
+        # The input file stays on disk and can be opened again. Calculation sources and files in
+        # use by an asynchronous evaluation or reload cannot be removed.
+        #
+        # Synopsis: source
+        # Returns: An empty string.
+        set opts [Parse {data remove} {Remove a file source and its plotted waveforms} {
+            {source -help {File source name}}
+        } $args]
+        Call $session RemoveFileSource [Owner $session $opts]
+        return
     }
 
     proc Expand {session args} {

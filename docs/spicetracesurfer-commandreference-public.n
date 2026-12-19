@@ -27,6 +27,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata open\fP \fIpath ?-type type?\fP
 .br
+\fBdata remove\fP \fIsource\fP
+.br
 \fBdata rename\fP \fIsource name\fP
 .br
 \fBelement\fP \fIsubcommand \&.\&.\&.\fP
@@ -363,6 +365,9 @@ List registered sources in opening order\&.
 \fIopen\fP
 Open a file or select its existing source and return the source name\&.
 .TP
+\fIremove\fP
+Remove a file source and its plotted waveforms from this session\&.
+.TP
 \fIrename\fP
 Rename a source and refresh plotted labels\&.
 .RE
@@ -508,6 +513,33 @@ same name, the new source name includes enough of its path to distinguish it\&.
 \fBReturn value\fR
 .PP
 The display name assigned to the source\&.
+.PP
+.RS -4n
+\fBdata remove\fR (::commandReference::public)
+.RE
+.PP
+Remove a file source and its plotted waveforms from this session\&.
+.RS 4n
+\fBdata remove\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Current display name of a RAW or CSV source opened by this session\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Removes elements using the source for either axis, including hidden and floating plots\&.
+The input file stays on disk and can be opened again\&. Calculation sources and files in
+use by an asynchronous evaluation or reload cannot be removed\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
 .PP
 .RS -4n
 \fBdata rename\fR (::commandReference::public)

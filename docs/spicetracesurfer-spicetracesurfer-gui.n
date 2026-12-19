@@ -35,6 +35,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ RefreshCollapseIcon\fP
 .br
+\fBDATAPANELOBJ removeDataSource\fP \fIsource\fP
+.br
 \fBDATAPANELOBJ SetBranches\fP \fIopen\fP
 .br
 \fBDATAPANELOBJ subwidget\fP \fIname\fP
@@ -143,11 +145,15 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ refreshTraceLabels\fP \fI?source?\fP
 .br
+\fBPLOTSPANELOBJ removeSourceElements\fP \fIsource\fP
+.br
 \fBPLOTSPANELOBJ setFonts\fP \fI?args?\fP
 .br
 \fBPLOTSPANELOBJ SetGraphPreference\fP \fIkey value\fP
 .br
 \fBPLOTSPANELOBJ SetLayoutTheme\fP
+.br
+\fBPLOTSPANELOBJ TraceOwners\fP \fIsource\fP
 .br
 \fBPLOTSPANELOBJ ValidatePaneTitle\fP \fIlayout id oldTitle newTitle\fP
 .br
@@ -222,6 +228,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ RemoveElements\fP
 .br
 \fBPLOTWINDOWOBJ removeTrack\fP \fItrack\fP
+.br
+\fBPLOTWINDOWOBJ removeVectorElements\fP \fIowners\fP
 .br
 \fBPLOTWINDOWOBJ resetPreferences\fP
 .br
@@ -367,9 +375,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RememberLayout\fP \fIkind\fP
 .br
+\fBSESSIONOBJ RemoveFileSource\fP \fIsource\fP
+.br
 \fBSESSIONOBJ RemoveStartupTag\fP
 .br
 \fBSESSIONOBJ RenameSource\fP \fIsource name\fP
+.br
+\fBSESSIONOBJ RequestSourceRemoval\fP \fIsource\fP
 .br
 \fBSESSIONOBJ resetPreferences\fP
 .br
@@ -709,6 +721,17 @@ A direct change to -name emits no notification\&. Call $plotsPanel refreshTraceL
 refresh one source or omit the argument for all labels\&. Each refresh uses a temporary Y vector index\&.
 It leaves unknown vectors alone and replaces custom labels on recognised Y vectors\&. Independent
 X vectors, element names and pen assignments do not participate in the lookup\&.
+.SS "REMOVING A SOURCE"
+.PP
+Choose \fBRemove source\fP on a file row or run data remove $name in TkCon\&. Removal closes the
+session's file source and frees its vectors\&. The file stays on disk\&. Reopening it creates a fresh
+source\&. Calculation sources and externally supplied rows are protected\&. Rename permissions apply
+only to renaming\&.
+.PP
+The session checks for active evaluation and reload before touching the plots\&. Each plot removes
+elements whose X or Y vector belongs to the source, including duplicate waveforms on different
+tracks\&. It retains the tracks, axes and unrelated elements\&. Recording captures one data remove
+command using the current name\&. Replay performs the same cleanup\&.
 .SS "FROM A TRACE TO A PLOTTED ELEMENT"
 .PP
 Tree item IDs are model object commands\&. Display names need not identify a trace uniquely\&.
@@ -809,6 +832,9 @@ Return the current toolbar action for a standalone panel or its host session\&.
 .TP
 RefreshCollapseIcon
 Render the next action in the current theme's foreground colour\&.
+.TP
+removeDataSource
+Remove the source row, its descendants and its tooltip\&. The session owns the data\&.
 .TP
 SetBranches
 Apply the requested state to branch rows only\&.
@@ -1008,6 +1034,23 @@ Render the next action in the current theme's foreground colour\&.
 .RS 4n
 \fBDATAPANELOBJ RefreshCollapseIcon\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBremoveDataSource\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Remove the source row, its descendants and its tooltip\&. The session owns the data\&.
+.RS 4n
+\fBDATAPANELOBJ removeDataSource\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+DataSource object used as the root row ID\&.
 .RE
 .PP
 .RS -4n
@@ -1704,6 +1747,9 @@ Enumerate live plot windows across all pages and detached panes\&.
 refreshTraceLabels
 Refresh trace labels after a source or trace rename, preserving each graph's format\&.
 .TP
+removeSourceElements
+Remove waveforms from all tabs and detached panes before their vectors are destroyed\&.
+.TP
 setFonts
 Update the shared plot fonts from the interface and fixed-width settings\&.
 .TP
@@ -1712,6 +1758,9 @@ Propagate a changed default and share one vector lookup across the batch\&.
 .TP
 SetLayoutTheme
 Match the layout background to the plot surface during live resizing\&.
+.TP
+TraceOwners
+Index loaded vector names without materializing lazy RAW traces\&.
 .TP
 ValidatePaneTitle
 Check a proposed title against docked, floating and hidden pane titles\&.
@@ -2206,6 +2255,23 @@ an identifiable Y trace are preserved\&. No graph or element is recreated\&.
 The number of labels changed\&.
 .PP
 .RS -4n
+\fBremoveSourceElements\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Remove waveforms from all tabs and detached panes before their vectors are destroyed\&.
+.RS 4n
+\fBPLOTSPANELOBJ removeSourceElements\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+File source being removed\&.
+.RE
+.PP
+.RS -4n
 \fBsetFonts\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
@@ -2251,6 +2317,27 @@ Match the layout background to the plot surface during live resizing\&.
 \fBPLOTSPANELOBJ SetLayoutTheme\fP
 .br
 .RE
+.PP
+.RS -4n
+\fBTraceOwners\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Index loaded vector names without materializing lazy RAW traces\&.
+.RS 4n
+\fBPLOTSPANELOBJ TraceOwners\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+DataSource to match, or empty for all sources\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary mapping vector names to trace objects\&.
 .PP
 .RS -4n
 \fBValidatePaneTitle\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -2502,6 +2589,9 @@ Remove the selected waveforms from the graph while retaining their source data\&
 .TP
 removeTrack
 Remove an eligible track, its plotted elements and its generated primary Y axis\&.
+.TP
+removeVectorElements
+Remove dependent elements as part of a source edit, without issuing another user action\&.
 .TP
 resetPreferences
 Apply the latest defaults once and preserve the inheritance flag\&.
@@ -3181,6 +3271,23 @@ Track name within the graph\&.
 Source vectors survive removal\&. A missing, protected or last track is left in place\&.
 .PP
 .RS -4n
+\fBremoveVectorElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Remove dependent elements as part of a source edit, without issuing another user action\&.
+.RS 4n
+\fBPLOTWINDOWOBJ removeVectorElements\fP \fIowners\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owners
+Dictionary keyed by the vector commands that will be released\&.
+.RE
+.PP
+.RS -4n
 \fBresetPreferences\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -3794,11 +3901,17 @@ Append a command that takes one literal title, escaping the help switch if neces
 RememberLayout
 Index pane frames and split nodes before a layout operation can invalidate their IDs\&.
 .TP
+RemoveFileSource
+Close a session-owned file after releasing its consumers\&. Keep the input file on disk\&.
+.TP
 RemoveStartupTag
 Remove only this session's private tag and preserve all other bindings and their order\&.
 .TP
 RenameSource
 Submit an accepted source rename using the current name at the time of confirmation\&.
+.TP
+RequestSourceRemoval
+Resolve the clicked object's current name only if it still belongs to this session\&.
 .TP
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
@@ -4717,6 +4830,23 @@ A frame identifies its previous title\&. A split is addressed by a descendant ti
 number of levels to climb from that leaf\&.
 .PP
 .RS -4n
+\fBRemoveFileSource\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Close a session-owned file after releasing its consumers\&. Keep the input file on disk\&.
+.RS 4n
+\fBSESSIONOBJ RemoveFileSource\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+DataSource resolved from the current tree\&.
+.RE
+.PP
+.RS -4n
 \fBRemoveStartupTag\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -4744,6 +4874,23 @@ DataSource object selected in the tree\&.
 .TP
 name
 Proposed replacement name from the dialog\&.
+.RE
+.PP
+.RS -4n
+\fBRequestSourceRemoval\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve the clicked object's current name only if it still belongs to this session\&.
+.RS 4n
+\fBSESSIONOBJ RequestSourceRemoval\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+File source captured when the menu was built\&.
 .RE
 .PP
 .RS -4n

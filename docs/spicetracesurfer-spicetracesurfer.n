@@ -19,6 +19,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBDATASOURCEOBJ beginUse\fP \fIevaluator\fP
 .br
+\fBDATASOURCEOBJ checkIdle\fP
+.br
 \fBDATASOURCEOBJ CheckMetadataWritable\fP
 .br
 \fBDATASOURCEOBJ checkNotInUse\fP
@@ -334,6 +336,9 @@ Registers a newly committed trace in a potentially sealed collection\&.
 beginUse
 Borrows this source for an asynchronous evaluation, preventing reload and deletion\&.
 .TP
+checkIdle
+Check whether the source can be reloaded or destroyed before changing dependent widgets\&.
+.TP
 CheckMetadataWritable
 Rejects changes to the acquisition settings of a loaded file source\&.
 .TP
@@ -594,6 +599,20 @@ Owner protocol; validates the actual calling object\&. Multiple evaluators may b
 \fBReturn value\fR
 .PP
 Nothing\&.
+.PP
+.RS -4n
+\fBcheckIdle\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Check whether the source can be reloaded or destroyed before changing dependent widgets\&.
+.RS 4n
+\fBDATASOURCEOBJ checkIdle\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Nothing when idle\&. Raises the same busy error as \fIdestroy\fP during reload or evaluation\&.
 .PP
 .RS -4n
 \fBCheckMetadataWritable\fR (::spicetracesurfer::DataSource)

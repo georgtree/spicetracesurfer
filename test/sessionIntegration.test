@@ -86,7 +86,9 @@ namespace eval ::app {
                 $session destroy
             }
             foreach source $files {
-                $source destroy
+                if {[info object isa object $source]} {
+                    $source destroy
+                }
             }
             set files {}
             update
@@ -1492,6 +1494,175 @@ test recording-2.3 {individual branch notifications, failed commands and restart
     ::app::record start
     lappend result [::app::record stop]
 } -cleanup ::app::cleanup -result {1 1 0 1 {}}
+
+### Source removal
+
+test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and reopen the original file} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set path [file join [file dirname $::app::fixture] tran.raw]
+    set source [::app::loadFile $path]
+    set raw [$source getRawPlot plot0]
+    set trace [$raw getTrace v(vdd)]
+    set p {Plot 1}
+    set element [::app::trace add $p {tran.raw plot0 v(vdd)}]
+    set vector [$trace getVector]
+    set g [::app::graph]
+    set tree [::app::tree]
+    set other [::app::sample]
+    set keep [::app::trace add $p {sample.csv signal}]
+    $g element configure $element -label Custom
+    ::app::element select $p [list $element $keep]
+    $session sourceRenameEnabled $source false
+} -body {
+    set menu [::app::context $source source]
+    set result [list [expr {[$tree selection] eq [list [$other configure -source]]}] \
+            [$menu entrycget {Remove source} -state]]
+    ::app::record start
+    $menu invoke {Remove source}
+    update
+    lappend result [::app::record stop] [::app::data list] [$tree exists $source] [$tree exists $trace] \
+            [info object isa object $source] [info object isa object $raw] [info object isa object $trace] \
+            [namespace which -command $vector] [::app::element list $p] [::app::element selected $p] \
+            [$g pen names auto*] [file exists $path]
+    set reopened [::app::loadFile $path]
+    lappend result [expr {$source ne $reopened}] [$session sourceRenameEnabled $reopened] \
+            [::app::trace add $p {tran.raw plot0 v(vdd)}]
+} -cleanup ::app::cleanup -result {1 normal {{data remove tran.raw}} sample.csv 0 0 0 0 0 {} line2 line2 auto2 1 1 1 line1}
+
+test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden and floating plots} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+} -body {
+    ::tkcon::EmbeddedEval {
+        set path {sample.csv signal}
+        set p {Plot 1}
+        set tracks [plot add -type trackgraph]
+        set second [track add $tracks]
+        trace add $tracks $path
+        trace add $tracks $path -track $second
+        set detached [plot add]
+        set hidden [plot add]
+        foreach title [list $p $detached $hidden] {
+            trace add $title $path
+        }
+        plot undock $detached
+        plot hide $hidden
+        tab add
+        set current [lindex [plot list -tab [tab current]] 0]
+        trace add $current $path
+        update
+        data remove sample.csv
+        update
+        set summary [list [data list] [track list $tracks] [plot list -state floating] [plot list -state hidden]]
+        foreach title [list $p $tracks $detached $hidden $current] {
+            lappend summary [element list $title]
+        }
+        lappend summary [[[widget dataPanel] subwidget collapseButton] instate disabled]
+    }
+} -cleanup ::app::cleanup -result {{} {track1 track2} {{Plot 3}} {{Plot 4}} {} {} {} {} {} 1}
+
+test sourceRemoval-1.3 {remove X-only dependencies, preserving other sources and shared pens} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set x [::app::sample]
+    set source [::app::loadFile [makeFile "time,signal\n1,4\n2,5\n3,6\n" other.csv] csv]
+    set g [::app::graph]
+    set panel [::app::widget plotsPanel]
+    set mixed [$panel addElement Custom $x [$source getTrace signal] $g]
+    set keep [::app::trace add {Plot 1} {other.csv signal}]
+    set pen [$g element cget $mixed -pen]
+    $g element configure $keep -pen $pen
+} -body {
+    ::app::data remove sample.csv
+    list [$g element names] [$g pen names $pen] [dict get [::app::element info {Plot 1} $keep] ydata] \
+            [llength [::app::data list]]
+} -cleanup ::app::cleanup -result {line2 auto1 {other.csv signal} 1}
+
+test sourceRemoval-1.4 {protected, unknown and borrowed sources cause no partial edits or recordings} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set trace [::app::sample]
+    set source [$trace configure -source]
+    set calc [::spicetracesurfer::DataSource new derived calculation]
+    lappend ::app::files $calc
+    [::app::widget dataPanel] addDataSource $calc
+    set evaluator [::spicetracesurfer::Evaluator new -resultsource $calc]
+    $evaluator attach $source
+    ::app::trace add {Plot 1} {sample.csv signal}
+} -body {
+    set menu [::app::context $calc source]
+    ::app::record start
+    set result [list [$menu entrycget {Remove source} -state] [catch {::app::data remove derived}] \
+            [catch {::app::data remove missing}]]
+    $evaluator evaluateAsync {return done}
+    lappend result [catch {::app::data remove sample.csv} message options] [dict get $options -errorcode] \
+            [::app::element list {Plot 1}] [::app::data list] [::app::record stop]
+    update
+    ::app::data remove sample.csv
+    lappend result [::app::data list]
+} -cleanup {
+    update
+    $evaluator destroy
+    ::app::cleanup
+} -result {disabled 1 1 1 {SPICETRACESURFER SOURCE INUSE} line1 {sample.csv derived} {} derived}
+
+test sourceRemoval-1.5 {replay a menu removal by current name and reopen the same path} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory removeReplay]
+    ::app::record start
+    set source [::app::loadFile [file join [file dirname $::app::fixture] IGBT.txt] csv]
+    ::app::trace add {Plot 1} {IGBT.txt V(n001)}
+} -body {
+    set menu [::app::context $source source]
+    set name {run [error injection] $ref}
+    ::app::data rename IGBT.txt $name
+    $menu invoke {Remove source}
+    set result [list [expr {[lindex [::app::record commands] end] eq [list data remove $name]}]]
+    ::app::loadFile [file join [file dirname $::app::fixture] IGBT.txt] csv
+    lappend result [::app::element list {Plot 1}] [::integration::replay [file join $dir remove.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory removeReplay
+} -result {1 {} {}}
+
+test sourceRemoval-1.6 {literal help names and a stale menu cannot remove a replacement file} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set source [::app::loadFile $::app::fixture]
+    set menu [::app::context $source source]
+    ::app::data rename [$source configure -name] -help
+} -body {
+    ::app::record start
+    $menu invoke {Remove source}
+    set result [list [::app::record stop] [::app::data list]]
+    set replacement [::app::loadFile $::app::fixture]
+    ::app::data rename [$replacement configure -name] -help
+    $menu invoke {Remove source}
+    lappend result [::app::data list] [info object isa object $replacement]
+} -cleanup ::app::cleanup -result {{{data remove -- -help}} {} -help 1}
+
+test sourceRemoval-1.7 {removing a source during a drag restores the cursor and cancels the drop} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set trace [::app::sample]
+    set tree [::app::tree]
+    set cursor [$tree cget -cursor]
+    set g [::app::graph]
+} -body {
+    ::app::press $trace
+    set x [expr {[winfo rootx $g] + [winfo width $g]/2}]
+    set y [expr {[winfo rooty $g] + [winfo height $g]/2}]
+    event generate $tree <B1-Motion> -rootx $x -rooty $y
+    set result [list [expr {[$tree cget -cursor] ne $cursor}]]
+    ::app::data remove sample.csv
+    lappend result [expr {[$tree cget -cursor] eq $cursor}]
+    event generate $tree <ButtonRelease-1> -rootx $x -rooty $y
+    update
+    lappend result [$g element names] [::app::data list]
+} -cleanup ::app::cleanup -result {1 1 {} {}}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove

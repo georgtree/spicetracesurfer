@@ -345,12 +345,18 @@ oo::configurable create ::spicetracesurfer::DataSource {
             return -code error -errorcode {SPICETRACESURFER SOURCE BUSY} {DataSource reload is in progress}
         }
     }
+    method checkIdle {} {
+        # Check whether the source can be reloaded or destroyed before changing dependent widgets.
+        #
+        # Returns: Nothing when idle. Raises the same busy error as [destroy] during reload or evaluation.
+        my CheckNotReloading
+        my checkNotInUse
+    }
     method destroy {} {
         # Destroys the source and its owned data when no reload is active.
         #
         # Returns: Nothing. Reentrant destruction during reload is rejected before cleanup starts.
-        my CheckNotReloading
-        my checkNotInUse
+        my checkIdle
         next
     }
     destructor {
@@ -414,8 +420,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
         # are not batched across vectors. The owner restores vector protection even when a copy fails.
         # Nested reload and source destruction are rejected until staging, commit and cleanup finish.
         # Returns: This DataSource object.
-        my CheckNotReloading
-        my checkNotInUse
+        my checkIdle
         if {($type ne {file}) || ($filetype ni {raw csv})} {
             return -code error {Reload requires a RAW or CSV file source}
         }
