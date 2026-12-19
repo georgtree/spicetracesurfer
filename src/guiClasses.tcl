@@ -126,6 +126,9 @@ namespace eval ::spicetracesurfer::gui {
         display name, including after renaming. Both `results` and `calculation` refer to the result
         source. Use `::app::trace` for application operations and `::trace` for Tcl tracing.
 
+        Run `derive -help` or `publish -help` at the evaluator prompt. At the application prompt,
+        use `evaluate {derive -help}` or `evaluate {publish -help}` without switching contexts.
+
         `derive` computes a snapshot. `publish` transfers an existing unowned vector to a new trace.
         Both add a tree row immediately and return its local trace name, whether entered directly
         or through `evaluate`. For example, use `set name [derive offset {1 + 2}]` followed by
@@ -2288,8 +2291,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  operation - Evaluator operation, derive or publish.
         #  args - Arguments forwarded unchanged to the evaluator.
         #
-        # Returns: The local trace name for use with the results alias.
+        # Returns: The local trace name, or an empty result when the evaluator printed help.
         set trace [$Evaluator $operation {*}$args]
+        if {$trace eq {}} {
+            return
+        }
         $WidgetsPaths(dataPanel) addTrace $trace
         return [$trace configure -name]
     }

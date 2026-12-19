@@ -1265,6 +1265,15 @@ test evaluator-state-1.19 {detaching one alias leaves the other alias for the sa
     list $both $rejected $message [expr {[$e trace second sample] eq $vector}]
 } -cleanup {::evtest::cleanup} -result {1 1 {Source alias 'first' is not attached} 1}
 
+test evaluator-help-1.1 {help preserves literal trace names and option values} -body {
+    lassign [::evtest::setup] result e
+    set first [$e derive -help 1]
+    set v [rbc::vector create #auto -variable {}]
+    $v set {2 3}
+    set second [$e publish another $v -type -help]
+    list [$first configure -name] [[$first getVector] range 0 end] [$second configure -type]
+} -cleanup {::evtest::cleanup} -result {-help 1.0 -help}
+
 test evaluator-vector-2.1 {derive evaluates in session scope and registers its trace} -body {
     lassign [::evtest::setup] result e
     set tr [$e evaluate {

@@ -1942,6 +1942,43 @@ test sourceReload-1.9 {automatic limits follow new samples while a manual range 
             [expr {$x eq [::app::view get $p -axes x]}]
 } -cleanup ::app::cleanup -result {1 1}
 
+test evaluatorGui-help-1.1 {both prompts print publication help without publishing a result} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set output $::tkcon::PRIV(console)
+    set tree [::app::tree]
+    set calc [lindex [$tree children {}] 0]
+    set vectors [lsort [::rbc::vector names]]
+} -body {
+    foreach context {app evaluator} {
+        ::app::session context $context
+        foreach op {derive publish} {
+            set script [list $op -help]
+            if {$context eq {app}} {
+                set script [list evaluate $script]
+            }
+            set before [$output index output]
+            set result [::tkcon::EmbeddedEval $script]
+            set message [$output get $before output]
+            if {$result ne {} || [::app::session context] ne $context} {
+                error "Unexpected result or context for $script"
+            }
+            set parameter [expr {$op eq {derive} ? {expression} : {vector}}]
+            foreach word [list "$op name $parameter" -axis -type unknown] {
+                if {[string first $word $message] < 0} {
+                    error "Missing $word in $message"
+                }
+            }
+            if {([string first -numtype $message] >= 0) != ($op eq {derive}) ||
+                    [regexp -line {^ +--?help( |$)} $message]} {
+                error "Unexpected switches in $message"
+            }
+        }
+    }
+    list [::app::trace list calculation] [$tree children $calc] [expr {$vectors eq [lsort [::rbc::vector names]]}] \
+            [::tkcon::EmbeddedEval {derive afterHelp {2 + 3}}]
+} -cleanup ::app::cleanup -result {{} {} 1 afterHelp}
+
 test evaluatorGui-1.1 {startup, persistent namespace, context switching and cleanup} \
         -constraints displayAvailable -setup {
     ::app::setup

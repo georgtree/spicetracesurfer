@@ -1707,6 +1707,10 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 registered child destruction are blocked. Borrows do not protect against deliberate vector destruction,
                 readonly removal or namespace manipulation. Multiple evaluators can borrow a source concurrently.
 
+                Run `derive -help` or `publish -help` in the evaluator namespace to print the available
+                parameters, switches and defaults without creating a trace or transferring a vector.
+                Only a sole `-help` argument requests help.
+
                 #### X axes
                 In a RAW plot the first variable supplies the default X trace for its siblings. In CSV input the
                 first column serves the same purpose. The first trace itself has an empty axis. File reload follows
@@ -2346,7 +2350,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # An unused result name is required. Failed evaluation/publication cleans up the uncommitted vector. Arbitrary
         # expression side effects, including nested successful derives, remain.
         # Synopsis: name expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?
-        # Returns: The newly registered Trace object command.
+        # Synopsis: -help
+        # Returns: The newly registered Trace object command, or an empty result after printing help.
         return [my RunCommand derive $args]
     }
     method DeriveImpl {args} {
@@ -2366,12 +2371,17 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # expression side effects, including nested successful derives, remain.
         # Synopsis: name expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?
         # Returns: The newly registered Trace object command.
-        set arguments [argparse -inline -pfirst {
-            name
-            expression
-            -axis=
-            {-type= -default unknown}
-            {-numtype= -default auto}
+        # Only the single argument requests help. Names and option values can literally be -help.
+        set help {}
+        if {$args eq {-help}} {
+            set help {-hidehelp -synopsiscmd derive -help {Evaluate an RBC vector expression and publish its result}}
+        }
+        set arguments [argparse -inline -pfirst {*}$help {
+            {name -help {Unused trace name in the calculation source}}
+            {expression -help {RBC expression. Use braces to defer substitutions, e.g. {[trace input.csv y] * 2}}}
+            {-axis= -help {Axis path: {result}, {source trace} or {source plot trace}. Omit to infer, use {} for none}}
+            {-type= -default unknown -help {Physical type of the result, e.g. voltage}}
+            {-numtype= -default auto -help {Numeric type: auto, real or complex}}
         }]
         my CheckResultName [dict get $arguments name]
         set numtype [dict get $arguments numtype]
@@ -2434,7 +2444,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # }
         # ```
         # Synopsis: name vector ?-type physicalType? ?-axis tracePath?
-        # Returns: The newly registered Trace object command.
+        # Synopsis: -help
+        # Returns: The newly registered Trace object command, or an empty result after printing help.
         return [my RunCommand publish $args]
     }
     method PublishImpl {args} {
@@ -2464,11 +2475,15 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # ```
         # Synopsis: name vector ?-type physicalType? ?-axis tracePath?
         # Returns: The newly registered Trace object command.
-        set arguments [argparse -inline -pfirst {
-            name
-            vector
-            -axis=
-            {-type= -default unknown}
+        set help {}
+        if {$args eq {-help}} {
+            set help {-hidehelp -synopsiscmd publish -help {Transfer an existing RBC vector to a new calculation trace}}
+        }
+        set arguments [argparse -inline -pfirst {*}$help {
+            {name -help {Unused trace name in the calculation source}}
+            {vector -help {Unowned RBC vector command. Its original name becomes invalid after transfer}}
+            {-axis= -help {Axis path: {result}, {source trace} or {source plot trace}. Omit for the default, use {} for none}}
+            {-type= -default unknown -help {Physical type of the result, e.g. voltage}}
         }]
         my CheckResultName [dict get $arguments name]
         # Relative vector commands are resolved in the user session, even when
