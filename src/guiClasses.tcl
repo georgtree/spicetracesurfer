@@ -371,6 +371,38 @@ namespace eval ::spicetracesurfer::gui {
         It leaves unknown vectors alone and replaces custom labels on recognised Y vectors. Independent
         X vectors, element names and pen assignments do not participate in the lookup.
 
+        ### Changing a trace axis
+
+        Right-click a trace and choose **Change axis...**. The single-selection dialog lists current
+        real traces of the same length across RAW plots, CSV files and calculations. Each choice shows
+        the full path. Opening the dialog reads metadata only. Choose **Default** to clear the override.
+
+        Use the same operation in the application console. Both arguments are literal Tcl lists.
+        The second argument can also be the word `default`.
+
+            trace axis {input.csv voltage} {reference.csv time}
+            trace axis {run.raw plot0 v(out)} {run.raw plot0 sweep}
+            trace axis {calculation scaled} {input.csv time}
+            trace axis {input.csv voltage} default
+
+        The command returns the effective axis path. In `trace info`, `axis` is the effective path
+        and `axisoverride` is empty when following the default. Explicitly choosing the current first
+        column pins that trace even if the file is reordered. The **Default** choice follows the
+        current first column or RAW vector. That first trace has no default axis of its own.
+        For calculations, **Default** restores the original association if it still exists.
+
+        The session records one `trace axis` operation with source, optional plot and trace names.
+        It reconnects elements whose Y vector belongs to the edited trace and whose X vector matched
+        its previous axis. This includes inactive tabs, hidden panes, floating windows and every track.
+        A different X vector stays independent. Reconnecting preserves element names, labels, pens,
+        selection and track assignments. Explicit overrides show their full paths in the tree.
+
+        Reload keeps a matching override even when columns move. If its target disappears, the trace
+        falls back to its default. A reappearing name does not reclaim the override. A surviving but
+        incompatible axis remains assigned for inspection. If the effective axis is missing or
+        incompatible, affected waveforms are removed. Choose a compatible axis and add them again.
+        Changing a display axis does not change calculation dependencies or recompute samples.
+
         ### Reloading a source
 
         Choose **Reload source** on a file row or run `data reload $name` in TkCon. The session reuses
@@ -396,8 +428,9 @@ namespace eval ::spicetracesurfer::gui {
         only to renaming.
 
         The session checks for active evaluation and reload before touching the plots. Each plot removes
-        elements whose X or Y vector belongs to the source, including duplicate waveforms on different
-        tracks. It retains the tracks, axes and unrelated elements. Recording captures one `data remove`
+        elements whose Y vector belongs to the source. When only X disappears, an element following
+        an override switches to a compatible default if available. Otherwise the element is removed.
+        The plot retains tracks, axes and unrelated elements. Recording captures one `data remove`
         command using the current name. Replay performs the same cleanup.
 
         ### From a trace to a plotted element
@@ -1964,6 +1997,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $source configure -name $name
         $WidgetsPaths(dataPanel) treeview item $source -text $name
         $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+        $WidgetsPaths(dataPanel) refreshAxisOverrides
         $WidgetsPaths(plotsPanel) refreshTraceLabels $source
     }
     method BuildTraceMenu {trace} {
@@ -1988,7 +2022,73 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 [$trace configure -axisstatus] eq {valid}}]
         $menu add cascade -label {Add to graph} -menu $menu.addTo\
                 -state [expr {$enabled ? {normal} : {disabled}}]
+        $menu add command -label {Change axis...} -command [namespace code [list my EditAxis $trace]]
         return $menu
+    }
+    method EditAxis {trace} {
+        # Offer compatible traces from every source, using object IDs even when labels coincide.
+        #  trace - Trace selected in the data tree.
+        set panel $WidgetsPaths(dataPanel)
+        set default [$trace defaultAxis]
+        set label {Default (no axis)}
+        if {$default ne {}} {
+            set label "Default ([TraceLabel $default full])"
+        }
+        set choices [dict create default $label]
+        foreach candidate [$panel treeview tag has trace] {
+            if {[$trace axisStatus $candidate] eq {valid}} {
+                dict set choices $candidate [TraceLabel $candidate full]
+            }
+        }
+        set current [$trace configure -axisoverride]
+        if {$current eq {}} {
+            set current default
+        }
+        set initial {}
+        if {[dict exists $choices $current]} {
+            set initial [list $current]
+        }
+        set spec [dict create type selection title {Change axis} label [TraceLabel $trace full]\
+                multiple false choices $choices initial $initial]
+        set w [ModalDialog $panel.changeAxis -spec $spec -applycommand [namespace code [list my SelectAxis $trace]]]
+        $w show
+    }
+    method SelectAxis {trace selected} {
+        # Resolve live paths only when the dialog is accepted.
+        #  trace - Trace being edited.
+        #  selected - Single selected object ID or the default entry.
+        if {[llength $selected] != 1} {
+            return -code error {Select an axis or the default.}
+        }
+        set axis [lindex $selected 0]
+        if {$axis ne {default}} {
+            set axis [::spicetracesurfer::gui::commands::TracePath $axis]
+        }
+        my Execute trace axis [::spicetracesurfer::gui::commands::TracePath $trace] $axis
+    }
+    method ChangeAxis {trace axis} {
+        # Apply one display override and reconnect elements following the previous axis.
+        #  trace - Trace supplying plotted Y values.
+        #  axis - Replacement X trace, or empty to restore the default.
+        set old [$trace configure -axisoverride]
+        if {$axis eq $old} {
+            return
+        }
+        set bindings [$WidgetsPaths(plotsPanel) axisElements $trace]
+        $trace configure -axisoverride $axis
+        if {[dict size $bindings] && [$trace configure -axisstatus] eq {valid}} {
+            # Resolve lazy RAW data before changing any element.
+            try {
+                [$trace configure -axis] getVector
+            } on error {message options} {
+                $trace configure -axisoverride $old
+                return -options $options $message
+            }
+        }
+        $WidgetsPaths(dataPanel) refreshAxis $trace
+        dict for {window elements} $bindings {
+            $window refreshSourceElements $elements
+        }
     }
     method AddGraphSubmenu {menu label records trace} {
         # Append one destination group with a nested choice for each track graph.
@@ -2130,18 +2230,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my RefreshCalculations
     }
     method RemoveFileSource {source} {
-        # Close a session-owned file after releasing its consumers. Keep the input file on disk.
+        # Close a session-owned file and reconnect surviving traces to their fallback axes.
         #  source - DataSource resolved from the current tree.
         set key [my FileSourceKey $source]
         $Evaluator detach [$source configure -name]
         if {$DragState ne {} && [[dict get $DragState trace] configure -source] eq $source} {
             my TraceDrag cancel
         }
-        $WidgetsPaths(plotsPanel) removeSourceElements $source
+        set bindings [$WidgetsPaths(plotsPanel) sourceElements $source]
         $WidgetsPaths(dataPanel) removeDataSource $source
         unset -nocomplain SourceRenameEnabled([info object creationid $source])
         dict unset FileDataSources $key
         $source destroy
+        dict for {window elements} $bindings {
+            $window refreshSourceElements $elements
+        }
         my RefreshCalculations
     }
     method RefreshCalculations {} {
@@ -2153,6 +2256,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
         $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+        $WidgetsPaths(dataPanel) refreshAxisOverrides
         set stale {}
         dict for {name trace} [$CalculationDataSource getTraces] {
             if {[$trace configure -stale] && [$trace getLoadedVector] ne {}} {
@@ -2932,8 +3036,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             preamble {
                 Displays sources, raw plots and traces in a tree. Object commands identify rows. The panel reports
                 context requests through `<<DataPanelContext>>` and leaves destination selection to the session.
-                The Axis column shows the local axis name for file rows. For calculated traces it shows
-                the full path of the inferred or explicit axis, independent of the legend format.
+                The Axis column shows local names for file defaults. For calculated traces and overridden
+                file traces it shows the full path of the axis, independent of the legend format.
                 For example, `input.raw → plot0 → time` and `input.csv → time` identify different axes.
                 The column grows to fit calculated paths until manually resized. Missing axes leave it blank.
 
@@ -3206,10 +3310,28 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         if {[$trace configure -stale]} {
             $tree item $trace -text "\[stale\] [$trace configure -name]"
         }
+        my refreshAxis $trace
+    }
+    method refreshAxisOverrides {} {
+        # Refresh cross-source paths and defaults after a rename, reload or removal.
+        foreach trace [$Subwidgets(treeview) tag has axisOverride] {
+            my refreshAxis $trace
+        }
+    }
+    method refreshAxis {trace} {
+        # Update the Axis column and index rows with an active override.
+        #  trace - Trace object used as the tree row ID.
+        set tree $Subwidgets(treeview)
+        set override [$trace configure -axisoverride]
+        if {$override ne {}} {
+            $tree tag add axisOverride [list $trace]
+        } elseif {[$tree tag has axisOverride $trace]} {
+            $tree tag remove axisOverride [list $trace]
+        }
         set axis [$trace configure -axis]
         if {$axis eq {}} {
             set label {}
-        } elseif {[[$trace configure -source] configure -type] eq {calculation}} {
+        } elseif {$override ne {} || [[$trace configure -source] configure -type] eq {calculation}} {
             set label [TraceLabel $axis full]
             my FitAxisColumn $label
         } else {
@@ -3218,7 +3340,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         $tree set $trace axis $label
     }
     method FitAxisColumn {label} {
-        # Grow the Axis column for a calculated trace until the user chooses a width.
+        # Grow the Axis column for a full path until the user chooses a width.
         #  label - Full display path of the associated axis.
         set tree $Subwidgets(treeview)
         if {[$tree column axis -width] != $AutoAxisWidth} {
@@ -3835,6 +3957,27 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return [dict filter $owners script {vector trace} {
             expr {[$trace configure -source] eq $source}
         }]
+    }
+    method axisElements {trace} {
+        # Find every plotted copy using this Y trace and its associated X vector.
+        #  trace - Trace about to change its axis.
+        #
+        # Returns: Per-window bindings for the normal source refresh path.
+        set bindings {}
+        set axis [$trace configure -axis]
+        if {$axis eq {} || [$trace getLoadedVector] eq {} || [$axis getLoadedVector] eq {}} {
+            return $bindings
+        }
+        set owners [dict create [$axis getLoadedVector] $axis [$trace getLoadedVector] $trace]
+        foreach window [my plotWindows] {
+            set matches [dict filter [$window vectorElements $owners] script {name binding} {
+                expr {[lindex $binding 1] eq $trace && [lindex $binding 2]}
+            }]
+            if {[dict size $matches]} {
+                dict set bindings $window $matches
+            }
+        }
+        return $bindings
     }
     method sourceElements {source} {
         # Snapshot all graph bindings to a source before reloading it.

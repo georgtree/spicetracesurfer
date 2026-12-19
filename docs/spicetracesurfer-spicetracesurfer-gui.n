@@ -39,6 +39,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ PruneRows\fP \fIparent children\fP
 .br
+\fBDATAPANELOBJ refreshAxis\fP \fItrace\fP
+.br
+\fBDATAPANELOBJ refreshAxisOverrides\fP
+.br
 \fBDATAPANELOBJ RefreshCollapseIcon\fP
 .br
 \fBDATAPANELOBJ refreshDataSource\fP \fIsource\fP
@@ -126,6 +130,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTSPANELOBJ AddTabButton\fP \fI?args?\fP
 .br
 \fBPLOTSPANELOBJ addTrace\fP \fItrace target ?track?\fP
+.br
+\fBPLOTSPANELOBJ axisElements\fP \fItrace\fP
 .br
 \fBPLOTSPANELOBJ dropTarget\fP \fIgraph X Y\fP
 .br
@@ -323,6 +329,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ BuildTraceMenu\fP \fItrace\fP
 .br
+\fBSESSIONOBJ ChangeAxis\fP \fItrace axis\fP
+.br
 \fBSESSIONOBJ Close\fP
 .br
 \fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
@@ -340,6 +348,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
 .br
 \fBSESSIONOBJ destroy\fP
+.br
+\fBSESSIONOBJ EditAxis\fP \fItrace\fP
 .br
 \fBSESSIONOBJ EditSourceName\fP \fIsource\fP
 .br
@@ -430,6 +440,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ SaveRecording\fP
 .br
 \fBSESSIONOBJ ScheduleWindowReveal\fP
+.br
+\fBSESSIONOBJ SelectAxis\fP \fItrace selected\fP
 .br
 \fBSESSIONOBJ setFonts\fP
 .br
@@ -846,6 +858,41 @@ A direct change to -name emits no notification\&. Call $plotsPanel refreshTraceL
 refresh one source or omit the argument for all labels\&. Each refresh uses a temporary Y vector index\&.
 It leaves unknown vectors alone and replaces custom labels on recognised Y vectors\&. Independent
 X vectors, element names and pen assignments do not participate in the lookup\&.
+.SS "CHANGING A TRACE AXIS"
+.PP
+Right-click a trace and choose \fBChange axis\&.\&.\&.\fP\&. The single-selection dialog lists current
+real traces of the same length across RAW plots, CSV files and calculations\&. Each choice shows
+the full path\&. Opening the dialog reads metadata only\&. Choose \fBDefault\fP to clear the override\&.
+.PP
+Use the same operation in the application console\&. Both arguments are literal Tcl lists\&.
+The second argument can also be the word default\&.
+.PP
+.RS 4n
+.nf
+trace axis {input\&.csv voltage} {reference\&.csv time}
+trace axis {run\&.raw plot0 v(out)} {run\&.raw plot0 sweep}
+trace axis {calculation scaled} {input\&.csv time}
+trace axis {input\&.csv voltage} default
+.fi
+.RE
+.PP
+The command returns the effective axis path\&. In trace info, axis is the effective path
+and axisoverride is empty when following the default\&. Explicitly choosing the current first
+column pins that trace even if the file is reordered\&. The \fBDefault\fP choice follows the
+current first column or RAW vector\&. That first trace has no default axis of its own\&.
+For calculations, \fBDefault\fP restores the original association if it still exists\&.
+.PP
+The session records one trace axis operation with source, optional plot and trace names\&.
+It reconnects elements whose Y vector belongs to the edited trace and whose X vector matched
+its previous axis\&. This includes inactive tabs, hidden panes, floating windows and every track\&.
+A different X vector stays independent\&. Reconnecting preserves element names, labels, pens,
+selection and track assignments\&. Explicit overrides show their full paths in the tree\&.
+.PP
+Reload keeps a matching override even when columns move\&. If its target disappears, the trace
+falls back to its default\&. A reappearing name does not reclaim the override\&. A surviving but
+incompatible axis remains assigned for inspection\&. If the effective axis is missing or
+incompatible, affected waveforms are removed\&. Choose a compatible axis and add them again\&.
+Changing a display axis does not change calculation dependencies or recompute samples\&.
 .SS "RELOADING A SOURCE"
 .PP
 Choose \fBReload source\fP on a file row or run data reload $name in TkCon\&. The session reuses
@@ -870,8 +917,9 @@ source\&. Calculation sources and externally supplied rows are protected\&. Rena
 only to renaming\&.
 .PP
 The session checks for active evaluation and reload before touching the plots\&. Each plot removes
-elements whose X or Y vector belongs to the source, including duplicate waveforms on different
-tracks\&. It retains the tracks, axes and unrelated elements\&. Recording captures one data remove
+elements whose Y vector belongs to the source\&. When only X disappears, an element following
+an override switches to a compatible default if available\&. Otherwise the element is removed\&.
+The plot retains tracks, axes and unrelated elements\&. Recording captures one data remove
 command using the current name\&. Replay performs the same cleanup\&.
 .SS "FROM A TRACE TO A PLOTTED ELEMENT"
 .PP
@@ -956,8 +1004,8 @@ An RGB colour in hexadecimal notation\&.
 .PP
 Displays sources, raw plots and traces in a tree\&. Object commands identify rows\&. The panel reports
 context requests through <<DataPanelContext>> and leaves destination selection to the session\&.
-The Axis column shows the local axis name for file rows\&. For calculated traces it shows
-the full path of the inferred or explicit axis, independent of the legend format\&.
+The Axis column shows local names for file defaults\&. For calculated traces and overridden
+file traces it shows the full path of the axis, independent of the legend format\&.
 For example, input\&.raw → plot0 → time and input\&.csv → time identify different axes\&.
 The column grows to fit calculated paths until manually resized\&. Missing axes leave it blank\&.
 .PP
@@ -993,7 +1041,7 @@ expandAll
 Open all sources and RAW plots without changing selection or loading vectors\&.
 .TP
 FitAxisColumn
-Grow the Axis column for a calculated trace until the user chooses a width\&.
+Grow the Axis column for a full path until the user chooses a width\&.
 .TP
 GetItemTags
 Collect the recognised model tags for a tree item\&.
@@ -1006,6 +1054,12 @@ Return the current toolbar action for a standalone panel or its host session\&.
 .TP
 PruneRows
 Delete only rows missing from the updated model collection\&.
+.TP
+refreshAxis
+Update the Axis column and index rows with an active override\&.
+.TP
+refreshAxisOverrides
+Refresh cross-source paths and defaults after a rename, reload or removal\&.
 .TP
 RefreshCollapseIcon
 Render the next action in the current theme's foreground colour\&.
@@ -1164,7 +1218,7 @@ Open all sources and RAW plots without changing selection or loading vectors\&.
 \fBFitAxisColumn\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
-Grow the Axis column for a calculated trace until the user chooses a width\&.
+Grow the Axis column for a full path until the user chooses a width\&.
 .RS 4n
 \fBDATAPANELOBJ FitAxisColumn\fP \fIlabel\fP
 .br
@@ -1247,6 +1301,33 @@ Tree item identifying the source or RAW plot\&.
 .TP
 children
 Current name to object dictionary for this parent\&.
+.RE
+.PP
+.RS -4n
+\fBrefreshAxis\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Update the Axis column and index rows with an active override\&.
+.RS 4n
+\fBDATAPANELOBJ refreshAxis\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object used as the tree row ID\&.
+.RE
+.PP
+.RS -4n
+\fBrefreshAxisOverrides\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Refresh cross-source paths and defaults after a rename, reload or removal\&.
+.RS 4n
+\fBDATAPANELOBJ refreshAxisOverrides\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -1940,6 +2021,9 @@ Create and select a uniquely named tab containing an ordinary graph\&.
 addTrace
 Plot a trace against its associated axis and optionally follow its docked destination\&.
 .TP
+axisElements
+Find every plotted copy using this Y trace and its associated X vector\&.
+.TP
 dropTarget
 Resolve a destination for the session drag handler\&.
 .TP
@@ -2229,6 +2313,27 @@ focuses its pane unless the host preserves focus\&. Floating and hidden destinat
 \fBReturn value\fR
 .PP
 The result of element creation\&.
+.PP
+.RS -4n
+\fBaxisElements\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Find every plotted copy using this Y trace and its associated X vector\&.
+.RS 4n
+\fBPLOTSPANELOBJ axisElements\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace about to change its axis\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Per-window bindings for the normal source refresh path\&.
 .PP
 .RS -4n
 \fBdropTarget\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -4148,6 +4253,9 @@ Build actions for the clicked source independently of the current selection\&.
 BuildTraceMenu
 Rebuild the destination menu from live docked, floating and hidden plots\&.
 .TP
+ChangeAxis
+Apply one display override and reconnect elements following the previous axis\&.
+.TP
 Close
 Destroy the session in response to a close request\&.
 .TP
@@ -4174,6 +4282,9 @@ Post the menu for the source or trace under the pointer\&.
 .TP
 destroy
 Keep the evaluator and its result source alive until the running script returns\&.
+.TP
+EditAxis
+Offer compatible traces from every source, using object IDs even when labels coincide\&.
 .TP
 EditSourceName
 Open a modal editor over the data panel, including when it is floating\&.
@@ -4281,7 +4392,7 @@ RememberLayout
 Index pane frames and split nodes before a layout operation can invalidate their IDs\&.
 .TP
 RemoveFileSource
-Close a session-owned file after releasing its consumers\&. Keep the input file on disk\&.
+Close a session-owned file and reconnect surviving traces to their fallback axes\&.
 .TP
 RemoveStartupTag
 Remove only this session's private tag and preserve all other bindings and their order\&.
@@ -4309,6 +4420,9 @@ Ask for a script path and submit the save command after the user confirms replac
 .TP
 ScheduleWindowReveal
 A zero-delay timer can run before Windows paints the newly mapped children\&.
+.TP
+SelectAxis
+Resolve live paths only when the dialog is accepted\&.
 .TP
 setFonts
 Apply the current interface and fixed-width font preferences to the named fonts and plots\&.
@@ -4519,6 +4633,26 @@ Trace object command\&.
 The pathname of the trace popup menu\&.
 .PP
 .RS -4n
+\fBChangeAxis\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Apply one display override and reconnect elements following the previous axis\&.
+.RS 4n
+\fBSESSIONOBJ ChangeAxis\fP \fItrace axis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace supplying plotted Y values\&.
+.TP
+axis
+Replacement X trace, or empty to restore the default\&.
+.RE
+.PP
+.RS -4n
 \fBClose\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -4648,6 +4782,23 @@ Keep the evaluator and its result source alive until the running script returns\
 .RS 4n
 \fBSESSIONOBJ destroy\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBEditAxis\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Offer compatible traces from every source, using object IDs even when labels coincide\&.
+.RS 4n
+\fBSESSIONOBJ EditAxis\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace selected in the data tree\&.
 .RE
 .PP
 .RS -4n
@@ -5354,7 +5505,7 @@ number of levels to climb from that leaf\&.
 \fBRemoveFileSource\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Close a session-owned file after releasing its consumers\&. Keep the input file on disk\&.
+Close a session-owned file and reconnect surviving traces to their fallback axes\&.
 .RS 4n
 \fBSESSIONOBJ RemoveFileSource\fP \fIsource\fP
 .br
@@ -5505,6 +5656,26 @@ A zero-delay timer can run before Windows paints the newly mapped children\&.
 .RS 4n
 \fBSESSIONOBJ ScheduleWindowReveal\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBSelectAxis\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve live paths only when the dialog is accepted\&.
+.RS 4n
+\fBSESSIONOBJ SelectAxis\fP \fItrace selected\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace being edited\&.
+.TP
+selected
+Single selected object ID or the default entry\&.
 .RE
 .PP
 .RS -4n

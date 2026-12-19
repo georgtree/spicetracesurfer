@@ -646,6 +646,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         list          List
         info          Info
         add           Add
+        axis          Axis
         -help         {::spicetracesurfer::gui::commands::Help trace}
     }
 
@@ -672,14 +673,44 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # Synopsis: path
         # Returns: A dictionary with name, type, numtype, length and axis. The axis is a trace path or an empty list
         # if no axis is associated. The stale flag reports changes to expression inputs. The independent
-        # axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown.
+        # axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown. The axisoverride
+        # field contains the assigned path or an empty list when using the default.
         set opts [Parse {trace info} {Read trace metadata without loading samples} {
             {path -type list -help {List of source, optional RAW plot and trace}}
         } $args]
         set trace [ResolveTrace $session [dict get $opts path]]
         set result [Properties $trace {name type numtype length stale axisstatus}]
         dict set result axis [TracePath [$trace configure -axis]]
+        dict set result axisoverride [TracePath [$trace configure -axisoverride]]
         return $result
+    }
+
+    proc Axis {session args} {
+        # Change a trace's display axis and update its existing waveforms.
+        #  path - Tcl list of source, optional RAW plot and trace name.
+        #  axis - Trace path for the X coordinates or the literal word default.
+        #
+        # Choose a current real trace with the same number of samples. Use default to restore
+        # the file's first vector or column, or the association set when publishing a result.
+        #
+        #     trace axis {input.csv voltage} {reference.csv time}
+        #     trace axis {input.csv voltage} default
+        #
+        # Synopsis: path axis
+        # Returns: Effective axis path or an empty list if unassigned.
+        set opts [Parse {trace axis} {Change or reset a trace display axis} {
+            {path -type list -help {Source, optional RAW plot and trace name}}
+            {axis -type list -help {Axis trace path or default}}
+        } $args]
+        set trace [ResolveTrace $session [dict get $opts path]]
+        set axis [dict get $opts axis]
+        if {$axis eq {default}} {
+            set axis {}
+        } else {
+            set axis [ResolveTrace $session $axis]
+        }
+        Call $session ChangeAxis $trace $axis
+        return [TracePath [$trace configure -axis]]
     }
 
     proc Add {session args} {

@@ -1160,7 +1160,8 @@ oo::configurable create ::spicetracesurfer::Trace {
                 vector means not loaded; assigning an empty vector name is intended for ownership cleanup, not for
                 subsequent length, numtype or getVector queries. RAW headers supply length and numeric type before
                 the vector is loaded. RAW and CSV traces default to the first trace in their plot or source.
-                That first trace has no default axis of its own. An explicit axis survives reload.
+                That first trace has no default axis of its own. An override survives reload while its
+                target survives. Losing the override restores the current file default.
             }
             propertydescriptions {
                 -name {
@@ -1197,9 +1198,14 @@ oo::configurable create ::spicetracesurfer::Trace {
                     `missing`, `stale`, `complex`, `lengthMismatch` or `unknown` for unavailable metadata.
                     This checks the X trace independently of the result's own freshness and numeric type.
                 }
+                -axisoverride {
+                    Optional display axis. Assign a compatible Trace or clear with an empty value. A file
+                    reload retains the override while the same object survives, even after reordering.
+                    Losing that object restores the underlying axis. Overrides do not affect stale status.
+                }
                 -axis {
-                    X trace object, or empty for no axis. An explicit assignment overrides the file default.
-                    Legacy application-defined values are also accepted.
+                    Effective X trace object or empty for no axis. Direct assignment sets the underlying
+                    association and clears a display override. Legacy application-defined values are accepted.
                 }
             }
         }
@@ -1281,7 +1287,13 @@ oo::configurable create ::spicetracesurfer::Trace {
         return
     }
     property axisstatus -kind readable -get {
-        set x [my configure -axis]
+        return [my axisStatus [my configure -axis]]
+    }
+    method axisStatus {x} {
+        # Check a candidate display axis using metadata without loading RAW samples.
+        #  x - Candidate trace or an empty value.
+        #
+        # Returns: The same compatibility status as the -axisstatus property.
         if {![info object isa typeof $x ::spicetracesurfer::Trace]} {
             return missing
         }
@@ -1300,21 +1312,48 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
         return valid
     }
-    property axis -get {
-        if {[info exists axis]} {
-            if {[info exists AxisId] && (![info object isa object $axis] ||\
-                                                 [info object creationid $axis] != $AxisId)} {
-                return {}
+    variable Override OverrideId
+    property axisoverride -get {
+        if {[info exists Override] && [info object isa object $Override] &&
+                [info object creationid $Override] == $OverrideId} {
+            return $Override
+        }
+        return {}
+    } -set {
+        if {$value eq {}} {
+            unset -nocomplain Override OverrideId
+        } else {
+            set status [my axisStatus $value]
+            if {$status ne {valid}} {
+                return -code error -errorcode [list SPICETRACESURFER AXIS $status]\
+                        "Cannot use this axis for '$name' (status: $status)"
             }
+            set Override $value
+            set OverrideId [info object creationid $value]
+        }
+    }
+    method defaultAxis {} {
+        # Resolve the axis that would be used after clearing the display override.
+        #
+        # Returns: The original association, current file default or an empty value.
+        if {[info exists axis] && (![info exists AxisId] || ([info object isa object $axis] &&
+                [info object creationid $axis] == $AxisId))} {
             return $axis
         }
         if {[info exists DefaultAxis] && $DefaultAxis ne $name} {
             return [$Owner getTrace $DefaultAxis]
         }
         return {}
+    }
+    property axis -get {
+        set override [my configure -axisoverride]
+        if {$override ne {}} {
+            return $override
+        }
+        return [my defaultAxis]
     } -set {
         set axis $value
-        unset -nocomplain AxisId
+        unset -nocomplain AxisId Override OverrideId
         if {[info object isa typeof $axis ::spicetracesurfer::Trace]} {
             set AxisId [info object creationid $axis]
         }
@@ -1671,7 +1710,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 #### X axes
                 In a RAW plot the first variable supplies the default X trace for its siblings. In CSV input the
                 first column serves the same purpose. The first trace itself has an empty axis. File reload follows
-                the new column order and preserves explicit overrides.
+                the new column order for defaults. An explicit override stays attached to a matching
+                trace. If it disappears, the current file default applies.
 
                 Both `derive` and `publish` accept `-axis` as a Tcl list: `{traceName}` within the result source,
                 `{alias traceName}` for a source, or `{alias plotName traceName}` for a RAW plot. Use list to preserve

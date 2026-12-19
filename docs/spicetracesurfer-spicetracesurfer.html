@@ -142,6 +142,7 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace"><code class="docutils literal notranslate"><span class="pre">trace</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace-help"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">-help</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace-add"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">add</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace-axis"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace-info"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#trace-list"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#track"><code class="docutils literal notranslate"><span class="pre">track</span></code></a></li>
@@ -274,7 +275,9 @@
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#attachto"><code class="docutils literal notranslate"><span class="pre">attachTo</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#axisstatus"><code class="docutils literal notranslate"><span class="pre">axisStatus</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3acheckmetadatawritable"><code class="docutils literal notranslate"><span class="pre">CheckMetadataWritable</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#defaultaxis"><code class="docutils literal notranslate"><span class="pre">defaultAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestroy"><code class="docutils literal notranslate"><span class="pre">destroy</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adisposeowned"><code class="docutils literal notranslate"><span class="pre">disposeOwned</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#fileversions"><code class="docutils literal notranslate"><span class="pre">fileVersions</span></code></a></li>
@@ -309,6 +312,7 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preference-flow">Preference flow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graph-preference-inheritance">Graph preference inheritance</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#trace-labels">Trace labels</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-a-trace-axis">Changing a trace axis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reloading-a-source">Reloading a source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-source">Removing a source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#from-a-trace-to-a-plotted-element">From a trace to a plotted element</a></li>
@@ -336,6 +340,8 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#gettrace"><code class="docutils literal notranslate"><span class="pre">getTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#nextfoldaction"><code class="docutils literal notranslate"><span class="pre">NextFoldAction</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#prunerows"><code class="docutils literal notranslate"><span class="pre">PruneRows</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshaxis"><code class="docutils literal notranslate"><span class="pre">refreshAxis</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshaxisoverrides"><code class="docutils literal notranslate"><span class="pre">refreshAxisOverrides</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshcollapseicon"><code class="docutils literal notranslate"><span class="pre">RefreshCollapseIcon</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshdatasource"><code class="docutils literal notranslate"><span class="pre">refreshDataSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshtraces"><code class="docutils literal notranslate"><span class="pre">RefreshTraces</span></code></a></li>
@@ -388,6 +394,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#addgraph"><code class="docutils literal notranslate"><span class="pre">AddGraph</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#addtabbutton"><code class="docutils literal notranslate"><span class="pre">AddTabButton</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aaddtrace"><code class="docutils literal notranslate"><span class="pre">addTrace</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axiselements"><code class="docutils literal notranslate"><span class="pre">axisElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#droptarget"><code class="docutils literal notranslate"><span class="pre">dropTarget</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#followtrace"><code class="docutils literal notranslate"><span class="pre">FollowTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#getgraphpreferences"><code class="docutils literal notranslate"><span class="pre">GetGraphPreferences</span></code></a></li>
@@ -493,6 +500,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#branchchanged"><code class="docutils literal notranslate"><span class="pre">BranchChanged</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#buildsourcemenu"><code class="docutils literal notranslate"><span class="pre">BuildSourceMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#buildtracemenu"><code class="docutils literal notranslate"><span class="pre">BuildTraceMenu</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changeaxis"><code class="docutils literal notranslate"><span class="pre">ChangeAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#close"><code class="docutils literal notranslate"><span class="pre">Close</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#commitsourcename"><code class="docutils literal notranslate"><span class="pre">CommitSourceName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#consolecontext"><code class="docutils literal notranslate"><span class="pre">ConsoleContext</span></code></a></li>
@@ -502,6 +510,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createtoplayout"><code class="docutils literal notranslate"><span class="pre">CreateTopLayout</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#datacontextmenu"><code class="docutils literal notranslate"><span class="pre">DataContextMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#destroy"><code class="docutils literal notranslate"><span class="pre">destroy</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#editaxis"><code class="docutils literal notranslate"><span class="pre">EditAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#editsourcename"><code class="docutils literal notranslate"><span class="pre">EditSourceName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#evaluatescript"><code class="docutils literal notranslate"><span class="pre">EvaluateScript</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#execute"><code class="docutils literal notranslate"><span class="pre">Execute</span></code></a></li>
@@ -547,6 +556,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#samplewindow"><code class="docutils literal notranslate"><span class="pre">SampleWindow</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#saverecording"><code class="docutils literal notranslate"><span class="pre">SaveRecording</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#schedulewindowreveal"><code class="docutils literal notranslate"><span class="pre">ScheduleWindowReveal</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#selectaxis"><code class="docutils literal notranslate"><span class="pre">SelectAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetfonts"><code class="docutils literal notranslate"><span class="pre">setFonts</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#setmenustheme"><code class="docutils literal notranslate"><span class="pre">SetMenusTheme</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asettheme"><code class="docutils literal notranslate"><span class="pre">setTheme</span></code></a></li>
@@ -1279,7 +1289,8 @@ readonly removal or namespace manipulation. Multiple evaluators can borrow a sou
 <span id="r-spicetracesurfer-evaluator-x-axes"></span><span id="r-3a3aspicetracesurfer3a3aevaluatorqzx20axes"></span><h4>X axes<a class="headerlink" href="#x-axes" title="Link to this heading"></a></h4>
 <p>In a RAW plot the first variable supplies the default X trace for its siblings. In CSV input the
 first column serves the same purpose. The first trace itself has an empty axis. File reload follows
-the new column order and preserves explicit overrides.</p>
+the new column order for defaults. An explicit override stays attached to a matching
+trace. If it disappears, the current file default applies.</p>
 <p>Both <code class="docutils literal notranslate"><span class="pre">derive</span></code> and <code class="docutils literal notranslate"><span class="pre">publish</span></code> accept <code class="docutils literal notranslate"><span class="pre">-axis</span></code> as a Tcl list: <code class="docutils literal notranslate"><span class="pre">{traceName}</span></code> within the result source,
 <code class="docutils literal notranslate"><span class="pre">{alias</span> <span class="pre">traceName}</span></code> for a source, or <code class="docutils literal notranslate"><span class="pre">{alias</span> <span class="pre">plotName</span> <span class="pre">traceName}</span></code> for a RAW plot. Use list to preserve
 literal names containing spaces. An explicit path must resolve at publication. The result stores
@@ -2128,7 +2139,8 @@ vector property is a low-level assignment: replacing it does not destroy the for
 vector means not loaded; assigning an empty vector name is intended for ownership cleanup, not for
 subsequent length, numtype or getVector queries. RAW headers supply length and numeric type before
 the vector is loaded. RAW and CSV traces default to the first trace in their plot or source.
-That first trace has no default axis of its own. An explicit axis survives reload.</p>
+That first trace has no default axis of its own. An override survives reload while its
+target survives. Losing the override restores the current file default.</p>
 <p class="rubric">Method summary</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
@@ -2139,7 +2151,11 @@ That first trace has no default axis of its own. An explicit axis survives reloa
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aattachto"><span class="std std-ref">attachTo</span></a></dt><dd><p>Registers this trace through an owner’s public collection interface.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aaxisstatus"><span class="std std-ref">axisStatus</span></a></dt><dd><p>Check a candidate display axis using metadata without loading RAW samples.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3acheckmetadatawritable"><span class="std std-ref">CheckMetadataWritable</span></a></dt><dd><p>Rejects public metadata or membership changes after file data is sealed.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adefaultaxis"><span class="std std-ref">defaultAxis</span></a></dt><dd><p>Resolve the axis that would be used after clearing the display override.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestroy"><span class="std std-ref">destroy</span></a></dt><dd><p>Destroys an editable object. Locked file children are disposed by their source.</p>
 </dd>
@@ -2166,7 +2182,9 @@ That first trace has no default axis of its own. An explicit axis survives reloa
 </dl>
 <p class="rubric">Properties</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">-axis</span></code></dt><dd><p>Readable, writable. X trace object, or empty for no axis. An explicit assignment overrides the file default. Legacy application-defined values are also accepted.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-axis</span></code></dt><dd><p>Readable, writable. Effective X trace object or empty for no axis. Direct assignment sets the underlying association and clears a display override. Legacy application-defined values are accepted.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-axisoverride</span></code></dt><dd><p>Readable, writable. Optional display axis. Assign a compatible Trace or clear with an empty value. A file reload retains the override while the same object survives, even after reordering. Losing that object restores the underlying axis. Overrides do not affect stale status.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-axisstatus</span></code></dt><dd><p>Readable. Live compatibility of the associated axis for real-valued plotting. Returns <code class="docutils literal notranslate"><span class="pre">valid</span></code>, <code class="docutils literal notranslate"><span class="pre">missing</span></code>, <code class="docutils literal notranslate"><span class="pre">stale</span></code>, <code class="docutils literal notranslate"><span class="pre">complex</span></code>, <code class="docutils literal notranslate"><span class="pre">lengthMismatch</span></code> or <code class="docutils literal notranslate"><span class="pre">unknown</span></code> for unavailable metadata. This checks the X trace independently of the result’s own freshness and numeric type.</p>
 </dd>
@@ -2233,22 +2251,41 @@ conflicting owners and locked collections are rejected; existing identical membe
 <p class="rubric">Return value</p>
 <p>This Trace object.</p>
 </section>
+<section id="axisstatus">
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aaxisstatus"></span><span id="index-146"></span><span id="index-145"></span><h4><code class="docutils literal notranslate"><span class="pre">axisStatus</span></code><a class="headerlink" href="#axisstatus" title="Link to this heading"></a></h4>
+<p>Check a candidate display axis using metadata without loading RAW samples.</p>
+<pre class="literal-block"><strong>TRACEOBJ axisStatus</strong> <em>x</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Candidate trace or an empty value.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The same compatibility status as the -axisstatus property.</p>
+</section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3acheckmetadatawritable">
-<span id="index-145"></span><span id="id24"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckMetadataWritable</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3acheckmetadatawritable" title="Link to this heading"></a></h4>
+<span id="index-147"></span><span id="id24"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckMetadataWritable</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3acheckmetadatawritable" title="Link to this heading"></a></h4>
 <p>Rejects public metadata or membership changes after file data is sealed.</p>
 <pre class="literal-block"><strong>TRACEOBJ CheckMetadataWritable</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing on success.</p>
 </section>
+<section id="defaultaxis">
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3adefaultaxis"></span><span id="index-149"></span><span id="index-148"></span><h4><code class="docutils literal notranslate"><span class="pre">defaultAxis</span></code><a class="headerlink" href="#defaultaxis" title="Link to this heading"></a></h4>
+<p>Resolve the axis that would be used after clearing the display override.</p>
+<pre class="literal-block"><strong>TRACEOBJ defaultAxis</strong></pre>
+<p class="rubric">Return value</p>
+<p>The original association, current file default or an empty value.</p>
+</section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestroy">
-<span id="index-146"></span><span id="id25"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestroy" title="Link to this heading"></a></h4>
+<span id="index-150"></span><span id="id25"></span><h4><code class="docutils literal notranslate"><span class="pre">destroy</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adestroy" title="Link to this heading"></a></h4>
 <p>Destroys an editable object. Locked file children are disposed by their source.</p>
 <pre class="literal-block"><strong>TRACEOBJ destroy</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3adisposeowned">
-<span id="index-147"></span><span id="id26"></span><h4><code class="docutils literal notranslate"><span class="pre">disposeOwned</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adisposeowned" title="Link to this heading"></a></h4>
+<span id="index-151"></span><span id="id26"></span><h4><code class="docutils literal notranslate"><span class="pre">disposeOwned</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3adisposeowned" title="Link to this heading"></a></h4>
 <p>Allows the owning source or collection to release this object despite file protection.</p>
 <pre class="literal-block"><strong>TRACEOBJ disposeOwned</strong></pre>
 <p class="rubric">Description</p>
@@ -2257,14 +2294,14 @@ conflicting owners and locked collections are rejected; existing identical membe
 <p>Nothing.</p>
 </section>
 <section id="fileversions">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3afileversions"></span><span id="index-149"></span><span id="index-148"></span><h4><code class="docutils literal notranslate"><span class="pre">fileVersions</span></code><a class="headerlink" href="#fileversions" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3afileversions"></span><span id="index-153"></span><span id="index-152"></span><h4><code class="docutils literal notranslate"><span class="pre">fileVersions</span></code><a class="headerlink" href="#fileversions" title="Link to this heading"></a></h4>
 <p>Return the file versions used by this trace, including indirect inputs.</p>
 <pre class="literal-block"><strong>TRACEOBJ fileVersions</strong></pre>
 <p class="rubric">Return value</p>
 <p>Dictionary keyed by source object, independent of display names and aliases.</p>
 </section>
 <section id="findbyvector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3afindbyvector"></span><span id="index-151"></span><span id="index-150"></span><h4><code class="docutils literal notranslate"><span class="pre">findByVector</span></code><a class="headerlink" href="#findbyvector" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3afindbyvector"></span><span id="index-155"></span><span id="index-154"></span><h4><code class="docutils literal notranslate"><span class="pre">findByVector</span></code><a class="headerlink" href="#findbyvector" title="Link to this heading"></a></h4>
 <p>Find the trace assigned to one RBC vector without loading RAW samples.</p>
 <pre class="literal-block"><strong>TRACEOBJ findByVector</strong> <em>vector</em></pre>
 <p class="rubric">Parameters</p>
@@ -2276,14 +2313,14 @@ conflicting owners and locked collections are rejected; existing identical membe
 <p>The trace object, or an empty string for an empty or unknown name.</p>
 </section>
 <section id="getloadedvector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetloadedvector"></span><span id="index-153"></span><span id="index-152"></span><h4><code class="docutils literal notranslate"><span class="pre">getLoadedVector</span></code><a class="headerlink" href="#getloadedvector" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetloadedvector"></span><span id="index-157"></span><span id="index-156"></span><h4><code class="docutils literal notranslate"><span class="pre">getLoadedVector</span></code><a class="headerlink" href="#getloadedvector" title="Link to this heading"></a></h4>
 <p>Inspects assigned vector storage without triggering lazy loading.</p>
 <pre class="literal-block"><strong>TRACEOBJ getLoadedVector</strong></pre>
 <p class="rubric">Return value</p>
 <p>The current vector command, or an empty string when none is assigned.</p>
 </section>
 <section id="getowner">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetowner"></span><span id="index-155"></span><span id="index-154"></span><h4><code class="docutils literal notranslate"><span class="pre">getOwner</span></code><a class="headerlink" href="#getowner" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetowner"></span><span id="index-159"></span><span id="index-158"></span><h4><code class="docutils literal notranslate"><span class="pre">getOwner</span></code><a class="headerlink" href="#getowner" title="Link to this heading"></a></h4>
 <p>Returns the registered collection owner without exposing object variables.
 A DataSource or RawPlot command, or an empty string when unattached.</p>
 <pre class="literal-block"><strong>TRACEOBJ getOwner</strong></pre>
@@ -2292,7 +2329,7 @@ A DataSource or RawPlot command, or an empty string when unattached.</p>
 A DataSource or RawPlot command, or an empty string when unattached.</p>
 </section>
 <section id="getvector">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetvector"></span><span id="index-157"></span><span id="index-156"></span><h4><code class="docutils literal notranslate"><span class="pre">getVector</span></code><a class="headerlink" href="#getvector" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3agetvector"></span><span id="index-161"></span><span id="index-160"></span><h4><code class="docutils literal notranslate"><span class="pre">getVector</span></code><a class="headerlink" href="#getvector" title="Link to this heading"></a></h4>
 <p>Returns the assigned vector, lazily loading RAW samples when it is unset.
 The RBC vector command name.</p>
 <pre class="literal-block"><strong>TRACEOBJ getVector</strong></pre>
@@ -2305,7 +2342,7 @@ not copy its data.</p>
 The RBC vector command name.</p>
 </section>
 <section id="registerowner">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aregisterowner"></span><span id="index-159"></span><span id="index-158"></span><h4><code class="docutils literal notranslate"><span class="pre">registerOwner</span></code><a class="headerlink" href="#registerowner" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aregisterowner"></span><span id="index-163"></span><span id="index-162"></span><h4><code class="docutils literal notranslate"><span class="pre">registerOwner</span></code><a class="headerlink" href="#registerowner" title="Link to this heading"></a></h4>
 <p>Accepts ownership as part of the owner’s registration operation.</p>
 <pre class="literal-block"><strong>TRACEOBJ registerOwner</strong> <em>owner</em></pre>
 <p class="rubric">Parameters</p>
@@ -2320,14 +2357,14 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 <p>Nothing. An already assigned different owner is rejected without mutation.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asealfiledata">
-<span id="index-160"></span><span id="id27"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3asealfiledata" title="Link to this heading"></a></h4>
+<span id="index-164"></span><span id="id27"></span><h4><code class="docutils literal notranslate"><span class="pre">sealFileData</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3asealfiledata" title="Link to this heading"></a></h4>
 <p>Protects metadata and already loaded vector data using RBC readonly.</p>
 <pre class="literal-block"><strong>TRACEOBJ sealFileData</strong></pre>
 <p class="rubric">Return value</p>
 <p>Nothing.</p>
 </section>
 <section id="updatefrom">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aupdatefrom"></span><span id="index-162"></span><span id="index-161"></span><h4><code class="docutils literal notranslate"><span class="pre">updateFrom</span></code><a class="headerlink" href="#updatefrom" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aupdatefrom"></span><span id="index-166"></span><span id="index-165"></span><h4><code class="docutils literal notranslate"><span class="pre">updateFrom</span></code><a class="headerlink" href="#updatefrom" title="Link to this heading"></a></h4>
 <p>Updates this trace from a staged metadata record without public metadata setters.</p>
 <pre class="literal-block"><strong>TRACEOBJ updateFrom</strong> <em>replacement</em></pre>
 <p class="rubric">Parameters</p>
@@ -2344,7 +2381,7 @@ destroy the old vector. An unloaded replacement keeps an unloaded destination la
 <p>Nothing. Copy failures restore readonly protection but do not undo prior source updates.</p>
 </section>
 <section id="vectorowners">
-<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3avectorowners"></span><span id="index-164"></span><span id="index-163"></span><h4><code class="docutils literal notranslate"><span class="pre">vectorOwners</span></code><a class="headerlink" href="#vectorowners" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3avectorowners"></span><span id="index-168"></span><span id="index-167"></span><h4><code class="docutils literal notranslate"><span class="pre">vectorOwners</span></code><a class="headerlink" href="#vectorowners" title="Link to this heading"></a></h4>
 <p>Build a temporary index of assigned vectors across traces and their subclasses.</p>
 <pre class="literal-block"><strong>TRACEOBJ vectorOwners</strong> <em>?only?</em></pre>
 <p class="rubric">Parameters</p>

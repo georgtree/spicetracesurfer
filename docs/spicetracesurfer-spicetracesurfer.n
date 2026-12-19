@@ -179,7 +179,11 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBTRACEOBJ attachTo\fP \fIowner\fP
 .br
+\fBTRACEOBJ axisStatus\fP \fIx\fP
+.br
 \fBTRACEOBJ CheckMetadataWritable\fP
+.br
+\fBTRACEOBJ defaultAxis\fP
 .br
 \fBTRACEOBJ destroy\fP
 .br
@@ -1282,7 +1286,8 @@ readonly removal or namespace manipulation\&. Multiple evaluators can borrow a s
 .PP
 In a RAW plot the first variable supplies the default X trace for its siblings\&. In CSV input the
 first column serves the same purpose\&. The first trace itself has an empty axis\&. File reload follows
-the new column order and preserves explicit overrides\&.
+the new column order for defaults\&. An explicit override stays attached to a matching
+trace\&. If it disappears, the current file default applies\&.
 .PP
 Both derive and publish accept -axis as a Tcl list: {traceName} within the result source,
 {alias traceName} for a source, or {alias plotName traceName} for a RAW plot\&. Use list to preserve
@@ -2686,7 +2691,8 @@ vector property is a low-level assignment: replacing it does not destroy the for
 vector means not loaded; assigning an empty vector name is intended for ownership cleanup, not for
 subsequent length, numtype or getVector queries\&. RAW headers supply length and numeric type before
 the vector is loaded\&. RAW and CSV traces default to the first trace in their plot or source\&.
-That first trace has no default axis of its own\&. An explicit axis survives reload\&.
+That first trace has no default axis of its own\&. An override survives reload while its
+target survives\&. Losing the override restores the current file default\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -2703,8 +2709,14 @@ Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: htt
 attachTo
 Registers this trace through an owner's public collection interface\&.
 .TP
+axisStatus
+Check a candidate display axis using metadata without loading RAW samples\&.
+.TP
 CheckMetadataWritable
 Rejects public metadata or membership changes after file data is sealed\&.
+.TP
+defaultAxis
+Resolve the axis that would be used after clearing the display override\&.
 .TP
 destroy
 Destroys an editable object\&. Locked file children are disposed by their source\&.
@@ -2744,7 +2756,10 @@ Build a temporary index of assigned vectors across traces and their subclasses\&
 .RS 4n
 .TP
 -axis
-Readable, writable\&. X trace object, or empty for no axis\&. An explicit assignment overrides the file default\&. Legacy application-defined values are also accepted\&.
+Readable, writable\&. Effective X trace object or empty for no axis\&. Direct assignment sets the underlying association and clears a display override\&. Legacy application-defined values are accepted\&.
+.TP
+-axisoverride
+Readable, writable\&. Optional display axis\&. Assign a compatible Trace or clear with an empty value\&. A file reload retains the override while the same object survives, even after reordering\&. Losing that object restores the underlying axis\&. Overrides do not affect stale status\&.
 .TP
 -axisstatus
 Readable\&. Live compatibility of the associated axis for real-valued plotting\&. Returns valid, missing, stale, complex, lengthMismatch or unknown for unavailable metadata\&. This checks the X trace independently of the result's own freshness and numeric type\&.
@@ -2855,6 +2870,27 @@ conflicting owners and locked collections are rejected; existing identical membe
 This Trace object\&.
 .PP
 .RS -4n
+\fBaxisStatus\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Check a candidate display axis using metadata without loading RAW samples\&.
+.RS 4n
+\fBTRACEOBJ axisStatus\fP \fIx\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Candidate trace or an empty value\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The same compatibility status as the -axisstatus property\&.
+.PP
+.RS -4n
 \fBCheckMetadataWritable\fR (::spicetracesurfer::Trace)
 .RE
 .PP
@@ -2867,6 +2903,20 @@ Rejects public metadata or membership changes after file data is sealed\&.
 \fBReturn value\fR
 .PP
 Nothing on success\&.
+.PP
+.RS -4n
+\fBdefaultAxis\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Resolve the axis that would be used after clearing the display override\&.
+.RS 4n
+\fBTRACEOBJ defaultAxis\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The original association, current file default or an empty value\&.
 .PP
 .RS -4n
 \fBdestroy\fR (::spicetracesurfer::Trace)

@@ -488,10 +488,16 @@ foreach state {docked floating} {
         set id [$m locate [::app::graph]]
         set input $::tkcon::PRIV(console)
         ::app::tab add
+        # Leave room for TkCon's input after scaling the menu, status bar and floating grip.
         if {$state eq {floating}} {
-            ::app::panel undock Console
+            ::app::panel undock Console -geometry 640x320+20+20
+        } else {
+            ::app::panel proportions Console -weights {2 1}
         }
         update
+        if {![winfo viewable $input]} {
+            error "Console input is not viewable ($state, console [winfo geometry [winfo parent $input]], scaling [tk scaling])"
+        }
         focus -force $input
         update
     } -body {
@@ -2229,6 +2235,143 @@ test evaluatorGui-1.13 {a stale calculated axis blocks plotting but leaves its d
             [::app::evaluate {derive fresh {[trace results y] + 1} -axis {sample.csv time}}] \
             [::app::trace add {Plot 1} {calculation fresh}]
 } -cleanup ::app::cleanup -result {0 stale {} 1 fresh line1}
+
+test traceAxis-1.1 {picker uses live paths, supports cancellation and records one replayable command} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory axisReplay]
+    ::app::record start
+    set tr [::app::sample]
+    ::app::loadFile [makeFile "t,z\n2,5\n4,6\n6,7" reference.csv] csv
+    set name {ref [1] $x}
+    ::app::data rename reference.csv $name
+    set path {sample.csv signal}
+    set axis [list $name t]
+    ::app::trace add {Plot 1} $path
+    set w [::app::widget dataPanel].changeAxis
+    set listbox $w.form.list.choices
+} -body {
+    set before [::app::record commands]
+    [::app::context $tr trace] invoke {Change axis...}
+    set result [list [$w value] [$listbox cget -selectmode]]
+    $w.form.cancel invoke
+    lappend result [expr {$before eq [::app::record commands]}]
+    [::app::context $tr trace] invoke {Change axis...}
+    foreach row [$listbox children {}] {
+        if {[$listbox set $row label] eq "$name → t"} {
+            $listbox selection set $row
+            break
+        }
+    }
+    $w.form.ok invoke
+    set expected [list trace axis $path $axis]
+    set commands [::app::record commands]
+    lappend result [expr {[lrange $commands [llength $before] end] eq [list $expected]}] \
+            [expr {[dict get [::app::element info {Plot 1} line1] xdata] eq $axis}] \
+            [expr {[[::app::tree] set $tr axis] eq "$name → t"}] \
+            [::integration::replay [file join $dir replay.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory axisReplay
+} -result {default browse 1 1 1 1 {}}
+
+test traceAxis-1.2 {in-place updates across tracks and hidden and floating panes preserve independent X} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set tr [::app::sample]
+    set ref [::app::loadFile [makeFile "t,z\n2,5\n4,6\n6,7" reference.csv] csv]
+    set path {sample.csv signal}
+    set p {Plot 1}
+    set g [::app::graph]
+    set line [::app::trace add $p $path]
+    $g element configure $line -label Custom
+    set pen [$g element cget $line -pen]
+    ::app::element select $p [list $line]
+    set independent [[::app::widget plotsPanel] addElement Manual [$ref getTrace z] $tr $g]
+    set tracks [::app::plot add -type trackgraph]
+    set second [::app::track add $tracks]
+    ::app::trace add $tracks $path
+    ::app::trace add $tracks $path -track $second
+    set hidden [::app::plot add]
+    ::app::trace add $hidden $path
+    ::app::plot hide $hidden
+    ::app::plot undock $tracks
+} -body {
+    set result [list [::app::trace axis $path {reference.csv t}]]
+    foreach plot [list $p $tracks $tracks $hidden] element {line1 line1 line2 line1} {
+        lappend result [dict get [::app::element info $plot $element] xdata]
+    }
+    lappend result [expr {[$g element cget $line -pen] eq $pen}] [$g element cget $line -label] \
+            [::app::element selected $p] [dict get [::app::element info $p $independent] xdata]
+    ::app::data rename reference.csv renamed
+    lappend result [[::app::tree] set $tr axis]
+    ::app::data remove renamed
+    lappend result [::app::element list $p] [dict get [::app::element info $p $line] xdata] \
+            [[::app::tree] set $tr axis] [dict get [::app::trace info $path] axisoverride]
+} -cleanup ::app::cleanup -result {{reference.csv t} {reference.csv t} {reference.csv t} {reference.csv t} {reference.csv t} 1 Custom line1 {reference.csv z} {renamed → t} line1 {sample.csv time} time {}}
+
+test traceAxis-1.3 {reload keeps a matching axis and reconnects the same plot to the new default on loss} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set file [makeFile "time,x,y\n0,1,2\n3,4,5" series.csv]
+    set source [::app::loadFile $file csv]
+    set path {series.csv y}
+    set p {Plot 1}
+    set id [::app::trace add $p $path]
+    ::app::trace axis $path {series.csv x}
+} -body {
+    set result {}
+    foreach text [list "new,y,x\n0,1,2\n3,4,5" "new,y\n1,2\n3,4" "new,y,x\n0,1,2\n3,4,5"] {
+        ::integration::rewrite $file $text
+        ::app::data reload series.csv
+        lappend result [dict get [::app::element info $p $id] xdata] [dict get [::app::trace info $path] axisoverride]
+    }
+    set result
+} -cleanup ::app::cleanup -result {{series.csv x} {series.csv x} {series.csv new} {} {series.csv new} {}}
+
+test traceAxis-1.4 {invalid choices preserve a calculation, its original axis, plot and recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::loadFile [makeFile "t,c\n0,1 2\n2,3 4\n3,5 6" reference.csv] csv
+    ::app::evaluate {
+        derive scaled {[trace sample.csv signal] * 2}
+        derive scalar {1}
+    }
+    set path {calculation scaled}
+    set p {Plot 1}
+    set id [::app::trace add $p $path]
+    ::app::record start
+} -body {
+    set result [list [::app::trace axis $path {reference.csv t}]]
+    foreach bad {{reference.csv c} {calculation scalar} {missing x}} {
+        lappend result [catch {::app::trace axis $path $bad}]
+    }
+    lappend result [dict get [::app::element info $p $id] xdata] [::app::trace axis $path default] \
+            [dict get [::app::trace info $path] axisoverride] [::app::record stop]
+    ::app::trace axis $path {reference.csv t}
+    ::app::data reload reference.csv
+    lappend result [dict get [::app::trace info $path] stale]
+    ::app::data reload sample.csv
+    lappend result [dict get [::app::trace info $path] stale] [::app::element list $p]
+} -cleanup ::app::cleanup -result {{reference.csv t} 1 1 1 {reference.csv t} {sample.csv time} {} {{trace axis {calculation scaled} {reference.csv t}} {trace axis {calculation scaled} default}} 0 1 {}}
+
+test traceAxis-1.5 {RAW picker and an unplotted override keep vectors lazy} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set source [::app::loadFile [file join [file dirname $::app::fixture] tran.raw]]
+    set plot [$source getRawPlot plot0]
+    set tr [$plot getTrace v(vdd)]
+    set x [$plot getTrace v(vdd2)]
+} -body {
+    ::app::trace axis {tran.raw plot0 v(vdd)} {tran.raw plot0 v(vdd2)}
+    [::app::context $tr trace] invoke {Change axis...}
+    set w [::app::widget dataPanel].changeAxis
+    set selected [expr {[$w value] eq [list $x]}]
+    $w.form.cancel invoke
+    ::app::data reload tran.raw
+    list $selected [$tr getLoadedVector] [$x getLoadedVector] [[::app::tree] set $tr axis]
+} -cleanup ::app::cleanup -result {1 {} {} {tran.raw → plot0 → v(vdd2)}}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove

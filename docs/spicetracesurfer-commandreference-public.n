@@ -193,6 +193,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtrace add\fP \fIplot path ?-track name?\fP
 .br
+\fBtrace axis\fP \fIpath axis\fP
+.br
 \fBtrace info\fP \fIpath\fP
 .br
 \fBtrace list\fP \fIsource ?-rawplot name?\fP
@@ -2785,6 +2787,9 @@ List the operations available in this command group\&.
 \fIadd\fP
 Plot a trace against its axis and return the new element name\&.
 .TP
+\fIaxis\fP
+Change a trace's display axis and update its existing waveforms\&.
+.TP
 \fIinfo\fP
 Read trace metadata without loading samples\&.
 .TP
@@ -2855,6 +2860,42 @@ trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 The new element name, local to the destination plot\&.
 .PP
 .RS -4n
+\fBtrace axis\fR (::commandReference::public)
+.RE
+.PP
+Change a trace's display axis and update its existing waveforms\&.
+.RS 4n
+\fBtrace axis\fP \fIpath axis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list of source, optional RAW plot and trace name\&.
+.TP
+axis
+Trace path for the X coordinates or the literal word default\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Choose a current real trace with the same number of samples\&. Use default to restore
+the file's first vector or column, or the association set when publishing a result\&.
+.PP
+.RS 4n
+.nf
+trace axis {input\&.csv voltage} {reference\&.csv time}
+trace axis {input\&.csv voltage} default
+.fi
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Effective axis path or an empty list if unassigned\&.
+.PP
+.RS -4n
 \fBtrace info\fR (::commandReference::public)
 .RE
 .PP
@@ -2875,7 +2916,8 @@ Tcl list of source and trace names, with the RAW plot name between them for RAW 
 .PP
 A dictionary with name, type, numtype, length and axis\&. The axis is a trace path or an empty list
 if no axis is associated\&. The stale flag reports changes to expression inputs\&. The independent
-axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown\&.
+axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown\&. The axisoverride
+field contains the assigned path or an empty list when using the default\&.
 .PP
 .RS -4n
 \fBtrace list\fR (::commandReference::public)
