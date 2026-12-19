@@ -33,11 +33,19 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ NextFoldAction\fP
 .br
+\fBDATAPANELOBJ PruneRows\fP \fIparent children\fP
+.br
 \fBDATAPANELOBJ RefreshCollapseIcon\fP
+.br
+\fBDATAPANELOBJ refreshDataSource\fP \fIsource\fP
+.br
+\fBDATAPANELOBJ RefreshTraces\fP \fIowner\fP
 .br
 \fBDATAPANELOBJ removeDataSource\fP \fIsource\fP
 .br
 \fBDATAPANELOBJ SetBranches\fP \fIopen\fP
+.br
+\fBDATAPANELOBJ SetTraceValues\fP \fItrace\fP
 .br
 \fBDATAPANELOBJ subwidget\fP \fIname\fP
 .br
@@ -153,6 +161,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ SetLayoutTheme\fP
 .br
+\fBPLOTSPANELOBJ sourceElements\fP \fIsource\fP
+.br
 \fBPLOTSPANELOBJ TraceOwners\fP \fIsource\fP
 .br
 \fBPLOTSPANELOBJ ValidatePaneTitle\fP \fIlayout id oldTitle newTitle\fP
@@ -223,6 +233,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks menu X Y ?args?\fP
 .br
+\fBPLOTWINDOWOBJ RefreshElement\fP \fIelement x y follow\fP
+.br
+\fBPLOTWINDOWOBJ refreshSourceElements\fP \fIelements\fP
+.br
 \fBPLOTWINDOWOBJ refreshTraceLabels\fP \fI?args?\fP
 .br
 \fBPLOTWINDOWOBJ RemoveElements\fP
@@ -258,6 +272,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
 .br
 \fBPLOTWINDOWOBJ UpdateTraceLabels\fP \fIformat ?args?\fP
+.br
+\fBPLOTWINDOWOBJ vectorElements\fP \fIowners\fP
 .br
 \fBPreferencesWindow create OBJNAME\fP \fI?args?\fP
 .br
@@ -323,6 +339,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ Execute\fP \fIgroup operation ?args?\fP
 .br
+\fBSESSIONOBJ FileSourceKey\fP \fIsource\fP
+.br
 \fBSESSIONOBJ FileSourceName\fP \fIpath\fP
 .br
 \fBSESSIONOBJ FindDropTarget\fP \fIX Y\fP
@@ -373,6 +391,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
 .br
+\fBSESSIONOBJ ReloadFileSource\fP \fIsource\fP
+.br
 \fBSESSIONOBJ RememberLayout\fP \fIkind\fP
 .br
 \fBSESSIONOBJ RemoveFileSource\fP \fIsource\fP
@@ -381,7 +401,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RenameSource\fP \fIsource name\fP
 .br
-\fBSESSIONOBJ RequestSourceRemoval\fP \fIsource\fP
+\fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
 .br
 \fBSESSIONOBJ resetPreferences\fP
 .br
@@ -721,6 +741,22 @@ A direct change to -name emits no notification\&. Call $plotsPanel refreshTraceL
 refresh one source or omit the argument for all labels\&. Each refresh uses a temporary Y vector index\&.
 It leaves unknown vectors alone and replaces custom labels on recognised Y vectors\&. Independent
 X vectors, element names and pen assignments do not participate in the lookup\&.
+.SS "RELOADING A SOURCE"
+.PP
+Choose \fBReload source\fP on a file row or run data reload $name in TkCon\&. The session reuses
+the registered file path, reader settings and display name\&. A busy source or a failed read
+leaves the tree and plots unchanged\&. The data model documents the limits of rollback during
+commit\&. Recording saves one command\&. Replay reads the file as it exists at that time\&.
+.PP
+The data panel updates surviving rows in place, adds new traces and plots and removes obsolete
+rows\&. Reload preserves selection and expansion on surviving rows\&. New traces are available in
+the tree without being added to graphs automatically\&.
+.PP
+Before reload, the plots panel identifies elements by their X and Y vectors across every tab,
+including floating and hidden panes\&. If X matched the Y trace's previous axis, the element
+follows that trace's new axis\&. A different X stays paired with the same trace\&. Surviving real
+waveforms keep their element names, labels, pens, selection and track assignments\&. Elements
+with missing or complex inputs are removed\&. Unused RAW traces remain lazy\&.
 .SS "REMOVING A SOURCE"
 .PP
 Choose \fBRemove source\fP on a file row or run data remove $name in TkCon\&. Removal closes the
@@ -830,14 +866,26 @@ Resolve an item tagged as a trace\&.
 NextFoldAction
 Return the current toolbar action for a standalone panel or its host session\&.
 .TP
+PruneRows
+Delete only rows missing from the updated model collection\&.
+.TP
 RefreshCollapseIcon
 Render the next action in the current theme's foreground colour\&.
+.TP
+refreshDataSource
+Reconcile one source branch without recreating surviving rows or changing their open state\&.
+.TP
+RefreshTraces
+Update local trace rows and their metadata without reading samples\&.
 .TP
 removeDataSource
 Remove the source row, its descendants and its tooltip\&. The session owns the data\&.
 .TP
 SetBranches
 Apply the requested state to branch rows only\&.
+.TP
+SetTraceValues
+Refresh a trace row after insertion or reload\&.
 .TP
 subwidget
 Look up a named child of the panel\&.
@@ -1027,6 +1075,26 @@ Return the current toolbar action for a standalone panel or its host session\&.
 .RE
 .PP
 .RS -4n
+\fBPruneRows\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Delete only rows missing from the updated model collection\&.
+.RS 4n
+\fBDATAPANELOBJ PruneRows\fP \fIparent children\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+parent
+Tree item identifying the source or RAW plot\&.
+.TP
+children
+Current name to object dictionary for this parent\&.
+.RE
+.PP
+.RS -4n
 \fBRefreshCollapseIcon\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
@@ -1034,6 +1102,40 @@ Render the next action in the current theme's foreground colour\&.
 .RS 4n
 \fBDATAPANELOBJ RefreshCollapseIcon\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBrefreshDataSource\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Reconcile one source branch without recreating surviving rows or changing their open state\&.
+.RS 4n
+\fBDATAPANELOBJ refreshDataSource\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Registered file or calculation source\&.
+.RE
+.PP
+.RS -4n
+\fBRefreshTraces\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Update local trace rows and their metadata without reading samples\&.
+.RS 4n
+\fBDATAPANELOBJ RefreshTraces\fP \fIowner\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owner
+Source or RAW plot owning the traces\&.
 .RE
 .PP
 .RS -4n
@@ -1068,6 +1170,23 @@ Apply the requested state to branch rows only\&.
 .TP
 open
 Boolean expansion state\&.
+.RE
+.PP
+.RS -4n
+\fBSetTraceValues\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Refresh a trace row after insertion or reload\&.
+.RS 4n
+\fBDATAPANELOBJ SetTraceValues\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object used as the row ID\&.
 .RE
 .PP
 .RS -4n
@@ -1759,6 +1878,9 @@ Propagate a changed default and share one vector lookup across the batch\&.
 SetLayoutTheme
 Match the layout background to the plot surface during live resizing\&.
 .TP
+sourceElements
+Snapshot all graph bindings to a source before reloading it\&.
+.TP
 TraceOwners
 Index loaded vector names without materializing lazy RAW traces\&.
 .TP
@@ -2319,6 +2441,27 @@ Match the layout background to the plot surface during live resizing\&.
 .RE
 .PP
 .RS -4n
+\fBsourceElements\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Snapshot all graph bindings to a source before reloading it\&.
+.RS 4n
+\fBPLOTSPANELOBJ sourceElements\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+File source to inspect\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary keyed by affected plot windows, valid for this reload only\&.
+.PP
+.RS -4n
 \fBTraceOwners\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
@@ -2581,6 +2724,12 @@ Refresh this window's menu variables before posting\&.
 PostTrackMenu
 Resolve the clicked track before posting and rebuild the insertion and removal choices\&.
 .TP
+RefreshElement
+Reconnect only coordinates whose vector command changed\&.
+.TP
+refreshSourceElements
+Keep compatible elements in place and release unusable ones through the normal pen cleanup\&.
+.TP
 refreshTraceLabels
 Rebuild labels from live Y trace ownership without changing the local format\&.
 .TP
@@ -2634,6 +2783,9 @@ Identify the track under a screen position, accounting for inverted axes\&.
 .TP
 UpdateTraceLabels
 Relabel recognised elements using their Y vector commands\&.
+.TP
+vectorElements
+Capture dependencies before RBC loses any vector commands\&.
 .RE
 .PP
 \fBProperties\fR
@@ -3219,6 +3371,53 @@ Remaining arguments passed to the popup command\&.
 .RE
 .PP
 .RS -4n
+\fBRefreshElement\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reconnect only coordinates whose vector command changed\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RefreshElement\fP \fIelement x y follow\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+element
+Existing RBC element name\&.
+.TP
+x
+Original horizontal trace, or empty for a vector outside this source\&.
+.TP
+y
+Original vertical trace, or empty for a vector outside this source\&.
+.TP
+follow
+Whether the original X trace was the Y trace's associated axis\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+False when an input disappeared or cannot be displayed as a real waveform\&.
+.PP
+.RS -4n
+\fBrefreshSourceElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Keep compatible elements in place and release unusable ones through the normal pen cleanup\&.
+.RS 4n
+\fBPLOTWINDOWOBJ refreshSourceElements\fP \fIelements\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+elements
+Snapshot returned by vectorElements before the source was reloaded\&.
+.RE
+.PP
+.RS -4n
 \fBrefreshTraceLabels\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -3517,6 +3716,27 @@ Optional ownership snapshot from the panel\&.
 \fBReturn value\fR
 .PP
 Number of changed labels\&.
+.PP
+.RS -4n
+\fBvectorElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Capture dependencies before RBC loses any vector commands\&.
+.RS 4n
+\fBPLOTWINDOWOBJ vectorElements\fP \fIowners\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owners
+Loaded vectors of one source mapped to their trace objects\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Per-element X and Y traces from this source and whether X follows Y's axis\&.
 .PP
 .RS -4n
 \fBPreferencesWindow\fR (::spicetracesurfer::gui)
@@ -3823,6 +4043,9 @@ Open a modal editor over the data panel, including when it is floating\&.
 Execute
 Run the same public operation for a GUI callback, a console command or a replay script\&.
 .TP
+FileSourceKey
+Check ownership and availability before an operation can change the tree or plots\&.
+.TP
 FileSourceName
 Choose a stable display name without renaming existing sources\&.
 .TP
@@ -3898,6 +4121,9 @@ Refresh the Record menu just before posting it\&.
 RecordTitle
 Append a command that takes one literal title, escaping the help switch if necessary\&.
 .TP
+ReloadFileSource
+Capture vector dependencies before the model can replace or destroy them\&.
+.TP
 RememberLayout
 Index pane frames and split nodes before a layout operation can invalidate their IDs\&.
 .TP
@@ -3910,7 +4136,7 @@ Remove only this session's private tag and preserve all other bindings and their
 RenameSource
 Submit an accepted source rename using the current name at the time of confirmation\&.
 .TP
-RequestSourceRemoval
+RequestFileAction
 Resolve the clicked object's current name only if it still belongs to this session\&.
 .TP
 resetPreferences
@@ -4295,6 +4521,27 @@ so their Apply callbacks can submit independent changes\&.
 \fBReturn value\fR
 .PP
 The ensemble result\&. Command errors propagate to the caller\&.
+.PP
+.RS -4n
+\fBFileSourceKey\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Check ownership and availability before an operation can change the tree or plots\&.
+.RS 4n
+\fBSESSIONOBJ FileSourceKey\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+DataSource resolved from the current tree\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The session's normalized file key\&.
 .PP
 .RS -4n
 \fBFileSourceName\fR (::spicetracesurfer::gui::Session)
@@ -4808,6 +5055,23 @@ Tab or pane title as it should appear during replay\&.
 .RE
 .PP
 .RS -4n
+\fBReloadFileSource\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Capture vector dependencies before the model can replace or destroy them\&.
+.RS 4n
+\fBSESSIONOBJ ReloadFileSource\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Session-owned file source\&.
+.RE
+.PP
+.RS -4n
 \fBRememberLayout\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -4877,17 +5141,20 @@ Proposed replacement name from the dialog\&.
 .RE
 .PP
 .RS -4n
-\fBRequestSourceRemoval\fR (::spicetracesurfer::gui::Session)
+\fBRequestFileAction\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
 Resolve the clicked object's current name only if it still belongs to this session\&.
 .RS 4n
-\fBSESSIONOBJ RequestSourceRemoval\fP \fIsource\fP
+\fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+operation
+File command, reload or remove\&.
 .TP
 source
 File source captured when the menu was built\&.

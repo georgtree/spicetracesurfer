@@ -293,6 +293,23 @@ namespace eval ::spicetracesurfer::gui {
         It leaves unknown vectors alone and replaces custom labels on recognised Y vectors. Independent
         X vectors, element names and pen assignments do not participate in the lookup.
 
+        ### Reloading a source
+
+        Choose **Reload source** on a file row or run `data reload $name` in TkCon. The session reuses
+        the registered file path, reader settings and display name. A busy source or a failed read
+        leaves the tree and plots unchanged. The data model documents the limits of rollback during
+        commit. Recording saves one command. Replay reads the file as it exists at that time.
+
+        The data panel updates surviving rows in place, adds new traces and plots and removes obsolete
+        rows. Reload preserves selection and expansion on surviving rows. New traces are available in
+        the tree without being added to graphs automatically.
+
+        Before reload, the plots panel identifies elements by their X and Y vectors across every tab,
+        including floating and hidden panes. If X matched the Y trace's previous axis, the element
+        follows that trace's new axis. A different X stays paired with the same trace. Surviving real
+        waveforms keep their element names, labels, pens, selection and track assignments. Elements
+        with missing or complex inputs are removed. Unused RAW traces remain lazy.
+
         ### Removing a source
 
         Choose **Remove source** on a file row or run `data remove $name` in TkCon. Removal closes the
@@ -1769,21 +1786,31 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         menu $menu -tearoff 0
         $menu add command -label {Rename source...} -command [namespace code [list my EditSourceName $source]]\
                 -state [expr {[my sourceRenameEnabled $source] ? {normal} : {disabled}}]
-        $menu add command -label {Remove source} -command [namespace code [list my RequestSourceRemoval $source]]\
-                -state [expr {$source in [dict values $FileDataSources] ? {normal} : {disabled}}]
+        set state [expr {$source in [dict values $FileDataSources] ? {normal} : {disabled}}]
+        foreach operation {reload remove} {
+            $menu add command -label "[string totitle $operation] source" -state $state\
+                    -command [namespace code [list my RequestFileAction $operation $source]]
+        }
         return $menu
     }
-    method RequestSourceRemoval {source} {
+    method RequestFileAction {operation source} {
         # Resolve the clicked object's current name only if it still belongs to this session.
+        #  operation - File command, reload or remove.
         #  source - File source captured when the menu was built.
         if {$source ni [dict values $FileDataSources]} {
             return
         }
         set name [$source configure -name]
+        set args [list $name]
         if {$name eq {-help}} {
-            return [my Execute data remove -- $name]
+            set args [list -- $name]
         }
-        my Execute data remove $name
+        try {
+            my Execute data $operation {*}$args
+        } on error {message options} {
+            tk_messageBox -parent [winfo toplevel $WidgetsPaths(dataPanel)] -icon error -type ok\
+                    -title "[string totitle $operation] source" -message $message
+        }
     }
     method EditSourceName {source} {
         # Open a modal editor over the data panel, including when it is floating.
@@ -1948,24 +1975,46 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $tree see $source
         return $source
     }
-    method RemoveFileSource {source} {
-        # Close a session-owned file after releasing its consumers. Keep the input file on disk.
+    method FileSourceKey {source} {
+        # Check ownership and availability before an operation can change the tree or plots.
         #  source - DataSource resolved from the current tree.
+        #
+        # Returns: The session's normalized file key.
         dict for {key registered} $FileDataSources {
             if {$registered eq $source} {
                 $source checkIdle
-                if {$DragState ne {} && [[dict get $DragState trace] configure -source] eq $source} {
-                    my TraceDrag cancel
-                }
-                $WidgetsPaths(plotsPanel) removeSourceElements $source
-                $WidgetsPaths(dataPanel) removeDataSource $source
-                unset -nocomplain SourceRenameEnabled([info object creationid $source])
-                dict unset FileDataSources $key
-                $source destroy
-                return
+                return $key
             }
         }
-        return -code error {Only files opened by this session can be removed.}
+        return -code error {Only files opened by this session can be reloaded or removed.}
+    }
+    method ReloadFileSource {source} {
+        # Capture vector dependencies before the model can replace or destroy them.
+        #  source - Session-owned file source.
+        my FileSourceKey $source
+        set panel $WidgetsPaths(plotsPanel)
+        set bindings [$panel sourceElements $source]
+        $source reload
+        if {$DragState ne {} && ![info object isa object [dict get $DragState trace]]} {
+            my TraceDrag cancel
+        }
+        $WidgetsPaths(dataPanel) refreshDataSource $source
+        dict for {window elements} $bindings {
+            $window refreshSourceElements $elements
+        }
+    }
+    method RemoveFileSource {source} {
+        # Close a session-owned file after releasing its consumers. Keep the input file on disk.
+        #  source - DataSource resolved from the current tree.
+        set key [my FileSourceKey $source]
+        if {$DragState ne {} && [[dict get $DragState trace] configure -source] eq $source} {
+            my TraceDrag cancel
+        }
+        $WidgetsPaths(plotsPanel) removeSourceElements $source
+        $WidgetsPaths(dataPanel) removeDataSource $source
+        unset -nocomplain SourceRenameEnabled([info object creationid $source])
+        dict unset FileDataSources $key
+        $source destroy
     }
     method CreateDataSource {args} {
         # Create the calculation source or prompt for a file and populate the data panel.
@@ -2869,22 +2918,61 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set sourceName [$source configure -name]
         $Subwidgets(treeview) insert {} end -id $source -text $sourceName -tags {object source}
         $Subwidgets(treeview) set $source type [$source configure -type]
-        set rawPlots [$source getRawPlots]
-        if {$rawPlots eq {}} {
-            set traces [$source getTraces]
-            dict for {traceName trace} $traces {
-                my addTrace $trace
+        my refreshDataSource $source
+    }
+    method refreshDataSource {source} {
+        # Reconcile one source branch without recreating surviving rows or changing their open state.
+        #  source - Registered file or calculation source.
+        set tree $Subwidgets(treeview)
+        set plots [$source getRawPlots]
+        if {[dict size $plots]} {
+            my PruneRows $source $plots
+            dict for {name plot} $plots {
+                if {![$tree exists $plot]} {
+                    $tree insert $source end -id $plot -text $name -tags {object rawplot}
+                }
+                my RefreshTraces $plot
             }
         } else {
-            dict for {rawPlotName rawPlot} $rawPlots {
-                $Subwidgets(treeview) insert $source end -id $rawPlot -text $rawPlotName -tags {object rawplot}
-                set traces [$rawPlot getTraces]
-                dict for {traceName trace} $traces {
-                    my addTrace $trace
-                }
-            }
+            my RefreshTraces $source
         }
         my SyncFoldButton
+    }
+    method PruneRows {parent children} {
+        # Delete only rows missing from the updated model collection.
+        #  parent - Tree item identifying the source or RAW plot.
+        #  children - Current name to object dictionary for this parent.
+        set tree $Subwidgets(treeview)
+        set rows [$tree children $parent]
+        if {![llength $rows]} {
+            return
+        }
+        set keep {}
+        dict for {name child} $children {
+            dict set keep $child 1
+        }
+        set obsolete {}
+        foreach row $rows {
+            if {![dict exists $keep $row]} {
+                lappend obsolete $row
+            }
+        }
+        if {[llength $obsolete]} {
+            $tree delete $obsolete
+        }
+    }
+    method RefreshTraces {owner} {
+        # Update local trace rows and their metadata without reading samples.
+        #  owner - Source or RAW plot owning the traces.
+        set traces [$owner getTraces]
+        my PruneRows $owner $traces
+        dict for {name trace} $traces {
+            if {[$Subwidgets(treeview) exists $trace]} {
+                my SetTraceValues $trace
+            } else {
+                my addTrace $trace
+            }
+        }
     }
     method removeDataSource {source} {
         # Remove the source row, its descendants and its tooltip. The session owns the data.
@@ -2899,6 +2987,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         #  trace - Trace object command.
         set owner [$trace getOwner]
         $Subwidgets(treeview) insert $owner end -id $trace -text [$trace configure -name] -tags {object trace}
+        my SetTraceValues $trace
+    }
+    method SetTraceValues {trace} {
+        # Refresh a trace row after insertion or reload.
+        #  trace - Trace object used as the row ID.
         $Subwidgets(treeview) set $trace type [$trace configure -type] numtype [$trace configure -numtype]\
                 length [$trace configure -length]
         if {[$trace configure -axis] ne {}} {
@@ -3511,6 +3604,23 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         return [dict filter $owners script {vector trace} {
             expr {[$trace configure -source] eq $source}
         }]
+    }
+    method sourceElements {source} {
+        # Snapshot all graph bindings to a source before reloading it.
+        #  source - File source to inspect.
+        #
+        # Returns: A dictionary keyed by affected plot windows, valid for this reload only.
+        set owners [my TraceOwners $source]
+        set bindings {}
+        if {[dict size $owners]} {
+            foreach w [my plotWindows] {
+                set elements [$w vectorElements $owners]
+                if {[dict size $elements]} {
+                    dict set bindings $w $elements
+                }
+            }
+        }
+        return $bindings
     }
     method removeSourceElements {source} {
         # Remove waveforms from all tabs and detached panes before their vectors are destroyed.
@@ -4277,17 +4387,72 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my Notify <<PlotWindowElementsRemoved>> [dict create elements $elements]
         }
     }
+    method vectorElements {owners} {
+        # Capture dependencies before RBC loses any vector commands.
+        #  owners - Loaded vectors of one source mapped to their trace objects.
+        #
+        # Returns: Per-element X and Y traces from this source and whether X follows Y's axis.
+        set elements {}
+        foreach element [$Graph element names] {
+            set x [dict getdef $owners [$Graph element cget $element -xdata] {}]
+            set y [dict getdef $owners [$Graph element cget $element -ydata] {}]
+            if {$x ne {} || $y ne {}} {
+                set follow [expr {$x ne {} && $y ne {} && [$y configure -axis] eq $x}]
+                dict set elements $element [list $x $y $follow]
+            }
+        }
+        return $elements
+    }
+    method refreshSourceElements {elements} {
+        # Keep compatible elements in place and release unusable ones through the normal pen cleanup.
+        #  elements - Snapshot returned by vectorElements before the source was reloaded.
+        set removed {}
+        dict for {element binding} $elements {
+            if {![my RefreshElement $element {*}$binding]} {
+                lappend removed $element
+            }
+        }
+        my DeleteElements $removed
+    }
+    method RefreshElement {element x y follow} {
+        # Reconnect only coordinates whose vector command changed.
+        #  element - Existing RBC element name.
+        #  x - Original horizontal trace, or empty for a vector outside this source.
+        #  y - Original vertical trace, or empty for a vector outside this source.
+        #  follow - Whether the original X trace was the Y trace's associated axis.
+        #
+        # Returns: False when an input disappeared or cannot be displayed as a real waveform.
+        if {$follow} {
+            if {![info object isa object $y]} {
+                return false
+            }
+            set x [$y configure -axis]
+            if {$x eq {}} {
+                return false
+            }
+        }
+        set options {}
+        foreach trace [list $x $y] option {-xdata -ydata} {
+            if {$trace eq {}} {
+                continue
+            }
+            if {![info object isa object $trace] || [$trace configure -numtype] ne {real}} {
+                return false
+            }
+            set vector [$trace getVector]
+            if {[$Graph element cget $element $option] ne $vector} {
+                lappend options $option $vector
+            }
+        }
+        if {[llength $options]} {
+            $Graph element configure $element {*}$options
+        }
+        return true
+    }
     method removeVectorElements {owners} {
         # Remove dependent elements as part of a source edit, without issuing another user action.
         #  owners - Dictionary keyed by the vector commands that will be released.
-        set elements {}
-        foreach element [$Graph element names] {
-            if {[dict exists $owners [$Graph element cget $element -xdata]] ||
-                    [dict exists $owners [$Graph element cget $element -ydata]]} {
-                lappend elements $element
-            }
-        }
-        my DeleteElements $elements
+        my DeleteElements [dict keys [my vectorElements $owners]]
     }
     method DeleteElements {elements} {
         # Delete the requested elements and release automatic pens no longer referenced by surviving elements.

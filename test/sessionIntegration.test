@@ -1664,6 +1664,278 @@ test sourceRemoval-1.7 {removing a source during a drag restores the cursor and 
     lappend result [$g element names] [::app::data list]
 } -cleanup ::app::cleanup -result {1 1 {} {}}
 
+### Source reload
+
+proc ::integration::rewrite {path contents} {
+    set file [open $path w]
+    try {
+        fconfigure $file -translation lf
+        puts $file $contents
+    } finally {
+        close $file
+    }
+}
+
+test sourceReload-1.1 {reload the clicked CSV in place, replace its axis and preserve unrelated rows} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set signal [::app::sample]
+    set source [$signal configure -source]
+    set path [$source configure -filepath]
+    set oldAxis [$signal configure -axis]
+    set vector [$signal getVector]
+    set tree [::app::tree]
+    set g [::app::graph]
+    set p {Plot 1}
+    set line [::app::trace add $p {sample.csv signal}]
+    $g element configure $line -label Custom
+    ::app::element select $p [list $line]
+    set before [::app::element info $p $line]
+    set other [::app::loadFile $::app::fixture]
+    $tree selection set [list $signal $other]
+    $tree focus $signal
+    $tree item $source -open true
+    set menu [::app::context $source source]
+} -body {
+    ::integration::rewrite $path "distance,signal,new\n10,50,4\n20,60,5"
+    ::app::record start
+    $menu invoke {Reload source}
+    update
+    set info [::app::element info $p $line]
+    list [::app::record stop] [$vector range 0 end] [expr {[$signal getVector] eq $vector}] \
+            [dict get $info xdata] [dict get $info label] [dict get $info selected] \
+            [expr {[dict get $info pen] eq [dict get $before pen]}] \
+            [$tree exists $oldAxis] [$tree exists [$source getTrace new]] [$tree set $signal length] \
+            [$tree set $signal axis] [expr {[$tree focus] eq $signal && [$tree item $source -open]}] \
+            [expr {[$tree selection] eq [list $signal $other]}] [::app::element list $p]
+} -cleanup ::app::cleanup -result {{{data reload sample.csv}} {50.0 60.0} 1 {sample.csv distance} Custom 1 1 0 1 2 distance 1 1 line1}
+
+test sourceReload-1.2 {RAW refresh updates plotted samples, plot branches and metadata without eager loading} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set raw {Title: reload
+Date: test
+Plotname: Transient Analysis
+Flags: real
+No. Variables: 3
+No. Points: 2
+Variables:
+0 time time
+1 v(out) voltage
+2 spare voltage
+Values:
+0 0
+  10
+  1
+1 1
+  20
+  2}
+    set path [makeFile "$raw\n$raw" refresh.raw]
+    set source [::app::loadFile $path]
+    set first [$source getRawPlot plot0]
+    set second [$source getRawPlot plot1]
+    set tree [::app::tree]
+    set g [::app::graph]
+    foreach plot {plot0 plot1} {
+        ::app::trace add {Plot 1} [list refresh.raw $plot v(out)]
+    }
+    set trace [$first getTrace v(out)]
+    set vector [$trace getVector]
+    $tree item $first -open true
+} -body {
+    ::integration::rewrite $path [string map [list {v(out) voltage} {v(out) current} {  20} {  31}] $raw]
+    ::tkcon::EmbeddedEval {data reload refresh.raw}
+    update
+    set result [list [$g element names] [$g pen names auto*] [$tree exists $second] [$tree set $trace type] \
+            [expr {[$tree item $first -open] && [$first getTrace v(out)] eq $trace}] \
+            [$vector range 0 end] [expr {[$g element cget line1 -ydata] eq $vector}] \
+            [[$first getTrace spare] getLoadedVector]]
+    ::integration::rewrite $path "$raw\n$raw"
+    ::app::data reload refresh.raw
+    set added [$source getRawPlot plot1]
+    lappend result [$tree exists $added] [$tree exists [$added getTrace spare]] \
+            [[$added getTrace v(out)] getLoadedVector] [$g element names]
+} -cleanup ::app::cleanup -result {line1 auto1 0 current 1 {10.0 31.0} 1 {} 1 1 {} line1}
+
+test sourceReload-1.3 {prune incompatible elements in detached plots and inactive tracks, keeping other inputs} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set path [makeFile "x,a,b,c\n1,1,2,3\n2,4,5,6" changed.csv]
+    set source [::app::loadFile $path csv]
+    set ordinary {Plot 1}
+    set tracks [::app::plot add -type trackgraph]
+    set second [::app::track add $tracks]
+    set floating [::app::plot add]
+    set hidden [::app::plot add]
+    foreach p [list $ordinary $floating $hidden] {
+        foreach name {a b c} {
+            ::app::trace add $p [list changed.csv $name]
+        }
+    }
+    ::app::trace add $tracks {changed.csv a}
+    ::app::trace add $tracks {changed.csv c} -track $second
+    ::app::plot undock $floating
+    ::app::plot hide $hidden
+    ::app::tab add
+    update
+} -body {
+    ::integration::rewrite $path "x,b,c\n1,\"2,3\",11\n2,\"4,5\",12"
+    ::app::record start
+    ::app::data reload changed.csv
+    update
+    set result [list [::app::record stop] [[::app::tree] set [$source getTrace b] numtype]]
+    foreach p [list $ordinary $floating $hidden $tracks] {
+        lappend result [::app::element list $p]
+    }
+    lappend result [::app::track list $tracks] [dict get [::app::element info $tracks line2] track] \
+            [::app::tab current] [::app::plot list -state hidden] [::app::plot list -state floating]
+} -cleanup ::app::cleanup -result {{{data reload changed.csv}} complex line3 line3 line3 line2 {track1 track2} track2 {Tab 2} {{Plot 4}} {{Plot 3}}}
+
+test sourceReload-1.4 {failed reads leave plotted data, selection, tree and recording intact and allow retry} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set signal [::app::sample]
+    set source [$signal configure -source]
+    set path [$source configure -filepath]
+    set vector [$signal getVector]
+    set line [::app::trace add {Plot 1} {sample.csv signal}]
+    ::app::element select {Plot 1} [list $line]
+    set before [::integration::sessionState]
+    set rows [[::app::tree] children $source]
+    ::app::record start
+} -body {
+    ::integration::rewrite $path "x,x\n1,2"
+    set result [list [catch {::app::data reload sample.csv}] [expr {[::integration::sessionState] eq $before}] \
+            [expr {[[::app::tree] children $source] eq $rows}] [$vector range 0 end] [::app::record commands]]
+    ::integration::rewrite $path "time,signal\n1,42"
+    ::app::data reload sample.csv
+    lappend result [$vector range 0 end] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 1 {1.0 2.0 3.0} {} 42.0 {{data reload sample.csv}}}
+
+test sourceReload-1.5 {explicit X vectors survive reordering and disappear only with their own input} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set path [makeFile "time,other,value\n1,2,3\n4,5,6" paired.csv]
+    set source [::app::loadFile $path csv]
+    set y [::app::sample]
+    set panel [::app::widget plotsPanel]
+    set g [::app::graph]
+    set p {Plot 1}
+    set ordinary [::app::trace add $p {paired.csv value}]
+    set explicit [$panel addElement Custom [$source getTrace other] [$source getTrace value] $g]
+    set external [$panel addElement External [$source getTrace other] $y $g]
+    set keep [::app::trace add $p {sample.csv signal}]
+} -body {
+    ::integration::rewrite $path "new,time,other,value\n1,2,3,4\n5,6,7,8"
+    ::app::data reload paired.csv
+    set result [lmap e [list $ordinary $explicit $external $keep] {
+        dict get [::app::element info $p $e] xdata
+    }]
+    ::integration::rewrite $path "new,value\n1,4\n5,8"
+    ::app::data reload paired.csv
+    lappend result [lsort [::app::element list $p]]
+    ::integration::rewrite $path "value,new\n4,1\n8,5"
+    ::app::data reload paired.csv
+    lappend result [::app::element list $p]
+} -cleanup ::app::cleanup -result {{paired.csv new} {paired.csv other} {paired.csv other} {sample.csv time} {line1 line4} line4}
+
+test sourceReload-1.6 {reject borrowed files, calculation sources and unknown names before editing} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set trace [::app::sample]
+    set source [$trace configure -source]
+    set calc [::spicetracesurfer::DataSource new derived calculation]
+    lappend ::app::files $calc
+    [::app::widget dataPanel] addDataSource $calc
+    set evaluator [::spicetracesurfer::Evaluator new -resultsource $calc]
+    $evaluator attach $source
+    ::app::trace add {Plot 1} {sample.csv signal}
+    ::integration::rewrite [$source configure -filepath] "time,other\n1,2"
+} -body {
+    set menu [::app::context $calc source]
+    ::app::record start
+    set result [list [$menu entrycget {Reload source} -state] [catch {::app::data reload derived}] \
+            [catch {::app::data reload missing}]]
+    $evaluator evaluateAsync {return done}
+    lappend result [catch {::app::data reload sample.csv} message options] [dict get $options -errorcode] \
+            [::app::element list {Plot 1}] [[::app::tree] exists $trace] [::app::record stop]
+    update
+    ::app::data reload sample.csv
+    lappend result [::app::element list {Plot 1}]
+} -cleanup {
+    update
+    $evaluator destroy
+    ::app::cleanup
+} -result {disabled 1 1 1 {SPICETRACESURFER SOURCE INUSE} line1 1 {} {}}
+
+test sourceReload-1.7 {record and replay reload using the renamed file source and current contents} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory reloadSession]
+    ::app::record start
+    set trace [::app::sample]
+    set source [$trace configure -source]
+    set menu [::app::context $source source]
+    set name {run [1] $gain}
+    ::app::trace add {Plot 1} {sample.csv signal}
+    ::app::data rename sample.csv $name
+} -body {
+    ::integration::rewrite [$source configure -filepath] "time,signal\n1,9\n2,10"
+    $menu invoke {Reload source}
+    set result [list [expr {[lindex [::app::record commands] end] eq [list data reload $name]}]]
+    lappend result [::integration::replay [file join $dir reload.tcl]]
+    set vector [[::app::graph] element cget line1 -ydata]
+    lappend result [$vector range 0 end]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory reloadSession
+} -result {1 {} {9.0 10.0}}
+
+test sourceReload-1.8 {menu reports a read error and the literal help name can be reloaded} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set trace [::app::sample]
+    set source [$trace configure -source]
+    set menu [::app::context $source source]
+    set file [$source configure -filepath]
+    ::app::data rename sample.csv -help
+    proc [info object namespace $session]::tk_messageBox {args} {
+        set ::app::message [dict get $args -message]
+    }
+} -body {
+    ::app::record start
+    ::integration::rewrite $file "time,time\n1,2"
+    $menu invoke {Reload source}
+    set result [list [expr {$::app::message ne {}}] [::app::record commands]]
+    ::integration::rewrite $file "time,signal\n1,7"
+    $menu invoke {Reload source}
+    lappend result [::app::record stop] [[$trace getVector] range 0 end]
+} -cleanup {
+    unset -nocomplain ::app::message
+    ::app::cleanup
+} -result {1 {} {{data reload -- -help}} 7.0}
+
+test sourceReload-1.9 {automatic limits follow new samples while a manual range stays fixed} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set trace [::app::sample]
+    set path [[$trace configure -source] configure -filepath]
+    set p {Plot 1}
+    ::app::trace add $p {sample.csv signal}
+    update
+    ::app::view zoom $p 0.75 -axes x
+    update
+    set x [::app::view get $p -axes x]
+    set old [dict get [::app::axis info $p y] limits]
+} -body {
+    ::integration::rewrite $path "time,signal\n1,100\n2,200\n3,300"
+    ::app::data reload sample.csv
+    update
+    set limits [dict get [::app::axis info $p y] limits]
+    list [expr {[lindex $old 1] < 100 && [lindex $limits 1] >= 300}] \
+            [expr {$x eq [::app::view get $p -axes x]}]
+} -cleanup ::app::cleanup -result {1 1}
+
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove
 }

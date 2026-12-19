@@ -395,6 +395,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         open          Open
         info          Info
         rename        Rename
+        reload        Reload
         remove        Remove
         expand        Expand
         collapse      Collapse
@@ -493,6 +494,23 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         set owner [Owner $session $opts]
         Call $session CommitSourceName $owner [dict get $opts name]
         return [$owner configure -name]
+    }
+
+    proc Reload {session args} {
+        # Reread an open RAW or CSV file and refresh the tree and dependent waveforms.
+        #  source - Current display name of the file source.
+        #
+        # Keeps the source name and reader settings. Matching real waveforms retain their styling
+        # and selection. Elements that lose a required trace or need complex data are removed.
+        # A recording reads the file available at replay time.
+        #
+        # Synopsis: source
+        # Returns: An empty string.
+        set opts [Parse {data reload} {Reload a file source and update its plotted waveforms} {
+            {source -help {File source name}}
+        } $args]
+        Call $session ReloadFileSource [Owner $session $opts]
+        return
     }
 
     proc Remove {session args} {
