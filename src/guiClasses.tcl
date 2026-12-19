@@ -6,6 +6,14 @@ namespace eval ::spicetracesurfer::gui {
         Loading the class definitions does not start Tk. The package entry point `launchGui` loads the GUI
         dependencies and constructs a [Session] around the existing root window.
 
+        During startup `launchGui` withdraws the root before loading GUI dependencies. The session
+        activates the selected theme and colours the toplevel before creating its children. Once
+        the panels, menus and embedded console exist, the usual preference actions configure them.
+        The session then processes pending geometry work and shows the window in its requested state.
+        On Windows the first map is transparent. A one-shot bindtag waits for the toplevel's own
+        mapping, then schedules a 10 ms timer at idle to let the first paint finish before revealing it.
+        This timing workaround applies only to startup. Later restores use normal window mapping.
+
         ### Ownership and identity
 
         [Session] coordinates the data panel, plots panel and embedded console in the outer splitlayout.
@@ -586,6 +594,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     variable CalculationDataSource
     variable FileDataSources
     variable DragTag
+    variable StartupTag
+    variable RevealAfter
     variable DragState
     variable DragThreshold
     variable ToggleablePanes
@@ -790,10 +800,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         namespace import ::splitlayout::splitlayout
         namespace import ::rbc::graphtoolbar::graphtoolbar
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
+        set WidgetsPaths(topWinPath) $path
+        if {[wm state $path] ne {withdrawn}} {
+            wm withdraw $path
+        }
+        if {[tk windowingsystem] eq {win32}} {
+            my PrepareWindowReveal
+        }
         set Preferences $DefaultPreferences
         my InitializeThemes
+        my ActivateTheme
         my InitializeFonts
-        set WidgetsPaths(topWinPath) $path
         wm title $WidgetsPaths(topWinPath) {SpiceTraceSurfer}
         my SetWindowGeometry
         set DragThreshold 5
@@ -804,14 +821,23 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my $action
         }
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
+        my ShowWindow
     }
     destructor {
-        # Destroy the main window and remove the session's drag bindings.
+        # Cancel either pending reveal stage before destroying the window and its session bindings.
+        if {[info exists RevealAfter]} {
+            after cancel $RevealAfter
+        }
+        if {[info exists StartupTag]} {
+            my RemoveStartupTag
+        }
         if {[winfo exists $WidgetsPaths(topWinPath)]} {
             destroy $WidgetsPaths(topWinPath)
         }
-        foreach event [bind $DragTag] {
-            bind $DragTag $event {}
+        if {[info exists DragTag]} {
+            foreach event [bind $DragTag] {
+                bind $DragTag $event {}
+            }
         }
     }
     method Close {} {
@@ -819,13 +845,51 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my destroy
     }
     method SetWindowGeometry {} {
-        # Apply the configured initial dimensions and minimum size, then request maximisation when enabled on
-        # Windows or X11.
+        # Set the normal and minimum sizes while the window is still withdrawn.
         set w $WidgetsPaths(topWinPath)
         set width [dict get $Preferences winWidth]
         set height [dict get $Preferences winHeight]
         wm geometry $w ${width}x${height}
         wm minsize $w 640 480
+    }
+    method PrepareWindowReveal {} {
+        # Keep the Windows toplevel transparent during its initial paint, including a maximised launch.
+        set w $WidgetsPaths(topWinPath)
+        set StartupTag [namespace current]::startup
+        bind $StartupTag <Map> [namespace code {my WindowMapped}]
+        bindtags $w [linsert [bindtags $w] 0 $StartupTag]
+        wm attributes $w -alpha 0.0
+    }
+    method RemoveStartupTag {} {
+        # Remove only this session's private tag and preserve all other bindings and their order.
+        set w $WidgetsPaths(topWinPath)
+        bind $StartupTag <Map> {}
+        if {[winfo exists $w]} {
+            bindtags $w [lsearch -all -inline -not -exact [bindtags $w] $StartupTag]
+        }
+        unset StartupTag
+    }
+    method WindowMapped {} {
+        # Only the toplevel carries this tag. Disarm it before processing further events.
+        my RemoveStartupTag
+        set RevealAfter [after idle [namespace code {my ScheduleWindowReveal}]]
+    }
+    method ScheduleWindowReveal {} {
+        # A zero-delay timer can run before Windows paints the newly mapped children.
+        set RevealAfter [after 10 [namespace code {my RevealWindow}]]
+    }
+    method RevealWindow {} {
+        # Complete the one-time reveal if the session window still exists.
+        unset RevealAfter
+        set w $WidgetsPaths(topWinPath)
+        if {[winfo exists $w]} {
+            wm attributes $w -alpha 1.0
+        }
+    }
+    method ShowWindow {} {
+        # Process pending startup geometry and theme changes before showing the session window.
+        set w $WidgetsPaths(topWinPath)
+        update idletasks
         if {[dict get $Preferences winMaximized]} {
             switch [tk windowingsystem] {
                 win32 {
@@ -836,6 +900,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
         }
+        wm deiconify $w
     }
     method InitializeThemes {} {
         # Prepare the Arc and Equilux styles used by the session and its panels.
@@ -954,15 +1019,25 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
                 -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
     }
-    method setTheme {} {
-        # Activate Arc or Equilux and update the menu, tooltip and console colours.
+    method ActivateTheme {} {
+        # Select the session theme and match the classic Tk toplevel to the frame background.
+        # This step can run before any child widgets exist.
+        #
+        # Returns: The active ttk theme name.
         if {[dict get $Preferences theme] eq {light}} {
             set theme arc
         } else {
             set theme equilux
         }
-        ttk::style theme use $theme
-        # some options has to be applied after theme switch
+        if {[ttk::style theme use] ne $theme} {
+            ttk::style theme use $theme
+        }
+        $WidgetsPaths(topWinPath) configure -background [ttk::style lookup TFrame -background]
+        return $theme
+    }
+    method setTheme {} {
+        # Apply the selected theme to the existing menus, tooltips and embedded console.
+        set theme [my ActivateTheme]
         # tooltip options
         ::tooltip::tooltip configure -background [ttk::style lookup Treeview -background]\
                 -foreground [ttk::style lookup TLabel -foreground]

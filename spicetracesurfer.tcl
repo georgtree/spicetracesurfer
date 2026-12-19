@@ -30,6 +30,9 @@ source [file join $::spicetracesurfer::sourceDir guiClasses.tcl]
 
 proc ::spicetracesurfer::launchGui {} {
     package require Tk
+    # Keep the root hidden even if a dependency processes idle events during loading.
+wm withdraw .
+wm attributes . -alpha 0.0
     package require ttkmenu 0.2
     source [file join $::spicetracesurfer::sourceDir themes arc arc.tcl]
     source [file join $::spicetracesurfer::sourceDir themes equilux equilux.tcl]

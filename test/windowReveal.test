@@ -1,0 +1,98 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require argparse
+source [file join [file dirname [info script]] .. src guiClasses.tcl]
+
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+
+namespace eval ::revealtest {
+    # Exercise the Windows startup sequence directly on any Tk display.
+    oo::class create Session {
+        superclass ::spicetracesurfer::gui::Session
+        constructor {w} {
+            my variable WidgetsPaths
+            set WidgetsPaths(topWinPath) $w
+            my PrepareWindowReveal
+        }
+        method pending {} {
+            my variable RevealAfter
+            if {[info exists RevealAfter]} {
+                return $RevealAfter
+            }
+            return
+        }
+    }
+    proc setup {} {
+        toplevel .startup
+        wm withdraw .startup
+        frame .startup.child
+        winfo id .startup.child
+        set ::revealtest::maps 0
+        bind .startup <Map> {incr ::revealtest::maps}
+        set ::revealtest::tags [bindtags .startup]
+        return [Session new .startup]
+    }
+}
+
+test windowReveal-1.1 {only the first toplevel map arms the reveal and existing bindings survive} \
+        -constraints displayAvailable -setup {
+    set session [::revealtest::setup]
+} -body {
+    event generate .startup.child <Map>
+    set result [list [$session pending]]
+    event generate .startup <Map>
+    set id [$session pending]
+    event generate .startup <Map>
+    lappend result [expr {[bindtags .startup] eq $::revealtest::tags}] [expr {[$session pending] eq $id}] \
+            [lindex [after info $id] 1] $::revealtest::maps
+} -cleanup {
+    $session destroy
+} -result {{} 1 1 idle 3}
+
+test windowReveal-1.2 {destruction before mapping removes the session binding} \
+        -constraints displayAvailable -setup {
+    set session [::revealtest::setup]
+} -body {
+    set tag [lindex [bindtags .startup] 0]
+    set installed [expr {[bind $tag <Map>] ne {}}]
+    $session destroy
+    list $installed [bind $tag <Map>] [winfo exists .startup]
+} -result {1 {} 0}
+
+foreach stage {idle timer} {
+    test windowReveal-1.3-$stage "destruction cancels the pending $stage callback" \
+            -constraints displayAvailable -setup {
+        set session [::revealtest::setup]
+    } -body {
+        event generate .startup <Map>
+        if {$stage eq {timer}} {
+            update idletasks
+        }
+        set id [$session pending]
+        set kind [lindex [after info $id] 1]
+        $session destroy
+        list $kind [expr {$id ni [after info]}]
+    } -result [list $stage 1]
+}
+
+test windowReveal-1.4 {real mapping completes the reveal without rearming it} \
+        -constraints displayAvailable -setup {
+    set session [::revealtest::setup]
+} -body {
+    wm deiconify .startup
+    set deadline [expr {[clock milliseconds] + 2000}]
+    while {[clock milliseconds] < $deadline} {
+        update
+        if {$::revealtest::maps && [$session pending] eq {}} {
+            break
+        }
+        after 1
+    }
+    list [winfo ismapped .startup] [expr {[bindtags .startup] eq $::revealtest::tags}] \
+            [$session pending] [expr {[wm attributes .startup -alpha] == 1.0}]
+} -cleanup {
+    $session destroy
+} -result {1 1 {} 1}
+
+cleanupTests
