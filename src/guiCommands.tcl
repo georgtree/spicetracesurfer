@@ -42,7 +42,12 @@ namespace eval ::spicetracesurfer::gui::commands {
     }
 
     proc Help {group session args} {
-        # Print valid operations and the syntax for requesting detailed help.
+        # List the operations available in this command group.
+        #
+        # Prints the available operations for this group. Append `-help` to an operation to see its arguments and
+        # defaults.
+        #
+        # Returns: An empty string.
         set choices [Operations $group]
         argparse -exact -synopsiscmd $group -help "Use $group operation -help for details" [list \
                 [list operation -enum $choices -help {Operation to perform}]] {-help}
@@ -267,6 +272,12 @@ namespace eval ::spicetracesurfer::gui::commands::session {
 
     proc Commands {session args} {
         # List groups or the operations in one group.
+        #  -group name - Command group.
+        #
+        # Use `plot -help` to discover plot operations and `plot add -help` for the arguments of one operation.
+        #
+        # Synopsis: ?-group name?
+        # Returns: A list of group names, or the operations in the requested group.
         set opts [Parse {session commands} {List groups or the operations in one group} {
             {-group= -help {Command group}}
         } $args]
@@ -278,6 +289,10 @@ namespace eval ::spicetracesurfer::gui::commands::session {
 
     proc Close {session args} {
         # Close the application.
+        #
+        # Closing the session destroys its window and removes its application command aliases.
+        #
+        # Returns: An empty string.
         Parse {session close} {Close the application} {} $args
         $session destroy
         return
@@ -296,6 +311,12 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
 
     proc Get {session args} {
         # Read all preferences or one key.
+        #  -key name - Preference name without a dash.
+        #
+        # Keys are case-sensitive. For example, use `prefs get -key traceLabelFormat`.
+        #
+        # Synopsis: ?-key name?
+        # Returns: The current preference dictionary or the value of the requested key.
         set opts [Parse {prefs get} {Read all preferences or one key} {
             {-key= -help {Preference name without a dash}}
         } $args]
@@ -307,6 +328,30 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
 
     proc Set {session args} {
         # Apply one or more session preferences.
+        #  -opaqueResize boolean - Resize pane contents continuously while dragging a sash.
+        #  -winMaximized boolean - Start the main window maximized.
+        #  -winWidth pixels - Initial window width, at least 640 pixels.
+        #  -winHeight pixels - Initial window height, at least 480 pixels.
+        #  -theme theme - Use `light` or `dark`.
+        #  -fontFamily family - Interface font family or `default`.
+        #  -fontSize points - Interface font size from 6 to 40 points.
+        #  -fixedFontFamily family - Fixed-width font family or `default`.
+        #  -fixedFontSize points - Fixed-width font size from 6 to 40 points.
+        #  -dataShowHeadings boolean - Show column headings in the data tree.
+        #  -showPlotTitles boolean - Display pane titles on graphs.
+        #  -showPlotLegend boolean - Display graph legends.
+        #  -traceLabelFormat format - Use `short`, `plot` or `full` waveform labels.
+        #  -trackLegendMode mode - Use `global`, `perTrack` or `both` for track graph legends.
+        #  -plotGrid mode - Set grid visibility to `default`, `on` or `off`.
+        #  -followTrace boolean - Select and focus the destination of a newly plotted waveform.
+        #  -plotTooltips boolean - Show plot pane tooltips.
+        #  -plotShowStructure boolean - Outline plot split regions.
+        #
+        # Supply at least one option and value. Omitted keys retain their values. Plot settings propagate to plots
+        # that follow session preferences. The startup geometry options take effect when a window is created.
+        #
+        # Synopsis: option value ?option value ...?
+        # Returns: The complete preference dictionary after the update.
         set class ::spicetracesurfer::gui::Session
         set fields [$class preferenceFields [$class preferenceSpec]]
         set options {}
@@ -322,6 +367,10 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
 
     proc Reset {session args} {
         # Restore the application defaults.
+        #
+        # Applies the defaults through the same update path as `prefs set`. Local plot overrides remain in effect.
+        #
+        # Returns: The complete dictionary of default preferences.
         Parse {prefs reset} {Restore the application defaults} {} $args
         $session resetPreferences
         return [$session preferences]
@@ -329,6 +378,10 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
 
     proc Show {session args} {
         # Open the preferences window.
+        #
+        # Opens the preferences dialog with the current settings. Apply or OK commits the draft.
+        #
+        # Returns: An empty string.
         Parse {prefs show} {Open the preferences window} {} $args
         $session showPreferences
         return
@@ -369,12 +422,24 @@ namespace eval ::spicetracesurfer::gui::commands::data {
 
     proc List {session args} {
         # List registered sources in opening order.
+        #
+        # Pass a name directly to `data info` or `rawplot list`. Names may contain spaces and punctuation.
+        #
+        # Returns: A list of source names in tree order.
         Parse {data list} {List registered sources in opening order} {} $args
         return [dict keys [Sources $session]]
     }
 
     proc Open {session args} {
         # Open a file or select its existing source and return the source name.
+        #  path - File to read.
+        #  -type type - Reader, either `raw` or `csv`. Defaults to `raw` for .raw files and `csv` otherwise.
+        #
+        # Opening a registered file selects its existing row without reloading the samples. If two files have the
+        # same name, the new source name includes enough of its path to distinguish it.
+        #
+        # Synopsis: path ?-type type?
+        # Returns: The display name assigned to the source.
         set opts [Parse {data open} {Open a file or select its existing source and return the source name} {
             {path -help {File to read}}
             {-type= -enum {raw csv} -help {Defaults to raw for .raw and csv otherwise}}
@@ -387,6 +452,11 @@ namespace eval ::spicetracesurfer::gui::commands::data {
 
     proc Info {session args} {
         # Read source properties.
+        #  source - Source name.
+        #
+        # Synopsis: source
+        # Returns: A dictionary with name, type and renameEnabled. File sources also report filepath, filetype and
+        # the RAW dialect or CSV reader settings.
         set opts [Parse {data info} {Read source properties} {
             {source -help {Source name}}
         } $args]
@@ -407,6 +477,14 @@ namespace eval ::spicetracesurfer::gui::commands::data {
 
     proc Rename {session args} {
         # Rename a source and refresh plotted labels.
+        #  source - Current source name.
+        #  name - New unique name.
+        #
+        # Updates the tree and labels of plotted waveforms. A blank, reserved or duplicate name raises an error.
+        # Check renameEnabled with `data info` before offering a rename.
+        #
+        # Synopsis: source name
+        # Returns: The accepted source name.
         set opts [Parse {data rename} {Rename a source and refresh plotted labels} {
             {source -help {Current source name}}
             {name -help {New unique name}}
@@ -418,6 +496,13 @@ namespace eval ::spicetracesurfer::gui::commands::data {
 
     proc Expand {session args} {
         # Expand all branches or one source or RAW plot.
+        #  -path path - Tcl list containing a source name and optionally a RAW plot name.
+        #
+        # Omit `-path` to affect all branches. To address one RAW plot, use `data expand -path [list $source
+        # plot0]`.
+        #
+        # Synopsis: ?-path path?
+        # Returns: An empty string.
         set opts [Parse {data expand} {expand all branches or one source or RAW plot} {
             {-path= -type list -help {List of source and optional RAW plot}}
         } $args]
@@ -426,6 +511,13 @@ namespace eval ::spicetracesurfer::gui::commands::data {
 
     proc Collapse {session args} {
         # Collapse all branches or one source or RAW plot.
+        #  -path path - Tcl list containing a source name and optionally a RAW plot name.
+        #
+        # Omit `-path` to affect all branches. To address one RAW plot, use `data collapse -path [list $source
+        # plot0]`.
+        #
+        # Synopsis: ?-path path?
+        # Returns: An empty string.
         set opts [Parse {data collapse} {collapse all branches or one source or RAW plot} {
             {-path= -type list -help {List of source and optional RAW plot}}
         } $args]
@@ -443,6 +535,12 @@ namespace eval ::spicetracesurfer::gui::commands::rawplot {
 
     proc List {session args} {
         # List RAW plots in a source.
+        #  source - Source name.
+        #
+        # These names identify data in the source file. Use `plot list` to inspect the plots displayed in the GUI.
+        #
+        # Synopsis: source
+        # Returns: A list of local RAW plot names, empty for sources without RAW plots.
         set opts [Parse {rawplot list} {List RAW plots in a source} {
             {source -help {Source name}}
         } $args]
@@ -452,6 +550,11 @@ namespace eval ::spicetracesurfer::gui::commands::rawplot {
 
     proc Info {session args} {
         # Read RAW plot metadata.
+        #  source - Source name.
+        #  rawplot - RAW plot name.
+        #
+        # Synopsis: source rawplot
+        # Returns: A dictionary with the local name, zero-based index and original plotname from the file.
         set opts [Parse {rawplot info} {Read RAW plot metadata} {
             {source -help {Source name}}
             {rawplot -help {RAW plot name}}
@@ -471,6 +574,13 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
 
     proc List {session args} {
         # List trace names in a source or RAW plot.
+        #  source - Source name.
+        #  -rawplot name - RAW plot name.
+        #
+        # Use `trace list $source -rawplot plot0` for a RAW plot and `trace list $source` for CSV columns.
+        #
+        # Synopsis: source ?-rawplot name?
+        # Returns: A list of trace names directly owned by the selected source or RAW plot.
         set opts [Parse {trace list} {List trace names in a source or RAW plot} {
             {source -help {Source name}}
             {-rawplot= -help {RAW plot name}}
@@ -480,6 +590,11 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
 
     proc Info {session args} {
         # Read trace metadata without loading samples.
+        #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
+        #
+        # Synopsis: path
+        # Returns: A dictionary with name, type, numtype, length and axis. The axis is a trace path or an empty list
+        # if no axis is associated.
         set opts [Parse {trace info} {Read trace metadata without loading samples} {
             {path -type list -help {List of source, optional RAW plot and trace}}
         } $args]
@@ -491,6 +606,20 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
 
     proc Add {session args} {
         # Plot a trace against its axis and return the new element name.
+        #  plot - Plot title.
+        #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
+        #  -track name - Destination track, defaults to the first.
+        #
+        # Uses the associated trace for X and the selected trace for Y. On a track graph the first Y axis of the
+        # chosen track receives the waveform. A missing axis or invalid track raises an error. The `followTrace`
+        # preference controls focus after insertion.
+        #
+        #     set source [data open test/tran.raw]
+        #     set scope [plot add -type trackgraph]
+        #     trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
+        #
+        # Synopsis: plot path ?-track name?
+        # Returns: The new element name, local to the destination plot.
         set opts [Parse {trace add} {Plot a trace against its axis and return the new element name} {
             {plot -help {Plot title}}
             {path -type list -help {List of source, optional RAW plot and trace}}
@@ -529,12 +658,16 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
 
     proc List {session args} {
         # List tab titles in display order.
+        #
+        # Returns: A list of tab titles in notebook order.
         Parse {tab list} {List tab titles in display order} {} $args
         return [dict keys [Tabs [PlotLayout $session]]]
     }
 
     proc Current {session args} {
         # Return the selected tab title.
+        #
+        # Returns: The selected title or an empty string when no tab is selected.
         Parse {tab current} {Return the selected tab title} {} $args
         set manager [PlotLayout $session]
         set page [$manager selecttab]
@@ -546,6 +679,10 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
 
     proc Add {session args} {
         # Create and select a tab with an ordinary plot and return its title.
+        #
+        # The new tab contains one ordinary graph. Use `plot list -tab $title` to find its name.
+        #
+        # Returns: The generated title of the selected tab.
         Parse {tab add} {Create and select a tab with an ordinary plot and return its title} {} $args
         set page [Call [Widget $session plotsPanel] AddTabButton]
         return [[PlotLayout $session] tabtitle $page]
@@ -553,6 +690,10 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
 
     proc Select {session args} {
         # Select a tab.
+        #  tab - Tab title.
+        #
+        # Synopsis: tab
+        # Returns: An empty string.
         set opts [Parse {tab select} {Select a tab} {
             {tab -help {Tab title}}
         } $args]
@@ -566,6 +707,13 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
 
     proc Remove {session args} {
         # Delete a tab and its panes.
+        #  tab - Tab title.
+        #
+        # Deletes the tab and its docked plots, including hidden and floating panes whose remembered home is this
+        # tab. Source data remains available.
+        #
+        # Synopsis: tab
+        # Returns: An empty string.
         set opts [Parse {tab remove} {Delete a tab and its panes} {
             {tab -help {Tab title}}
         } $args]
@@ -579,6 +727,11 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
 
     proc Info {session args} {
         # Read tab properties.
+        #  tab - Tab title.
+        #
+        # Synopsis: tab
+        # Returns: A dictionary with title, selected and plots. The plots field contains docked titles in layout
+        # order.
         set opts [Parse {tab info} {Read tab properties} {
             {tab -help {Tab title}}
         } $args]
@@ -594,6 +747,13 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
 
     proc Rename {session args} {
         # Rename a tab.
+        #  tab - Tab title.
+        #  name - New unique title.
+        #
+        # The title must be nonblank and unique among tabs.
+        #
+        # Synopsis: tab name
+        # Returns: The accepted tab title.
         set opts [Parse {tab rename} {Rename a tab} {
             {tab -help {Tab title}}
             {name -help {New unique title}}
@@ -614,6 +774,14 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
 
     proc Move {session args} {
         # Reorder a tab.
+        #  tab - Tab title.
+        #  target - Reference tab title.
+        #  -side side - Position relative to target. Choose from `before`, `after`. Defaults to `after`.
+        #
+        # Reorders the tab together with its panes.
+        #
+        # Synopsis: tab target ?-side side?
+        # Returns: An empty string.
         set opts [Parse {tab move} {Reorder a tab} {
             {tab -help {Tab title}}
             {target -help {Reference tab title}}
@@ -629,6 +797,13 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
 
     proc Layout {session args} {
         # Read a tab hierarchy and split proportions.
+        #  tab - Tab title.
+        #
+        # Reports the docked hierarchy without selecting the tab.
+        #
+        # Synopsis: tab
+        # Returns: A nested dictionary or an empty dictionary for an empty layout. A leaf has a title. A split has
+        # orient, proportions and an ordered list of children.
         set opts [Parse {tab layout} {Read a tab hierarchy and split proportions} {
             {tab -help {Tab title}}
         } $args]
@@ -669,6 +844,12 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
     proc Focus {group session args} {
         # Focus a visible pane.
+        #  pane - Title of the pane in this layout.
+        #
+        # Selects the containing tab for a docked plot and raises the window. Show a hidden pane before focusing it.
+        #
+        # Synopsis: pane
+        # Returns: An empty string.
         set opts [Parse [list $group focus] {Focus a visible pane} [Subject $group] $args]
         lassign [Resolve $session $group $opts] manager id state
         if {$state eq {hidden}} {
@@ -686,6 +867,13 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
     proc Hide {group session args} {
         # Hide a pane.
+        #  pane - Title of the pane in this layout.
+        #
+        # Preserves the contents and remembers the docked or floating placement. Hiding an already hidden pane has
+        # no effect.
+        #
+        # Synopsis: pane
+        # Returns: An empty string.
         set opts [Parse [list $group hide] {Hide a pane} [Subject $group] $args]
         lassign [Resolve $session $group $opts] manager id state
         if {$state ne {hidden}} {
@@ -696,6 +884,12 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
     proc Show {group session args} {
         # Restore a hidden pane.
+        #  pane - Title of the pane in this layout.
+        #
+        # Restores the previous placement. Showing a visible pane has no effect.
+        #
+        # Synopsis: pane
+        # Returns: An empty string.
         set opts [Parse [list $group show] {Restore a hidden pane} [Subject $group] $args]
         lassign [Resolve $session $group $opts] manager id state
         if {$state eq {hidden}} {
@@ -706,6 +900,13 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
     proc Undock {group session args} {
         # Float a pane in a separate window.
+        #  pane - Title of the pane in this layout.
+        #  -geometry geometry - Window geometry such as 640x400+80+60.
+        #
+        # The pane must be docked and allow undocking. Its contents remain available under the same title.
+        #
+        # Synopsis: pane ?-geometry geometry?
+        # Returns: An empty string.
         set opts [Parse [list $group undock] {Float a pane in a separate window} [Subject $group {
             {-geometry= -help {Window geometry such as 640x400+80+60}}
         }] $args]
@@ -717,6 +918,17 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
     proc Dock {group session args} {
         # Dock at the remembered location or beside another pane.
+        #  pane - Title of the pane in this layout.
+        #  -relative title - Docked destination title.
+        #  -side side - Destination edge, defaults to right. Choose from `left`, `right`, `top`, `bottom`, `before`,
+        #    `after`.
+        #  -level count - Extra levels above the destination. Defaults to zero.
+        #
+        # With no options, restores the remembered position of a floating pane. Placement options require a docked
+        # reference pane in the same manager.
+        #
+        # Synopsis: pane ?-relative title? ?-side side? ?-level count?
+        # Returns: An empty string.
         set opts [Parse [list $group dock] {Dock at the remembered location or beside another pane} [Subject $group {
             {-relative= -help {Docked destination title}}
             {-side= -enum {left right top bottom before after} -help {Destination edge, defaults to right}}
@@ -740,6 +952,14 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
     proc Lock {group session args} {
         # Change pane locking.
+        #  pane - Title of the pane in this layout.
+        #  enabled - Boolean indicating whether to lock the pane.
+        #
+        # Locking a docked pane prevents moving and undocking it and protects the edges selected by the layout lock
+        # policy.
+        #
+        # Synopsis: pane enabled
+        # Returns: An empty string.
         set opts [Parse [list $group lock] {Change pane locking} [Subject $group {
             {enabled -type boolean -help {Lock the pane}}
         }] $args]
@@ -756,6 +976,13 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
     proc Swap {group session args} {
         # Exchange two docked panes.
+        #  pane - Title of the pane in this layout.
+        #  target - Other pane title.
+        #
+        # Both panes must be docked in the same manager and allow movement.
+        #
+        # Synopsis: pane target
+        # Returns: An empty string.
         set opts [Parse [list $group swap] {Exchange two docked panes} [Subject $group {
             {target -help {Other pane title}}
         }] $args]
@@ -768,6 +995,17 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
     proc Move {group session args} {
         # Move a docked pane.
+        #  pane - Title of the pane in this layout.
+        #  target - Reference pane title.
+        #  -side side - Position relative to target. Choose from `left`, `right`, `top`, `bottom`, `before`,
+        #    `after`. Defaults to `right`.
+        #  -level count - Number of ancestors above the target. Defaults to zero.
+        #
+        # Both panes must be docked. Edge placements can create a new split. The before and after placements insert
+        # a sibling within the existing parent.
+        #
+        # Synopsis: pane target ?-side side? ?-level count?
+        # Returns: An empty string.
         set opts [Parse [list $group move] {Move a docked pane} [Subject $group {
             {target -help {Reference pane title}}
             {-side= -enum {left right top bottom before after} -default right -help {Position relative to target}}
@@ -782,6 +1020,15 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
     proc Proportions {group session args} {
         # Read or set the enclosing split proportions.
+        #  pane - Title of the pane in this layout.
+        #  -level count - Extra levels above the parent. Defaults to zero.
+        #  -weights weights - One positive weight per child.
+        #
+        # Omit `-weights` to read the current split. For two children, weights of `{2 1}` give the first child twice
+        # the share of the second.
+        #
+        # Synopsis: pane ?-level count? ?-weights weights?
+        # Returns: The normalized list of proportions in child order.
         set opts [Parse [list $group proportions] {Read or set the enclosing split proportions} [Subject $group {
             {-level= -type integer -default 0 -help {Extra levels above the parent}}
             {-weights= -type list -help {One positive weight per child}}
@@ -815,7 +1062,11 @@ namespace eval ::spicetracesurfer::gui::commands::panel {
     }
 
     proc Info {session args} {
-        # Read pane properties.
+        # Read the state and placement of a main panel.
+        #  panel - Visible panel title.
+        #
+        # Synopsis: panel
+        # Returns: A dictionary with title, state and locked. Floating panels also report geometry.
         set opts [Parse {panel info} {Read pane properties} {
             {panel -help {Visible panel title}}
         } $args]
@@ -826,6 +1077,11 @@ namespace eval ::spicetracesurfer::gui::commands::panel {
 
     proc Layout {session args} {
         # Read the hierarchy and proportions of the main panels.
+        #
+        # Only docked main panels appear in this tree.
+        #
+        # Returns: A nested dictionary or an empty dictionary for an empty layout. A leaf has a title. A split has
+        # orient, proportions and an ordered list of children.
         Parse {panel layout} {Read the hierarchy and proportions of the main panels} {} $args
         set manager [Widget $session topLayout]
         return [LayoutTree $manager [$manager tree]]
@@ -833,6 +1089,8 @@ namespace eval ::spicetracesurfer::gui::commands::panel {
 
     proc List {session args} {
         # List main panel titles.
+        #
+        # Returns: A list of main panel titles including hidden and floating panels.
         Parse {panel list} {List main panel titles} {} $args
         set manager [Widget $session topLayout]
         return [dict keys [Panels $session $manager]]
@@ -864,7 +1122,14 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
     }
 
     proc Info {session args} {
-        # Read pane properties.
+        # Read the placement and effective settings of a plot.
+        #  plot - Visible plot title.
+        #
+        # For a detached pane, tab identifies its remembered home.
+        #
+        # Synopsis: plot
+        # Returns: A dictionary with title, state, locked, tab, type, inheritpreferences and local graph settings.
+        # Floating panes also report geometry.
         set opts [Parse {plot info} {Read pane properties} {
             {plot -help {Visible plot title}}
         } $args]
@@ -881,6 +1146,13 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
     proc Remove {session args} {
         # Delete a plot and its waveforms.
+        #  plot - Visible plot title.
+        #
+        # Deletes the pane and its plotted elements while retaining their source data. Layout constraints protect
+        # the last docked pane.
+        #
+        # Synopsis: plot
+        # Returns: An empty string.
         set opts [Parse {plot remove} {Delete a plot and its waveforms} {
             {plot -help {Visible plot title}}
         } $args]
@@ -891,6 +1163,14 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
     proc List {session args} {
         # List plots in tab order followed by floating and hidden plots.
+        #  -tab title - Restrict to plots docked on this tab.
+        #  -state state - Restrict to a pane state. Choose from `docked`, `floating`, `hidden`.
+        #
+        # Docked plots appear in tab and layout order, followed by floating and hidden plots. A tab filter includes
+        # only plots docked on that tab.
+        #
+        # Synopsis: ?-tab title? ?-state state?
+        # Returns: A list of matching plot titles.
         set opts [Parse {plot list} {List plots in tab order followed by floating and hidden plots} {
             {-tab= -help {Restrict to plots docked on this tab}}
             {-state= -enum {docked floating hidden} -help {Restrict to a pane state}}
@@ -915,7 +1195,19 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
     }
 
     proc Add {session args} {
-        # Add a pane and return its title.
+        # Create a plot beside a docked plot or an enclosing group.
+        #  -type type - Graph type. Choose from `graph`, `trackgraph`, `polar`. Defaults to `graph`.
+        #  -relative title - Docked plot title, defaults to the first on the selected tab.
+        #  -side side - Placement edge. Choose from `left`, `right`, `top`, `bottom`. Defaults to `right`.
+        #  -level count - Number of ancestors above the reference plot. Defaults to zero.
+        #
+        # Uses the same placement constraints as the Add pane menu. A positive level places the new plot beside an
+        # enclosing group.
+        #
+        #     plot add -type trackgraph -relative {Plot 1} -side bottom
+        #
+        # Synopsis: ?-type type? ?-relative title? ?-side side? ?-level count?
+        # Returns: The generated plot title.
         set opts [Parse {plot add} {Add a pane and return its title} {
             {-type= -enum {graph trackgraph polar} -default graph -help {Graph type}}
             {-relative= -help {Docked plot title, defaults to the first on the selected tab}}
@@ -930,6 +1222,13 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
     proc Rename {session args} {
         # Rename a plot.
+        #  plot - Plot title.
+        #  name - New unique title.
+        #
+        # Titles must be nonblank and unique across docked, floating and hidden plots.
+        #
+        # Synopsis: plot name
+        # Returns: The accepted plot title.
         set opts [Parse {plot rename} {Rename a plot} {
             {plot -help {Plot title}}
             {name -help {New unique title}}
@@ -949,6 +1248,19 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
     proc Configure {session args} {
         # Edit local graph settings, disabling preference inheritance.
+        #  plot - Plot title.
+        #  -showplottitles boolean - Display plot title.
+        #  -showplotlegend boolean - Display legend.
+        #  -plotgrid mode - Grid visibility. Choose from `on`, `off`, `default`.
+        #  -tracklegendmode mode - Track legend placement. Choose from `global`, `perTrack`, `both`.
+        #  -tracelabelformat format - Label depth. Use `short` for the trace, `plot` to include its RAW plot, or
+        #    `full` to include the source.
+        #
+        # Supply at least one setting. A local edit disables inheritance for the entire plot. Use `plot info` to
+        # read the effective settings and `plot inherit` to resume following session changes.
+        #
+        # Synopsis: plot option value ?option value ...?
+        # Returns: An empty string.
         set opts [Parse {plot configure} {Edit local graph settings, disabling preference inheritance} {
             {plot -help {Plot title}}
             {-showplottitles= -type boolean -help {Display plot title}}
@@ -968,6 +1280,14 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
     proc Inherit {session args} {
         # Enable or disable following session preferences.
+        #  plot - Plot title.
+        #  enabled - Boolean indicating whether to follow session preferences.
+        #
+        # Enabling inheritance immediately applies current session defaults. Disabling it keeps the present
+        # settings.
+        #
+        # Synopsis: plot enabled
+        # Returns: An empty string.
         set opts [Parse {plot inherit} {Enable or disable following session preferences} {
             {plot -help {Plot title}}
             {enabled -type boolean -help {Enable inheritance and apply current defaults}}
@@ -979,6 +1299,12 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
     proc Reset {session args} {
         # Apply current defaults once.
+        #  plot - Plot title.
+        #
+        # Copies the current session defaults to this plot once, preserving its inheritance flag.
+        #
+        # Synopsis: plot
+        # Returns: An empty string.
         set opts [Parse {plot reset} {Apply current defaults once} {
             {plot -help {Plot title}}
         } $args]
@@ -989,6 +1315,28 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
     proc Export {session args} {
         # Save the plot using its current export settings.
+        #  plot - Plot title.
+        #  file - Output path ending in .png, .ps, .eps, .svg or .pdf.
+        #  -decorations boolean - Include decorations in vector output.
+        #  -width value - Vector output width.
+        #  -height value - Vector output height.
+        #  -embedfonts boolean - Embed fonts in SVG or PDF.
+        #  -center boolean - Center PostScript output.
+        #  -landscape boolean - Rotate PostScript output.
+        #  -maxpect boolean - Maximize PostScript size preserving aspect ratio.
+        #  -padx value - PostScript horizontal padding.
+        #  -pady value - PostScript vertical padding.
+        #  -paperwidth value - PostScript paper width.
+        #  -paperheight value - PostScript paper height.
+        #  -colormode value - PostScript color mode, one of `color`, `grayscale`, `greyscale` or `monochrome`.
+        #
+        # The filename extension selects the output format. PNG captures the current widget and accepts no vector
+        # export options. PDF and SVG support font embedding. PostScript settings apply only to PS and EPS files.
+        #
+        # Synopsis: plot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center
+        # boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value?
+        # ?-paperheight value? ?-colormode value?
+        # Returns: The requested output path.
         set opts [Parse {plot export} {Save the plot using its current export settings} {
             {plot -help {Plot title}}
             {file -help {Output path ending in .png, .ps, .eps, .svg or .pdf}}
@@ -1057,6 +1405,12 @@ namespace eval ::spicetracesurfer::gui::commands::track {
 
     proc List {session args} {
         # List track names.
+        #  plot - Plot title.
+        #
+        # Requires a track graph. Track names are local to the plot.
+        #
+        # Synopsis: plot
+        # Returns: Track names in display order.
         set opts [Parse {track list} {List track names} {
             {plot -help {Plot title}}
         } $args]
@@ -1065,6 +1419,11 @@ namespace eval ::spicetracesurfer::gui::commands::track {
 
     proc Info {session args} {
         # Read track properties.
+        #  plot - Plot title.
+        #  track - Track name.
+        #
+        # Synopsis: plot track
+        # Returns: A dictionary with name and yaxes. The first Y axis is the default for new waveforms.
         set opts [Parse {track info} {Read track properties} {
             {plot -help {Plot title}}
             {track -help {track name}}
@@ -1080,6 +1439,14 @@ namespace eval ::spicetracesurfer::gui::commands::track {
 
     proc Add {session args} {
         # Add a track and return its name.
+        #  plot - Track graph title.
+        #  -relative track - Reference track, omit to append.
+        #  -side side - Placement relative to the reference. Choose from `before`, `after`. Defaults to `after`.
+        #
+        # Creates a track with its own primary Y axis. Without a reference track, the new track is appended.
+        #
+        # Synopsis: plot ?-relative track? ?-side side?
+        # Returns: The generated track name.
         set opts [Parse {track add} {Add a track and return its name} {
             {plot -help {Track graph title}}
             {-relative= -default {} -help {Reference track, omit to append}}
@@ -1096,6 +1463,14 @@ namespace eval ::spicetracesurfer::gui::commands::track {
 
     proc Remove {session args} {
         # Remove a track and its plotted waveforms.
+        #  plot - Track graph title.
+        #  track - Track name.
+        #
+        # Removes the plotted elements and the generated primary Y axis. Source vectors survive. Removing the last
+        # or a protected track raises an error.
+        #
+        # Synopsis: plot track
+        # Returns: An empty string.
         set opts [Parse {track remove} {Remove a track and its plotted waveforms} {
             {plot -help {Track graph title}}
             {track -help {Track name}}
@@ -1140,6 +1515,13 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc List {session args} {
         # List element names.
+        #  plot - Plot title.
+        #
+        # An element name identifies a plotted waveform within this plot. Its displayed label can change
+        # independently.
+        #
+        # Synopsis: plot
+        # Returns: A list of element names in graph enumeration order.
         set opts [Parse {element list} {List element names} {
             {plot -help {Plot title}}
         } $args]
@@ -1149,6 +1531,15 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Info {session args} {
         # Read element properties.
+        #  plot - Plot title.
+        #  element - Element name.
+        #
+        # The xdata and ydata fields are trace paths. An empty path indicates that the vector has no known trace
+        # owner.
+        #
+        # Synopsis: plot element
+        # Returns: A dictionary with name, selected, label, pen, mapx, mapy, xdata and ydata. Track graphs also
+        # report track.
         set opts [Parse {element info} {Read element properties} {
             {plot -help {Plot title}}
             {element -help {element name}}
@@ -1175,6 +1566,10 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Selected {session args} {
         # List selected elements.
+        #  plot - Plot title.
+        #
+        # Synopsis: plot
+        # Returns: Selected element names in graph enumeration order.
         set opts [Parse {element selected} {List selected elements} {
             {plot -help {Plot title}}
         } $args]
@@ -1184,6 +1579,12 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Clear {session args} {
         # Clear the selection.
+        #  plot - Plot title.
+        #
+        # Clears the active legend entries and keeps the plotted waveforms.
+        #
+        # Synopsis: plot
+        # Returns: An empty string.
         set opts [Parse {element clear} {Clear the selection} {
             {plot -help {Plot title}}
         } $args]
@@ -1194,6 +1595,14 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Select {session args} {
         # Replace, extend or toggle the selection.
+        #  plot - Plot title.
+        #  elements - List of element names.
+        #  -mode mode - Selection mode. Choose from `replace`, `add`, `toggle`. Defaults to `replace`.
+        #
+        # All names are checked before the selection changes. Duplicate names are processed once.
+        #
+        # Synopsis: plot elements ?-mode mode?
+        # Returns: The resulting list of selected element names.
         set opts [Parse {element select} {Replace, extend or toggle the selection} {
             {plot -help {Plot title}}
             {elements -type list -help {List of element names}}
@@ -1216,6 +1625,14 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Remove {session args} {
         # Remove elements, defaulting to the current selection.
+        #  plot - Plot title.
+        #  -elements names - List of element names.
+        #
+        # Omitting `-elements` removes the selection. Supplying an empty list removes nothing. Unused automatic pens
+        # are released and source data is preserved.
+        #
+        # Synopsis: plot ?-elements names?
+        # Returns: An empty string.
         set opts [Parse {element remove} {Remove elements, defaulting to the current selection} {
             {plot -help {Plot title}}
             {-elements= -type list -help {List of element names}}
@@ -1236,6 +1653,10 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
 
     proc List {session args} {
         # List axis names.
+        #  plot - Plot title.
+        #
+        # Synopsis: plot
+        # Returns: The names of the axes defined on the plot.
         set opts [Parse {axis list} {List axis names} {
             {plot -help {Plot title}}
         } $args]
@@ -1245,6 +1666,14 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
 
     proc Info {session args} {
         # Read axis properties.
+        #  plot - Plot title.
+        #  axis - Axis name.
+        #
+        # The limits field reports the displayed range. Empty configured min or max values indicate automatic
+        # limits.
+        #
+        # Synopsis: plot axis
+        # Returns: A dictionary with name, limits, title, min, max, logscale and hide.
         set opts [Parse {axis info} {Read axis properties} {
             {plot -help {Plot title}}
             {axis -help {axis name}}
@@ -1278,6 +1707,15 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Get {session args} {
         # Read axis ranges.
+        #  plot - Plot title.
+        #  -axes axes - List of axis names. Omit to use all eligible axes in the selected scope.
+        #  -track name - Track name. Includes the shared X axes and the selected track's Y axes.
+        #
+        # The result can be passed to `view set`. Use `axis info` for the current numerical limits of an
+        # automatically scaled axis.
+        #
+        # Synopsis: plot ?-axes axes? ?-track name?
+        # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.
         set opts [Parse {view get} {Read axis ranges} {
             {plot -help {Plot title}}
             {-axes= -type list -help {Axis names}}
@@ -1289,7 +1727,15 @@ namespace eval ::spicetracesurfer::gui::commands::view {
     }
 
     proc Autoscale {session args} {
-        # Fit data.
+        # Fit the displayed ranges to the data.
+        #  plot - Plot title.
+        #  -axes axes - List of axis names. Omit to use all eligible axes in the selected scope.
+        #  -track name - Track name. Includes the shared X axes and the selected track's Y axes.
+        #
+        # Restores automatic limits for the selected axes without changing their scale.
+        #
+        # Synopsis: plot ?-axes axes? ?-track name?
+        # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.
         set opts [Parse {view autoscale} {Fit data} {
             {plot -help {Plot title}}
             {-axes= -type list -help {Axis names}}
@@ -1302,6 +1748,17 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Set {session args} {
         # Restore axis ranges.
+        #  plot - Plot title.
+        #  ranges - Dictionary returned by view get.
+        #
+        # Restores the supplied settings through the navigation history.
+        #
+        #     set saved [view get $plot]
+        #     view zoom $plot 0.5
+        #     view set $plot $saved
+        #
+        # Synopsis: plot ranges
+        # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.
         set opts [Parse {view set} {Restore axis ranges} {
             {plot -help {Plot title}}
             {ranges -type dict -help {Dictionary returned by view get}}
@@ -1312,6 +1769,17 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Zoom {session args} {
         # Zoom selected axes.
+        #  plot - Plot title.
+        #  factor - Below one zooms in.
+        #  -axes axes - List of axis names. Omit to use all eligible axes in the selected scope.
+        #  -track name - Track name. Includes the shared X axes and the selected track's Y axes.
+        #  -centers dict - Dictionary mapping selected axis names to zoom centers.
+        #
+        # A factor below one zooms in. A factor above one zooms out. The change shares navigation history with mouse
+        # gestures.
+        #
+        # Synopsis: plot factor ?-axes axes? ?-track name? ?-centers dict?
+        # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.
         set opts [Parse {view zoom} {Zoom selected axes} {
             {plot -help {Plot title}}
             {factor -type double -help {Below one zooms in}}
@@ -1326,6 +1794,17 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Pan {session args} {
         # Pan selected axes.
+        #  plot - Plot title.
+        #  dx - Horizontal shift.
+        #  dy - Vertical shift.
+        #  -axes axes - List of axis names. Omit to use all eligible axes in the selected scope.
+        #  -track name - Track name. Includes the shared X axes and the selected track's Y axes.
+        #  -units units - Distance units. Choose from `fraction`, `pixels`.
+        #
+        # Positive distances move the viewport toward increasing axis values.
+        #
+        # Synopsis: plot dx dy ?-axes axes? ?-track name? ?-units units?
+        # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.
         set opts [Parse {view pan} {Pan selected axes} {
             {plot -help {Plot title}}
             {dx -type double -help {Horizontal shift}}
@@ -1341,6 +1820,14 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Scale {session args} {
         # Change axis scale.
+        #  plot - Plot title.
+        #  axis - Axis name.
+        #  mode - Scale mode. Choose from `linear`, `log`, `toggle`.
+        #
+        # Changes one axis and records its previous scale in navigation history.
+        #
+        # Synopsis: plot axis mode
+        # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.
         set opts [Parse {view scale} {Change axis scale} {
             {plot -help {Plot title}}
             {axis -help {Axis name}}
@@ -1352,6 +1839,12 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Previous {session args} {
         # Undo the previous view change.
+        #  plot - Plot title.
+        #
+        # Restores the most recent saved ranges and scales. An empty history leaves the view unchanged.
+        #
+        # Synopsis: plot
+        # Returns: An empty string.
         set opts [Parse {view previous} {Undo the previous view change} {
             {plot -help {Plot title}}
         } $args]
@@ -1361,6 +1854,12 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Reset {session args} {
         # Restore the initial view.
+        #  plot - Plot title.
+        #
+        # Restores the oldest saved view and clears navigation history. An empty history leaves the view unchanged.
+        #
+        # Synopsis: plot
+        # Returns: An empty string.
         set opts [Parse {view reset} {Restore the initial view} {
             {plot -help {Plot title}}
         } $args]
@@ -1370,6 +1869,12 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Cancel {session args} {
         # Cancel the current gesture.
+        #  plot - Plot title.
+        #
+        # Leaves completed navigation steps in history.
+        #
+        # Synopsis: plot
+        # Returns: True if a pan or rectangle zoom was cancelled, otherwise false.
         set opts [Parse {view cancel} {Cancel the current gesture} {
             {plot -help {Plot title}}
         } $args]
@@ -1379,6 +1884,13 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Closest {session args} {
         # Read or change the closest crosshair coordinate format.
+        #  plot - Plot title.
+        #  -format format - Format supported by the plot, for example axis or polar.
+        #
+        # Omit `-format` to query the format. Supported formats depend on the plot representation.
+        #
+        # Synopsis: plot ?-format format?
+        # Returns: The current closest-point coordinate format.
         set opts [Parse {view closest} {Read or change the closest crosshair coordinate format} {
             {plot -help {Plot title}}
             {-format= -help {Format supported by the plot, for example axis or polar}}
@@ -1392,6 +1904,13 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Crosshairs {session args} {
         # Read or change the crosshair mode.
+        #  plot - Plot title.
+        #  -mode mode - Crosshair mode. Choose from `current`, `closest`, `none`, `disabled`.
+        #
+        # Omit `-mode` to query the mode without changing it.
+        #
+        # Synopsis: plot ?-mode mode?
+        # Returns: The current crosshair mode.
         set opts [Parse {view crosshairs} {Read or change the crosshair mode} {
             {plot -help {Plot title}}
             {-mode= -enum {current closest none disabled} -help {Crosshair mode}}
