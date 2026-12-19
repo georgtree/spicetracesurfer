@@ -2089,6 +2089,147 @@ test evaluatorGui-1.8 {publish returns a literal name through evaluate and prese
     list $name [$vector range 0 end] [::app::evaluate {expr {6 * 7}}]
 } -cleanup ::app::cleanup -result {{gain [1] $ref} {7.0 8.0} 42}
 
+test evaluatorGui-1.9 {inferred axes follow input names independently of legend format} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::prefs set -traceLabelFormat short
+    set tree [::app::tree]
+    set calc [lindex [$tree children {}] 0]
+} -body {
+    ::app::evaluate {
+        derive doubled {[trace sample.csv signal] * 2}
+        derive again {[trace results doubled] + 1}
+        derive local {1} -axis {doubled}
+    }
+    set row [$calc getTrace doubled]
+    set result [list [$tree set $row axis] [$tree set [$calc getTrace local] axis]]
+    ::app::data rename sample.csv {run [1]}
+    lappend result [$tree set $row axis] [$tree set [$calc getTrace again] axis] \
+            [dict get [::app::trace info {calculation doubled}] axis]
+    ::app::data remove {run [1]}
+    lappend result [$tree set $row axis] [$tree set [$calc getTrace local] axis]
+} -cleanup ::app::cleanup -result {{sample.csv → time} {calculation → doubled} {run [1] → time} {run [1] → time} {{run [1]} time} {} {calculation → doubled}}
+
+test evaluatorGui-1.10 {failed reload preserves plots, successful reload invalidates only dependent results} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set signal [::app::sample]
+    set path [[$signal configure -source] configure -filepath]
+    set tree [::app::tree]
+    set calc [lindex [$tree children {}] 0]
+    ::app::evaluate {
+        derive scaled {[trace sample.csv signal] * 2}
+        set v [vector create #auto -variable {}]
+        $v set {1 2 3}
+        publish x $v
+        derive chained {[trace results scaled] + 1} -axis {x}
+        derive constant {[trace results x] * 0 + 5} -axis {x}
+    }
+    set row [$calc getTrace scaled]
+    set p {Plot 1}
+    set g [::app::graph]
+    set other [::app::plot add -type trackgraph]
+    ::app::trace add $p {calculation scaled}
+    ::app::trace add $p {calculation constant}
+    ::app::trace add $other {calculation chained}
+    ::app::plot hide $other
+} -body {
+    ::integration::rewrite $path "x,x\n1,2"
+    set result [list [catch {::app::data reload sample.csv}] [$row configure -stale] [::app::element list $p]]
+    ::integration::rewrite $path "time,signal\n1,10\n2,20\n3,30"
+    ::app::data reload sample.csv
+    set menu [::app::context $row trace]
+    lappend result [dict get [::app::trace info {calculation scaled}] stale] [$tree item $row -text] \
+            [$tree set $row axis] [$menu entrycget {Add to graph} -state] [::app::element list $p] \
+            [$g pen names auto*] [::app::element list $other] [catch {::app::trace add $p {calculation scaled}}] \
+            [::app::evaluate {[trace results scaled] range 0 end}] [::app::trace list calculation]
+    ::app::evaluate {derive fresh {[trace sample.csv signal] * 2}}
+    ::integration::rewrite $path "distance,signal\n1,2\n2,3"
+    ::app::data reload sample.csv
+    set info [::app::trace info {calculation fresh}]
+    lappend result [dict get $info stale] [dict get $info axis] [$tree set [$calc getTrace fresh] axis]
+} -cleanup ::app::cleanup -result {1 0 {line1 line2} 1 {[stale] scaled} {sample.csv → time} disabled line2 auto2 {} 1 {2.0 4.0 6.0} {scaled x chained constant} 1 {} {}}
+
+test evaluatorGui-1.11 {removal invalidates results even with an independent surviving X axis} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set path [[[::app::sample] configure -source] configure -filepath]
+    ::app::evaluate {
+        set v [vector create #auto -variable {}]
+        $v set {1 2 3}
+        publish x $v
+        derive copy {[trace sample.csv signal] * 1} -axis {x}
+    }
+    ::app::trace add {Plot 1} {calculation copy}
+} -body {
+    ::app::data remove sample.csv
+    ::app::loadFile $path csv
+    set info [::app::trace info {calculation copy}]
+    list [dict get $info stale] [dict get $info axis] [::app::element list {Plot 1}] \
+            [dict get [::app::trace info {calculation x}] stale]
+} -cleanup ::app::cleanup -result {1 {calculation x} {} 0}
+
+test evaluatorGui-1.12 {reload a separate axis, preserve compatible plots and reject mismatched lengths} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set path [makeFile "t,z\n0,0\n1,0\n2,0" reference.csv]
+    ::app::loadFile $path csv
+    set tree [::app::tree]
+    set calc [lindex [$tree children {}] 0]
+    ::app::evaluate {
+        derive value {[trace sample.csv signal] * 2} -axis {reference.csv t}
+        derive chained {[trace results value] * 2}
+    }
+    set row [$calc getTrace value]
+    set vector [$row getVector]
+    set p {Plot 1}
+    set id [::app::trace add $p {calculation value}]
+    ::app::element select $p [list $id]
+} -body {
+    ::integration::rewrite $path "t,z\n4,0\n5,0\n6,0"
+    ::app::data reload reference.csv
+    set result [list [::app::element selected $p] [[$row configure -axis] configure -name] \
+            [::app::evaluate {[trace reference.csv t] range 0 end}] [$row configure -stale]]
+    ::integration::rewrite $path "t,z\n4,0\n5,0"
+    ::app::data reload reference.csv
+    set info [::app::trace info {calculation chained}]
+    set menu [::app::context $row trace]
+    lappend result [dict get $info stale] [dict get $info axisstatus] [::app::element list $p] \
+            [$menu entrycget {Add to graph} -state] [catch {::app::trace add $p {calculation value}}] \
+            [$tree item $row -text] [$tree set $row axis]
+    ::integration::rewrite $path "t,z\n4 0,0\n5 0,0\n6 0,0"
+    ::app::data reload reference.csv
+    lappend result [$row configure -axisstatus] [catch {::app::trace add $p {calculation value}}]
+    ::app::data remove reference.csv
+    lappend result [$row configure -axisstatus] [$row configure -stale] [$tree set $row axis]
+    $row configure -axis [[lindex [$tree children {}] 1] getTrace time]
+    [::app::widget dataPanel] refreshDataSource $calc
+    lappend result [$tree set $row axis] [::app::trace add $p {calculation value}] \
+            [expr {[$row getVector] eq $vector}] [$vector range 0 end]
+} -cleanup ::app::cleanup -result {line1 t {4.0 5.0 6.0} 0 0 lengthMismatch {} disabled 1 value {reference.csv → t} complex 1 missing 0 {} {sample.csv → time} line1 1 {2.0 4.0 6.0}}
+
+test evaluatorGui-1.13 {a stale calculated axis blocks plotting but leaves its dependent samples usable} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::evaluate {
+        derive x {[trace sample.csv signal] * 2}
+        set v [vector create #auto -variable {}]
+        $v set {1 2 3}
+        publish y $v -axis {x}
+    }
+    ::app::trace add {Plot 1} {calculation y}
+} -body {
+    ::app::data reload sample.csv
+    set info [::app::trace info {calculation y}]
+    list [dict get $info stale] [dict get $info axisstatus] [::app::element list {Plot 1}] \
+            [catch {::app::trace add {Plot 1} {calculation y}}] \
+            [::app::evaluate {derive fresh {[trace results y] + 1} -axis {sample.csv time}}] \
+            [::app::trace add {Plot 1} {calculation fresh}]
+} -cleanup ::app::cleanup -result {0 stale {} 1 fresh line1}
+
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove
 }

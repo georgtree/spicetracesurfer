@@ -1330,6 +1330,66 @@ test evaluator-vector-2.11 {attached source resolves literal dotted and spaced n
     set values [[$tr getVector] range 0 end]
 } -cleanup {::evtest::cleanup} -result 8.0
 
+test evaluator-stale-1.1 {track expression files and indirect results independently of explicit axes} -body {
+    lassign [::evtest::setup] result e
+    foreach name {a b} {
+        set path [makeFile "time,y\n0,1\n1,2\n" $name.csv]
+        set input [::evtest::new DataSource $name file -filetype csv -filepath $path]
+        $e attach $input
+    }
+    set a [$e derive onlyA {[trace a y] * 2}]
+    set mix [$e derive mix {[trace a y] + [trace b y]} -axis {a time}]
+    set chain [$e derive chain {[trace results mix] * 2} -axis {}]
+    set none [$e derive ambiguous {[trace a y] + [trace b y]}]
+    set v [::rbc::vector create #auto -variable {}]
+    $v set {3 4}
+    set pub [$e publish samples $v -axis {b time}]
+    $input configure -name renamed
+    set before [$mix configure -stale]
+    $input reload
+    set flags [lmap t [list $a $mix $chain $none $pub] {
+        $t configure -stale
+    }]
+    set failed [catch {$e derive invalid {[trace results chain] + 1}} msg opts]
+    set fresh [$e derive fresh {[trace b y] * 3}]
+    set current [$fresh configure -stale]
+    $input destroy
+    list $before $flags $failed [dict get $opts -errorcode] [dict exists [$result getTraces] invalid] \
+            [[$mix getVector] range 0 end] $current [$fresh configure -stale] [$a configure -stale]
+} -cleanup {
+    ::evtest::cleanup
+    removeFile a.csv
+    removeFile b.csv
+} -result {0 {0 1 1 1 0} 1 {SPICETRACESURFER TRACE STALE} 0 {2.0 4.0} 0 1 0}
+
+test evaluator-stale-1.2 {default and inherited axes never propagate their own file dependencies} -body {
+    lassign [::evtest::setup] result e
+    set path [makeFile "time,y\n0,1\n1,2\n" reference.csv]
+    set reference [::evtest::new DataSource reference file -filetype csv -filepath $path]
+    $e attach $reference
+    $e configure -defaultaxis {reference time}
+    set v [rbc::vector create #auto -variable {}]
+    $v set {10 20}
+    set published [$e publish samples $v]
+    set inherited [$e derive doubled {[trace results samples] * 2}]
+    set actual [$e derive actual {[trace reference time] + 1} -axis {samples}]
+    set independent [$e derive independent {[trace results samples] + 1} -axis {actual}]
+    $reference reload
+    set statuses [lmap t [list $published $inherited $actual $independent] {
+        list [$t configure -stale] [$t configure -axisstatus]
+    }]
+    set usable [$e derive usable {[trace results independent] + 2} -axis {samples}]
+    $reference destroy
+    set lost [$inherited configure -axisstatus]
+    $inherited configure -axis $published
+    $actual configure -axis $published
+    list $statuses $lost [$inherited configure -axisstatus] [$inherited configure -stale] \
+            [$actual configure -stale] [[$usable getVector] range 0 end]
+} -cleanup {
+    ::evtest::cleanup
+    removeFile reference.csv
+} -result {{{0 valid} {0 valid} {1 valid} {0 stale}} missing valid 0 1 {13.0 23.0}}
+
 test evaluator-vector-2.12 {plot-qualified lookup returns the plot trace vector} -body {
     lassign [::evtest::setup] input producer
     set plot [::evtest::new RawPlot plot0 0 $input]

@@ -5,6 +5,8 @@
 .SH NAME
 spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .SH SYNOPSIS
+\fBTraceLabel\fP \fItrace format\fP
+.br
 \fBColorsBlender create OBJNAME\fP
 .br
 \fBColorsBlender new\fP
@@ -26,6 +28,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBDATAPANELOBJ ContextMenu\fP \fIx y X Y\fP
 .br
 \fBDATAPANELOBJ expandAll\fP
+.br
+\fBDATAPANELOBJ FitAxisColumn\fP \fIlabel\fP
 .br
 \fBDATAPANELOBJ GetItemTags\fP \fIitem\fP
 .br
@@ -267,13 +271,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ ToggleElementSelection\fP \fIelement\fP
 .br
-\fBPLOTWINDOWOBJ TraceLabel\fP \fItrace format\fP
-.br
 \fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
 .br
 \fBPLOTWINDOWOBJ UpdateTraceLabels\fP \fIformat ?args?\fP
 .br
-\fBPLOTWINDOWOBJ vectorElements\fP \fIowners\fP
+\fBPLOTWINDOWOBJ vectorElements\fP \fIowners ?source?\fP
 .br
 \fBPreferencesWindow create OBJNAME\fP \fI?args?\fP
 .br
@@ -402,6 +404,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RecordingMenuState\fP \fImenu\fP
 .br
 \fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
+.br
+\fBSESSIONOBJ RefreshCalculations\fP
 .br
 \fBSESSIONOBJ ReloadFileSource\fP \fIsource\fP
 .br
@@ -594,10 +598,46 @@ Both add a tree row immediately and return its local trace name, whether entered
 or through evaluate\&. For example, use set name [derive offset {1 + 2}] followed by
 trace results $name to retrieve the vector\&. Standalone Evaluator methods return Trace objects\&.
 .PP
-Supply an explicit axis when inference is ambiguous, for
-example publish samples $v -axis {tran\&.raw plot0 time}\&. Reloading an input changes future
-reads\&. It does not recompute existing results\&. Removing an input can invalidate a result's
-axis\&. Completed results survive a later script error\&.
+Supply an explicit axis when inference is ambiguous, for example
+publish samples $v -axis {tran\&.raw plot0 time}\&. Completed results survive a later script error\&.
+.PP
+\fBStale calculations\fR
+.PP
+Each calculation remembers the files read through trace during its derivation, including
+the expression inputs of earlier results\&. An arbitrary vector
+passed to publish or a vector command saved before derive carries no history of its own\&.
+.PP
+A successful reload (even with unchanged names or sample counts) or removal marks dependent
+calculations \fBStale\fP in the tree and removes their plotted elements\&. Renaming a source or
+failing to read a replacement file leaves results current\&. A surviving axis keeps its path for
+inspection\&. A missing axis leaves the cell blank\&.
+.PP
+Check dict get [trace info {calculation scaled}] stale in the application console\&. Stale
+samples are still readable through evaluate {[trace results scaled] range 0 end}\&. Plotting
+and deriving from stale inputs are blocked\&. Recompute under a new name using current inputs\&.
+.PP
+\fBAxis compatibility\fR
+.PP
+The display axis can change without changing calculated samples\&. For example, given two CSV
+files with the same number of rows:
+.PP
+.RS 4n
+.nf
+evaluate {derive scaled {[trace input\&.csv voltage] * 2} -axis {reference\&.csv time}}
+set info [trace info {calculation scaled}]
+list [dict get $info stale] [dict get $info axisstatus]
+.fi
+.RE
+.PP
+Reloading input\&.csv invalidates the calculation\&. Reloading only reference\&.csv keeps the
+calculation current\&. A surviving real axis of matching length keeps the waveform plotted\&.
+An unavailable, stale, complex or mismatched axis removes the waveform and blocks plotting
+until the axis is usable\&. A removed axis stays unassigned even if its name reappears\&.
+The tree keeps the full path of a surviving axis\&. Use trace info to inspect compatibility\&.
+.PP
+Changing the model's -axis leaves sample dependencies intact\&. A current result can be
+plotted again with a compatible axis without recomputation\&. Reassigning the axis of a stale
+result cannot make it current\&.
 .PP
 Evaluation runs synchronously in the application interpreter\&. Run only trusted commands\&.
 The action recorder skips context changes and evaluator scripts\&. Recreate any required
@@ -821,7 +861,7 @@ Before reload, the plots panel identifies elements by their X and Y vectors acro
 including floating and hidden panes\&. If X matched the Y trace's previous axis, the element
 follows that trace's new axis\&. A different X stays paired with the same trace\&. Surviving real
 waveforms keep their element names, labels, pens, selection and track assignments\&. Elements
-with missing or complex inputs are removed\&. Unused RAW traces remain lazy\&.
+with missing or complex inputs or a mismatched associated axis are removed\&. Unused RAW traces remain lazy\&.
 .SS "REMOVING A SOURCE"
 .PP
 Choose \fBRemove source\fP on a file row or run data remove $name in TkCon\&. Removal closes the
@@ -843,6 +883,31 @@ tab after insertion\&. It also focuses the plot unless the docked or floating co
 holds keyboard focus\&. This depends on the focused pane, regardless of how the trace was added\&.
 Selection lives in each graph's legend state\&. Removing a plotted element leaves
 the source trace and its vectors available for reuse\&.
+.SH COMMANDS
+.PP
+.RS -4n
+\fBTraceLabel\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Format the current trace hierarchy without parsing names or existing labels\&.
+.RS 4n
+\fBTraceLabel\fP \fItrace format\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object command\&.
+.TP
+format
+One of short, plot or full\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Display label with unavailable hierarchy levels omitted\&.
 .SH CLASSES
 .PP
 .RS -4n
@@ -891,6 +956,11 @@ An RGB colour in hexadecimal notation\&.
 .PP
 Displays sources, raw plots and traces in a tree\&. Object commands identify rows\&. The panel reports
 context requests through <<DataPanelContext>> and leaves destination selection to the session\&.
+The Axis column shows the local axis name for file rows\&. For calculated traces it shows
+the full path of the inferred or explicit axis, independent of the legend format\&.
+For example, input\&.raw → plot0 → time and input\&.csv → time identify different axes\&.
+The column grows to fit calculated paths until manually resized\&. Missing axes leave it blank\&.
+.PP
 The toolbar button shows the next action\&. A plus expands every source and RAW plot\&. A minus
 collapses them when any source is open\&. Plots hidden under closed sources do not affect the
 action\&. The tooltip follows the icon\&. Both \fIexpandAll\fP and \fIcollapseAll\fP preserve selection\&.
@@ -921,6 +991,9 @@ Identify the row under the pointer and report its item ID, tags and screen coord
 .TP
 expandAll
 Open all sources and RAW plots without changing selection or loading vectors\&.
+.TP
+FitAxisColumn
+Grow the Axis column for a calculated trace until the user chooses a width\&.
 .TP
 GetItemTags
 Collect the recognised model tags for a tree item\&.
@@ -1085,6 +1158,23 @@ Open all sources and RAW plots without changing selection or loading vectors\&.
 .RS 4n
 \fBDATAPANELOBJ expandAll\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBFitAxisColumn\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Grow the Axis column for a calculated trace until the user chooses a width\&.
+.RS 4n
+\fBDATAPANELOBJ FitAxisColumn\fP \fIlabel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+label
+Full display path of the associated axis\&.
 .RE
 .PP
 .RS -4n
@@ -2525,6 +2615,7 @@ File source to inspect\&.
 \fBReturn value\fR
 .PP
 A dictionary keyed by affected plot windows, valid for this reload only\&.
+Both owners are needed when only the X coordinate belongs to the reloaded source\&.
 .PP
 .RS -4n
 \fBTraceOwners\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -2839,9 +2930,6 @@ Resolve a child by role\&.
 .TP
 ToggleElementSelection
 Switch one legend entry between active and normal states\&.
-.TP
-TraceLabel
-Format the current trace hierarchy without parsing names or existing labels\&.
 .TP
 TrackAt
 Identify the track under a screen position, accounting for inverted axes\&.
@@ -3711,30 +3799,6 @@ Graph element name\&.
 .RE
 .PP
 .RS -4n
-\fBTraceLabel\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Format the current trace hierarchy without parsing names or existing labels\&.
-.RS 4n
-\fBPLOTWINDOWOBJ TraceLabel\fP \fItrace format\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-trace
-Trace object command\&.
-.TP
-format
-One of short, plot or full\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-Display label with unavailable hierarchy levels omitted\&.
-.PP
-.RS -4n
 \fBTrackAt\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -3788,7 +3852,7 @@ Number of changed labels\&.
 .PP
 Capture dependencies before RBC loses any vector commands\&.
 .RS 4n
-\fBPLOTWINDOWOBJ vectorElements\fP \fIowners\fP
+\fBPLOTWINDOWOBJ vectorElements\fP \fIowners ?source?\fP
 .br
 .RE
 .PP
@@ -3796,12 +3860,15 @@ Capture dependencies before RBC loses any vector commands\&.
 .RS 4n
 .TP
 owners
-Loaded vectors of one source mapped to their trace objects\&.
+Loaded vectors mapped to their trace objects\&.
+.TP
+source
+Optional source that must own at least one coordinate\&. Optional, default ""\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-Per-element X and Y traces from this source and whether X follows Y's axis\&.
+Both known traces and whether X follows Y's associated axis\&.
 .PP
 .RS -4n
 \fBPreferencesWindow\fR (::spicetracesurfer::gui)
@@ -4203,6 +4270,9 @@ Refresh the Record menu just before posting it\&.
 .TP
 RecordTitle
 Append a command that takes one literal title, escaping the help switch if necessary\&.
+.TP
+RefreshCalculations
+Retain stale samples for inspection but remove their X and Y bindings from every plot\&.
 .TP
 ReloadFileSource
 Capture vector dependencies before the model can replace or destroy them\&.
@@ -5229,6 +5299,16 @@ Subcommand accepting a single title\&.
 .TP
 title
 Tab or pane title as it should appear during replay\&.
+.RE
+.PP
+.RS -4n
+\fBRefreshCalculations\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Retain stale samples for inspection but remove their X and Y bindings from every plot\&.
+.RS 4n
+\fBSESSIONOBJ RefreshCalculations\fP
+.br
 .RE
 .PP
 .RS -4n

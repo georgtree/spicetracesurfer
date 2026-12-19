@@ -313,6 +313,8 @@ namespace eval ::followtest {
             configure {
                 switch -- [lindex $args 0] {
                     -axis {return ::followtest::trace}
+                    -stale {return 0}
+                    -axisstatus {return valid}
                     -name {return voltage}
                 }
             }

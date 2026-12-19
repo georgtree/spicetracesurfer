@@ -23,6 +23,8 @@ namespace eval ::pwtest {
             configure {
                 switch -- [lindex $args 0] {
                     -axis {return ::pwtest::waveform}
+                    -stale {return 0}
+                    -axisstatus {return valid}
                     -name {return {V(3) / I(VMON)}}
                 }
             }
@@ -206,6 +208,8 @@ namespace eval ::tracktest {
             configure {
                 switch -- [lindex $args 0] {
                     -axis {return ::tracktest::trace}
+                    -stale {return 0}
+                    -axisstatus {return valid}
                     -name {return {V(3)/I(VMON)}}
                 }
             }

@@ -64,6 +64,35 @@ test dataPanel-1.1 {headings are enabled by default} -constraints displayAvailab
     $panel configure -showheadings
 } -cleanup ::datatest::cleanup -result 1
 
+test dataPanel-1.2 {same axis names from different RAW sources remain distinct on calculated rows} \
+        -constraints displayAvailable -setup {
+    set panel [::datatest::setup]
+    set tree [$panel subwidget treeview]
+    set a [::datatest::populate $panel {run [1].raw}]
+    set b [::datatest::populate $panel {run [2].raw}]
+    set calc [::spicetracesurfer::DataSource new calculation calculation]
+    lappend ::datatest::sources $calc
+    $panel addDataSource $calc
+} -body {
+    set result {}
+    foreach source [list $a $b] name {first second} {
+        set plot [$source getRawPlot plot0]
+        set axis [$plot getTrace frequency]
+        set vector [::rbc::vector create #auto -variable {}]
+        set trace [::spicetracesurfer::Trace new -vector $vector $name voltage $calc]
+        $trace configure -axis $axis
+        $calc addTrace $trace
+        $panel addTrace $trace
+        lappend result [$tree set [$plot getTrace v(1)] axis] [$tree set $trace axis]
+        if {$name eq {first}} {
+            set font [ttk::style lookup Treeview -font {} TkDefaultFont]
+            lappend result [expr {[$tree column axis -width] >= [font measure $font [$tree set $trace axis]]}]
+            $tree column axis -width 80
+        }
+    }
+    lappend result [$tree column axis -width]
+} -cleanup ::datatest::cleanup -result {frequency {run [1].raw → plot0 → frequency} 1 frequency {run [2].raw → plot0 → frequency} 80}
+
 test fileSources-3.1 {collapse all closes nested plots and preserves trace selection and focus} \
         -constraints displayAvailable -setup {
     set panel [::datatest::setup]

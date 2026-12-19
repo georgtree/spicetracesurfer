@@ -233,7 +233,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
     }
     variable name type filepath filetype dialect FileHandle RawPlots Traces
     variable csvbatchsize csvdelimiter csvencoding csvheader csvnametemplate
-    variable FileLocked RawFileStamp RawPath StageSerial Reloading Users
+    variable FileLocked RawFileStamp RawPath StageSerial Reloading Users Revision
     initialize {
         variable SourceTypes
         const SourceTypes {file calculation network spreadsheet}
@@ -276,6 +276,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
         set Reloading 0
         set Users {}
         set StageSerial 0
+        set Revision 0
         set Traces [dict create]
         set RawPlots [dict create]
         my configure -name [dict get $arguments name]
@@ -407,6 +408,12 @@ oo::configurable create ::spicetracesurfer::DataSource {
         }
         set FileLocked 1
     }
+    method fileVersion {} {
+        # Identify this source and its most recent successful load, independently of its name.
+        #
+        # Returns: An opaque token for comparing a saved input with the current source.
+        return [list [info object creationid [self]] $Revision]
+    }
     method reload {} {
         # Stages replacement data before updating the source's owned objects.
         #
@@ -429,6 +436,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
             set stage [my StageFile]
             try {
                 my CommitStage stage
+                incr Revision
                 return [self]
             } finally {
                 my DisposeStage $stage
@@ -1179,6 +1187,16 @@ oo::configurable create ::spicetracesurfer::Trace {
                     Read-only RawPlot owner, or empty for directly source-owned and unattached traces.
                     Derived from getOwner; use attachTo or the owner's addTrace to register a trace.
                 }
+                -stale {
+                    True when a file read by the calculation expression, directly or through another
+                    result, was reloaded or destroyed. A display axis alone creates no such dependency.
+                    Saved samples remain readable. File traces always represent the current version.
+                }
+                -axisstatus {
+                    Live compatibility of the associated axis for real-valued plotting. Returns `valid`,
+                    `missing`, `stale`, `complex`, `lengthMismatch` or `unknown` for unavailable metadata.
+                    This checks the X trace independently of the result's own freshness and numeric type.
+                }
                 -axis {
                     X trace object, or empty for no axis. An explicit assignment overrides the file default.
                     Legacy application-defined values are also accepted.
@@ -1237,11 +1255,50 @@ oo::configurable create ::spicetracesurfer::Trace {
             set source $value
         }
     }
+    variable FileVersions
+    property stale -kind readable -get {
+        dict for {input version} $FileVersions {
+            if {![info object isa typeof $input ::spicetracesurfer::DataSource] ||
+                    [$input fileVersion] ne $version} {
+                return 1
+            }
+        }
+        return 0
+    }
+    method fileVersions {} {
+        # Return the file versions used by this trace, including indirect inputs.
+        #
+        # Returns: Dictionary keyed by source object, independent of display names and aliases.
+        if {[$source configure -type] eq {file}} {
+            return [dict create $source [$source fileVersion]]
+        }
+        return $FileVersions
+    }
     property rawplot -kind readable -get {
         if {($Owner ne {}) && ($Owner ne $source)} {
             return $Owner
         }
         return
+    }
+    property axisstatus -kind readable -get {
+        set x [my configure -axis]
+        if {![info object isa typeof $x ::spicetracesurfer::Trace]} {
+            return missing
+        }
+        if {[$x configure -stale]} {
+            return stale
+        }
+        if {[catch {$x configure -numtype} numeric] || [catch {$x configure -length} nx] ||
+                [catch {my configure -length} ny]} {
+            return unknown
+        }
+        if {$numeric eq {complex}} {
+            return complex
+        }
+        if {$nx != $ny} {
+            return lengthMismatch
+        }
+        return valid
     }
     property axis -get {
         if {[info exists axis]} {
@@ -1300,10 +1357,11 @@ oo::configurable create ::spicetracesurfer::Trace {
         # type - Physical data type, for example voltage or time.
         # source - Owning DataSource object.
         # -vector - vectorName: Optional existing RBC vector whose ownership is assigned to the trace.
+        # -inputs - traces: Input trace objects whose file versions are captured for this calculation.
         #
         # The constructor validates the source through its setter. Registration with a source or plot is a separate
         # operation performed by that owner's addTrace method.
-        # Synopsis: name type source ?-vector vectorName?
+        # Synopsis: name type source ?-vector vectorName? ?-inputs traces?
         # Returns: The new Trace object command.
         set Owner {}
         set arguments [argparse -inline  {
@@ -1311,7 +1369,17 @@ oo::configurable create ::spicetracesurfer::Trace {
             type
             source
             -vector=
+            {-inputs= -type list -default {}}
         }]
+        set FileVersions {}
+        foreach input [dict get $arguments inputs] {
+            if {[$input configure -stale]} {
+                return -code error -errorcode {SPICETRACESURFER TRACE STALE}\
+                        "Calculation '[$input configure -name]' is stale"
+            }
+            set FileVersions [dict merge $FileVersions [$input fileVersions]]
+        }
+        dict unset arguments inputs
         dict for {elName elValue} $arguments {
             my configure -$elName $elValue
         }
@@ -1631,6 +1699,18 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 }
                 ```
 
+                #### Calculation inputs and display axes
+
+                Every successful `trace` lookup inside the expression contributes its file dependencies,
+                even when the result has an explicit axis or no axis. Only expression inputs propagate to
+                later calculations. The inferred, explicit or default axis is a live association. Changing
+                it never clears or sets `-stale`. Reading the axis itself in an expression, for example
+                `derive dt {[trace simulation plot0 time] * 1000}`, makes it a calculation input as well.
+
+                A published vector has no recorded expression inputs. An axis supplied to `publish` can
+                change independently. Query `-axisstatus` again after reload or reassignment. A result
+                with an unusable axis can still supply its samples to another expression if it is current.
+
                 #### Results and ownership
                 The calculation source owns published traces and vectors. The evaluator borrows sources and never
                 destroys them. Destroying the evaluator removes its script namespace, aliases and user procedures;
@@ -1685,7 +1765,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         return $Imports
     }
     variable Sources ResultSource ResultAlias ScriptNamespace Serial Imports Busy NamespaceSerial Async JobSerial\
-            NativeDepth AxisInputs defaultaxis
+            NativeDepth DeriveInputs defaultaxis
     constructor {args} {
         # Creates a persistent script environment borrowing a calculation source.
         # -resultsource - source: Required live DataSource of type calculation; borrowed by the evaluator.
@@ -2110,10 +2190,11 @@ oo::configurable create ::spicetracesurfer::Evaluator {
     method TraceImpl {args} {
         set object [my ResolveTrace {*}$args]
         set vector [$object getVector]
-        if {[info exists AxisInputs]} {
+        if {[info exists DeriveInputs]} {
+            dict set DeriveInputs traces $object 1
             set axis [$object configure -axis]
             if {[info object isa typeof $axis ::spicetracesurfer::Trace]} {
-                dict set AxisInputs [info object creationid $axis] $axis
+                dict set DeriveInputs axes [info object creationid $axis] $axis
             }
         }
         return $vector
@@ -2259,10 +2340,10 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         }
         set vector {}
         set committed 0
-        if {[info exists AxisInputs]} {
-            set outerInputs $AxisInputs
+        if {[info exists DeriveInputs]} {
+            set outerInputs $DeriveInputs
         }
-        set AxisInputs {}
+        set DeriveInputs {}
         try {
             if {$numtype eq {auto}} {
                 set vector [namespace eval $ScriptNamespace [list ::rbc::vector expr -name [my NewVectorName]\
@@ -2273,14 +2354,14 @@ oo::configurable create ::spicetracesurfer::Evaluator {
             }
             # An expression may have published another result with our proposed name.
             my CheckResultName [dict get $arguments name]
-            set object [my PublishVector $arguments $vector $AxisInputs]
+            set object [my PublishVector $arguments $vector $DeriveInputs]
             set committed 1
             return $object
         } finally {
             if {[info exists outerInputs]} {
-                set AxisInputs $outerInputs
+                set DeriveInputs $outerInputs
             } else {
-                unset AxisInputs
+                unset DeriveInputs
             }
             if {!$committed && ($vector ne {}) && ($vector in [rbc::vector names])} {
                 rbc::vector destroy $vector
@@ -2359,13 +2440,15 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         return [my PublishVector $arguments $vector {}]
     }
     method PublishVector {arguments vector inputs} {
-        set axis [my ResultAxis $arguments $vector $inputs]
+        set axis [my ResultAxis $arguments $vector [dict getdef $inputs axes {}]]
+        set traces [dict getdef $inputs traces {}]
+        # Only expression reads contribute file versions. Resolve the display axis independently.
         set owner [::spicetracesurfer::Trace findByVector $vector]
         if {$owner ne {}} {
             return -code error "Vector is already owned by trace '$owner'"
         }
-        set object [::spicetracesurfer::Trace new -- [dict get $arguments name] [dict get $arguments type]\
-                            $ResultSource]
+        set object [::spicetracesurfer::Trace new -inputs [dict keys $traces] -- [dict get $arguments name]\
+                            [dict get $arguments type] $ResultSource]
         set original $vector
         set mapping [$vector variable]
         set moved 0

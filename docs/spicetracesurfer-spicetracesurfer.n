@@ -41,6 +41,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBDATASOURCEOBJ endUse\fP \fIevaluator\fP
 .br
+\fBDATASOURCEOBJ fileVersion\fP
+.br
 \fBDATASOURCEOBJ getRawPlot\fP \fIname\fP
 .br
 \fBDATASOURCEOBJ getRawPlots\fP
@@ -169,9 +171,9 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBRAWPLOTOBJ updateIndex\fP \fIvalue ?rawName?\fP
 .br
-\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName?\fP
+\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName? ?-inputs traces?\fP
 .br
-\fBTrace new\fP \fIname type source ?-vector vectorName?\fP
+\fBTrace new\fP \fIname type source ?-vector vectorName? ?-inputs traces?\fP
 .br
 \fBTRACEOBJ destroy\fP
 .br
@@ -182,6 +184,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 \fBTRACEOBJ destroy\fP
 .br
 \fBTRACEOBJ disposeOwned\fP
+.br
+\fBTRACEOBJ fileVersions\fP
 .br
 \fBTRACEOBJ findByVector\fP \fIvector\fP
 .br
@@ -368,6 +372,9 @@ Releases resources still owned by a staging dictionary\&.
 .TP
 endUse
 Releases an evaluator's borrow after completion or cancellation\&.
+.TP
+fileVersion
+Identify this source and its most recent successful load, independently of its name\&.
 .TP
 getRawPlot
 Looks up a registered RAW plot\&.
@@ -796,6 +803,20 @@ Evaluator releasing its own borrow\&.
 \fBReturn value\fR
 .PP
 Nothing\&. Repeated release is harmless\&.
+.PP
+.RS -4n
+\fBfileVersion\fR (::spicetracesurfer::DataSource)
+.RE
+.PP
+Identify this source and its most recent successful load, independently of its name\&.
+.RS 4n
+\fBDATASOURCEOBJ fileVersion\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An opaque token for comparing a saved input with the current source\&.
 .PP
 .RS -4n
 \fBgetRawPlot\fR (::spicetracesurfer::DataSource)
@@ -1290,6 +1311,18 @@ $evaluator evaluate {
 }
 .fi
 .RE
+.PP
+\fBCalculation inputs and display axes\fR
+.PP
+Every successful trace lookup inside the expression contributes its file dependencies,
+even when the result has an explicit axis or no axis\&. Only expression inputs propagate to
+later calculations\&. The inferred, explicit or default axis is a live association\&. Changing
+it never clears or sets -stale\&. Reading the axis itself in an expression, for example
+derive dt {[trace simulation plot0 time] * 1000}, makes it a calculation input as well\&.
+.PP
+A published vector has no recorded expression inputs\&. An axis supplied to publish can
+change independently\&. Query -axisstatus again after reload or reassignment\&. A result
+with an unusable axis can still supply its samples to another expression if it is current\&.
 .PP
 \fBResults and ownership\fR
 .PP
@@ -2679,6 +2712,9 @@ Destroys an editable object\&. Locked file children are disposed by their source
 disposeOwned
 Allows the owning source or collection to release this object despite file protection\&.
 .TP
+fileVersions
+Return the file versions used by this trace, including indirect inputs\&.
+.TP
 findByVector
 Find the trace assigned to one RBC vector without loading RAW samples\&.
 .TP
@@ -2710,6 +2746,9 @@ Build a temporary index of assigned vectors across traces and their subclasses\&
 -axis
 Readable, writable\&. X trace object, or empty for no axis\&. An explicit assignment overrides the file default\&. Legacy application-defined values are also accepted\&.
 .TP
+-axisstatus
+Readable\&. Live compatibility of the associated axis for real-valued plotting\&. Returns valid, missing, stale, complex, lengthMismatch or unknown for unavailable metadata\&. This checks the X trace independently of the result's own freshness and numeric type\&.
+.TP
 -length
 Readable, writable\&. Sample count\&. When a vector exists, getter and setter use its actual length; assignment does not resize it\&. Otherwise stores supplied metadata\&.
 .TP
@@ -2725,6 +2764,9 @@ Readable\&. Read-only RawPlot owner, or empty for directly source-owned and unat
 -source
 Readable, writable\&. Owning DataSource object, validated by the setter\&.
 .TP
+-stale
+Readable\&. True when a file read by the calculation expression, directly or through another result, was reloaded or destroyed\&. A display axis alone creates no such dependency\&. Saved samples remain readable\&. File traces always represent the current version\&.
+.TP
 -type
 Readable, writable\&. Physical data type or unit category; CSV and derived traces default to unknown\&.
 .TP
@@ -2738,14 +2780,17 @@ Readable, writable\&. Owned RBC vector command name\&. Optional at construction;
 .PP
 Constructs a waveform descriptor, optionally taking ownership of an existing vector\&.
 .RS 4n
-\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName?\fP
+\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName? ?-inputs traces?\fP
 .br
-\fBTrace new\fP \fIname type source ?-vector vectorName?\fP
+\fBTrace new\fP \fIname type source ?-vector vectorName? ?-inputs traces?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+-inputs
+Traces: Input trace objects whose file versions are captured for this calculation\&.
 .TP
 -vector
 VectorName: Optional existing RBC vector whose ownership is assigned to the trace\&.
@@ -2854,6 +2899,20 @@ Owner protocol: validates the actual TclOO caller before bypassing the public de
 \fBReturn value\fR
 .PP
 Nothing\&.
+.PP
+.RS -4n
+\fBfileVersions\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Return the file versions used by this trace, including indirect inputs\&.
+.RS 4n
+\fBTRACEOBJ fileVersions\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Dictionary keyed by source object, independent of display names and aliases\&.
 .PP
 .RS -4n
 \fBfindByVector\fR (::spicetracesurfer::Trace)

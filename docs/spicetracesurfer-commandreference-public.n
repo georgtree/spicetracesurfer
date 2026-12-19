@@ -2839,7 +2839,7 @@ Destination track, defaults to the first\&.
 \fBDescription\fR
 .PP
 Uses the associated trace for X and the selected trace for Y\&. On a track graph the first Y axis of the
-chosen track receives the waveform\&. A missing axis or invalid track raises an error\&. The followTrace
+chosen track receives the waveform\&. A stale result, incompatible axis or invalid track raises an error\&. The followTrace
 preference reveals a docked destination and leaves keyboard focus in the console when typing there\&.
 .PP
 .RS 4n
@@ -2874,7 +2874,8 @@ Tcl list of source and trace names, with the RAW plot name between them for RAW 
 \fBReturn value\fR
 .PP
 A dictionary with name, type, numtype, length and axis\&. The axis is a trace path or an empty list
-if no axis is associated\&.
+if no axis is associated\&. The stale flag reports changes to expression inputs\&. The independent
+axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown\&.
 .PP
 .RS -4n
 \fBtrace list\fR (::commandReference::public)

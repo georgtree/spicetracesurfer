@@ -671,12 +671,13 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         #
         # Synopsis: path
         # Returns: A dictionary with name, type, numtype, length and axis. The axis is a trace path or an empty list
-        # if no axis is associated.
+        # if no axis is associated. The stale flag reports changes to expression inputs. The independent
+        # axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown.
         set opts [Parse {trace info} {Read trace metadata without loading samples} {
             {path -type list -help {List of source, optional RAW plot and trace}}
         } $args]
         set trace [ResolveTrace $session [dict get $opts path]]
-        set result [Properties $trace {name type numtype length}]
+        set result [Properties $trace {name type numtype length stale axisstatus}]
         dict set result axis [TracePath [$trace configure -axis]]
         return $result
     }
@@ -688,7 +689,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         #  -track name - Destination track, defaults to the first.
         #
         # Uses the associated trace for X and the selected trace for Y. On a track graph the first Y axis of the
-        # chosen track receives the waveform. A missing axis or invalid track raises an error. The `followTrace`
+        # chosen track receives the waveform. A stale result, incompatible axis or invalid track raises an error. The `followTrace`
         # preference reveals a docked destination and leaves keyboard focus in the console when typing there.
         #
         #     set source [data open test/tran.raw]
@@ -709,6 +710,9 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         set track [dict getdef $opts track [lindex $tracks 0]]
         if {[dict exists $opts track] && $track ni $tracks} {
             error "Unknown track '$track'"
+        }
+        if {[$trace configure -stale]} {
+            return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
         }
         if {[$trace configure -axis] eq {}} {
             error {This trace has no associated axis}

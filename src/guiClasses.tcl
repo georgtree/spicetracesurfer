@@ -131,10 +131,42 @@ namespace eval ::spicetracesurfer::gui {
         or through `evaluate`. For example, use `set name [derive offset {1 + 2}]` followed by
         `trace results $name` to retrieve the vector. Standalone Evaluator methods return Trace objects.
 
-        Supply an explicit axis when inference is ambiguous, for
-        example `publish samples $v -axis {tran.raw plot0 time}`. Reloading an input changes future
-        reads. It does not recompute existing results. Removing an input can invalidate a result's
-        axis. Completed results survive a later script error.
+        Supply an explicit axis when inference is ambiguous, for example
+        `publish samples $v -axis {tran.raw plot0 time}`. Completed results survive a later script error.
+
+        #### Stale calculations
+
+        Each calculation remembers the files read through `trace` during its derivation, including
+        the expression inputs of earlier results. An arbitrary vector
+        passed to `publish` or a vector command saved before `derive` carries no history of its own.
+
+        A successful reload (even with unchanged names or sample counts) or removal marks dependent
+        calculations **Stale** in the tree and removes their plotted elements. Renaming a source or
+        failing to read a replacement file leaves results current. A surviving axis keeps its path for
+        inspection. A missing axis leaves the cell blank.
+
+        Check `dict get [trace info {calculation scaled}] stale` in the application console. Stale
+        samples are still readable through `evaluate {[trace results scaled] range 0 end}`. Plotting
+        and deriving from stale inputs are blocked. Recompute under a new name using current inputs.
+
+        #### Axis compatibility
+
+        The display axis can change without changing calculated samples. For example, given two CSV
+        files with the same number of rows:
+
+            evaluate {derive scaled {[trace input.csv voltage] * 2} -axis {reference.csv time}}
+            set info [trace info {calculation scaled}]
+            list [dict get $info stale] [dict get $info axisstatus]
+
+        Reloading `input.csv` invalidates the calculation. Reloading only `reference.csv` keeps the
+        calculation current. A surviving real axis of matching length keeps the waveform plotted.
+        An unavailable, stale, complex or mismatched axis removes the waveform and blocks plotting
+        until the axis is usable. A removed axis stays unassigned even if its name reappears.
+        The tree keeps the full path of a surviving axis. Use `trace info` to inspect compatibility.
+
+        Changing the model's `-axis` leaves sample dependencies intact. A current result can be
+        plotted again with a compatible axis without recomputation. Reassigning the axis of a stale
+        result cannot make it current.
 
         Evaluation runs synchronously in the application interpreter. Run only trusted commands.
         The action recorder skips context changes and evaluator scripts. Recreate any required
@@ -354,7 +386,7 @@ namespace eval ::spicetracesurfer::gui {
         including floating and hidden panes. If X matched the Y trace's previous axis, the element
         follows that trace's new axis. A different X stays paired with the same trace. Surviving real
         waveforms keep their element names, labels, pens, selection and track assignments. Elements
-        with missing or complex inputs are removed. Unused RAW traces remain lazy.
+        with missing or complex inputs or a mismatched associated axis are removed. Unused RAW traces remain lazy.
 
         ### Removing a source
 
@@ -383,6 +415,29 @@ namespace eval ::spicetracesurfer::gui {
 
 source [file join [file dirname [info script]] guiIcons.tcl]
 source [file join [file dirname [info script]] guiCommands.tcl]
+
+proc ::spicetracesurfer::gui::TraceLabel {trace format} {
+    # Format the current trace hierarchy without parsing names or existing labels.
+    # trace - Trace object command.
+    # format - One of `short`, `plot` or `full`.
+    #
+    # Returns: Display label with unavailable hierarchy levels omitted.
+    set parts {}
+    if {$format eq {full}} {
+        set source [$trace configure -source]
+        if {$source ne {}} {
+            lappend parts [$source configure -name]
+        }
+    }
+    if {$format ne {short}} {
+        set plot [$trace configure -rawplot]
+        if {$plot ne {}} {
+            lappend parts [$plot configure -name]
+        }
+    }
+    lappend parts [$trace configure -name]
+    return [join $parts " \u2192 "]
+}
 
 oo::abstract create ::spicetracesurfer::gui::LineStyle {
     classmethod _ruffClassHook {} {
@@ -1908,6 +1963,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         $source configure -name $name
         $WidgetsPaths(dataPanel) treeview item $source -text $name
+        $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
         $WidgetsPaths(plotsPanel) refreshTraceLabels $source
     }
     method BuildTraceMenu {trace} {
@@ -1928,8 +1984,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 my AddGraphSubmenu $menu.addTo [string totitle $state] [dict get $graphs $state] $trace
             }
         }
+        set enabled [expr {[dict size $graphs] && ![$trace configure -stale] &&
+                [$trace configure -axisstatus] eq {valid}}]
         $menu add cascade -label {Add to graph} -menu $menu.addTo\
-                -state [expr {[dict size $graphs] ? {normal} : {disabled}}]
+                -state [expr {$enabled ? {normal} : {disabled}}]
         return $menu
     }
     method AddGraphSubmenu {menu label records trace} {
@@ -2066,10 +2124,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my TraceDrag cancel
         }
         $WidgetsPaths(dataPanel) refreshDataSource $source
-        $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
         dict for {window elements} $bindings {
             $window refreshSourceElements $elements
         }
+        my RefreshCalculations
     }
     method RemoveFileSource {source} {
         # Close a session-owned file after releasing its consumers. Keep the input file on disk.
@@ -2084,7 +2142,28 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         unset -nocomplain SourceRenameEnabled([info object creationid $source])
         dict unset FileDataSources $key
         $source destroy
+        my RefreshCalculations
+    }
+    method RefreshCalculations {} {
+        # Retain stale samples for inspection but remove their X and Y bindings from every plot.
+        if {$DragState ne {}} {
+            set dragged [dict get $DragState trace]
+            if {[$dragged configure -stale] || [$dragged configure -axisstatus] ne {valid}} {
+                my TraceDrag cancel
+            }
+        }
         $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+        set stale {}
+        dict for {name trace} [$CalculationDataSource getTraces] {
+            if {[$trace configure -stale] && [$trace getLoadedVector] ne {}} {
+                dict set stale [$trace getLoadedVector] $trace
+            }
+        }
+        if {[dict size $stale]} {
+            foreach window [$WidgetsPaths(plotsPanel) plotWindows] {
+                $window removeVectorElements $stale
+            }
+        }
     }
     method InitializeEvaluator {} {
         # Share one persistent namespace between direct console input and scripted evaluation.
@@ -2197,7 +2276,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     return
                 }
                 set trace [$WidgetsPaths(dataPanel) getTrace $item]
-                if {$trace eq {}} {
+                if {$trace eq {} || [$trace configure -stale] || [$trace configure -axisstatus] ne {valid}} {
                     return
                 }
                 set DragState [dict create state pending item $item trace $trace startX $X startY $Y]
@@ -2853,6 +2932,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             preamble {
                 Displays sources, raw plots and traces in a tree. Object commands identify rows. The panel reports
                 context requests through `<<DataPanelContext>>` and leaves destination selection to the session.
+                The Axis column shows the local axis name for file rows. For calculated traces it shows
+                the full path of the inferred or explicit axis, independent of the legend format.
+                For example, `input.raw → plot0 → time` and `input.csv → time` identify different axes.
+                The column grows to fit calculated paths until manually resized. Missing axes leave it blank.
+
                 The toolbar button shows the next action. A plus expands every source and RAW plot. A minus
                 collapses them when any source is open. Plots hidden under closed sources do not affect the
                 action. The tooltip follows the icon. Both [expandAll] and [collapseAll] preserve selection.
@@ -2888,7 +2972,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         next $w {*}$args
     }
     variable Subwidgets
-    variable CollapseIcon FoldAction
+    variable CollapseIcon FoldAction AutoAxisWidth
     variable ContextCommand
     initialize {
         variable ColumnsNames
@@ -2923,6 +3007,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             $Subwidgets(treeview) heading $columnId -text $columnLabel
             $Subwidgets(treeview) column $columnId -width 100 -stretch false
         }
+        set AutoAxisWidth [$Subwidgets(treeview) column axis -width]
         set Subwidgets(vscroll) [ttk::scrollbar $Subwidgets(treeviewFrame).vscroll -orient vertical\
                                           -command [list $Subwidgets(treeview) yview]]
         set Subwidgets(hscroll) [ttk::scrollbar $Subwidgets(treeviewFrame).hscroll -orient horizontal\
@@ -3115,12 +3200,35 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     method SetTraceValues {trace} {
         # Refresh a trace row after insertion or reload.
         #  trace - Trace object used as the row ID.
-        $Subwidgets(treeview) set $trace type [$trace configure -type] numtype [$trace configure -numtype]\
+        set tree $Subwidgets(treeview)
+        $tree set $trace type [$trace configure -type] numtype [$trace configure -numtype]\
                 length [$trace configure -length]
-        if {[$trace configure -axis] ne {}} {
-            $Subwidgets(treeview) set $trace axis [[$trace configure -axis] configure -name]
+        if {[$trace configure -stale]} {
+            $tree item $trace -text "\[stale\] [$trace configure -name]"
+        }
+        set axis [$trace configure -axis]
+        if {$axis eq {}} {
+            set label {}
+        } elseif {[[$trace configure -source] configure -type] eq {calculation}} {
+            set label [TraceLabel $axis full]
+            my FitAxisColumn $label
         } else {
-            $Subwidgets(treeview) set $trace axis {}
+            set label [$axis configure -name]
+        }
+        $tree set $trace axis $label
+    }
+    method FitAxisColumn {label} {
+        # Grow the Axis column for a calculated trace until the user chooses a width.
+        #  label - Full display path of the associated axis.
+        set tree $Subwidgets(treeview)
+        if {[$tree column axis -width] != $AutoAxisWidth} {
+            return
+        }
+        set font [ttk::style lookup Treeview -font {} TkDefaultFont]
+        set width [expr {[font measure $font $label] + 16}]
+        if {$width > $AutoAxisWidth} {
+            $tree column axis -width $width
+            set AutoAxisWidth $width
         }
     }
     method subwidget {name} {
@@ -3733,11 +3841,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #  source - File source to inspect.
         #
         # Returns: A dictionary keyed by affected plot windows, valid for this reload only.
-        set owners [my TraceOwners $source]
+        # Both owners are needed when only the X coordinate belongs to the reloaded source.
+        set owners [my TraceOwners {}]
         set bindings {}
         if {[dict size $owners]} {
             foreach w [my plotWindows] {
-                set elements [$w vectorElements $owners]
+                set elements [$w vectorElements $owners $source]
                 if {[dict size $elements]} {
                     dict set bindings $w $elements
                 }
@@ -4510,15 +4619,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my Notify <<PlotWindowElementsRemoved>> [dict create elements $elements]
         }
     }
-    method vectorElements {owners} {
+    method vectorElements {owners {source {}}} {
         # Capture dependencies before RBC loses any vector commands.
-        #  owners - Loaded vectors of one source mapped to their trace objects.
+        #  owners - Loaded vectors mapped to their trace objects.
+        #  source - Optional source that must own at least one coordinate.
         #
-        # Returns: Per-element X and Y traces from this source and whether X follows Y's axis.
+        # Returns: Both known traces and whether X follows Y's associated axis.
         set elements {}
         foreach element [$Graph element names] {
             set x [dict getdef $owners [$Graph element cget $element -xdata] {}]
             set y [dict getdef $owners [$Graph element cget $element -ydata] {}]
+            if {$source ne {} && ($x eq {} || [$x configure -source] ne $source) &&
+                    ($y eq {} || [$y configure -source] ne $source)} {
+                continue
+            }
             if {$x ne {} || $y ne {}} {
                 set follow [expr {$x ne {} && $y ne {} && [$y configure -axis] eq $x}]
                 dict set elements $element [list $x $y $follow]
@@ -4546,13 +4660,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #
         # Returns: False when an input disappeared or cannot be displayed as a real waveform.
         if {$follow} {
-            if {![info object isa object $y]} {
+            if {![info object isa object $y] || [$y configure -axisstatus] ne {valid}} {
                 return false
             }
             set x [$y configure -axis]
-            if {$x eq {}} {
-                return false
-            }
         }
         set options {}
         foreach trace [list $x $y] option {-xdata -ydata} {
@@ -4635,7 +4746,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {![dict exists $owners $vector]} {
                 continue
             }
-            set label [my TraceLabel [dict get $owners $vector] $format]
+            set label [TraceLabel [dict get $owners $vector] $format]
             if {[$Graph element cget $element -label] ne $label} {
                 $Graph element configure $element -label $label
                 incr changed
@@ -4643,35 +4754,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return $changed
     }
-    method TraceLabel {trace format} {
-        # Format the current trace hierarchy without parsing names or existing labels.
-        # trace - Trace object command.
-        # format - One of `short`, `plot` or `full`.
-        #
-        # Returns: Display label with unavailable hierarchy levels omitted.
-        set parts {}
-        if {$format eq {full}} {
-            set source [$trace configure -source]
-            if {$source ne {}} {
-                lappend parts [$source configure -name]
-            }
-        }
-        if {$format ne {short}} {
-            set plot [$trace configure -rawplot]
-            if {$plot ne {}} {
-                lappend parts [$plot configure -name]
-            }
-        }
-        lappend parts [$trace configure -name]
-        return [join $parts " \u2192 "]
-    }
     method addTrace {trace {track {}}} {
         # Insert a trace using its associated axis and the window's current label format.
         #  trace - Waveform trace.
         #  track - Destination track for a track graph.
         #
         # Returns: Created element name.
-        set label [my TraceLabel $trace [my configure -tracelabelformat]]
+        set status [$trace configure -axisstatus]
+        if {$status ne {valid}} {
+            return -code error -errorcode [list SPICETRACESURFER AXIS $status]\
+                    "Cannot plot '[$trace configure -name]' with axis status '$status'"
+        }
+        set label [TraceLabel $trace [my configure -tracelabelformat]]
         return [my addElement $label [$trace configure -axis] $trace $track]
     }
     method addElement {label xTrace yTrace {track {}}} {
@@ -4685,6 +4779,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # deleted and the original error is propagated.
         #
         # Returns: The result of the RBC element creation command.
+        foreach input [list $xTrace $yTrace] {
+            if {$input ne {} && [$input configure -stale]} {
+                return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
+            }
+        }
         set mapping {}
         if {$track ne {}} {
             set yAxis [lindex [$Graph track cget $track -yaxes] 0]
