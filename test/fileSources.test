@@ -1,0 +1,112 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require argparse
+package require rbc::vector
+package require tclsimrawreader
+set src [file join [file dirname [info script]] .. src]
+source [file join $src generalClasses.tcl]
+source [file join $src guiClasses.tcl]
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    package require splitlayout
+    package require tooltip
+}
+
+namespace eval ::filetest {
+    variable fixture [file join [file dirname [info script]] ac_multiplot.raw]
+    oo::class create Session {
+        superclass ::spicetracesurfer::gui::Session
+        constructor {} {
+            my variable WidgetsPaths FileDataSources ToggleablePanes
+            set FileDataSources {}
+            set WidgetsPaths(topLayout) [::splitlayout::splitlayout .layout]
+            pack .layout -fill both -expand true
+            lassign [.layout split [.layout root] -orient horizontal] left right
+            set frame [.layout frame $left]
+            dict set ToggleablePanes dataPanel frame $frame
+            set WidgetsPaths(dataPanel) [::spicetracesurfer::gui::DataPanel $frame.data]
+            pack $WidgetsPaths(dataPanel) -fill both -expand true
+        }
+        destructor {
+            my variable FileDataSources
+            destroy .layout
+            dict for {path source} $FileDataSources {
+                $source destroy
+            }
+        }
+        method open {path} {
+            return [my OpenFileSource $path raw]
+        }
+        method frame {} {
+            my variable ToggleablePanes
+            return [dict get $ToggleablePanes dataPanel frame]
+        }
+        method tree {} {
+            my variable WidgetsPaths
+            return [$WidgetsPaths(dataPanel) subwidget treeview]
+        }
+    }
+    proc copyRaw {dir name} {
+        file mkdir $dir
+        set path [file join $dir $name]
+        file copy $::filetest::fixture $path
+        return $path
+    }
+}
+
+test fileSources-1.1 {extend only the new name and preserve literal characters} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    set session [::filetest::Session new]
+} -body {
+    set name {-run [1] $gain.raw}
+    set sources {}
+    foreach folder {one two backup/two} {
+        lappend sources [$session open [::filetest::copyRaw [file join $dir $folder] $name]]
+    }
+    set tree [$session tree]
+    set expected [list $name two/$name backup/two/$name]
+    list [expr {[lmap source $sources {$source configure -name}] eq $expected}] \
+            [expr {[lmap source $sources {$tree item $source -text}] eq $expected}]
+} -cleanup {
+    $session destroy
+    removeDirectory sources
+} -result {1 1}
+
+test fileSources-1.2 {reopen by normalized path and reveal the hidden panel without duplicating rows} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    set session [::filetest::Session new]
+} -body {
+    set first [$session open [::filetest::copyRaw $dir a.raw]]
+    $session open [::filetest::copyRaw $dir b.raw]
+    set tree [$session tree]
+    set frame [$session frame]
+    .layout hide [.layout node $frame]
+    set again [$session open [file join $dir . a.raw]]
+    list [expr {$again eq $first}] [llength [$tree children {}]] [expr {[$tree selection] eq [list $first]}] \
+            [expr {[$tree focus] eq $first}] [.layout state $frame]
+} -cleanup {
+    $session destroy
+    removeDirectory sources
+} -result {1 2 1 1 docked}
+
+test fileSources-1.3 {avoid the default result alias and calculation name} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    set session [::filetest::Session new]
+} -body {
+    lmap name {results calculation} {
+        set source [$session open [::filetest::copyRaw $dir $name]]
+        $source configure -name
+    }
+} -cleanup {
+    $session destroy
+    removeDirectory sources
+} -result {sources/results sources/calculation}
+
+cleanupTests
+if {[testConstraint displayAvailable]} {
+    destroy .
+}

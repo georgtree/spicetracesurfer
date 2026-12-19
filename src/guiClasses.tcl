@@ -32,6 +32,11 @@ namespace eval ::spicetracesurfer::gui {
         a layout. The panel owns shared fonts and follows successful insertions. Resolve pane and tab
         membership from the layout when needed, since either can change independently of the widget.
 
+        File sources are indexed by normalized path. Opening a file again reveals its existing row without
+        reloading it. A new source starts with the filename and gains parent directories from right to left
+        until the name is available. Opening another file never renames an existing source. Hover over the
+        source row to see its full path. Display names are literal strings, including spaces and punctuation.
+
         ### Preference flow
 
         The session specification groups fields into pages. A field supplies a default and type, and can
@@ -807,6 +812,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[tk windowingsystem] eq {win32}} {
             my PrepareWindowReveal
         }
+        set FileDataSources {}
         set Preferences $DefaultPreferences
         my InitializeThemes
         my ActivateTheme
@@ -1113,7 +1119,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             $viewMenu add checkbutton -label $displayedName -variable [namespace current]::PaneVisibility($name)\
                     -command [namespace code [list my TogglePane $frame]]
         }
-        set FileDataSourcesId 0
     }
     method CreateTopLayout {options} {
         # Create the outer splitlayout, populate its panes and connect the panel callbacks.
@@ -1322,7 +1327,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set result [list]
         if {[dict get $arguments type] in {file all}} {
             if {[info exists FileDataSources]} {
-                lappend result {*}[dict keys $FileDataSources]
+                dict for {path source} $FileDataSources {
+                    lappend result [$source configure -name]
+                }
             }
         }
         if {[dict get $arguments type] in {calculation all}} {
@@ -1331,6 +1338,62 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
         return $result
+    }
+    method FileSourceName {path} {
+        # Choose a stable display name without renaming existing sources.
+        #  path - Normalized file path.
+        #
+        # Reserve the calculation source name and the default Evaluator result alias even before creation.
+        # Returns: The shortest unused path suffix, with a numeric fallback for an occupied absolute path.
+        set names [my GetDataSourcesNames all]
+        lappend names calculation results
+        set parts [file split $path]
+        for {set i [expr {[llength $parts] - 1}]} {$i >= 0} {incr i -1} {
+            set name [file join {*}[lrange $parts $i end]]
+            if {$name ni $names} {
+                return $name
+            }
+        }
+        return [NameGenerator nextName $names "[file tail $path] #"]
+    }
+    method OpenFileSource {path fileType} {
+        # Open a file once per session and select its row, restoring a hidden data panel if necessary.
+        #  path - File selected by the user.
+        #  fileType - Reader to use for a new source, either raw or csv.
+        #
+        # Returns: The new or previously registered DataSource object.
+        set path [file normalize $path]
+        set key $path
+        if {$::tcl_platform(platform) eq {windows}} {
+            set key [string tolower $path]
+        }
+        set panel $WidgetsPaths(dataPanel)
+        set tree [$panel subwidget treeview]
+        if {[dict exists $FileDataSources $key]} {
+            set source [dict get $FileDataSources $key]
+        } else {
+            set source [::spicetracesurfer::DataSource new [my FileSourceName $path] file -filepath $path\
+                                -filetype $fileType]
+            try {
+                $panel addDataSource $source
+                ::tooltip::tooltip $tree -item [list $source] $path
+            } on error {message options} {
+                if {[$tree exists $source]} {
+                    $tree delete $source
+                }
+                $source destroy
+                return -options $options $message
+            }
+            dict set FileDataSources $key $source
+        }
+        set frame [dict get $ToggleablePanes dataPanel frame]
+        if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
+            $WidgetsPaths(topLayout) show $frame
+        }
+        $tree selection set $source
+        $tree focus $source
+        $tree see $source
+        return $source
     }
     method CreateDataSource {args} {
         # Create the calculation source or prompt for a file and populate the data panel.
@@ -1352,11 +1415,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {$filePath eq {}} {
                 return
             }
-             set name [NameGenerator nextName [my GetDataSourcesNames all] source]
-            set dataSource [::spicetracesurfer::DataSource new $name file -filepath $filePath\
-                                    -filetype [dict get $arguments filetype]]
-            dict append FileDataSources [$dataSource configure -name] $dataSource
-            $WidgetsPaths(dataPanel) addDataSource $dataSource
+            return [my OpenFileSource $filePath [dict get $arguments filetype]]
         }
     }
     method InitializeTraceDrag {} {
