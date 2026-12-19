@@ -1853,8 +1853,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             preamble {
                 Displays sources, raw plots and traces in a tree. Object commands identify rows. The panel reports
                 context requests through `<<DataPanelContext>>` and leaves destination selection to the session.
-                The **Collapse all** toolbar button closes every source and RAW plot without clearing the
-                selection. Use [collapseAll] for the same operation from a script.
+                The toolbar button shows the next action. A plus expands every source and RAW plot. A minus
+                collapses them when any source is open. Plots hidden under closed sources do not affect the
+                action. The tooltip follows the icon. Both [expandAll] and [collapseAll] preserve selection.
             }
             propertydescriptions {
                 -showheadings {
@@ -1887,7 +1888,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         next $w {*}$args
     }
     variable Subwidgets
-    variable CollapseIcon
+    variable CollapseIcon FoldAction
     variable ContextCommand
     initialize {
         variable ColumnsNames
@@ -1906,16 +1907,13 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         ttk::style configure Treeview -indent 12
         set Subwidgets(toolbarFrame) [ttk::frame $frameName.toolbarFr]
         set CollapseIcon [image create photo]
-        my RefreshCollapseIcon
+        set FoldAction {}
         set Subwidgets(collapseButton) [ttk::button $Subwidgets(toolbarFrame).collapse -style Toolbutton\
-                -image $CollapseIcon -text {Collapse all} -padding {1 2} -command [namespace code {my collapseAll}]]
+                -image $CollapseIcon -padding {1 2} -command [namespace code {my ToggleBranches}]]
         bind $Subwidgets(collapseButton) <<ThemeChanged>> [namespace code {my RefreshCollapseIcon}]
-        if {![catch {package require tooltip}]} {
-            ::tooltip::tooltip $Subwidgets(collapseButton) {Collapse all}
-        }
         set Subwidgets(treeviewFrame) [ttk::frame $frameName.treeviewFr]
         set Subwidgets(treeview) [ttk::treeview $Subwidgets(treeviewFrame).treeview -columns [dict keys $ColumnsNames]\
-                                          -yscrollcommand [list $Subwidgets(treeviewFrame).vscroll set]\
+                                          -yscrollcommand [namespace code {my TreeScroll}]\
                                           -xscrollcommand [list $Subwidgets(treeviewFrame).hscroll set]]
         if {[llength $args]} {
             my configure {*}$args
@@ -1932,6 +1930,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         pack $Subwidgets(vscroll) -side right -fill y
         pack $Subwidgets(hscroll) -side bottom -fill x
         pack $Subwidgets(treeview) -side left -fill both -expand true
+        # Deleting the selected source can leave the scrollbar fractions unchanged.
+        bind $Subwidgets(treeview) <<TreeviewSelect>> [namespace code {my SyncFoldButton}]
+        bind $Subwidgets(collapseButton) <Enter> [namespace code {my SyncFoldButton}]
+        my SyncFoldButton
         pack $Subwidgets(toolbarFrame) -side top -fill x
         pack $Subwidgets(collapseButton) -side left
         pack $Subwidgets(treeviewFrame) -side top -after $Subwidgets(toolbarFrame) -fill both -expand yes
@@ -1943,19 +1945,64 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         bind $frameName <Destroy> +[list [self] destroy]
     }
     method collapseAll {} {
-        # Close all source and plot branches, including plots below already closed sources.
-        # Selection, focus item and loaded data remain unchanged.
+        # Close all branches, including plots below already closed sources.
+        my SetBranches false
+    }
+    method expandAll {} {
+        # Open all sources and RAW plots without changing selection or loading vectors.
+        my SetBranches true
+    }
+    method SetBranches {open} {
+        # Apply the requested state to branch rows only.
+        #  open - Boolean expansion state.
         set tree $Subwidgets(treeview)
         foreach tag {source rawplot} {
             foreach item [$tree tag has $tag] {
-                $tree item $item -open false
+                $tree item $item -open $open
             }
         }
+        my SyncFoldButton
+    }
+    method ToggleBranches {} {
+        # Read live expansion state even when a script has just modified the tree before redraw.
+        my SyncFoldButton
+        my $FoldAction
+    }
+    method TreeScroll {first last} {
+        # Synchronise the toolbar when the visible row range changes, including programmatic opens.
+        #  first - First visible fraction reported by the tree.
+        #  last - Last visible fraction reported by the tree.
+        $Subwidgets(vscroll) set $first $last
+        my SyncFoldButton
+    }
+    method SyncFoldButton {} {
+        # Offer collapse when any source is open. Only inspect top-level rows, never individual traces.
+        set tree $Subwidgets(treeview)
+        set button $Subwidgets(collapseButton)
+        set sources [$tree children {}]
+        set action expandAll
+        foreach source $sources {
+            if {[$tree item $source -open]} {
+                set action collapseAll
+                break
+            }
+        }
+        $button state [expr {[llength $sources] ? {!disabled} : {disabled}}]
+        if {$action eq $FoldAction} {
+            return
+        }
+        set FoldAction $action
+        set label [expr {$action eq {expandAll} ? {Expand all} : {Collapse all}}]
+        $button configure -text $label
+        if {![catch {package require tooltip}]} {
+            ::tooltip::tooltip $button $label
+        }
+        my RefreshCollapseIcon
     }
     method RefreshCollapseIcon {} {
-        # Redraw the stacked panes and minus sign in the current theme's foreground colour.
+        # Render the next action in the current theme's foreground colour.
         set color [ttk::style lookup Toolbutton -foreground {} [ttk::style lookup TLabel -foreground]]
-        $CollapseIcon configure -format svg -data [Icons svg collapseAll $color]
+        $CollapseIcon configure -format svg -data [Icons svg $FoldAction $color]
     }
     method ContextMenu {x y X Y} {
         # Identify the row under the pointer and report its item ID, tags and screen coordinates.
@@ -2005,6 +2052,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                 }
             }
         }
+        my SyncFoldButton
     }
     method addTrace {trace} {
         # Insert a trace beneath its owner and display its metadata and optional axis name.

@@ -283,6 +283,64 @@ test fileSources-3.1 {collapse all closes nested plots and preserves trace selec
     removeDirectory sources
 } -result {{} 1 1 1 16 0}
 
+test fileSources-3.2 {button previews each action and opens or closes all levels} \
+        -constraints displayAvailable -setup {
+    set session [::filetest::Session new]
+    set panel [$session frame].data
+    set tree [$session tree]
+    set button [$panel subwidget collapseButton]
+    set icon [$button cget -image]
+} -body {
+    set result [list [$button instate disabled]]
+    set source [$session open $::filetest::fixture]
+    set expand [$icon cget -data]
+    lappend result [$button instate !disabled] [$button cget -text]
+    set branches [linsert [$tree tag has rawplot] 0 $source]
+    foreach state {true false} {
+        $button invoke
+        set wrong {}
+        foreach item $branches {
+            if {!![$tree item $item -open] != !!$state} {
+                lappend wrong $item
+            }
+        }
+        lappend result $wrong [$button cget -text] [expr {[$icon cget -data] eq $expand}]
+    }
+    set result
+} -cleanup {
+    $session destroy
+} -result {1 1 {Expand all} {} {Collapse all} 0 {} {Expand all} 1}
+
+test fileSources-3.3 {manual expansion, hidden plots and scripted changes update the next action} \
+        -constraints displayAvailable -setup {
+    set session [::filetest::Session new]
+    set panel [$session frame].data
+    set tree [$session tree]
+    set button [$panel subwidget collapseButton]
+    set source [$session open $::filetest::fixture]
+    set plot [$source getRawPlot plot0]
+    update
+} -body {
+    $tree item $source -open true
+    update idletasks
+    set result [list [$button cget -text]]
+    $tree item $plot -open true
+    $tree item $source -open false
+    update idletasks
+    lappend result [$button cget -text]
+    $button invoke
+    lappend result [expr {!![$tree item $source -open]}]
+    $panel collapseAll
+    lappend result [$button cget -text]
+    $panel expandAll
+    lappend result [$button cget -text]
+    $tree delete $source
+    update
+    lappend result [$button instate disabled]
+} -cleanup {
+    $session destroy
+} -result {{Collapse all} {Expand all} 1 {Expand all} {Collapse all} 1}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .
