@@ -161,6 +161,10 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession commands\fP \fI?-group name?\fP
 .br
+\fBsession context\fP \fI?target?\fP
+.br
+\fBsession evaluate\fP \fIscript\fP
+.br
 \fBtab\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBtab -help\fP
@@ -2366,6 +2370,12 @@ Close the application\&.
 .TP
 \fIcommands\fP
 List groups or the operations in one group\&.
+.TP
+\fIcontext\fP
+Query or switch the embedded console namespace\&.
+.TP
+\fIevaluate\fP
+Run a synchronous calculation without changing the console context\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -2431,6 +2441,57 @@ Use plot -help to discover plot operations and plot add -help for the arguments 
 \fBReturn value\fR
 .PP
 A list of group names, or the operations in the requested group\&.
+.PP
+.RS -4n
+\fBsession context\fR (::commandReference::public)
+.RE
+.PP
+Query or switch the embedded console namespace\&.
+.RS 4n
+\fBsession context\fP \fI?target?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Optional app or evaluator context\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Both contexts expose session\&. Use session context app to return to the application\&.
+.PP
+\fBReturn value\fR
+.PP
+The current context name, or the target of a custom TkCon context\&.
+.PP
+.RS -4n
+\fBsession evaluate\fR (::commandReference::public)
+.RE
+.PP
+Run a synchronous calculation without changing the console context\&.
+.RS 4n
+\fBsession evaluate\fP \fIscript\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+script
+Tcl script evaluated in the persistent evaluator namespace\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The application shorthand is evaluate {script}\&. Variables, procedures and completed
+publications survive errors\&. Use braces to defer command substitution to the evaluator\&.
+.PP
+\fBReturn value\fR
+.PP
+The script result\&.
 .PP
 .RS -4n
 \fBtab\fR (::commandReference::public)

@@ -2,26 +2,36 @@
 namespace eval ::spicetracesurfer::gui::commands {
     variable Groups {session prefs data rawplot trace tab panel plot track element axis view record}
 
+    proc Aliases {session} {
+        # Build the application command prefixes for installation and ownership checks.
+        #  session - Session object bound to each operation.
+        variable Groups
+        set aliases {}
+        foreach group $Groups {
+            dict set aliases $group [list [namespace current]::Invoke [namespace current]::$group $session]
+        }
+        dict set aliases evaluate [list {*}[dict get $aliases session] evaluate]
+        return $aliases
+    }
+
     proc Install {session} {
         # Check every name before installing any aliases.
-        variable Groups
-        foreach group $Groups {
-            if {[info commands ::app::$group] ne {}} {
-                error "Application command '$group' already exists"
+        set aliases [Aliases $session]
+        foreach name [dict keys $aliases] {
+            if {[info commands ::app::$name] ne {}} {
+                error "Application command '$name' already exists"
             }
         }
-        foreach group $Groups {
-            interp alias {} ::app::$group {} [namespace current]::Invoke [namespace current]::$group $session
+        dict for {name prefix} $aliases {
+            interp alias {} ::app::$name {} {*}$prefix
         }
     }
 
     proc Uninstall {session} {
         # Remove only aliases that still belong to this session.
-        variable Groups
-        foreach group $Groups {
-            set prefix [list [namespace current]::Invoke [namespace current]::$group $session]
-            if {[interp alias {} ::app::$group] eq $prefix} {
-                interp alias {} ::app::$group {}
+        dict for {name prefix} [Aliases $session] {
+            if {[interp alias {} ::app::$name] eq $prefix} {
+                interp alias {} ::app::$name {}
             }
         }
     }
@@ -266,6 +276,8 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     namespace path [namespace parent]
     namespace ensemble create -parameters {session} -prefixes false -map {
         commands      Commands
+        context       Context
+        evaluate      Evaluate
         close         Close
         -help         {::spicetracesurfer::gui::commands::Help session}
     }
@@ -285,6 +297,35 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             return [Operations [dict get $opts group]]
         }
         return $::spicetracesurfer::gui::commands::Groups
+    }
+
+    proc Context {session args} {
+        # Query or switch the embedded console namespace.
+        #  target - Optional app or evaluator context.
+        #
+        # Both contexts expose `session`. Use `session context app` to return to the application.
+        #
+        # Synopsis: ?target?
+        # Returns: The current context name, or the target of a custom TkCon context.
+        set opts [Parse {session context} {Query or switch the console context} {
+            {target -optional -enum {app evaluator} -help {Console context}}
+        } $args]
+        return [Call $session ConsoleContext [dict getdef $opts target {}]]
+    }
+
+    proc Evaluate {session args} {
+        # Run a synchronous calculation without changing the console context.
+        #  script - Tcl script evaluated in the persistent evaluator namespace.
+        #
+        # The application shorthand is `evaluate {script}`. Variables, procedures and completed
+        # publications survive errors. Use braces to defer command substitution to the evaluator.
+        #
+        # Synopsis: script
+        # Returns: The script result.
+        set opts [Parse {session evaluate} {Run a calculation in the evaluator namespace} {
+            {script -help {Tcl script to evaluate}}
+        } $args]
+        return [Call $session EvaluateScript [dict get $opts script]]
     }
 
     proc Close {session args} {

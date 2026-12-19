@@ -205,7 +205,7 @@ test fileSources-1.2 {reopen by normalized path and reveal the hidden panel with
 } -cleanup {
     ::app::cleanup
     removeDirectory sources
-} -result {1 2 1 1 docked}
+} -result {1 3 1 1 docked}
 
 test fileSources-1.3 {avoid the default result alias and calculation name} \
         -constraints displayAvailable -setup {
@@ -363,8 +363,8 @@ test panels-1.4 {startup, partial updates and reset share the panel option mappi
 test session-1.1 {cancel either file picker without creating a source} -constraints displayAvailable -setup {
     ::app::setup
 } -body {
-    list [::app::loadFile {}] [::app::loadFile {} csv] [[::app::tree] children {}]
-} -cleanup ::app::cleanup -result {{} {} {}}
+    list [::app::loadFile {}] [::app::loadFile {} csv] [::app::data list]
+} -cleanup ::app::cleanup -result {{} {} calculation}
 
 test session-1.2 {View toggles every panel and restores an undocked console} \
         -constraints displayAvailable -setup {
@@ -699,7 +699,7 @@ test commands-1.1 {every group and operation prints help without executing it} \
     lappend result [::tkcon::EmbeddedEval {tab current}]
     ::tkcon::EmbeddedEval {session close}
     lappend result [info commands ::app::plot] [info commands ::app::trace] [info commands ::app::setup]
-} -cleanup ::app::cleanup -result {::app ::app::trace ::trace {} {{Plot 1}} {Tab 1} {} {} ::app::setup}
+} -cleanup ::app::cleanup -result {::app ::app::trace ::trace calculation {{Plot 1}} {Tab 1} {} {} ::app::setup}
 
 test commands-1.2 {replay a script in two sessions with RAW and CSV waveforms} \
         -constraints displayAvailable -body {
@@ -736,7 +736,7 @@ test commands-1.2 {replay a script in two sessions with RAW and CSV waveforms} \
         }
     }
     list [expr {[lindex $results 0] eq [lindex $results 1]}] [lindex $results 0]
-} -result {1 {{{run [1] / $ref} IGBT.txt} plot0 {Transient Analysis} {{run [1] / $ref} plot0 time} {IGBT.txt V1} {{run [1] / $ref} plot0 v(vdd)} track2 line1 1 1 {} 1 line1 vertical}}
+} -result {1 {{calculation {run [1] / $ref} IGBT.txt} plot0 {Transient Analysis} {{run [1] / $ref} plot0 time} {IGBT.txt V1} {{run [1] / $ref} plot0 v(vdd)} track2 line1 1 1 {} 1 line1 vertical}}
 
 test commands-1.3 {moves, tab ordering, detached panes, locks and main panels} \
         -constraints displayAvailable -setup {
@@ -779,7 +779,7 @@ test commands-1.4 {preferences, selection, navigation, validation and GUI-create
     $s sourceRenameEnabled $source false
 } -body {
     ::tkcon::EmbeddedEval {
-        set src [lindex [data list] 0]
+        set src [lindex [data list] 1]
         set p [lindex [plot list] 0]
         set path [list $src plot0 v(vdd)]
         set summary [list [catch {data rename $src other}] [catch {trace add $p $path -track fake}] \
@@ -938,7 +938,7 @@ test recording-1.2 {replay real file, rename, Add pane, track menu, selection an
     update
     set p {Plot 2}
     set element [::app::element info $p line1]
-    lappend result [expr {[::app::data list] eq [list $name]}] [::app::track list $p] \
+    lappend result [expr {[::app::data list] eq [list calculation $name]}] [::app::track list $p] \
             [dict get $element track] [::app::element selected $p] [expr {[::app::view get $p] eq $expected}] \
             [expr {[dict get $element ydata] eq [list $name plot0 v(vdd)]}]
 } -cleanup {
@@ -1106,7 +1106,7 @@ test commands-2.4 {duplicate traces on separate tracks have independent selectio
     ::tkcon::EmbeddedEval {
         set p [plot add -type trackgraph]
         set second [track add $p]
-        set path [list [lindex [data list] 0] signal]
+        set path [list [lindex [data list] 1] signal]
         set a [trace add $p $path]
         set b [trace add $p $path -track $second]
         set ordinary {Plot 1}
@@ -1168,7 +1168,7 @@ test commands-2.6 {identical trace names resolve by both source and RAW plot} \
 } -cleanup {
     ::app::cleanup
     removeDirectory duplicates
-} -result {2 {1 1 1 1} 1 {} {}}
+} -result {3 {1 1 1 1} 1 {} {}}
 
 ### Navigation and graph output
 
@@ -1411,7 +1411,7 @@ test recording-2.1 {replay a mixed session after graph edits, repeated renames a
     ::app::loadFile [file join $base tran.raw]
     ::app::loadFile [file join $base IGBT.txt] csv
     ::tkcon::EmbeddedEval {
-        lassign [data list] raw csv
+        lassign [data list] calc raw csv
         set p [plot rename {Plot 1} Ordinary]
         set p [plot rename $p {Output [A]}]
         set path [list $raw plot0 v(vdd)]
@@ -1528,7 +1528,7 @@ test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and r
     set reopened [::app::loadFile $path]
     lappend result [expr {$source ne $reopened}] [$session sourceRenameEnabled $reopened] \
             [::app::trace add $p {tran.raw plot0 v(vdd)}]
-} -cleanup ::app::cleanup -result {1 normal {{data remove tran.raw}} sample.csv 0 0 0 0 0 {} line2 line2 auto2 1 1 1 line1}
+} -cleanup ::app::cleanup -result {1 normal {{data remove tran.raw}} {calculation sample.csv} 0 0 0 0 0 {} line2 line2 auto2 1 1 1 line1}
 
 test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden and floating plots} \
         -constraints displayAvailable -setup {
@@ -1561,7 +1561,7 @@ test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden a
         }
         lappend summary [[[widget dataPanel] subwidget collapseButton] instate disabled]
     }
-} -cleanup ::app::cleanup -result {{} {track1 track2} {{Plot 3}} {{Plot 4}} {} {} {} {} {} 1}
+} -cleanup ::app::cleanup -result {calculation {track1 track2} {{Plot 3}} {{Plot 4}} {} {} {} {} {} 0}
 
 test sourceRemoval-1.3 {remove X-only dependencies, preserving other sources and shared pens} \
         -constraints displayAvailable -setup {
@@ -1578,7 +1578,7 @@ test sourceRemoval-1.3 {remove X-only dependencies, preserving other sources and
     ::app::data remove sample.csv
     list [$g element names] [$g pen names $pen] [dict get [::app::element info {Plot 1} $keep] ydata] \
             [llength [::app::data list]]
-} -cleanup ::app::cleanup -result {line2 auto1 {other.csv signal} 1}
+} -cleanup ::app::cleanup -result {line2 auto1 {other.csv signal} 2}
 
 test sourceRemoval-1.4 {protected, unknown and borrowed sources cause no partial edits or recordings} \
         -constraints displayAvailable -setup {
@@ -1606,7 +1606,7 @@ test sourceRemoval-1.4 {protected, unknown and borrowed sources cause no partial
     update
     $evaluator destroy
     ::app::cleanup
-} -result {disabled 1 1 1 {SPICETRACESURFER SOURCE INUSE} line1 {sample.csv derived} {} derived}
+} -result {disabled 1 1 1 {SPICETRACESURFER SOURCE INUSE} line1 {calculation sample.csv derived} {} {calculation derived}}
 
 test sourceRemoval-1.5 {replay a menu removal by current name and reopen the same path} \
         -constraints displayAvailable -setup {
@@ -1642,7 +1642,7 @@ test sourceRemoval-1.6 {literal help names and a stale menu cannot remove a repl
     ::app::data rename [$replacement configure -name] -help
     $menu invoke {Remove source}
     lappend result [::app::data list] [info object isa object $replacement]
-} -cleanup ::app::cleanup -result {{{data remove -- -help}} {} -help 1}
+} -cleanup ::app::cleanup -result {{{data remove -- -help}} calculation {calculation -help} 1}
 
 test sourceRemoval-1.7 {removing a source during a drag restores the cursor and cancels the drop} \
         -constraints displayAvailable -setup {
@@ -1662,7 +1662,7 @@ test sourceRemoval-1.7 {removing a source during a drag restores the cursor and 
     event generate $tree <ButtonRelease-1> -rootx $x -rooty $y
     update
     lappend result [$g element names] [::app::data list]
-} -cleanup ::app::cleanup -result {1 1 {} {}}
+} -cleanup ::app::cleanup -result {1 1 {} calculation}
 
 ### Source reload
 
@@ -1935,6 +1935,144 @@ test sourceReload-1.9 {automatic limits follow new samples while a manual range 
     list [expr {[lindex $old 1] < 100 && [lindex $limits 1] >= 300}] \
             [expr {$x eq [::app::view get $p -axes x]}]
 } -cleanup ::app::cleanup -result {1 1}
+
+test evaluatorGui-1.1 {startup, persistent namespace, context switching and cleanup} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set calc [lindex [[::app::tree] children {}] 0]
+    set result [::tkcon::EmbeddedEval {
+        list [data list] [trace list calculation] [session context] [catch {data remove calculation}] \
+                [catch {data reload calculation}] [catch {data rename calculation other}] \
+                [evaluate {set factor 4}] [session context] [session context evaluator]
+    }]
+    set ns [::tkcon::EmbeddedEval {namespace current}]
+    lappend result [::tkcon::EmbeddedEval {
+        proc times {x} {
+            variable factor
+            expr {$x * $factor}
+        }
+        list [session context] $::tkcon::PRIV(contextlabel) [times 2] [session context app]
+    }]
+    lappend result [::tkcon::EmbeddedEval {list [info exists factor] [evaluate {times 3}] [session context]}]
+    ::app::session context evaluator
+    ::tkcon::EmbeddedEval {session close}
+    lappend result [namespace exists $ns] [info object isa object $calc] [info commands ::app::evaluate]
+} -cleanup ::app::cleanup -result {calculation {} app 1 1 1 4 app evaluator {evaluator evaluator 8 app} {0 12 app} 0 0 {}}
+
+test evaluatorGui-1.2 {derive, plot, chain and publish from both console contexts} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+} -body {
+    set tr [::tkcon::EmbeddedEval {evaluate {derive doubled {[trace sample.csv signal] * 2} -type voltage}}]
+    set tree [::app::tree]
+    set result [list [[$tr getVector] range 0 end] [$tree item $tr -text] [$tree set $tr type] \
+            [dict get [::app::trace info {calculation doubled}] axis] [::app::trace add {Plot 1} {calculation doubled}]]
+    ::app::session context evaluator
+    lappend result [::tkcon::EmbeddedEval {
+        set v [vector create #auto -variable {}]
+        $v set {3 4 5}
+        publish manual $v -axis {sample.csv time}
+        derive total {[trace results manual] + [trace calculation doubled]}
+        [trace results total] range 0 end
+    }]
+    lappend result [::app::trace list calculation] [lmap row [$tree children [$tree parent $tr]] {
+        $tree item $row -text
+    }]
+} -cleanup ::app::cleanup -result {{2.0 4.0 6.0} doubled voltage {sample.csv time} line1 {5.0 8.0 11.0} {doubled manual total} {doubled manual total}}
+
+test evaluatorGui-1.3 {preserve committed results and recover after script errors} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::tkcon::EmbeddedEval {
+        record start
+        set failed [catch {evaluate {derive first {2 + 3}; error stopped}} msg]
+        list $failed $msg [catch {evaluate {derive first {1}}}] [catch {evaluate {session close}}] \
+                [catch {evaluate {session evaluate {set x 2}}}] [evaluate {[trace results first] range 0 end}] \
+                [trace list calculation] [llength [[tree] children [lindex [[tree] children {}] 0]]] [record stop]
+    }
+} -cleanup ::app::cleanup -result {1 stopped 1 1 1 5.0 first 1 {}}
+
+test evaluatorGui-1.4 {file aliases follow rename, reload, removal and reopening} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set input [::app::sample]
+    set file [[$input configure -source] configure -filepath]
+} -body {
+    set alias {run [1] $ref}
+    ::app::data rename sample.csv $alias
+    set result [list [catch {::app::evaluate {trace sample.csv signal}}]]
+    set tr [::app::evaluate [list derive copy {[trace {run [1] $ref} signal] * 1}]]
+    ::integration::rewrite $file "time,signal\n1,10\n2,20\n3,30"
+    ::app::data reload $alias
+    lappend result [[::app::evaluate [list trace $alias signal]] range 0 end] [[$tr getVector] range 0 end]
+    ::app::data remove $alias
+    lappend result [catch {::app::evaluate [list trace $alias signal]}] [[::app::tree] set $tr axis]
+    ::app::loadFile $file csv
+    lappend result [::app::evaluate {[trace sample.csv signal] range 0 end}]
+} -cleanup ::app::cleanup -result {1 {10.0 20.0 30.0} {1.0 2.0 3.0} 1 {} {10.0 20.0 30.0}}
+
+test evaluatorGui-1.5 {RAW input, result alias, explicit application commands and literal aliases} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::loadFile [file join [file dirname $::app::fixture] tran.raw]
+} -body {
+    ::tkcon::EmbeddedEval {
+        evaluate {
+            set gain 2
+            derive scaled {$gain * [trace tran.raw plot0 v(vdd)]} -type voltage
+        }
+        trace add {Plot 1} {calculation scaled}
+        session context evaluator
+    }
+    ::tkcon::EmbeddedEval {
+        derive original {[trace results scaled] / $gain}
+        ::app::data rename tran.raw -help
+        list [::app::trace list calculation] [::app::element list {Plot 1}] \
+                [expr {[[trace -help plot0 v(vdd)] length] == [[trace results original] length]}]
+    }
+} -cleanup ::app::cleanup -result {{scaled original} line1 1}
+
+test evaluatorGui-1.6 {console and popup choices share context, prompt and pending input} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set console $::tkcon::PRIV(console)
+    set menu $::tkcon::PRIV(menubar).console
+    set popup $::tkcon::PRIV(popup)
+} -body {
+    $console insert end-1c {set pending 42}
+    set result {}
+    foreach m [list $menu $popup $popup.console] {
+        foreach label {{Evaluator context} {Application context}} {
+            $m invoke $label
+            set var [$m entrycget $label -variable]
+            lappend result [::tkcon::EmbeddedEval {session context}] [expr {[set $var] eq [$m entrycget $label -value]}]
+        }
+    }
+    ::app::session context evaluator
+    lappend result [set [$menu entrycget {Evaluator context} -variable]] [::tkcon::CmdGet $console]
+} -cleanup ::app::cleanup -result {evaluator 1 app 1 evaluator 1 app 1 evaluator 1 app 1 evaluator {set pending 42}}
+
+test evaluatorGui-1.7 {right-click inspection retains its own commands and both context choices} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set console $::tkcon::PRIV(console)
+    set menu $::tkcon::PRIV(context)
+    $console insert end-1c {setup} proc
+    $console see end
+    update idletasks
+} -body {
+    lassign [$console bbox end-3c] x y
+    ::tkcon::PopupMenu [expr {[winfo rootx $console] + $x + 1}] [expr {[winfo rooty $console] + $y + 1}]
+    ttkmenu::unpost
+    set result [list [$menu entrycget {View Procedure} -state]]
+    $menu invoke {Evaluator context}
+    lappend result [::app::session context]
+    $menu invoke {Application context}
+    lappend result [::app::session context]
+} -cleanup ::app::cleanup -result {normal evaluator app}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove

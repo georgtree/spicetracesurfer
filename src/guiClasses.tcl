@@ -95,6 +95,47 @@ namespace eval ::spicetracesurfer::gui {
         in `sessionIntegration.test`. Session creation checks all aliases for collisions before installation.
         Closing the session removes its aliases and preserves unrelated procedures and variables in `::app`.
 
+        ### Console calculations
+
+        Each session starts with an empty `calculation` source. From the application prompt use
+        `evaluate {script}` (short for `session evaluate {script}`) to run Tcl in a persistent
+        evaluator namespace. Braces keep the application from interpreting the script first.
+        For example, from the repository root in a fresh session:
+
+            data open test/tran.raw
+            evaluate {
+                set gain 2
+                derive scaled {$gain * [trace tran.raw plot0 v(vdd)]} -type voltage
+            }
+            trace add {Plot 1} {calculation scaled}
+
+        For interactive work, enter the following commands one at a time. The prompt changes for
+        subsequent input. Query it with `session context`. Variables and procedures persist across
+        switches and are shared with `evaluate`.
+
+            session context evaluator
+            derive original {[trace results scaled] / $gain}
+            session context app
+            trace list calculation
+
+        Choose **Application context** or **Evaluator context** from the **Console** menu or
+        right-click in the console. The radio buttons follow the current prompt, including changes
+        made with `session context`. Switching keeps unfinished input in the console.
+
+        In the evaluator, `trace source ?rawplot? name` returns a vector. Use the current file
+        display name, including after renaming. Both `results` and `calculation` refer to the result
+        source. Use `::app::trace` for application operations and `::trace` for Tcl tracing.
+
+        `derive` computes a snapshot. `publish` transfers an existing unowned vector to a new trace.
+        Both add a tree row immediately. Supply an explicit axis when inference is ambiguous, for
+        example `publish samples $v -axis {tran.raw plot0 time}`. Reloading an input changes future
+        reads. It does not recompute existing results. Removing an input can invalidate a result's
+        axis. Completed results survive a later script error.
+
+        Evaluation runs synchronously in the application interpreter. Run only trusted commands.
+        The action recorder skips context changes and evaluator scripts. Recreate any required
+        calculations before replaying plot commands that reference them.
+
         ### Action recording and replay
 
         Start with a fresh window to record a complete workflow. Choose Start in the Record menu or run
@@ -281,7 +322,8 @@ namespace eval ::spicetracesurfer::gui {
         A format change updates existing elements in following graphs. A local choice also applies to
         future additions to that graph. Right-click a source row and choose **Rename source...** to change
         its display name. Names must contain non-whitespace text and be unique within the session. Comparison
-        is literal and case-sensitive. The file path, trace objects and existing evaluator aliases stay unchanged.
+        is literal and case-sensitive. The session replaces the file alias in its evaluator. The file path,
+        trace objects and aliases in independent evaluators stay unchanged.
         Calculation sources have renaming disabled by default. Other sources allow it. Use
         `$session sourceRenameEnabled $source false` to disable the action for one source or pass
         `true` to enable it. The disabled action stays visible. This setting is local to the session
@@ -1060,6 +1102,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     variable WidgetsPaths
     variable CalculationDataSource
+    variable Evaluator EvalNamespace Evaluating
     variable FileDataSources
     variable SourceRenameEnabled
     variable DragTag
@@ -1294,6 +1337,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set DragThreshold 5
         lassign [my preferenceUpdates $PreferenceFields $Preferences] actions options
         my CreateTopLayout $options
+        my InitializeEvaluator
         my InstallActions
         ::spicetracesurfer::gui::commands::Install [self]
         my InitializeTraceDrag
@@ -1322,6 +1366,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[winfo exists $WidgetsPaths(topWinPath)]} {
             destroy $WidgetsPaths(topWinPath)
         }
+        foreach object {Evaluator CalculationDataSource} {
+            if {[info exists $object] && [info object isa object [set $object]]} {
+                [set $object] destroy
+            }
+        }
+    }
+    method destroy {} {
+        # Keep the evaluator and its result source alive until the running script returns.
+        if {[info exists Evaluating] && $Evaluating} {
+            return -code error {Cannot close the session during evaluation}
+        }
+        next
     }
     method Close {} {
         # Destroy the session in response to a close request.
@@ -1588,9 +1644,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my CreateRecordingMenu $model
         set WidgetsPaths(menubarPath) [::ttkmenu::menubar $parent.menubar -menu $model]
         $fileMenu add command -label "Open raw..." -underline 0\
-                -command [namespace code {my CreateDataSource -filetype raw file}]
+                -command [namespace code {my OpenFileDialog raw}]
         $fileMenu add command -label "Open CSV..." -underline 0\
-                -command [namespace code {my CreateDataSource -filetype csv file}]
+                -command [namespace code {my OpenFileDialog csv}]
         $fileMenu add command -label Preferences... -command [namespace code {my showPreferences}]
         $fileMenu add command -label {Close session} -underline 0 -command [namespace code {my Close}]
         dict for {name data} $ToggleablePanes {
@@ -1636,7 +1692,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set bottomRightNodeFrame [$manager frame $bottomRightNode]
         $manager header $bottomRightNode -title Console
         namespace eval ::app {}
-        ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1 -namespace ::app
+        ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1 -namespace ::app\
+                -contextmenucommand [namespace code {my AddConsoleContexts}]
         set WidgetsPaths(console) $bottomRightNodeFrame.console
         pack $WidgetsPaths(console) -fill both -expand 1
         dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
@@ -1840,6 +1897,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$name in [my UnavailableSourceNames]} {
             return -code error {This name is already in use or reserved.}
         }
+        set old [$source configure -name]
+        if {[dict getdef [$Evaluator getSources] $old {}] eq $source} {
+            $Evaluator attach $source -name $name
+            $Evaluator detach $old
+        }
         $source configure -name $name
         $WidgetsPaths(dataPanel) treeview item $source -text $name
         $WidgetsPaths(plotsPanel) refreshTraceLabels $source
@@ -1924,7 +1986,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Choose a stable display name without renaming existing sources.
         #  path - Normalized file path.
         #
-        # Reserve the calculation source name and the default Evaluator result alias even before creation.
+        # Keep both result aliases reserved when disambiguating file names.
         # Returns: The shortest unused path suffix, with a numeric fallback for an occupied absolute path.
         set names [my UnavailableSourceNames]
         set parts [file split $path]
@@ -1957,6 +2019,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             try {
                 $panel addDataSource $source
                 ::tooltip::tooltip $tree -item [list $source] $path
+                $Evaluator attach $source
             } on error {message options} {
                 if {[$tree exists $source]} {
                     $tree delete $source
@@ -1999,6 +2062,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my TraceDrag cancel
         }
         $WidgetsPaths(dataPanel) refreshDataSource $source
+        $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
         dict for {window elements} $bindings {
             $window refreshSourceElements $elements
         }
@@ -2007,6 +2071,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Close a session-owned file after releasing its consumers. Keep the input file on disk.
         #  source - DataSource resolved from the current tree.
         set key [my FileSourceKey $source]
+        $Evaluator detach [$source configure -name]
         if {$DragState ne {} && [[dict get $DragState trace] configure -source] eq $source} {
             my TraceDrag cancel
         }
@@ -2015,30 +2080,84 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         unset -nocomplain SourceRenameEnabled([info object creationid $source])
         dict unset FileDataSources $key
         $source destroy
+        $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
     }
-    method CreateDataSource {args} {
-        # Create the calculation source or prompt for a file and populate the data panel.
-        #  args - Source category `calculation` or `file`. For files supply `-filetype raw` or `-filetype csv`.
-        #
-        # Cancelling the file chooser leaves the source collection unchanged.
-        set arguments [argparse -inline {
-            {type -enum {file calculation}}
-            {-filetype= -enum {raw csv}}
-        }]
-        if {[dict get $arguments type] eq {calculation}} {
-            set CalculationDataSource [::spicetracesurfer::DataSource new calculation calculation]
-        } elseif {[dict get $arguments type] eq {file}} {
-            if {[dict get $arguments filetype] eq {raw}} {
-                set filePath [tk_getOpenFile -filetypes {{{RAW-file} {raw}} {{All files} *}}]
-            } elseif {[dict get $arguments filetype] eq {csv}} {
-                set filePath [tk_getOpenFile -filetypes {{{CSV file} {csv txt}} {{All files} *}}]
-            }
-            if {$filePath eq {}} {
-                return
-            }
-            set name [my Execute data open $filePath -type [dict get $arguments filetype]]
-            return [dict get [::spicetracesurfer::gui::commands::Sources [self]] $name]
+    method InitializeEvaluator {} {
+        # Share one persistent namespace between direct console input and scripted evaluation.
+        set Evaluating 0
+        set CalculationDataSource [::spicetracesurfer::DataSource new calculation calculation]
+        set Evaluator [::spicetracesurfer::Evaluator new -resultsource $CalculationDataSource]
+        $Evaluator attach $CalculationDataSource
+        $WidgetsPaths(dataPanel) addDataSource $CalculationDataSource
+        set EvalNamespace [$Evaluator evaluate {namespace current}]
+        interp alias {} ${EvalNamespace}::session {} ::app::session
+        # Observe completed publications even when a later command in the same script fails.
+        foreach command {derive publish} {
+            ::trace add execution ${EvalNamespace}::$command leave [namespace code {my ResultPublished}]
         }
+    }
+    method ResultPublished {command code result operation} {
+        # Mirror a completed publication immediately in the data panel.
+        #  command - Expanded evaluator command.
+        #  code - Tcl completion code.
+        #  result - Published trace on success.
+        #  operation - Execution trace phase (leave).
+        if {$code == 0} {
+            $WidgetsPaths(dataPanel) addTrace $result
+        }
+    }
+    method AddConsoleContexts {menu variableName} {
+        # Add the same context choices to the console menubar and right-click menus.
+        #  menu - TkCon menu being populated.
+        #  variableName - TkCon prompt label shared by all context indicators.
+        foreach target {app evaluator} label {{Application context} {Evaluator context}} {
+            $menu add radiobutton -label $label -variable $variableName -value $target\
+                    -command [namespace code [list my Execute session context $target]]
+        }
+    }
+    method ConsoleContext {target} {
+        # Select the TkCon namespace or inspect the active target.
+        #  target - app, evaluator or an empty string for a query.
+        if {$target eq {evaluator}} {
+            ::tkcon::Context namespace $EvalNamespace evaluator
+        } elseif {$target eq {app}} {
+            ::tkcon::Context namespace ::app
+        }
+        lassign [::tkcon::Context] kind current
+        if {$current eq $EvalNamespace} {
+            return evaluator
+        }
+        if {$current eq {::app}} {
+            return app
+        }
+        return $current
+    }
+    method EvaluateScript {script} {
+        # Evaluate synchronously, keeping the current TkCon prompt and namespace.
+        #  script - Tcl commands to run in the evaluator.
+        if {$Evaluating} {
+            return -code error {Cannot nest session evaluations}
+        }
+        set Evaluating 1
+        try {
+            $Evaluator evaluate $script
+        } finally {
+            set Evaluating 0
+        }
+    }
+    method OpenFileDialog {filetype} {
+        # Prompt for a file and populate the data panel unless the chooser is cancelled.
+        #  filetype - Reader selected by the menu, raw or csv.
+        if {$filetype eq {raw}} {
+            set filePath [tk_getOpenFile -filetypes {{{RAW-file} {raw}} {{All files} *}}]
+        } else {
+            set filePath [tk_getOpenFile -filetypes {{{CSV file} {csv txt}} {{All files} *}}]
+        }
+        if {$filePath eq {}} {
+            return
+        }
+        set name [my Execute data open $filePath -type $filetype]
+        return [dict get [::spicetracesurfer::gui::commands::Sources [self]] $name]
     }
     method InitializeTraceDrag {} {
         # Install a session-specific bindtag for mouse gestures and Escape on the data tree.

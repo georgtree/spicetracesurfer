@@ -129,6 +129,9 @@ namespace eval ::tkcon {
 #                       are forwarded. Native/channel-level writes are unchanged.
 #   -ttkmenu auto       Select themed menus as described above.
 #   -showmenu 1         Show the local menubar. The popup remains available.
+#   -contextmenucommand {}  Host prefix to append context choices to the Console
+#                       menu and both popups. Receives the menu pathname and
+#                       the fully qualified variable holding the prompt label.
 #   -closecommand {}    Host command prefix, called with the console frame path.
 #   -showcommand {}     Host command prefix, called with the console frame path.
 #   -hidecommand {}     Host command prefix, called with the console frame path.
@@ -162,7 +165,7 @@ proc ::tkcon::Embed {w args} {
     if {[llength $args] % 2} { error "expected option/value pairs" }
     array set options {
 	-namespace :: -object {} -captureoutput 1 -showmenu 1 -ttkmenu auto
-	-closecommand {} -showcommand {} -hidecommand {}
+	-closecommand {} -showcommand {} -hidecommand {} -contextmenucommand {}
     }
     foreach {key value} $args {
 	if {![info exists options($key)]} { error "unknown option \"$key\"" }
@@ -173,7 +176,7 @@ proc ::tkcon::Embed {w args} {
 	    error "expected boolean for $key"
 	}
     }
-    foreach key {-closecommand -showcommand -hidecommand} {
+    foreach key {-closecommand -showcommand -hidecommand -contextmenucommand} {
 	llength $options($key)
     }
     if {$options(-object) ne "" && [dict exists $args -namespace]} {
@@ -207,7 +210,7 @@ proc ::tkcon::Embed {w args} {
     set OPT(usehistory) 0
     set OPT(gets) {}
     set OPT(edit) ::tkcon::edit
-    foreach action {close show hide} {
+    foreach action {close show hide contextmenu} {
 	set PRIV(${action}command) $options(-${action}command)
     }
     set code [catch {
@@ -258,7 +261,8 @@ proc ::tkcon::EmbeddedInit {} {
 }
 
 ## ::tkcon::Context - query or select the embedded evaluation context.
-# ARGS: no arguments to query; otherwise namespace name or object objectCommand.
+# ARGS: no arguments to query, otherwise namespace name or object objectCommand.
+# An optional final label overrides the default prompt and status text.
 # RETURNS: a two-element list identifying the selected kind and target.
 ##
 proc ::tkcon::Context {args} {
@@ -270,8 +274,10 @@ proc ::tkcon::Context {args} {
     if {![llength $args]} {
 	return [list $PRIV(contextkind) $PRIV(contexttarget)]
     }
-    if {[llength $args] != 2} { error "expected namespace name or object objectCommand" }
-    lassign $args kind target
+    if {[llength $args] ni {2 3}} {
+        error "expected namespace name ?label? or object objectCommand ?label?"
+    }
+    lassign $args kind target display
     switch -- $kind {
 	namespace {
 	    if {![namespace exists $target]} { error "unknown namespace \"$target\"" }
@@ -286,6 +292,9 @@ proc ::tkcon::Context {args} {
 	    set label "object:$target"
 	}
 	default { error "expected namespace or object" }
+    }
+    if {$display ne {}} {
+        set label $display
     }
     set PRIV(contextkind) $kind
     set PRIV(contexttarget) $target
@@ -364,7 +373,7 @@ proc ::tkcon::EmbeddedDestroyed {root w} {
     foreach name {tkconfixed tkconfixedbold tkconfixedlarge tkconfixedsmall} {
 	catch {font delete [FontName $name]}
     }
-    unset -nocomplain PRIV(console) PRIV(contextkind)
+    unset -nocomplain PRIV(console) PRIV(contextkind) PRIV(contextmenucommand)
     set PRIV(tabs) {}
     array unset ::tkcon::ATTACH
 }
@@ -1976,6 +1985,10 @@ proc ::tkcon::InitMenus {w title} {
 	eval [list $PRIV(popup).[string tolower $m] entryconfigure $l] $args
     }
 
+    if {$OPT(embedded) && $PRIV(contextmenucommand) ne {}} {
+        {*}$PRIV(contextmenucommand) $PRIV(popup) ::tkcon::PRIV(contextlabel)
+        $PRIV(popup) add separator
+    }
     foreach m [list File Console Edit Interp Prefs History Help] {
 	set l [string tolower $m]
 	if {$OPT(embedded) && !$PRIV(ttkmenu)} {
@@ -2040,7 +2053,11 @@ proc ::tkcon::InitMenus {w title} {
 		-command {namespace eval ::tkcon {clear; Prompt}}
 	if {$OPT(embedded)} {
 	    $m add separator
-	    $m add command -label "Application context" -command [list ::tkcon::Context namespace $PRIV(appnamespace)]
+	    if {$PRIV(contextmenucommand) ne {}} {
+		{*}$PRIV(contextmenucommand) $m ::tkcon::PRIV(contextlabel)
+	    } else {
+		$m add command -label "Application context" -command [list ::tkcon::Context namespace $PRIV(appnamespace)]
+	    }
 	    $m add cascade -label "Namespace" -menu $m.name
 	    menu $m.name {*}$menuOpts -postcommand [list ::tkcon::NamespaceMenu $m.name]
 	    continue
@@ -6369,6 +6386,10 @@ proc ::tkcon::PopupMenu {X Y} {
     if {[lsearch $type file] != -1} {
 	$PRIV(context) add command -label "View File" \
 		-command [list $OPT(edit) -attach $app -type file -- $word]
+    }
+    if {$OPT(embedded) && $PRIV(contextmenucommand) ne {}} {
+        $PRIV(context) add separator
+        {*}$PRIV(contextmenucommand) $PRIV(context) ::tkcon::PRIV(contextlabel)
     }
     PostPopup $PRIV(context) $X $Y
 }

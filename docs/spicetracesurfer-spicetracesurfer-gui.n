@@ -309,6 +309,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ ActivateTheme\fP
 .br
+\fBSESSIONOBJ AddConsoleContexts\fP \fImenu variableName\fP
+.br
 \fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace\fP
 .br
 \fBSESSIONOBJ Baseline\fP
@@ -323,9 +325,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
 .br
-\fBSESSIONOBJ ConsoleHasFocus\fP
+\fBSESSIONOBJ ConsoleContext\fP \fItarget\fP
 .br
-\fBSESSIONOBJ CreateDataSource\fP \fI?args?\fP
+\fBSESSIONOBJ ConsoleHasFocus\fP
 .br
 \fBSESSIONOBJ CreateMenu\fP
 .br
@@ -335,7 +337,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
 .br
+\fBSESSIONOBJ destroy\fP
+.br
 \fBSESSIONOBJ EditSourceName\fP \fIsource\fP
+.br
+\fBSESSIONOBJ EvaluateScript\fP \fIscript\fP
 .br
 \fBSESSIONOBJ Execute\fP \fIgroup operation ?args?\fP
 .br
@@ -355,6 +361,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ HeaderAction\fP \fIkind manager data\fP
 .br
+\fBSESSIONOBJ InitializeEvaluator\fP
+.br
 \fBSESSIONOBJ InitializeFonts\fP
 .br
 \fBSESSIONOBJ InitializeThemes\fP
@@ -366,6 +374,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ LayoutChanged\fP \fIkind change\fP
 .br
 \fBSESSIONOBJ NewTab\fP \fIbook\fP
+.br
+\fBSESSIONOBJ OpenFileDialog\fP \fIfiletype\fP
 .br
 \fBSESSIONOBJ OpenFileSource\fP \fIpath fileType\fP
 .br
@@ -404,6 +414,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
 .br
 \fBSESSIONOBJ resetPreferences\fP
+.br
+\fBSESSIONOBJ ResultPublished\fP \fIcommand code result operation\fP
 .br
 \fBSESSIONOBJ RevealWindow\fP
 .br
@@ -538,6 +550,54 @@ and add its public name to the map\&. Call Parse before resolving widgets so hel
 For a new group, also add its name to Groups\&. Test the shared action through the embedded console
 in sessionIntegration\&.test\&. Session creation checks all aliases for collisions before installation\&.
 Closing the session removes its aliases and preserves unrelated procedures and variables in ::app\&.
+.SS "CONSOLE CALCULATIONS"
+.PP
+Each session starts with an empty calculation source\&. From the application prompt use
+evaluate {script} (short for session evaluate {script}) to run Tcl in a persistent
+evaluator namespace\&. Braces keep the application from interpreting the script first\&.
+For example, from the repository root in a fresh session:
+.PP
+.RS 4n
+.nf
+data open test/tran\&.raw
+evaluate {
+    set gain 2
+    derive scaled {$gain * [trace tran\&.raw plot0 v(vdd)]} -type voltage
+}
+trace add {Plot 1} {calculation scaled}
+.fi
+.RE
+.PP
+For interactive work, enter the following commands one at a time\&. The prompt changes for
+subsequent input\&. Query it with session context\&. Variables and procedures persist across
+switches and are shared with evaluate\&.
+.PP
+.RS 4n
+.nf
+session context evaluator
+derive original {[trace results scaled] / $gain}
+session context app
+trace list calculation
+.fi
+.RE
+.PP
+Choose \fBApplication context\fP or \fBEvaluator context\fP from the \fBConsole\fP menu or
+right-click in the console\&. The radio buttons follow the current prompt, including changes
+made with session context\&. Switching keeps unfinished input in the console\&.
+.PP
+In the evaluator, trace source ?rawplot? name returns a vector\&. Use the current file
+display name, including after renaming\&. Both results and calculation refer to the result
+source\&. Use ::app::trace for application operations and ::trace for Tcl tracing\&.
+.PP
+derive computes a snapshot\&. publish transfers an existing unowned vector to a new trace\&.
+Both add a tree row immediately\&. Supply an explicit axis when inference is ambiguous, for
+example publish samples $v -axis {tran\&.raw plot0 time}\&. Reloading an input changes future
+reads\&. It does not recompute existing results\&. Removing an input can invalidate a result's
+axis\&. Completed results survive a later script error\&.
+.PP
+Evaluation runs synchronously in the application interpreter\&. Run only trusted commands\&.
+The action recorder skips context changes and evaluator scripts\&. Recreate any required
+calculations before replaying plot commands that reference them\&.
 .SS "ACTION RECORDING AND REPLAY"
 .PP
 Start with a fresh window to record a complete workflow\&. Choose Start in the Record menu or run
@@ -730,7 +790,8 @@ directly owned by a source omits the plot component\&. The arrow is a display se
 A format change updates existing elements in following graphs\&. A local choice also applies to
 future additions to that graph\&. Right-click a source row and choose \fBRename source\&.\&.\&.\fP to change
 its display name\&. Names must contain non-whitespace text and be unique within the session\&. Comparison
-is literal and case-sensitive\&. The file path, trace objects and existing evaluator aliases stay unchanged\&.
+is literal and case-sensitive\&. The session replaces the file alias in its evaluator\&. The file path,
+trace objects and aliases in independent evaluators stay unchanged\&.
 Calculation sources have renaming disabled by default\&. Other sources allow it\&. Use
 $session sourceRenameEnabled $source false to disable the action for one source or pass
 true to enable it\&. The disabled action stays visible\&. This setting is local to the session
@@ -3998,6 +4059,9 @@ Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: htt
 ActivateTheme
 Select the session theme and match the classic Tk toplevel to the frame background\&. This step can run before any child widgets exist\&.
 .TP
+AddConsoleContexts
+Add the same context choices to the console menubar and right-click menus\&.
+.TP
 AddGraphSubmenu
 Append one destination group with a nested choice for each track graph\&.
 .TP
@@ -4019,11 +4083,11 @@ Destroy the session in response to a close request\&.
 CommitSourceName
 Validate the submitted name against live permissions and registered names\&.
 .TP
+ConsoleContext
+Select the TkCon namespace or inspect the active target\&.
+.TP
 ConsoleHasFocus
 Check the current pane identity because docking can replace its leaf ID\&.
-.TP
-CreateDataSource
-Create the calculation source or prompt for a file and populate the data panel\&.
 .TP
 CreateMenu
 Construct the application menu bar and its session commands\&.
@@ -4037,8 +4101,14 @@ Create the outer splitlayout, populate its panes and connect the panel callbacks
 DataContextMenu
 Post the menu for the source or trace under the pointer\&.
 .TP
+destroy
+Keep the evaluator and its result source alive until the running script returns\&.
+.TP
 EditSourceName
 Open a modal editor over the data panel, including when it is floating\&.
+.TP
+EvaluateScript
+Evaluate synchronously, keeping the current TkCon prompt and namespace\&.
 .TP
 Execute
 Run the same public operation for a GUI callback, a console command or a replay script\&.
@@ -4067,6 +4137,9 @@ Observe a newly populated pane and complete any pending interactive plot additio
 HeaderAction
 Route lock and unlock through the public command before splitlayout acts\&.
 .TP
+InitializeEvaluator
+Share one persistent namespace between direct console input and scripted evaluation\&.
+.TP
 InitializeFonts
 Choose default families and initialise the Tk font resources\&.
 .TP
@@ -4084,6 +4157,9 @@ Translate a completed splitlayout edit using the previous layout index\&.
 .TP
 NewTab
 Handle the plot notebook's add button through the tab ensemble\&.
+.TP
+OpenFileDialog
+Prompt for a file and populate the data panel unless the chooser is cancelled\&.
 .TP
 OpenFileSource
 Open a file once per session and select its row, restoring a hidden data panel if necessary\&.
@@ -4141,6 +4217,9 @@ Resolve the clicked object's current name only if it still belongs to this sessi
 .TP
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
+.TP
+ResultPublished
+Mirror a completed publication immediately in the data panel\&.
 .TP
 RevealWindow
 Complete the one-time reveal if the session window still exists\&.
@@ -4241,6 +4320,26 @@ This step can run before any child widgets exist\&.
 \fBReturn value\fR
 .PP
 The active ttk theme name\&.
+.PP
+.RS -4n
+\fBAddConsoleContexts\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Add the same context choices to the console menubar and right-click menus\&.
+.RS 4n
+\fBSESSIONOBJ AddConsoleContexts\fP \fImenu variableName\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+TkCon menu being populated\&.
+.TP
+variableName
+TkCon prompt label shared by all context indicators\&.
+.RE
 .PP
 .RS -4n
 \fBAddGraphSubmenu\fR (::spicetracesurfer::gui::Session)
@@ -4376,6 +4475,23 @@ Proposed literal source name\&.
 .RE
 .PP
 .RS -4n
+\fBConsoleContext\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Select the TkCon namespace or inspect the active target\&.
+.RS 4n
+\fBSESSIONOBJ ConsoleContext\fP \fItarget\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+App, evaluator or an empty string for a query\&.
+.RE
+.PP
+.RS -4n
 \fBConsoleHasFocus\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -4388,27 +4504,6 @@ Check the current pane identity because docking can replace its leaf ID\&.
 \fBReturn value\fR
 .PP
 True while the docked or floating console pane contains the keyboard focus\&.
-.PP
-.RS -4n
-\fBCreateDataSource\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Create the calculation source or prompt for a file and populate the data panel\&.
-.RS 4n
-\fBSESSIONOBJ CreateDataSource\fP \fI?args?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-args
-Source category calculation or file\&. For files supply -filetype raw or -filetype csv\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Cancelling the file chooser leaves the source collection unchanged\&.
 .PP
 .RS -4n
 \fBCreateMenu\fR (::spicetracesurfer::gui::Session)
@@ -4472,6 +4567,16 @@ Event dictionary with item, tags, X and Y fields\&.
 .RE
 .PP
 .RS -4n
+\fBdestroy\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Keep the evaluator and its result source alive until the running script returns\&.
+.RS 4n
+\fBSESSIONOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBEditSourceName\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -4486,6 +4591,23 @@ Open a modal editor over the data panel, including when it is floating\&.
 .TP
 source
 Source whose display name should be selected\&.
+.RE
+.PP
+.RS -4n
+\fBEvaluateScript\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Evaluate synchronously, keeping the current TkCon prompt and namespace\&.
+.RS 4n
+\fBSESSIONOBJ EvaluateScript\fP \fIscript\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+script
+Tcl commands to run in the evaluator\&.
 .RE
 .PP
 .RS -4n
@@ -4562,7 +4684,7 @@ Normalized file path\&.
 .PP
 \fBDescription\fR
 .PP
-Reserve the calculation source name and the default Evaluator result alias even before creation\&.
+Keep both result aliases reserved when disambiguating file names\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -4687,6 +4809,16 @@ Header callback dictionary containing the action and pane id\&.
 False when the session handled the request, true to run the default action\&.
 .PP
 .RS -4n
+\fBInitializeEvaluator\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Share one persistent namespace between direct console input and scripted evaluation\&.
+.RS 4n
+\fBSESSIONOBJ InitializeEvaluator\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBInitializeFonts\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -4776,6 +4908,23 @@ Plot splitlayout manager invoking the callback\&.
 \fBReturn value\fR
 .PP
 The selected page path required by the add button callback\&.
+.PP
+.RS -4n
+\fBOpenFileDialog\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Prompt for a file and populate the data panel unless the chooser is cancelled\&.
+.RS 4n
+\fBSESSIONOBJ OpenFileDialog\fP \fIfiletype\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+filetype
+Reader selected by the menu, raw or csv\&.
+.RE
 .PP
 .RS -4n
 \fBOpenFileSource\fR (::spicetracesurfer::gui::Session)
@@ -5173,6 +5322,32 @@ Submit the complete set of defaults through the normal preference update path\&.
 \fBReturn value\fR
 .PP
 The resulting preferences dictionary\&.
+.PP
+.RS -4n
+\fBResultPublished\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Mirror a completed publication immediately in the data panel\&.
+.RS 4n
+\fBSESSIONOBJ ResultPublished\fP \fIcommand code result operation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+command
+Expanded evaluator command\&.
+.TP
+code
+Tcl completion code\&.
+.TP
+result
+Published trace on success\&.
+.TP
+operation
+Execution trace phase (leave)\&.
+.RE
 .PP
 .RS -4n
 \fBRevealWindow\fR (::spicetracesurfer::gui::Session)
