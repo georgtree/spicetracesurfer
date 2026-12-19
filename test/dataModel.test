@@ -1,0 +1,2044 @@
+# Data sources, RAW plots, traces, reload and evaluator. No display required.
+# Run a subset with e.g. make test TESTFLAGS="-file dataModel.test -match evaluator-*"
+package require Tcl 9.0-
+package require tcltest 2
+namespace import ::tcltest::*
+
+configure {*}$argv
+set testDir [file dirname [file normalize [info script]]]
+set projectDir [file dirname $testDir]
+foreach path [list $projectDir [file join $projectDir lib]] {
+    if {$path ni $::auto_path} {
+        lappend ::auto_path $path
+    }
+}
+package require spicetracesurfer
+if {![llength [info commands ::oo::configurable]]} {
+    error {These tests require oo::configurable (use Tcl 9.1).}
+}
+
+
+### Sources, plots, traces and CSV
+
+namespace eval ::stsTest {
+    variable objects {}
+    variable handles {}
+    variable rawFile
+    variable csvFiles {}
+}
+
+# Explicit tracking makes cleanup work even when a test fails halfway through.
+proc ::stsTest::new {class args} {
+    variable objects
+    set obj [::spicetracesurfer::$class new {*}$args]
+    lappend objects $obj
+    return $obj
+}
+
+proc ::stsTest::rawSource {} {
+    variable rawFile
+    variable csvFiles {}
+    variable objects
+    variable handles
+    set ds [new DataSource source1 file -filepath $rawFile -filetype raw]
+    # Retain child commands and the reader handle for defensive test cleanup.
+    # Reading FileHandle here is intentionally white-box: its lifetime is tested.
+    set ns [info object namespace $ds]
+    lappend handles [set ${ns}::FileHandle]
+    dict for {name plot} [$ds getRawPlots] {
+        lappend objects $plot
+        dict for {name trace} [$plot getTraces] {
+            lappend objects $trace
+        }
+    }
+    return $ds
+}
+
+proc ::stsTest::cleanup {} {
+    variable objects
+    variable handles
+    variable csvFiles
+    # Owners first, then children left over after a failed destructor.
+    foreach obj $objects {
+        if {[info object isa object $obj]} {
+            catch {$obj destroy}
+        }
+    }
+    foreach handle $handles {
+        if {[namespace which -command $handle] ne {}} {
+            catch {$handle close}
+            if {[namespace which -command $handle] ne {}} {
+                catch {rename $handle {}}
+            }
+        }
+    }
+    foreach path $csvFiles {
+        ::tcltest::removeFile $path
+    }
+    set csvFiles {}
+    set objects {}
+    set handles {}
+}
+
+# CSV fixtures are created per test and removed by the existing cleanup helper.
+proc ::stsTest::csvSource {contents args} {
+    variable csvFiles
+    set path [::tcltest::makeFile $contents sts-generalClasses.csv]
+    lappend csvFiles $path
+    return [new DataSource source1 -filepath $path -filetype csv {*}$args]
+}
+
+# Two concatenated ASCII transient plots, with the same variable names but
+# different sample counts. Parentheses in v(2) exercise vector naming.
+set ::stsTest::rawFile [makeFile {Title: spicetracesurfer test plot 0
+Date: Thu Jan 01 00:00:00 2026
+Plotname: Transient Analysis
+Flags: real
+No. Variables: 2
+No. Points: 3
+Variables:
+0 time time
+1 v(2) voltage
+Values:
+0 0.0
+  1.0
+1 1.0
+  2.0
+2 2.0
+  3.0
+Title: spicetracesurfer test plot 1
+Date: Thu Jan 01 00:00:00 2026
+Plotname: Transient Analysis
+Flags: real
+No. Variables: 2
+No. Points: 2
+Variables:
+0 time time
+1 v(2) voltage
+Values:
+0 0.0
+  10.0
+1 1.0
+  20.0
+} sts-generalClasses.raw]
+
+### spicetracesurfer-source
+test spicetracesurfer-source-1.1 {non-file source construction} -body {
+    set ds [::stsTest::new DataSource calculated calculation]
+    list [$ds configure -name] [$ds configure -type]
+} -cleanup {::stsTest::cleanup} -result {calculated calculation}
+
+test spicetracesurfer-source-1.2 {reject empty name} -body {
+    ::stsTest::new DataSource {} calculation
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {Name cannot be empty string}
+
+test spicetracesurfer-source-1.3 {reject invalid source type} -body {
+    ::stsTest::new DataSource example invalid
+} -cleanup {::stsTest::cleanup} -returnCodes error -match glob\
+        -result {Source type 'invalid' is not one of the allowed types:*}
+
+test spicetracesurfer-source-1.4 {reject invalid file type} -body {
+    ::stsTest::new DataSource example file -filepath unused -filetype invalid
+} -cleanup {::stsTest::cleanup} -returnCodes error -match glob\
+        -result {File type 'invalid' is not one of the allowed types:*}
+
+test spicetracesurfer-source-1.5 {file properties and default type} -body {
+    set ds [::stsTest::csvSource "time,v(2)\n0,1"]
+    list [$ds configure -type] [file tail [$ds configure -filepath]] [$ds configure -filetype]
+} -cleanup {::stsTest::cleanup} -result {file sts-generalClasses.csv csv}
+
+test spicetracesurfer-source-1.6 {filetype is forbidden on a calculation source} -setup {
+    set ds [::stsTest::new DataSource example calculation]
+} -body {
+    $ds configure -filetype raw
+} -cleanup {::stsTest::cleanup} -returnCodes error -match glob -result {To set filetype type must be file,*}
+
+test spicetracesurfer-source-1.7 {filepath is forbidden on a calculation source} -setup {
+    set ds [::stsTest::new DataSource example calculation]
+} -body {
+    $ds configure -filepath unused.raw
+} -cleanup {::stsTest::cleanup} -returnCodes error -match glob -result {To set filepath type must be file,*}
+
+test spicetracesurfer-source-1.8 {empty collections are valid dictionaries} -body {
+    set ds [::stsTest::new DataSource example calculation]
+    list [$ds getTraces] [$ds getRawPlots]
+} -cleanup {::stsTest::cleanup} -result {{} {}}
+
+test spicetracesurfer-source-1.9 {non-file sources cannot read RAW vectors} -setup {
+    set ds [::stsTest::new DataSource example calculation]
+} -body {
+    $ds readRawVector 0 time ::stsTest
+} -cleanup {::stsTest::cleanup} -returnCodes error -match glob -result {*data source is not a file type}
+
+test spicetracesurfer-source-1.10 {CSV sources cannot read RAW vectors} -setup {
+    set ds [::stsTest::csvSource "time,v(2)\n0,1"]
+} -body {
+    $ds readRawVector 0 time ::stsTest
+} -cleanup {::stsTest::cleanup} -returnCodes error -match glob -result {*file type of data source is not raw}
+
+### spicetracesurfer-plot
+test spicetracesurfer-plot-2.1 {plot construction} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    set plot [::stsTest::new RawPlot plot7 7 $ds]
+    list [$plot configure -name] [$plot configure -index] \
+        [expr {[$plot configure -source] eq $ds}]
+} -cleanup {::stsTest::cleanup} -result {plot7 7 1}
+
+test spicetracesurfer-plot-2.2 {reject an object of the wrong class} -setup {
+    set other [oo::object new]
+    lappend ::stsTest::objects $other
+} -body {
+    ::stsTest::new RawPlot plot0 0 $other
+} -cleanup {::stsTest::cleanup} -returnCodes error\
+        -result {Source must be an object of class ::spicetracesurfer::DataSource}
+
+test spicetracesurfer-plot-2.3 {new plot has an empty trace dictionary} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    set plot [::stsTest::new RawPlot plot0 0 $ds]
+    $plot getTraces
+} -cleanup {::stsTest::cleanup} -result {}
+
+test spicetracesurfer-plot-2.4 {adding a trace sets lookup and back-reference} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    set plot [::stsTest::new RawPlot plot0 0 $ds]
+    set tr [::stsTest::new Trace v(2) voltage $ds]
+    $plot addTrace $tr
+    list [dict keys [$plot getTraces]] [expr {[$plot getTrace v(2)] eq $tr}]\
+            [expr {[$tr configure -rawplot] eq $plot}]
+} -cleanup {::stsTest::cleanup} -result {v(2) 1 1}
+
+### spicetracesurfer-trace
+test spicetracesurfer-trace-3.1 {trace construction} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    set tr [::stsTest::new Trace v(2) voltage $ds]
+    list [$tr configure -name] [$tr configure -type] [expr {[$tr configure -source] eq $ds}]
+} -cleanup {::stsTest::cleanup} -result {v(2) voltage 1}
+
+test spicetracesurfer-trace-3.2 {reject a source of the wrong class} -setup {
+    set other [oo::object new]
+    lappend ::stsTest::objects $other
+} -body {
+    ::stsTest::new Trace v(2) voltage $other
+} -cleanup {::stsTest::cleanup} -returnCodes error\
+        -result {Source must be an object of class ::spicetracesurfer::DataSource}
+
+test spicetracesurfer-trace-3.3 {unloaded trace retains assigned length} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    set tr [::stsTest::new Trace v(2) voltage $ds]
+    $tr configure -length 17
+    $tr configure -length
+} -cleanup {::stsTest::cleanup} -result 17
+
+test spicetracesurfer-trace-3.4 {unloaded trace retains assigned numeric type} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    set tr [::stsTest::new Trace v(2) voltage $ds]
+    $tr configure -numtype real
+    $tr configure -numtype
+} -cleanup {::stsTest::cleanup} -result real
+
+test spicetracesurfer-trace-3.5 {source-owned trace lookup and empty rawplot} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    set tr [::stsTest::new Trace derived voltage $ds]
+    $ds addTrace $tr
+    list [dict keys [$ds getTraces]] [expr {[$ds getTrace derived] eq $tr}] [$tr configure -rawplot]
+} -cleanup {::stsTest::cleanup} -result {derived 1 {}}
+
+test spicetracesurfer-trace-3.6 {source destruction destroys directly owned traces} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    set tr [::stsTest::new Trace derived voltage $ds]
+    $ds addTrace $tr
+    $ds destroy
+    info object isa object $tr
+} -cleanup {::stsTest::cleanup} -result 0
+
+### spicetracesurfer-raw
+test spicetracesurfer-raw-4.1 {real reader discovers both plots and variables} -body {
+    set ds [::stsTest::rawSource]
+    set p0 [$ds getRawPlot plot0]
+    set p1 [$ds getRawPlot plot1]
+    list [lsort [dict keys [$ds getRawPlots]]] [$p0 configure -index] [$p1 configure -index]\
+            [lsort [dict keys [$p0 getTraces]]] [lsort [dict keys [$p1 getTraces]]] [$ds configure -dialect]
+} -cleanup {::stsTest::cleanup} -result {{plot0 plot1} 0 1 {time v(2)} {time v(2)} generic}
+
+test spicetracesurfer-raw-4.2 {vectors are loaded lazily and cached} -body {
+    set ds [::stsTest::rawSource]
+    set tr [[$ds getRawPlot plot0] getTrace v(2)]
+    set ns [info object namespace $tr]
+    set unloaded [expr {![info exists ${ns}::vector]}]
+    set vec [$tr getVector]
+    list $unloaded [expr {$vec ne {}}] [expr {$vec eq [$tr getVector]}] [$vec length]
+} -cleanup {::stsTest::cleanup} -result {1 1 1 3}
+
+test spicetracesurfer-raw-4.3 {loaded trace metadata delegates to its vector} -body {
+    set ds [::stsTest::rawSource]
+    set tr [[$ds getRawPlot plot0] getTrace v(2)]
+    set vec [$tr getVector]
+    list [$tr configure -type] [$tr configure -length] \
+        [expr {[$tr configure -numtype] eq [$vec type]}]
+} -cleanup {::stsTest::cleanup} -result {voltage 3 1}
+
+test spicetracesurfer-raw-4.4 {same names in different plots get separate vectors} -body {
+    set ds [::stsTest::rawSource]
+    set a [[[$ds getRawPlot plot0] getTrace v(2)] getVector]
+    set b [[[$ds getRawPlot plot1] getTrace v(2)] getVector]
+    list [expr {$a ne $b}] [$a length] [$b length]
+} -cleanup {::stsTest::cleanup} -result {1 3 2}
+
+test spicetracesurfer-raw-4.5 {two sources of the same file have independent vectors} -body {
+    set ds1 [::stsTest::rawSource]
+    set ds2 [::stsTest::rawSource]
+    set a [[[$ds1 getRawPlot plot0] getTrace v(2)] getVector]
+    set b [[[$ds2 getRawPlot plot0] getTrace v(2)] getVector]
+    $ds1 destroy
+    list [expr {$a ne $b}] [expr {[namespace which -command $a] eq {}}] [$b length]
+} -cleanup {::stsTest::cleanup} -result {1 1 3}
+
+test spicetracesurfer-raw-4.6 {destroying a source destroys plots, traces and loaded vectors} -body {
+    set ds [::stsTest::rawSource]
+    set plot [$ds getRawPlot plot0]
+    set tr [$plot getTrace v(2)]
+    set vec [$tr getVector]
+    $ds destroy
+    list [info object isa object $plot] [info object isa object $tr] [expr {[namespace which -command $vec] eq {}}]
+} -cleanup {::stsTest::cleanup} -result {0 0 1}
+
+test spicetracesurfer-raw-4.7 {destroying a source closes its RAW reader command} -body {
+    set ds [::stsTest::rawSource]
+    set handle [set [info object namespace $ds]::FileHandle]
+    $ds destroy
+    expr {[namespace which -command $handle] eq {}}
+} -cleanup {::stsTest::cleanup} -result 1
+
+test spicetracesurfer-raw-4.8 {missing plot lookup fails} -setup {
+    set ds [::stsTest::rawSource]
+} -body {
+    $ds getRawPlot nonexistent
+} -cleanup {::stsTest::cleanup} -returnCodes error -match glob -result {*nonexistent*}
+
+test spicetracesurfer-raw-4.9 {missing trace lookup fails} -setup {
+    set ds [::stsTest::rawSource]
+} -body {
+    [$ds getRawPlot plot0] getTrace nonexistent
+} -cleanup {::stsTest::cleanup} -returnCodes error -match glob -result {*nonexistent*}
+
+### spicetracesurfer-csv
+test spicetracesurfer-csv-5.1 {batch boundaries preserve every value and column order} -body {
+    set ds [::stsTest::csvSource "time,v(2)\n0,10\n1,11\n2,12\n3,13\n4,14" -csvbatchsize 2]
+    set time [[$ds getTrace time] getVector]
+    set voltage [[$ds getTrace v(2)] getVector]
+    list [dict keys [$ds getTraces]] [$ds getRawPlots] [$time range 0 end] [$voltage range 0 end]
+} -cleanup {::stsTest::cleanup} -result {{time v(2)} {} {0.0 1.0 2.0 3.0 4.0} {10.0 11.0 12.0 13.0 14.0}}
+
+test spicetracesurfer-csv-5.2 {CSV traces already own vectors and belong directly to their source} -body {
+    set ds [::stsTest::csvSource "time,v(2)\n0,10"]
+    set tr [$ds getTrace v(2)]
+    set vec [$tr configure -vector]
+    list [expr {$vec eq [$tr getVector]}] [$tr configure -rawplot] [$tr configure -length]\
+            [$tr configure -type]
+} -cleanup {::stsTest::cleanup} -result {1 {} 1 unknown}
+
+test spicetracesurfer-csv-5.3 {headerless input keeps first row and uses one-based default names} -body {
+    set ds [::stsTest::csvSource "0,10\n1,11\n2,12" -csvheader false -csvbatchsize 1]
+    list [dict keys [$ds getTraces]] [[[$ds getTrace column2] getVector] range 0 end]
+} -cleanup {::stsTest::cleanup} -result {{column1 column2} {10.0 11.0 12.0}}
+
+test spicetracesurfer-csv-5.4 {custom name template and delimiter} -body {
+    set ds [::stsTest::csvSource "0;10\n1;11" -csvheader false -csvnametemplate {signal_%03d} -csvdelimiter {;}]
+    list [dict keys [$ds getTraces]] [[[$ds getTrace signal_002] getVector] range 0 end]
+} -cleanup {::stsTest::cleanup} -result {{signal_001 signal_002} {10.0 11.0}}
+
+test spicetracesurfer-csv-5.5 {quoted headers are parsed by tclcsv} -body {
+    set ds [::stsTest::csvSource {"time","output, voltage"
+0,1
+1,2}]
+    list [dict keys [$ds getTraces]] [[$ds getTrace {output, voltage}] configure -name]
+} -cleanup {::stsTest::cleanup} -result {{time {output, voltage}} {output, voltage}}
+
+test spicetracesurfer-csv-5.6 {header-only file creates empty vectors} -body {
+    set ds [::stsTest::csvSource "time,v(2)"]
+    list [dict size [$ds getTraces]] [[$ds getTrace time] configure -length]
+} -cleanup {::stsTest::cleanup} -result {2 0}
+
+test spicetracesurfer-csv-5.7 {reject duplicate header names} -body {
+    ::stsTest::csvSource "x,x\n0,1"
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {Duplicate CSV column name 'x'}
+
+test spicetracesurfer-csv-5.8 {reject empty header names} -body {
+    ::stsTest::csvSource "x,\n0,1"
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV column names must not be empty}
+
+test spicetracesurfer-csv-5.9 {reject ragged records with a record number} -body {
+    ::stsTest::csvSource "x,y\n0,1\n2" -csvbatchsize 1
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV record 3 has 1 fields; expected 2}
+
+test spicetracesurfer-csv-5.10 {reject nonnumeric cells with record and column context} -body {
+    ::stsTest::csvSource "x,y\n0,1\n2,no" -csvbatchsize 1
+} -cleanup {::stsTest::cleanup} -returnCodes error \
+    -result {CSV record 3, column 'y': expected a number, got 'no'}
+
+test spicetracesurfer-csv-5.11 {template must produce distinct names} -body {
+    ::stsTest::csvSource "0,1" -csvheader false -csvnametemplate signal
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV name template must produce distinct column names}
+
+test spicetracesurfer-csv-5.12 {reject invalid batch size} -body {
+    ::stsTest::csvSource "x\n1" -csvbatchsize 0
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV batch size must be a positive integer}
+
+test spicetracesurfer-csv-5.13 {source destruction removes CSV traces and vectors} -body {
+    set ds [::stsTest::csvSource "x,y\n0,1"]
+    set tr [$ds getTrace y]
+    set vec [$tr getVector]
+    $ds destroy
+    list [info object isa object $tr] [expr {[namespace which -command $vec] eq {}}]
+} -cleanup {::stsTest::cleanup} -result {0 1}
+
+test spicetracesurfer-csv-5.14 {failed loading releases channels, traces and vectors} -body {
+    set channels [lsort [chan names]]
+    set vectors [lsort [rbc::vector names]]
+    set traces [lsort [info class instances ::spicetracesurfer::Trace]]
+    set code [catch {::stsTest::csvSource "x,y\n0,1\n2,bad" -csvbatchsize 1}]
+    list $code [expr {$channels eq [lsort [chan names]]}] [expr {$vectors eq [lsort [rbc::vector names]]}]\
+            [expr {$traces eq [lsort [info class instances ::spicetracesurfer::Trace]]}]
+} -cleanup {::stsTest::cleanup} -result {1 1 1 1}
+
+test spicetracesurfer-csv-5.15 {UTF-8 BOM is accepted in headerless numeric input} -body {
+    set ds [::stsTest::csvSource "\ufeff0,10\n1,11" -csvheader false]
+    [[$ds getTrace column1] getVector] range 0 end
+} -cleanup {::stsTest::cleanup} -result {0.0 1.0}
+
+test spicetracesurfer-csv-5.16 {invalid template reports format failure} -body {
+    ::stsTest::csvSource "0,1" -csvheader false -csvnametemplate {%d_%d}
+} -cleanup {::stsTest::cleanup} -returnCodes error -match glob -result {*not enough arguments*}
+
+test spicetracesurfer-csv-5.17 {empty input cannot establish columns} -body {
+    ::stsTest::csvSource {} -csvheader false
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV file has no records}
+
+test spicetracesurfer-csv-5.18 {header names beginning with a dash are positional trace names} -body {
+    set ds [::stsTest::csvSource "-signal,time\n10,0"]
+    list [dict keys [$ds getTraces]] [[$ds getTrace -signal] configure -length]
+} -cleanup {::stsTest::cleanup} -result {{-signal time} 1}
+
+test spicetracesurfer-csv-5.19 {detect the delimiter again when reloading a file} -body {
+    set ds [::stsTest::csvSource "time;voltage\n0;12"]
+    set tr [$ds getTrace voltage]
+    set before [[$tr getVector] range 0 end]
+    set channel [open [$ds configure -filepath] w]
+    try {
+        puts $channel "time\tvoltage\n1\t24"
+    } finally {
+        close $channel
+    }
+    $ds reload
+    list [$ds configure -csvdelimiter] $before [[$tr getVector] range 0 end]
+} -cleanup {::stsTest::cleanup} -result {auto 12.0 24.0}
+
+test spicetracesurfer-csv-5.20 {explicit comma preserves a single-column header containing a semicolon} -body {
+    set ds [::stsTest::csvSource "output;voltage\n12" -csvdelimiter ,]
+    set tr [$ds getTrace {output;voltage}]
+    list [$ds configure -csvdelimiter] [[$tr getVector] range 0 end]
+} -cleanup {::stsTest::cleanup} -result {, 12.0}
+
+test spicetracesurfer-csv-5.21 {sniff selects among plausible delimiters in a header-only file} -body {
+    set ds [::stsTest::csvSource {input, voltage:current:time}]
+    dict keys [$ds getTraces]
+} -cleanup {::stsTest::cleanup} -result {{input, voltage} current time}
+
+test spicetracesurfer-csv-5.22 {mixed real and complex columns retain their first data types across batches} -body {
+    set ds [::stsTest::csvSource {frequency,Z
+100,"1.5, -2e-3"
+200,3   0
+300," -4 , 5 "} -csvbatchsize 1]
+    set f [$ds getTrace frequency]
+    set z [$ds getTrace Z]
+    list [$f configure -numtype] [$z configure -numtype] [[$z getVector] range 0 end]
+} -cleanup {::stsTest::cleanup} -result {real complex {{1.5 -0.002} {3.0 0.0} {-4.0 5.0}}}
+
+test spicetracesurfer-csv-5.23 {headerless first pair is a sample and comma pairs work in semicolon files} -body {
+    set ds [::stsTest::csvSource "0;1,2\n1;3 4" -csvheader false -csvdelimiter {;}]
+    [[$ds getTrace column2] getVector] range 0 end
+} -cleanup {::stsTest::cleanup} -result {{1.0 2.0} {3.0 4.0}}
+
+test spicetracesurfer-csv-5.24 {a real column rejects a later complex pair} -body {
+    ::stsTest::csvSource "x\n1\n2 3" -csvbatchsize 1
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV record 3, column 'x': expected a number, got '2 3'}
+
+test spicetracesurfer-csv-5.25 {a complex column requires both components in every row} -body {
+    ::stsTest::csvSource "x\n1 0\n2" -csvbatchsize 1
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV record 3, column 'x': expected a real/imaginary pair, got '2'}
+
+test spicetracesurfer-csv-properties-6.1 {CSV defaults are readable object properties} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    list [$ds configure -csvbatchsize] [$ds configure -csvdelimiter] [$ds configure -csvencoding]\
+            [$ds configure -csvheader] [$ds configure -csvnametemplate]
+} -cleanup {::stsTest::cleanup} -result {8192 auto utf-8 true column%d}
+
+test spicetracesurfer-csv-properties-6.2 {constructor assigns all CSV properties} -body {
+    set ds [::stsTest::new DataSource source1 calculation -csvbatchsize 32 -csvdelimiter {;} -csvencoding iso8859-1\
+                    -csvheader false -csvnametemplate {v%03d}]
+    list [$ds configure -csvbatchsize] [$ds configure -csvdelimiter] [$ds configure -csvencoding]\
+            [$ds configure -csvheader] [$ds configure -csvnametemplate]
+} -cleanup {::stsTest::cleanup} -result {32 {;} iso8859-1 false v%03d}
+
+test spicetracesurfer-csv-properties-6.3 {CSV properties can be configured after construction} -body {
+    set ds [::stsTest::new DataSource source1 calculation]
+    $ds configure -csvbatchsize 16 -csvdelimiter {;} -csvencoding ascii -csvheader false -csvnametemplate {signal_%d}
+    list [$ds configure -csvbatchsize] [$ds configure -csvdelimiter] [$ds configure -csvencoding]\
+            [$ds configure -csvheader] [$ds configure -csvnametemplate]
+} -cleanup {::stsTest::cleanup} -result {16 {;} ascii false signal_%d}
+
+### spicetracesurfer-csv-properties
+# Every rejected setter must leave its previously configured value intact.
+foreach {id option invalid} {
+    4 csvbatchsize 0
+    5 csvbatchsize 1.5
+    6 csvdelimiter {}
+    7 csvdelimiter {||}
+    8 csvdelimiter \u00e9
+    9 csvencoding no-such-encoding
+    10 csvheader perhaps
+    11 csvnametemplate {%d_%d}
+    12 csvnametemplate {}
+    13 csvnametemplate fixed
+} {
+    test spicetracesurfer-csv-properties-6.$id "reject invalid -$option without changing its value"\
+            -body [string map [list @OPTION@ [list -$option] @VALUE@ [list $invalid]] {
+        set ds [::stsTest::new DataSource source1 calculation]
+        set old [$ds configure @OPTION@]
+        set code [catch {$ds configure @OPTION@ @VALUE@}]
+        list $code [expr {$old eq [$ds configure @OPTION@]}]
+    }] -cleanup {::stsTest::cleanup} -result {1 1}
+}
+
+test spicetracesurfer-csv-properties-6.14 {constructor validation precedes file opening} -body {
+    ::stsTest::new DataSource source1 file -filepath {} -filetype csv -csvheader perhaps
+} -cleanup {::stsTest::cleanup} -returnCodes error -result {CSV header flag must be a boolean}
+
+::stsTest::cleanup
+removeFile $::stsTest::rawFile
+namespace delete ::stsTest
+
+### Reload and ownership
+
+namespace eval ::reloadtest {variable objects {}; variable files {}}
+proc ::reloadtest::new {class args} {
+    set o [::spicetracesurfer::$class new {*}$args]
+    lappend ::reloadtest::objects $o
+    return $o
+}
+proc ::reloadtest::dispose {source child} {
+    # Exercise the checked owner protocol from a real method of the owning source.
+    oo::objdefine $source ::oo::objdefine::method disposeTestChild {object} {$object disposeOwned}
+    $source disposeTestChild $child
+}
+proc ::reloadtest::write {path text} {
+    set ch [open $path w]
+    try {
+        puts $ch $text
+    } finally {
+        close $ch
+    }
+}
+proc ::reloadtest::csv {text} {
+    set path [::tcltest::makeFile $text reload-input.csv]
+    lappend ::reloadtest::files $path
+    set source [new DataSource input file -filetype csv -filepath $path -csvbatchsize 1]
+    return [list $source $path]
+}
+proc ::reloadtest::raw {value} {
+    return "Title: reload test\nDate: test\nPlotname: Transient Analysis\nFlags: real\nNo. Variables: 2\nNo. Points: 1\nVariables:\n0 time time\n1 v(out) voltage\nValues:\n0 0\n  $value"
+}
+proc ::reloadtest::cleanup {} {
+    foreach o $::reloadtest::objects {
+        if {[info object isa object $o]} {
+            catch {$o destroy}
+        }
+    }
+    foreach f $::reloadtest::files {
+        ::tcltest::removeFile $f
+    }
+    set ::reloadtest::objects {}
+    set ::reloadtest::files {}
+}
+
+test reload-metadata-1.1 {source duplicate rejection leaves both traces alive} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set a [::reloadtest::new Trace x voltage $ds]
+    set b [::reloadtest::new Trace x current $ds]
+    $ds addTrace $a
+    set code [catch {$ds addTrace $b}]
+    list $code [expr {[$ds getTrace x] eq $a}] [info object isa object $b] [$b configure -rawplot]
+} -cleanup {::reloadtest::cleanup} -result {1 1 1 {}}
+
+test reload-metadata-1.2 {same object registration is a no-op} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set a [::reloadtest::new Trace x voltage $ds]
+    $ds addTrace $a
+    $ds addTrace $a
+    dict size [$ds getTraces]
+} -cleanup {::reloadtest::cleanup} -result 1
+
+test reload-metadata-1.3 {plot duplicate rejection leaves incoming metadata intact} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set plot [::reloadtest::new RawPlot plot0 0 $ds]
+    set a [::reloadtest::new Trace x voltage $ds]
+    set b [::reloadtest::new Trace x voltage $ds]
+    $plot addTrace $a
+    set code [catch {$plot addTrace $b}]
+    list $code [expr {[$plot getTrace x] eq $a}] [$b configure -rawplot]
+} -cleanup {::reloadtest::cleanup} -result {1 1 {}}
+
+test reload-metadata-1.4 {collection rejection does not alter the new trace} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    $ds sealFileData
+    set tr [::reloadtest::new Trace x voltage $ds]
+    set code [catch {$ds addTrace $tr}]
+    list $code [dict size [$ds getTraces]] [info object isa object $tr]
+} -cleanup {::reloadtest::cleanup} -result {1 0 1}
+
+test reload-metadata-1.5 {sealed trace rejects all protected property assignments} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    $ds addTrace $tr
+    $ds sealFileData
+    set codes {}
+    foreach {prop value} {name y type current vector other numtype complex length 7 source bogus rawplot bogus} {
+        lappend codes [catch {$tr configure -$prop $value}]
+    }
+    $tr configure -axis x2
+    list $codes [$tr configure -axis] [$tr configure -name]
+} -cleanup {::reloadtest::cleanup} -result {{1 1 1 1 1 1 1} x2 x}
+
+test reload-metadata-1.6 {sealed plot rejects mutation, membership and direct destruction} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set plot [::reloadtest::new RawPlot p 0 $ds]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    $plot sealFileData
+    set codes {}
+    foreach {prop value} {name q index 2 source bogus} {
+        lappend codes [catch {$plot configure -$prop $value}]
+    }
+    lappend codes [catch {$plot addTrace $tr}] [catch {$plot destroy}]
+    ::reloadtest::dispose $ds $plot
+    set codes
+} -cleanup {::reloadtest::cleanup} -result {1 1 1 1 1}
+
+test reload-metadata-1.7 {owner can dispose protected traces} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    $ds addTrace $tr
+    $ds sealFileData
+    set code [catch {$tr destroy}]
+    $ds destroy
+    list $code [info object isa object $tr]
+} -cleanup {::reloadtest::cleanup} -result {1 0}
+
+test reload-metadata-1.8 {calculation sources cannot reload} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    $ds reload
+} -cleanup {::reloadtest::cleanup} -returnCodes error -result {Reload requires a RAW or CSV file source}
+
+test reload-metadata-1.9 {plot registration of same object is a no-op after locking} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set p [::reloadtest::new RawPlot p 0 $ds]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    $p addTrace $tr
+    $p sealFileData
+    $p addTrace $tr
+    set count [dict size [$p getTraces]]
+    ::reloadtest::dispose $ds $p
+    set count
+} -cleanup {::reloadtest::cleanup} -result 1
+
+test reload-metadata-1.10 {direct source registration cannot acquire a plot-owned trace} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set p [::reloadtest::new RawPlot p 0 $ds]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    $p addTrace $tr
+    set code [catch {$ds addTrace $tr}]
+    list $code [dict size [$ds getTraces]] [expr {[$tr configure -rawplot] eq $p}]
+} -cleanup {::reloadtest::cleanup} -result {1 0 1}
+
+test reload-metadata-1.11 {plot registration cannot acquire a directly owned trace} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set p [::reloadtest::new RawPlot p 0 $ds]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    $ds addTrace $tr
+    set code [catch {$p addTrace $tr}]
+    list $code [dict size [$p getTraces]] [$tr configure -rawplot]
+} -cleanup {::reloadtest::cleanup} -result {1 0 {}}
+
+test reload-metadata-1.12 {RAW change check accepts unchanged file and detects size change} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set path [makeFile abc reload-signature.raw]
+    lappend ::reloadtest::files $path
+    set ns [info object namespace $ds]
+    set ${ns}::RawPath $path
+    namespace eval $ns {set RawFileStamp [my RawSignature]}
+    set unchanged [catch {namespace eval $ns {my CheckRawUnchanged}}]
+    ::reloadtest::write $path abcdef
+    set changed [catch {namespace eval $ns {my CheckRawUnchanged}} msg opts]
+    list $unchanged $changed [dict get $opts -errorcode]
+} -cleanup {::reloadtest::cleanup} -result {0 1 {SPICETRACESURFER RAW CHANGED}}
+
+test reload-metadata-1.13 {RAW change check rejects unavailable path} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set path [makeFile abc reload-signature.raw]
+    lappend ::reloadtest::files $path
+    set ns [info object namespace $ds]
+    set ${ns}::RawPath $path
+    namespace eval $ns {set RawFileStamp [my RawSignature]}
+    file delete $path
+    set code [catch {namespace eval $ns {my CheckRawUnchanged}} msg opts]
+    list $code [dict get $opts -errorcode]
+} -cleanup {::reloadtest::cleanup} -result {1 {SPICETRACESURFER RAW CHANGED}}
+
+test reload-metadata-1.14 {record merge preserves matching metadata and creates only added traces} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    foreach name {keep gone} {
+        $ds addTrace [::reloadtest::new Trace $name voltage $ds]
+    }
+    set old [$ds getTrace keep]
+    set removed [$ds getTrace gone]
+    $old configure -axis y2
+    set incoming [dict create keep {type current} added {type voltage}]
+    namespace eval [info object namespace $ds] [list my MergeTraces $ds $incoming]
+    set added [$ds getTrace added]
+    list [expr {[$ds getTrace keep] eq $old}] [$old configure -axis] [info object isa object $removed]\
+            [info object isa object $added] [expr {[$added configure -source] eq $ds}]\
+            [$added configure -rawplot] [$old configure -type]
+} -cleanup {::reloadtest::cleanup} -result {1 y2 0 1 1 {} current}
+
+test reload-metadata-1.15 {plot record merge assigns added trace to surviving plot and source} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set p [::reloadtest::new RawPlot p 0 $ds]
+    namespace eval [info object namespace $ds] [list my MergeTraces $p {x {type voltage}}]
+    set tr [$p getTrace x]
+    list [expr {[$tr configure -rawplot] eq $p}] [expr {[$tr configure -source] eq $ds}] [catch {$tr configure -name y}]
+} -cleanup {::reloadtest::cleanup} -result {1 1 1}
+
+test reload-metadata-1.16 {metadata stage creates no model objects and cleanup removes its namespace} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set ns [info object namespace $ds]
+    set before [list [lsort [info class instances ::spicetracesurfer::DataSource]]\
+                        [lsort [info class instances ::spicetracesurfer::RawPlot]]\
+                        [lsort [info class instances ::spicetracesurfer::Trace]]]
+    set stage [namespace eval $ns {my NewStage}]
+    dict set stage plots plot0 {index 0 traces {x {type voltage}}}
+    set after [list [lsort [info class instances ::spicetracesurfer::DataSource]]\
+                       [lsort [info class instances ::spicetracesurfer::RawPlot]]\
+                       [lsort [info class instances ::spicetracesurfer::Trace]]]
+    namespace eval $ns [list my DisposeStage $stage]
+    list [expr {$before eq $after}] [namespace exists [dict get $stage namespace]]
+} -cleanup {::reloadtest::cleanup} -result {1 0}
+
+test reload-metadata-1.17 {commit consumes plot records and preserves matching object identity} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set ns [info object namespace $ds]
+    namespace eval $ns {
+        set testStage [my NewStage]
+        dict set testStage plots plot0 {index 0 traces {x {type voltage}}}
+        try {
+            my CommitStage testStage
+        } finally {
+            my DisposeStage $testStage
+        }
+    }
+    set p [$ds getRawPlot plot0]
+    set tr [$p getTrace x]
+    namespace eval $ns {
+        set testStage [my NewStage]
+        dict set testStage plots plot0 {index 2 traces {x {type current} y {type voltage}}}
+        try {
+            my CommitStage testStage
+        } finally {
+            my DisposeStage $testStage
+        }
+    }
+    list [expr {[$ds getRawPlot plot0] eq $p}] [expr {[$p getTrace x] eq $tr}] [$p configure -index]\
+             [$tr configure -type] [catch {$p configure -index 9}] [catch {[$p getTrace y] configure -name z}]\
+             [namespace children $ns ${ns}::stage*]
+} -cleanup {::reloadtest::cleanup} -result {1 1 2 current 1 1 {}}
+
+test reload-metadata-1.18 {CSV header validation failure disposes stage before creating model objects} -body {
+    package require tclcsv
+    set ds [::reloadtest::new DataSource calc calculation]
+    set path [makeFile "x,x\n1,2" reload-duplicate.csv]
+    lappend ::reloadtest::files $path
+    $ds configure -type file -filetype csv -filepath $path
+    set ns [info object namespace $ds]
+    set before [list [info class instances ::spicetracesurfer::DataSource]\
+                        [info class instances ::spicetracesurfer::RawPlot]\
+                        [info class instances ::spicetracesurfer::Trace]]
+    set code [catch {namespace eval $ns {my StageFile}} message]
+    set after [list [info class instances ::spicetracesurfer::DataSource]\
+                       [info class instances ::spicetracesurfer::RawPlot]\
+                       [info class instances ::spicetracesurfer::Trace]]
+    list $code $message [expr {$before eq $after}] [namespace children $ns ${ns}::stage*]
+} -cleanup {::reloadtest::cleanup} -result {1 {Duplicate CSV column name 'x'} 1 {}}
+
+test reload-metadata-1.19 {attachTo updates both sides and derives read-only rawplot} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set p [::reloadtest::new RawPlot p 0 $ds]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    set unattached [$tr getOwner]
+    $tr attachTo $p
+    $tr attachTo $p
+    list $unattached [expr {[$tr getOwner] eq $p}] [expr {[$p getTrace x] eq $tr}]\
+            [expr {[$tr configure -rawplot] eq $p}] [catch {$tr configure -rawplot {}}]\
+            [catch {$tr attachTo $ds}] [dict size [$ds getTraces]]
+} -cleanup {::reloadtest::cleanup} -result {{} 1 1 1 1 1 0}
+
+test reload-metadata-1.20 {public owner protocol rejects script calls before changing state} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set p [::reloadtest::new RawPlot p 0 $ds]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    set codes [list [catch {$tr registerOwner $ds}] [catch {$ds addTraceOwned $tr}]\
+                       [catch {$p addTraceOwned $tr}] [catch {$tr updateFrom {type current}}]\
+                       [catch {$p updateIndex 9}] [catch {$tr disposeOwned}] [catch {$p disposeOwned}]]
+    $ds addTrace $tr
+    lappend codes [catch {$ds removeTraceOwned x}] [catch {$p removeTraceOwned x}]
+    list $codes [$tr configure -type] [$p configure -index] [expr {[$ds getTrace x] eq $tr}]
+} -cleanup {::reloadtest::cleanup} -result {{1 1 1 1 1 1 1 1 1} voltage 0 1}
+
+test reload-metadata-1.21 {another source cannot impersonate an owner through protocol methods} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set other [::reloadtest::new DataSource other calculation]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    $tr attachTo $ds
+    oo::objdefine $other ::oo::objdefine::method attempt {trace} {
+        list [catch {$trace updateFrom {type current}}] [catch {$trace disposeOwned}]
+    }
+    list [$other attempt $tr] [$tr configure -type] [expr {[$tr getOwner] eq $ds}]
+} -cleanup {::reloadtest::cleanup} -result {{1 1} voltage 1}
+
+test reload-metadata-1.22 {loaded-vector inspection does not initiate RAW reading} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    list [$tr getLoadedVector] [info exists [info object namespace $tr]::vector]
+} -cleanup {::reloadtest::cleanup} -result {{} 0}
+
+test reload-metadata-1.23 {registered trace cannot change source independently of membership} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set other [::reloadtest::new DataSource other calculation]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    $tr attachTo $ds
+    list [catch {$tr configure -source $other}] [expr {[$tr configure -source] eq $ds}] [expr {[$tr getOwner] eq $ds}]
+} -cleanup {::reloadtest::cleanup} -result {1 1 1}
+
+test reload-file-2.1 {CSV vectors are readonly but usable as expression inputs} -body {
+    lassign [::reloadtest::csv "x\n1\n2"] ds path
+    set v [[$ds getTrace x] getVector]
+    set code [catch {$v set {8}} msg opts]
+    list [$v readonly] $code [dict get $opts -errorcode] [rbc::vector expr "$v * 2"]
+} -cleanup {::reloadtest::cleanup} -result {1 1 {RBC VECTOR READONLY} {2.0 4.0}}
+
+test reload-file-2.2 {successful CSV reload changes schema and invalidates old objects} -body {
+    lassign [::reloadtest::csv "x\n1"] ds path
+    set old [$ds getTrace x]
+    set oldvec [$old getVector]
+    ::reloadtest::write $path "y,z\n3,4\n5,6"
+    set same [expr {[$ds reload] eq $ds}]
+    set tr [$ds getTrace y]
+    list $same [dict keys [$ds getTraces]] [info object isa object $old] [expr {$oldvec ni [rbc::vector names]}]\
+            [[$tr getVector] range 0 end] [expr {[$tr configure -source] eq $ds}] [[$tr getVector] readonly]
+} -cleanup {::reloadtest::cleanup} -result {1 {y z} 0 1 {3.0 5.0} 1 1}
+
+test reload-file-2.3 {failed CSV reload retains object identity, samples and registry} -body {
+    lassign [::reloadtest::csv "x\n1\n2"] ds path
+    set old [$ds getTrace x]
+    set v [$old getVector]
+    set before [lsort [rbc::vector names]]
+    ::reloadtest::write $path "x\n8\ninvalid"
+    set code [catch {$ds reload}]
+    list $code [expr {[$ds getTrace x] eq $old}] [$v range 0 end] [expr {$before eq [lsort [rbc::vector names]]}]
+} -cleanup {::reloadtest::cleanup} -result {1 1 {1.0 2.0} 1}
+
+test reload-file-2.4 {source acquisition settings are locked but display name is editable} -body {
+    lassign [::reloadtest::csv "x\n1"] ds path
+    set codes {}
+    foreach {key value} {type calculation filetype raw filepath other dialect generic csvbatchsize 2 csvdelimiter {;}\
+                                 csvencoding ascii csvheader false csvnametemplate v%d} {
+        lappend codes [catch {$ds configure -$key $value}]
+    }
+    $ds configure -name renamed
+    list $codes [$ds configure -name]
+} -cleanup {::reloadtest::cleanup} -result {{1 1 1 1 1 1 1 1 1} renamed}
+
+test reload-file-2.5 {failed RAW reload preserves loaded data and rejects stale lazy reads} -body {
+    set path [makeFile [::reloadtest::raw 7] reload-input.raw]
+    lappend ::reloadtest::files $path
+    set ds [::reloadtest::new DataSource input file -filetype raw -filepath $path]
+    set plot [$ds getRawPlot plot0]
+    set tr [$plot getTrace v(out)]
+    set v [$tr getVector]
+    set timeTrace [$plot getTrace time]
+    ::reloadtest::write $path invalid
+    set code [catch {$ds reload}]
+    set stale [catch {$timeTrace getVector} msg opts]
+    list $code [expr {[$ds getRawPlot plot0] eq $plot}] [expr {[$tr getVector] eq $v}] [$v range 0 end] [$v readonly]\
+            $stale [dict get $opts -errorcode]
+} -cleanup {::reloadtest::cleanup} -result {1 1 1 7.0 1 1 {SPICETRACESURFER RAW CHANGED}}
+
+test reload-file-2.6 {RAW reload stays lazy and updates source references} -body {
+    set path [makeFile [::reloadtest::raw 7] reload-input.raw]
+    lappend ::reloadtest::files $path
+    set ds [::reloadtest::new DataSource input file -filetype raw -filepath $path]
+    set old [$ds getRawPlot plot0]
+    set oldTrace [$old getTrace v(out)]
+    ::reloadtest::write $path [::reloadtest::raw 9]
+    $ds reload
+    set plot [$ds getRawPlot plot0]
+    set tr [$plot getTrace v(out)]
+    set lazy 1
+    dict for {key trace} [$plot getTraces] {
+        if {[info exists [info object namespace $trace]::vector]} {
+            set lazy 0
+        }
+    }
+    list $lazy [expr {$plot eq $old}] [expr {$tr eq $oldTrace}] [expr {[$plot configure -source] eq $ds}]\
+            [expr {[$tr configure -source] eq $ds}] [[$tr getVector] range 0 end]
+} -cleanup {::reloadtest::cleanup} -result {1 1 1 1 1 9.0}
+
+test reload-file-2.7 {initial RAW opening uses original path and leaves all vectors unloaded} -body {
+    set path [makeFile [::reloadtest::raw 7] reload-input.raw]
+    lappend ::reloadtest::files $path
+    set ds [::reloadtest::new DataSource input file -filetype raw -filepath $path]
+    set ns [info object namespace $ds]
+    set lazy 1
+    dict for {key trace} [[$ds getRawPlot plot0] getTraces] {
+        if {[info exists [info object namespace $trace]::vector]} {
+            set lazy 0
+        }
+    }
+    list [expr {[set ${ns}::RawPath] eq [file normalize $path]}] $lazy
+} -cleanup {::reloadtest::cleanup} -result {1 1}
+
+test reload-file-2.8 {CSV reload retains vector identity and axis through reorder and length change} -body {
+    lassign [::reloadtest::csv "x,y\n1,2"] ds path
+    set tr [$ds getTrace x]
+    set v [$tr getVector]
+    $tr configure -axis y2
+    ::reloadtest::write $path "y,x,z\n20,10,30\n21,11,31"
+    $ds reload
+    set first [list [expr {[$ds getTrace x] eq $tr}] [expr {[$tr getVector] eq $v}] [$v range 0 end] [$v readonly]\
+                       [$tr configure -axis]]
+    ::reloadtest::write $path "x\n12"
+    $ds reload
+    list $first [dict keys [$ds getTraces]] [expr {[$tr getVector] eq $v}] [$v range 0 end]
+} -cleanup {::reloadtest::cleanup} -result {{1 1 {10.0 11.0} 1 y2} x 1 12.0}
+
+test reload-file-2.9 {RAW reload updates loaded vector in place and leaves other trace lazy} -body {
+    set path [makeFile [::reloadtest::raw 7] reload-input.raw]
+    lappend ::reloadtest::files $path
+    set ds [::reloadtest::new DataSource input file -filetype raw -filepath $path]
+    set plot [$ds getRawPlot plot0]
+    set tr [$plot getTrace v(out)]
+    set v [$tr getVector]
+    set timeTrace [$plot getTrace time]
+    ::reloadtest::write $path [::reloadtest::raw 9]
+    $ds reload
+    list [expr {[$ds getRawPlot plot0] eq $plot}] [expr {[$plot getTrace v(out)] eq $tr}]\
+            [expr {[$tr getVector] eq $v}] [$v range 0 end] [$v readonly]\
+            [info exists [info object namespace $timeTrace]::vector]
+} -cleanup {::reloadtest::cleanup} -result {1 1 1 9.0 1 0}
+
+test reload-file-2.10 {numeric-type change preserves Trace and adopts vector out of stage namespace} -body {
+    set ds [::reloadtest::new DataSource calc calculation]
+    set ns [info object namespace $ds]
+    set tr [::reloadtest::new Trace x voltage $ds]
+    set v [rbc::vector create [info object namespace $tr]::samples -variable {}]
+    $tr configure -vector $v
+    $ds addTrace $tr
+    $ds sealFileData
+    set stage [namespace eval $ns {my NewStage}]
+    try {
+        set incoming [rbc::vector create [dict get $stage namespace]::v1 -type complex -variable {}]
+        $incoming readonly true
+        set records [dict create x [dict create type voltage vector $incoming]]
+        namespace eval $ns [list my MergeTraces $ds $records]
+    } finally {
+        namespace eval $ns [list my DisposeStage $stage]
+    }
+    set new [$tr getVector]
+    list [expr {[$ds getTrace x] eq $tr}] [expr {$new ne $v}] [expr {$v ni [rbc::vector names]}] [$new type]\
+            [$new readonly]
+} -cleanup {::reloadtest::cleanup} -result {1 1 1 complex 1}
+
+test reload-file-2.11 {CSV staging creates no temporary model objects and cleans up its vectors} -body {
+    lassign [::reloadtest::csv "x\n1"] ds path
+    set ns [info object namespace $ds]
+    set before [list [lsort [info class instances ::spicetracesurfer::DataSource]]\
+                        [lsort [info class instances ::spicetracesurfer::RawPlot]]\
+                        [lsort [info class instances ::spicetracesurfer::Trace]]]
+    set vectors [lsort [rbc::vector names]]
+    set stage [namespace eval $ns {my StageFile}]
+    try {
+        set after [list [lsort [info class instances ::spicetracesurfer::DataSource]]\
+                           [lsort [info class instances ::spicetracesurfer::RawPlot]]\
+                           [lsort [info class instances ::spicetracesurfer::Trace]]]
+        set record [dict get $stage traces x]
+        set samples [[dict get $record vector] range 0 end]
+    } finally {
+        namespace eval $ns [list my DisposeStage $stage]
+    }
+    list [expr {$before eq $after}] $samples [expr {$vectors eq [lsort [rbc::vector names]]}]\
+            [namespace exists [dict get $stage namespace]]
+} -cleanup {::reloadtest::cleanup} -result {1 1.0 1 0}
+
+test reload-file-2.12 {failed staging removes temporary namespace without changing model objects} -body {
+    lassign [::reloadtest::csv "x\n1"] ds path
+    set ns [info object namespace $ds]
+    set tr [$ds getTrace x]
+    set before [lsort [rbc::vector names]]
+    ::reloadtest::write $path "x\n2\ninvalid"
+    set code [catch {$ds reload}]
+    list $code [expr {[$ds getTrace x] eq $tr}] [expr {$before eq [lsort [rbc::vector names]]}]\
+            [namespace children $ns ${ns}::stage*]
+} -cleanup {::reloadtest::cleanup} -result {1 1 1 {}}
+
+test reload-file-2.13 {unloaded RAW metadata follows the file on open and reload} -body {
+    set path [makeFile [::reloadtest::raw 7] reload-input.raw]
+    lappend ::reloadtest::files $path
+    set ds [::reloadtest::new DataSource input file -filetype raw -filepath $path]
+    set plot [$ds getRawPlot plot0]
+    set trace [$plot getTrace v(out)]
+    set before [list [$plot configure -plotname] [$trace configure -length] [$trace configure -numtype]\
+            [$trace getLoadedVector]]
+
+    ::reloadtest::write $path {Title: reload test
+Date: test
+Plotname: AC Analysis
+Flags: complex
+No. Variables: 1
+No. Points: 2
+Variables:
+0 v(out) voltage
+Values:
+0 7,0
+1 8,0}
+    $ds reload
+    list $before [$plot configure -plotname] [$trace configure -length] [$trace configure -numtype]\
+            [$trace getLoadedVector]
+} -cleanup {::reloadtest::cleanup} -result {{{Transient Analysis} 1 real {}} {AC Analysis} 2 complex {}}
+
+test reload-file-2.14 {CSV reload redetects column type and a failed reload keeps the previous samples} -body {
+    lassign [::reloadtest::csv "x\n1"] ds path
+    set trace [$ds getTrace x]
+    ::reloadtest::write $path "x\n1 2\n3 0"
+    $ds reload
+    set v [$trace getVector]
+    ::reloadtest::write $path "x\n5 6\n7"
+    set failed [catch {$ds reload}]
+    list $failed [expr {$trace eq [$ds getTrace x]}] [$trace configure -numtype] \
+            [expr {$v eq [$trace getVector]}] [$v range 0 end]
+} -cleanup {::reloadtest::cleanup} -result {1 1 complex 1 {{1.0 2.0} {3.0 0.0}}}
+
+test reload-axis-3.1 {each RAW plot uses its own first trace without reading samples} -body {
+    set raw [::reloadtest::raw 7]
+    set path [makeFile "$raw\n$raw" axis-input.raw]
+    lappend ::reloadtest::files $path
+    set ds [::reloadtest::new DataSource input file -filetype raw -filepath $path]
+    set e [::reloadtest::new Evaluator -resultsource [::reloadtest::new DataSource calc calculation] -imports {}]
+    $e attach $ds -name sim
+    set result [$e derive scaled 1 -axis {sim plot1 time}]
+    set checks {}
+    foreach p {plot0 plot1} {
+        set plot [$ds getRawPlot $p]
+        set x [$plot getTrace time]
+        set y [$plot getTrace v(out)]
+        lappend checks [expr {[$y configure -axis] eq $x}] [$x configure -axis] [$x getLoadedVector] [$y getLoadedVector]
+    }
+    set inferred [$e derive mv {1000 * [trace sim plot1 v(out)]}]
+    list $checks [expr {[$result configure -axis] eq $x}] [expr {[$inferred configure -axis] eq $x}] [$x getLoadedVector]
+} -cleanup {::reloadtest::cleanup} -result {{1 {} {} {} 1 {} {} {}} 1 1 {}}
+
+test reload-axis-3.2 {CSV reorder changes inferred axes and preserves explicit overrides} -body {
+    lassign [::reloadtest::csv "time,x,y\n0,1,2"] ds path
+    set t [$ds getTrace time]
+    set x [$ds getTrace x]
+    set y [$ds getTrace y]
+    set initial [expr {[$x configure -axis] eq $t && [$y configure -axis] eq $t}]
+    $y configure -axis $t
+    ::reloadtest::write $path "x,time,y\n1,0,2"
+    $ds reload
+    list $initial [$x configure -axis] [expr {[$t configure -axis] eq $x}] [expr {[$y configure -axis] eq $t}]
+} -cleanup {::reloadtest::cleanup} -result {1 {} 1 1}
+
+::reloadtest::cleanup
+namespace delete ::reloadtest
+
+### Evaluator and vector ownership
+
+namespace eval ::evtest {variable objects {}}
+proc ::evtest::new {class args} {
+    set object [::spicetracesurfer::$class new {*}$args]
+    lappend ::evtest::objects $object
+    return $object
+}
+proc ::evtest::setup {} {
+    set result [new DataSource derived calculation]
+    set evaluator [new Evaluator -resultsource $result]
+    return [list $result $evaluator]
+}
+proc ::evtest::cleanup {} {
+    foreach object [lreverse $::evtest::objects] {
+        if {[info object isa object $object]} {
+            catch {$object destroy}
+        }
+    }
+    set ::evtest::objects {}
+}
+
+test evaluator-state-1.1 {result source is borrowed and automatically attached} -body {
+    lassign [::evtest::setup] result e
+    list [expr {[$e configure -resultsource] eq $result}] [$e configure -resultalias]\
+            [expr {[dict get [$e getSources] results] eq $result}]
+} -cleanup {::evtest::cleanup} -result {1 results 1}
+
+test evaluator-state-1.2 {result source must be a calculation source} -body {
+    set source [::evtest::new DataSource input network]
+    ::evtest::new Evaluator -resultsource $source
+} -cleanup {::evtest::cleanup} -returnCodes error -result {Result source must have type calculation}
+
+test evaluator-state-1.3 {reject a non-object result source} -body {
+    ::evtest::new Evaluator -resultsource noSuchObject
+} -cleanup {::evtest::cleanup} -returnCodes error -match glob -result {Source must be a live*}
+
+test evaluator-state-1.4 {attachment aliases remain stable after renaming a source} -body {
+    lassign [::evtest::setup] result e
+    lassign [::evtest::setup] source producer
+    $source configure -name input.raw
+    set tr [$producer derive v(out) 7]
+    set alias [$e attach $source]
+    $source configure -name changed
+    set rejected [catch {$e trace changed v(out)} message]
+    list $alias [dict keys [$e getSources]] [expr {[$e trace input.raw v(out)] eq [$tr getVector]}] $rejected $message
+} -cleanup {::evtest::cleanup} -result {input.raw {results input.raw} 1 1 {Source alias 'changed' is not attached}}
+
+test evaluator-state-1.5 {duplicated aliases are rejected} -body {
+    lassign [::evtest::setup] result e
+    $e attach $result -name results
+} -cleanup {::evtest::cleanup} -returnCodes error -result {Source alias 'results' is already attached}
+
+test evaluator-state-1.6 {detach leaves the borrowed source alive} -body {
+    lassign [::evtest::setup] result e
+    set source [::evtest::new DataSource input calculation]
+    $e attach $source -name in
+    $e detach in
+    list [dict keys [$e getSources]] [info object isa object $source]
+} -cleanup {::evtest::cleanup} -result {results 1}
+
+test evaluator-state-1.7 {cannot detach the result alias} -body {
+    lassign [::evtest::setup] result e
+    $e detach results
+} -cleanup {::evtest::cleanup} -returnCodes error -result {Cannot detach the result source alias}
+
+test evaluator-state-1.8 {resolver rejects unattached sources} -body {
+    lassign [::evtest::setup] result e
+    $e evaluate {trace private.raw plot0 v(out)}
+} -cleanup {::evtest::cleanup} -returnCodes error -result {Source alias 'private.raw' is not attached}
+
+test evaluator-state-1.9 {variables and procedures persist between evaluations} -body {
+    lassign [::evtest::setup] result e
+    $e evaluate {
+        set scale 3
+        proc twice {x} {
+            expr {2*$x}
+        }
+    }
+    $e evaluate {
+        twice $scale
+    }
+} -cleanup {::evtest::cleanup} -result 6
+
+test evaluator-state-1.10 {sessions have separate variables and procedures} -body {
+    lassign [::evtest::setup] result a
+    set b [::evtest::new Evaluator -resultsource $result]
+    $a evaluate {
+        set value 5
+        proc localHelper {} {
+            return yes
+        }
+    }
+    $b evaluate {
+        list [info exists value] [namespace which localHelper]
+    }
+} -cleanup {::evtest::cleanup} -result {0 {}}
+
+test evaluator-state-1.11 {destroying evaluator removes session but preserves sources} -body {
+    lassign [::evtest::setup] result e
+    set ns [$e evaluate {
+        namespace current
+    }]
+    $e destroy
+    list [namespace exists $ns] [info object isa object $result]
+} -cleanup {::evtest::cleanup} -result {0 1}
+
+test evaluator-state-1.12 {deleted attached source gives a controlled error} -body {
+    lassign [::evtest::setup] result e
+    set source [::evtest::new DataSource input calculation]
+    $e attach $source
+    $source destroy
+    $e trace input x
+} -cleanup {::evtest::cleanup} -returnCodes error -match glob -result {Source must be a live*}
+
+test evaluator-state-1.13 {custom result alias} -body {
+    set result [::evtest::new DataSource derived calculation]
+    set e [::evtest::new Evaluator -resultsource $result -resultalias calc]
+    dict keys [$e getSources]
+} -cleanup {::evtest::cleanup} -result calc
+
+test evaluator-state-1.14 {reject invalid numeric result type before allocating a vector} -body {
+    lassign [::evtest::setup] result e
+    $e derive x {1} -numtype invalid
+} -cleanup {::evtest::cleanup} -returnCodes error -result {Numeric type must be auto, real or complex}
+
+test evaluator-state-1.15 {reject empty attachment alias} -body {
+    lassign [::evtest::setup] result e
+    $e attach $result -name {}
+} -cleanup {::evtest::cleanup} -returnCodes error -result {Source alias must not be empty}
+
+test evaluator-state-1.16 {deleted result source prevents result creation} -body {
+    lassign [::evtest::setup] result e
+    $result destroy
+    $e derive x {1}
+} -cleanup {::evtest::cleanup} -returnCodes error -match glob -result {Source must be a live*}
+
+test evaluator-state-1.17 {empty result name is rejected} -body {
+    lassign [::evtest::setup] result e
+    $e derive {} {1}
+} -cleanup {::evtest::cleanup} -returnCodes error -result {Result trace name must not be empty}
+
+test evaluator-state-1.18 {same-named sources resolve their own traces through distinct aliases} -body {
+    lassign [::evtest::setup] result e
+    set sources {}
+    foreach value {7 9} {
+        lassign [::evtest::setup] source producer
+        $source configure -name run.raw
+        $producer derive v(out) $value
+        lappend sources $source
+    }
+    lassign $sources first second
+    $e attach $first
+    set rejected [catch {$e attach $second} message]
+    $e attach $second -name comparison
+    list $rejected $message [[$e trace run.raw v(out)] range 0 end] [[$e trace comparison v(out)] range 0 end]
+} -cleanup {::evtest::cleanup} -result {1 {Source alias 'run.raw' is already attached} 7.0 9.0}
+
+test evaluator-state-1.19 {detaching one alias leaves the other alias for the same source usable} -body {
+    lassign [::evtest::setup] result e
+    lassign [::evtest::setup] source producer
+    set vector [[$producer derive sample 7] getVector]
+    $e attach $source -name first
+    $e attach $source -name second
+    set both [expr {[$e trace first sample] eq $vector && [$e trace second sample] eq $vector}]
+    $e detach first
+    set rejected [catch {$e trace first sample} message]
+    list $both $rejected $message [expr {[$e trace second sample] eq $vector}]
+} -cleanup {::evtest::cleanup} -result {1 1 {Source alias 'first' is not attached} 1}
+
+test evaluator-vector-2.1 {derive evaluates in session scope and registers its trace} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e evaluate {
+        set scale 4
+        proc offset {} {
+            return 2
+        }
+        derive answer {
+            $scale + [offset]
+        } -type voltage}]
+    list [expr {[$result getTrace answer] eq $tr}] [$tr configure -type]\
+            [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result {1 voltage 6.0}
+
+test evaluator-vector-2.2 {derive can reference earlier results} -body {
+    lassign [::evtest::setup] result e
+    $e evaluate {
+        derive first {3}
+        derive second {[trace results first] * 2}}
+    [[$result getTrace second] getVector] range 0 end
+} -cleanup {::evtest::cleanup} -result 6.0
+
+test evaluator-vector-2.3 {duplicate names preserve the old trace and vector} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e derive x {1}]
+    set code [catch {$e derive x {2}}]
+    list $code [expr {$tr eq [$result getTrace x]}] [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result {1 1 1.0}
+
+test evaluator-vector-2.4 {failed expression leaves no trace or temporary vector} -body {
+    lassign [::evtest::setup] result e
+    set before [lsort [rbc::vector names]]
+    set code [catch {$e derive failed {1 + }}]
+    list $code [dict size [$result getTraces]] [expr {$before eq [lsort [rbc::vector names]]}]
+} -cleanup {::evtest::cleanup} -result {1 0 1}
+
+test evaluator-vector-2.5 {published vector survives evaluator destruction even with watchunset} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e evaluate {
+        rbc::vector create samples -watchunset true
+        samples set {1 2 3}
+        publish values samples
+    }]
+    set vector [$tr getVector]
+    $e destroy
+    list [$vector range 0 end] [expr {[$vector variable] eq {}}]
+} -cleanup {::evtest::cleanup} -result {{1.0 2.0 3.0} 1}
+
+test evaluator-vector-2.6 {result source owns and destroys published vectors} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e derive x {5}]
+    set vector [$tr getVector]
+    $result destroy
+    list [info object isa object $tr] [expr {$vector ni [rbc::vector names]}]
+} -cleanup {::evtest::cleanup} -result {0 1}
+
+test evaluator-vector-2.7 {publishing a trace-owned vector is rejected} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e derive first {1}]
+    $e publish second [$tr getVector]
+} -cleanup {::evtest::cleanup} -returnCodes error -match glob -result {Vector is already owned by trace*}
+
+test evaluator-vector-2.8 {publish rejects a missing vector} -body {
+    lassign [::evtest::setup] result e
+    $e publish x nonexistent
+} -cleanup {::evtest::cleanup} -returnCodes error -match glob -result {Publish requires an existing RBC vector*}
+
+test evaluator-vector-2.9 {complex destination is supported} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e derive z {{1 2} * 2} -numtype complex]
+    list [[$tr getVector] type] [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result {complex {{2.0 4.0}}}
+
+test evaluator-vector-2.10 {same result names in separate sources do not collide} -body {
+    lassign [::evtest::setup] result a
+    lassign [::evtest::setup] other b
+    set x [[$a derive x {1}] getVector]
+    set y [[$b derive x {2}] getVector]
+    list [expr {$x ne $y}] [$x range 0 end] [$y range 0 end]
+} -cleanup {::evtest::cleanup} -result {1 1.0 2.0}
+
+test evaluator-vector-2.11 {attached source resolves literal dotted and spaced names} -body {
+    lassign [::evtest::setup] input producer
+    $producer derive {output voltage} {7}
+    lassign [::evtest::setup] result e
+    $e attach $input -name {run.1.csv}
+    set tr [$e evaluate {
+        derive x {[trace {run.1.csv} {output voltage}] + 1}
+    }]
+    set values [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result 8.0
+
+test evaluator-vector-2.12 {plot-qualified lookup returns the plot trace vector} -body {
+    lassign [::evtest::setup] input producer
+    set plot [::evtest::new RawPlot plot0 0 $input]
+    set vector [rbc::vector create [info object namespace $input]::inputVector -variable {}]
+    $vector set {4 5}
+    set tr [::spicetracesurfer::Trace new -vector $vector -- v(out) voltage $input]
+    $plot addTrace $tr
+    # Populate the source's plot registry as the RAW loader does.
+    set [info object namespace $input]::RawPlots [dict create plot0 $plot]
+    lassign [::evtest::setup] result e
+    $e attach $input -name input.raw
+    set derived [$e evaluate {
+        derive x {[trace input.raw plot0 v(out)] * 2}
+    }]
+    set values [[$derived getVector] range 0 end]
+} -cleanup {
+    # The source owns the plot; avoid destroying it twice in helper cleanup.
+    if {[info exists plot]} {
+        set ::evtest::objects [lsearch -all -inline -not -exact $::evtest::objects $plot]
+    }
+    ::evtest::cleanup
+} -result {8.0 10.0}
+
+test evaluator-auto-3.1 {complex result type is automatic} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e derive z {{1 2} * 2}]
+    list [$tr configure -numtype] [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result {complex {{2.0 4.0}}}
+
+test evaluator-auto-3.2 {real result from complex input stays real} -body {
+    lassign [::evtest::setup] result e
+    $e derive z {{3 4}}
+    set tr [$e derive magnitude {abs([trace results z])}]
+    list [$tr configure -numtype] [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result {real 5.0}
+
+test evaluator-auto-3.3 {substitutions run exactly once in session scope} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e evaluate {
+        set calls 0
+        set scale 2
+        proc nextValue {} {variable calls; incr calls; return {1 3}}
+        derive answer {$scale + [nextValue]}
+    }]
+    list [$e evaluate {set calls}] [$tr configure -numtype] [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result {1 complex {{3.0 3.0}}}
+
+test evaluator-auto-3.4 {explicit auto accepts real results} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e derive x {2 + 3} -numtype auto]
+    list [$tr configure -numtype] [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result {real 5.0}
+
+test evaluator-auto-3.5 {explicit real still rejects complex results without leaks} -body {
+    lassign [::evtest::setup] result e
+    set before [lsort [rbc::vector names]]
+    set code [catch {$e derive x {{1 2}} -numtype real}]
+    list $code [dict size [$result getTraces]] [expr {$before eq [lsort [rbc::vector names]]}]
+} -cleanup {::evtest::cleanup} -result {1 0 1}
+
+test evaluator-auto-3.6 {explicit complex still promotes real results} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e derive x {5} -numtype complex]
+    list [$tr configure -numtype] [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result {complex {{5.0 0.0}}}
+
+test evaluator-auto-3.7 {auto result survives evaluator destruction} -body {
+    lassign [::evtest::setup] result e
+    set tr [$e derive z {{1 2}}]
+    $e destroy
+    list [$tr configure -numtype] [[$tr getVector] range 0 end]
+} -cleanup {::evtest::cleanup} -result {complex {{1.0 2.0}}}
+
+test evaluator-axis-4.1 {qualified and result-local paths resolve literal names and survive detach} -body {
+    lassign [::evtest::setup] result e
+    set source [::evtest::new DataSource input calculation]
+    set name {-x [1].a}
+    set x [::evtest::new Trace -- $name time $source]
+    $source addTrace $x
+    $e attach $source -name {input one}
+    set other [$e derive $name 2]
+    set a [$e derive a 1 -axis [list {input one} $name]]
+    set b [$e evaluate [list publish b [rbc::vector create #auto -variable {}] -axis [list $name]]]
+    $e detach {input one}
+    set linked [expr {[$a configure -axis] eq $x && [$b configure -axis] eq $other}]
+    $source destroy
+    list $linked [$a configure -axis]
+} -cleanup {::evtest::cleanup} -result {1 {}}
+
+test evaluator-axis-4.2 {invalid axis rejects both operations without transferring or leaking a vector} -body {
+    lassign [::evtest::setup] result e
+    set vector [rbc::vector create #auto -variable {}]
+    try {
+        set before [lsort [rbc::vector names]]
+        set failed [catch {$e publish y $vector -axis {unknown x}}]
+        set missing [catch {$e derive z 1 -axis {missing}}]
+        list $failed $missing [dict keys [$result getTraces]] [expr {$before eq [lsort [rbc::vector names]]}]
+    } finally {
+        rbc::vector destroy $vector
+    }
+} -cleanup {::evtest::cleanup} -result {1 1 {} 1}
+
+test evaluator-axis-4.3 {derive observes helper lookups and distinguishes shared and conflicting axes} -body {
+    lassign [::evtest::setup] results e
+    set x [$e derive x 0]
+    set f [$e derive f 1]
+    $e derive a 2 -axis x
+    $e derive b 3 -axis x
+    $e derive c 4 -axis f
+    $e configure -defaultaxis f
+    $e evaluate {proc readA {} {trace results a}}
+    set shared [$e derive shared {[readA] + [trace results b]}]
+    set conflict [$e derive conflict {[trace results a] + [trace results c]}]
+    set explicit [$e derive explicit {[trace results a]} -axis f]
+    set suppressed [$e derive suppressed {[trace results a]} -axis {}]
+    list [expr {[$shared configure -axis] eq $x}] [$conflict configure -axis] \
+            [expr {[$explicit configure -axis] eq $f}] [$suppressed configure -axis]
+} -cleanup {::evtest::cleanup} -result {1 {} 1 {}}
+
+test evaluator-axis-4.4 {publish and derive use the configured default only at a matching length} -body {
+    lassign [::evtest::setup] results e
+    set x [$e evaluate {
+        rbc::vector create grid -variable {}
+        grid set {0 1}
+        publish gridTrace grid
+    }]
+    $e configure -defaultaxis gridTrace
+    set result [$e evaluate {
+        rbc::vector create samples -variable {}
+        samples set {10 20}
+        set a [derive a {samples * 10}]
+        set b [publish b samples]
+        set c [derive c 1]
+        set d [derive d {sum([trace results b])}]
+        rbc::vector create temporary -variable {}
+        temporary set {2 3}
+        set suppressed [publish suppressed temporary -axis {}]
+        list $a $b $c $d $suppressed
+    }]
+    lassign $result a b c d suppressed
+    set invalid [catch {$e configure -defaultaxis missing}]
+    set previous [$e configure -defaultaxis]
+    $e configure -defaultaxis {}
+    set cleared [$e derive cleared {[trace results gridTrace]}]
+    list [expr {[$a configure -axis] eq $x && [$b configure -axis] eq $x}] [$c configure -axis] \
+            [$d configure -axis] [$suppressed configure -axis] $invalid $previous [$cleared configure -axis]
+} -cleanup {::evtest::cleanup} -result {1 {} {} {} 1 gridTrace {}}
+
+test evaluator-axis-4.5 {nested successful and failed derives keep evidence local to each expression} -body {
+    lassign [::evtest::setup] results e
+    set x [$e derive x 0]
+    set f [$e derive f 1]
+    $e derive a 2 -axis x
+    $e derive b 3 -axis f
+    $e evaluate {
+        proc nested {} {
+            derive inner {[trace results b] * 2}
+            catch {derive failed {[trace results b] + invalidVector}}
+            return 1
+        }
+    }
+    set outer [$e derive outer {[trace results a] + [nested]}]
+    set inner [$results getTrace inner]
+    set clean [$e derive clean 1]
+    list [expr {[$outer configure -axis] eq $x}] [expr {[$inner configure -axis] eq $f}] \
+            [$clean configure -axis] [dict exists [$results getTraces] failed]
+} -cleanup {::evtest::cleanup} -result {1 1 {} 0}
+
+test evaluator-axis-4.6 {a new publication resolves the default axis after its source is renamed} -body {
+    lassign [::evtest::setup] result e
+    lassign [::evtest::setup] source producer
+    $source configure -name run.raw
+    set x [$producer derive time 0]
+    $e attach $source
+    $e configure -defaultaxis {run.raw time}
+    $source configure -name baseline
+    set tr [$e evaluate {
+        rbc::vector create samples -variable {}
+        samples set {7}
+        publish output samples
+    }]
+    expr {[$tr configure -axis] eq $x}
+} -cleanup {::evtest::cleanup} -result 1
+
+test evaluator-vector-owner-1.1 {reverse lookup includes subclasses and skips unloaded traces} -setup {
+    oo::class create ::evtest::SpecialTrace {
+        superclass ::spicetracesurfer::Trace
+    }
+    set ds [::evtest::new DataSource input calculation]
+    set unloaded [::evtest::new Trace lazy voltage $ds]
+    set vector [rbc::vector create ::#auto -variable {}]
+    set owner [::evtest::SpecialTrace new -vector $vector sample voltage $ds]
+    set cls ::spicetracesurfer::Trace
+} -body {
+    set owners [$cls vectorOwners]
+    set result [list [expr {[$cls findByVector $vector] eq $owner}] \
+            [expr {[dict get $owners $vector] eq $owner}] [$cls findByVector {}] \
+            [dict exists $owners {}] [$unloaded getLoadedVector]]
+    $owner destroy
+    lappend result [$cls findByVector $vector]
+} -cleanup {
+    ::evtest::SpecialTrace destroy
+    ::evtest::cleanup
+} -result {1 1 {} 0 {} {}}
+
+::evtest::cleanup
+namespace delete ::evtest
+
+### Evaluator imports
+
+namespace eval ::importtest {variable objects {}}
+proc ::importtest::new {class args} {
+    set object [::spicetracesurfer::$class new {*}$args]
+    lappend ::importtest::objects $object
+    return $object
+}
+proc ::importtest::setup {args} {
+    set ds [new DataSource results calculation]
+    return [list $ds [new Evaluator -resultsource $ds {*}$args]]
+}
+proc ::importtest::cleanup {} {
+    foreach object [lreverse $::importtest::objects] {
+        if {[info object isa object $object]} {
+            catch {$object destroy}
+        }
+    }
+    set ::importtest::objects {}
+}
+namespace eval ::importtest::commands {
+    namespace export trace measure helper
+    proc trace {} {}
+    proc measure {} {}
+    proc helper {} {
+        return helper-result
+    }
+    proc hidden {} {}
+}
+
+test evaluator-imports-1.1 {default imports} -body {
+    lassign [::importtest::setup] ds e
+    list [$e configure -imports] [$e evaluate {lindex [interp alias {} [namespace current]::measure] end}] [namespace which -command ::tclmeasure::measure]
+} -cleanup {::importtest::cleanup} -result {{::tclmeasure::measure ::rbc::vector} measure ::tclmeasure::measure}
+
+test evaluator-imports-1.2 {unqualified measure executes real extension with persistent script variables} -body {
+    lassign [::importtest::setup] ds e
+    $e evaluate {set data {x {0 1 2} y {0 2 4}}}
+    $e evaluate {measure -xname x -data $data -avg {-vec y}}
+} -cleanup {::importtest::cleanup} -result 2.0
+
+test evaluator-imports-1.3 {imports can be disabled independently for each evaluator} -body {
+    lassign [::importtest::setup] ds a
+    set b [::importtest::new Evaluator -resultsource $ds -imports {}]
+    list [$a evaluate {expr {[info commands [namespace current]::measure] ne {}}}] \
+        [$b evaluate {expr {[info commands [namespace current]::measure] ne {}}}] [$b configure -imports]
+} -cleanup {::importtest::cleanup} -result {1 0 {}}
+
+test evaluator-imports-1.4 {custom explicit list replaces the default and is readable only} -body {
+    lassign [::importtest::setup -imports {::importtest::commands::helper}] ds e
+    list [$e evaluate {helper}] [$e evaluate {namespace import}] [catch {$e configure -imports {}}]
+} -cleanup {::importtest::cleanup} -result {helper-result helper 1}
+
+test evaluator-imports-1.5 {destroying one evaluator preserves original and another evaluator import} -body {
+    lassign [::importtest::setup] ds a
+    set b [::importtest::new Evaluator -resultsource $ds]
+    $a destroy
+    list [namespace which -command ::tclmeasure::measure] [$b evaluate {lindex [interp alias {} [namespace current]::measure] end}]
+} -cleanup {::importtest::cleanup} -result {::tclmeasure::measure measure}
+
+test evaluator-imports-1.6 {reserved evaluator command cannot be replaced} -body {
+    ::importtest::setup -imports {::importtest::commands::trace}
+} -cleanup {::importtest::cleanup} -returnCodes error\
+        -result {Import name 'trace' conflicts with an evaluator command or another import}
+
+test evaluator-imports-1.7 {colliding imported names fail even after the first import succeeds} -body {
+    ::importtest::setup -imports {::tclmeasure::measure ::importtest::commands::measure}
+} -cleanup {::importtest::cleanup} -returnCodes error\
+        -result {Import name 'measure' conflicts with an evaluator command or another import}
+
+test evaluator-imports-1.8 {nonexported command is rejected instead of silently ignored} -body {
+    ::importtest::setup -imports {::importtest::commands::hidden}
+} -cleanup {::importtest::cleanup} -returnCodes error\
+        -result {Import command '::importtest::commands::hidden' is not exported by its namespace}
+
+test evaluator-imports-1.9 {relative names and glob patterns are rejected} -body {
+    set ds [::importtest::new DataSource results calculation]
+    set codes {}
+    foreach command {tclmeasure::measure ::tclmeasure::* ::tclmeasure::measur? {::tclmeasure::measur[e]}} {
+        lappend codes [catch {::importtest::new Evaluator -resultsource $ds -imports [list $command]}]
+    }
+    set codes
+} -cleanup {::importtest::cleanup} -result {1 1 1 1}
+
+test evaluator-imports-1.10 {failed construction cleans partial imports and preserves borrowed source} -body {
+    set ds [::importtest::new DataSource results calculation]
+    set before [lsort [namespace children ::oo]]
+    set code [catch {::importtest::new Evaluator -resultsource $ds \
+        -imports {::tclmeasure::measure ::importtest::commands::missing}} message]
+    list $code $message [expr {$before eq [lsort [namespace children ::oo]]}] [info object isa object $ds]\
+            [namespace which -command ::tclmeasure::measure]
+} -cleanup {::importtest::cleanup} -result {1 {Import command '::importtest::commands::missing' does not exist;\
+                                                       load its package first} 1 1 ::tclmeasure::measure}
+
+testConstraint measureVectorInputs [expr {![catch {::tclmeasure::VectorSupport}]}]
+test evaluator-imports-2.1 {measure consumes trace vectors without copying or unlocking them} \
+    -constraints measureVectorInputs -body {
+    lassign [::importtest::setup] result e
+    set input [::importtest::new DataSource input calculation]
+    foreach {name values} {x {0 1 2} y {0 2 4}} {
+        set tr [::importtest::new Trace $name unknown $input]
+        set v [rbc::vector create [info object namespace $tr]::samples -variable {}]
+        $v set $values
+        $tr configure -vector $v
+        $input addTrace $tr
+    }
+    $input sealFileData
+    $e attach $input
+    set before [lsort [rbc::vector names]]
+    set average [$e evaluate {measure -xname [trace input x] -avg [list -vec [trace input y]]}]
+    list $average [expr {$before eq [lsort [rbc::vector names]]}] [[[$input getTrace x] getVector] readonly]\
+            [[[$input getTrace y] getVector] readonly]
+} -cleanup {::importtest::cleanup} -result {2.0 1 1 1}
+
+::importtest::cleanup
+namespace delete ::importtest
+
+### Reset and source guards
+
+namespace eval ::resettest {variable objects {}; variable duringReset {}}
+proc ::resettest::new {class args} {
+    set o [::spicetracesurfer::$class new {*}$args]
+    lappend ::resettest::objects $o
+    return $o
+}
+proc ::resettest::setup {args} {
+    set source [new DataSource result calculation]
+    return [list $source [new Evaluator -resultsource $source {*}$args]]
+}
+proc ::resettest::cleanup {} {
+    foreach o [lreverse $::resettest::objects] {
+        if {[info object isa object $o]} {catch {$o destroy}}
+    }
+    set ::resettest::objects {}
+}
+proc ::resettest::onUnset {e args} {
+    set ::resettest::duringReset [list [catch {$e reset}] [catch {$e evaluate {set a 1}}] [catch {$e destroy}]]
+}
+namespace eval ::resettest::extension {
+    namespace export helper
+    proc helper {} {return ok}
+}
+
+test evaluator-reset-1.1 {nested operations reject without clearing outer evaluation guard} -body {
+    lassign [::resettest::setup -imports {}] ds e
+    set calls [list [list $e evaluate {}] [list $e reset] [list $e destroy] [list $e attach $ds -name other]\
+                       [list $e detach results] [list $e evaluate {}]]
+    set script [list set calls $calls]
+    append script {; set codes {}; foreach call $calls {catch $call message options; lappend codes [dict get $options -errorcode]}; set codes}
+    set codes [$e evaluate $script]
+    list [llength $codes] [lsort -unique $codes] [$e evaluate {expr {2+2}}]
+} -cleanup {::resettest::cleanup} -result {6 {{SPICETRACESURFER EVALUATOR BUSY}} 4}
+
+test evaluator-reset-1.2 {script errors preserve definitions and Tcl error options} -body {
+    lassign [::resettest::setup -imports {}] ds e
+    set code [catch {$e evaluate {
+        set retained 9
+        proc helper {} {
+            return 17
+        }
+        error deliberate {} {TEST SCRIPT ERROR}
+    }} message options]
+    list $code $message [dict get $options -errorcode] [string match *deliberate* [dict get $options -errorinfo]]\
+            [$e evaluate {list $retained [helper]}]
+} -cleanup {::resettest::cleanup} -result {1 deliberate {TEST SCRIPT ERROR} 1 {9 17}}
+
+test evaluator-reset-1.3 {reset removes state and repairs aliases while retaining attachments and metadata traces}\
+        -body {
+    lassign [::resettest::setup] ds e
+    set tr [::resettest::new Trace retained voltage $ds]
+    $ds addTrace $tr
+    set input [::resettest::new DataSource input calculation]
+    $e attach $input
+    set before [$e getSources]
+    set old [$e evaluate {
+        set local 1
+        proc helper {} {
+            return 1
+        }
+        rename trace {}
+        proc trace {args} {
+            return damaged
+        }
+        namespace current
+    }]
+    set same [expr {[$e reset] eq $e}]
+    set state [$e evaluate {list [info exists local] [info commands [namespace current]::helper]\
+                                    [lindex [interp alias {} [namespace current]::measure] end] [lindex [interp alias {} [namespace current]::trace] end]}]
+    list $same $state [namespace exists $old] [expr {$before eq [$e getSources]}]\
+            [expr {[$ds getTrace retained] eq $tr}]
+} -cleanup {::resettest::cleanup} -result {1 {0 {} measure trace} 0 1 1}
+
+test evaluator-reset-1.4 {failed replacement initialization preserves old environment and clears guard} -body {
+    lassign [::resettest::setup -imports {::resettest::extension::helper}] ds e
+    set old [$e evaluate {set retained 8; namespace current}]
+    # Removing an export prevents future imports but does not delete the existing import.
+    namespace eval ::resettest::extension {namespace export -clear}
+    set code [catch {$e reset}]
+    set children [namespace children [info object namespace $e]]
+    set intact [$e evaluate {list $retained [helper]}]
+    namespace eval ::resettest::extension {namespace export helper}
+    $e reset
+    list $code $intact [expr {$children eq [list $old]}] [$e evaluate {helper}]
+} -cleanup {
+    namespace eval ::resettest::extension {namespace export helper}
+    ::resettest::cleanup
+} -result {1 {8 ok} 1 ok}
+
+test evaluator-reset-1.5 {reset guard remains active during old-namespace variable cleanup} -body {
+    lassign [::resettest::setup -imports {}] ds e
+    $e evaluate [list set callback [list ::resettest::onUnset $e]]
+    $e evaluate {set value 1; ::trace add variable value unset $callback}
+    $e reset
+    list $::resettest::duringReset [$e evaluate {expr {3+4}}]
+} -cleanup {::resettest::cleanup} -result {{1 1 1} 7}
+
+test evaluator-reset-1.6 {return and break completions do not leave evaluator busy} -body {
+    lassign [::resettest::setup -imports {}] ds e
+    set value [$e evaluate {
+        return returned
+    }]
+    catch {$e evaluate {break}}
+    list $value [$e evaluate {expr {4+4}}]
+} -cleanup {::resettest::cleanup} -result {returned 8}
+
+# A real DataSource instance with instrumented acquisition phases isolates lifecycle checks from file I/O.
+proc ::resettest::probeSource {} {
+    set source [new DataSource probe calculation]
+    $source configure -type file -filetype csv -filepath unused
+    oo::objdefine $source {
+        ::oo::objdefine::variable ProbeLog FailPhase
+        ::oo::objdefine::method Probe {phase} {
+            lappend ProbeLog [list $phase [catch {my reload}] [catch {my destroy}]]
+            if {[info exists FailPhase] && $phase eq $FailPhase} {
+                error "failure in $phase"
+            }
+        }
+        ::oo::objdefine::method StageFile {} {
+            my Probe stage
+            my NewStage
+        }
+        ::oo::objdefine::method CommitStage {stageVar} {
+            my Probe commit
+        }
+        ::oo::objdefine::method DisposeStage {stage} {
+            next $stage
+            my Probe cleanup
+        }
+        ::oo::objdefine::method getLog {} {
+            return $ProbeLog
+        }
+        ::oo::objdefine::method failAt {phase} {
+            set FailPhase $phase
+        }
+    }
+    return $source
+}
+
+test source-reload-guard-2.1 {nested reload and destroy rejected through staging commit and cleanup} -body {
+    set source [::resettest::probeSource]
+    $source reload
+    set log [$source getLog]
+    $source destroy
+    list $log [info object isa object $source]
+} -cleanup {::resettest::cleanup} -result {{{stage 1 1} {commit 1 1} {cleanup 1 1}} 0}
+
+test source-reload-guard-2.2 {every reload failure releases guard for retry and destruction} -body {
+    set output {}
+    foreach phase {stage commit cleanup} {
+        set source [::resettest::probeSource]
+        $source failAt $phase
+        set failed [catch {$source reload}]
+        $source failAt {}
+        set retry [catch {$source reload}]
+        lappend output [list $failed $retry [catch {$source destroy}]]
+    }
+    set output
+} -cleanup {::resettest::cleanup} -result {{1 0 0} {1 0 0} {1 0 0}}
+
+testConstraint resetVectors [expr {![catch {package require rbc::vector 0.8.1}]}]
+test evaluator-reset-3.1 {reset preserves published vectors and serial but deletes local temporary vector} \
+    -constraints resetVectors -body {
+    lassign [::resettest::setup -imports {}] ds e
+    set tr [$e evaluate {derive first {2+3}}]
+    set v [$tr getVector]
+    set serial [set [info object namespace $e]::Serial]
+    set temp [$e evaluate {rbc::vector create [namespace current]::temporary -variable {}}]
+    $e reset
+    set preservedSerial [set [info object namespace $e]::Serial]
+    set other [$e evaluate {derive second {3+4}}]
+    list [expr {[$ds getTrace first] eq $tr}] [$v range 0 end] [expr {$temp ni [rbc::vector names]}]\
+            [expr {$serial eq $preservedSerial}] [expr {[$other getVector] ne $v}] [[$other getVector] range 0 end]
+} -cleanup {::resettest::cleanup} -result {1 5.0 1 1 1 7.0}
+
+::resettest::cleanup
+namespace delete ::resettest
+
+### Asynchronous evaluation
+
+namespace eval ::asynctest {
+    variable objects {}
+    variable done 0
+    variable outcome {}
+    variable pulse {}
+    variable ticks {}
+    variable progress 0
+}
+proc ::asynctest::new {class args} {
+    set o [::spicetracesurfer::$class new {*}$args]
+    lappend ::asynctest::objects $o
+    return $o
+}
+proc ::asynctest::setup {} {
+    set ds [new DataSource results calculation]
+    set e [new Evaluator -resultsource $ds]
+    set ::asynctest::done 0
+    set ::asynctest::outcome {}
+    return [list $ds $e]
+}
+proc ::asynctest::success {result} {
+    set ::asynctest::outcome [list ok $result]
+    set ::asynctest::done 1
+}
+proc ::asynctest::failure {message options} {
+    set ::asynctest::outcome [list error $message $options]
+    set ::asynctest::done 1
+}
+proc ::asynctest::start {e script args} {
+    $e evaluateAsync $script -timeslice 0 -oncomplete ::asynctest::success -onerror ::asynctest::failure {*}$args
+}
+proc ::asynctest::wait {} {
+    set timer [after 3000 {set ::asynctest::done timeout}]
+    try {
+        if {!$::asynctest::done} {
+            vwait ::asynctest::done
+        }
+        if {$::asynctest::done eq {timeout}} {
+            return -code error {Async job timed out}
+        }
+        return $::asynctest::outcome
+    } finally {
+        after cancel $timer
+    }
+}
+proc ::asynctest::heartbeat {} {
+    lappend ::asynctest::ticks $::asynctest::progress
+    set ::asynctest::pulse [after 1 ::asynctest::heartbeat]
+}
+proc ::asynctest::cleanup {} {
+    if {$::asynctest::pulse ne {}} {
+        after cancel $::asynctest::pulse
+        set ::asynctest::pulse {}
+    }
+    foreach o [lreverse $::asynctest::objects] {
+        if {[info object isa object $o]} {
+            catch {$o destroy}
+        }
+    }
+    set ::asynctest::objects {}
+}
+
+test evaluator-async-1.1 {start returns without script execution and heartbeat runs between commands} -body {
+    lassign [::asynctest::setup] ds e
+    set ::asynctest::progress 0
+    set ::asynctest::ticks {}
+    ::asynctest::heartbeat
+    set script {
+        set values {}
+        for {set i 0} {$i < 5} {incr i} {
+            lappend values [measure -xname x -data {x {0 1} y {2 2}} -avg {-vec y}]
+            incr ::asynctest::progress
+        }
+        set values
+    }
+    set expected [$e evaluate $script]
+    set ::asynctest::progress 0
+    set id [::asynctest::start $e $script]
+    set immediate $::asynctest::progress
+    lassign [::asynctest::wait] status result
+    set middle 0
+    foreach tick $::asynctest::ticks {
+        if {$tick > 0 && $tick < 5} {
+            set middle 1
+        }
+    }
+    list $id $immediate $status [expr {$result eq $expected}] $middle
+} -cleanup {::asynctest::cleanup} -result {1 0 ok 1 1}
+
+test evaluator-async-1.2 {evaluator and borrowed sources remain guarded while job is pending} -body {
+    lassign [::asynctest::setup] ds e
+    set tr [::asynctest::new Trace x unknown $ds]
+    $ds addTrace $tr
+    ::asynctest::start $e {return finished}
+    set codes [list [catch {$e evaluate {}}] [catch {$e reset}] [catch {$e destroy}]\
+                       [catch {$e attach $ds -name other}] [catch {$e detach results}] [catch {$e evaluateAsync {}}]\
+                       [catch {$ds reload}] [catch {$ds destroy}] [catch {$tr destroy}] [catch {$e trace results x}]]
+    set outcome [::asynctest::wait]
+    $e reset
+    list $codes $outcome [catch {$ds destroy}]
+} -cleanup {::asynctest::cleanup} -result {{1 1 1 1 1 1 1 1 1 1} {ok finished} 0}
+
+test evaluator-async-1.3 {script errors retain state and complete with original error options} -body {
+    lassign [::asynctest::setup] ds e
+    ::asynctest::start $e {set kept 4;error deliberate {} {TEST ASYNC ERROR}}
+    lassign [::asynctest::wait] status message options
+    list $status $message [dict get $options -errorcode] [$e evaluate {set kept}] [catch {$ds destroy}]
+} -cleanup {::asynctest::cleanup} -result {error deliberate {TEST ASYNC ERROR} 4 0}
+
+test evaluator-async-1.4 {cancel before first dispatch does not execute script} -body {
+    lassign [::asynctest::setup] ds e
+    ::asynctest::start $e {set shouldNotExist 1}
+    set cancelled [$e cancel]
+    lassign [::asynctest::wait] status message options
+    list $cancelled $status [dict get $options -errorcode] [$e evaluate {info exists shouldNotExist}] [$e cancel]
+} -cleanup {::asynctest::cleanup} -result {1 error {SPICETRACESURFER EVALUATOR CANCELLED} 0 0}
+
+test evaluator-async-1.5 {cancel at a suspended checkpoint unwinds script finally and releases resources} -body {
+    lassign [::asynctest::setup] ds e
+    $e evaluate [list set evaluator $e]
+    ::asynctest::start $e {
+        set cleaned 0
+        try {
+            after 0 [list $evaluator cancel]
+            measure -xname x -data {x {0 1} y {2 2}} -avg {-vec y}
+        } finally {set cleaned 1}
+    }
+    lassign [::asynctest::wait] status message options
+    list $status [dict get $options -errorcode] [$e evaluate {set cleaned}] \
+        [namespace which -command [info object namespace $e]::job1] [catch {$ds destroy}]
+} -cleanup {::asynctest::cleanup} -result {error {SPICETRACESURFER EVALUATOR CANCELLED} 1 {} 0}
+
+test evaluator-async-1.6 {partial source acquisition failure releases earlier borrows and busy flag} -body {
+    lassign [::asynctest::setup] ds e
+    set other [::asynctest::new DataSource input calculation]
+    $e attach $other
+    $other destroy
+    set code [catch {$e evaluateAsync {}}]
+    list $code [$e evaluate {expr {6+1}}] [catch {$ds destroy}]
+} -cleanup {::asynctest::cleanup} -result {1 7 0}
+
+test evaluator-async-1.7 {multiple evaluators hold independent borrows and duplicate aliases are harmless} -body {
+    lassign [::asynctest::setup] ds a
+    set b [::asynctest::new Evaluator -resultsource $ds]
+    $a attach $ds -name duplicate
+    set ::asynctest::borrowLog {}
+    proc ::asynctest::borrowDone {source label result} {
+        lappend ::asynctest::borrowLog [list $label [catch {$source checkNotInUse}]]
+        if {[llength $::asynctest::borrowLog] == 2} {
+            ::asynctest::success completed
+        }
+    }
+    ::asynctest::start $a {return first} -oncomplete [list ::asynctest::borrowDone $ds a]
+    ::asynctest::start $b {return second} -oncomplete [list ::asynctest::borrowDone $ds b]
+    set blocked [catch {$ds destroy}]
+    ::asynctest::wait
+    list $blocked $::asynctest::borrowLog [catch {$ds destroy}]
+} -cleanup {::asynctest::cleanup} -result {1 {{a 1} {b 0}} 0}
+
+test evaluator-async-1.8 {invalid scheduling options fail before acquiring sources} -body {
+    lassign [::asynctest::setup] ds e
+    list [catch {$e evaluateAsync {} -timeslice -1}] [catch {$e evaluateAsync {} -timeslice nope}]\
+            [$e evaluate {expr {2+2}}] [catch {$ds destroy}]
+} -cleanup {::asynctest::cleanup} -result {1 1 4 0}
+
+test evaluator-async-1.9 {completion callback can reset evaluator after finalization} -body {
+    lassign [::asynctest::setup] ds e
+    proc ::asynctest::resetDone {e result} {
+        $e reset
+        ::asynctest::success $result
+    }
+    ::asynctest::start $e {
+        set old 1
+        return done
+    } -oncomplete [list ::asynctest::resetDone $e]
+    list [::asynctest::wait] [$e evaluate {info exists old}]
+} -cleanup {::asynctest::cleanup} -result {{ok done} 0}
+
+test evaluator-async-1.10 {finished jobs leave no resume timer and synchronous calls do not yield} -body {
+    lassign [::asynctest::setup] ds e
+    set before [lsort [after info]]
+    ::asynctest::start $e {measure -xname x -data {x {0 1} y {3 3}} -avg {-vec y}}
+    ::asynctest::wait
+    list [expr {$before eq [lsort [after info]]}]\
+            [$e evaluate {measure -xname x -data {x {0 1} y {4 4}} -avg {-vec y}}]
+} -cleanup {::asynctest::cleanup} -result {1 4.0}
+
+testConstraint asyncVectors [expr {![catch {package require rbc::vector 0.8.1}]}]
+test evaluator-async-2.1 {nested trace substitution in native derive does not yield across C stack}\
+        -constraints asyncVectors -body {
+    lassign [::asynctest::setup] ds e
+    $e evaluate {
+        derive input {2+3}
+    }
+    ::asynctest::start $e {
+        derive output {[trace results input] * 2}
+    }
+    lassign [::asynctest::wait] status tr
+    list $status [[$tr getVector] range 0 end]
+} -cleanup {::asynctest::cleanup} -result {ok 10.0}
+
+::asynctest::cleanup
+namespace delete ::asynctest
+
+cleanupTests

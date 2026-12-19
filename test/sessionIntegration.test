@@ -1,0 +1,595 @@
+# Each integration case creates the real Session, its panels, menus and embedded TkCon.
+# Only the native file picker is substituted. Use actual Tk menu models and widget bindings.
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require spicetracesurfer
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    wm withdraw .
+    package require ttkmenu 0.2
+    source [file join [file dirname [info script]] popup.tcl]
+    package require rbc::graphtoolbar
+    package require splitlayout
+    package require tooltip
+    set src $::spicetracesurfer::sourceDir
+    foreach theme {arc equilux} {
+        source [file join $src themes $theme $theme.tcl]
+    }
+    namespace eval ::tkcon {
+        variable OPT
+        set OPT(embedded) 1
+    }
+    source [file join $src tkcon.tcl]
+}
+
+namespace eval ::app {
+    variable fixture [file join [file dirname [file normalize [info script]]] ac_multiplot.raw]
+    variable files {}
+    variable session {}
+    variable picker {}
+    variable errors {}
+
+    # Report errors from virtual events and Tk commands as failures instead of opening a dialog.
+    proc backgroundError {message options} {
+        variable errors
+        lappend errors [dict getdef $options -errorinfo $message]
+    }
+    proc setup {} {
+        variable session
+        variable errors
+        variable previous
+        variable widgets
+        set errors {}
+        set previous [interp bgerror {}]
+        interp bgerror {} ::app::backgroundError
+        set session [::spicetracesurfer::gui::Session new [toplevel .app]]
+        set ns [info object namespace $session]
+        proc ${ns}::tk_getOpenFile {args} {
+            return $::app::picker
+        }
+        set widgets [namespace eval $ns {array get WidgetsPaths}]
+        wm state .app normal
+        wm geometry .app 1000x700+0+0
+        update
+        return $session
+    }
+    proc widget {key} {
+        variable widgets
+        return [dict get $widgets $key]
+    }
+    proc tree {} {
+        return [[widget dataPanel] subwidget treeview]
+    }
+    proc graph {} {
+        return [[lindex [[widget plotsPanel] plotWindows] 0] subwidget graph]
+    }
+    proc loadFile {path {type raw}} {
+        variable picker
+        variable files
+        set picker $path
+        set label [dict get {raw {Open raw...} csv {Open CSV...}} $type]
+        set source [.app.mainMenu.file invoke $label]
+        if {$source ne {} && $source ni $files} {
+            lappend files $source
+        }
+        return $source
+    }
+    proc cleanup {} {
+        variable session
+        variable files
+        variable errors
+        variable previous
+        try {
+            ttkmenu::unpost
+            if {[info object isa object $session]} {
+                $session destroy
+            }
+            foreach source $files {
+                $source destroy
+            }
+            set files {}
+            update
+            if {[llength $errors]} {
+                error [join $errors \n]
+            }
+        } finally {
+            interp bgerror {} $previous
+        }
+    }
+    proc copyRaw {dir name} {
+        variable fixture
+        file mkdir $dir
+        set path [file join $dir $name]
+        file copy $fixture $path
+        return $path
+    }
+    proc context {item kind} {
+        set panel [widget dataPanel]
+        set data [dict create item $item tags [list object $kind] X [winfo rootx $panel] Y [winfo rooty $panel]]
+        return [::testPopup $panel <<DataPanelContext>> -data $data]
+    }
+    proc edit {source} {
+        [context $source source] invoke {Rename source...}
+        return [widget dataPanel].renameSource.form
+    }
+    proc sample {} {
+        set source [loadFile [makeFile "time,signal\n1,1\n2,2\n3,3\n" sample.csv] csv]
+        return [$source getTrace signal]
+    }
+    proc layout {} {
+        return [widget plotsPanel].topLayout
+    }
+    proc addPane {label} {
+        set m [layout]
+        set menu [namespace eval [info object namespace $m] [list my BuildAddMenu [$m root]]]
+        set choices [$menu entrycget {Right of this pane} -menu]
+        set id [$choices invoke $label]
+        update
+        return [lindex [$m contents $id] 0]
+    }
+}
+
+### File menu, source identity and rename validation
+
+test fileSources-1.1 {extend only the new name and preserve literal characters} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    ::app::setup
+} -body {
+    set name {-run [1] $gain.raw}
+    set sources {}
+    foreach folder {one two backup/two} {
+        lappend sources [::app::loadFile [::app::copyRaw [file join $dir $folder] $name]]
+    }
+    set tree [::app::tree]
+    set expected [list $name two/$name backup/two/$name]
+    list [expr {[lmap source $sources {$source configure -name}] eq $expected}] \
+            [expr {[lmap source $sources {$tree item $source -text}] eq $expected}]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory sources
+} -result {1 1}
+
+test fileSources-1.2 {reopen by normalized path and reveal the hidden panel without duplicating rows} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    ::app::setup
+} -body {
+    set first [::app::loadFile [::app::copyRaw $dir a.raw]]
+    ::app::loadFile [::app::copyRaw $dir b.raw]
+    set tree [::app::tree]
+    set frame [winfo parent [::app::widget dataPanel]]
+    .app.topLayout hide [.app.topLayout node $frame]
+    set again [::app::loadFile [file join $dir . a.raw]]
+    list [expr {$again eq $first}] [llength [$tree children {}]] [expr {[$tree selection] eq [list $first]}] \
+            [expr {[$tree focus] eq $first}] [.app.topLayout state $frame]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory sources
+} -result {1 2 1 1 docked}
+
+test fileSources-1.3 {avoid the default result alias and calculation name} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    ::app::setup
+} -body {
+    lmap name {results calculation} {
+        set source [::app::loadFile [::app::copyRaw $dir $name]]
+        $source configure -name
+    }
+} -cleanup {
+    ::app::cleanup
+    removeDirectory sources
+} -result {sources/results sources/calculation}
+
+test fileSources-2.1 {invalid names keep the editor open and cancellation preserves the source} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    ::app::setup
+    set source [::app::loadFile [::app::copyRaw $dir a.raw]]
+    ::app::loadFile [::app::copyRaw $dir b.raw]
+    set tree [::app::tree]
+} -body {
+    set f [::app::edit $source]
+    set result [list [$f.name get]]
+    foreach name {{} {   } b.raw results calculation} {
+        $f.name delete 0 end
+        $f.name insert 0 $name
+        $f.ok invoke
+        lappend result [expr {[$f.message cget -text] ne {} && [$f.name get] eq $name}]
+    }
+    $f.cancel invoke
+    lappend result [winfo exists $f] [$tree item $source -text] [$source configure -name]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory sources
+} -result {a.raw 1 1 1 1 1 0 a.raw a.raw}
+
+test fileSources-2.2 {rename the clicked source, preserve other labels and reopen by original path} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory sources]
+    ::app::setup
+    set path [makeFile {Title: source labels
+Date: test
+Plotname: Transient Analysis
+Flags: real
+No. Variables: 2
+No. Points: 2
+Variables:
+0 time time
+1 v(1) voltage
+Values:
+0 0
+  1
+1 1
+  2
+} a.raw $dir]
+    file copy $path [file join $dir b.raw]
+    set source [::app::loadFile $path]
+    set other [::app::loadFile [file join $dir b.raw]]
+    set tree [::app::tree]
+    set graph [::app::graph]
+    set trace [[$source getRawPlot plot0] getTrace v(1)]
+    [::app::widget plotsPanel] addTrace $trace $graph
+    [::app::widget plotsPanel] addTrace [[$other getRawPlot plot0] getTrace v(1)] $graph
+    $graph element configure line2 -label Custom
+    set vector [$graph element cget line1 -ydata]
+} -body {
+    set name {-run [1] $gain / 2}
+    set f [::app::edit $source]
+    $f.name delete 0 end
+    $f.name insert 0 $name
+    $f.ok invoke
+    set result [list [winfo exists $f] [expr {[$source configure -name] eq $name}] \
+            [expr {[$tree item $source -text] eq $name}] [expr {[::app::loadFile $path] eq $source}] \
+            [expr {[$graph element cget line1 -ydata] eq $vector}] \
+            [expr {[$graph element cget line1 -label] eq "$name \u2192 plot0 \u2192 v(1)"}] \
+            [$graph element cget line2 -label] [$other configure -name]]
+    foreach format {plot short} {
+        [::app::widget plotsPanel] configure -tracelabelformat $format
+        $graph element configure line1 -label Local
+        set f [::app::edit $source]
+        $f.name delete 0 end
+        $f.name insert 0 "new $format"
+        $f.ok invoke
+        lappend result [$graph element cget line1 -label]
+    }
+    set result
+} -cleanup {
+    ::app::cleanup
+    removeDirectory sources
+} -result {0 1 1 1 1 1 Custom b.raw Local Local}
+
+test fileSources-2.3 {calculation defaults to disabled and overrides belong to individual sources} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set calc [::spicetracesurfer::DataSource new derived calculation]
+    set source [::app::loadFile $::app::fixture]
+} -body {
+    set menu [::app::context $calc source]
+    set result [list [$menu entrycget {Rename source...} -state] [winfo exists [::app::edit $calc]]]
+    lappend result [$session sourceRenameEnabled $source] [$session sourceRenameEnabled $calc true]
+    lappend result [[::app::context $calc source] entrycget {Rename source...} -state]
+    $session sourceRenameEnabled $source false
+    $source configure -name renamed
+    lappend result [[::app::context $source source] entrycget {Rename source...} -state] \
+            [$session sourceRenameEnabled $calc] [catch {$session sourceRenameEnabled $source invalid}]
+} -cleanup {
+    $calc destroy
+    ::app::cleanup
+} -result {disabled 0 1 1 normal disabled 1 1}
+
+test fileSources-2.4 {recheck permission for a previously built menu and an open editor} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set source [::app::loadFile $::app::fixture]
+    set old [$source configure -name]
+} -body {
+    set menu [::app::context $source source]
+    $session sourceRenameEnabled $source false
+    $menu invoke {Rename source...}
+    set result [list [winfo exists [winfo parent $menu].renameSource]]
+    $session sourceRenameEnabled $source true
+    set f [::app::edit $source]
+    $f.name insert end changed
+    $session sourceRenameEnabled $source false
+    $f.ok invoke
+    lappend result [expr {[$source configure -name] eq $old}] [expr {[$f.message cget -text] ne {}}]
+    $f.cancel invoke
+    set result
+} -cleanup {
+    ::app::cleanup
+} -result {0 1 1}
+
+### Startup, preferences, embedded console and View menu
+
+proc ::app::panelState {} {
+    return [list [[widget dataPanel] configure -showheadings] [[widget plotsPanel] configure -tooltips] \
+            [[widget plotsPanel] configure -showstructure]]
+}
+
+test panels-1.4 {startup, partial updates and reset share the panel option mapping} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+} -body {
+    set result [list [::app::panelState]]
+    $session preferences -dataShowHeadings false -plotTooltips false -plotShowStructure false
+    lappend result [::app::panelState]
+    $session preferences -plotTooltips yes -dataShowHeadings 1
+    lappend result [::app::panelState]
+    $session resetPreferences
+    lappend result [::app::panelState]
+} -cleanup ::app::cleanup -result {{1 1 1} {0 0 0} {1 1 0} {1 1 1}}
+
+test session-1.1 {cancel either file picker without creating a source} -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    list [::app::loadFile {}] [::app::loadFile {} csv] [[::app::tree] children {}]
+} -cleanup ::app::cleanup -result {{} {} {}}
+
+test session-1.2 {View toggles every panel and restores an undocked console} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set m [::app::widget topLayout]
+    set menu .app.mainMenu.view
+} -body {
+    set states {}
+    foreach key {dataPanel plotsPanel console} label {{Data panel} {Plots panel} Console} {
+        set frame [winfo parent [::app::widget $key]]
+        foreach action {hide show} {
+            uplevel #0 [$menu cget -postcommand]
+            $menu invoke $label
+            lappend states [$m state $frame]
+        }
+    }
+    $m undock [$m node $frame]
+    $menu invoke Console
+    lappend states [$m state $frame]
+    $menu invoke Console
+    lappend states [$m state $frame] [winfo exists [::app::widget console]]
+} -cleanup ::app::cleanup -result {hidden docked hidden docked hidden docked hidden floating 1}
+
+test session-1.3 {open Preferences from File, apply, cancel drafts, accept defaults and reuse the window} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set nb .app.preferences.container.notebook
+    set buttons .app.preferences.container.buttons
+    set p [::app::widget plotsPanel]
+} -body {
+    .app.mainMenu.file invoke Preferences...
+    $nb.appearance.theme set light
+    $nb.appearance.fontSize set 12
+    $nb.appearance.fixedFontSize set 11
+    $nb.general.opaqueResize invoke
+    $nb.data.dataShowHeadings invoke
+    $nb.plots.followTrace invoke
+    $buttons.apply invoke
+    set result [list [ttk::style theme use] [font configure TkDefaultFont -size] [font configure TkFixedFont -size] \
+            [.app.topLayout configure -opaqueresize] [$p configure -opaqueresize] \
+            [[::app::widget dataPanel] configure -showheadings] [$p configure -followtrace]]
+    $nb.appearance.theme set dark
+    $buttons.cancel invoke
+    lappend result [$session preferences -theme] [wm state .app.preferences]
+    .app.mainMenu.file invoke Preferences...
+    lappend result [$nb.appearance.theme get]
+    $buttons.defaults invoke
+    $buttons.ok invoke
+    lappend result [ttk::style theme use] [$p configure -followtrace] [grab current .]
+} -cleanup ::app::cleanup -result {arc 12 11 0 0 0 0 light withdrawn light equilux 1 {}}
+
+### Plot creation, graph preferences and trace destinations
+
+test session-2.1 {add, rename, reorder and delete tabs and add a polar pane through the header menu} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set m [::app::layout]
+    set first [$m selecttab]
+} -body {
+    $m.tabAdd invoke
+    set second [$m selecttab]
+    set result [list [$m tabtitle $second] [expr {[$m tabtitle $second {Tab 1}] eq {Tab 2}}]]
+    $m tabtitle $second Results
+    $m movetab $second -before $first
+    set polar [::app::addPane {Polar graph}]
+    lappend result [$polar configure -type] [lmap tab [$m tabs] {$m tabtitle $tab}]
+    set id [$m locate $polar]
+    set old [$m header $id -title]
+    $m header $id -title {Plot 1}
+    lappend result [expr {[$m header $id -title] eq $old}]
+    $m header $id -title Polar
+    lappend result [$m header $id -title]
+    $m deletetab $second
+    lappend result [expr {[$m selecttab] eq $first}] [winfo exists $polar]
+} -cleanup ::app::cleanup -result {{Tab 2} 1 polar {Results {Tab 1}} 1 Polar 1 0}
+
+test session-2.2 {session preferences propagate to opted-in graphs and new tracks} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set p [::app::widget plotsPanel]
+    set first [lindex [$p plotWindows] 0]
+    set track [::app::addPane {Track graph}]
+} -body {
+    $p inheritPreferences $first false
+    $first graph configure -title Custom
+    $session preferences -showPlotTitles true -showPlotLegend false -plotGrid on -trackLegendMode perTrack
+    set second [$track addTrack]
+    set result [list [$first graph cget -title] [$track graph cget -title] [$track graph legend cget -hide] \
+            [$track graph track grid $second cget -hide] [$track graph track legend $second cget -hide]]
+    $session preferences -showPlotLegend true -trackLegendMode both
+    $p inheritPreferences $first true
+    lappend result [$first graph cget -title] [$first graph grid cget -hide] \
+            [$track graph track legend $second cget -hide] [$track graph legend cget -hide]
+} -cleanup ::app::cleanup -result {Custom {Plot 2} 1 0 1 {Plot 1} 0 0 0}
+
+test session-2.3 {CSV menu insertion follows the target tab and refreshes existing labels} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set m [::app::layout]
+    set first [$m selecttab]
+    set graph [::app::graph]
+    set trace [::app::sample]
+} -body {
+    $m.tabAdd invoke
+    set menu [::app::context $trace trace]
+    set group [$menu.addTo entrycget {Tab 1} -menu]
+    set element [$group invoke {Plot 1}]
+    set result [list [expr {[$m selecttab] eq $first}] [$graph element cget $element -label]]
+    $session preferences -traceLabelFormat short
+    lappend result [$graph element cget $element -label] [catch {$session preferences -traceLabelFormat invalid}]
+    set result
+} -cleanup ::app::cleanup -result [list 1 {sample.csv → signal} signal 1]
+
+test graphMenu-1.2 {route a trace to docked, floating and hidden graphs, then remove the last target} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set m [::app::layout]
+    set trace [::app::sample]
+    set first [::app::graph]
+    set second [::app::addPane {Ordinary graph}]
+    set token [$m undock [$m locate $second]]
+    set third [::app::addPane {Ordinary graph}]
+    set hidden [$m hide [$m locate $third]]
+    $m tabtitle [$m selecttab] {Tab A}
+    $m header [$m root] -title {Plot [1]}
+} -body {
+    set menu [::app::context $trace trace]
+    set result [list [$menu entrycget 0 -state]]
+    foreach index {0 1 2} graph [list $first [$second subwidget graph] [$third subwidget graph]] {
+        set sub [$menu.addTo entrycget $index -menu]
+        set element [$sub invoke 0]
+        lappend result [$menu.addTo entrycget $index -label] [$sub entrycget 0 -label] \
+                [expr {[$graph element cget $element -ydata] eq [$trace getVector]}]
+    }
+    $m dock $token
+    $m show $hidden
+    $m configure -protectlastpane false
+    $m clear
+    lappend result [[::app::context $trace trace] entrycget 0 -state]
+} -cleanup ::app::cleanup -result {normal {Tab A} {Plot [1]} 1 Floating {Plot 2} 1 Hidden {Plot 3} 1 disabled}
+
+### Track graph destinations and drag bindings
+
+proc ::app::center {g track} {
+    lassign [$g track bbox $track] left top right bottom
+    return [list [expr {($left+$right)/2}] [expr {($top+$bottom)/2}]]
+}
+proc ::app::press {trace} {
+    set tree [tree]
+    $tree see $trace
+    update
+    lassign [$tree bbox $trace #0] left top width height
+    event generate $tree <ButtonPress-1> -x [expr {$left+$width/2}] -y [expr {$top+$height/2}]
+}
+proc ::app::drop {trace g x y} {
+    set tree [tree]
+    press $trace
+    set X [expr {[winfo rootx $g]+$x}]
+    set Y [expr {[winfo rooty $g]+$y}]
+    event generate $tree <B1-Motion> -rootx $X -rooty $Y
+    event generate $tree <ButtonRelease-1> -rootx $X -rooty $Y
+    update
+}
+
+test trackGraph-1.2 {tree menu follows track order and chooses the first local axis} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set trace [::app::sample]
+    set plot [::app::addPane {Track graph}]
+    set g [$plot subwidget graph]
+    lassign [::app::center $g track1] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set tracks [[$plot subwidget contextMenu] entrycget Tracks -menu]
+    [$tracks entrycget {Add track} -menu] invoke {Before track1}
+    update
+} -body {
+    $g axis create extra
+    $g track configure track2 -yaxes {yAuto2 extra}
+    set menu [::app::context $trace trace]
+    set tab [$menu.addTo entrycget {Tab 1} -menu]
+    set choices [$tab entrycget {Plot 2} -menu]
+    set element [$choices invoke 0]
+    set result [list [$choices entrycget 0 -label] [$choices entrycget 1 -label] \
+            [$g element cget $element -track] [$g element cget $element -mapy]]
+    update
+    lassign [::app::center $g track2] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    $tracks invoke {Remove track}
+    lappend result [$g track order] [$g element names] [[$trace getVector] length]
+} -cleanup ::app::cleanup -result {track2 track1 track2 yAuto2 track1 {} 3}
+
+test trackGraph-1.3 {drop by release coordinates, reject track gaps and handle inverted columns} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set trace [::app::sample]
+    set plot [::app::addPane {Track graph}]
+    set g [$plot subwidget graph]
+    $plot addTrack
+    update
+} -body {
+    ::app::drop $trace $g {*}[::app::center $g track2]
+    lassign [$g track bbox track1] left top right bottom
+    ::app::drop $trace $g [expr {($left+$right)/2}] [expr {$bottom+1}]
+    set result [list [$g element names] [$g element cget line1 -track] [$g element cget line1 -mapy]]
+    $g configure -invertxy yes
+    update
+    ::app::drop $trace $g {*}[::app::center $g track1]
+    lappend result [$g element cget line2 -track] [$g element cget line2 -mapy]
+} -cleanup ::app::cleanup -result {line1 track2 yAuto2 track1 yAuto1}
+
+test session-3.1 {cancel a drag, drop a trace, select, clear and remove without losing the source vector} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set trace [::app::sample]
+    set tree [::app::tree]
+    set g [::app::graph]
+    set cursor [$tree cget -cursor]
+    set plot [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set menu [[$plot subwidget contextMenu] entrycget {Selected waveforms} -menu]
+} -body {
+    focus -force $tree
+    ::app::press $trace
+    event generate $tree <ButtonRelease-1>
+    set result [list [$g element names]]
+    ::app::press $trace
+    event generate $tree <B1-Motion> -rootx [winfo rootx $tree] -rooty [winfo rooty $tree]
+    event generate $tree <Escape>
+    event generate $tree <ButtonRelease-1>
+    lappend result [expr {[$tree cget -cursor] eq $cursor}] [$g element names]
+    ::app::drop $trace $g [expr {[winfo width $g]/2}] [expr {[winfo height $g]/2}]
+    lassign [$g transform 2 2] x y
+    foreach action {{Clear selection} Remove} {
+        foreach event {<Control-ButtonPress-1> <Control-ButtonRelease-1>} {
+            event generate $g $event -x [expr {round($x)}] -y [expr {round($y)}]
+        }
+        update
+        uplevel #0 [$menu cget -postcommand]
+        lappend result [$plot selectedElements] [$menu entrycget $action -state]
+        $menu invoke $action
+        update
+        lappend result [$plot selectedElements]
+    }
+    lappend result [$g element names] [$g pen names auto*] [[$trace getVector] length]
+} -cleanup ::app::cleanup -result {{} 1 {} line1 normal {} line1 normal {} {} {} 3}
+
+test session-4.1 {launch and close the actual root from the File menu in an isolated interpreter} \
+        -constraints displayAvailable -setup {
+    set child [interp create]
+    $child eval [list set auto_path $::auto_path]
+} -body {
+    $child eval {
+        package require spicetracesurfer
+        set session [::spicetracesurfer::launchGui]
+        update
+        set ready [list [winfo exists .topLayout] [winfo exists $::tkcon::PRIV(console)]]
+        .mainMenu.file invoke {Close session}
+        lappend ready [info object isa object $session] [llength [info commands ::tkcon::HostPuts]]
+    }
+} -cleanup {
+    interp delete $child
+} -result {1 1 0 0}
+
+cleanupTests
+if {[testConstraint displayAvailable]} {
+    destroy .
+}

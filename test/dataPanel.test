@@ -1,0 +1,184 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require argparse
+package require rbc::vector
+package require tclsimrawreader
+set src [file join [file dirname [info script]] .. src]
+source [file join $src generalClasses.tcl]
+source [file join $src guiClasses.tcl]
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    package require tooltip
+}
+
+test panels-1.1 {standalone data panel uses the same setter at creation and afterwards} -constraints displayAvailable -body {
+    set panel [::spicetracesurfer::gui::DataPanel .data -showheadings false]
+    set before [$panel treeview cget -show]
+    $panel configure -showheadings true
+    list $before [$panel treeview cget -show]
+} -cleanup {
+    destroy .data
+} -result {tree {tree headings}}
+
+test panels-1.2 {reject invalid options without leaving a partial widget} -constraints displayAvailable -body {
+    set result {}
+    foreach {class args} {DataPanel {-showheadings} DataPanel {-showheadings invalid}} {
+        lappend result [catch {::spicetracesurfer::gui::$class .panel {*}$args}] [winfo exists .panel]
+    }
+    set result
+} -cleanup {
+    destroy .panel
+} -result {1 0 1 0}
+
+
+namespace eval ::datatest {
+    variable fixture [file join [file dirname [info script]] ac_multiplot.raw]
+    variable sources {}
+    proc setup {} {
+        set panel [::spicetracesurfer::gui::DataPanel .data]
+        pack $panel -fill both -expand 1
+        return $panel
+    }
+    proc populate {panel name} {
+        variable sources
+        variable fixture
+        set source [::spicetracesurfer::DataSource new $name file -filepath $fixture -filetype raw]
+        lappend sources $source
+        $panel addDataSource $source
+        return $source
+    }
+    proc cleanup {} {
+        variable sources
+        destroy .data
+        foreach source $sources {
+            $source destroy
+        }
+        set sources {}
+    }
+}
+
+test dataPanel-1.1 {headings are enabled by default} -constraints displayAvailable -setup {
+    set panel [::datatest::setup]
+} -body {
+    $panel configure -showheadings
+} -cleanup ::datatest::cleanup -result 1
+
+test fileSources-3.1 {collapse all closes nested plots and preserves trace selection and focus} \
+        -constraints displayAvailable -setup {
+    set panel [::datatest::setup]
+    set tree [$panel subwidget treeview]
+    set button [$panel subwidget collapseButton]
+    set icon [$button cget -image]
+} -body {
+    $button invoke
+    set a [::datatest::populate $panel a.raw]
+    set b [::datatest::populate $panel b.raw]
+    set trace [[$a getRawPlot plot0] getTrace v(1)]
+    $tree item $a -open true
+    foreach plot [$tree tag has rawplot] {
+        $tree item $plot -open true
+    }
+    $tree selection set $trace
+    $tree focus $trace
+    $button invoke
+    set open {}
+    foreach item [concat [$tree tag has source] [$tree tag has rawplot]] {
+        if {[$tree item $item -open]} {
+            lappend open $item
+        }
+    }
+    set result [list $open [expr {[$tree selection] eq [list $trace]}] [expr {[$tree focus] eq $trace}] \
+            [expr {[$tree children {}] eq [list $a $b]}] [image width $icon]]
+    destroy $panel
+    lappend result [expr {$icon in [image names]}]
+} -cleanup {
+    ::datatest::cleanup
+} -result {{} 1 1 1 16 0}
+
+test fileSources-3.2 {button previews each action and opens or closes all levels} \
+        -constraints displayAvailable -setup {
+    set panel [::datatest::setup]
+    set tree [$panel subwidget treeview]
+    set button [$panel subwidget collapseButton]
+    set icon [$button cget -image]
+} -body {
+    set result [list [$button instate disabled]]
+    set source [::datatest::populate $panel a.raw]
+    set expand [$icon cget -data]
+    lappend result [$button instate !disabled] [$button cget -text]
+    set branches [linsert [$tree tag has rawplot] 0 $source]
+    foreach state {true false} {
+        $button invoke
+        set wrong {}
+        foreach item $branches {
+            if {!![$tree item $item -open] != !!$state} {
+                lappend wrong $item
+            }
+        }
+        lappend result $wrong [$button cget -text] [expr {[$icon cget -data] eq $expand}]
+    }
+    set result
+} -cleanup {
+    ::datatest::cleanup
+} -result {1 1 {Expand all} {} {Collapse all} 0 {} {Expand all} 1}
+
+test fileSources-3.3 {manual expansion, hidden plots and scripted changes update the next action} \
+        -constraints displayAvailable -setup {
+    set panel [::datatest::setup]
+    set tree [$panel subwidget treeview]
+    set button [$panel subwidget collapseButton]
+    set source [::datatest::populate $panel a.raw]
+    set plot [$source getRawPlot plot0]
+    $tree selection set $source
+    update
+} -body {
+    $tree item $source -open true
+    update idletasks
+    set result [list [$button cget -text]]
+    $tree item $plot -open true
+    $tree item $source -open false
+    update idletasks
+    lappend result [$button cget -text]
+    $button invoke
+    lappend result [expr {!![$tree item $source -open]}]
+    $panel collapseAll
+    lappend result [$button cget -text]
+    $panel expandAll
+    lappend result [$button cget -text]
+    $tree delete $source
+    update
+    lappend result [$button instate disabled]
+} -cleanup {
+    ::datatest::cleanup
+} -result {{Collapse all} {Expand all} 1 {Expand all} {Collapse all} 1}
+
+
+test dataPanel-1.2 {the context event reports the clicked row independently of selection} \
+        -constraints displayAvailable -setup {
+    set panel [::datatest::setup]
+    set source [::datatest::populate $panel test.raw]
+    set tree [$panel subwidget treeview]
+    set plot [$source getRawPlot plot0]
+    set trace [$plot getTrace v(1)]
+    $tree selection set $source
+    bind $panel <<DataPanelContext>> {set ::datatest::context %d}
+} -body {
+    set result {}
+    foreach row [list $source $plot $trace] {
+        $tree see $row
+        update
+        lassign [$tree bbox $row #0] x y width height
+        event generate $tree <ButtonPress-3> -x [expr {$x+$width/2}] -y [expr {$y+$height/2}]
+        lappend result [expr {[dict get $::datatest::context item] eq $row}] [dict get $::datatest::context tags]
+    }
+    lappend result [expr {[$tree selection] eq [list $source]}]
+} -cleanup {
+    unset -nocomplain ::datatest::context
+    ::datatest::cleanup
+} -result {1 {object source} 1 {object rawplot} 1 {object trace} 1}
+
+cleanupTests
+if {[testConstraint displayAvailable]} {
+    destroy .
+}

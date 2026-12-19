@@ -1079,13 +1079,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[info exists StartupTag]} {
             my RemoveStartupTag
         }
-        if {[winfo exists $WidgetsPaths(topWinPath)]} {
-            destroy $WidgetsPaths(topWinPath)
-        }
+        # Destroying the root also removes Tk's bind command.
         if {[info exists DragTag]} {
             foreach event [bind $DragTag] {
                 bind $DragTag $event {}
             }
+        }
+        if {[winfo exists $WidgetsPaths(topWinPath)]} {
+            destroy $WidgetsPaths(topWinPath)
         }
     }
     method Close {} {
