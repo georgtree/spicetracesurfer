@@ -17,14 +17,11 @@ TEA_ADD_INCLUDES([])
 TEA_ADD_LIBS([])
 TEA_ADD_CFLAGS([])
 TEA_ADD_STUB_SOURCES([])
-app_files=$(cd "$srcdir" && find src -type f) ||
-    AC_MSG_ERROR([Could not enumerate application files])
-
-TEA_ADD_TCL_SOURCES([spicetracesurfer.tcl $app_files])
+TEA_ADD_TCL_SOURCES([spicetracesurfer.tcl])
 
 # The package uses Tcl 9 APIs despite containing only Tcl scripts.
 if test "$TCL_MAJOR_VERSION" -lt 9; then
-    AC_MSG_ERROR([SpiceGenTcl requires Tcl 9])
+    AC_MSG_ERROR([SpiceTraceSurfer requires Tcl 9])
 fi
 # Discover documentation at make time, including files generated after configure.
 AC_ARG_VAR([TCLLIBPATH], [Tcl list of directories containing build/test/doc dependencies])

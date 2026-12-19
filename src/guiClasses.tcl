@@ -37,6 +37,64 @@ namespace eval ::spicetracesurfer::gui {
         until the name is available. Opening another file never renames an existing source. Hover over the
         source row to see its full path. Display names are literal strings, including spaces and punctuation.
 
+        ### Application commands
+
+        The embedded console starts in `::app`. Return there with Application context after inspecting
+        another namespace. Run `session commands` to list command groups and `session commands -group plot`
+        to list a group's operations. Try `plot -help` or `plot add -help` for interactive help. Scripts can
+        call `::app::plot` from other namespaces. Use `::trace` for Tcl's built-in variable tracing command.
+        Pass `-- -help` if a single positional name is literally `-help`.
+
+        Commands use visible source, tab and pane names. After a rename, use the returned name in subsequent
+        calls. A trace path is a Tcl list of source, optional RAW plot and local trace name. Use `list` to
+        construct it even when a name contains whitespace, brackets or an arrow. The `xdata` and `ydata`
+        fields of `element info` use the same representation. Track, axis and element names are local to a plot.
+        A query returns Tcl values suitable for another command. No script needs to parse a waveform label.
+
+        Run this example from the repository root in a fresh application console, or save it and use
+        `source example.tcl` in that console.
+
+            set raw [data open test/tran.raw]
+            set csv [data open test/IGBT.txt]
+            set first [lindex [plot list -tab [tab current]] 0]
+            trace add $first [list $csv V(n001)]
+            set scope [plot add -relative $first -type trackgraph -side bottom]
+            set second [track add $scope]
+            set waveform [trace add $scope [list $raw plot0 v(vdd)] -track $second]
+            element select $scope [list $waveform]
+            element info $scope $waveform
+
+        - `data`, `rawplot` and `trace` inspect the live data tree. Use `trace list $raw -rawplot plot0`
+          for RAW data and `trace list $csv` for columns. File opening uses the same duplicate-file handling
+          as the menu. Removing elements or tracks leaves source data available.
+        - `panel layout` and `tab layout [tab current]` describe docked panes as nested dictionaries.
+          A leaf contains its title. A split contains its orientation, proportions and ordered children.
+          Use `plot list -state floating` or `plot list -state hidden` for detached plots. Their `plot info`
+          reports the remembered home tab. Relative placements use the target itself at level zero and
+          walk up one split per additional level.
+        - `tab add` creates an ordinary plot like the plus button. `plot add` returns the new plot title.
+          Capture generated names and use `tab rename` and `plot rename` to give them application-specific titles.
+        - `prefs set -plotGrid on` updates following plots. `plot configure $scope -plotgrid off` makes a local
+          edit. Use `plot reset $scope` to copy the current defaults once or `plot inherit $scope true`
+          to follow future changes. `prefs get` returns all settings, including startup-only options.
+        - `axis list`, `track list` and `element list` take a plot title. Supply a local name as the next
+          argument to the corresponding `info` operation. `view get` returns a dictionary accepted by
+          `view set`. Navigation shares history with the toolbar. Use `plot export` for file output.
+
+        Each group in `guiCommands.tcl` is a Tcl namespace ensemble with an explicit map and disabled
+        prefix matching. For example, `plot list` maps to `plot::List`. Capitalized procedure names keep
+        Tcl's `list`, `info` and `set` available inside the implementation namespaces. The application
+        aliases supply the session through the ensemble's leading parameter. A bare group defaults to
+        `-help`. The map determines the operations reported by `session commands -group` and group help.
+        The panel and plot maps reuse the same pane procedures by binding the layout kind in the prefix.
+
+        Keep GUI and console operations together when adding a feature. Implement the behaviour in the
+        owning class, add a procedure with its argparse definition to the appropriate ensemble namespace,
+        and add its public name to the map. Call `Parse` before resolving widgets so help has no side effects.
+        For a new group, also add its name to `Groups`. Test the shared action through the embedded console
+        in `sessionIntegration.test`. Session creation checks all aliases for collisions before installation.
+        Closing the session removes its aliases and preserves unrelated procedures and variables in `::app`.
+
         ### Modal dialogs
 
         [ModalDialog] owns the input widgets, focus, grab and validation feedback. The caller supplies a
@@ -115,6 +173,7 @@ namespace eval ::spicetracesurfer::gui {
 }
 
 source [file join [file dirname [info script]] guiIcons.tcl]
+source [file join [file dirname [info script]] guiCommands.tcl]
 
 oo::abstract create ::spicetracesurfer::gui::LineStyle {
     classmethod _ruffClassHook {} {
@@ -1064,6 +1123,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set DragThreshold 5
         lassign [my preferenceUpdates $PreferenceFields $Preferences] actions options
         my CreateTopLayout $options
+        ::spicetracesurfer::gui::commands::Install [self]
         my InitializeTraceDrag
         foreach action $actions {
             my $action
@@ -1072,6 +1132,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my ShowWindow
     }
     destructor {
+        ::spicetracesurfer::gui::commands::Uninstall [self]
         # Cancel either pending reveal stage before destroying the window and its session bindings.
         if {[info exists RevealAfter]} {
             after cancel $RevealAfter
@@ -1399,7 +1460,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # create console
         set bottomRightNodeFrame [$manager frame $bottomRightNode]
         $manager header $bottomRightNode -title Console
-        ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1
+        namespace eval ::app {}
+        ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1 -namespace ::app
         set WidgetsPaths(console) $bottomRightNodeFrame.console
         pack $WidgetsPaths(console) -fill both -expand 1
         dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
@@ -2399,9 +2461,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #  side - Placement relative to the target node.
         #
         # Returns: Menu records for ordinary, track and polar graphs.
-        return [list [dict create label {Ordinary graph} command [namespace code [list my AddGraph graph]]]\
-                        [dict create label {Track graph} command [namespace code [list my AddGraph trackgraph]]]\
-                        [dict create label {Polar graph} command [namespace code [list my AddGraph polar]]]]
+        return [lmap type {graph trackgraph polar} {
+            my PaneChoice $type
+        }]
+    }
+    method PaneChoice {type} {
+        # Supply the same pane factory to the Add menu and the console.
+        #  type - Graph type to create.
+        set labels {graph {Ordinary graph} trackgraph {Track graph} polar {Polar graph}}
+        return [dict create label [dict get $labels $type] command [namespace code [list my AddGraph $type]]]
     }
     method InitializeFonts {} {
         # Prepare the named fonts used by graph labels, axes, titles and markers.

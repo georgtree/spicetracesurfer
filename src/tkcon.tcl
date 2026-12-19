@@ -190,6 +190,7 @@ proc ::tkcon::Embed {w args} {
 	error "previous output capture is still in use"
     }
     set PRIV(root) $w
+    set PRIV(appnamespace) [namespace eval $options(-namespace) {namespace current}]
     set PRIV(tabs) {}
     set PRIV(contextkind) namespace
     set PRIV(contexttarget) ::
@@ -276,7 +277,7 @@ proc ::tkcon::Context {args} {
 	    if {![namespace exists $target]} { error "unknown namespace \"$target\"" }
 	    set ns [namespace eval $target {namespace current}]
 	    set target $ns
-	    set label [expr {$ns eq "::" ? "app" : $ns}]
+	    set label [expr {$ns eq $PRIV(appnamespace) ? "app" : $ns}]
 	}
 	object {
 	    set target [uplevel 1 [list namespace which -command $target]]
@@ -316,8 +317,8 @@ proc ::tkcon::EmbeddedEval {args} {
 	set target $PRIV(contexttarget)
 	# Do not edit the input widget while EvalCmd is processing a command.
 	set PRIV(contextkind) namespace
-	set PRIV(contexttarget) ::
-	set PRIV(namesp) ::
+	set PRIV(contexttarget) $PRIV(appnamespace)
+	set PRIV(namesp) $PRIV(appnamespace)
 	set PRIV(contextlabel) app
 	AttachId
 	error "evaluation context \"$target\" no longer exists; returned to application context"
@@ -2039,7 +2040,7 @@ proc ::tkcon::InitMenus {w title} {
 		-command {namespace eval ::tkcon {clear; Prompt}}
 	if {$OPT(embedded)} {
 	    $m add separator
-	    $m add command -label "Application context" -command {::tkcon::Context namespace ::}
+	    $m add command -label "Application context" -command [list ::tkcon::Context namespace $PRIV(appnamespace)]
 	    $m add cascade -label "Namespace" -menu $m.name
 	    menu $m.name {*}$menuOpts -postcommand [list ::tkcon::NamespaceMenu $m.name]
 	    continue

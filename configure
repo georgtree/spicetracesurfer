@@ -4003,11 +4003,8 @@ printf "%s\n" "$as_me: --exec-prefix defaulting to ${prefix}" >&6;}
 
 
 
-app_files=$(cd "$srcdir" && find src -type f) ||
-    as_fn_error $? "Could not enumerate application files" "$LINENO" 5
 
-
-    vars="spicetracesurfer.tcl $app_files"
+    vars="spicetracesurfer.tcl"
     for i in $vars; do
 	# check for existence, be strict because it is installed
 	if test ! -f "${srcdir}/$i" ; then
@@ -4020,7 +4017,7 @@ app_files=$(cd "$srcdir" && find src -type f) ||
 
 # The package uses Tcl 9 APIs despite containing only Tcl scripts.
 if test "$TCL_MAJOR_VERSION" -lt 9; then
-    as_fn_error $? "SpiceGenTcl requires Tcl 9" "$LINENO" 5
+    as_fn_error $? "SpiceTraceSurfer requires Tcl 9" "$LINENO" 5
 fi
 # Discover documentation at make time, including files generated after configure.
 

@@ -589,6 +589,192 @@ test session-4.1 {launch and close the actual root from the File menu in an isol
     interp delete $child
 } -result {1 1 0 0}
 
+### Public commands in the embedded application namespace
+
+test commands-1.1 {every group and operation prints help without executing it} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set result [::tkcon::EmbeddedEval {
+        set output $::tkcon::PRIV(console)
+        foreach group [session commands] {
+            $group -help
+            foreach operation [session commands -group $group] {
+                set before [$output index output]
+                $group $operation -help
+                if {[string first "$group $operation" [$output get $before end]] < 0} {
+                    error "Missing help for $group $operation"
+                }
+            }
+        }
+        list [namespace current] [namespace which trace] [namespace which ::trace] [data list] [plot list]
+    }]
+    ::tkcon::Context namespace ::
+    ::tkcon::Context namespace ::app
+    lappend result [::tkcon::EmbeddedEval {tab current}]
+    ::tkcon::EmbeddedEval {session close}
+    lappend result [info commands ::app::plot] [info commands ::app::trace] [info commands ::app::setup]
+} -cleanup ::app::cleanup -result {::app ::app::trace ::trace {} {{Plot 1}} {Tab 1} {} {} ::app::setup}
+
+test commands-1.2 {replay a script in two sessions with RAW and CSV waveforms} \
+        -constraints displayAvailable -body {
+    set results {}
+    foreach pass {1 2} {
+        ::app::setup
+        try {
+            lappend results [::tkcon::EmbeddedEval {
+                set dir [file dirname $fixture]
+                set raw [data open [file join $dir tran.raw]]
+                set csv [data open [file join $dir IGBT.txt]]
+                set first [lindex [plot list] 0]
+                set ordinary [trace add $first [list $csv V(n001)]]
+                set dest [plot add -relative $first -type trackgraph -side bottom]
+                set trackName [track add $dest]
+                set path [list $raw plot0 v(vdd)]
+                set signal [trace add $dest $path -track $trackName]
+                element select $dest [list $signal]
+                set newName [data rename $raw {run [1] / $ref}]
+                set record [element info $dest $signal]
+                set summary [list [data list] [rawplot list $newName] [dict get [rawplot info $newName plot0] plotname] \
+                        [dict get [trace info [list $newName plot0 v(vdd)]] axis] \
+                        [dict get [element info $first $ordinary] xdata] [dict get $record ydata] \
+                        [dict get $record track] [element selected $dest] \
+                        [expr {[dict get $record mapy] eq [lindex [dict get [track info $dest $trackName] yaxes] 0]}] \
+                        [expr {[string first $newName [dict get $record label]] == 0}]]
+                track remove $dest $trackName
+                lappend summary [element list $dest] [catch {track remove $dest [lindex [track list $dest] 0]}] \
+                        [trace add $dest [list $newName plot0 v(vdd)]] [dict get [tab layout [tab current]] orient]
+            }]
+        } finally {
+            set ::app::files [[::app::tree] children {}]
+            ::app::cleanup
+        }
+    }
+    list [expr {[lindex $results 0] eq [lindex $results 1]}] [lindex $results 0]
+} -result {1 {{{run [1] / $ref} IGBT.txt} plot0 {Transient Analysis} {{run [1] / $ref} plot0 time} {IGBT.txt V1} {{run [1] / $ref} plot0 v(vdd)} track2 line1 1 1 {} 1 line1 vertical}}
+
+test commands-1.3 {moves, tab ordering, detached panes, locks and main panels} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::tkcon::EmbeddedEval {
+        set original [tab current]
+        set other [tab rename [tab add] {test [2]}]
+        tab move $other $original -side before
+        set ref [lindex [plot list -tab $other] 0]
+        set p [plot rename [plot add -type polar] Smith]
+        set summary [list [tab list] [catch {tab rename $other $original}] [catch {plot rename $p $ref}]]
+        plot swap $ref $p
+        plot move $p $ref -side bottom
+        lappend summary [dict get [tab layout $other] orient] [llength [plot proportions $p -weights {2 1}]]
+        plot lock $p true
+        lappend summary [catch {plot undock $p}]
+        plot lock $p false
+        plot undock $p
+        lappend summary [plot list -state floating] [dict get [plot info $p] tab]
+        plot hide $p
+        lappend summary [plot list -state hidden]
+        plot show $p
+        plot dock $p -relative $ref -side left
+        plot focus $p
+        lappend summary [dict get [plot info $p] state] [dict get [tab info $other] selected]
+        plot remove $p
+        tab remove $other
+        panel hide Console
+        lappend summary [dict get [panel info Console] state]
+        panel show Console
+        lappend summary [dict get [panel info Console] state] [tab current]
+    }
+} -cleanup ::app::cleanup -result {{{test [2]} {Tab 1}} 1 1 vertical 2 1 Smith {test [2]} Smith docked 1 hidden docked {Tab 1}}
+
+test commands-1.4 {preferences, selection, navigation, validation and GUI-created sources} \
+        -constraints displayAvailable -setup {
+    set s [::app::setup]
+    set source [::app::loadFile [file join [file dirname $::app::fixture] tran.raw]]
+    $s sourceRenameEnabled $source false
+} -body {
+    ::tkcon::EmbeddedEval {
+        set src [lindex [data list] 0]
+        set p [lindex [plot list] 0]
+        set path [list $src plot0 v(vdd)]
+        set summary [list [catch {data rename $src other}] [catch {trace add $p $path -track fake}] \
+                [element list $p] [catch {prefs set -fontSize 1}] [catch {plot list extra}]]
+        data collapse
+        data expand -path [list $src]
+        set line [trace add $p $path]
+        plot configure $p -tracelabelformat short
+        prefs set -traceLabelFormat plot
+        lappend summary [dict get [element info $p $line] label] [dict get [plot info $p] inheritpreferences]
+        plot inherit $p true
+        lappend summary [dict get [plot info $p] tracelabelformat] [prefs get -key traceLabelFormat]
+        set ranges [view get $p]
+        view zoom $p 0.8 -axes x
+        view previous $p
+        lappend summary [expr {[view get $p] eq $ranges}] [dict get [axis info $p x] name]
+        element select $p [list $line]
+        lappend summary [catch {element remove $p -elements [list $line missing]}] [element selected $p]
+        element remove $p
+        lappend summary [element list $p] [expr {{v(vdd)} in [trace list $src -rawplot plot0]}]
+    }
+} -cleanup ::app::cleanup -result {1 1 {} 1 1 v(vdd) 0 plot plot 1 x 1 line1 {} 1}
+
+test commands-1.5 {source a script, handle a literal help name and preserve unrelated procedures} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set script [makeFile {
+        set destination [plot rename [lindex [plot list] 0] -help]
+        set old [dict get [plot info -- $destination] title]
+        set destination [plot rename $destination {Scope [1]}]
+        set second [plot add -relative $destination -side bottom]
+        set third [plot add -relative $second -level 1 -side right]
+        list $old [dict get [tab layout [tab current]] orient] [plot list]
+    } {command replay.tcl}]
+} -body {
+    set result [::tkcon::EmbeddedEval [list source $script]]
+    lappend result [catch {::app::plot bogus}] [catch {::app::trace add missing {source trace}}]
+    rename ::app::axis {}
+    proc ::app::axis {} {return kept}
+    ::app::session close
+    lappend result [::app::axis] [info commands ::app::session]
+} -cleanup {
+    removeFile {command replay.tcl}
+    ::app::cleanup
+    if {[info commands ::app::axis] ne {}} {
+        rename ::app::axis {}
+    }
+} -result {-help horizontal {{Scope [1]} {Plot 1} {Plot 2}} 1 1 kept {}}
+
+test commands-1.6 {native ensemble maps control discovery, exact matching and helper visibility} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set root ::spicetracesurfer::gui::commands
+    set groups [::app::session commands]
+    foreach group $groups {
+        set ensemble ${root}::$group
+        if {![namespace ensemble exists $ensemble] || [namespace ensemble configure $ensemble -prefixes]} {
+            error "Expected an exact ensemble for $group"
+        }
+        set map [namespace ensemble configure $ensemble -map]
+        if {[dict keys [dict remove $map -help]] ne [::app::session commands -group $group]} {
+            error "Command discovery differs from $group"
+        }
+        dict for {op prefix} $map {
+            if {![llength [info procs [lindex $prefix 0]]]} {
+                error "Missing procedure for $group $op"
+            }
+        }
+    }
+    set result [list [catch {::app::plot li}] [catch {::app::plot List}] [catch {::app::track Order}] \
+            [catch {::app::plot list -s docked}] [catch {::app::session commands -group pane}]]
+    set console $::tkcon::PRIV(console)
+    set before [$console index output]
+    ::app::plot
+    lappend result [string match {*plot operation*} [$console get $before output]]
+    lappend result [namespace eval ${root}::plot {list [namespace which list] [namespace which info]}] \
+            [namespace eval ${root}::prefs {namespace which set}] [::app::plot list]
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1 {::list ::info} ::set {{Plot 1}}}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

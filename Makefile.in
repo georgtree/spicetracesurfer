@@ -15,7 +15,9 @@
 #========================================================================
 # Makefile variables
 #========================================================================
+# Include new Tcl modules and theme assets even after configure has run.
 PKG_TCL_SOURCES = @PKG_TCL_SOURCES@
+runtime_files = files=$$(cd "$(srcdir)" && find src -type f -print); printf '%s\n' $(PKG_TCL_SOURCES) "$$files"
 
 SHELL		= @SHELL@
 
@@ -93,8 +95,11 @@ install: all install-libraries install-doc
 
 install-libraries: libraries
 	@$(INSTALL_DATA_DIR) "$(DESTDIR)$(pkglibdir)"
-	@set -e; for p in $(PKG_TCL_SOURCES); do \
-	  $(INSTALL_DATA_DIR) "$(DESTDIR)$(pkglibdir)/`dirname "$$p"`"; \
+	@set -e; $(runtime_files) | while IFS= read -r p; do \
+	  case "$$p" in */*) \
+	    dir="$(DESTDIR)$(pkglibdir)/$${p%/*}"; \
+	    test -d "$$dir" || $(INSTALL_DATA_DIR) "$$dir" ;; \
+	  esac; \
 	  echo " Install" "$(srcdir)/$$p" "$(DESTDIR)$(pkglibdir)/$$p"; \
 	  $(INSTALL_DATA) "$(srcdir)/$$p" "$(DESTDIR)$(pkglibdir)/$$p"; \
 	done
@@ -199,7 +204,8 @@ distclean: clean
 # Uninstall recipes
 #========================================================================
 uninstall-libraries:
-	@set -e; for p in $(PKG_TCL_SOURCES) pkgIndex.tcl; do \
+	@rm -f "$(DESTDIR)$(pkglibdir)/pkgIndex.tcl"
+	@set -e; $(runtime_files) | while IFS= read -r p; do \
 	  rm -f "$(DESTDIR)$(pkglibdir)/$$p"; \
 	done
 	@if test -d "$(DESTDIR)$(pkglibdir)"; then \
