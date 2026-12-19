@@ -31,9 +31,35 @@ namespace eval ::ttk::theme::equilux {
         set images($img) [image create photo -file $file -format png]
     }
 
+    # Match Arc's element sizes without changing the application font or padding.
+    # Trim transparent margins from the arrows and scale handles.
     foreach suffix {{} -prelight -insens} {
         set images(arrow-down-small$suffix) [image create photo]
-        $images(arrow-down-small$suffix) copy $images(arrow-down$suffix) -from 3 5 13 12
+        $images(arrow-down-small$suffix) copy $images(arrow-down$suffix) -from 3 5 13 11
+        $images(arrow-up-small$suffix) copy $images(arrow-up-small$suffix) -from 0 1 10 7 -shrink
+    }
+    foreach name {slider slider-insensitive slider-prelight} {
+        $images($name) copy $images($name) -from 4 4 20 20 -shrink
+    }
+
+    # The 24px PNG indicators would clip at Arc's 16px size.
+    foreach {name shape} {
+        checkbox-unchecked {<rect x="2" y="2" width="12" height="12" rx="1" fill="none"
+                                  stroke="#bebebe" stroke-width="2"/>}
+        checkbox-checked   {<path fill="#bebebe" fill-rule="evenodd"
+                                  d="M1 1H15V15H1Z M3 8L5 6L7 8L11 4L13 6L7 12Z"/>}
+        radio-unchecked    {<circle cx="8" cy="8" r="7" fill="none" stroke="#bebebe"/>}
+        radio-checked      {<circle cx="8" cy="8" r="7" fill="none" stroke="#bebebe"/>
+                            <circle cx="8" cy="8" r="4" fill="#bebebe"/>}
+    } {
+        foreach suffix {{} -insensitive} opacity {1 0.5} {
+            set svg [format {
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+                    <g opacity="%s">%s</g>
+                </svg>
+            } $opacity $shape]
+            $images($name$suffix) configure -file {} -data $svg -format svg
+        }
     }
     
     # Create a new ttk::style
@@ -134,7 +160,7 @@ namespace eval ::ttk::theme::equilux {
                 pressed     $images(button-active) \
                 active      $images(button-hover) \
                 disabled    $images(button-insensitive) \
-            ] -border 3 -padding {3 2} -sticky ewns
+            ] -width 26 -height 24 -border 3 -padding {3 2} -sticky ewns
 
         # Toolbutton
         ttk::style element create Toolbutton.button image [list $images(button-empty) \
@@ -150,7 +176,7 @@ namespace eval ::ttk::theme::equilux {
                 active              $images(checkbox-unchecked) \
                 selected            $images(checkbox-checked) \
                 {disabled selected} $images(checkbox-checked-insensitive) \
-            ] -width 22 -sticky w -padding {0 0 25 0}
+            ] -width 22 -sticky w
         # Radiobutton
         ttk::style element create Radiobutton.indicator image [list $images(radio-unchecked) \
                 disabled            $images(radio-unchecked-insensitive) \
@@ -159,58 +185,58 @@ namespace eval ::ttk::theme::equilux {
                 active              $images(radio-unchecked) \
                 selected            $images(radio-checked) \
                 {disabled selected} $images(radio-checked-insensitive) \
-            ] -width 22 -sticky w -padding {0 0 25 0}
+            ] -width 22 -sticky w
 
-        ttk::style element create Horizontal.Scrollbar.trough image $images(trough-scrollbar-horiz)
+        ttk::style element create Horizontal.Scrollbar.trough image $images(trough-scrollbar-horiz) -width 15 -height 15
         ttk::style element create Horizontal.Scrollbar.thumb \
             image [list $images(slider-horiz) \
                         {pressed !disabled} $images(slider-horiz-active) \
                         {active !disabled}  $images(slider-horiz-prelight) \
                         disabled            $images(slider-horiz-insens) \
-            ] -border 6 -sticky ew
+            ] -width 28 -height 13 -border {6 4} -sticky ew
 
-        ttk::style element create Vertical.Scrollbar.trough image $images(trough-scrollbar-vert)
+        ttk::style element create Vertical.Scrollbar.trough image $images(trough-scrollbar-vert) -width 15 -height 15
         ttk::style element create Vertical.Scrollbar.thumb \
             image [list $images(slider-vert) \
                         {pressed !disabled} $images(slider-vert-active) \
                         {active !disabled}  $images(slider-vert-prelight) \
                         disabled            $images(slider-vert-insens) \
-            ] -border 6 -sticky ns
+            ] -width 13 -height 28 -border {4 6} -sticky ns
 
         ttk::style element create Horizontal.Scale.trough \
             image [list $images(trough-horizontal-active) disabled $images(trough-horizontal)] \
-            -border {8 5 8 5} -padding 0
+            -width 34 -height 15 -border {8 5 8 5} -padding 0
         ttk::style element create Horizontal.Scale.slider \
             image [list $images(slider) disabled $images(slider-insensitive) active $images(slider-prelight)] \
-            -sticky {}
+            -width 15 -height 15 -sticky {}
 
         ttk::style element create Vertical.Scale.trough \
             image [list $images(trough-vertical-active) disabled $images(trough-vertical)] \
-            -border {5 8 5 8} -padding 0
+            -width 15 -height 34 -border {5 8 5 8} -padding 0
         ttk::style element create Vertical.Scale.slider \
             image [list $images(slider) disabled $images(slider-insensitive) active $images(slider-prelight)] \
-            -sticky {}
+            -width 15 -height 15 -sticky {}
 
         ttk::style element create Entry.field \
             image [list $images(entry-border-bg) \
                         focus $images(entry-active) \
                         disabled $images(entry-border-disabled)] \
-            -border 4 -padding {6 4} -sticky news
+            -width 26 -height 24 -border 4 -padding {6 4} -sticky news
 
         ttk::style element create Labelframe.border image $images(labelframe) \
-            -border 4 -padding 4 -sticky news
+            -width 15 -height 19 -border 4 -padding 4 -sticky news
 
         ttk::style element create Menubutton.button \
             image [list $images(button) \
                         pressed  $images(button-active) \
                         active   $images(button-hover) \
                         disabled $images(button-insensitive) \
-            ] -sticky news -border 3 -padding {3 2}
+            ] -width 26 -height 24 -sticky news -border 3 -padding {3 2}
         ttk::style element create Menubutton.indicator \
-            image [list $images(arrow-down) \
-                        active   $images(arrow-down-prelight) \
-                        pressed  $images(arrow-down-prelight) \
-                        disabled $images(arrow-down-insens) \
+            image [list $images(arrow-down-small) \
+                        active   $images(arrow-down-small-prelight) \
+                        pressed  $images(arrow-down-small-prelight) \
+                        disabled $images(arrow-down-small-insens) \
             ] -sticky e -width 20
 
         ttk::style element create Combobox.field \
@@ -221,23 +247,23 @@ namespace eval ::ttk::theme::equilux {
                 readonly             $images(button) \
                 {disabled} $images(combo-entry-insensitive) \
                 {hover}    $images(combo-entry) \
-            ] -border 4 -padding {6 0 0 0}
+            ] -width 21 -height 24 -border 4 -padding {6 0 0 0}
         ttk::style element create Combobox.downarrow \
             image [list $images(combo-entry-button) \
                         pressed   $images(combo-entry-button-active) \
                         active    $images(combo-entry-button-hover) \
                         disabled  $images(combo-entry-button-insensitive) \
-          ] -border 4 -padding {0 10 6 10}
+          ] -width 21 -height 24 -border 4 -padding {0 10 6 10}
         ttk::style element create Combobox.arrow \
-            image [list $images(arrow-down) \
-                        active    $images(arrow-down-prelight) \
-                        pressed   $images(arrow-down-prelight) \
-                        disabled  $images(arrow-down-insens) \
+            image [list $images(arrow-down-small) \
+                        active    $images(arrow-down-small-prelight) \
+                        pressed   $images(arrow-down-small-prelight) \
+                        disabled  $images(arrow-down-small-insens) \
           ]  -sticky e -width 15
 
         ttk::style element create Spinbox.field \
             image [list $images(combo-entry) focus $images(combo-entry-active)] \
-            -border 4 -padding {6 0 0 0} -sticky news
+            -width 21 -height 24 -border 4 -padding {6 0 0 0} -sticky news
         ttk::style element create Spinbox.uparrow \
             image [list $images(up-background) \
                         pressed   $images(up-background-active) \
@@ -264,28 +290,28 @@ namespace eval ::ttk::theme::equilux {
                               ]
 
         ttk::style element create Notebook.client \
-            image $images(notebook) -border 1
+            image $images(notebook) -width 30 -height 30 -border 1
         ttk::style element create Notebook.tab \
             image [list $images(tab-top) \
                         selected    $images(tab-top-active) \
                         active      $images(tab-top-hover) \
-            ] -padding {0 2 0 0} -border 3
+            ] -width 12 -height 22 -padding {0 2 0 0} -border 3
 
         ttk::style element create Horizontal.Progressbar.trough \
-            image $images(progressbar-horiz-bg) -border {2 2 2 2} -padding 1
+            image $images(progressbar-horiz-bg) -width 32 -height 10 -border {2 2 2 2} -padding 1
         ttk::style element create Horizontal.Progressbar.pbar \
-            image $images(progressbar-horiz) -border {4 0 4 0}
+            image $images(progressbar-horiz) -width 30 -height 8 -border {4 0 4 0}
 
         ttk::style element create Vertical.Progressbar.trough \
-            image $images(progressbar-vert-bg) -border {2 2 2 2} -padding 1
+            image $images(progressbar-vert-bg) -width 10 -height 32 -border {2 2 2 2} -padding 1
         ttk::style element create Vertical.Progressbar.pbar \
-            image $images(progressbar-vert) -border {0 4 0 4}
+            image $images(progressbar-vert) -width 8 -height 30 -border {0 4 0 4}
 
         $images(treeview) configure -width 3 -height 3
         $images(treeview) put #292929 -to 0 0 3 3
         $images(treeview) put $colors(-window) -to 1 1 2 2
         ttk::style element create Treeview.field \
-            image $images(treeview) -border 1
+            image $images(treeview) -width 30 -height 30 -border 1
         ttk::style element create Treeheading.cell \
             image [list $images(tree-heading) pressed $images(tree-heading-active)] \
             -border 1 -padding 4 -sticky ewns
