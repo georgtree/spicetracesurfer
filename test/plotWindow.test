@@ -619,6 +619,32 @@ test plotWindow-ownership-1.4 {recycling a default slot uses the current side} \
     list [dict get [.plot axisOwnership yAuto1] side] [$g axis cget yAuto1 -hide] [.plot axisKey yAuto1]
 } -cleanup ::pwtest::cleanup -result {right 1 {}}
 
+test plotWindow-settings-1.1 {standalone reset restores preferences and keeps the current identity} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -title Scope -showplottitles true -plotgrid on]
+} -body {
+    .plot configure -title Output
+    set result [list [.plot configure -inheritpreferences] [$g cget -title]]
+    .plot configure -showplottitles false -plotgrid off
+    .plot applyPreferences {-title Renamed -plotgrid on}
+    lappend result [.plot configure -title] [$g cget -title] [.plot configure -plotgrid]
+    .plot resetPreferences
+    lappend result [.plot configure -inheritpreferences] [$g cget -title] [.plot configure -plotgrid]
+} -cleanup ::pwtest::cleanup -result {1 Output Renamed {} off 0 Renamed on}
+
+test plotWindow-settings-1.2 {live track rendering follows RBC order and individual changes} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph -tracklegendmode perTrack -plotgrid on]
+} -body {
+    set first [lindex [$g track order] 0]
+    set second [.plot addTrack]
+    $g track grid $first configure -hide true
+    $g track legend $second configure -hide true
+    set state [.plot rendering]
+    list [dict get $state legendvisible] [dict get $state visibletracklegends] [dict get $state visibletrackgrids] \
+            [.plot configure -showplotlegend] [.plot configure -tracklegendmode] [.plot configure -plotgrid]
+} -cleanup ::pwtest::cleanup -result {0 track1 track2 1 perTrack on}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

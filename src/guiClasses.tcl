@@ -61,6 +61,11 @@ namespace eval ::spicetracesurfer::gui {
         | Application identity and lifetime   | PlotWindow     | Public name, allocation kind, creation serial     |
         | Styling and allocation intent       | PlotWindow     | Quantity key, title following, explicit overrides |
 
+        The graphtoolbar owns the immutable graph type. Read it through the plot window's `-type`
+        property. Splitlayout owns the pane name. [PlotsPanel] forwards each rename to the plot
+        window's `-title`, even when the graph title is hidden. A standalone window also has this
+        logical name. RBC owns the title currently drawn on the graph.
+
         For example, `AxisSettings` is keyed by RBC axis ID. Its `kind`, `key`, optional `name`,
         `follow`, `edited` and `serial` fields describe allocation, identity and editing policy.
         The stored `title` is a comparison value, the last title assigned by the application.
@@ -575,9 +580,10 @@ namespace eval ::spicetracesurfer::gui {
         [PlotsPanel] and [PlotWindow] both use the [PlotPreferences] mixin.
         Each panel keeps the defaults. Each plot window owns its inheritance flag and current values. New graphs
         receive all defaults. Later changes reach following graphs even on inactive tabs or in hidden or
-        floating panes. Pane renames update inherited titles when title display is enabled.
+        floating panes. Renaming a pane preserves its inheritance flag. Enabling title display later
+        uses the latest name. A rename records only `plot rename`.
 
-        A local menu or property edit stops propagation for the entire graph. Reset copies the current defaults once
+        A local preference edit stops propagation for the entire graph. Reset copies the current defaults once
         and leaves the flag unchanged. Enabling inheritance copies them and resumes propagation. Direct
         RBC calls bypass this policy. Use the plot window properties for edits that should stop
         inheritance. Theme changes, automatic pen colours and named fonts remain independent of this flag.
@@ -587,6 +593,35 @@ namespace eval ::spicetracesurfer::gui {
         intact. For track graphs, `trackLegendMode` selects a shared legend (`global`), local legends
         (`perTrack`) or `both`. Hiding legends preserves this choice. A new track uses the graph's
         current settings, including local edits made while inheritance is disabled.
+
+        Keep the five configured preferences in `GraphPreferences` alongside the inheritance flag.
+        An independent plot saves the initial preferences for reset. A managed plot asks its provider
+        for the current defaults. Both keep the original grid visibility to resolve `default`.
+        The construction guard suppresses the initial track event independently of the reset policy.
+
+        Read the following fields through `plot info`. The inspector shows the rendering fields as
+        read-only values. Each query reads RBC again. After a direct RBC edit, reopen Properties
+        to refresh an already open inspector.
+
+        | Configured choice               | Current rendering                     | Meaning                                  |
+        |---------------------------------|---------------------------------------|------------------------------------------|
+        | title, showplottitles           | displaytitle, titlevisible            | Current text and whether it is nonempty  |
+        | plotgrid                        | gridvisible                           | Graph grid before track overrides        |
+        | showplotlegend                  | legendvisible                         | Global legend only                       |
+        | tracklegendmode, showplotlegend | visibletracklegends                   | Tracks showing a local legend, in order  |
+        | plotgrid and track overrides    | visibletrackgrids                     | Tracks showing a grid, in order          |
+
+        Only track graphs include the two track lists. The track graph menu uses the master legend
+        switch because the global legend can be hidden while every local legend is visible.
+        A displayed label cannot recover `tracelabelformat`. Use the configured format for future traces.
+
+        For example, inspect the grid without losing the distinction between `default` and `on`.
+
+        ```tcl
+        set scope [lindex [plot list] 0]
+        set state [plot info $scope]
+        list [dict get $state plotgrid] [dict get $state gridvisible]
+        ```
 
         ### Trace labels
 
@@ -2728,7 +2763,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             filepath File filetype Format csvdelimiter Delimiter csvheader Header csvencoding Encoding
             csvbatchsize {Batch size} csvnametemplate {Name template} renameEnabled Renamable
             plotname Analysis numtype {Number type} axisstatus {Axis status} axisoverride {Axis mode}
-            inheritpreferences Inherit showplottitles {Show title} showplotlegend Legend plotgrid Grid
+            inheritpreferences Inherit showplottitles {Show title} showplotlegend {Show legends} plotgrid {Grid mode}
+            displaytitle {Displayed title} titlevisible {Title visible} gridvisible {Grid visible}
+            legendvisible {Global legend visible} visibletrackgrids {Tracks with grids}
+            visibletracklegends {Tracks with legends}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace}
             id {Axis ID} key {Quantity key} followname {Title follows name} limits {Displayed limits}
@@ -2739,7 +2777,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set rows {}
         dict for {key value} $values {
             if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend selected
-                    followname logscale descending hide showticks titlealternate}} {
+                    titlevisible gridvisible legendvisible followname logscale descending hide showticks titlealternate}} {
                 set value [expr {$value ? {true} : {false}}]
             }
             set label [dict getdef $labels $key [string totitle $key]]
@@ -4085,7 +4123,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             PreferencesChanged {
                 switch -- [dict get $data reason] {
                     local {
-                        set changes [dict remove [dict get $data changes] -title -inheritpreferences]
+                        set changes [dict remove [dict get $data changes] -inheritpreferences]
                         if {[dict size $changes]} {
                             lappend Recorded [list plot configure $title {*}$changes]
                         } else {
@@ -5404,24 +5442,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             }
         }
     }
-    method GetGraphPreferences {w} {
-        # Supply the current panel defaults and resolve the latest pane title on reset.
-        #  w - Managed plot window.
-        #
-        # Returns: Option dictionary for the plot window.
-        set manager $Subwidgets(layoutManager)
-        set id [$manager locate $w -state {docked floating hidden}]
-        return [dict replace $GraphPreferences -title [$manager header $id -title]]
+    method GetGraphPreferences {} {
+        # Return the current panel defaults for reset and resynchronisation.
+        return $GraphPreferences
     }
     method GraphPaneChanged {change} {
-        # Forward pane renames to following plots even when titles are currently hidden.
+        # Forward pane renames to all plots even when titles are currently hidden.
         #  change - Splitlayout change event dictionary.
         if {[dict get $change operation] ne {panetitle}} {
             return
         }
         foreach w [winfo children [dict get $change frame]] {
-            if {[info object isa typeof $w ::spicetracesurfer::gui::PlotWindow] && [$w configure -inheritpreferences]} {
-                $w applyPreferences [dict create -title [dict get $change title]]
+            if {[info object isa typeof $w ::spicetracesurfer::gui::PlotWindow]} {
+                $w configure -title [dict get $change title]
             }
         }
     }
@@ -5435,7 +5468,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         $Subwidgets(layoutManager) header $leaf -title $title
         set w $frame.plotWin[incr PlotWindowCount]
         PlotWindow $w -type $type -title $title {*}$GraphPreferences\
-                -preferencescommand [namespace code [list my GetGraphPreferences $w]]\
+                -preferencescommand [namespace code {my GetGraphPreferences}]\
                 -destinationscommand [namespace code {my getGraphs}]
         # A caller can replace its own event binding without disabling panel navigation.
         set tag [namespace current]::plotEvents
@@ -5692,7 +5725,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
 
                 The constructor accepts the five [PlotPreferences] settings and two optional command prefixes.
                 The preferences provider returns a dictionary of option/value pairs for reset and resynchronisation.
-                Without a provider, reset restores the construction settings. The destinations provider supplies
+                Without a provider, reset restores the five initial preferences and keeps the current name.
+                Use [rendering] for current RBC values. The destinations provider supplies
                 the graph groups for cross-plot operations. Both callbacks run at global scope without extra arguments.
 
                 #### Automatic Y axes
@@ -5743,7 +5777,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             propertydescriptions {
                 -type {Read-only graph type selected at construction. Defaults to `graph`.}
-                -title {Text used when title display is enabled.}
+                -title {Logical name used when title display is enabled. Changing it preserves inheritance.}
                 -inheritpreferences {Follow panel defaults. Enabling immediately restores current defaults.}
                 -preferencescommand {Read-only command prefix supplying the latest defaults.}
                 -destinationscommand {Read-only command prefix supplying graph destinations.}
@@ -5782,14 +5816,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid InitialPreferences Selection
-    variable type preferencescommand destinationscommand AxisSettings AxisSerial
-    property type -kind readable
+    variable Title Initialized preferencescommand destinationscommand AxisSettings AxisSerial
+    property type -kind readable -get {
+        return [$Graphtoolbar configure -type]
+    }
     property preferencescommand -kind readable
     property destinationscommand -kind readable
     property title -get {
-        return [dict get $GraphPreferences -title]
+        return $Title
     } -set {
-        my SetGraphPreference -title $value
+        my ApplyOptions [dict create -title $value] identity
     }
     property inheritpreferences -get {
         return [dict get $GraphPreferences -inheritpreferences]
@@ -5832,7 +5868,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my RegisterAxis y2 default
         }
         set DefaultGrid [expr {![$Graph grid cget -hide]}]
-        dict set GraphPreferences -title {}
+        set Title {}
+        set Initialized 0
         dict set GraphPreferences -inheritpreferences 1
         if {$type in {graph trackgraph}} {
             set properties [$Graphtoolbar addContextMenu {Axis properties}]
@@ -5853,7 +5890,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my CreateElementMenu
         my SetTheme
         my ApplyOptions [dict merge $GraphPreferences $options] initial
-        set InitialPreferences [dict remove $GraphPreferences -inheritpreferences]
+        if {$preferencescommand eq {}} {
+            set InitialPreferences [dict remove $GraphPreferences -inheritpreferences]
+        }
         my CreatePreferencesMenu
         pack $Graphtoolbar -fill both -expand yes
         rename ::$Path ::$Path.fr
@@ -5868,6 +5907,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             break
         }]
         bindtags $Graph [linsert [bindtags $Graph] 0 traceDropTarget $tag]
+        set Initialized 1
     }
     destructor {
         # Release the private selection binding and dispose of the frame after either destruction path.
@@ -5925,7 +5965,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my ApplyOptions [my Defaults] reset
     }
     method applyPreferences {options args} {
-        # Apply a host update only while this window follows its host.
+        # Apply a host title independently of preference inheritance.
         #  options - Dictionary of changed graph settings.
         #  args - Optional shared vector ownership snapshot for label updates.
         #
@@ -5933,6 +5973,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # the five shared properties and the current title.
         if {[my configure -inheritpreferences]} {
             my ApplyOptions [dict remove $options -inheritpreferences] inherited {*}$args
+        } elseif {[dict exists $options -title]} {
+            my configure -title [dict get $options -title]
         }
     }
     method SetGraphPreference {key value} {
@@ -5947,10 +5989,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  reason - Origin of this update.
         #  args - Optional shared vector ownership snapshot.
         set changes {}
-        dict for {key value} $options {
-            if {$key ne {-title}} {
-                set value [my ValidatePreference $key $value]
-            }
+        set name [dict getdef $options -title $Title]
+        dict for {key value} [dict remove $options -title] {
+            set value [my ValidatePreference $key $value]
             if {[dict get $GraphPreferences $key] ne $value} {
                 dict set changes $key $value
             }
@@ -5959,7 +6000,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[dict exists $options -title] || [dict exists $options -showplottitles]} {
             set title {}
             if {[dict get $settings -showplottitles]} {
-                set title [dict get $settings -title]
+                set title $name
             }
             $Graph configure -title $title
         }
@@ -5976,6 +6017,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[dict exists $options -tracelabelformat] && [llength [$Graph element names]]} {
             my UpdateTraceLabels [dict get $settings -tracelabelformat] {*}$args
         }
+        set Title $name
         set GraphPreferences $settings
         if {$reason ne {initial} && [dict size $changes]} {
             my Notify <<PlotWindowPreferencesChanged>> [dict create reason $reason changes $changes\
@@ -5986,8 +6028,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Apply master visibility and placement without losing the selected mode.
         #  visible - Master visibility flag.
         #  mode - Shared, per-track or combined placement.
-        $Graph legend configure -hide [expr {!$visible || ($type eq {trackgraph} && $mode eq {perTrack})}]
-        if {$type eq {trackgraph}} {
+        set tracks [expr {[my configure -type] eq {trackgraph}}]
+        $Graph legend configure -hide [expr {!$visible || ($tracks && $mode eq {perTrack})}]
+        if {$tracks} {
             foreach track [$Graph track order] {
                 $Graph track legend $track configure -hide [expr {!$visible || $mode eq {global}}]
             }
@@ -6014,7 +6057,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     -variable [my varname GraphMenu](labels)\
                     -command [namespace code [list my EditGraphPreference labels]]
         }
-        if {$type eq {trackgraph}} {
+        if {[my configure -type] eq {trackgraph}} {
             menu $menu.mode -tearoff 0
             $menu add cascade -label {Track legends} -menu $menu.mode
             foreach {mode label} {global Global perTrack {Per track} both Both} {
@@ -6023,17 +6066,44 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
     }
+    method rendering {} {
+        # Read current RBC display values independently of the configured preferences.
+        #
+        # Returns: Displayed title, title, grid and global legend visibility, plus the ordered
+        # lists of tracks with visible grids and legends for a track graph.
+        set result [my GraphRendering]
+        if {[my configure -type] eq {trackgraph}} {
+            dict set result visibletrackgrids {}
+            dict set result visibletracklegends {}
+            foreach track [$Graph track order] {
+                if {![$Graph track grid $track cget -hide]} {
+                    dict lappend result visibletrackgrids $track
+                }
+                if {![$Graph track legend $track cget -hide]} {
+                    dict lappend result visibletracklegends $track
+                }
+            }
+        }
+        return $result
+    }
+    method GraphRendering {} {
+        # Read graph-wide display values without scanning individual tracks when posting a menu.
+        set title [$Graph cget -title]
+        return [dict create displaytitle $title titlevisible [expr {$title ne {}}]\
+                gridvisible [expr {![$Graph grid cget -hide]}] legendvisible [expr {![$Graph legend cget -hide]}]]
+    }
     method PostGraphPreferences {} {
         # Refresh this window's menu variables before posting.
         set GraphMenu(inherit) [my configure -inheritpreferences]
-        set GraphMenu(title) [expr {[$Graph cget -title] ne {}}]
-        set GraphMenu(grid) [expr {![$Graph grid cget -hide]}]
+        set display [my GraphRendering]
+        set GraphMenu(title) [dict get $display titlevisible]
+        set GraphMenu(grid) [dict get $display gridvisible]
         set GraphMenu(labels) [my configure -tracelabelformat]
         set GraphMenu(mode) [my configure -tracklegendmode]
-        if {$type eq {trackgraph}} {
+        if {[my configure -type] eq {trackgraph}} {
             set GraphMenu(legend) [my configure -showplotlegend]
         } else {
-            set GraphMenu(legend) [expr {![$Graph legend cget -hide]}]
+            set GraphMenu(legend) [dict get $display legendvisible]
         }
     }
     method EditGraphPreference {key} {
@@ -6132,7 +6202,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $Graph configure -markersaboveactive true
         }
         # track separators
-        if {$type eq {trackgraph}} {
+        if {[my configure -type] eq {trackgraph}} {
             $Graph configure -trackseparatorcolor $cross
         }
         # axes
@@ -6145,7 +6215,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # legend
         $Graph legend configure -background $plot -foreground $fg  -activebackground $legendActiveBg \
                 -activeforeground $legendActiveFg -activerelief flat
-        if {$type eq {trackgraph}} {
+        if {[my configure -type] eq {trackgraph}} {
             foreach track [$Graph track order] {
                 my StyleTrackLegend $track
             }
@@ -6192,7 +6262,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #
         # A valid result can be expanded as the optional track argument to addTrace.
         # Returns: A one-item list (empty track for ordinary graphs), or an empty list for a rejected drop.
-        if {$type ne {trackgraph}} {
+        if {[my configure -type] ne {trackgraph}} {
             # Ordinary graphs accept the entire widget, including the axes.
             set x [expr {$X - [winfo rootx $Graph]}]
             set y [expr {$Y - [winfo rooty $Graph]}]
@@ -6249,7 +6319,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                         -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
             }
         }
-        if {$type eq {trackgraph} && $track eq {}} {
+        if {[my configure -type] eq {trackgraph} && $track eq {}} {
             return
         }
         $menu add separator
@@ -6268,7 +6338,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method CheckEditableAxis {axis} {
         # Require a shared X axis or a plot-owned Y axis, including hidden slots.
         #  axis - Resolved RBC ID.
-        if {$type ni {graph trackgraph} || (![dict exists $AxisSettings $axis] &&
+        if {[my configure -type] ni {graph trackgraph} || (![dict exists $AxisSettings $axis] &&
                 $axis ni [$Graph xaxis use] && $axis ni [$Graph x2axis use])} {
             error "Axis '$axis' does not support property editing"
         }
@@ -6366,7 +6436,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$track eq {}} {
             return [$Graph axis names]
         }
-        if {$type ne {trackgraph} || $track ni [$Graph track order]} {
+        if {[my configure -type] ne {trackgraph} || $track ni [$Graph track order]} {
             error "Unknown track '$track'"
         }
         return [concat [$Graph xaxis use] [$Graph x2axis use] [my MarginAxes $track left] [my MarginAxes $track right]]
@@ -6499,7 +6569,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu delete 0 end
         $menu.remove delete 0 end
         $menu.rename delete 0 end
-        if {$type eq {trackgraph}} {
+        if {[my configure -type] eq {trackgraph}} {
             if {$track eq {}} {
                 $menu add command -label {No track at pointer} -state disabled
                 return
@@ -6578,14 +6648,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$side ni {left right}} {
             error {Expected left or right}
         }
-        if {$type eq {trackgraph}} {
+        if {[my configure -type] eq {trackgraph}} {
             if {$track eq {}} {
                 set track [lindex [$Graph track order] 0]
             }
             if {$track ni [$Graph track order]} {
                 error "Unknown track '$track'"
             }
-        } elseif {$type ne {graph} || $track ne {}} {
+        } elseif {[my configure -type] ne {graph} || $track ne {}} {
             error {Expected an ordinary graph without a track or a track graph}
         }
         if {[dict exists $options name]} {
@@ -6846,7 +6916,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set kind [dict getdef $AxisSettings $axis kind unmanaged]
         if {$kind ne {unmanaged}} {
             set tracks [list {}]
-            if {$type eq {trackgraph}} {
+            if {[my configure -type] eq {trackgraph}} {
                 set tracks [$Graph track order]
             }
             foreach track $tracks {
@@ -6875,7 +6945,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # settings.
         #
         # Returns: The new track name or an empty string for a stale anchor.
-        if {$type ne {trackgraph}} {
+        if {[my configure -type] ne {trackgraph}} {
             return -code error {Tracks require a trackgraph}
         }
         if {$side ni {before after}} {
@@ -6910,7 +6980,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my DeleteOwnedAxes $created
             return -options $options $message
         }
-        if {[info exists InitialPreferences]} {
+        if {$Initialized} {
             my Notify <<PlotWindowTrackAdded>> [dict create track $track anchor $anchor side $side]
         }
         return $track
@@ -6920,7 +6990,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  track - Track name within the graph.
         #
         # Returns: True for an existing track with no attached markers when another track would remain.
-        if {$type ne {trackgraph}} {
+        if {[my configure -type] ne {trackgraph}} {
             return 0
         }
         set order [$Graph track order]
@@ -7003,7 +7073,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu entryconfigure $titleIndex -label $title
         dict for {index requirement} $requirements {
             lassign $requirement number graphtype method
-            if {$type in $graphtype} {
+            if {[my configure -type] in $graphtype} {
                 if {[string index $number end] eq {+}} {
                     set enabled [expr {$count >= [string range $number 0 end-1]}]
                 } else {
@@ -7033,11 +7103,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Find the Y margins common to all requested elements.
         #  elements - Nonempty list of element IDs in this graph.
         # Returns: Axis names mapped to sides, empty for an unsupported plot or a mixed selection.
-        if {$type ni {graph trackgraph}} {
+        if {[my configure -type] ni {graph trackgraph}} {
             return {}
         }
         set track {}
-        if {$type eq {trackgraph}} {
+        if {[my configure -type] eq {trackgraph}} {
             set track [$Graph element cget [lindex $elements 0] -track]
             foreach element $elements {
                 if {[$Graph element cget $element -track] ne $track} {
@@ -7326,7 +7396,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
             }
         }
-        if {$type eq {trackgraph} && $track eq {}} {
+        if {[my configure -type] eq {trackgraph} && $track eq {}} {
             set track [lindex [$Graph track order] 0]
         }
         set xVec [$xTrace getVector]
@@ -7337,7 +7407,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set allocated {}
         $Graph pen create $pen {*}[my AutoPenStyle $pen]
         try {
-            if {$type in {graph trackgraph}} {
+            if {[my configure -type] in {graph trackgraph}} {
                 set axis [my AllocateAxis $yTrace $track]
                 dict set allocated $axis 1
                 lappend mapping -mapy $axis

@@ -155,7 +155,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ FollowTrace\fP \fIw\fP
 .br
-\fBPLOTSPANELOBJ GetGraphPreferences\fP \fIw\fP
+\fBPLOTSPANELOBJ GetGraphPreferences\fP
 .br
 \fBPLOTSPANELOBJ getGraphs\fP
 .br
@@ -295,6 +295,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ graph\fP \fI?args?\fP
 .br
+\fBPLOTWINDOWOBJ GraphRendering\fP
+.br
 \fBPLOTWINDOWOBJ GridUsesAxis\fP \fIaxis track\fP
 .br
 \fBPLOTWINDOWOBJ HideElements\fP
@@ -344,6 +346,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ removeVectorElements\fP \fIowners\fP
 .br
 \fBPLOTWINDOWOBJ renameAxis\fP \fIaxis name\fP
+.br
+\fBPLOTWINDOWOBJ rendering\fP
 .br
 \fBPLOTWINDOWOBJ resetPreferences\fP
 .br
@@ -715,6 +719,11 @@ needed for deletion, rollback or transfer local to that operation\&.
 └───────────────────────────────────┴────────────┴───────────────────────────────────────────────────┘
 .fi
 .RE
+.PP
+The graphtoolbar owns the immutable graph type\&. Read it through the plot window's -type
+property\&. Splitlayout owns the pane name\&. \fIPlotsPanel\fP forwards each rename to the plot
+window's -title, even when the graph title is hidden\&. A standalone window also has this
+logical name\&. RBC owns the title currently drawn on the graph\&.
 .PP
 For example, AxisSettings is keyed by RBC axis ID\&. Its kind, key, optional name,
 follow, edited and serial fields describe allocation, identity and editing policy\&.
@@ -1242,9 +1251,10 @@ not roll back earlier changes\&. Reopening the dialog reloads the committed valu
 \fIPlotsPanel\fP and \fIPlotWindow\fP both use the \fIPlotPreferences\fP mixin\&.
 Each panel keeps the defaults\&. Each plot window owns its inheritance flag and current values\&. New graphs
 receive all defaults\&. Later changes reach following graphs even on inactive tabs or in hidden or
-floating panes\&. Pane renames update inherited titles when title display is enabled\&.
+floating panes\&. Renaming a pane preserves its inheritance flag\&. Enabling title display later
+uses the latest name\&. A rename records only plot rename\&.
 .PP
-A local menu or property edit stops propagation for the entire graph\&. Reset copies the current defaults once
+A local preference edit stops propagation for the entire graph\&. Reset copies the current defaults once
 and leaves the flag unchanged\&. Enabling inheritance copies them and resumes propagation\&. Direct
 RBC calls bypass this policy\&. Use the plot window properties for edits that should stop
 inheritance\&. Theme changes, automatic pen colours and named fonts remain independent of this flag\&.
@@ -1254,6 +1264,43 @@ graph grid until explicitly configured in RBC\&. Changing the graph grid leaves 
 intact\&. For track graphs, trackLegendMode selects a shared legend (global), local legends
 (perTrack) or both\&. Hiding legends preserves this choice\&. A new track uses the graph's
 current settings, including local edits made while inheritance is disabled\&.
+.PP
+Keep the five configured preferences in GraphPreferences alongside the inheritance flag\&.
+An independent plot saves the initial preferences for reset\&. A managed plot asks its provider
+for the current defaults\&. Both keep the original grid visibility to resolve default\&.
+The construction guard suppresses the initial track event independently of the reset policy\&.
+.PP
+Read the following fields through plot info\&. The inspector shows the rendering fields as
+read-only values\&. Each query reads RBC again\&. After a direct RBC edit, reopen Properties
+to refresh an already open inspector\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────────────────────┬────────────────────────────┬─────────────────────────────────────────┐
+│ Configured choice               │ Current rendering          │ Meaning                                 │
+├─────────────────────────────────┼────────────────────────────┼─────────────────────────────────────────┤
+│ title, showplottitles           │ displaytitle, titlevisible │ Current text and whether it is nonempty │
+│ plotgrid                        │ gridvisible                │ Graph grid before track overrides       │
+│ showplotlegend                  │ legendvisible              │ Global legend only                      │
+│ tracklegendmode, showplotlegend │ visibletracklegends        │ Tracks showing a local legend, in order │
+│ plotgrid and track overrides    │ visibletrackgrids          │ Tracks showing a grid, in order         │
+└─────────────────────────────────┴────────────────────────────┴─────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Only track graphs include the two track lists\&. The track graph menu uses the master legend
+switch because the global legend can be hidden while every local legend is visible\&.
+A displayed label cannot recover tracelabelformat\&. Use the configured format for future traces\&.
+.PP
+For example, inspect the grid without losing the distinction between default and on\&.
+.PP
+.RS 4n
+.nf
+set scope [lindex [plot list] 0]
+set state [plot info $scope]
+list [dict get $state plotgrid] [dict get $state gridvisible]
+.fi
+.RE
 .SS "TRACE LABELS"
 .PP
 The traceLabelFormat preference controls legend text\&. For a RAW trace, short shows the trace
@@ -2788,7 +2835,7 @@ FollowTrace
 Reveal the docked destination after insertion and respect the host's keyboard focus policy\&.
 .TP
 GetGraphPreferences
-Supply the current panel defaults and resolve the latest pane title on reset\&.
+Return the current panel defaults for reset and resynchronisation\&.
 .TP
 getGraphs
 Group graph records by pane state, omitting empty groups\&.
@@ -2800,7 +2847,7 @@ GetTabsTitles
 Read the current tab labels\&.
 .TP
 GraphPaneChanged
-Forward pane renames to following plots even when titles are currently hidden\&.
+Forward pane renames to all plots even when titles are currently hidden\&.
 .TP
 GraphRecords
 Collect graphtoolbar records for a sequence of panes\&.
@@ -3158,22 +3205,11 @@ Plot window that emitted the event\&.
 \fBGetGraphPreferences\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Supply the current panel defaults and resolve the latest pane title on reset\&.
+Return the current panel defaults for reset and resynchronisation\&.
 .RS 4n
-\fBPLOTSPANELOBJ GetGraphPreferences\fP \fIw\fP
+\fBPLOTSPANELOBJ GetGraphPreferences\fP
 .br
 .RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-w
-Managed plot window\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-Option dictionary for the plot window\&.
 .PP
 .RS -4n
 \fBgetGraphs\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -3234,7 +3270,7 @@ Titles in notebook order\&.
 \fBGraphPaneChanged\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Forward pane renames to following plots even when titles are currently hidden\&.
+Forward pane renames to all plots even when titles are currently hidden\&.
 .RS 4n
 \fBPLOTSPANELOBJ GraphPaneChanged\fP \fIchange\fP
 .br
@@ -3571,7 +3607,8 @@ set graph [\&.plot subwidget graph]
 .PP
 The constructor accepts the five \fIPlotPreferences\fP settings and two optional command prefixes\&.
 The preferences provider returns a dictionary of option/value pairs for reset and resynchronisation\&.
-Without a provider, reset restores the construction settings\&. The destinations provider supplies
+Without a provider, reset restores the five initial preferences and keeps the current name\&.
+Use \fIrendering\fP for current RBC values\&. The destinations provider supplies
 the graph groups for cross-plot operations\&. Both callbacks run at global scope without extra arguments\&.
 .PP
 \fBAutomatic Y axes\fR
@@ -3663,7 +3700,7 @@ ApplyOptions
 Validate the batch, apply each affected visual once and report effective changes\&.
 .TP
 applyPreferences
-Apply a host update only while this window follows its host\&.
+Apply a host title independently of preference inheritance\&.
 .TP
 AutoPenStyle
 Translate an automatic pen name into a zero-based style index\&.
@@ -3782,6 +3819,9 @@ Select a palette for the active ttk theme\&.
 graph
 Forward an RBC graph operation without altering the inheritance flag\&.
 .TP
+GraphRendering
+Read graph-wide display values without scanning individual tracks when posting a menu\&.
+.TP
 GridUsesAxis
 Check the grid mapping even when the grid is hidden\&.
 .TP
@@ -3893,6 +3933,9 @@ Remove dependent elements as part of a source edit, without issuing another user
 renameAxis
 Change a managed Y axis name, preserving explicit titles and automatic routing\&.
 .TP
+rendering
+Read current RBC display values independently of the configured preferences\&.
+.TP
 resetPreferences
 Apply the latest defaults once and preserve the inheritance flag\&.
 .TP
@@ -3964,7 +4007,7 @@ Readable, writable\&. Inherited\&.
 Readable, writable\&. Inherited\&.
 .TP
 -title
-Readable, writable\&. Text used when title display is enabled\&.
+Readable, writable\&. Logical name used when title display is enabled\&. Changing it preserves inheritance\&.
 .TP
 -tracelabelformat
 Readable, writable\&. Inherited\&.
@@ -4204,7 +4247,7 @@ Optional shared vector ownership snapshot\&.
 \fBapplyPreferences\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Apply a host update only while this window follows its host\&.
+Apply a host title independently of preference inheritance\&.
 .RS 4n
 \fBPLOTWINDOWOBJ applyPreferences\fP \fIoptions ?args?\fP
 .br
@@ -4919,6 +4962,16 @@ Graph subcommand and arguments\&.
 Result of the graph command\&.
 .PP
 .RS -4n
+\fBGraphRendering\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read graph-wide display values without scanning individual tracks when posting a menu\&.
+.RS 4n
+\fBPLOTWINDOWOBJ GraphRendering\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBGridUsesAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -5400,6 +5453,21 @@ New local name\&.
 \fBReturn value\fR
 .PP
 The public name\&.
+.PP
+.RS -4n
+\fBrendering\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read current RBC display values independently of the configured preferences\&.
+.RS 4n
+\fBPLOTWINDOWOBJ rendering\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Displayed title, title, grid and global legend visibility, plus the ordered
+lists of tracks with visible grids and legends for a track graph\&.
 .PP
 .RS -4n
 \fBresetPreferences\fR (::spicetracesurfer::gui::PlotWindow)

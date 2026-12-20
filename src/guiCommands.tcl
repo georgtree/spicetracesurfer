@@ -1333,13 +1333,15 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
     }
 
     proc Info {session args} {
-        # Read the placement and effective settings of a plot.
+        # Read placement, configured preferences and current RBC display values.
         #  plot - Visible plot title.
         #
         # For a detached pane, tab identifies its remembered home.
         #
         # Synopsis: plot
-        # Returns: A dictionary with title, state, locked, tab, type, inheritpreferences and local graph settings.
+        # Returns: A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings.
+        # The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
+        # Track graphs include visibletrackgrids and visibletracklegends in track order.
         # Floating panes also report geometry.
         set opts [Parse {plot info} {Read pane properties} {
             {plot -help {Visible plot title}}
@@ -1352,7 +1354,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set result [PaneInfo $manager $title $record]
         dict set result tab [$manager tabtitle [$manager tab $id]]
         return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
-                                                  plotgrid tracklegendmode tracelabelformat}]]
+                                                  plotgrid tracklegendmode tracelabelformat}] [$w rendering]]
     }
 
     proc Remove {session args} {
@@ -1471,7 +1473,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #    `full` to include the source.
         #
         # Supply at least one setting. A local edit disables inheritance for the entire plot. Use `plot info` to
-        # read the effective settings and `plot inherit` to resume following session changes.
+        # compare configured settings with current rendering and `plot inherit` to resume following session changes.
         #
         # Synopsis: plot option value ?option value ...?
         # Returns: An empty string.

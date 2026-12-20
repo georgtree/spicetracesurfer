@@ -3503,6 +3503,40 @@ test properties-1.4 {reveal the hidden pane, edit a result and clear the sheet o
     lappend result [$editor.table get 1,0] [expr {[$book select] eq "$book.dataPanel"}]
 } -cleanup ::app::cleanup -result {1 {scaled data} {{scaled data}} {} 1}
 
+test plotSettings-live-1.1 {inspector and plot info distinguish RBC rendering from configured preferences} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [::app::graph]
+    set editor [::app::widget properties]
+} -body {
+    $g configure -title External
+    $g grid configure -hide false
+    $g legend configure -hide true
+    set state [::app::plot info $p]
+    ::app::session properties plot $p
+    update
+    set result [lmap key {title displaytitle showplottitles titlevisible plotgrid gridvisible showplotlegend
+            legendvisible inheritpreferences} {
+        list [dict get $state $key] [$editor value $key]
+    }]
+    $g grid configure -hide true
+    lappend result [dict get [::app::plot info $p] gridvisible]
+} -cleanup ::app::cleanup -result {{{Plot 1} {Plot 1}} {External External} {0 false} {1 true} {default default} {1 true} {1 true} {0 false} {1 true} 0}
+
+test plotSettings-live-1.2 {a local plot keeps its policy and records only the rename} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::plot configure {Plot 1} -showplottitles true -plotgrid on
+} -body {
+    ::app::record start
+    ::app::plot rename {Plot 1} Output
+    update
+    set commands [::app::record stop]
+    set info [::app::plot info Output]
+    list $commands [dict get $info displaytitle] [dict get $info inheritpreferences] [dict get $info plotgrid]
+} -cleanup ::app::cleanup -result {{{plot rename {Plot 1} Output}} Output 0 on}
+
 test properties-1.5 {track settings, plot rename and removal follow the same window} \
         -constraints displayAvailable -setup {
     ::app::setup

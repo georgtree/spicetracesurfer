@@ -1511,7 +1511,7 @@ Focus a visible pane\&.
 Hide a pane\&.
 .TP
 \fIinfo\fP
-Read the placement and effective settings of a plot\&.
+Read placement, configured preferences and current RBC display values\&.
 .TP
 \fIinherit\fP
 Enable or disable following session preferences\&.
@@ -1644,7 +1644,7 @@ Track legend placement\&. Choose from global, perTrack, both\&.
 \fBDescription\fR
 .PP
 Supply at least one setting\&. A local edit disables inheritance for the entire plot\&. Use plot info to
-read the effective settings and plot inherit to resume following session changes\&.
+compare configured settings with current rendering and plot inherit to resume following session changes\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -1805,7 +1805,7 @@ An empty string\&.
 \fBplot info\fR (::commandReference::public)
 .RE
 .PP
-Read the placement and effective settings of a plot\&.
+Read placement, configured preferences and current RBC display values\&.
 .RS 4n
 \fBplot info\fP \fIplot\fP
 .br
@@ -1824,7 +1824,9 @@ For a detached pane, tab identifies its remembered home\&.
 .PP
 \fBReturn value\fR
 .PP
-A dictionary with title, state, locked, tab, type, inheritpreferences and local graph settings\&.
+A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings\&.
+The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend)\&.
+Track graphs include visibletrackgrids and visibletracklegends in track order\&.
 Floating panes also report geometry\&.
 .PP
 .RS -4n

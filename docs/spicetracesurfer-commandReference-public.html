@@ -513,6 +513,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#exportelements"><code class="docutils literal notranslate"><span class="pre">ExportElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#generatelinestyle"><code class="docutils literal notranslate"><span class="pre">GenerateLineStyle</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graph"><code class="docutils literal notranslate"><span class="pre">graph</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graphrendering"><code class="docutils literal notranslate"><span class="pre">GraphRendering</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#gridusesaxis"><code class="docutils literal notranslate"><span class="pre">GridUsesAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#hideelements"><code class="docutils literal notranslate"><span class="pre">HideElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aidentifyelement"><code class="docutils literal notranslate"><span class="pre">IdentifyElement</span></code></a></li>
@@ -538,6 +539,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removetrack"><code class="docutils literal notranslate"><span class="pre">removeTrack</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removevectorelements"><code class="docutils literal notranslate"><span class="pre">removeVectorElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#renameaxis"><code class="docutils literal notranslate"><span class="pre">renameAxis</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#rendering"><code class="docutils literal notranslate"><span class="pre">rendering</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#resetpreferences"><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#resolveaxis"><code class="docutils literal notranslate"><span class="pre">resolveAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#selectedelements"><code class="docutils literal notranslate"><span class="pre">selectedElements</span></code></a></li>
@@ -1475,7 +1477,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aplot20hide"><span class="std std-ref">hide</span></a></dt><dd><p>Hide a pane.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aplot20info"><span class="std std-ref">info</span></a></dt><dd><p>Read the placement and effective settings of a plot.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aplot20info"><span class="std std-ref">info</span></a></dt><dd><p>Read placement, configured preferences and current RBC display values.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aplot20inherit"><span class="std std-ref">inherit</span></a></dt><dd><p>Enable or disable following session preferences.</p>
 </dd>
@@ -1557,7 +1559,7 @@ enclosing group.</p>
 </dl>
 <p class="rubric">Description</p>
 <p>Supply at least one setting. A local edit disables inheritance for the entire plot. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code> to
-read the effective settings and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> to resume following session changes.</p>
+compare configured settings with current rendering and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> to resume following session changes.</p>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
@@ -1654,7 +1656,7 @@ no effect.</p>
 </section>
 <section id="plot-info">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20info"></span><span id="index-99"></span><span id="index-98"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code><a class="headerlink" href="#plot-info" title="Link to this heading"></a></h3>
-<p>Read the placement and effective settings of a plot.</p>
+<p>Read placement, configured preferences and current RBC display values.</p>
 <pre class="literal-block"><strong>plot info</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -1664,7 +1666,9 @@ no effect.</p>
 <p class="rubric">Description</p>
 <p>For a detached pane, tab identifies its remembered home.</p>
 <p class="rubric">Return value</p>
-<p>A dictionary with title, state, locked, tab, type, inheritpreferences and local graph settings.
+<p>A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings.
+The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
+Track graphs include visibletrackgrids and visibletracklegends in track order.
 Floating panes also report geometry.</p>
 </section>
 <section id="plot-inherit">
