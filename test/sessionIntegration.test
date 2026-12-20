@@ -205,7 +205,7 @@ test fileSources-1.2 {reopen by normalized path and reveal the hidden panel with
     set first [::app::loadFile [::app::copyRaw $dir a.raw]]
     ::app::loadFile [::app::copyRaw $dir b.raw]
     set tree [::app::tree]
-    set frame [winfo parent [::app::widget dataPanel]]
+    set frame [winfo parent [::app::widget dataBook]]
     .app.topLayout hide [.app.topLayout node $frame]
     set again [::app::loadFile [file join $dir . a.raw]]
     list [expr {$again eq $first}] [llength [$tree children {}]] [expr {[$tree selection] eq [list $first]}] \
@@ -381,7 +381,7 @@ test session-1.2 {View toggles every panel and restores an undocked console} \
     set menu .app.mainMenu.view
 } -body {
     set states {}
-    foreach key {dataPanel plotsPanel console} label {{Data panel} {Plots panel} Console} {
+    foreach key {dataBook plotsPanel console} label {Inspector {Plots panel} Console} {
         set frame [winfo parent [::app::widget $key]]
         foreach action {hide show} {
             uplevel #0 [$menu cget -postcommand]
@@ -1290,7 +1290,7 @@ test commands-2.1 {panel placement, focus and locking preserve the original cont
     set frame [winfo parent [::app::widget plotsPanel]]
     lappend result [expr {[focus -lastfor .app] eq $frame}] \
             [expr {$original eq [list [::app::tree] [::app::graph] [::app::widget console]]}]
-} -cleanup ::app::cleanup -result {{Console {Data panel} {Plots panel}} horizontal {Data panel} Console vertical Console 1 1 1 hidden 1 floating 1 docked 1 1}
+} -cleanup ::app::cleanup -result {{Console Inspector {Plots panel}} horizontal Inspector Console vertical Console 1 1 1 hidden 1 floating 1 docked 1 1}
 
 test commands-2.2 {preference dialog reuse, atomic validation, global reset and local reset} \
         -constraints displayAvailable -setup {
@@ -1709,7 +1709,7 @@ test recording-2.2 {replay panel changes, tab and pane deletion and independent 
     $m.tabAdd invoke
     $m deletetab [$m selecttab]
     update
-    ::app::panel lock {Data panel} true
+    ::app::panel lock Inspector true
     ::integration::replay [file join $dir layout.tcl]
 } -cleanup {
     ::app::cleanup
@@ -2847,6 +2847,248 @@ test traceRemoval-1.4 {stale result, literal name reuse, obsolete menu and recor
     ::app::cleanup
     removeDirectory deleteResult
 } -result {1 0 {} {calculation sample.csv}}
+
+test properties-1.1 {fixed side tabs, explicit source editing, validation, live identity and recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set source [[::app::sample] getOwner]
+    set book [::app::widget dataBook]
+    set editor [::app::widget properties]
+    set table $editor.table
+} -body {
+    set result [list [llength [$book tabs]] [expr {[$book select] eq [::app::widget dataPanel]}]]
+    foreach theme {dark light} {
+        ::app::prefs set -theme $theme
+        update
+        lappend result [ttk::style lookup [$book cget -style].Tab -textangle] [$book identify tab 8 8]
+    }
+    ::app::record start
+    [::app::context $source source] invoke Properties...
+    update
+    lappend result [expr {[$book select] eq $editor}] [$editor value name] [$editor edit filepath]
+    set input [$editor edit name]
+    $input delete 0 end
+    $input insert 0 calculation
+    $editor commit
+    update
+    lappend result [winfo exists $input]
+    $input delete 0 end
+    $input insert 0 {new [1]}
+    $editor commit
+    update
+    lappend result [$editor value name] [::app::record stop]
+    ::app::data rename {new [1]} renamed
+    update
+    lappend result [$editor value name]
+    ::app::data remove renamed
+    update
+    lappend result [$table get 1,0]
+} -cleanup ::app::cleanup -result {2 1 90 0 90 0 1 sample.csv {} 1 {new [1]} {{data rename sample.csv {new [1]}}} renamed {}}
+
+test properties-1.2 {RAW and trace rows, explicit axis override and retained target} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set raw [::app::loadFile $::app::fixture]
+    set editor [::app::widget properties]
+    set table $editor.table
+} -body {
+    [::app::context [$raw getRawPlot plot0] rawplot] invoke Properties...
+    update
+    set result [list [$editor value name] [$editor edit name]]
+    set trace [::app::sample]
+    update
+    [::app::context $trace trace] invoke Properties...
+    update
+    [::app::tree] selection set $raw
+    update
+    lappend result [$editor value name] [$editor edit name]
+    set combo [$editor edit axis]
+    $combo set {sample.csv signal}
+    event generate $combo <<ComboboxSelected>>
+    update
+    lappend result [$editor value axis] [dict get [::app::trace info {sample.csv signal}] axis]
+    ::app::session properties source calculation
+    lappend result [$editor edit name] [catch {::app::session properties element missing bad}] [$editor value name]
+} -cleanup ::app::cleanup -result {plot0 {} signal {} {sample.csv signal} {sample.csv signal} {} 1 calculation}
+
+test properties-1.3 {plot and waveform menus, selection changes, deletion and immediate reuse of line1} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set plot {Plot 1}
+    set line [::app::trace add $plot {sample.csv signal}]
+    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set menu [$w subwidget contextMenu]
+    set editor [::app::widget properties]
+    set table $editor.table
+} -body {
+    [$menu entrycget {Graph preferences} -menu] invoke Properties...
+    update
+    set combo [$editor edit plotgrid]
+    $combo set on
+    $editor commit
+    update
+    set result [list [$editor value plotgrid] [$editor value inheritpreferences]]
+    ::app::element select $plot [list $line]
+    update
+    set actions [$menu entrycget {Selected waveforms} -menu]
+    uplevel #0 [$actions cget -postcommand]
+    $actions invoke Properties...
+    update
+    lappend result [$editor value name] [$editor value selected] [$editor value ydata]
+    set combo [$editor edit selected]
+    $combo set 0
+    $editor commit
+    update
+    lappend result [::app::element selected $plot] [$editor value selected]
+    ::app::element remove $plot -elements [list $line]
+    ::app::trace add $plot {sample.csv signal}
+    update
+    lappend result [$table get 1,0]
+} -cleanup ::app::cleanup -result {on 0 line1 1 {sample.csv signal} {} 0 {}}
+
+test properties-1.4 {reveal the hidden pane, edit a result and clear the sheet on removal} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
+    set editor [::app::widget properties]
+    set book [::app::widget dataBook]
+} -body {
+    ::app::panel hide Inspector
+    ::app::session properties trace {calculation scaled}
+    update
+    set result [list [winfo ismapped $editor]]
+    set input [$editor edit name]
+    $input delete 0 end
+    $input insert 0 {scaled data}
+    $editor commit
+    update
+    lappend result [$editor value name] [::app::trace list calculation]
+    $book select [::app::widget dataPanel]
+    ::app::trace remove {calculation {scaled data}}
+    update
+    lappend result [$editor.table get 1,0] [expr {[$book select] eq [::app::widget dataPanel]}]
+} -cleanup ::app::cleanup -result {1 {scaled data} {{scaled data}} {} 1}
+
+test properties-1.5 {track settings, plot rename and removal follow the same window} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::addPane {Track graph}
+    set editor [::app::widget properties]
+} -body {
+    ::app::session properties plot {Plot 2}
+    update
+    set input [$editor edit tracklegendmode]
+    $input set both
+    $editor commit
+    ::app::plot rename {Plot 2} {-help}
+    update
+    set result [list [$editor value title] [$editor value tracklegendmode]]
+    ::app::plot remove -- -help
+    update
+    lappend result [$editor.table get 1,0]
+} -cleanup ::app::cleanup -result {-help both {}}
+
+test properties-1.6 {axis picker pins an explicit trace and restores default with a live waveform} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set plot {Plot 1}
+    set path {sample.csv signal}
+    set line [::app::trace add $plot $path]
+    ::app::session properties trace $path
+    update
+    set editor [::app::widget properties]
+} -body {
+    set result [list [$editor value axis] [$editor value axisoverride]]
+    ::app::record start
+    foreach choice [list {sample.csv time} $path default] {
+        set input [$editor edit axis]
+        update
+        set i [lsearch -exact [$input cget -values] $choice]
+        $input current $i
+        event generate $input <<ComboboxSelected>>
+        update
+        lappend result [$editor value axisoverride] [dict get [::app::element info $plot $line] xdata]
+    }
+    lappend result [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
+} -cleanup ::app::cleanup -result {{sample.csv time} Default Explicit {sample.csv time} Explicit {sample.csv signal} Default {sample.csv time} {{trace axis} {trace axis} {trace axis}}}
+
+test properties-1.7 {Inspector is the only public name for the pane and its recorded actions} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set m [::app::widget topLayout]
+    set id [$m locate [::app::widget dataBook]]
+} -body {
+    set result [list [$m header $id -title] [dict get [lindex [dict get [::app::panel layout] children] 0] title]]
+    lappend result [catch {::app::panel info {Data panel}}]
+    ::app::record start
+    foreach action {lock lock close} {
+        namespace eval [info object namespace $m] [list my GripAction $id $action]
+    }
+    update
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result {Inspector Inspector 1 {{panel lock Inspector 1} {panel lock Inspector 0} {panel hide Inspector}}}
+
+test properties-1.8 {editing shows the resolved axis without changing or recording its mode} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set path {sample.csv signal}
+    ::app::session properties trace $path
+    update
+    set editor [::app::widget properties]
+} -body {
+    set result {}
+    foreach axis [list default $path] {
+        ::app::trace axis $path $axis
+        update
+        ::app::record start
+        foreach key {Return Escape} {
+            set input [$editor edit axis]
+            update
+            lappend result [expr {[$input get] eq [$editor value axis]}]
+            event generate $input <$key>
+            update
+            lappend result [winfo exists $input]
+        }
+        lappend result [dict get [::app::trace info $path] axisoverride] [::app::record stop]
+    }
+    set result
+} -cleanup ::app::cleanup -result {1 0 1 0 {} {} 1 0 1 0 {sample.csv signal} {}}
+
+testConstraint listPopdown [expr {[testConstraint displayAvailable] && [tk windowingsystem] in {x11 win32}}]
+test properties-1.9 {axis dropdown fits the widest path without widening the inline field} \
+        -constraints listPopdown -setup {
+    ::app::setup
+    ::app::sample
+    set name {long source [1] with spaces and punctuation.csv}
+    ::app::loadFile [makeFile "time,signal\n1,1\n2,2\n3,3\n" $name] csv
+    ::app::session properties trace {sample.csv signal}
+    update
+    set editor [::app::widget properties]
+    set input [$editor edit axis]
+    $input configure -height 2
+    update
+} -body {
+    set field [winfo width $input]
+    set before [$input get]
+    ::ttk::combobox::Post $input
+    update
+    set lb $input.popdown.f.l
+    set longest 0
+    foreach value [$input cget -values] {
+        set longest [expr {max($longest, [font measure [$lb cget -font] $value])}]
+    }
+    list [winfo ismapped $lb] [expr {[winfo width $lb] >= $longest}] \
+            [expr {[winfo width $input] == $field && $field < $longest}] [expr {[$input get] eq $before}]
+} -cleanup {
+    if {[info exists input] && [winfo exists $input]} {
+        ::ttk::combobox::Unpost $input
+    }
+    ::app::cleanup
+} -result {1 1 1 1}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove

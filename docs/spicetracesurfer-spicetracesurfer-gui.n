@@ -321,6 +321,32 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPREFERENCESWINDOWOBJ WindowDestroyed\fP \fIw\fP
 .br
+\fBPropertyEditor create OBJNAME\fP \fIw\fP
+.br
+\fBPropertyEditor new\fP \fIw\fP
+.br
+\fBPROPERTYEDITOROBJ destroy\fP
+.br
+\fBPROPERTYEDITOROBJ cancel\fP
+.br
+\fBPROPERTYEDITOROBJ commit\fP \fI?selected?\fP
+.br
+\fBPROPERTYEDITOROBJ display\fP \fItitle rows command ?force?\fP
+.br
+\fBPROPERTYEDITOROBJ edit\fP \fIkey\fP
+.br
+\fBPROPERTYEDITOROBJ EditRow\fP \fIrow\fP
+.br
+\fBPROPERTYEDITOROBJ FitTable\fP
+.br
+\fBPROPERTYEDITOROBJ MeasureTable\fP
+.br
+\fBPROPERTYEDITOROBJ refreshStyle\fP
+.br
+\fBPROPERTYEDITOROBJ SizeDropdown\fP \fIinput\fP
+.br
+\fBPROPERTYEDITOROBJ value\fP \fIkey\fP
+.br
 \fBSession create OBJNAME\fP \fIpath\fP
 .br
 \fBSession new\fP \fIpath\fP
@@ -333,6 +359,12 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace\fP
 .br
+\fBSESSIONOBJ ApplyProperty\fP \fIkey value\fP
+.br
+\fBSESSIONOBJ AxisCandidates\fP \fItrace\fP
+.br
+\fBSESSIONOBJ AxisPaths\fP \fItrace\fP
+.br
 \fBSESSIONOBJ BackgroundError\fP \fImessage options\fP
 .br
 \fBSESSIONOBJ Baseline\fP
@@ -344,6 +376,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ BuildTraceMenu\fP \fItrace\fP
 .br
 \fBSESSIONOBJ ChangeAxis\fP \fItrace axis\fP
+.br
+\fBSESSIONOBJ CheckReplacement\fP \fIdata\fP
+.br
+\fBSESSIONOBJ ClearProperties\fP
 .br
 \fBSESSIONOBJ Close\fP
 .br
@@ -358,6 +394,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ CreateRecordingMenu\fP \fImodel\fP
 .br
 \fBSESSIONOBJ CreateTopLayout\fP \fIoptions\fP
+.br
+\fBSESSIONOBJ CurrentPropertyPath\fP
 .br
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
 .br
@@ -409,6 +447,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ PlotChanged\fP \fIevent data\fP
 .br
+\fBSESSIONOBJ PlotProperties\fP \fIdata\fP
+.br
 \fBSESSIONOBJ PlotTrace\fP \fItrace graph ?track?\fP
 .br
 \fBSESSIONOBJ preferences\fP \fI?args?\fP
@@ -419,7 +459,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ PropagatePreferences\fP \fIchanged\fP
 .br
+\fBSESSIONOBJ PropertyPath\fP \fIkind object element\fP
+.br
 \fBSESSIONOBJ PublishResult\fP \fIoperation ?args?\fP
+.br
+\fBSESSIONOBJ QueueProperties\fP
 .br
 \fBSESSIONOBJ RecordDock\fP \fIkind manager name leaf\fP
 .br
@@ -430,6 +474,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
 .br
 \fBSESSIONOBJ RefreshCalculations\fP \fIbindings\fP
+.br
+\fBSESSIONOBJ RefreshProperties\fP \fI?force?\fP
 .br
 \fBSESSIONOBJ ReloadFileSource\fP \fIsource\fP
 .br
@@ -446,6 +492,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ ReportError\fP \fImessage options\fP
 .br
 \fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
+.br
+\fBSESSIONOBJ RequestProperties\fP \fIkind object ?element?\fP
 .br
 \fBSESSIONOBJ RequestTraceRemoval\fP \fItrace\fP
 .br
@@ -472,6 +520,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ SetWindowGeometry\fP
 .br
 \fBSESSIONOBJ showPreferences\fP
+.br
+\fBSESSIONOBJ ShowProperties\fP \fIkind object element\fP
 .br
 \fBSESSIONOBJ ShowWindow\fP
 .br
@@ -610,6 +660,71 @@ and add its public name to the map\&. Call Parse before resolving widgets so hel
 For a new group, also add its name to Groups\&. Test the shared action through the embedded console
 in sessionIntegration\&.test\&. Session creation checks all aliases for collisions before installation\&.
 Closing the session removes its aliases and preserves unrelated procedures and variables in ::app\&.
+.SS "FIXED PAGES AND PROPERTY INSPECTION"
+.PP
+The outer pane is named Inspector in the header, View menu, console and recordings\&.
+Its ttk notebook owns two permanent pages,
+\fIDataPanel\fP and \fIPropertyEditor\fP\&. The left strip uses 90-degree tab labels\&. Hiding or
+undocking the pane moves both pages together\&. To add a fixed tool such as cursor control,
+create a child of the same notebook and add a page in the session's CreateTopLayout method\&.
+.PP
+The GUI requires Tktable 2\&.12 or later in the 2\&.x series\&. Loading the data model and generating
+documentation do not require the extension\&. Open \fBProperties\&.\&.\&.\fP on a data tree row, in
+\fBGraph preferences\fP, or under \fBSelected waveforms\fP with one waveform selected\&.
+An explicit request reveals the pane and selects the Properties page\&. Tree selection, waveform
+selection and returning to Data leave the inspected target unchanged\&. Deleting the object clears
+the sheet\&. Opening a file returns to Data\&.
+.PP
+From a fresh console at the repository root, each inspection below replaces the previous target\&.
+.PP
+.RS 4n
+.nf
+data open test/tran\&.raw
+session properties source tran\&.raw
+session properties rawplot tran\&.raw plot0
+session properties trace {tran\&.raw plot0 v(vdd)}
+session properties plot {Plot 1}
+set line [trace add {Plot 1} {tran\&.raw plot0 v(vdd)}]
+session properties element {Plot 1} $line
+.fi
+.RE
+.PP
+Scroll horizontally to read long values\&. Edit Axis to choose a compatible trace or select
+default to restore the automatic axis\&. Axis mode indicates whether the path is explicit\&.
+The picker opens on the effective axis\&. On Windows and X11 the dropdown fits the widest
+available trace path up to the screen width, independently of the column width\&.
+Selecting the current path explicitly pins it\&.
+Pressing Return without choosing a value leaves the current mode unchanged\&.
+.PP
+A pencil marks editable rows\&. Double-click or press F2 or Return to edit\&. Return commits text,
+choosing a value commits a list selection, and Escape cancels the edit\&. A rejected name stays
+open for correction and the diagnostic goes to the console\&. Boolean choices use 1 for enabled
+and 0 for disabled\&.
+.PP
+.RS 4n
+.nf
+┌──────────┬─────────────────────────────────────────────────────┬───────────────────────────────────────────┐
+│ Target   │ Editable fields                                     │ Command used for edits                    │
+├──────────┼─────────────────────────────────────────────────────┼───────────────────────────────────────────┤
+│ Source   │ Name when renaming is enabled                       │ data rename                               │
+│ RAW plot │ None                                                │ Read-only metadata                        │
+│ Trace    │ Calculation name and display axis override          │ trace rename, trace axis                  │
+│ Plot     │ Title, inheritance, legend, grid and label settings │ plot rename, plot inherit, plot configure │
+│ Element  │ Selection of this waveform                          │ element select                            │
+└──────────┴─────────────────────────────────────────────────────┴───────────────────────────────────────────┘
+.fi
+.RE
+.PP
+The session stores object identity and resolves names at the time of each edit\&. Plot windows
+request inspection through <<PlotWindowProperties>>\&. The session builds rows from the
+corresponding info command and supplies the editor with one callback\&. The table never writes
+into a model object\&. The callback sends the public operation through Execute, so recording
+captures a successful edit once\&. Opening a page is navigation and does not enter the recording\&.
+Compatible axis paths are collected only when the chooser opens\&.
+.PP
+To support another target, add its public address to session properties, resolve the current
+address in PropertyPath, then describe the editable fields in RefreshProperties and dispatch
+them in ApplyProperty\&. Additional fields from the info command are read-only by default\&.
 .SS "CONSOLE CALCULATIONS"
 .PP
 Each session starts with an empty calculation source\&. From the application prompt use
@@ -3056,6 +3171,9 @@ Bind to the plot window itself\&. Each event carries a dictionary in %d with win
 pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded>> {report %d}\&.
 .TP
 \(bu
+<<PlotWindowProperties>> requests graph inspection, or waveform inspection when the payload includes the local element name\&.
+.TP
+\(bu
 <<PlotWindowTraceAdded>> fires synchronously after successful insertion by addTrace or addElement\&. Additional keys are element, trace (Y), axis (X) and track (empty for ordinary plots)\&. The panel uses this event for focus and tab selection\&.
 .TP
 \(bu
@@ -3137,7 +3255,7 @@ dropTarget
 Resolve a graph destination for trace insertion\&.
 .TP
 EditElement
-Reserve the selected waveform properties action\&. This callback currently does nothing\&.
+Request inspection of exactly one selected waveform\&.
 .TP
 EditGraphPreference
 Route a menu edit through the same setters as a programmatic change\&.
@@ -3647,7 +3765,7 @@ A one-item list (empty track for ordinary graphs), or an empty list for a reject
 \fBEditElement\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Reserve the selected waveform properties action\&. This callback currently does nothing\&.
+Request inspection of exactly one selected waveform\&.
 .RS 4n
 \fBPLOTWINDOWOBJ EditElement\fP
 .br
@@ -4440,6 +4558,237 @@ Widget pathname received by the callback\&.
 .RE
 .PP
 .RS -4n
+\fBPropertyEditor\fR (::spicetracesurfer::gui)
+.RE
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+cancel
+Removing the embedded window also destroys the temporary ttk editor\&.
+.TP
+commit
+Submit changed values only\&. Keep the field open when validation fails\&.
+.TP
+display
+Replace the sheet\&. Each key identifies one row independently of its caption\&.
+.TP
+edit
+Embed the appropriate ttk editor in a writable value cell\&.
+.TP
+EditRow
+Translate a mouse or keyboard request into a property key\&.
+.TP
+FitTable
+Fill the viewport when the two columns fit and scroll the excess otherwise\&.
+.TP
+MeasureTable
+Size each column for its widest literal value, including padding and the heading\&.
+.TP
+refreshStyle
+Match the classic table and its selection tags to the current ttk palette and fonts\&.
+.TP
+SizeDropdown
+Widen the list at posting time without changing the embedded editor or table geometry\&.
+.TP
+value
+Read a committed value\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Build a two-column property sheet independent of the inspected objects\&.
+.RS 4n
+\fBPropertyEditor create OBJNAME\fP \fIw\fP
+.br
+\fBPropertyEditor new\fP \fIw\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Frame pathname\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.RS 4n
+\fBPROPERTYEDITOROBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBcancel\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Removing the embedded window also destroys the temporary ttk editor\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ cancel\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBcommit\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Submit changed values only\&. Keep the field open when validation fails\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ commit\fP \fI?selected?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+selected
+True for a deliberate list selection\&. Compare it with the stored setting\&. A plain Return compares with the value shown when editing began\&. Optional, default false\&.
+.RE
+.PP
+.RS -4n
+\fBdisplay\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Replace the sheet\&. Each key identifies one row independently of its caption\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ display\fP \fItitle rows command ?force?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+title
+Description of the current target\&.
+.TP
+rows
+Ordered dictionary of keys to lists containing caption, value and optional editor\&. Omit the editor for read-only rows\&. Use text or a list starting with choice followed by values\&. For dynamic choices supply dynamic, a command prefix returning a list and optionally the stored setting when it differs from the displayed value\&.
+.TP
+command
+Command prefix receiving the key and proposed value\&. Return false to reject\&.
+.TP
+force
+Set false for a refresh to preserve an unchanged sheet and any pending edit\&. Optional, default true\&.
+.RE
+.PP
+.RS -4n
+\fBedit\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Embed the appropriate ttk editor in a writable value cell\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ edit\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Property key\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Input pathname or empty for read-only properties\&.
+.PP
+.RS -4n
+\fBEditRow\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Translate a mouse or keyboard request into a property key\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ EditRow\fP \fIrow\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+row
+Numeric table row below the title\&.
+.RE
+.PP
+.RS -4n
+\fBFitTable\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Fill the viewport when the two columns fit and scroll the excess otherwise\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ FitTable\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBMeasureTable\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Size each column for its widest literal value, including padding and the heading\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ MeasureTable\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBrefreshStyle\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Match the classic table and its selection tags to the current ttk palette and fonts\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ refreshStyle\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSizeDropdown\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Widen the list at posting time without changing the embedded editor or table geometry\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ SizeDropdown\fP \fIinput\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+input
+Read-only combobox containing the current choices\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Tk uses the combobox style's postoffset when placing the X11 and Windows popdown\&.
+Measure with the listbox font since the entry can use a different font\&.
+.PP
+.RS -4n
+\fBvalue\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Read a committed value\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ value\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Property key\&.
+.RE
+.PP
+.RS -4n
 \fBSession\fR (::spicetracesurfer::gui)
 .RE
 .PP
@@ -4467,6 +4816,15 @@ Add the same context choices to the console menubar and right-click menus\&.
 AddGraphSubmenu
 Append one destination group with a nested choice for each track graph\&.
 .TP
+ApplyProperty
+Route an edit through the normal command, validation and recording machinery\&.
+.TP
+AxisCandidates
+Collect compatible axes only when opening a picker\&.
+.TP
+AxisPaths
+Populate the inline picker with the reset action and literal public paths\&.
+.TP
 BackgroundError
 Handle uncaught binding and asynchronous errors for the lifetime of this session\&.
 .TP
@@ -4484,6 +4842,12 @@ Rebuild the destination menu from live docked, floating and hidden plots\&.
 .TP
 ChangeAxis
 Apply one display override and reconnect elements following the previous axis\&.
+.TP
+CheckReplacement
+Clear a deleted target even when its name is reused before idle\&.
+.TP
+ClearProperties
+Forget the target and any queued notification referring to it\&.
 .TP
 Close
 Destroy the session in response to a close request\&.
@@ -4506,8 +4870,11 @@ Add the Record cascade to the application menu and register its posting callback
 CreateTopLayout
 Create the outer splitlayout, populate its panes and connect the panel callbacks\&.
 .TP
+CurrentPropertyPath
+Return an empty list for deleted objects, including reused widget paths\&.
+.TP
 DataContextMenu
-Post the menu for the source or trace under the pointer\&.
+Post the menu for the source, RAW plot or trace under the pointer\&.
 .TP
 destroy
 Keep the evaluator and its result source alive until the running script returns\&.
@@ -4581,6 +4948,9 @@ Open a file once per session and select its row, restoring a hidden data panel i
 PlotChanged
 Translate an independent plot edit into its public command\&.
 .TP
+PlotProperties
+Inspect the graph or the single waveform identified by its menu\&.
+.TP
 PlotTrace
 Translate a tree drop or context menu choice into one trace add command\&.
 .TP
@@ -4596,8 +4966,14 @@ Group changed values by target widget and deduplicate actions in specification o
 PropagatePreferences
 Run the affected session actions, then configure each target with its grouped options\&.
 .TP
+PropertyPath
+Resolve the current public address without retaining mutable display names\&.
+.TP
 PublishResult
 Add a completed calculation to the tree before returning control to the script\&.
+.TP
+QueueProperties
+Coalesce command and widget notifications until the current action finishes\&.
 .TP
 RecordDock
 Recover a dock destination from the resulting sibling order and split orientation\&.
@@ -4613,6 +4989,9 @@ Append a command that takes one literal title, escaping the help switch if neces
 .TP
 RefreshCalculations
 Reconnect surviving plots and remove unusable bindings without discarding stale samples\&.
+.TP
+RefreshProperties
+Read metadata without loading trace samples\&. Keep an unchanged edit in progress\&.
 .TP
 ReloadFileSource
 Capture vector dependencies before the model can replace or destroy them\&.
@@ -4637,6 +5016,9 @@ Display one diagnostic with the original stack available through TkCon's error l
 .TP
 RequestFileAction
 Resolve the clicked object's current name only if it still belongs to this session\&.
+.TP
+RequestProperties
+Convert an explicit GUI request into a public session command\&.
 .TP
 RequestTraceRemoval
 Resolve the clicked object at invocation time so an old menu cannot delete a replacement\&.
@@ -4677,6 +5059,9 @@ Set the normal and minimum sizes while the window is still withdrawn\&.
 showPreferences
 Create the preferences window on first use and show it with the current session values\&.
 .TP
+ShowProperties
+Pin the requested object and reveal the shared page, even in a hidden data pane\&.
+.TP
 ShowWindow
 Process pending startup geometry and theme changes before showing the session window\&.
 .TP
@@ -4699,7 +5084,7 @@ UpdateViewMenu
 Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 .TP
 WatchGraph
-Connect a plot's committed edits and its graphtoolbar notifications to the recorder\&.
+Connect property requests, committed edits and graphtoolbar notifications to the session\&.
 .RE
 .PP
 .RS -4n
@@ -4788,6 +5173,64 @@ Graph records belonging to this group\&.
 .TP
 trace
 Trace object command\&.
+.RE
+.PP
+.RS -4n
+\fBApplyProperty\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Route an edit through the normal command, validation and recording machinery\&.
+.RS 4n
+\fBSESSIONOBJ ApplyProperty\fP \fIkey value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Writable row key\&.
+.TP
+value
+Proposed text or choice\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True when accepted\&. Report a rejection once and leave the editor open\&.
+.PP
+.RS -4n
+\fBAxisCandidates\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Collect compatible axes only when opening a picker\&.
+.RS 4n
+\fBSESSIONOBJ AxisCandidates\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace whose horizontal axis will change\&.
+.RE
+.PP
+.RS -4n
+\fBAxisPaths\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Populate the inline picker with the reset action and literal public paths\&.
+.RS 4n
+\fBSESSIONOBJ AxisPaths\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Inspected trace\&.
 .RE
 .PP
 .RS -4n
@@ -4908,6 +5351,33 @@ Replacement X trace, or empty to restore the default\&.
 .RE
 .PP
 .RS -4n
+\fBCheckReplacement\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Clear a deleted target even when its name is reused before idle\&.
+.RS 4n
+\fBSESSIONOBJ CheckReplacement\fP \fIdata\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+data
+PlotWindowTraceAdded dictionary\&.
+.RE
+.PP
+.RS -4n
+\fBClearProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Forget the target and any queued notification referring to it\&.
+.RS 4n
+\fBSESSIONOBJ ClearProperties\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBClose\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -5013,10 +5483,20 @@ Dictionary of constructor option lists keyed by widget role\&.
 .RE
 .PP
 .RS -4n
+\fBCurrentPropertyPath\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Return an empty list for deleted objects, including reused widget paths\&.
+.RS 4n
+\fBSESSIONOBJ CurrentPropertyPath\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBDataContextMenu\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Post the menu for the source or trace under the pointer\&.
+Post the menu for the source, RAW plot or trace under the pointer\&.
 .RS 4n
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
 .br
@@ -5483,6 +5963,23 @@ Ignore preference propagation already handled by the session\&. Refresh the grap
 after structural changes that can also affect selection or axis ranges\&.
 .PP
 .RS -4n
+\fBPlotProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Inspect the graph or the single waveform identified by its menu\&.
+.RS 4n
+\fBSESSIONOBJ PlotProperties\fP \fIdata\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+data
+PlotWindowProperties dictionary\&.
+.RE
+.PP
+.RS -4n
 \fBPlotTrace\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -5597,6 +6094,29 @@ Dictionary containing only the changed preference values\&.
 .RE
 .PP
 .RS -4n
+\fBPropertyPath\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve the current public address without retaining mutable display names\&.
+.RS 4n
+\fBSESSIONOBJ PropertyPath\fP \fIkind object element\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Source, RAW plot, trace, plot or element identifier\&.
+.TP
+object
+Model object or PlotWindow\&.
+.TP
+element
+Local waveform name or empty\&.
+.RE
+.PP
+.RS -4n
 \fBPublishResult\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -5619,6 +6139,16 @@ Arguments forwarded unchanged to the evaluator\&.
 \fBReturn value\fR
 .PP
 The local trace name, or an empty result when the evaluator printed help\&.
+.PP
+.RS -4n
+\fBQueueProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Coalesce command and widget notifications until the current action finishes\&.
+.RS 4n
+\fBSESSIONOBJ QueueProperties\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBRecordDock\fR (::spicetracesurfer::gui::Session)
@@ -5739,6 +6269,23 @@ Reconnect surviving plots and remove unusable bindings without discarding stale 
 .TP
 bindings
 Per-window vector associations captured before reload or removal\&.
+.RE
+.PP
+.RS -4n
+\fBRefreshProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Read metadata without loading trace samples\&. Keep an unchanged edit in progress\&.
+.RS 4n
+\fBSESSIONOBJ RefreshProperties\fP \fI?force?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+force
+Start a new sheet even if another target had identical values\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -5896,6 +6443,29 @@ File command, reload or remove\&.
 .TP
 source
 File source captured when the menu was built\&.
+.RE
+.PP
+.RS -4n
+\fBRequestProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Convert an explicit GUI request into a public session command\&.
+.RS 4n
+\fBSESSIONOBJ RequestProperties\fP \fIkind object ?element?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Target kind\&.
+.TP
+object
+Clicked model object or plot window\&.
+.TP
+element
+Optional selected element name\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -6094,6 +6664,29 @@ Create the preferences window on first use and show it with the current session 
 .RE
 .PP
 .RS -4n
+\fBShowProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Pin the requested object and reveal the shared page, even in a hidden data pane\&.
+.RS 4n
+\fBSESSIONOBJ ShowProperties\fP \fIkind object element\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Target kind\&.
+.TP
+object
+Object resolved by the public command\&.
+.TP
+element
+Local waveform name, empty for all other kinds\&.
+.RE
+.PP
+.RS -4n
 \fBShowWindow\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -6222,7 +6815,7 @@ Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 \fBWatchGraph\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Connect a plot's committed edits and its graphtoolbar notifications to the recorder\&.
+Connect property requests, committed edits and graphtoolbar notifications to the session\&.
 .RS 4n
 \fBSESSIONOBJ WatchGraph\fP \fIw\fP
 .br

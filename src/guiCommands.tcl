@@ -277,6 +277,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     namespace ensemble create -parameters {session} -prefixes false -map {
         commands      Commands
         context       Context
+        properties    Inspect
         evaluate      Evaluate
         close         Close
         -help         {::spicetracesurfer::gui::commands::Help session}
@@ -297,6 +298,48 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             return [Operations [dict get $opts group]]
         }
         return $::spicetracesurfer::gui::commands::Groups
+    }
+
+    proc Inspect {session args} {
+        # Show an object in the fixed Properties page without changing the tree or waveform selection.
+        #  kind - One of source, rawplot, trace, plot or element.
+        #  target - Source name, trace path or plot title.
+        #  member - RAW plot name for rawplot or waveform name for element.
+        #
+        # Synopsis: kind target ?member?
+        # Returns: An empty string.
+        set opts [Parse {session properties} {Open the property editor} {
+            {kind -enum {source rawplot trace plot element} -help {Object kind}}
+            {target -help {Source name, trace path or plot title}}
+            {member -optional -help {RAW plot or element name}}
+        } $args]
+        dict with opts {}
+        if {($kind in {rawplot element}) != [dict exists $opts member]} {
+            error {Supply a member name only for rawplot and element}
+        }
+        set element {}
+        switch -- $kind {
+            source - rawplot {
+                set owner [dict create source $target]
+                if {$kind eq {rawplot}} {
+                    dict set owner rawplot $member
+                }
+                set object [Owner $session $owner]
+            }
+            trace {
+                set object [ResolveTrace $session $target]
+            }
+            plot - element {
+                set object [dict get [Graph $session [dict create plot $target]] window]
+                if {$kind eq {element}} {
+                    set element $member
+                    if {$element ni [$object graph element names]} {
+                        error "Unknown element '$element'"
+                    }
+                }
+            }
+        }
+        return [Call $session ShowProperties $kind $object $element]
     }
 
     proc Context {session args} {

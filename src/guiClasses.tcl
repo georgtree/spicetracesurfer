@@ -107,6 +107,64 @@ namespace eval ::spicetracesurfer::gui {
         in `sessionIntegration.test`. Session creation checks all aliases for collisions before installation.
         Closing the session removes its aliases and preserves unrelated procedures and variables in `::app`.
 
+        ### Fixed pages and property inspection
+
+        The outer pane is named `Inspector` in the header, View menu, console and recordings.
+        Its ttk notebook owns two permanent pages,
+        [DataPanel] and [PropertyEditor]. The left strip uses 90-degree tab labels. Hiding or
+        undocking the pane moves both pages together. To add a fixed tool such as cursor control,
+        create a child of the same notebook and add a page in the session's CreateTopLayout method.
+
+        The GUI requires Tktable 2.12 or later in the 2.x series. Loading the data model and generating
+        documentation do not require the extension. Open **Properties...** on a data tree row, in
+        **Graph preferences**, or under **Selected waveforms** with one waveform selected.
+        An explicit request reveals the pane and selects the Properties page. Tree selection, waveform
+        selection and returning to Data leave the inspected target unchanged. Deleting the object clears
+        the sheet. Opening a file returns to Data.
+
+        From a fresh console at the repository root, each inspection below replaces the previous target.
+
+        ```tcl
+        data open test/tran.raw
+        session properties source tran.raw
+        session properties rawplot tran.raw plot0
+        session properties trace {tran.raw plot0 v(vdd)}
+        session properties plot {Plot 1}
+        set line [trace add {Plot 1} {tran.raw plot0 v(vdd)}]
+        session properties element {Plot 1} $line
+        ```
+
+        Scroll horizontally to read long values. Edit Axis to choose a compatible trace or select
+        `default` to restore the automatic axis. Axis mode indicates whether the path is explicit.
+        The picker opens on the effective axis. On Windows and X11 the dropdown fits the widest
+        available trace path up to the screen width, independently of the column width.
+        Selecting the current path explicitly pins it.
+        Pressing Return without choosing a value leaves the current mode unchanged.
+
+        A pencil marks editable rows. Double-click or press F2 or Return to edit. Return commits text,
+        choosing a value commits a list selection, and Escape cancels the edit. A rejected name stays
+        open for correction and the diagnostic goes to the console. Boolean choices use 1 for enabled
+        and 0 for disabled.
+
+        | Target     | Editable fields                                        | Command used for edits                          |
+        |------------|--------------------------------------------------------|-------------------------------------------------|
+        | Source     | Name when renaming is enabled                          | `data rename`                                   |
+        | RAW plot   | None                                                   | Read-only metadata                              |
+        | Trace      | Calculation name and display axis override             | `trace rename`, `trace axis`                    |
+        | Plot       | Title, inheritance, legend, grid and label settings    | `plot rename`, `plot inherit`, `plot configure` |
+        | Element    | Selection of this waveform                             | `element select`                                |
+
+        The session stores object identity and resolves names at the time of each edit. Plot windows
+        request inspection through `<<PlotWindowProperties>>`. The session builds rows from the
+        corresponding info command and supplies the editor with one callback. The table never writes
+        into a model object. The callback sends the public operation through Execute, so recording
+        captures a successful edit once. Opening a page is navigation and does not enter the recording.
+        Compatible axis paths are collected only when the chooser opens.
+
+        To support another target, add its public address to `session properties`, resolve the current
+        address in PropertyPath, then describe the editable fields in RefreshProperties and dispatch
+        them in ApplyProperty. Additional fields from the info command are read-only by default.
+
         ### Console calculations
 
         Each session starts with an empty `calculation` source. From the application prompt use
@@ -1414,6 +1472,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     variable WidgetsPaths
+    variable PropertyTarget PropertyAfter
     variable CalculationDataSource
     variable Evaluator EvalNamespace Evaluating
     variable FileDataSources
@@ -1660,6 +1719,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         interp bgerror {} [namespace code {my BackgroundError}]
     }
     destructor {
+        if {[info exists PropertyAfter]} {
+            after cancel $PropertyAfter
+        }
         if {[info exists PreviousErrorHandler] && [interp bgerror {}] eq [namespace code {my BackgroundError}]} {
             interp bgerror {} $PreviousErrorHandler
         }
@@ -1770,6 +1832,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                         }
                     }
                 }
+                ttk::style layout Data.TNotebook [ttk::style layout Preferences.TNotebook]
+                ttk::style layout Data.TNotebook.Tab [ttk::style layout Preferences.TNotebook.Tab]
+                ttk::style configure Data.TNotebook -background $sidebar -tabposition wn -tabplacement new\
+                        -tabmargins 0 -padding 0 -borderwidth 0
+                ttk::style configure Data.TNotebook.Tab -background $sidebar -foreground $fg -textangle 90\
+                        -padding {4 10} -expand 0 -font TkDefaultFont
+                ttk::style map Data.TNotebook.Tab -background [list selected $accent active $hover]\
+                        -foreground [list selected $selectedFg active $fg] -expand [list selected 0 active 0 {} 0]
                 ttk::style configure Preferences.TNotebook -background $sidebar -tabposition wn -tabplacement new\
                         -tabmargins 0 -padding 0 -borderwidth 0
                 ttk::style configure Preferences.TNotebook.Tab -background $sidebar -foreground $fg -anchor w\
@@ -1834,6 +1904,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         font configure TkMenuFont -family $fontFamily -size [dict get $Preferences fontSize]
         # Canvas headings cache measured text widths.
         $WidgetsPaths(menubarPath) refresh
+        $WidgetsPaths(properties) refreshStyle
         $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
                 -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
     }
@@ -1951,12 +2022,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $manager constraints $leftNode -nodestroy yes
         $manager constraints $rightNode -nodestroy yes
         lassign [$manager split $rightNode -orient vertical -ratio 0.8] topRightNode bottomRightNode
-        # create DataPanel
+        # Fixed pages share one pane, including when the Inspector floats.
         set leftNodeFrame [$manager frame $leftNode]
-        set WidgetsPaths(dataPanel) [DataPanel $leftNodeFrame.dataPanel {*}[dict getdef $options dataPanel {}]]
-        $manager header $leftNode -title {Data panel}
-        pack $WidgetsPaths(dataPanel) -expand 1 -fill both
-        dict append ToggleablePanes dataPanel [dict create name {Data panel} frame $leftNodeFrame]
+        set book [ttk::notebook $leftNodeFrame.book -style Data.TNotebook]
+        set WidgetsPaths(dataBook) $book
+        set WidgetsPaths(dataPanel) [DataPanel $book.dataPanel {*}[dict getdef $options dataPanel {}]]
+        set WidgetsPaths(properties) [PropertyEditor $book.properties]
+        $book add $WidgetsPaths(dataPanel) -text Data
+        $book add $WidgetsPaths(properties) -text Properties
+        $manager header $leftNode -title Inspector
+        pack $book -expand 1 -fill both
+        dict append ToggleablePanes dataPanel [dict create name Inspector frame $leftNodeFrame]
         bind $WidgetsPaths(dataPanel) <<DataPanelContext>> [namespace code {my DataContextMenu %d}]
         # create PlotsPanel
         set topRightNodeFrame [$manager frame $topRightNode]
@@ -2155,14 +2231,222 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
+    ### Fixed data pane and property inspection
+    method PropertyPath {kind object element} {
+        # Resolve the current public address without retaining mutable display names.
+        #  kind - Source, RAW plot, trace, plot or element identifier.
+        #  object - Model object or PlotWindow.
+        #  element - Local waveform name or empty.
+        switch -- $kind {
+            source {
+                return [list [$object configure -name]]
+            }
+            rawplot {
+                return [list [[$object configure -source] configure -name] [$object configure -name]]
+            }
+            trace {
+                return [list [::spicetracesurfer::gui::commands::TracePath $object]]
+            }
+            plot - element {
+                dict for {title record} [::spicetracesurfer::gui::commands::Graphs $WidgetsPaths(plotsPanel)] {
+                    if {[dict get $record window] eq $object} {
+                        if {$kind eq {plot}} {
+                            return [list $title]
+                        }
+                        if {$element in [$object graph element names]} {
+                            return [list $title $element]
+                        }
+                    }
+                }
+            }
+        }
+        return {}
+    }
+    method RequestProperties {kind object {element {}}} {
+        # Convert an explicit GUI request into a public session command.
+        #  kind - Target kind.
+        #  object - Clicked model object or plot window.
+        #  element - Optional selected element name.
+        set path [my PropertyPath $kind $object $element]
+        if {[llength $path]} {
+            my GuiAction session properties $kind {*}$path
+        }
+    }
+    method ShowProperties {kind object element} {
+        # Pin the requested object and reveal the shared page, even in a hidden data pane.
+        #  kind - Target kind.
+        #  object - Object resolved by the public command.
+        #  element - Local waveform name, empty for all other kinds.
+        set PropertyTarget [list $kind $object $element [info object creationid $object]]
+        my RefreshProperties true
+        set frame [dict get $ToggleablePanes dataPanel frame]
+        if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
+            $WidgetsPaths(topLayout) show $frame
+        }
+        $WidgetsPaths(dataBook) select $WidgetsPaths(properties)
+        return
+    }
+    method QueueProperties {} {
+        # Coalesce command and widget notifications until the current action finishes.
+        if {[info exists PropertyTarget] && ![info exists PropertyAfter]} {
+            set PropertyAfter [after idle [namespace code {my RefreshProperties}]]
+        }
+    }
+    method ClearProperties {} {
+        # Forget the target and any queued notification referring to it.
+        unset PropertyTarget
+        if {[info exists PropertyAfter]} {
+            after cancel $PropertyAfter
+            unset PropertyAfter
+        }
+        $WidgetsPaths(properties) display {Choose Properties... from a menu} {} {}
+    }
+    method CurrentPropertyPath {} {
+        # Return an empty list for deleted objects, including reused widget paths.
+        lassign $PropertyTarget kind object element serial
+        if {![info object isa object $object] || [info object creationid $object] ne $serial} {
+            return {}
+        }
+        return [my PropertyPath $kind $object $element]
+    }
+    method RefreshProperties {{force false}} {
+        # Read metadata without loading trace samples. Keep an unchanged edit in progress.
+        #  force - Start a new sheet even if another target had identical values.
+        if {[info exists PropertyAfter]} {
+            after cancel $PropertyAfter
+            unset PropertyAfter
+        }
+        set editor $WidgetsPaths(properties)
+        set path [my CurrentPropertyPath]
+        if {![llength $path]} {
+            my ClearProperties
+            return
+        }
+        lassign $PropertyTarget kind object element
+        set group [expr {$kind eq {source} ? {data} : $kind}]
+        set address $path
+        if {$path eq {-help}} {
+            set address [list -- -help]
+        }
+        set values [my Execute $group info {*}$address]
+        set editors {}
+        switch -- $kind {
+            source {
+                if {[dict get $values renameEnabled]} {
+                    dict set editors name text
+                }
+            }
+            trace {
+                if {[$object getOwner] eq $CalculationDataSource} {
+                    dict set editors name text
+                }
+                set override [dict get $values axisoverride]
+                dict set values axisoverride [expr {$override eq {} ? {Default} : {Explicit}}]
+                dict set editors axis [list dynamic [namespace code [list my AxisPaths $object]]]
+                if {$override eq {}} {
+                    # Compare explicit selections with the stored mode, even when paths match.
+                    dict lappend editors axis default
+                }
+            }
+            plot {
+                dict set editors title text
+                foreach key {inheritpreferences showplottitles showplotlegend} {
+                    dict set editors $key {choice 0 1}
+                    dict set values $key [expr {!![dict get $values $key]}]
+                }
+                dict set editors plotgrid {choice default on off}
+                dict set editors tracelabelformat {choice short plot full}
+                if {[dict get $values type] eq {trackgraph}} {
+                    dict set editors tracklegendmode {choice global perTrack both}
+                } else {
+                    dict unset values tracklegendmode
+                }
+            }
+            element {
+                dict set editors selected {choice 0 1}
+            }
+        }
+        set labels {
+            filepath File filetype Format csvdelimiter Delimiter csvheader Header csvencoding Encoding
+            csvbatchsize {Batch size} csvnametemplate {Name template} renameEnabled Renamable
+            plotname Analysis numtype {Number type} axisstatus {Axis status} axisoverride {Axis mode}
+            inheritpreferences Inherit showplottitles {Show title} showplotlegend Legend plotgrid Grid
+            tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
+            xdata {X trace} ydata {Y trace}
+        }
+        set rows {}
+        dict for {key value} $values {
+            set label [dict getdef $labels $key [string totitle $key]]
+            dict set rows $key [list $label $value [dict getdef $editors $key {}]]
+        }
+        if {$kind eq {trace}} {
+            set path [lindex $path 0]
+        }
+        set title "[string totitle $kind] · [join $path { → }]"
+        $editor display $title $rows [namespace code {my ApplyProperty}] $force
+    }
+    method ApplyProperty {key value} {
+        # Route an edit through the normal command, validation and recording machinery.
+        #  key - Writable row key.
+        #  value - Proposed text or choice.
+        #
+        # Returns: True when accepted. Report a rejection once and leave the editor open.
+        try {
+            set path [my CurrentPropertyPath]
+            if {![llength $path]} {
+                return false
+            }
+            lassign $PropertyTarget kind object element
+            switch -- $kind.$key {
+                source.name {
+                    my Execute data rename {*}$path $value
+                }
+                trace.name {
+                    my Execute trace rename {*}$path $value
+                }
+                trace.axis {
+                    my Execute trace axis {*}$path $value
+                }
+                plot.title {
+                    my Execute plot rename {*}$path $value
+                }
+                plot.inheritpreferences {
+                    my Execute plot inherit {*}$path $value
+                }
+                plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
+                plot.tracklegendmode {
+                    my Execute plot configure {*}$path -$key $value
+                }
+                element.selected {
+                    if {($element in [$object selectedElements]) != $value} {
+                        my Execute element select [lindex $path 0] [list $element] -mode toggle
+                    }
+                }
+                default {
+                    error {This property is read-only}
+                }
+            }
+        } on error {message options} {
+            my ReportError $message $options
+            return false
+        }
+        return true
+    }
+
     method DataContextMenu {data} {
-        # Post the menu for the source or trace under the pointer.
+        # Post the menu for the source, RAW plot or trace under the pointer.
         #  data - Event dictionary with `item`, `tags`, `X` and `Y` fields.
         dict with data {}
         if {{source} in $tags} {
             ttkmenu::popup [my BuildSourceMenu $item] $X $Y
         } elseif {{trace} in $tags} {
             ttkmenu::popup [my BuildTraceMenu $item] $X $Y
+        } elseif {{rawplot} in $tags} {
+            set menu $WidgetsPaths(dataPanel).rawMenu
+            destroy $menu
+            menu $menu -tearoff 0
+            $menu add command -label Properties... -command [namespace code [list my RequestProperties rawplot $item]]
+            ttkmenu::popup $menu $X $Y
         }
     }
     method sourceRenameEnabled {args} {
@@ -2183,6 +2467,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set id [info object creationid $source]
         if {[info exists value]} {
             set SourceRenameEnabled($id) [expr {!!$value}]
+            my QueueProperties
         }
         if {[info exists SourceRenameEnabled($id)]} {
             return $SourceRenameEnabled($id)
@@ -2204,6 +2489,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             $menu add command -label "[string totitle $operation] source" -state $state\
                     -command [namespace code [list my RequestFileAction $operation $source]]
         }
+        $menu add separator
+        $menu add command -label Properties... -command [namespace code [list my RequestProperties source $source]]
         return $menu
     }
     method RequestFileAction {operation source} {
@@ -2289,6 +2576,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $menu add command -label {Rename trace...} -command [namespace code [list my EditName $trace]] -state $state
         $menu add command -label {Remove trace} -command [namespace code [list my RequestTraceRemoval $trace]]\
                 -state $state
+        $menu add separator
+        $menu add command -label Properties... -command [namespace code [list my RequestProperties trace $trace]]
         return $menu
     }
     method RequestTraceRemoval {trace} {
@@ -2298,6 +2587,25 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         my GuiAction trace remove [::spicetracesurfer::gui::commands::TracePath $trace]
+    }
+    method AxisCandidates {trace} {
+        # Collect compatible axes only when opening a picker.
+        #  trace - Trace whose horizontal axis will change.
+        return [lmap candidate [$WidgetsPaths(dataPanel) treeview tag has trace] {
+            if {[$trace axisStatus $candidate] ne {valid}} {
+                continue
+            }
+            set candidate
+        }]
+    }
+    method AxisPaths {trace} {
+        # Populate the inline picker with the reset action and literal public paths.
+        #  trace - Inspected trace.
+        set paths {default}
+        foreach candidate [my AxisCandidates $trace] {
+            lappend paths [::spicetracesurfer::gui::commands::TracePath $candidate]
+        }
+        return $paths
     }
     method EditAxis {trace} {
         # Offer compatible traces from every source, using object IDs even when labels coincide.
@@ -2309,10 +2617,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set label "Default ([TraceLabel $default full])"
         }
         set choices [dict create default $label]
-        foreach candidate [$panel treeview tag has trace] {
-            if {[$trace axisStatus $candidate] eq {valid}} {
-                dict set choices $candidate [TraceLabel $candidate full]
-            }
+        foreach candidate [my AxisCandidates $trace] {
+            dict set choices $candidate [TraceLabel $candidate full]
         }
         set current [$trace configure -axisoverride]
         if {$current eq {}} {
@@ -2469,6 +2775,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
             $WidgetsPaths(topLayout) show $frame
         }
+        $WidgetsPaths(dataBook) select $WidgetsPaths(dataPanel)
         $tree selection set $source
         $tree focus $source
         $tree see $source
@@ -2592,6 +2899,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         $WidgetsPaths(dataPanel) addTrace $trace
+        my QueueProperties
         return [$trace configure -name]
     }
     method AddConsoleContexts {menu variableName} {
@@ -2834,6 +3142,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # so their Apply callbacks can submit independent changes.
         #
         # Returns: The ensemble result. Command errors propagate to the caller.
+        if {$operation ni {-help info list get current layout selected export} && $group ni {view record axis}} {
+            my QueueProperties
+        }
         set ensemble ::spicetracesurfer::gui::commands::$group
         if {!$Recording || $Executing || $group in {record session} || $operation in {
                 -help list info get current layout selected export
@@ -3088,6 +3399,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Defer an added pane until GraphAdded supplies its graph type. Refresh the layout index after
         # processing the event so the next edit sees the new identities.
+        my QueueProperties
         if {!$Recording || $Executing} {
             return
         }
@@ -3191,9 +3503,30 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 
     ### Plot notifications and state sampling
 
+    method PlotProperties {data} {
+        # Inspect the graph or the single waveform identified by its menu.
+        #  data - PlotWindowProperties dictionary.
+        set window [dict get $data window]
+        if {[dict exists $data element]} {
+            my RequestProperties element $window [dict get $data element]
+        } else {
+            my RequestProperties plot $window
+        }
+    }
+    method CheckReplacement {data} {
+        # Clear a deleted target even when its name is reused before idle.
+        #  data - PlotWindowTraceAdded dictionary.
+        if {[info exists PropertyTarget] && [lrange $PropertyTarget 0 2] eq
+                [list element [dict get $data window] [dict get $data element]]} {
+            my ClearProperties
+        }
+    }
     method WatchGraph {w} {
-        # Connect a plot's committed edits and its graphtoolbar notifications to the recorder.
+        # Connect property requests, committed edits and graphtoolbar notifications to the session.
         #  w - PlotWindow widget to observe for the rest of its lifetime.
+        bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
+        bind $w <<PlotWindowSelectionChanged>> +[namespace code {my QueueProperties}]
+        bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement %d}]
         foreach event {TrackAdded TrackRemoved ElementsRemoved PreferencesChanged} {
             bind $w <<PlotWindow$event>> +[namespace code [list my PlotChanged $event %d]]
         }
@@ -3229,6 +3562,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Ignore preference propagation already handled by the session. Refresh the graph baseline
         # after structural changes that can also affect selection or axis ranges.
+        my QueueProperties
         if {!$Recording || $Executing} {
             return
         }
@@ -3326,6 +3660,298 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 format {
                     lappend Recorded [list view closest $title -format $value]
                 }
+            }
+        }
+    }
+}
+
+oo::class create ::spicetracesurfer::gui::PropertyEditor {
+    variable Frame Table Cells Rows Apply Key Index Viewport NaturalWidth Initial
+    self method unknown {w args} {
+        # Construct an editor at a widget path.
+        #  w - Frame pathname or class method.
+        #  args - Remaining class arguments.
+        if {[string match .* $w]} {
+            [self] new $w {*}$args
+            return $w
+        }
+        next $w {*}$args
+    }
+    constructor {w} {
+        # Build a two-column property sheet independent of the inspected objects.
+        #  w - Frame pathname.
+        package require Tktable 2.12
+        set Frame [ttk::frame $w]
+        set Key {}
+        set Rows {}
+        set Apply {}
+        set Index {}
+        set Cells(0,0) Property
+        set Cells(0,1) Value
+        # TkTable scrolls by column. Pan the table in pixels to expose the end of wide cells.
+        set Viewport [canvas $w.viewport -width 1 -height 1 -highlightthickness 0 -borderwidth 0\
+                -xscrollcommand [list $w.x set]]
+        set Table [::table $w.table -variable [my varname Cells] -cols 2 -rows 2 -titlerows 1\
+                -width 2 -height 8 -colstretchmode last -selectmode browse -selecttype row\
+                -state disabled -relief flat -borderwidth 0 -highlightthickness 0 -anchor w\
+                -padx 0 -pady 0 -ipadx 4 -resizeborders col -multiline 0\
+                -yscrollcommand [list $w.y set]]
+        ttk::label $w.title -anchor w -padding 4 -text {Choose Properties... from a menu}
+        $Viewport create window 0 0 -anchor nw -window $Table -tags sheet
+        bind $Viewport <Configure> [namespace code {my FitTable}]
+        ttk::scrollbar $w.y -orient vertical -command [list $Table yview]
+        ttk::scrollbar $w.x -orient horizontal -command [list $Viewport xview]
+        grid $w.title -row 0 -column 0 -columnspan 2 -sticky ew
+        grid $Viewport -row 1 -column 0 -sticky nsew
+        grid $w.y -row 1 -column 1 -sticky ns
+        grid $w.x -row 2 -column 0 -sticky ew
+        grid columnconfigure $w 0 -weight 1
+        grid rowconfigure $w 1 -weight 1
+        my refreshStyle
+        bind $Table <<ThemeChanged>> [namespace code {my refreshStyle}]
+        bind $Table <Button-1> [namespace code {my cancel}]
+        bind $Table <Double-Button-1> [namespace code {
+            set cell [%W index @%x,%y]
+            lassign [%W bbox $cell] x y width height
+            if {%y < $y + $height && %x < $x + $width} {
+                my EditRow [%W index $cell row]
+            }
+        }]
+        foreach key {Return F2} {
+            bind $Table <$key> [namespace code {
+                if {![catch {%W index active row} row]} {
+                    my EditRow $row
+                }
+                break
+            }]
+        }
+        bind $Table <Unmap> [namespace code {my cancel}]
+        rename ::$w ::$w.fr
+        rename [self] ::$w
+        bind $w <Destroy> [list [self] destroy]
+    }
+    destructor {
+        if {[info exists Frame] && [winfo exists $Frame]} {
+            bind $Frame <Destroy> {}
+            destroy $Frame
+        }
+    }
+    method refreshStyle {} {
+        # Match the classic table and its selection tags to the current ttk palette and fonts.
+        set bg [ttk::style lookup Treeview -background {} white]
+        set fg [ttk::style lookup TLabel -foreground {} black]
+        set header [ttk::style lookup TFrame -background {} $bg]
+        set accent [ttk::style lookup Treeview -background {selected focus} #356893]
+        set selected [ttk::style lookup Treeview -foreground {selected focus} white]
+        set height [expr {[font metrics TkDefaultFont -linespace] + 12}]
+        $Table configure -font TkDefaultFont -background $bg -foreground $fg -rowheight -$height
+        $Table tag configure title -font TkHeadingFont -background $header -foreground $fg -relief flat -anchor w
+        foreach tag {sel active} {
+            $Table tag configure $tag -background $accent -foreground $selected -relief flat
+        }
+        $Viewport configure -background $bg
+        my MeasureTable
+    }
+    method MeasureTable {} {
+        # Size each column for its widest literal value, including padding and the heading.
+        set label [font measure TkHeadingFont Property]
+        set value [font measure TkHeadingFont Value]
+        foreach row [dict values $Index] {
+            set label [expr {max($label, [font measure TkDefaultFont $Cells($row,0)])}]
+            set value [expr {max($value, [font measure TkDefaultFont $Cells($row,1)])}]
+        }
+        incr label 12
+        incr value 16
+        $Table width 0 -$label 1 -$value
+        set NaturalWidth [expr {$label + $value}]
+        my FitTable
+    }
+    method FitTable {} {
+        # Fill the viewport when the two columns fit and scroll the excess otherwise.
+        set width [expr {max($NaturalWidth, [winfo width $Viewport])}]
+        set height [winfo height $Viewport]
+        $Viewport itemconfigure sheet -width $width -height $height
+        $Viewport configure -scrollregion [list 0 0 $width $height]
+    }
+    method display {title rows command {force true}} {
+        # Replace the sheet. Each key identifies one row independently of its caption.
+        #  title - Description of the current target.
+        #  rows - Ordered dictionary of keys to lists containing caption, value and optional editor.
+        #    Omit the editor for read-only rows. Use text or a list starting with choice followed by values.
+        #    For dynamic choices supply dynamic, a command prefix returning a list and optionally
+        #    the stored setting when it differs from the displayed value.
+        #  command - Command prefix receiving the key and proposed value. Return false to reject.
+        #  force - Set false for a refresh to preserve an unchanged sheet and any pending edit.
+        if {!$force && $rows eq $Rows && $title eq [$Frame.title cget -text] && $command eq $Apply} {
+            return
+        }
+        my cancel
+        set Rows $rows
+        set Apply $command
+        $Frame.title configure -text $title
+        $Table selection clear all
+        $Table activate {}
+        foreach n [dict values $Index] {
+            unset -nocomplain Cells($n,0) Cells($n,1)
+        }
+        set Index {}
+        set n 0
+        $Table configure -rows [expr {max(2, 1 + [dict size $Rows])}]
+        dict for {key spec} $Rows {
+            incr n
+            dict set Index $key $n
+            lassign $spec label value editor
+            if {$editor ne {}} {
+                append label { ✎}
+            }
+            set Cells($n,0) $label
+            set Cells($n,1) $value
+        }
+        my MeasureTable
+        $Viewport xview moveto 0
+        $Table yview moveto 0
+    }
+    method value {key} {
+        # Read a committed value.
+        #  key - Property key.
+        return $Cells([dict get $Index $key],1)
+    }
+    method EditRow {row} {
+        # Translate a mouse or keyboard request into a property key.
+        #  row - Numeric table row below the title.
+        if {$row > 0 && $row <= [dict size $Rows]} {
+            my edit [lindex [dict keys $Rows] $row-1]
+        }
+    }
+    method SizeDropdown {input} {
+        # Widen the list at posting time without changing the embedded editor or table geometry.
+        #  input - Read-only combobox containing the current choices.
+        #
+        # Tk uses the combobox style's postoffset when placing the X11 and Windows popdown.
+        # Measure with the listbox font since the entry can use a different font.
+        set popup [::ttk::combobox::PopdownWindow $input]
+        set listbox $popup.f.l
+        if {![winfo exists $listbox]} {
+            return
+        }
+        set font [$listbox cget -font]
+        set values [$input cget -values]
+        set longest 0
+        foreach value $values {
+            set longest [expr {max($longest, [font measure $font -displayof $input $value])}]
+        }
+        # Leave space for the frame, listbox insets and any vertical scrollbar.
+        set width [expr {$longest + 2 * [font measure $font 0]}]
+        if {[llength $values] > [$input cget -height]} {
+            incr width [winfo reqwidth $popup.f.sb]
+        }
+        set x [winfo rootx $input]
+        set left [winfo vrootx $input]
+        set available [winfo vrootwidth $input]
+        if {[llength [info commands ::ttkmenu::private::WorkArea]]} {
+            lassign [::ttkmenu::private::WorkArea $input $x [winfo rooty $input] {}] left top available
+        }
+        set field [winfo width $input]
+        set width [expr {min($available, max($field, $width))}]
+        set origin [expr {max($left, min($x, $left + $available - $width))}]
+        ttk::style configure PropertyChoice.TCombobox -postoffset\
+                [list [expr {$origin - $x}] 0 [expr {$width - $field}] 0]
+    }
+    method edit {key} {
+        # Embed the appropriate ttk editor in a writable value cell.
+        #  key - Property key.
+        #
+        # Returns: Input pathname or empty for read-only properties.
+        my cancel
+        lassign [dict get $Rows $key] label value editor
+        if {$editor eq {}} {
+            return
+        }
+        set cell [dict get $Index $key],1
+        $Table activate $cell
+        $Table see $cell
+        if {$NaturalWidth > [winfo width $Viewport]} {
+            set start [lindex [$Table bbox $cell] 0]
+            $Viewport xview moveto [expr {double($start) / $NaturalWidth}]
+        }
+        set Initial $value
+        set input $Table.input
+        if {$editor eq {text}} {
+            ttk::entry $input
+            $input insert 0 $value
+            $input selection range 0 end
+            $input icursor end
+            bind $input <FocusOut> [namespace code {my cancel}]
+        } else {
+            if {[lindex $editor 0] eq {dynamic}} {
+                set choices [{*}[lindex $editor 1]]
+                if {[llength $editor] > 2} {
+                    set Initial [lindex $editor 2]
+                }
+            } else {
+                set choices [lrange $editor 1 end]
+            }
+            ttk::combobox $input -state readonly -values $choices
+            if {[lindex $editor 0] eq {dynamic} && [tk windowingsystem] in {win32 x11}} {
+                $input configure -style PropertyChoice.TCombobox\
+                        -postcommand [namespace code [list my SizeDropdown $input]]
+            }
+            $input set $value
+            bind $input <<ComboboxSelected>> [namespace code {my commit true}]
+        }
+        foreach keysym {Return KP_Enter} {
+            bind $input <$keysym> [namespace code {
+                my commit
+                break
+            }]
+        }
+        bind $input <Escape> [namespace code {
+            my cancel
+            focus $Table
+            break
+        }]
+        set Key $key
+        # Keep the arrow and insertion point visible even when a different row is very wide.
+        set sticky nsew
+        if {$NaturalWidth > [winfo width $Viewport]} {
+            set sticky nsw
+            set chars [expr {max(1, ([winfo width $Viewport] - 32) / [font measure TkTextFont 0])}]
+            $input configure -width $chars
+        }
+        $Table window configure $cell -window $input -sticky $sticky -padx 0 -pady 0
+        focus $input
+        return $input
+    }
+    method commit {{selected false}} {
+        # Submit changed values only. Keep the field open when validation fails.
+        #  selected - True for a deliberate list selection. Compare it with the stored setting.
+        #    A plain Return compares with the value shown when editing began.
+        if {$Key eq {}} {
+            return
+        }
+        set value [$Table.input get]
+        set previous [my value $Key]
+        if {$selected} {
+            set previous $Initial
+        }
+        if {$value ne $previous} {
+            if {![{*}$Apply $Key $value]} {
+                return
+            }
+            set Cells([dict get $Index $Key],1) $value
+            dict set Rows $Key [lreplace [dict get $Rows $Key] 1 1 $value]
+            my MeasureTable
+        }
+        my cancel
+        focus $Table
+    }
+    method cancel {} {
+        # Removing the embedded window also destroys the temporary ttk editor.
+        if {$Key ne {}} {
+            set cell [dict get $Index $Key],1
+            set Key {}
+            if {[winfo exists $Table]} {
+                $Table window delete $cell
             }
         }
     }
@@ -4548,6 +5174,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 Bind to the plot window itself. Each event carries a dictionary in `%d` with `window` and `graph`
                 pathnames. Use a list-safe binding such as `bind .plot <<PlotWindowTraceAdded>> {report %d}`.
 
+                * `<<PlotWindowProperties>>` requests graph inspection, or waveform inspection when
+                  the payload includes the local `element` name.
                 * `<<PlotWindowTraceAdded>>` fires synchronously after successful insertion by addTrace or
                   addElement. Additional keys are `element`, `trace` (Y), `axis` (X) and `track` (empty for
                   ordinary plots). The panel uses this event for focus and tab selection.
@@ -4804,6 +5432,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Create this window's checkbuttons and radio groups.
         set menu [$Graphtoolbar addContextMenu {Graph preferences}\
                           -postcommand [namespace code [list my PostGraphPreferences]]]
+        $menu add command -label Properties... -command [namespace code {my Notify <<PlotWindowProperties>> {}}]
+        $menu add separator
         $menu add checkbutton -label {Follow global preferences} -variable [my varname GraphMenu](inherit)\
                 -command [namespace code [list my EditGraphPreference inherit]]
         $menu add command -label {Reset to global preferences} -command [namespace code [list my resetPreferences]]
@@ -5184,8 +5814,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     method EditElement {} {
-        # Reserve the selected waveform properties action. This callback currently does nothing.
-        return
+        # Request inspection of exactly one selected waveform.
+        set selected [my selectedElements]
+        if {[llength $selected] == 1} {
+            my Notify <<PlotWindowProperties>> [dict create element [lindex $selected 0]]
+        }
     }
     method ChangeElementsX {} {
         # Reserve the action for replacing selected X vectors. This callback currently does nothing.

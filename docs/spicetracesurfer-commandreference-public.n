@@ -165,6 +165,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession evaluate\fP \fIscript\fP
 .br
+\fBsession properties\fP \fIkind target ?member?\fP
+.br
 \fBtab\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBtab -help\fP
@@ -2382,6 +2384,9 @@ Query or switch the embedded console namespace\&.
 .TP
 \fIevaluate\fP
 Run a synchronous calculation without changing the console context\&.
+.TP
+\fIproperties\fP
+Show an object in the fixed Properties page without changing the tree or waveform selection\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -2498,6 +2503,33 @@ publications survive errors\&. Use braces to defer command substitution to the e
 \fBReturn value\fR
 .PP
 The script result\&.
+.PP
+.RS -4n
+\fBsession properties\fR (::commandReference::public)
+.RE
+.PP
+Show an object in the fixed Properties page without changing the tree or waveform selection\&.
+.RS 4n
+\fBsession properties\fP \fIkind target ?member?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+One of source, rawplot, trace, plot or element\&.
+.TP
+target
+Source name, trace path or plot title\&.
+.TP
+member
+RAW plot name for rawplot or waveform name for element\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
 .PP
 .RS -4n
 \fBtab\fR (::commandReference::public)

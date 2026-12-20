@@ -1,0 +1,126 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require spicetracesurfer
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+
+namespace eval ::sheettest {
+    proc setup {} {
+        set ::submitted {}
+        set sheet [::spicetracesurfer::gui::PropertyEditor .sheet]
+        pack $sheet -fill both -expand 1
+        wm geometry . 350x280
+        $sheet display Example {
+            id    {Identifier {a [b] $c}}
+            name  {Name original text}
+            mode  {Mode short {choice short {long name}}}
+        } ::sheettest::submit
+        update
+        focus -force $sheet.table
+        update
+        return $sheet.table
+    }
+    proc submit {key value} {
+        lappend ::submitted $key $value
+        return [expr {$value ne {}}]
+    }
+}
+
+test propertyEditor-1.1 {the table protects metadata without a separate detail entry} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+} -body {
+    event generate $t <F2>
+    $t activate 1,1
+    event generate $t <F2>
+    list [winfo class $t] [$t cget -state] [$t get 1,1] [winfo exists .sheet.detail] [$t window names] $::submitted
+} -cleanup {
+    destroy .sheet
+} -result {Table disabled {a [b] $c} 0 {} {}}
+
+test propertyEditor-1.2 {keyboard editing, rejection and successful retry in the same embedded window} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+} -body {
+    $t activate 2,1
+    event generate $t <F2>
+    update
+    set input $t.input
+    set result [list [$t window names] [winfo ismapped $input]]
+    $input delete 0 end
+    event generate $input <Return>
+    update
+    lappend result [winfo exists $input] [.sheet value name]
+    $input insert 0 {new [1]}
+    event generate $input <Return>
+    update
+    lappend result [$t window names] [$t get 2,1] $::submitted
+} -cleanup {
+    destroy .sheet
+} -result {2,1 1 1 original {} {new [1]} {name {} name {new [1]}}}
+
+test propertyEditor-1.3 {choice selection, Escape and replacing the target discard pending edits} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+} -body {
+    set input [.sheet edit mode]
+    update
+    $input current 1
+    event generate $input <<ComboboxSelected>>
+    update
+    set result [list [.sheet value mode]]
+    set input [.sheet edit name]
+    update
+    event generate $input <Escape>
+    update
+    lappend result [$t window names]
+    .sheet edit name
+    .sheet display Other {} {}
+    update
+    lappend result [$t get 1,1] [$t window names] $::submitted
+} -cleanup {
+    destroy .sheet
+} -result {{long name} {} {} {} {mode {long name}}}
+
+test propertyEditor-1.4 {double clicking embeds an entry in the value cell} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+} -body {
+    lassign [$t bbox 2,1] x y width height
+    foreach time {1000 1100} {
+        foreach event {ButtonPress ButtonRelease} {
+            event generate $t <$event-1> -x [expr {$x + 8}] -y [expr {$y + 8}] -time $time
+        }
+    }
+    update
+    list [$t window names] [expr {[focus] eq "$t.input"}] [winfo ismapped $t.input]
+} -cleanup {
+    destroy .sheet
+} -result {2,1 1 1}
+
+test propertyEditor-1.5 {scroll through a value wider than the entire pane and shrink on replacement} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+    set long [string repeat {wide file name / } 10]
+} -body {
+    .sheet display File [dict create path [list Path $long]] {}
+    update
+    set command [.sheet.x cget -command]
+    {*}$command moveto 0.3
+    update
+    set result [list [expr {[lindex [.sheet.x get] 0] > 0 && [lindex [.sheet.x get] 1] < 1}]]
+    {*}$command moveto 1
+    update
+    lappend result [expr {[lindex [.sheet.x get] 1] == 1 && [winfo x $t] + [winfo width $t] <=
+            [winfo width .sheet.viewport] + 1}] [expr {[$t get 1,1] eq $long}]
+    .sheet display File {path {Path short}} {}
+    update
+    lappend result [expr {[lindex [.sheet.x get] 0] == 0 && [lindex [.sheet.x get] 1] == 1}]
+} -cleanup {
+    destroy .sheet
+} -result {1 1 1 1}
+
+cleanupTests
+if {[testConstraint displayAvailable]} {
+    destroy .
+}
