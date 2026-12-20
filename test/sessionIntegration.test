@@ -1481,6 +1481,66 @@ test projections-1.2 {reload invalidates projections and preserves stale samples
     lappend result [llength [::app::trace list calculation]] $new [dict get [::app::trace info $new] stale]
 } -cleanup ::app::cleanup -result {{} 1 6 {calculation {ph(ac_multiplot.raw plot1 v(1)) #2}} 0}
 
+test manualAxis-2.1 {ordinary menu and console axes record once and replay with waveform assignments} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set menu [[$w subwidget contextMenu] entrycget {Y axes} -menu]
+    ::app::trace add $p {sample.csv signal}
+} -body {
+    ::app::record start
+    uplevel #0 [$menu cget -postcommand]
+    set a [$menu invoke {Add right axis}]
+    set b [::app::axis add $p -title {Power [W]}]
+    ::app::element axis $p $a -elements line1
+    set result [list $a $b [dict get [::app::axis info $p $b] title] [catch {::app::axis remove $p $a}] \
+            [catch {::app::axis add $p -track track1}] [catch {::app::axis add $p -side top}]]
+    ::app::element axis $p y -elements line1
+    ::app::axis remove $p $b
+    uplevel #0 [$menu cget -postcommand]
+    $menu.remove invoke "Right · $a"
+    update
+    set script [::app::record stop]
+    lappend result [llength $script] [lindex $script 0] [lindex $script end]
+    foreach command $script {
+        namespace eval ::app $command
+    }
+    lappend result [lsearch -all -inline [::app::axis list $p] yManual*] [dict get [::app::element info $p line1] mapy]
+} -cleanup ::app::cleanup -result {yManual1 yManual2 {Power [W]} 1 1 1 6 {axis add {Plot 1} -side right} {axis remove {Plot 1} yManual1} {} y}
+
+test manualAxis-2.2 {track context targets the clicked track and records explicit ownership} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set w [::app::addPane {Track graph}]
+    set g [$w subwidget graph]
+    set p {Plot 2}
+    set track [::app::track add $p]
+    update
+    set menu [[$w subwidget contextMenu] entrycget {Y axes} -menu]
+} -body {
+    ::app::record start
+    ::testPopup $g <ButtonPress-3> -x 0 -y 0
+    set result [list [$menu entrycget 0 -state]]
+    lassign [::app::center $g $track] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set a [$menu invoke {Add left axis}]
+    update
+    lappend result [dict get [::app::track info $p $track] yaxes] [dict get [::app::track info $p track1] yaxes]
+    lassign [::app::center $g $track] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    $menu.remove invoke "Left · $a"
+    lappend result [::app::record stop] [dict get [::app::track info $p $track] yaxes]
+    set b [::app::axis add $p -side right -track $track]
+    set info [::app::axis info $p $b]
+    lappend result [dict get $info kind] [dict get $info side] [dict get $info track] [dict get $info key]
+    lappend result [dict get [::app::track info $p $track] y2axes] [catch {::app::axis add $p -track missing}]
+    ::app::axis remove $p $b
+    set result
+} -cleanup ::app::cleanup -result [list disabled {yAuto2 yManual1} yAuto1 \
+        {{axis add {Plot 2} -side left -track track2} {axis remove {Plot 2} yManual1}} yAuto2 manual right track2 {} {yRight2 yManual1} 1]
+
 test elementAxis-1.1 {menu remaps in place and records a replayable batch without requiring selection} \
         -constraints displayAvailable -setup {
     ::app::setup

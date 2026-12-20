@@ -9,9 +9,13 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBaxis -help\fP
 .br
+\fBaxis add\fP \fIplot ?-side side? ?-track track? ?-title text?\fP
+.br
 \fBaxis info\fP \fIplot axis\fP
 .br
 \fBaxis list\fP \fIplot\fP
+.br
+\fBaxis remove\fP \fIplot axis\fP
 .br
 \fBdata\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -268,11 +272,17 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIadd\fP
+Create a persistent manual Y axis on an ordinary graph or one track\&.
+.TP
 \fIinfo\fP
 Read axis properties\&.
 .TP
 \fIlist\fP
 List axis names\&.
+.TP
+\fIremove\fP
+Remove an unused manual or extra Y axis\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -295,6 +305,40 @@ defaults\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBaxis add\fR (::commandReference::public)
+.RE
+.PP
+Create a persistent manual Y axis on an ordinary graph or one track\&.
+.RS 4n
+\fBaxis add\fP \fIplot ?-side side? ?-track track? ?-title text?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-side side
+Margin, left (default) or right\&.
+.TP
+-title text
+Optional display title independent of the generated axis name\&.
+.TP
+-track track
+Destination track, defaulting to the first track on a track graph\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use the returned name with element axis\&. Automatic allocation skips manual axes\&.
+.PP
+\fBReturn value\fR
+.PP
+The new graph-local Y axis name\&.
 .PP
 .RS -4n
 \fBaxis info\fR (::commandReference::public)
@@ -324,7 +368,8 @@ limits\&.
 \fBReturn value\fR
 .PP
 A dictionary with name, limits, title, min, max, logscale, hide and key\&.
-The key is the automatic Y mapping or an empty list for unused and unmanaged axes\&.
+Also includes kind (default, extra, manual or unmanaged), side and track\&. The key is the automatic
+Y mapping or an empty list for unassigned, manual and unmanaged axes\&.
 .PP
 .RS -4n
 \fBaxis list\fR (::commandReference::public)
@@ -346,6 +391,34 @@ Plot title\&.
 \fBReturn value\fR
 .PP
 The names of the axes defined on the plot\&.
+.PP
+.RS -4n
+\fBaxis remove\fR (::commandReference::public)
+.RE
+.PP
+Remove an unused manual or extra Y axis\&.
+.RS 4n
+\fBaxis remove\fP \fIplot axis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+axis
+Axis name within the plot, unique across tracks\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Default axes and axes referenced by waveforms, markers or grids are protected\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
 .PP
 .RS -4n
 \fBdata\fR (::commandReference::public)

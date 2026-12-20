@@ -201,6 +201,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ destroy\fP
 .br
+\fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?title?\fP
+.br
 \fBPLOTWINDOWOBJ addElement\fP \fIlabel xTrace yTrace ?track?\fP
 .br
 \fBPLOTWINDOWOBJ addTrace\fP \fItrace ?track?\fP
@@ -208,6 +210,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ addTrack\fP \fI?anchor? ?side?\fP
 .br
 \fBPLOTWINDOWOBJ AllocateAxis\fP \fItrace track\fP
+.br
+\fBPLOTWINDOWOBJ AppendAxis\fP \fItrack side kind title\fP
 .br
 \fBPLOTWINDOWOBJ ApplyOptions\fP \fIoptions reason ?args?\fP
 .br
@@ -219,11 +223,17 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ axisKey\fP \fIaxis\fP
 .br
+\fBPLOTWINDOWOBJ AxisLabel\fP \fIaxis side\fP
+.br
+\fBPLOTWINDOWOBJ axisOwnership\fP \fIaxis\fP
+.br
 \fBPLOTWINDOWOBJ AxisTitle\fP \fIkey\fP
 .br
 \fBPLOTWINDOWOBJ AxisUnmodified\fP \fIaxis\fP
 .br
 \fBPLOTWINDOWOBJ AxisVacant\fP \fIaxis\fP
+.br
+\fBPLOTWINDOWOBJ CanRemoveAxis\fP \fIaxis\fP
 .br
 \fBPLOTWINDOWOBJ CanRemoveTrack\fP \fItrack\fP
 .br
@@ -245,6 +255,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ destinations\fP
 .br
+\fBPLOTWINDOWOBJ DetachAxis\fP \fIaxis\fP
+.br
 \fBPLOTWINDOWOBJ dropTarget\fP \fIX Y\fP
 .br
 \fBPLOTWINDOWOBJ EditElement\fP
@@ -259,6 +271,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ graph\fP \fI?args?\fP
 .br
+\fBPLOTWINDOWOBJ GridUsesAxis\fP \fIaxis track\fP
+.br
 \fBPLOTWINDOWOBJ HideElements\fP
 .br
 \fBPLOTWINDOWOBJ IdentifyElement\fP \fIx y\fP
@@ -269,17 +283,19 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ MoveElementsToTrack\fP
 .br
-\fBPLOTWINDOWOBJ NewAxis\fP \fItrack side prefix permanent\fP
+\fBPLOTWINDOWOBJ NewAxis\fP \fItrack side prefix kind\fP
 .br
 \fBPLOTWINDOWOBJ Notify\fP \fIevent data\fP
 .br
 \fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements\fP
 .br
+\fBPLOTWINDOWOBJ PopulateYAxes\fP \fImenu track\fP
+.br
 \fBPLOTWINDOWOBJ PostElementMenu\fP \fImenu titleIndex requirements\fP
 .br
 \fBPLOTWINDOWOBJ PostGraphPreferences\fP
 .br
-\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks menu X Y ?args?\fP
+\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes menu X Y ?args?\fP
 .br
 \fBPLOTWINDOWOBJ RefreshElement\fP \fIelement x y follow\fP
 .br
@@ -287,9 +303,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ refreshTraceLabels\fP \fI?args?\fP
 .br
-\fBPLOTWINDOWOBJ RegisterAxis\fP \fIaxis track side permanent\fP
+\fBPLOTWINDOWOBJ RegisterAxis\fP \fIaxis track side kind\fP
 .br
 \fBPLOTWINDOWOBJ ReleaseAxes\fP \fIcandidates\fP
+.br
+\fBPLOTWINDOWOBJ removeAxis\fP \fIaxis\fP
 .br
 \fBPLOTWINDOWOBJ RemoveElements\fP
 .br
@@ -1299,6 +1317,56 @@ is hidden\&. Markers retain their axes and a grid can retain an extra axis\&. A 
 bounds or logarithmic scale preserves the assignment even after the last element is removed\&.
 Axes created outside the plot window are excluded from allocation\&. Removing a track also removes
 its generated axes\&.
+.SS "ADDING AND REMOVING Y AXES"
+.PP
+Open \fBY axes\fP in the graph context menu and choose \fBAdd left axis\fP or \fBAdd right axis\fP\&.
+On a track graph, right-click inside the destination track\&. The menu shows its name\&.
+Each new axis gets a graph-local name such as yManual1\&. Assign waveforms with
+\fBSelected waveforms → Change Y axis\fP\&. Click the axis line to toggle logarithmic scaling\&.
+.PP
+The following example assumes that line1 starts on y in an ordinary graph\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set a [axis add $p -side right -title {Power (W)}]
+element axis $p $a -elements line1
+axis info $p $a
+element axis $p y -elements line1
+axis remove $p $a
+.fi
+.RE
+.PP
+For a track graph, specify the track at creation\&. Axis names are unique within a plot,
+so removal needs only the plot title and axis name\&.
+.PP
+.RS 4n
+.nf
+set p [plot add -type trackgraph]
+set t [track add $p]
+set a [axis add $p -track $t -side left]
+track info $p $t
+axis remove $p $a
+.fi
+.RE
+.PP
+The kind field of axis info describes the lifetime of the axis\&.
+.TP
+\(bu
+default denotes a protected slot in the original pair on a graph or track\&.
+.TP
+\(bu
+extra denotes an automatically allocated axis\&. A retained extra axis can be removed when unused\&.
+.TP
+\(bu
+manual denotes an axis reserved for explicit assignment\&. Automatic allocation and cleanup skip it even when it has no title or waveforms\&. Removing the owning track also removes its axes\&.
+.TP
+\(bu
+unmanaged includes X axes and axes created directly through RBC\&. The menu cannot delete them\&.
+.PP
+\fBRemove axis\fP disables protected axes and axes used by waveforms, markers or grids\&.
+Reassign or remove those references before deleting an axis\&. Recording captures explicit
+additions and removals\&. Automatic axis creation and cleanup remain part of the waveform operation\&.
 .SS "CHANGING THE Y AXIS"
 .PP
 Select one or more waveforms with Ctrl-click and open \fBSelected waveforms → Change Y axis\fP\&.
@@ -3377,6 +3445,9 @@ an assignment independently of its display title\&. RBC stores the chosen axis i
 Click the line of any visible managed Y axis to toggle between linear and logarithmic
 scales\&. This also works on extra axes and on either side of a newly added track\&.
 .PP
+Use \fIaddAxis\fP for a persistent manual axis and \fIremoveAxis\fP to release an unused
+additional axis\&. Inspect its kind and placement with \fIaxisOwnership\fP\&.
+.PP
 \fBVirtual events\fR
 .PP
 Bind to the plot window itself\&. Each event carries a dictionary in %d with window and graph
@@ -3396,6 +3467,12 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 .TP
 \(bu
 <<PlotWindowTrackRemoved>> reports the removed track after its elements are gone\&.
+.TP
+\(bu
+<<PlotWindowAxisAdded>> reports axis, side, track and title for a manual addition\&. The track field is empty on an ordinary graph\&.
+.TP
+\(bu
+<<PlotWindowAxisRemoved>> reports axis after explicit removal\&. Automatic cleanup does not emit a separate axis event\&.
 .TP
 \(bu
 <<PlotWindowElementsAxisChanged>> reports elements and their destination axis after a successful Y reassignment\&. An unchanged mapping emits no event\&.
@@ -3421,6 +3498,9 @@ Destructor for the class\&.
 \fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
 Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
 .TP
+addAxis
+Append a Y axis reserved for explicit waveform assignments\&.
+.TP
 addElement
 Create an RBC element using a new automatic pen and two trace vectors\&.
 .TP
@@ -3432,6 +3512,9 @@ Create a track with two generated Y axes and optionally insert it beside another
 .TP
 AllocateAxis
 Reuse the matching default, claim a vacant slot or extend the less populated margin\&.
+.TP
+AppendAxis
+Attach an extra or manual axis and discard the new resource if attachment fails\&.
 .TP
 ApplyOptions
 Validate the batch, apply each affected visual once and report effective changes\&.
@@ -3448,6 +3531,12 @@ Classify a Y trace independently of its name, origin and legend format\&.
 axisKey
 Query the automatic mapping for a single RBC axis without examining its title\&.
 .TP
+AxisLabel
+Build a common label for assignment and removal menus\&.
+.TP
+axisOwnership
+Describe the placement and lifetime of one plot-managed Y axis\&.
+.TP
 AxisTitle
 Suggest a display title once, when an automatic axis receives its first waveform\&.
 .TP
@@ -3456,6 +3545,9 @@ Protect a customized title, fixed bounds or logarithmic scale from automatic reu
 .TP
 AxisVacant
 An unassigned default slot may already contain manually mapped waveforms\&.
+.TP
+CanRemoveAxis
+Protect default slots, unmanaged axes and axes used by elements, markers or grids\&.
 .TP
 CanRemoveTrack
 Check whether the requested track can be removed safely\&.
@@ -3487,6 +3579,9 @@ Release all window-owned axes after their track has been detached\&.
 destinations
 Ask the host for current cross-plot destinations\&.
 .TP
+DetachAxis
+Detach an unused axis before asking RBC to delete it\&. Restore margin order on failure\&.
+.TP
 dropTarget
 Resolve a graph destination for trace insertion\&.
 .TP
@@ -3507,6 +3602,9 @@ Select a palette for the active ttk theme\&.
 .TP
 graph
 Forward an RBC graph operation without altering the inheritance flag\&.
+.TP
+GridUsesAxis
+Check the grid mapping even when the grid is hidden\&.
 .TP
 HideElements
 Reserve the selected waveform hide action\&. This callback currently does nothing\&.
@@ -3568,6 +3666,9 @@ Inherited from \fIPlotPreferences\fP\&.
 PopulateAxisMenu
 Rebuild the Y axis submenu from the current graph or track margins\&.
 .TP
+PopulateYAxes
+Offer additions on either side and list the local axes with removal restrictions\&.
+.TP
 PostElementMenu
 Refresh the selection label and enable actions by graph type and selection count\&.
 .TP
@@ -3591,6 +3692,9 @@ Register only axes allocated by this window\&. RBC owns the element assignments\
 .TP
 ReleaseAxes
 Recycle empty default slots and detach unused extra axes before deleting them\&.
+.TP
+removeAxis
+Delete an unused additional Y axis after rechecking its references\&.
 .TP
 RemoveElements
 Remove the selected waveforms from the graph while retaining their source data\&.
@@ -3715,6 +3819,33 @@ Release the private selection binding and dispose of the frame after either dest
 .RE
 .PP
 .RS -4n
+\fBaddAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Append a Y axis reserved for explicit waveform assignments\&.
+.RS 4n
+\fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?title?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+side
+Margin, either left or right\&.
+.TP
+track
+Track name\&. Defaults to the first track for a track graph\&. Optional, default ""\&.
+.TP
+title
+Optional display title\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The graph-local RBC axis name\&.
+.PP
+.RS -4n
 \fBaddElement\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -3825,6 +3956,32 @@ Target track or empty for an ordinary graph\&.
 \fBReturn value\fR
 .PP
 The RBC axis name for -mapy\&.
+.PP
+.RS -4n
+\fBAppendAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Attach an extra or manual axis and discard the new resource if attachment fails\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AppendAxis\fP \fItrack side kind title\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Local track or empty for an ordinary graph\&.
+.TP
+side
+Left or right margin\&.
+.TP
+kind
+Extra or manual ownership\&.
+.TP
+title
+Initial display title\&.
+.RE
 .PP
 .RS -4n
 \fBApplyOptions\fR (::spicetracesurfer::gui::PlotWindow)
@@ -3938,6 +4095,47 @@ Axis name\&.
 The assigned key or an empty list for unassigned or unmanaged axes\&.
 .PP
 .RS -4n
+\fBAxisLabel\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Build a common label for assignment and removal menus\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AxisLabel\fP \fIaxis side\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+RBC axis name\&.
+.TP
+side
+Left or right margin\&.
+.RE
+.PP
+.RS -4n
+\fBaxisOwnership\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Describe the placement and lifetime of one plot-managed Y axis\&.
+.RS 4n
+\fBPLOTWINDOWOBJ axisOwnership\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Graph-local RBC name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with kind, side and track\&. Unmanaged axes have no registered placement\&.
+.PP
+.RS -4n
 \fBAxisTitle\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -3986,6 +4184,23 @@ An unassigned default slot may already contain manually mapped waveforms\&.
 .TP
 axis
 Candidate automatic axis\&.
+.RE
+.PP
+.RS -4n
+\fBCanRemoveAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Protect default slots, unmanaged axes and axes used by elements, markers or grids\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CanRemoveAxis\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Candidate axis name\&.
 .RE
 .PP
 .RS -4n
@@ -4136,6 +4351,23 @@ Ask the host for current cross-plot destinations\&.
 Graph groups or an empty dictionary for a standalone window\&.
 .PP
 .RS -4n
+\fBDetachAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Detach an unused axis before asking RBC to delete it\&. Restore margin order on failure\&.
+.RS 4n
+\fBPLOTWINDOWOBJ DetachAxis\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Registered axis name\&.
+.RE
+.PP
+.RS -4n
 \fBdropTarget\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -4264,6 +4496,26 @@ Graph subcommand and arguments\&.
 Result of the graph command\&.
 .PP
 .RS -4n
+\fBGridUsesAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Check the grid mapping even when the grid is hidden\&.
+.RS 4n
+\fBPLOTWINDOWOBJ GridUsesAxis\fP \fIaxis track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+RBC Y axis name\&.
+.TP
+track
+Owning track or empty for an ordinary graph\&.
+.RE
+.PP
+.RS -4n
 \fBHideElements\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -4342,7 +4594,7 @@ Reserve the action for moving waveforms between tracks\&. This callback currentl
 .PP
 Create a themed axis before attaching it to a margin or track\&.
 .RS 4n
-\fBPLOTWINDOWOBJ NewAxis\fP \fItrack side prefix permanent\fP
+\fBPLOTWINDOWOBJ NewAxis\fP \fItrack side prefix kind\fP
 .br
 .RE
 .PP
@@ -4358,8 +4610,8 @@ Left or right margin\&.
 prefix
 Prefix for generated names within this graph\&.
 .TP
-permanent
-True for a track's two initial axes\&.
+kind
+Ownership policy, default, extra or manual\&.
 .RE
 .PP
 .RS -4n
@@ -4407,6 +4659,26 @@ Element IDs selected when posting the parent menu\&.
 True if there is a destination that would change at least one element\&.
 .PP
 .RS -4n
+\fBPopulateYAxes\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Offer additions on either side and list the local axes with removal restrictions\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PopulateYAxes\fP \fImenu track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Graph toolbar submenu\&.
+.TP
+track
+Clicked track, empty for an ordinary graph or a click outside any track\&.
+.RE
+.PP
+.RS -4n
 \fBPostElementMenu\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -4445,7 +4717,7 @@ Refresh this window's menu variables before posting\&.
 .PP
 Resolve the clicked track before posting and rebuild the insertion and removal choices\&.
 .RS 4n
-\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks menu X Y ?args?\fP
+\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes menu X Y ?args?\fP
 .br
 .RE
 .PP
@@ -4454,6 +4726,9 @@ Resolve the clicked track before posting and rebuild the insertion and removal c
 .TP
 tracks
 Tracks submenu pathname\&.
+.TP
+axes
+Y axes submenu pathname\&.
 .TP
 menu
 Parent menu pathname\&.
@@ -4542,7 +4817,7 @@ Number of changed labels\&.
 .PP
 Register only axes allocated by this window\&. RBC owns the element assignments\&.
 .RS 4n
-\fBPLOTWINDOWOBJ RegisterAxis\fP \fIaxis track side permanent\fP
+\fBPLOTWINDOWOBJ RegisterAxis\fP \fIaxis track side kind\fP
 .br
 .RE
 .PP
@@ -4558,8 +4833,8 @@ Owning track or empty for an ordinary graph\&.
 side
 Left or right margin\&.
 .TP
-permanent
-Keep this slot when the last element is removed\&.
+kind
+Ownership policy, default, extra or manual\&.
 .RE
 .PP
 \fBDescription\fR
@@ -4581,6 +4856,23 @@ Recycle empty default slots and detach unused extra axes before deleting them\&.
 .TP
 candidates
 Dictionary keyed by axes affected by element deletion or failed insertion\&.
+.RE
+.PP
+.RS -4n
+\fBremoveAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Delete an unused additional Y axis after rechecking its references\&.
+.RS 4n
+\fBPLOTWINDOWOBJ removeAxis\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Graph-local name of a manual axis or an unused extra axis\&.
 .RE
 .PP
 .RS -4n

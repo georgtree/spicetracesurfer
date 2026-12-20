@@ -687,6 +687,47 @@ namespace eval ::spicetracesurfer::gui {
         Axes created outside the plot window are excluded from allocation. Removing a track also removes
         its generated axes.
 
+        ### Adding and removing Y axes
+
+        Open **Y axes** in the graph context menu and choose **Add left axis** or **Add right axis**.
+        On a track graph, right-click inside the destination track. The menu shows its name.
+        Each new axis gets a graph-local name such as `yManual1`. Assign waveforms with
+        **Selected waveforms → Change Y axis**. Click the axis line to toggle logarithmic scaling.
+
+        The following example assumes that `line1` starts on `y` in an ordinary graph.
+
+        ```tcl
+        set p {Plot 1}
+        set a [axis add $p -side right -title {Power (W)}]
+        element axis $p $a -elements line1
+        axis info $p $a
+        element axis $p y -elements line1
+        axis remove $p $a
+        ```
+
+        For a track graph, specify the track at creation. Axis names are unique within a plot,
+        so removal needs only the plot title and axis name.
+
+        ```tcl
+        set p [plot add -type trackgraph]
+        set t [track add $p]
+        set a [axis add $p -track $t -side left]
+        track info $p $t
+        axis remove $p $a
+        ```
+
+        The `kind` field of `axis info` describes the lifetime of the axis.
+
+        * `default` denotes a protected slot in the original pair on a graph or track.
+        * `extra` denotes an automatically allocated axis. A retained extra axis can be removed when unused.
+        * `manual` denotes an axis reserved for explicit assignment. Automatic allocation and cleanup
+          skip it even when it has no title or waveforms. Removing the owning track also removes its axes.
+        * `unmanaged` includes X axes and axes created directly through RBC. The menu cannot delete them.
+
+        **Remove axis** disables protected axes and axes used by waveforms, markers or grids.
+        Reassign or remove those references before deleting an axis. Recording captures explicit
+        additions and removals. Automatic axis creation and cleanup remain part of the waveform operation.
+
         ### Changing the Y axis
 
         Select one or more waveforms with Ctrl-click and open **Selected waveforms → Change Y axis**.
@@ -3415,7 +3456,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # so their Apply callbacks can submit independent changes.
         #
         # Returns: The ensemble result. Command errors propagate to the caller.
-        if {$operation ni {-help info list get current layout selected export} && $group ni {view record axis}} {
+        if {$operation ni {-help info list get current layout selected export} && $group ni {view record}} {
             my QueueProperties
         }
         set ensemble ::spicetracesurfer::gui::commands::$group
@@ -3807,7 +3848,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowSelectionChanged>> +[namespace code {my QueueProperties}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement %d}]
-        foreach event {TrackAdded TrackRemoved ElementsRemoved ElementsAxisChanged PreferencesChanged} {
+        foreach event {TrackAdded TrackRemoved ElementsRemoved ElementsAxisChanged AxisAdded AxisRemoved PreferencesChanged} {
             bind $w <<PlotWindow$event>> +[namespace code [list my PlotChanged $event %d]]
         }
         set toolbar [$w subwidget graphtoolbar]
@@ -3859,6 +3900,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             TrackRemoved {
                 lappend Recorded [list track remove $title [dict get $data track]]
+            }
+            AxisAdded {
+                set command [list axis add $title -side [dict get $data side]]
+                if {[dict get $data track] ne {}} {
+                    lappend command -track [dict get $data track]
+                }
+                if {[dict get $data title] ne {}} {
+                    lappend command -title [dict get $data title]
+                }
+                lappend Recorded $command
+            }
+            AxisRemoved {
+                lappend Recorded [list axis remove $title [dict get $data axis]]
             }
             ElementsAxisChanged {
                 lappend Recorded [list element axis $title [dict get $data axis] -elements [dict get $data elements]]
@@ -5487,6 +5541,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 Click the line of any visible managed Y axis to toggle between linear and logarithmic
                 scales. This also works on extra axes and on either side of a newly added track.
 
+                Use [addAxis] for a persistent manual axis and [removeAxis] to release an unused
+                additional axis. Inspect its kind and placement with [axisOwnership].
+
                 #### Virtual events
 
                 Bind to the plot window itself. Each event carries a dictionary in `%d` with `window` and `graph`
@@ -5503,6 +5560,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                   waveforms can produce an empty list.
                 * `<<PlotWindowTrackAdded>>` reports track, anchor and side after adding a track.
                 * `<<PlotWindowTrackRemoved>>` reports the removed track after its elements are gone.
+                * `<<PlotWindowAxisAdded>>` reports `axis`, `side`, `track` and `title` for a manual addition.
+                  The track field is empty on an ordinary graph.
+                * `<<PlotWindowAxisRemoved>>` reports `axis` after explicit removal. Automatic cleanup does
+                  not emit a separate axis event.
                 * `<<PlotWindowElementsAxisChanged>>` reports `elements` and their destination `axis` after a
                   successful Y reassignment. An unchanged mapping emits no event.
                 * `<<PlotWindowElementsRemoved>>` reports elements deleted through the selection menu.
@@ -5598,17 +5659,24 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set Graph [$Graphtoolbar subwidget graph]
         set AxisSettings {}
         if {$type eq {graph}} {
-            my RegisterAxis y {} left true
-            my RegisterAxis y2 {} right true
+            my RegisterAxis y {} left default
+            my RegisterAxis y2 {} right default
         }
         set DefaultGrid [expr {![$Graph grid cget -hide]}]
         dict set GraphPreferences -title {}
         dict set GraphPreferences -inheritpreferences 1
+        if {$type in {graph trackgraph}} {
+            set axes [$Graphtoolbar addContextMenu {Y axes}]
+            menu $axes.remove -tearoff 0
+            if {$type eq {graph}} {
+                $axes configure -postcommand [namespace code [list my PopulateYAxes $axes {}]]
+            }
+        }
         if {$type eq {trackgraph}} {
             my addTrack
             set tracks [$Graphtoolbar addContextMenu Tracks]
             menu $tracks.add -tearoff 0
-            $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks]]
+            $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks $axes]]
         }
         my CreateElementMenu
         my SetTheme
@@ -5967,14 +6035,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return [list $track]
     }
-    method PostTrackMenu {tracks menu X Y args} {
+    method PostTrackMenu {tracks axes menu X Y args} {
         # Resolve the clicked track before posting and rebuild the insertion and removal choices.
         #  tracks - Tracks submenu pathname.
+        #  axes - Y axes submenu pathname.
         #  menu - Parent menu pathname.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
         #  args - Remaining arguments passed to the popup command.
         set track [my TrackAt $X $Y]
+        my PopulateYAxes $axes $track
         $tracks delete 0 end
         $tracks.add delete 0 end
         if {$track eq {}} {
@@ -5993,6 +6063,136 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
         ttkmenu::popup $menu $X $Y {*}$args
     }
+    ### Manual Y axes
+    method AxisLabel {axis side} {
+        # Build a common label for assignment and removal menus.
+        #  axis - RBC axis name.
+        #  side - Left or right margin.
+        set label "[string totitle $side] · $axis"
+        set title [$Graph axis cget $axis -title]
+        if {$title ne {}} {
+            append label " ($title)"
+        }
+        return $label
+    }
+    method PopulateYAxes {menu track} {
+        # Offer additions on either side and list the local axes with removal restrictions.
+        #  menu - Graph toolbar submenu.
+        #  track - Clicked track, empty for an ordinary graph or a click outside any track.
+        $menu delete 0 end
+        $menu.remove delete 0 end
+        if {$type eq {trackgraph}} {
+            if {$track eq {}} {
+                $menu add command -label {No track at pointer} -state disabled
+                return
+            }
+            $menu add command -label $track -state disabled
+            $menu add separator
+        }
+        set state disabled
+        foreach side {left right} {
+            $menu add command -label "Add $side axis" -command [namespace code [list my addAxis $side $track]]
+            foreach axis [my MarginAxes $track $side] {
+                set enabled [my CanRemoveAxis $axis]
+                if {$enabled} {
+                    set state normal
+                }
+                $menu.remove add command -label [my AxisLabel $axis $side] -state [expr {$enabled ? {normal} : {disabled}}]\
+                        -command [namespace code [list my removeAxis $axis]]
+            }
+        }
+        $menu add cascade -label {Remove axis} -menu $menu.remove -state $state
+    }
+    method AppendAxis {track side kind title} {
+        # Attach an extra or manual axis and discard the new resource if attachment fails.
+        #  track - Local track or empty for an ordinary graph.
+        #  side - Left or right margin.
+        #  kind - Extra or manual ownership.
+        #  title - Initial display title.
+        set axes [my MarginAxes $track $side]
+        set prefix [expr {$kind eq {manual} ? {yManual} : {yExtra}}]
+        set axis [my NewAxis $track $side $prefix $kind]
+        try {
+            $Graph axis configure $axis -title $title
+            my MarginAxes $track $side [linsert $axes end $axis]
+        } on error {message options} {
+            $Graph axis delete $axis
+            dict unset AxisSettings $axis
+            return -options $options $message
+        }
+        return $axis
+    }
+    method addAxis {side {track {}} {title {}}} {
+        # Append a Y axis reserved for explicit waveform assignments.
+        #  side - Margin, either `left` or `right`.
+        #  track - Track name. Defaults to the first track for a track graph.
+        #  title - Optional display title.
+        # Returns: The graph-local RBC axis name.
+        if {$side ni {left right}} {
+            error {Expected left or right}
+        }
+        if {$type eq {trackgraph}} {
+            if {$track eq {}} {
+                set track [lindex [$Graph track order] 0]
+            }
+            if {$track ni [$Graph track order]} {
+                error "Unknown track '$track'"
+            }
+        } elseif {$type ne {graph} || $track ne {}} {
+            error {Expected an ordinary graph without a track or a track graph}
+        }
+        set axis [my AppendAxis $track $side manual $title]
+        my Notify <<PlotWindowAxisAdded>> [dict create axis $axis side $side track $track title $title]
+        return $axis
+    }
+    method GridUsesAxis {axis track} {
+        # Check the grid mapping even when the grid is hidden.
+        #  axis - RBC Y axis name.
+        #  track - Owning track or empty for an ordinary graph.
+        if {$track eq {}} {
+            return [expr {[$Graph grid cget -mapy] eq $axis}]
+        }
+        return [expr {[$Graph track grid $track cget -mapy] eq $axis}]
+    }
+    method CanRemoveAxis {axis} {
+        # Protect default slots, unmanaged axes and axes used by elements, markers or grids.
+        #  axis - Candidate axis name.
+        if {[dict getdef $AxisSettings $axis kind {}] ni {manual extra} || ![my AxisVacant $axis]} {
+            return false
+        }
+        foreach marker [$Graph marker names] {
+            if {[$Graph marker cget $marker -mapy] eq $axis} {
+                return false
+            }
+        }
+        return [expr {![my GridUsesAxis $axis [dict get $AxisSettings $axis track]]}]
+    }
+    method DetachAxis {axis} {
+        # Detach an unused axis before asking RBC to delete it. Restore margin order on failure.
+        #  axis - Registered axis name.
+        set track [dict get $AxisSettings $axis track]
+        set side [dict get $AxisSettings $axis side]
+        set axes [my MarginAxes $track $side]
+        my MarginAxes $track $side [lsearch -all -inline -not -exact $axes $axis]
+        try {
+            $Graph axis delete $axis
+        } on error {message options} {
+            my MarginAxes $track $side $axes
+            return -options $options $message
+        }
+        dict unset AxisSettings $axis
+    }
+    method removeAxis {axis} {
+        # Delete an unused additional Y axis after rechecking its references.
+        #  axis - Graph-local name of a manual axis or an unused extra axis.
+        if {![my CanRemoveAxis $axis]} {
+            error "Cannot remove Y axis '$axis': unknown, protected or in use"
+        }
+        my DetachAxis $axis
+        my Notify <<PlotWindowAxisRemoved>> [dict create axis $axis]
+        return
+    }
+
     ### Automatic Y axes
     method AxisKey {trace} {
         # Classify a Y trace independently of its name, origin and legend format.
@@ -6032,27 +6232,27 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return $title
     }
-    method RegisterAxis {axis track side permanent} {
+    method RegisterAxis {axis track side kind} {
         # Register only axes allocated by this window. RBC owns the element assignments.
         #  axis - Stable RBC name.
         #  track - Owning track or empty for an ordinary graph.
         #  side - Left or right margin.
-        #  permanent - Keep this slot when the last element is removed.
+        #  kind - Ownership policy, default, extra or manual.
         # The graphtoolbar's -interactive preset enables only x and y at construction.
         $Graphtoolbar setAxisActiveScale [list $axis]
-        dict set AxisSettings $axis [dict create track $track side $side permanent $permanent key {} title {}]
+        dict set AxisSettings $axis [dict create track $track side $side kind $kind key {} title {}]
     }
-    method NewAxis {track side prefix permanent} {
+    method NewAxis {track side prefix kind} {
         # Create a themed axis before attaching it to a margin or track.
         #  track - Local track or empty for an ordinary graph.
         #  side - Left or right margin.
         #  prefix - Prefix for generated names within this graph.
-        #  permanent - True for a track's two initial axes.
+        #  kind - Ownership policy, default, extra or manual.
         set axis [NameGenerator nextName [$Graph axis names] $prefix]
-        $Graph axis create $axis -title {} -hide [expr {$permanent && $side eq {right}}]\
+        $Graph axis create $axis -title {} -hide [expr {$kind eq {default} && $side eq {right}}]\
                 -color [$Graph axis cget x -color] -titlecolor [$Graph axis cget x -titlecolor]\
                 -limitscolor [$Graph axis cget x -limitscolor]
-        my RegisterAxis $axis $track $side $permanent
+        my RegisterAxis $axis $track $side $kind
         return $axis
     }
     method MarginAxes {track side args} {
@@ -6080,7 +6280,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach side {left right} {
             set axes($side) [my MarginAxes $track $side]
             foreach axis $axes($side) {
-                if {![dict exists $AxisSettings $axis]} {
+                if {[dict getdef $AxisSettings $axis kind {}] ni {default extra}} {
                     continue
                 }
                 set assigned [dict get $AxisSettings $axis key]
@@ -6096,15 +6296,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set title [my AxisTitle $key]
         if {$axis eq {}} {
             set side [expr {[llength $axes(left)] <= [llength $axes(right)] ? {left} : {right}}]
-            set axis [my NewAxis $track $side yExtra false]
-            try {
-                $Graph axis configure $axis -title $title
-                my MarginAxes $track $side [linsert $axes($side) end $axis]
-            } on error {message options} {
-                $Graph axis delete $axis
-                dict unset AxisSettings $axis
-                return -options $options $message
-            }
+            set axis [my AppendAxis $track $side extra $title]
         } else {
             $Graph axis configure $axis -title $title -hide false
         }
@@ -6142,29 +6334,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict unset candidates [$Graph marker cget $marker -mapy]
         }
         foreach axis [dict keys $candidates] {
-            if {![dict exists $AxisSettings $axis] || ![my AxisUnmodified $axis]} {
+            if {[dict getdef $AxisSettings $axis kind {}] ni {default extra} || ![my AxisUnmodified $axis]} {
                 continue
             }
             set settings [dict get $AxisSettings $axis]
             set track [dict get $settings track]
-            set side [dict get $settings side]
-            if {[dict get $settings permanent]} {
+            if {[dict get $settings kind] eq {default}} {
+                set side [dict get $settings side]
                 $Graph axis configure $axis -title {} -hide [expr {$side eq {right}}]
                 dict set AxisSettings $axis key {}
                 dict set AxisSettings $axis title {}
             } else {
-                if {$track eq {}} {
-                    set grid [$Graph grid cget -mapy]
-                } else {
-                    set grid [$Graph track grid $track cget -mapy]
+                if {![my GridUsesAxis $axis $track]} {
+                    my DetachAxis $axis
                 }
-                if {$grid eq $axis} {
-                    continue
-                }
-                set axes [my MarginAxes $track $side]
-                my MarginAxes $track $side [lsearch -all -inline -not -exact $axes $axis]
-                $Graph axis delete $axis
-                dict unset AxisSettings $axis
             }
         }
     }
@@ -6177,6 +6360,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 dict unset AxisSettings $axis
             }
         }
+    }
+    method axisOwnership {axis} {
+        # Describe the placement and lifetime of one plot-managed Y axis.
+        #  axis - Graph-local RBC name.
+        # Returns: A dictionary with kind, side and track. Unmanaged axes have no registered placement.
+        if {![dict exists $AxisSettings $axis]} {
+            return [dict create kind unmanaged side {} track {}]
+        }
+        return [dict remove [dict get $AxisSettings $axis] key title]
     }
     method axisKey {axis} {
         # Query the automatic mapping for a single RBC axis without examining its title.
@@ -6206,8 +6398,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set track [NameGenerator nextName $order track]
         try {
-            set left [my NewAxis $track left yAuto true]
-            set right [my NewAxis $track right yRight true]
+            set left [my NewAxis $track left yAuto default]
+            set right [my NewAxis $track right yRight default]
             $Graph track create $track -yaxes [list $left] -y2axes [list $right]
             my StyleTrackLegend $track
             $Graph track legend $track configure -hide\
@@ -6379,11 +6571,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }]]
         set enabled false
         dict for {axis side} [my ElementAxes $elements] {
-            set label "[string totitle $side] · $axis"
-            set title [$Graph axis cget $axis -title]
-            if {$title ne {}} {
-                append label " ($title)"
-            }
+            set label [my AxisLabel $axis $side]
             set state disabled
             if {$current ne [list $axis]} {
                 set state normal

@@ -1876,7 +1876,47 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
     namespace ensemble create -parameters {session} -prefixes false -map {
         list          List
         info          Info
+        add           Add
+        remove        Remove
         -help         {::spicetracesurfer::gui::commands::Help axis}
+    }
+
+    proc Add {session args} {
+        # Create a persistent manual Y axis on an ordinary graph or one track.
+        #  plot - Plot title.
+        #  -side side - Margin, `left` (default) or `right`.
+        #  -track track - Destination track, defaulting to the first track on a track graph.
+        #  -title text - Optional display title independent of the generated axis name.
+        #
+        # Use the returned name with `element axis`. Automatic allocation skips manual axes.
+        #
+        # Synopsis: plot ?-side side? ?-track track? ?-title text?
+        # Returns: The new graph-local Y axis name.
+        set opts [Parse {axis add} {Add a manual Y axis} {
+            {plot -help {Plot title}}
+            {-side= -enum {left right} -default left -help {Y axis margin}}
+            {-track= -default {} -help {Destination track}}
+            {-title= -default {} -help {Axis display title}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        return [$w addAxis [dict get $opts side] [dict get $opts track] [dict get $opts title]]
+    }
+
+    proc Remove {session args} {
+        # Remove an unused manual or extra Y axis.
+        #  plot - Plot title.
+        #  axis - Axis name within the plot, unique across tracks.
+        #
+        # Default axes and axes referenced by waveforms, markers or grids are protected.
+        #
+        # Synopsis: plot axis
+        # Returns: An empty string.
+        set opts [Parse {axis remove} {Remove an unused Y axis} {
+            {plot -help {Plot title}}
+            {axis -help {Y axis name}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        $w removeAxis [dict get $opts axis]
     }
 
     proc List {session args} {
@@ -1902,14 +1942,15 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         #
         # Synopsis: plot axis
         # Returns: A dictionary with name, limits, title, min, max, logscale, hide and key.
-        # The key is the automatic Y mapping or an empty list for unused and unmanaged axes.
+        # Also includes kind (default, extra, manual or unmanaged), side and track. The key is the automatic
+        # Y mapping or an empty list for unassigned, manual and unmanaged axes.
         set opts [Parse {axis info} {Read axis properties} {
             {plot -help {Plot title}}
             {axis -help {axis name}}
         } $args]
         set w [dict get [Graph $session $opts] window]
         set axis [dict get $opts axis]
-        set result [dict create name $axis limits [$w graph axis limits $axis] key [$w axisKey $axis]]
+        set result [dict create name $axis limits [$w graph axis limits $axis] key [$w axisKey $axis] {*}[$w axisOwnership $axis]]
         foreach key {title min max logscale hide} {
             dict set result $key [$w graph axis cget $axis -$key]
         }

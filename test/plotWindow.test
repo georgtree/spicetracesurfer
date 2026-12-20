@@ -442,6 +442,84 @@ test plotWindow-axes-2.2 {a failed second remap restores the first element and r
             [$g axis cget y2 -hide] [.plot axisKey y]
 } -cleanup ::pwtest::cleanup -result {1 {remap failed} y y 1 voltage}
 
+test manualAxis-1.1 {manual slots keep styling, interactive scaling and ownership when emptied} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    set toolbar [.plot subwidget graphtoolbar]
+    $g axis configure x -color navy
+} -body {
+    set axis [.plot addAxis left]
+    set result [list $axis [$g yaxis use] [$g axis cget $axis -color] [expr {$axis in [$toolbar getAxisActiveScale]}]]
+    foreach quantity {voltage current power} {
+        lappend result [::pwtest::add $g $quantity]
+    }
+    namespace eval [info object namespace .plot] [list my ChangeElementsAxis line1 $axis]
+    lappend result [catch {.plot removeAxis $axis}]
+    namespace eval [info object namespace .plot] {my DeleteElements {line1 line2 line3}}
+    lappend result [$g yaxis use] [.plot axisKey $axis] [::pwtest::add $g current]
+    .plot removeAxis $axis
+    lappend result [$g yaxis use] [expr {$axis in [$toolbar getAxisActiveScale]}]
+} -cleanup ::pwtest::cleanup -result {yManual1 {y yManual1} navy 1 y y2 yExtra1 1 {y yManual1} {} y y 0}
+
+test manualAxis-1.2 {marker, grid, default and external axes are protected in menus and methods} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    set menu [[.plot subwidget contextMenu] entrycget {Y axes} -menu]
+    set axis [.plot addAxis right]
+    $g axis create external
+    $g marker create text -name note -text Note -coords {1 1} -mapy $axis
+} -body {
+    uplevel #0 [$menu cget -postcommand]
+    set result [list [$menu entrycget {Remove axis} -state] [catch {.plot removeAxis $axis}]]
+    $g marker delete note
+    $g grid configure -mapy $axis
+    lappend result [catch {.plot removeAxis $axis}]
+    $g grid configure -mapy y
+    foreach name {x y y2 external missing} {
+        lappend result [catch {.plot removeAxis $name}]
+    }
+    uplevel #0 [$menu cget -postcommand]
+    lappend result [$menu entrycget {Remove axis} -state] [$menu.remove entrycget 0 -state]
+    $menu.remove invoke "Right · $axis"
+    lappend result [$g y2axis use]
+} -cleanup ::pwtest::cleanup -result {disabled 1 1 1 1 1 1 1 normal disabled y2}
+
+test manualAxis-1.3 {track grid protects its axis and track deletion releases both manual margins} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    set track [.plot addTrack]
+    set a [.plot addAxis left $track]
+    set b [.plot addAxis right $track]
+} -body {
+    $g track grid $track configure -mapy $b
+    set result [list [catch {.plot removeAxis $b}] [$g track cget $track -yaxes] [$g track cget $track -y2axes]]
+    $g track grid $track configure -mapy yAuto2
+    .plot removeTrack $track
+    lappend result [$g axis names yManual*] [$g track order]
+} -cleanup ::pwtest::cleanup -result {1 {yAuto2 yManual1} {yRight2 yManual2} {} track1}
+
+test manualAxis-1.4 {a retained extra can be explicitly removed and a failed delete restores its margin} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    foreach quantity {voltage current power} {
+        set extra [::pwtest::add $g $quantity]
+    }
+    $g axis configure $extra -title Custom
+    namespace eval [info object namespace .plot] {my DeleteElements line3}
+    set fail {apply {{command operation} {
+        if {[lrange $command 1 2] eq {axis delete}} {
+            error {delete failed}
+        }
+    }}}
+    ::trace add execution $g enter $fail
+} -body {
+    set result [list [dict get [.plot axisOwnership $extra] kind] [catch {.plot removeAxis $extra} message] \
+            $message [$g yaxis use] [.plot axisKey $extra]]
+    ::trace remove execution $g enter $fail
+    .plot removeAxis $extra
+    lappend result [$g yaxis use] [$g axis names yExtra*]
+} -cleanup ::pwtest::cleanup -result {extra 1 {delete failed} {y yExtra1} power y {}}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .
