@@ -2037,7 +2037,11 @@ proc ::tkcon::InitMenus {w title} {
         {*}$PRIV(contextmenucommand) $PRIV(popup) ::tkcon::PRIV(contextlabel)
         $PRIV(popup) add separator
     }
-    foreach m [list File Console Edit Interp Prefs History Help] {
+    set headings {File Console Edit Interp Prefs History}
+    if {!$OPT(embedded)} {
+        lappend headings Help
+    }
+    foreach m $headings {
 	set l [string tolower $m]
 	if {$OPT(embedded) && !$PRIV(ttkmenu)} {
 	    ttk::menubutton $w.btn$l -text $m -menu $w.$l -style TkConMenu.TLabel
@@ -2054,13 +2058,10 @@ proc ::tkcon::InitMenus {w title} {
 	    [menu $w.pop.file {*}$menuOpts -disabledforeground $COLOR(disabled)]] {
 	$m add command -label "Load File" -underline 0 -command ::tkcon::Load
 	$m add cascade -label "Save ..."  -underline 0 -menu $m.save
-	$m add separator
 	if {!$OPT(embedded)} {
+	    $m add separator
 	    $m add command -label "Quit" -underline 0 -accel $PRIV(ACC)Q \
 	        -command {::tkcon::Destroy 1}
-	} else {
-	    $m add command -label "Close" -underline 0 -accel $PRIV(ACC)W \
-		    -command {::tkcon::EmbeddedAction close}
 	}
 
 	## Save Menu
@@ -2093,9 +2094,6 @@ proc ::tkcon::InitMenus {w title} {
 		-command ::tkcon::DeleteTab -state disabled
 	    $m add command -label "Close Console" -underline 0 -accel $PRIV(ACC)$PRIV(MOD)W \
 		-command {::tkcon::Destroy 1}
-	} else {
-	    $m add command -label "Close Console" -accel $PRIV(ACC)$PRIV(MOD)W \
-		    -command {::tkcon::EmbeddedAction close}
 	}
 	$m add command -label "Clear Console" -underline 1 -accel $PRIV(ACC)L \
 		-command {namespace eval ::tkcon {clear; Prompt}}
@@ -2194,9 +2192,9 @@ proc ::tkcon::InitMenus {w title} {
 	if {!$OPT(embedded)} {
 	    $m add check -label "Non-Tcl Attachments" \
 		-underline 0 -variable ::tkcon::OPT(nontcl)
-	}
-	$m add check -label "Calculator Mode" \
+	    $m add check -label "Calculator Mode" \
 		-underline 1 -variable ::tkcon::OPT(calcmode)
+	}
 	$m add check -label "Show Multiple Matches" \
 		-underline 0 -variable ::tkcon::OPT(showmultiple)
 	if {$OPT(embedded) || $PRIV(ttkmenu) || !$PRIV(AQUA)} {
@@ -2210,7 +2208,9 @@ proc ::tkcon::InitMenus {w title} {
 		    grid $::tkcon::PRIV(statusbar)
 		} else { grid remove $::tkcon::PRIV(statusbar) }
 	    }
-        $m add command -label "Console Font" -command [list ::tkcon::fontchooserSelect]
+	if {!$OPT(embedded)} {
+	    $m add command -label "Console Font" -command [list ::tkcon::fontchooserSelect]
+	}
 	$m add cascade -label "Scrollbar" -underline 2 -menu $m.scroll
 
 	## Scrollbar Menu
@@ -2233,13 +2233,14 @@ proc ::tkcon::InitMenus {w title} {
 
     ## Help Menu
     ##
+    if {$OPT(embedded)} {
+        return
+    }
     foreach m [list [menu $w.help {*}$menuOpts] [menu $w.pop.help {*}$menuOpts]] {
 	$m add command -label "About " -underline 0 -accel F1 \
 		-command ::tkcon::About
-	if {!$OPT(embedded)} {
-	    $m add command -label "Retrieve Latest Version" -underline 0 \
-		    -command ::tkcon::Retrieve -state disabled
-	}
+	$m add command -label "Retrieve Latest Version" -underline 0 \
+		-command ::tkcon::Retrieve -state disabled
 	if {![catch {package require ActiveTcl} ver]} {
 	    set cmd ""
 	    if {$::tcl_platform(platform) eq "windows"} {

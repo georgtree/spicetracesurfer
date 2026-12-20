@@ -2316,6 +2316,21 @@ test evaluatorGui-1.5 {RAW input, result alias, explicit application commands an
     }
 } -cleanup ::app::cleanup -result {{scaled original} line1 1}
 
+test consoleMenus-1.1 {embedded menus omit close, calculator, font and help on both surfaces} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    lmap root [list $::tkcon::PRIV(menubar) $::tkcon::PRIV(popup)] {
+        set present [list [winfo exists $root.help]]
+        foreach {menu label} [list $root Help $root.file Close $root.console {Close Console} \
+                $root.prefs {Calculator Mode} $root.prefs {Console Font}] {
+            lappend present [expr {![catch {$menu index $label}]}]
+        }
+        list $present [$root.file type end] [$root.console entrycget {Clear Console} -state] \
+                [$root.prefs type {Hot Errors}] [$root type History]
+    }
+} -cleanup ::app::cleanup -result {{{0 0 0 0 0 0} cascade normal checkbutton cascade} {{0 0 0 0 0 0} cascade normal checkbutton cascade}}
+
 test evaluatorGui-1.6 {console and popup choices share context, prompt and pending input} \
         -constraints displayAvailable -setup {
     ::app::setup
