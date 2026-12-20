@@ -124,6 +124,7 @@ namespace eval ::spicetracesurfer::gui {
         The GUI requires Tktable 2.12 or later in the 2.x series. Loading the data model and generating
         documentation do not require the extension. Open **Properties...** on a data tree row, in
         **Graph preferences**, or under **Selected waveforms** with one waveform selected.
+        Use **Axis properties** to inspect an axis on an ordinary graph or track graph.
         An explicit request reveals the pane and selects the Properties page. Tree selection, waveform
         selection and returning to Data leave the inspected target unchanged. Deleting the object clears
         the sheet. Opening a file returns to Data.
@@ -138,6 +139,7 @@ namespace eval ::spicetracesurfer::gui {
         session properties plot {Plot 1}
         set line [trace add {Plot 1} {tran.raw plot0 v(vdd)}]
         session properties element {Plot 1} $line
+        session properties axis {Plot 1} y
         ```
 
         Scroll horizontally to read long values. Edit Axis to choose a compatible trace or select
@@ -163,6 +165,7 @@ namespace eval ::spicetracesurfer::gui {
         | Trace      | Calculation name and display axis override             | `trace rename`, `trace axis`                    |
         | Plot       | Title, inheritance, legend, grid and label settings    | `plot rename`, `plot inherit`, `plot configure` |
         | Element    | Selection of this waveform                             | `element select`                                |
+        | Axis       | Y name, title, scale, limits, visibility and ticks     | `axis rename`, `axis configure`                 |
 
         The session stores object identity and resolves names at the time of each edit. Plot windows
         request inspection through `<<PlotWindowProperties>>`. The session builds rows from the
@@ -715,6 +718,37 @@ namespace eval ::spicetracesurfer::gui {
         entries cannot overwrite each other. View results always use graph-wide references, even for
         a scoped request. Pass a snapshot to `view set` before renaming its axes or use IDs for
         long-lived references. IDs are accepted alongside names throughout the command interface.
+
+        ### Editing axis properties
+
+        Right-click the plot and open **Axis properties**. The menu includes hidden axes so you can
+        show them again. A track graph lists the shared X axes and only the Y axes of the clicked
+        track. Outside the tracks the shared X axes remain available. Editing a shared axis affects
+        every track. Use `session properties axis` to open the same sheet from the console.
+
+        ```tcl
+        set p [plot add -type trackgraph]
+        set t [track add $p]
+        axis add $p -track $t -name Power
+        session properties axis $p Power -track $t
+        axis configure $p Power -track $t -title {Power (W)} -min 1 -max 100 -logscale true
+        axis configure $p x -title {Time (s)} -loose true
+        axis configure $p Power -track $t -min {} -max {} -followname true
+        ```
+
+        The name is editable for managed Y axes. An explicit title, even an empty one, stops following
+        the name. Enable **Title follows name** to restore it. Disabling that setting freezes the
+        current title. Identity, placement, quantity key and displayed limits are read-only.
+        Minimum and Maximum set fixed bounds independently. Clear a field to restore automatic
+        scaling. Fixed logarithmic bounds must be positive. A major step of zero selects automatic
+        spacing. The remaining controls adjust direction, visibility, rounding and tick appearance.
+
+        The inspector pins the plot window and the specific axis instance. Renaming either preserves
+        the target. Deleting an axis or its track clears the sheet even if a new axis reuses the ID.
+        Appearance edits preserve an automatic Y axis when its last waveform is removed.
+        Bounds and log scale share graphtoolbar navigation history. **Previous view** leaves appearance
+        edits intact. A failed combined edit restores the old settings. Recording captures each
+        successful edit as one public command and omits opening the sheet.
 
         ### Adding and removing Y axes
 
@@ -2491,9 +2525,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     ### Fixed data pane and property inspection
     method PropertyPath {kind object element} {
         # Resolve the current public address without retaining mutable display names.
-        #  kind - Source, RAW plot, trace, plot or element identifier.
+        #  kind - Source, RAW plot, trace, plot, element or axis identifier.
         #  object - Model object or PlotWindow.
-        #  element - Local waveform name or empty.
+        #  element - Local waveform name, RBC axis ID or empty.
         switch -- $kind {
             source {
                 return [list [$object configure -name]]
@@ -2504,11 +2538,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             trace {
                 return [list [::spicetracesurfer::gui::commands::TracePath $object]]
             }
-            plot - element {
+            plot - element - axis {
                 dict for {title record} [::spicetracesurfer::gui::commands::Graphs $WidgetsPaths(plotsPanel)] {
                     if {[dict get $record window] eq $object} {
                         if {$kind eq {plot}} {
                             return [list $title]
+                        }
+                        if {$kind eq {axis}} {
+                            if {$element ni [$object graph axis names]} {
+                                return {}
+                            }
+                            set path [list $title [$object axisName $element]]
+                            set track [dict get [$object axisOwnership $element] track]
+                            if {$track ne {}} {
+                                lappend path -track $track
+                            }
+                            return $path
                         }
                         if {$element in [$object graph element names]} {
                             return [list $title $element]
@@ -2523,7 +2568,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Convert an explicit GUI request into a public session command.
         #  kind - Target kind.
         #  object - Clicked model object or plot window.
-        #  element - Optional selected element name.
+        #  element - Optional element name or RBC axis ID.
         set path [my PropertyPath $kind $object $element]
         if {[llength $path]} {
             my GuiAction session properties $kind {*}$path
@@ -2533,8 +2578,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Pin the requested object and reveal the shared page, even in a hidden data pane.
         #  kind - Target kind.
         #  object - Object resolved by the public command.
-        #  element - Local waveform name, empty for all other kinds.
+        #  element - Local waveform name, RBC axis ID or empty.
         set PropertyTarget [list $kind $object $element [info object creationid $object]]
+        if {$kind eq {axis}} {
+            lappend PropertyTarget [::spicetracesurfer::gui::commands::Call $object AxisSerial $element]
+        }
         my RefreshProperties true
         set frame [dict get $ToggleablePanes dataPanel frame]
         if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
@@ -2560,8 +2608,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method CurrentPropertyPath {} {
         # Return an empty list for deleted objects, including reused widget paths.
-        lassign $PropertyTarget kind object element serial
+        lassign $PropertyTarget kind object element serial generation
         if {![info object isa object $object] || [info object creationid $object] ne $serial} {
+            return {}
+        }
+        if {$kind eq {axis} && $generation ne [::spicetracesurfer::gui::commands::Call $object AxisSerial $element]} {
             return {}
         }
         return [my PropertyPath $kind $object $element]
@@ -2619,6 +2670,23 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict unset values tracklegendmode
                 }
             }
+            axis {
+                if {[dict exists $values followname]} {
+                    dict set editors name text
+                    dict set editors followname {choice false true}
+                }
+                foreach key {title min max stepsize subdivisions rotate ticklength linewidth} {
+                    dict set editors $key text
+                }
+                foreach key {logscale descending hide showticks titlealternate} {
+                    dict set editors $key {choice false true}
+                }
+                set loose [dict get $values loose]
+                if {[string is boolean -strict $loose]} {
+                    dict set values loose [expr {$loose ? {true} : {false}}]
+                }
+                dict set editors loose {choice false true always}
+            }
             element {
                 dict set editors selected {choice false true}
             }
@@ -2630,10 +2698,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             inheritpreferences Inherit showplottitles {Show title} showplotlegend Legend plotgrid Grid
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace}
+            id {Axis ID} key {Quantity key} followname {Title follows name} limits {Displayed limits}
+            min Minimum max Maximum logscale Logarithmic descending Reversed hide Hidden loose {Round limits}
+            showticks {Show ticks} stepsize {Major step} rotate {Label angle} ticklength {Tick length}
+            linewidth {Line width} titlealternate {Alternate title}
         }
         set rows {}
         dict for {key value} $values {
-            if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend selected}} {
+            if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend selected
+                    followname logscale descending hide showticks titlealternate}} {
                 set value [expr {$value ? {true} : {false}}]
             }
             set label [dict getdef $labels $key [string totitle $key]]
@@ -2641,6 +2714,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         if {$kind eq {trace}} {
             set path [lindex $path 0]
+        }
+        if {$kind eq {axis}} {
+            set parts [list [lindex $path 0]]
+            if {[dict get $values track] ne {}} {
+                lappend parts [dict get $values track]
+            }
+            lappend parts [dict get $values name]
+            set path [join $parts { · }]
         }
         set title "[string totitle $kind] · $path"
         $editor display $title $rows [namespace code {my ApplyProperty}] $force
@@ -2676,6 +2757,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
                 plot.tracklegendmode {
                     my Execute plot configure {*}$path -$key $value
+                }
+                axis.name {
+                    my Execute axis rename {*}[lrange $path 0 1] $value {*}[lrange $path 2 end]
+                }
+                axis.title - axis.followname - axis.min - axis.max - axis.logscale - axis.descending -
+                axis.hide - axis.loose - axis.showticks - axis.stepsize - axis.subdivisions - axis.rotate -
+                axis.ticklength - axis.linewidth - axis.titlealternate {
+                    my Execute axis configure {*}$path -$key $value
                 }
                 element.selected {
                     if {($element in [$object selectedElements]) != !!$value} {
@@ -3853,10 +3942,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     ### Plot notifications and state sampling
 
     method PlotProperties {data} {
-        # Inspect the graph or the single waveform identified by its menu.
+        # Inspect the graph, axis or waveform identified by its menu.
         #  data - PlotWindowProperties dictionary.
         set window [dict get $data window]
-        if {[dict exists $data element]} {
+        if {[dict exists $data axis]} {
+            my RequestProperties axis $window [dict get $data axis]
+        } elseif {[dict exists $data element]} {
             my RequestProperties element $window [dict get $data element]
         } else {
             my RequestProperties plot $window
@@ -3880,6 +3971,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             bind $w <<PlotWindow$event>> +[namespace code [list my PlotChanged $event %d]]
         }
         set toolbar [$w subwidget graphtoolbar]
+        bind $toolbar <<GraphtoolbarViewChanged>> +[namespace code {my QueueProperties}]
         foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged} {
             bind $toolbar <<$event>> +[namespace code [list my SampleWindow $w 1]]
         }
@@ -5588,8 +5680,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 Bind to the plot window itself. Each event carries a dictionary in `%d` with `window` and `graph`
                 pathnames. Use a list-safe binding such as `bind .plot <<PlotWindowTraceAdded>> {report %d}`.
 
-                * `<<PlotWindowProperties>>` requests graph inspection, or waveform inspection when
-                  the payload includes the local `element` name.
+                * `<<PlotWindowProperties>>` requests graph inspection by default. The optional
+                  `element` field selects a waveform. The optional `axis` field selects an RBC axis ID
+                  instead. The session resolves that ID to a name and track when editing.
                 * `<<PlotWindowTraceAdded>>` fires synchronously after successful insertion by addTrace or
                   addElement. Additional keys are `element`, `trace` (Y), `axis` (X) and `track` (empty for
                   ordinary plots). The panel uses this event for focus and tab selection.
@@ -5655,7 +5748,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid InitialPreferences Selection
-    variable type preferencescommand destinationscommand AxisSettings
+    variable type preferencescommand destinationscommand AxisSettings AxisSerial
     property type -kind readable
     property preferencescommand -kind readable
     property destinationscommand -kind readable
@@ -5698,6 +5791,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
         set Graph [$Graphtoolbar subwidget graph]
         set AxisSettings {}
+        set AxisSerial 0
         $Graphtoolbar configure -axislabelcommand [namespace code {my AxisDisplayName}]
         if {$type eq {graph}} {
             my RegisterAxis y {} left default
@@ -5707,10 +5801,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         dict set GraphPreferences -title {}
         dict set GraphPreferences -inheritpreferences 1
         if {$type in {graph trackgraph}} {
+            set properties [$Graphtoolbar addContextMenu {Axis properties}]
             set axes [$Graphtoolbar addContextMenu {Y axes}]
             menu $axes.remove -tearoff 0
             menu $axes.rename -tearoff 0
             if {$type eq {graph}} {
+                $properties configure -postcommand [namespace code [list my PopulateAxisProperties $properties {}]]
                 $axes configure -postcommand [namespace code [list my PopulateYAxes $axes {}]]
             }
         }
@@ -5718,7 +5814,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my addTrack
             set tracks [$Graphtoolbar addContextMenu Tracks]
             menu $tracks.add -tearoff 0
-            $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks $axes]]
+            $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks $axes $properties]]
         }
         my CreateElementMenu
         my SetTheme
@@ -6077,15 +6173,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return [list $track]
     }
-    method PostTrackMenu {tracks axes menu X Y args} {
+    method PostTrackMenu {tracks axes properties menu X Y args} {
         # Resolve the clicked track before posting and rebuild the insertion and removal choices.
         #  tracks - Tracks submenu pathname.
         #  axes - Y axes submenu pathname.
+        #  properties - Axis inspection submenu pathname.
         #  menu - Parent menu pathname.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
         #  args - Remaining arguments passed to the popup command.
         set track [my TrackAt $X $Y]
+        my PopulateAxisProperties $properties $track
         my PopulateYAxes $axes $track
         $tracks delete 0 end
         $tracks.add delete 0 end
@@ -6105,6 +6203,117 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
         ttkmenu::popup $menu $X $Y {*}$args
     }
+    ### Axis property inspection
+    method PopulateAxisProperties {menu track} {
+        # Offer shared horizontal axes and the vertical margins of the clicked track.
+        #  menu - Axis properties submenu.
+        #  track - Clicked track, empty for an ordinary graph or outside all tracks.
+        $menu delete 0 end
+        foreach command {xaxis x2axis} side {bottom top} {
+            foreach axis [$Graph $command use] {
+                $menu add command -label [my AxisLabel $axis $side] \
+                        -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
+            }
+        }
+        if {$type eq {trackgraph} && $track eq {}} {
+            return
+        }
+        $menu add separator
+        if {$track ne {}} {
+            $menu add command -label $track -state disabled
+        }
+        foreach side {left right} {
+            foreach axis [my MarginAxes $track $side] {
+                if {[dict exists $AxisSettings $axis]} {
+                    $menu add command -label [my AxisLabel $axis $side] \
+                            -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
+                }
+            }
+        }
+    }
+    method CheckEditableAxis {axis} {
+        # Require a shared X axis or a plot-owned Y axis, including hidden slots.
+        #  axis - Resolved RBC ID.
+        if {$type ni {graph trackgraph} || (![dict exists $AxisSettings $axis] &&
+                $axis ni [$Graph xaxis use] && $axis ni [$Graph x2axis use])} {
+            error "Axis '$axis' does not support property editing"
+        }
+    }
+    method AxisSerial {axis} {
+        # Distinguish successive managed axes with the same RBC name.
+        #  axis - Resolved RBC ID. Shared X axes live as long as their graph.
+        return [dict getdef $AxisSettings $axis serial 0]
+    }
+    method AxisFollowsName {axis} {
+        # Report whether a Y title follows subsequent public renames.
+        #  axis - Managed Y axis ID.
+        return [dict get $AxisSettings $axis follow]
+    }
+    method ConfigureAxis {axis options} {
+        # Apply appearance options and a single undoable range change as one command.
+        #  axis - Resolved RBC axis ID.
+        #  options - Parsed editable fields without leading dashes.
+        my CheckEditableAxis $axis
+        if {![dict size $options]} {
+            error {Supply at least one axis option}
+        }
+        set managed [dict exists $AxisSettings $axis]
+        if {[dict exists $options followname]} {
+            if {!$managed || [dict exists $options title]} {
+                error {Use -followname only on a Y axis and separately from -title}
+            }
+            set follow [dict get $options followname]
+            dict unset options followname
+            if {$follow} {
+                dict set options title [my axisName $axis]
+            }
+        } elseif {$managed && [dict exists $options title]} {
+            set follow false
+        }
+        foreach key {stepsize subdivisions linewidth} {
+            if {[dict exists $options $key] && [dict get $options $key] < 0} {
+                error "Expected a nonnegative value for -$key"
+            }
+        }
+        foreach key {stepsize rotate} {
+            if {[dict exists $options $key] && !isfinite([dict get $options $key])} {
+                error "Expected a finite number for -$key"
+            }
+        }
+        set style {}
+        set before {}
+        set view {}
+        dict for {key value} $options {
+            if {$key in {min max logscale}} {
+                dict set view -$key $value
+            } else {
+                dict set before -$key [$Graph axis cget $axis -$key]
+                dict set style -$key $value
+            }
+        }
+        if {[dict size $style]} {
+            $Graph axis configure $axis {*}$style
+        }
+        try {
+            if {[dict size $view]} {
+                $Graphtoolbar view set [dict create $axis $view]
+            }
+        } on error {message options} {
+            if {[dict size $before]} {
+                $Graph axis configure $axis {*}$before
+            }
+            return -options $options $message
+        }
+        if {$managed && [info exists follow]} {
+            dict set AxisSettings $axis follow $follow
+            dict set AxisSettings $axis title [$Graph axis cget $axis -title]
+        }
+        if {$managed && ([dict size $style] || [info exists follow])} {
+            dict set AxisSettings $axis edited true
+        }
+        return
+    }
+
     ### Public axis names
     method axisName {axis} {
         # Return the local public name, falling back to the RBC ID for an unnamed slot.
@@ -6217,7 +6426,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict set AxisSettings $axis title $name
         }
         dict set AxisSettings $axis name $name
-        dict set AxisSettings $axis renamed true
+        dict set AxisSettings $axis edited true
         my Notify <<PlotWindowAxisRenamed>> [dict create axis $axis track $track old $old name $name]
         return $name
     }
@@ -6450,7 +6659,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  kind - Ownership policy, default, extra or manual.
         # The graphtoolbar's -interactive preset enables only x and y at construction.
         $Graphtoolbar setAxisActiveScale [list $axis]
-        dict set AxisSettings $axis [dict create track $track side $side kind $kind key {} title {} follow true renamed false]
+        dict set AxisSettings $axis [dict create track $track side $side kind $kind key {} title {} follow true\
+                edited false serial [incr AxisSerial]]
     }
     method NewAxis {track side prefix kind} {
         # Create a themed axis before attaching it to a margin or track.
@@ -6535,9 +6745,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return true
     }
     method AxisUnmodified {axis} {
-        # Protect a customized title, fixed bounds or logarithmic scale from automatic reuse.
+        # Protect appearance edits, a customized title, fixed bounds or log scale from automatic reuse.
         #  axis - Registered axis ID.
-        return [expr {![dict get $AxisSettings $axis renamed] &&
+        return [expr {![dict get $AxisSettings $axis edited] &&
                 [$Graph axis cget $axis -title] eq [dict get $AxisSettings $axis title] &&
                 [$Graph axis cget $axis -min] eq {} && [$Graph axis cget $axis -max] eq {} &&
                 ![$Graph axis cget $axis -logscale]}]

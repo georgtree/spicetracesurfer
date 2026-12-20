@@ -11,6 +11,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBaxis add\fP \fIplot ?-name name? ?-side side? ?-track track? ?-title text?\fP
 .br
+\fBaxis configure\fP \fIplot axis ?-track track? ?option value \&.\&.\&.?\fP
+.br
 \fBaxis info\fP \fIplot axis ?-track track?\fP
 .br
 \fBaxis list\fP \fIplot ?-track track?\fP
@@ -173,7 +175,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession evaluate\fP \fIscript\fP
 .br
-\fBsession properties\fP \fIkind target ?member?\fP
+\fBsession properties\fP \fIkind target ?member? ?-track track?\fP
 .br
 \fBtab\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -277,6 +279,9 @@ List the operations available in this command group\&.
 \fIadd\fP
 Create a persistent manual Y axis on an ordinary graph or one track\&.
 .TP
+\fIconfigure\fP
+Edit the appearance and scale of one shared X axis or managed Y axis\&.
+.TP
 \fIinfo\fP
 Read axis properties\&.
 .TP
@@ -349,6 +354,83 @@ Use the returned name with element axis\&. Automatic allocation skips manual axe
 The new local Y axis name\&.
 .PP
 .RS -4n
+\fBaxis configure\fR (::commandReference::public)
+.RE
+.PP
+Edit the appearance and scale of one shared X axis or managed Y axis\&.
+.RS 4n
+\fBaxis configure\fP \fIplot axis ?-track track? ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Ordinary graph or track graph title\&.
+.TP
+axis
+Public name or RBC ID\&.
+.TP
+-descending boolean
+Reverse the axis direction\&.
+.TP
+-followname boolean
+Follow the Y axis name or freeze the current title\&.
+.TP
+-hide boolean
+Hide the axis without removing its waveforms\&.
+.TP
+-linewidth pixels
+Width of the axis line\&.
+.TP
+-logscale boolean
+Enable logarithmic scaling\&. Fixed bounds must be positive\&.
+.TP
+-loose mode
+Round limits to ticks, using false, true or always\&.
+.TP
+-max value
+Upper bound\&. Empty restores automatic scaling\&.
+.TP
+-min value
+Lower bound\&. Empty restores automatic scaling\&.
+.TP
+-rotate degrees
+Rotation of tick labels in degrees\&.
+.TP
+-showticks boolean
+Display ticks and labels\&.
+.TP
+-stepsize number
+Major tick spacing\&. Zero selects automatic spacing\&.
+.TP
+-subdivisions count
+Number of subdivisions between major ticks\&.
+.TP
+-ticklength pixels
+Signed tick length in pixels\&.
+.TP
+-title text
+Independent display title\&. An empty string clears the title\&.
+.TP
+-titlealternate boolean
+Use the alternate title placement\&.
+.TP
+-track track
+Scope for a repeated Y name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use axis rename to change the public name\&. Supply either a title or a follow mode\&.
+Range changes share one navigation history entry\&. Use axis info to query the result\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
 \fBaxis info\fR (::commandReference::public)
 .RE
 .PP
@@ -380,7 +462,8 @@ limits\&.
 .PP
 A dictionary with name, id, limits, title, min, max, logscale, hide and key\&.
 Also includes kind (default, extra, manual or unmanaged), side and track\&. The key is the automatic
-Y mapping or an empty list for unassigned, manual and unmanaged axes\&.
+Y mapping or an empty list for unassigned, manual and unmanaged axes\&. Includes the settings
+accepted by axis configure\&. Only managed Y axes have a followname setting\&.
 .PP
 .RS -4n
 \fBaxis list\fR (::commandReference::public)
@@ -2668,7 +2751,7 @@ The script result\&.
 .PP
 Show an object in the fixed Properties page without changing the tree or waveform selection\&.
 .RS 4n
-\fBsession properties\fP \fIkind target ?member?\fP
+\fBsession properties\fP \fIkind target ?member? ?-track track?\fP
 .br
 .RE
 .PP
@@ -2676,13 +2759,16 @@ Show an object in the fixed Properties page without changing the tree or wavefor
 .RS 4n
 .TP
 kind
-One of source, rawplot, trace, plot or element\&.
+One of source, rawplot, trace, plot, element or axis\&.
 .TP
 target
 Source name, trace path or plot title\&.
 .TP
 member
-RAW plot name for rawplot or waveform name for element\&.
+RAW plot name for rawplot or an element or axis reference\&.
+.TP
+-track track
+Track scope for an axis name\&.
 .RE
 .PP
 \fBReturn value\fR

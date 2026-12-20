@@ -520,6 +520,37 @@ test manualAxis-1.4 {a retained extra can be explicitly removed and a failed del
     lappend result [$g yaxis use] [$g axis names yExtra*]
 } -cleanup ::pwtest::cleanup -result {extra 1 {delete failed} {y yExtra1} power y {}}
 
+test plotWindow-axisProperties-1.1 {context requests include shared X and clicked Y IDs, even hidden ones} \
+        -constraints displayAvailable -setup {
+    lassign [::tracktest::setup] g tracks
+    set menu [[.plot subwidget contextMenu] entrycget {Axis properties} -menu]
+    set ::pwtest::events {}
+    bind .plot <<PlotWindowProperties>> {::pwtest::record %d}
+    .plot addTrack
+    update
+} -body {
+    ::tracktest::post $g track2
+    $menu invoke {Right · yRight2}
+    set result [list [catch {$menu index {Left · yAuto1}}]]
+    ::testPopup $g <ButtonPress-3> -x 0 -y 0
+    $menu invoke {Bottom · x}
+    lappend result [catch {$menu index {Right · yRight2}}] [lmap data $::pwtest::events {dict get $data axis}]
+} -cleanup ::tracktest::cleanup -result {1 1 {yRight2 x}}
+
+test plotWindow-axisProperties-1.2 {an edited extra survives cleanup and retains its quantity key} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    foreach quantity {voltage current power} {
+        set axis [::pwtest::add $g $quantity]
+    }
+} -body {
+    namespace eval [info object namespace .plot] {
+        my ConfigureAxis yExtra1 {showticks false}
+        my DeleteElements line3
+    }
+    list [.plot axisKey $axis] [::pwtest::add $g power] [$g axis cget $axis -showticks]
+} -cleanup ::pwtest::cleanup -result {power yExtra1 0}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

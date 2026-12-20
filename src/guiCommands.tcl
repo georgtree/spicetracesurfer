@@ -297,20 +297,25 @@ namespace eval ::spicetracesurfer::gui::commands::session {
 
     proc Inspect {session args} {
         # Show an object in the fixed Properties page without changing the tree or waveform selection.
-        #  kind - One of source, rawplot, trace, plot or element.
+        #  kind - One of source, rawplot, trace, plot, element or axis.
         #  target - Source name, trace path or plot title.
-        #  member - RAW plot name for rawplot or waveform name for element.
+        #  member - RAW plot name for rawplot or an element or axis reference.
+        #  -track track - Track scope for an axis name.
         #
-        # Synopsis: kind target ?member?
+        # Synopsis: kind target ?member? ?-track track?
         # Returns: An empty string.
         set opts [Parse {session properties} {Open the property editor} {
-            {kind -enum {source rawplot trace plot element} -help {Object kind}}
+            {kind -enum {source rawplot trace plot element axis} -help {Object kind}}
             {target -help {Source name, trace path or plot title}}
-            {member -optional -help {RAW plot or element name}}
+            {member -optional -help {RAW plot, element or axis name}}
+            {-track= -help {Track scope for an axis}}
         } $args]
         dict with opts {}
-        if {($kind in {rawplot element}) != [dict exists $opts member]} {
-            error {Supply a member name only for rawplot and element}
+        if {($kind in {rawplot element axis}) != [dict exists $opts member]} {
+            error {Supply a member name only for rawplot, element and axis}
+        }
+        if {$kind ne {axis} && [dict exists $opts track]} {
+            error {-track requires an axis target}
         }
         set element {}
         switch -- $kind {
@@ -324,9 +329,12 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             trace {
                 set object [ResolveTrace $session $target]
             }
-            plot - element {
+            plot - element - axis {
                 set object [dict get [Graph $session [dict create plot $target]] window]
-                if {$kind eq {element}} {
+                if {$kind eq {axis}} {
+                    set element [$object resolveAxis $member [dict getdef $opts track {}]]
+                    Call $object CheckEditableAxis $element
+                } elseif {$kind eq {element}} {
                     set element $member
                     if {$element ni [$object graph element names]} {
                         error "Unknown element '$element'"
@@ -1887,6 +1895,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         info          Info
         add           Add
         rename        Rename
+        configure     Configure
         remove        Remove
         -help         {::spicetracesurfer::gui::commands::Help axis}
     }
@@ -1969,6 +1978,57 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         return [dict values [$w axisReferences [dict get $opts track]]]
     }
 
+    proc Configure {session args} {
+        # Edit the appearance and scale of one shared X axis or managed Y axis.
+        #  plot - Ordinary graph or track graph title.
+        #  axis - Public name or RBC ID.
+        #  -track track - Scope for a repeated Y name.
+        #  -title text - Independent display title. An empty string clears the title.
+        #  -followname boolean - Follow the Y axis name or freeze the current title.
+        #  -min value - Lower bound. Empty restores automatic scaling.
+        #  -max value - Upper bound. Empty restores automatic scaling.
+        #  -logscale boolean - Enable logarithmic scaling. Fixed bounds must be positive.
+        #  -descending boolean - Reverse the axis direction.
+        #  -hide boolean - Hide the axis without removing its waveforms.
+        #  -loose mode - Round limits to ticks, using false, true or always.
+        #  -showticks boolean - Display ticks and labels.
+        #  -stepsize number - Major tick spacing. Zero selects automatic spacing.
+        #  -subdivisions count - Number of subdivisions between major ticks.
+        #  -rotate degrees - Rotation of tick labels in degrees.
+        #  -ticklength pixels - Signed tick length in pixels.
+        #  -linewidth pixels - Width of the axis line.
+        #  -titlealternate boolean - Use the alternate title placement.
+        #
+        # Use `axis rename` to change the public name. Supply either a title or a follow mode.
+        # Range changes share one navigation history entry. Use `axis info` to query the result.
+        #
+        # Synopsis: plot axis ?-track track? ?option value ...?
+        # Returns: An empty string.
+        set opts [Parse {axis configure} {Edit one graph or track axis} {
+            {plot -help {Plot title}}
+            {axis -help {Axis name or ID}}
+            {-track= -help {Track scope}}
+            {-title= -help {Independent title, empty to clear}}
+            {-followname= -type boolean -help {Follow the Y axis name}}
+            {-min= -help {Minimum or empty for automatic}}
+            {-max= -help {Maximum or empty for automatic}}
+            {-logscale= -type boolean -help {Logarithmic scale}}
+            {-descending= -type boolean -help {Reverse direction}}
+            {-hide= -type boolean -help {Hide axis}}
+            {-loose= -help {Round bounds to ticks: false, true or always}}
+            {-showticks= -type boolean -help {Display ticks}}
+            {-stepsize= -type double -help {Major step, zero for automatic}}
+            {-subdivisions= -type integer -help {Major interval subdivisions}}
+            {-rotate= -type double -help {Tick label rotation in degrees}}
+            {-ticklength= -type integer -help {Signed tick length in pixels}}
+            {-linewidth= -type integer -help {Line width in pixels}}
+            {-titlealternate= -type boolean -help {Alternate title position}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        set id [$w resolveAxis [dict get $opts axis] [dict getdef $opts track {}]]
+        Call $w ConfigureAxis $id [dict remove $opts plot axis track]
+    }
+
     proc Info {session args} {
         # Read axis properties.
         #  plot - Plot title.
@@ -1981,7 +2041,8 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         # Synopsis: plot axis ?-track track?
         # Returns: A dictionary with name, id, limits, title, min, max, logscale, hide and key.
         # Also includes kind (default, extra, manual or unmanaged), side and track. The key is the automatic
-        # Y mapping or an empty list for unassigned, manual and unmanaged axes.
+        # Y mapping or an empty list for unassigned, manual and unmanaged axes. Includes the settings
+        # accepted by `axis configure`. Only managed Y axes have a followname setting.
         set opts [Parse {axis info} {Read axis properties} {
             {plot -help {Plot title}}
             {axis -help {axis name}}
@@ -1991,7 +2052,11 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         set axis [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
         set result [dict create name [$w axisName $axis] id $axis limits [$w graph axis limits $axis]\
                 key [$w axisKey $axis] {*}[$w axisOwnership $axis]]
-        foreach key {title min max logscale hide} {
+        if {[dict get $result kind] ne {unmanaged}} {
+            dict set result followname [Call $w AxisFollowsName $axis]
+        }
+        foreach key {title min max logscale descending hide loose showticks stepsize subdivisions rotate
+                ticklength linewidth titlealternate} {
             dict set result $key [$w graph axis cget $axis -$key]
         }
         return $result

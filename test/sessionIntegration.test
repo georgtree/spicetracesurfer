@@ -3239,6 +3239,116 @@ test traceRemoval-1.4 {stale result, literal name reuse, obsolete menu and recor
     removeDirectory deleteResult
 } -result {1 0 {} {calculation sample.csv}}
 
+test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and explicit recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set menu [[$w subwidget contextMenu] entrycget {Axis properties} -menu]
+    set editor [::app::widget properties]
+    ::app::axis add $p -name Power
+} -body {
+    ::app::record start
+    uplevel #0 [$menu cget -postcommand]
+    $menu invoke {Left · Power}
+    update
+    set result [list [$editor value name] [$editor edit id] [$editor edit limits] [$editor value followname]]
+    foreach {key value} {name Watts title {Power [W]} name Output min 1 max 10} {
+        set input [$editor edit $key]
+        $input delete 0 end
+        $input insert 0 $value
+        $editor commit
+        update
+    }
+    lappend result [$editor value title] [$editor value followname]
+    set input [$editor edit min]
+    $input delete 0 end
+    $input insert 0 20
+    $editor commit
+    update
+    lappend result [winfo exists $input] [expr {[$editor value min] == 1}]
+    $editor cancel
+    foreach key {followname logscale} {
+        set input [$editor edit $key]
+        $input set true
+        $editor commit
+        update
+    }
+    set script [::app::record stop]
+    lappend result [$editor value title] [$editor value logscale] [llength $script] [lindex $script end]
+    ::app::axis remove $p Output
+    ::app::axis add $p -name Power
+    foreach command $script {
+        namespace eval ::app $command
+    }
+    update
+    set info [::app::axis info $p Output]
+    lappend result [dict get $info title] [dict get $info logscale] [$editor.table get 1,0]
+} -cleanup ::app::cleanup -result {Power {} {} true {Power [W]} false 1 1 Output true 7 {axis configure {Plot 1} Output -logscale true} Output 1 {}}
+
+test axisProperties-1.2 {track menus pin the correct local name and follow external changes} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set w [::app::addPane {Track graph}]
+    set p {Plot 2}
+    set g [$w subwidget graph]
+    set t [::app::track add $p]
+    foreach track [list track1 $t] {
+        ::app::axis add $p -track $track -name Voltage -side right
+    }
+    set menu [[$w subwidget contextMenu] entrycget {Axis properties} -menu]
+    set editor [::app::widget properties]
+    update
+} -body {
+    lassign [::app::center $g $t] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    $menu invoke {Right · Voltage}
+    update
+    set result [list [$editor value track] [$editor value id] [catch {::app::session properties axis $p Voltage}]]
+    ::app::record start
+    set input [$editor edit descending]
+    $input set true
+    $editor commit
+    update
+    lappend result [::app::record stop] [$editor value descending] [dict get [::app::axis info $p Voltage -track track1] descending]
+    ::app::axis rename $p Voltage Vout -track $t
+    update
+    lappend result [$editor value name]
+    [$w subwidget graphtoolbar] view scale yManual2 log
+    update
+    lappend result [$editor value logscale]
+    ::app::track remove $p $t
+    update
+    lappend result [$editor.table get 1,0]
+} -cleanup ::app::cleanup -result {track2 yManual2 1 {{axis configure {Plot 2} Voltage -track track2 -descending true}} true 0 Vout true {}}
+
+test axisProperties-1.3 {X settings, atomic rollback, history and restoring automatic bounds} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set editor [::app::widget properties]
+    ::app::session properties axis $p x
+} -body {
+    set result [list [$editor edit name] [catch {::app::axis configure $p x -followname true}]]
+    ::app::axis configure $p x -title Time -min 1 -max 100 -logscale true -showticks false -loose always \
+            -stepsize 2 -subdivisions 4 -rotate 45 -ticklength 6 -linewidth 2 -titlealternate true
+    update
+    lappend result [$editor value title] [$editor value showticks] [$editor value loose] [$editor value subdivisions] \
+            [$editor value ticklength] [$editor value linewidth] [$editor value titlealternate]
+    ::app::record start
+    foreach opts {{-title Bad -min 0} {-title Bad -min 101} {-stepsize -1} {-subdivisions -1} {-rotate Inf}} {
+        lappend result [catch {::app::axis configure $p x {*}$opts}]
+    }
+    lappend result [::app::record stop] [dict get [::app::axis info $p x] title]
+    ::app::view previous $p
+    update
+    lappend result [$editor value min] [$editor value max] [$editor value logscale]
+    ::app::axis configure $p x -min 1 -max 5
+    ::app::axis configure $p x -min {} -max {}
+    update
+    lappend result [$editor value min] [$editor value max]
+} -cleanup ::app::cleanup -result {{} 1 Time false always 4 6 2 true 1 1 1 1 1 {} Time {} {} false {} {}}
+
 test properties-1.1 {fixed side tabs, explicit source editing, validation, live identity and recording} \
         -constraints displayAvailable -setup {
     ::app::setup
