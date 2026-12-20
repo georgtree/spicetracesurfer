@@ -316,7 +316,10 @@
 </li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">::spicetracesurfer::gui</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#gui-architecture">GUI architecture</a><ul>
-<li class="toctree-l3"><a class="reference internal" href="#ownership-and-identity">Ownership and identity</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#ownership-and-identity">Ownership and identity</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#rendering-state-and-application-metadata">Rendering state and application metadata</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#application-commands">Application commands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#fixed-pages-and-property-inspection">Fixed pages and property inspection</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#console-calculations">Console calculations</a><ul>
@@ -498,7 +501,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#createpreferencesmenu"><code class="docutils literal notranslate"><span class="pre">CreatePreferencesMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#defaults"><code class="docutils literal notranslate"><span class="pre">Defaults</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#deleteelements"><code class="docutils literal notranslate"><span class="pre">DeleteElements</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="#deletetrackaxes"><code class="docutils literal notranslate"><span class="pre">DeleteTrackAxes</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#deleteownedaxes"><code class="docutils literal notranslate"><span class="pre">DeleteOwnedAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#destinations"><code class="docutils literal notranslate"><span class="pre">destinations</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#detachaxis"><code class="docutils literal notranslate"><span class="pre">DetachAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adroptarget"><code class="docutils literal notranslate"><span class="pre">dropTarget</span></code></a></li>
@@ -768,6 +771,55 @@ membership from the layout when needed, since either can change independently of
 reloading it. A new source starts with the filename and gains parent directories from right to left
 until the name is available. Opening another file never renames an existing source. Hover over the
 source row to see its full path. Display names are literal strings, including spaces and punctuation.</p>
+<section id="rendering-state-and-application-metadata">
+<span id="r-spicetracesurfer-gui-rendering-state-and-application-metadata"></span><span id="r-3a3aspicetracesurfer3a3aguiqzrendering20state20and20application20metadata"></span><h4>Rendering state and application metadata<a class="headerlink" href="#rendering-state-and-application-metadata" title="Link to this heading"></a></h4>
+<p>RBC is the source of truth for current rendering values and graph relationships.
+<a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a> records the application rules and user choices that RBC cannot infer.
+Query RBC when building menus, inspecting an object or applying an edit. Keep any snapshot
+needed for deletion, rollback or transfer local to that operation.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Information</p></th>
+<th class="head"><p>Owner</p></th>
+<th class="head"><p>Examples</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Current rendering values</p></td>
+<td><p>RBC</p></td>
+<td><p>Axis limits, scale, title, pen colour and width</p></td>
+</tr>
+<tr class="row-odd"><td><p>Current graph relationships</p></td>
+<td><p>RBC</p></td>
+<td><p>Track margins, element axes, vectors and pens</p></td>
+</tr>
+<tr class="row-even"><td><p>Application identity and lifetime</p></td>
+<td><p>PlotWindow</p></td>
+<td><p>Public name, allocation kind, creation serial</p></td>
+</tr>
+<tr class="row-odd"><td><p>Styling and allocation intent</p></td>
+<td><p>PlotWindow</p></td>
+<td><p>Quantity key, title following, explicit overrides</p></td>
+</tr>
+</tbody>
+</table>
+<p>For example, <code class="docutils literal notranslate"><span class="pre">AxisSettings</span></code> is keyed by RBC axis ID. Its <code class="docutils literal notranslate"><span class="pre">kind</span></code>, <code class="docutils literal notranslate"><span class="pre">key</span></code>, optional <code class="docutils literal notranslate"><span class="pre">name</span></code>,
+<code class="docutils literal notranslate"><span class="pre">follow</span></code>, <code class="docutils literal notranslate"><span class="pre">edited</span></code> and <code class="docutils literal notranslate"><span class="pre">serial</span></code> fields describe allocation, identity and editing policy.
+The stored <code class="docutils literal notranslate"><span class="pre">title</span></code> is a comparison value, the last title assigned by the application.
+Read the displayed title from RBC. Comparing it with that snapshot protects a title changed
+directly through RBC from being overwritten during a rename or automatic cleanup.</p>
+<p>Apply the same convention to any future <code class="docutils literal notranslate"><span class="pre">ElementSettings</span></code> dictionary. A palette index and
+the names of explicitly overridden options belong there. A user may deliberately choose the
+current automatic colour, so comparing colours cannot recover that intent. Read the current
+pen from the element and the values from that pen. Do not mirror pen values, selection,
+track membership, axis mappings or vector bindings. When transferring an element to another
+graph, read the explicitly overridden values at transfer time.</p>
+</section>
 </section>
 <section id="application-commands">
 <span id="r-spicetracesurfer-gui-application-commands"></span><span id="r-3a3aspicetracesurfer3a3aguiqzapplication20commands"></span><h3>Application commands<a class="headerlink" href="#application-commands" title="Link to this heading"></a></h3>
@@ -1372,6 +1424,11 @@ is hidden. Markers retain their axes and a grid can retain an extra axis. A chan
 bounds or logarithmic scale preserves the assignment even after the last element is removed.
 Axes created outside the plot window are excluded from allocation. Removing a track also removes
 its generated axes.</p>
+<p>The graph supplies both Y margins through <code class="docutils literal notranslate"><span class="pre">yaxis</span> <span class="pre">use</span></code> and <code class="docutils literal notranslate"><span class="pre">y2axis</span> <span class="pre">use</span></code>. Each track supplies
+its own <code class="docutils literal notranslate"><span class="pre">-yaxes</span></code> and <code class="docutils literal notranslate"><span class="pre">-y2axes</span></code> lists. Resolve placement from those lists when needed. Before
+deleting a track, collect its remaining axes after waveform cleanup and release only registered
+axes once RBC has detached them. During track creation, keep the IDs allocated so far locally
+so rollback can also handle a failure before the track exists.</p>
 </section>
 <section id="axis-names-titles-and-ids">
 <span id="r-spicetracesurfer-gui-axis-names-titles-and-ids"></span><span id="r-3a3aspicetracesurfer3a3aguiqzaxis20names2c20titles20and20ids"></span><h3>Axis names, titles and IDs<a class="headerlink" href="#axis-names-titles-and-ids" title="Link to this heading"></a></h3>
@@ -2730,7 +2787,8 @@ an assignment independently of its display title. RBC stores the chosen axis in 
 Click the line of any visible managed Y axis to toggle between linear and logarithmic
 scales. This also works on extra axes and on either side of a newly added track.</p>
 <p>Use <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaddaxis"><span class="std std-ref">addAxis</span></a> for a persistent manual axis and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aremoveaxis"><span class="std std-ref">removeAxis</span></a> to release an unused
-additional axis. Inspect its kind and placement with <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisownership"><span class="std std-ref">axisOwnership</span></a>. Widget calls
+additional axis. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisownership"><span class="std std-ref">axisOwnership</span></a> combines the registered kind with live RBC placement.
+Widget calls
 use RBC IDs. Use <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisname"><span class="std std-ref">axisName</span></a> for the local name and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aresolveaxis"><span class="std std-ref">resolveAxis</span></a> for the inverse
 lookup. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arenameaxis"><span class="std std-ref">renameAxis</span></a> changes the name in place.</p>
 </section>
@@ -2793,7 +2851,7 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisname"><span class="std std-ref">axisName</span></a></dt><dd><p>Return the local public name, falling back to the RBC ID for an unnamed slot.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisownership"><span class="std std-ref">axisOwnership</span></a></dt><dd><p>Describe the placement and lifetime of one plot-managed Y axis.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisownership"><span class="std std-ref">axisOwnership</span></a></dt><dd><p>Combine the application lifetime policy with current RBC margin membership.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisreferences"><span class="std std-ref">axisReferences</span></a></dt><dd><p>Build a lossless mapping from RBC IDs to public references.</p>
 </dd>
@@ -2833,7 +2891,7 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adeleteelements"><span class="std std-ref">DeleteElements</span></a></dt><dd><p>Delete the requested elements and release unused automatic pens and axes.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adeletetrackaxes"><span class="std std-ref">DeleteTrackAxes</span></a></dt><dd><p>Release all window-owned axes after their track has been detached.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adeleteownedaxes"><span class="std std-ref">DeleteOwnedAxes</span></a></dt><dd><p>Delete only application-owned axes after RBC has detached them.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adestinations"><span class="std std-ref">destinations</span></a></dt><dd><p>Ask the host for current cross-plot destinations.</p>
 </dd>
@@ -3225,15 +3283,16 @@ the five shared properties and the current title.</p>
 </section>
 <section id="axisownership">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisownership"></span><span id="index-196"></span><span id="index-195"></span><h4><code class="docutils literal notranslate"><span class="pre">axisOwnership</span></code><a class="headerlink" href="#axisownership" title="Link to this heading"></a></h4>
-<p>Describe the placement and lifetime of one plot-managed Y axis.</p>
+<p>Combine the application lifetime policy with current RBC margin membership.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ axisOwnership</strong> <em>axis</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Graph-local RBC name.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Graph-local RBC ID.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
-<p>A dictionary with kind, side and track. Unmanaged axes have no registered placement.</p>
+<p>A dictionary with kind, side and track. Unmanaged and detached axes have
+empty placement fields. Ordinary graphs have an empty track.</p>
 </section>
 <section id="axisreferences">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisreferences"></span><span id="index-198"></span><span id="index-197"></span><h4><code class="docutils literal notranslate"><span class="pre">axisReferences</span></code><a class="headerlink" href="#axisreferences" title="Link to this heading"></a></h4>
@@ -3298,10 +3357,12 @@ the five shared properties and the current title.</p>
 <section id="canremoveaxis">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3acanremoveaxis"></span><span id="index-210"></span><span id="index-209"></span><h4><code class="docutils literal notranslate"><span class="pre">CanRemoveAxis</span></code><a class="headerlink" href="#canremoveaxis" title="Link to this heading"></a></h4>
 <p>Protect default slots, unmanaged axes and axes used by elements, markers or grids.</p>
-<pre class="literal-block"><strong>PLOTWINDOWOBJ CanRemoveAxis</strong> <em>axis</em></pre>
+<pre class="literal-block"><strong>PLOTWINDOWOBJ CanRemoveAxis</strong> <em>axis track</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Candidate axis name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Current track or empty for an ordinary graph.</p>
 </dd>
 </dl>
 </section>
@@ -3416,13 +3477,13 @@ the five shared properties and the current title.</p>
 </dd>
 </dl>
 </section>
-<section id="deletetrackaxes">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adeletetrackaxes"></span><span id="index-236"></span><span id="index-235"></span><h4><code class="docutils literal notranslate"><span class="pre">DeleteTrackAxes</span></code><a class="headerlink" href="#deletetrackaxes" title="Link to this heading"></a></h4>
-<p>Release all window-owned axes after their track has been detached.</p>
-<pre class="literal-block"><strong>PLOTWINDOWOBJ DeleteTrackAxes</strong> <em>track</em></pre>
+<section id="deleteownedaxes">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adeleteownedaxes"></span><span id="index-236"></span><span id="index-235"></span><h4><code class="docutils literal notranslate"><span class="pre">DeleteOwnedAxes</span></code><a class="headerlink" href="#deleteownedaxes" title="Link to this heading"></a></h4>
+<p>Delete only application-owned axes after RBC has detached them.</p>
+<pre class="literal-block"><strong>PLOTWINDOWOBJ DeleteOwnedAxes</strong> <em>axes</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Removed track name.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">axes</span></code></dt><dd><p>IDs captured before track deletion or during partial construction.</p>
 </dd>
 </dl>
 </section>
@@ -3436,10 +3497,14 @@ the five shared properties and the current title.</p>
 <section id="detachaxis">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adetachaxis"></span><span id="index-240"></span><span id="index-239"></span><h4><code class="docutils literal notranslate"><span class="pre">DetachAxis</span></code><a class="headerlink" href="#detachaxis" title="Link to this heading"></a></h4>
 <p>Detach an unused axis before asking RBC to delete it. Restore margin order on failure.</p>
-<pre class="literal-block"><strong>PLOTWINDOWOBJ DetachAxis</strong> <em>axis</em></pre>
+<pre class="literal-block"><strong>PLOTWINDOWOBJ DetachAxis</strong> <em>axis track side</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Registered axis name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Current track or empty for an ordinary graph.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">side</span></code></dt><dd><p>Current Y margin.</p>
 </dd>
 </dl>
 </section>
@@ -3591,12 +3656,10 @@ the five shared properties and the current title.</p>
 <section id="newaxis">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3anewaxis"></span><span id="index-271"></span><span id="index-270"></span><h4><code class="docutils literal notranslate"><span class="pre">NewAxis</span></code><a class="headerlink" href="#newaxis" title="Link to this heading"></a></h4>
 <p>Create a themed axis before attaching it to a margin or track.</p>
-<pre class="literal-block"><strong>PLOTWINDOWOBJ NewAxis</strong> <em>track side prefix kind</em></pre>
+<pre class="literal-block"><strong>PLOTWINDOWOBJ NewAxis</strong> <em>side prefix kind</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Local track or empty for an ordinary graph.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">side</span></code></dt><dd><p>Left or right margin.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">side</span></code></dt><dd><p>Initial margin, used only to hide the default right axis.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Prefix for generated names within this graph.</p>
 </dd>
@@ -3738,14 +3801,10 @@ the five shared properties and the current title.</p>
 <section id="registeraxis">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aregisteraxis"></span><span id="index-292"></span><span id="index-291"></span><h4><code class="docutils literal notranslate"><span class="pre">RegisterAxis</span></code><a class="headerlink" href="#registeraxis" title="Link to this heading"></a></h4>
 <p>Register only axes allocated by this window. RBC owns the element assignments.</p>
-<pre class="literal-block"><strong>PLOTWINDOWOBJ RegisterAxis</strong> <em>axis track side kind</em></pre>
+<pre class="literal-block"><strong>PLOTWINDOWOBJ RegisterAxis</strong> <em>axis kind</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Stable RBC name.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Owning track or empty for an ordinary graph.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">side</span></code></dt><dd><p>Left or right margin.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">kind</span></code></dt><dd><p>Ownership policy, default, extra or manual.</p>
 </dd>

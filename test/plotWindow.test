@@ -551,6 +551,74 @@ test plotWindow-axisProperties-1.2 {an edited extra survives cleanup and retains
     list [.plot axisKey $axis] [::pwtest::add $g power] [$g axis cget $axis -showticks]
 } -cleanup ::pwtest::cleanup -result {power yExtra1 0}
 
+test plotWindow-ownership-1.1 {ordinary axes follow live margins and keep the assigned title snapshot} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    set a [.plot addAxis left]
+    .plot renameAxis $a Power
+} -body {
+    set settings [dict get [namespace eval [info object namespace .plot] {set AxisSettings}] $a]
+    set result [list [dict exists $settings track] [dict exists $settings side] [dict get $settings title]]
+    $g axis configure $a -title External
+    $g yaxis use y
+    lappend result [dict get [.plot axisOwnership $a] side] [catch {.plot removeAxis $a}]
+    $g y2axis use [list y2 $a]
+    .plot renameAxis $a Watts
+    lappend result [dict get [.plot axisOwnership $a] side] [$g axis cget $a -title]
+    .plot removeAxis $a
+    lappend result [$g yaxis use] [$g y2axis use]
+} -cleanup ::pwtest::cleanup -result {0 0 Power {} 1 right External y y2}
+
+test plotWindow-ownership-1.2 {track removal uses current membership and leaves external axes alone} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    .plot addTrack
+    set a [.plot addAxis left track1]
+    .plot renameAxis $a Power
+    set b [.plot addAxis left track2]
+    .plot renameAxis $b Current
+    $g axis create external
+} -body {
+    $g track configure track1 -yaxes {yAuto1 external}
+    $g track configure track2 -y2axes [list yRight2 $a]
+    set owner [.plot axisOwnership $a]
+    set result [list [dict get $owner track] [dict get $owner side] [catch {.plot renameAxis $a Current}]]
+    .plot removeTrack track1
+    lappend result [expr {"external" in [$g axis names]}] [.plot resolveAxis Power track2]
+    $g track grid track2 configure -mapy $a
+    lappend result [catch {.plot removeAxis $a}]
+    $g track grid track2 configure -mapy yAuto2
+    .plot removeAxis $a
+    lappend result [$g track cget track2 -y2axes]
+} -cleanup ::pwtest::cleanup -result {track2 right 1 1 yManual1 1 yRight2}
+
+test plotWindow-ownership-1.3 {partial track creation releases only the axes it allocated} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    set fail {apply {{command operation} {
+        if {[lrange $command 1 3] eq {axis create yRight2}} {
+            error {second axis failed}
+        }
+    }}}
+    ::trace add execution $g enter $fail
+} -body {
+    set before [lsort [$g axis names]]
+    set code [catch {.plot addTrack} message]
+    ::trace remove execution $g enter $fail
+    list $code $message [expr {[lsort [$g axis names]] eq $before}] \
+            [dict get [.plot axisOwnership yAuto2] kind] [.plot addTrack] [$g track cget track2 -yaxes]
+} -cleanup ::pwtest::cleanup -result {1 {second axis failed} 1 unmanaged track2 yAuto2}
+
+test plotWindow-ownership-1.4 {recycling a default slot uses the current side} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    ::pwtest::add $g voltage
+} -body {
+    $g track configure track1 -yaxes yRight1 -y2axes yAuto1
+    namespace eval [info object namespace .plot] {my DeleteElements line1}
+    list [dict get [.plot axisOwnership yAuto1] side] [$g axis cget yAuto1 -hide] [.plot axisKey yAuto1]
+} -cleanup ::pwtest::cleanup -result {right 1 {}}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

@@ -3239,6 +3239,36 @@ test traceRemoval-1.4 {stale result, literal name reuse, obsolete menu and recor
     removeDirectory deleteResult
 } -result {1 0 {} {calculation sample.csv}}
 
+test axisOwnership-1.1 {inspector, queries and recorded removal use the new track and margin} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set w [::app::addPane {Track graph}]
+    set g [$w subwidget graph]
+    set p {Plot 2}
+    set editor [::app::widget properties]
+    ::app::track add $p
+    ::app::axis add $p -name Power -track track1
+    ::app::session properties axis $p Power -track track1
+    update
+    set id [$editor value id]
+} -body {
+    $g track configure track1 -yaxes yAuto1
+    $g track configure track2 -y2axes [list yRight2 $id]
+    set info [::app::axis info $p Power -track track2]
+    set result [list [dict get $info track] [dict get $info side]]
+    ::app::record start
+    set input [$editor edit title]
+    $input delete 0 end
+    $input insert 0 Watts
+    $editor commit
+    update
+    lappend result [$editor value track] [$editor value side]
+    $w removeAxis $id
+    update
+    lappend result [::app::record stop] [$editor.table get 1,0]
+} -cleanup ::app::cleanup -result [list track2 right track2 right \
+        {{axis configure {Plot 2} Power -track track2 -title Watts} {axis remove {Plot 2} Power -track track2}} {}]
+
 test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and explicit recording} \
         -constraints displayAvailable -setup {
     ::app::setup
