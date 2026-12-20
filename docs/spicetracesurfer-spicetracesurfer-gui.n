@@ -201,7 +201,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ destroy\fP
 .br
-\fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?title?\fP
+\fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?args?\fP
 .br
 \fBPLOTWINDOWOBJ addElement\fP \fIlabel xTrace yTrace ?track?\fP
 .br
@@ -219,15 +219,25 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ AutoPenStyle\fP \fIpen\fP
 .br
+\fBPLOTWINDOWOBJ AxisBaseName\fP \fIkey\fP
+.br
+\fBPLOTWINDOWOBJ AxisDisplayName\fP \fIgraph axis\fP
+.br
 \fBPLOTWINDOWOBJ AxisKey\fP \fItrace\fP
 .br
 \fBPLOTWINDOWOBJ axisKey\fP \fIaxis\fP
 .br
 \fBPLOTWINDOWOBJ AxisLabel\fP \fIaxis side\fP
 .br
+\fBPLOTWINDOWOBJ axisName\fP \fIaxis\fP
+.br
 \fBPLOTWINDOWOBJ axisOwnership\fP \fIaxis\fP
 .br
-\fBPLOTWINDOWOBJ AxisTitle\fP \fIkey\fP
+\fBPLOTWINDOWOBJ axisReferences\fP \fI?track?\fP
+.br
+\fBPLOTWINDOWOBJ AxisReserved\fP \fIname\fP
+.br
+\fBPLOTWINDOWOBJ AxisScope\fP \fItrack\fP
 .br
 \fBPLOTWINDOWOBJ AxisUnmodified\fP \fIaxis\fP
 .br
@@ -241,9 +251,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ ChangeElementsX\fP
 .br
+\fBPLOTWINDOWOBJ CheckAxisName\fP \fIname track\fP
+.br
 \fBPLOTWINDOWOBJ clearSelection\fP
 .br
 \fBPLOTWINDOWOBJ CreateElementMenu\fP
+.br
+\fBPLOTWINDOWOBJ CreateManualAxis\fP \fIside track options\fP
 .br
 \fBPLOTWINDOWOBJ CreatePreferencesMenu\fP
 .br
@@ -258,6 +272,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ DetachAxis\fP \fIaxis\fP
 .br
 \fBPLOTWINDOWOBJ dropTarget\fP \fIX Y\fP
+.br
+\fBPLOTWINDOWOBJ EditAxisName\fP \fIaxis\fP
 .br
 \fBPLOTWINDOWOBJ EditElement\fP
 .br
@@ -282,6 +298,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ MoveElementsToPlot\fP
 .br
 \fBPLOTWINDOWOBJ MoveElementsToTrack\fP
+.br
+\fBPLOTWINDOWOBJ namedView\fP \fIstate\fP
 .br
 \fBPLOTWINDOWOBJ NewAxis\fP \fItrack side prefix kind\fP
 .br
@@ -315,7 +333,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ removeVectorElements\fP \fIowners\fP
 .br
+\fBPLOTWINDOWOBJ renameAxis\fP \fIaxis name\fP
+.br
 \fBPLOTWINDOWOBJ resetPreferences\fP
+.br
+\fBPLOTWINDOWOBJ resolveAxis\fP \fIname ?track?\fP
 .br
 \fBPLOTWINDOWOBJ selectedElements\fP
 .br
@@ -334,6 +356,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ StyleTrackLegend\fP \fItrack\fP
 .br
 \fBPLOTWINDOWOBJ subwidget\fP \fIname\fP
+.br
+\fBPLOTWINDOWOBJ SuggestedAxisName\fP \fItrack base\fP
 .br
 \fBPLOTWINDOWOBJ ToggleElementSelection\fP \fIelement\fP
 .br
@@ -1317,11 +1341,41 @@ is hidden\&. Markers retain their axes and a grid can retain an extra axis\&. A 
 bounds or logarithmic scale preserves the assignment even after the last element is removed\&.
 Axes created outside the plot window are excluded from allocation\&. Removing a track also removes
 its generated axes\&.
+.SS "AXIS NAMES, TITLES AND IDS"
+.PP
+A managed Y axis has a stable RBC ID, a public name and a title drawn beside the scale\&.
+The public name appears in the axis, waveform and autoscale menus\&. Use \fBY axes → Rename axis\fP
+or axis rename to change it\&. The title follows the name unless supplied explicitly, including
+an empty title\&. Automatic phase axes initially display the unit in their title\&. Unnamed slots,
+X axes and unmanaged axes use their RBC IDs\&. The toolbar requires RBC's -axislabelcommand\&.
+.PP
+Names are literal, case-sensitive and unique within an ordinary graph or one track\&. Empty
+names, native IDs and numbered IDs starting with yAuto, yRight, yExtra or yManual are
+reserved\&. If a quantity name is taken, allocation tries a numbered suffix such as Voltage 1\&.
+Renaming keeps the quantity key, existing elements and view history\&. A renamed axis remains
+reserved when emptied\&. Its immutable ID is available in the id field of axis info\&.
+.PP
+.RS 4n
+.nf
+set p [plot add -type trackgraph]
+set t [track add $p]
+axis add $p -name Power -track track1
+axis add $p -name Power -track $t -title {Power (W)}
+axis rename $p Power {Drain power} -track $t
+view autoscale $p -track $t -axes [list {Drain power}]
+.fi
+.RE
+.PP
+Use -track to disambiguate repeated names\&. The element axis command infers the track from
+the elements\&. Graph-wide axis list and view dictionaries use IDs for repeated names so that
+entries cannot overwrite each other\&. View results always use graph-wide references, even for
+a scoped request\&. Pass a snapshot to view set before renaming its axes or use IDs for
+long-lived references\&. IDs are accepted alongside names throughout the command interface\&.
 .SS "ADDING AND REMOVING Y AXES"
 .PP
 Open \fBY axes\fP in the graph context menu and choose \fBAdd left axis\fP or \fBAdd right axis\fP\&.
 On a track graph, right-click inside the destination track\&. The menu shows its name\&.
-Each new axis gets a graph-local name such as yManual1\&. Assign waveforms with
+Each new axis gets a local name such as Axis 1\&. Assign waveforms with
 \fBSelected waveforms → Change Y axis\fP\&. Click the axis line to toggle logarithmic scaling\&.
 .PP
 The following example assumes that line1 starts on y in an ordinary graph\&.
@@ -1329,7 +1383,7 @@ The following example assumes that line1 starts on y in an ordinary graph\&.
 .RS 4n
 .nf
 set p {Plot 1}
-set a [axis add $p -side right -title {Power (W)}]
+set a [axis add $p -side right -name Power -title {Power (W)}]
 element axis $p $a -elements line1
 axis info $p $a
 element axis $p y -elements line1
@@ -1337,8 +1391,7 @@ axis remove $p $a
 .fi
 .RE
 .PP
-For a track graph, specify the track at creation\&. Axis names are unique within a plot,
-so removal needs only the plot title and axis name\&.
+For a track graph, specify the track at creation and removal\&.
 .PP
 .RS 4n
 .nf
@@ -1346,7 +1399,7 @@ set p [plot add -type trackgraph]
 set t [track add $p]
 set a [axis add $p -track $t -side left]
 track info $p $t
-axis remove $p $a
+axis remove $p $a -track $t
 .fi
 .RE
 .PP
@@ -1370,7 +1423,7 @@ additions and removals\&. Automatic axis creation and cleanup remain part of the
 .SS "CHANGING THE Y AXIS"
 .PP
 Select one or more waveforms with Ctrl-click and open \fBSelected waveforms → Change Y axis\fP\&.
-Each entry shows the side, RBC name and optional title\&. A shared current axis is disabled\&.
+Each entry shows the side, public name and any distinct title\&. A shared current axis is disabled\&.
 Select waveforms within one track at a time\&. The submenu is disabled for mixed tracks\&.
 Moving a waveform to a hidden axis reveals it\&. The waveform keeps its selection, pen, trace
 vectors and track\&. The trace's X coordinate and the source data are unchanged\&.
@@ -1387,7 +1440,7 @@ element axis {Plot 2} [lindex $right 0] -elements {line1}
 A manual move preserves the destination's automatic key\&. A vacant slot used manually remains
 unassigned and unavailable to automatic allocation while occupied\&. The old axis follows the
 usual cleanup rules\&. The recorder stores explicit element IDs even for selection-based changes\&.
-Replay therefore needs the same plot and axis IDs but does not require an active selection\&.
+Replay resolves the axis in the recorded elements’ track and does not require an active selection\&.
 .SS "FROM A TRACE TO A PLOTTED ELEMENT"
 .PP
 Tree item IDs are model object commands\&. Display names need not identify a trace uniquely\&.
@@ -3446,7 +3499,9 @@ Click the line of any visible managed Y axis to toggle between linear and logari
 scales\&. This also works on extra axes and on either side of a newly added track\&.
 .PP
 Use \fIaddAxis\fP for a persistent manual axis and \fIremoveAxis\fP to release an unused
-additional axis\&. Inspect its kind and placement with \fIaxisOwnership\fP\&.
+additional axis\&. Inspect its kind and placement with \fIaxisOwnership\fP\&. Widget calls
+use RBC IDs\&. Use \fIaxisName\fP for the local name and \fIresolveAxis\fP for the inverse
+lookup\&. \fIrenameAxis\fP changes the name in place\&.
 .PP
 \fBVirtual events\fR
 .PP
@@ -3469,7 +3524,10 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowTrackRemoved>> reports the removed track after its elements are gone\&.
 .TP
 \(bu
-<<PlotWindowAxisAdded>> reports axis, side, track and title for a manual addition\&. The track field is empty on an ordinary graph\&.
+<<PlotWindowAxisRenamed>> reports the stable axis ID, track, old and new name\&.
+.TP
+\(bu
+<<PlotWindowAxisAdded>> reports axis, name, side, track, follow and title for a manual addition\&. The track field is empty on an ordinary graph\&.
 .TP
 \(bu
 <<PlotWindowAxisRemoved>> reports axis after explicit removal\&. Automatic cleanup does not emit a separate axis event\&.
@@ -3525,6 +3583,12 @@ Apply a host update only while this window follows its host\&.
 AutoPenStyle
 Translate an automatic pen name into a zero-based style index\&.
 .TP
+AxisBaseName
+Suggest a public name once, when an automatic axis receives its first waveform\&.
+.TP
+AxisDisplayName
+Resolve an autoscale menu label at post time\&.
+.TP
 AxisKey
 Classify a Y trace independently of its name, origin and legend format\&.
 .TP
@@ -3534,11 +3598,20 @@ Query the automatic mapping for a single RBC axis without examining its title\&.
 AxisLabel
 Build a common label for assignment and removal menus\&.
 .TP
+axisName
+Return the local public name, falling back to the RBC ID for an unnamed slot\&.
+.TP
 axisOwnership
 Describe the placement and lifetime of one plot-managed Y axis\&.
 .TP
-AxisTitle
-Suggest a display title once, when an automatic axis receives its first waveform\&.
+axisReferences
+Build a lossless mapping from RBC IDs to public references\&.
+.TP
+AxisReserved
+Reserve native IDs and generated ID families including future allocations\&.
+.TP
+AxisScope
+List candidate IDs in this plot or the requested track and its shared X margins\&.
 .TP
 AxisUnmodified
 Protect a customized title, fixed bounds or logarithmic scale from automatic reuse\&.
@@ -3558,11 +3631,17 @@ Remap a batch in place after checking every element and the target margin\&.
 ChangeElementsX
 Reserve the action for replacing selected X vectors\&. This callback currently does nothing\&.
 .TP
+CheckAxisName
+Validate a new name before allocating or changing an axis\&.
+.TP
 clearSelection
 Return all active legend entries in this graph to their normal state\&.
 .TP
 CreateElementMenu
 Build the waveform context menu and record the requirements for each action\&.
+.TP
+CreateManualAxis
+Validate ownership and distinguish an omitted title from an explicitly blank one\&.
 .TP
 CreatePreferencesMenu
 Create this window's checkbuttons and radio groups\&.
@@ -3584,6 +3663,9 @@ Detach an unused axis before asking RBC to delete it\&. Restore margin order on 
 .TP
 dropTarget
 Resolve a graph destination for trace insertion\&.
+.TP
+EditAxisName
+Present the current name for validation and commit through the same method as the console\&.
 .TP
 EditElement
 Request inspection of exactly one selected waveform\&.
@@ -3620,6 +3702,9 @@ Reserve the action for moving waveforms between plots\&. This callback currently
 .TP
 MoveElementsToTrack
 Reserve the action for moving waveforms between tracks\&. This callback currently does nothing\&.
+.TP
+namedView
+Translate an RBC view snapshot to unambiguous graph-wide references\&.
 .TP
 NewAxis
 Create a themed axis before attaching it to a margin or track\&.
@@ -3705,8 +3790,14 @@ Remove an eligible track, its plotted elements and all its generated Y axes\&.
 removeVectorElements
 Remove dependent elements as part of a source edit, without issuing another user action\&.
 .TP
+renameAxis
+Change a managed Y axis name, preserving explicit titles and automatic routing\&.
+.TP
 resetPreferences
 Apply the latest defaults once and preserve the inheritance flag\&.
+.TP
+resolveAxis
+Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
 .TP
 selectedElements
 Read the active legend entries for this graph\&.
@@ -3734,6 +3825,9 @@ Copy shared legend colours and active relief to a track without changing visibil
 .TP
 subwidget
 Resolve a child by role\&.
+.TP
+SuggestedAxisName
+Generate a unique local name without claiming an existing manual name\&.
 .TP
 ToggleElementSelection
 Switch one legend entry between active and normal states\&.
@@ -3824,7 +3918,7 @@ Release the private selection binding and dispose of the frame after either dest
 .PP
 Append a Y axis reserved for explicit waveform assignments\&.
 .RS 4n
-\fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?title?\fP
+\fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?args?\fP
 .br
 .RE
 .PP
@@ -3837,13 +3931,13 @@ Margin, either left or right\&.
 track
 Track name\&. Defaults to the first track for a track graph\&. Optional, default ""\&.
 .TP
-title
-Optional display title\&. Optional, default ""\&.
+args
+Optional display title and public name, in that order\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-The graph-local RBC axis name\&.
+The graph-local RBC axis ID\&.
 .PP
 .RS -4n
 \fBaddElement\fR (::spicetracesurfer::gui::PlotWindow)
@@ -4053,6 +4147,43 @@ Graph-local pen name\&.
 Pen options for a positive autoN suffix or an empty dictionary for other names\&.
 .PP
 .RS -4n
+\fBAxisBaseName\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Suggest a public name once, when an automatic axis receives its first waveform\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AxisBaseName\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Quantity and optional component from AxisKey\&.
+.RE
+.PP
+.RS -4n
+\fBAxisDisplayName\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve an autoscale menu label at post time\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AxisDisplayName\fP \fIgraph axis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+graph
+Graph supplied by graphtoolbar\&.
+.TP
+axis
+RBC axis ID\&.
+.RE
+.PP
+.RS -4n
 \fBAxisKey\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -4115,6 +4246,23 @@ Left or right margin\&.
 .RE
 .PP
 .RS -4n
+\fBaxisName\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Return the local public name, falling back to the RBC ID for an unnamed slot\&.
+.RS 4n
+\fBPLOTWINDOWOBJ axisName\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+RBC axis ID\&.
+.RE
+.PP
+.RS -4n
 \fBaxisOwnership\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -4136,20 +4284,54 @@ Graph-local RBC name\&.
 A dictionary with kind, side and track\&. Unmanaged axes have no registered placement\&.
 .PP
 .RS -4n
-\fBAxisTitle\fR (::spicetracesurfer::gui::PlotWindow)
+\fBaxisReferences\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Suggest a display title once, when an automatic axis receives its first waveform\&.
+Build a lossless mapping from RBC IDs to public references\&.
 .RS 4n
-\fBPLOTWINDOWOBJ AxisTitle\fP \fIkey\fP
+\fBPLOTWINDOWOBJ axisReferences\fP \fI?track?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-key
-Quantity and optional component from AxisKey\&.
+track
+Optional track scope\&. Across tracks, repeated names fall back to IDs\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBAxisReserved\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reserve native IDs and generated ID families including future allocations\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AxisReserved\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Proposed public name\&.
+.RE
+.PP
+.RS -4n
+\fBAxisScope\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+List candidate IDs in this plot or the requested track and its shared X margins\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AxisScope\fP \fItrack\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Track name or empty for the entire graph\&.
 .RE
 .PP
 .RS -4n
@@ -4259,6 +4441,26 @@ Reserve the action for replacing selected X vectors\&. This callback currently d
 .RE
 .PP
 .RS -4n
+\fBCheckAxisName\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Validate a new name before allocating or changing an axis\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CheckAxisName\fP \fIname track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Proposed public name\&.
+.TP
+track
+Destination track or empty for an ordinary plot\&.
+.RE
+.PP
+.RS -4n
 \fBclearSelection\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -4276,6 +4478,29 @@ Build the waveform context menu and record the requirements for each action\&.
 .RS 4n
 \fBPLOTWINDOWOBJ CreateElementMenu\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBCreateManualAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Validate ownership and distinguish an omitted title from an explicitly blank one\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CreateManualAxis\fP \fIside track options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+side
+Left or right margin\&.
+.TP
+track
+Track name or empty for the default destination\&.
+.TP
+options
+Optional name and title fields\&.
 .RE
 .PP
 .RS -4n
@@ -4394,6 +4619,23 @@ A valid result can be expanded as the optional track argument to addTrace\&.
 \fBReturn value\fR
 .PP
 A one-item list (empty track for ordinary graphs), or an empty list for a rejected drop\&.
+.PP
+.RS -4n
+\fBEditAxisName\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Present the current name for validation and commit through the same method as the console\&.
+.RS 4n
+\fBPLOTWINDOWOBJ EditAxisName\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+ID selected in the Y axes menu\&.
+.RE
 .PP
 .RS -4n
 \fBEditElement\fR (::spicetracesurfer::gui::PlotWindow)
@@ -4586,6 +4828,23 @@ Reserve the action for moving waveforms between tracks\&. This callback currentl
 .RS 4n
 \fBPLOTWINDOWOBJ MoveElementsToTrack\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBnamedView\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Translate an RBC view snapshot to unambiguous graph-wide references\&.
+.RS 4n
+\fBPLOTWINDOWOBJ namedView\fP \fIstate\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+state
+Dictionary keyed by RBC IDs\&.
 .RE
 .PP
 .RS -4n
@@ -4924,6 +5183,30 @@ Dictionary keyed by the vector commands that will be released\&.
 .RE
 .PP
 .RS -4n
+\fBrenameAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Change a managed Y axis name, preserving explicit titles and automatic routing\&.
+.RS 4n
+\fBPLOTWINDOWOBJ renameAxis\fP \fIaxis name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+RBC ID\&.
+.TP
+name
+New local name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The public name\&.
+.PP
+.RS -4n
 \fBresetPreferences\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -4931,6 +5214,26 @@ Apply the latest defaults once and preserve the inheritance flag\&.
 .RS 4n
 \fBPLOTWINDOWOBJ resetPreferences\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBresolveAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
+.RS 4n
+\fBPLOTWINDOWOBJ resolveAxis\fP \fIname ?track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Public reference\&.
+.TP
+track
+Optional track scope\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -5064,6 +5367,26 @@ graph, graphtoolbar or another subwidget known to the graphtoolbar\&.
 \fBReturn value\fR
 .PP
 The Tk pathname\&.
+.PP
+.RS -4n
+\fBSuggestedAxisName\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Generate a unique local name without claiming an existing manual name\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SuggestedAxisName\fP \fItrack base\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Destination track or empty for an ordinary plot\&.
+.TP
+base
+Quantity label or empty for a numbered manual axis\&.
+.RE
 .PP
 .RS -4n
 \fBToggleElementSelection\fR (::spicetracesurfer::gui::PlotWindow)

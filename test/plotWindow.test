@@ -480,7 +480,7 @@ test manualAxis-1.2 {marker, grid, default and external axes are protected in me
     }
     uplevel #0 [$menu cget -postcommand]
     lappend result [$menu entrycget {Remove axis} -state] [$menu.remove entrycget 0 -state]
-    $menu.remove invoke "Right · $axis"
+    $menu.remove invoke {Right · Axis 1}
     lappend result [$g y2axis use]
 } -cleanup ::pwtest::cleanup -result {disabled 1 1 1 1 1 1 1 normal disabled y2}
 

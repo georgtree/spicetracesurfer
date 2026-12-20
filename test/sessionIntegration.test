@@ -1169,7 +1169,7 @@ test recording-1.2 {replay real file, rename, Add pane, track menu, selection an
     set toolbar [$w subwidget graphtoolbar]
     $toolbar legend state line1 active
     $toolbar view zoom 0.75 -axes x
-    set expected [$toolbar view get]
+    set expected [$w namedView [$toolbar view get]]
     update
     set commands [::app::record stop]
     set result [list [lmap cmd $commands {lrange $cmd 0 1}]]
@@ -1481,6 +1481,97 @@ test projections-1.2 {reload invalidates projections and preserves stale samples
     lappend result [llength [::app::trace list calculation]] $new [dict get [::app::trace info $new] stale]
 } -cleanup ::app::cleanup -result {{} 1 6 {calculation {ph(ac_multiplot.raw plot1 v(1)) #2}} 0}
 
+test axisNames-1.1 {name, title and stable ID are independent and rename is replayable} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set name {Output [W] $a; λ}
+    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set menu [[$w subwidget contextMenu] entrycget {Y axes} -menu]
+} -body {
+    ::app::record start
+    ::app::axis add $p -name Power
+    ::app::axis add $p -name Current -title {}
+    set result {}
+    foreach invalid {x y y2 yAuto8 yRight3 yManual9 yExtra3 {} { } Current} {
+        lappend result [catch {::app::axis rename $p Power $invalid}]
+    }
+    uplevel #0 [$menu cget -postcommand]
+    $menu.rename invoke {Left · Power}
+    set dialog $w.renameAxis
+    $dialog.form.name delete 0 end
+    $dialog.form.name insert 0 $name
+    $dialog.form.ok invoke
+    ::app::axis rename $p Current Id
+    set commands [::app::record stop]
+    set info [::app::axis info $p $name]
+    lappend result [llength $commands] [expr {[lindex $commands 2] eq [list axis rename $p Power $name]}] \
+            [dict get $info id] [expr {[dict get $info title] eq $name}] [dict get [::app::axis info $p Id] title]
+    ::app::axis remove $p $name
+    ::app::axis remove $p Id
+    foreach command $commands {
+        namespace eval ::app $command
+    }
+    lappend result [expr {[dict get [::app::axis info $p yManual1] name] eq $name}]
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 1 1 4 1 yManual1 1 {} 1}
+
+test axisNames-1.2 {repeated track names require scope and remain lossless in view snapshots} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p [::app::plot add -type trackgraph]
+    set t [::app::track add $p]
+    set line [::app::trace add $p {sample.csv signal} -track $t]
+} -body {
+    foreach track [list track1 $t] {
+        ::app::axis add $p -name Power -track $track -side right
+    }
+    set result [list [catch {::app::axis info $p Power}] [catch {::app::axis remove $p Power}] \
+            [catch {::app::axis add $p -name Power -track $t}] [catch {::app::view scale $p Power log}] \
+            [expr {{Power} in [::app::axis list $p -track $t]}]]
+    ::app::element axis $p Power -elements $line
+    set info [::app::axis info $p Power -track $t]
+    lappend result [dict get $info id] [dict get [::app::element info $p $line] mapy]
+    set state [::app::view get $p]
+    ::app::view scale $p Power log -track $t
+    lappend result [dict exists $state yManual1] [dict exists $state yManual2] \
+            [dict get [::app::view get $p] yManual2 -logscale] [dict get [::app::view get $p] yManual1 -logscale]
+    ::app::view set $p $state
+    ::app::axis rename $p Power {Drain power} -track $t
+    ::app::axis remove $p Power -track track1
+    lappend result [dict get [::app::axis info $p {Drain power}] logscale] \
+            [dict get [::app::element info $p $line] mapy]
+} -cleanup ::app::cleanup -result {1 1 1 1 1 yManual2 Power 1 1 1 0 0 {Drain power}}
+
+test axisNames-1.3 {automatic collisions, rename and navigation preserve the mapping key} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::loadFile $::app::fixture
+    set p {Plot 1}
+    set g [::app::graph]
+} -body {
+    ::app::axis add $p -name Voltage
+    ::app::trace add $p {ac_multiplot.raw plot0 v(1)}
+    set result [list [dict get [::app::axis info $p {Voltage 1}] id]]
+    ::app::axis rename $p {Voltage 1} {Drain voltage}
+    ::app::trace add $p {ac_multiplot.raw plot0 v(1)}
+    update
+    set name {Drain voltage}
+    set state [::app::view get $p -axes [list $name]]
+    ::app::view zoom $p 0.8 -axes [list $name] -centers [dict create $name 1]
+    ::app::view pan $p 0 0.1 -axes [list $name]
+    ::app::view autoscale $p -axes [list $name]
+    ::app::view set $p $state
+    lappend result [dict keys $state] [dict get [::app::element info $p line3] mapy] \
+            [dict get [::app::axis info $p y] key] [$g element cget line3 -mapy] \
+            [catch {::app::view set $p [dict create y {-min 1} $name {-min 2}]}]
+    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set menu [[$w subwidget contextMenu] entrycget Autoscale -menu]
+    uplevel #0 [$menu cget -postcommand]
+    set choices [$menu entrycget {Autoscale Y} -menu]
+    lappend result [expr {[$choices index $name] ne {none}}]
+} -cleanup ::app::cleanup -result {y {{Drain voltage}} {Drain voltage} voltage y 1 1}
+
 test manualAxis-2.1 {ordinary menu and console axes record once and replay with waveform assignments} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1500,7 +1591,7 @@ test manualAxis-2.1 {ordinary menu and console axes record once and replay with 
     ::app::element axis $p y -elements line1
     ::app::axis remove $p $b
     uplevel #0 [$menu cget -postcommand]
-    $menu.remove invoke "Right · $a"
+    $menu.remove invoke {Right · Axis 1}
     update
     set script [::app::record stop]
     lappend result [llength $script] [lindex $script 0] [lindex $script end]
@@ -1508,7 +1599,7 @@ test manualAxis-2.1 {ordinary menu and console axes record once and replay with 
         namespace eval ::app $command
     }
     lappend result [lsearch -all -inline [::app::axis list $p] yManual*] [dict get [::app::element info $p line1] mapy]
-} -cleanup ::app::cleanup -result {yManual1 yManual2 {Power [W]} 1 1 1 6 {axis add {Plot 1} -side right} {axis remove {Plot 1} yManual1} {} y}
+} -cleanup ::app::cleanup -result {yManual1 {Axis 2} {Power [W]} 1 1 1 6 {axis add {Plot 1} -side right -name {Axis 1}} {axis remove {Plot 1} {Axis 1}} {} y}
 
 test manualAxis-2.2 {track context targets the clicked track and records explicit ownership} \
         -constraints displayAvailable -setup {
@@ -1530,7 +1621,7 @@ test manualAxis-2.2 {track context targets the clicked track and records explici
     lappend result [dict get [::app::track info $p $track] yaxes] [dict get [::app::track info $p track1] yaxes]
     lassign [::app::center $g $track] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
-    $menu.remove invoke "Left · $a"
+    $menu.remove invoke {Left · Axis 1}
     lappend result [::app::record stop] [dict get [::app::track info $p $track] yaxes]
     set b [::app::axis add $p -side right -track $track]
     set info [::app::axis info $p $b]
@@ -1538,8 +1629,8 @@ test manualAxis-2.2 {track context targets the clicked track and records explici
     lappend result [dict get [::app::track info $p $track] y2axes] [catch {::app::axis add $p -track missing}]
     ::app::axis remove $p $b
     set result
-} -cleanup ::app::cleanup -result [list disabled {yAuto2 yManual1} yAuto1 \
-        {{axis add {Plot 2} -side left -track track2} {axis remove {Plot 2} yManual1}} yAuto2 manual right track2 {} {yRight2 yManual1} 1]
+} -cleanup ::app::cleanup -result [list disabled {yAuto2 {Axis 1}} yAuto1 \
+        {{axis add {Plot 2} -side left -name {Axis 1} -track track2} {axis remove {Plot 2} {Axis 1} -track track2}} yAuto2 manual right track2 {} {yRight2 {Axis 1}} 1]
 
 test elementAxis-1.1 {menu remaps in place and records a replayable batch without requiring selection} \
         -constraints displayAvailable -setup {
@@ -1623,7 +1714,7 @@ test axisAuto-1.1 {one recorded complex insertion maps magnitude and phase on ei
     }
     set info [::app::track info $tracks track1]
     lappend result [dict get $info yaxes] [dict get $info y2axes]
-} -cleanup ::app::cleanup -result {1 y voltage y2 phase 1 yAuto1 voltage yRight1 phase yAuto1 yRight1}
+} -cleanup ::app::cleanup -result {1 Voltage voltage Phase phase 1 Voltage voltage Phase phase Voltage Phase}
 
 test projections-1.3 {failure of the second insertion leaves no partial pair, pens or recording} \
         -constraints displayAvailable -setup {

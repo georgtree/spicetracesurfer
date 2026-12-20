@@ -9,13 +9,15 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBaxis -help\fP
 .br
-\fBaxis add\fP \fIplot ?-side side? ?-track track? ?-title text?\fP
+\fBaxis add\fP \fIplot ?-name name? ?-side side? ?-track track? ?-title text?\fP
 .br
-\fBaxis info\fP \fIplot axis\fP
+\fBaxis info\fP \fIplot axis ?-track track?\fP
 .br
-\fBaxis list\fP \fIplot\fP
+\fBaxis list\fP \fIplot ?-track track?\fP
 .br
-\fBaxis remove\fP \fIplot axis\fP
+\fBaxis remove\fP \fIplot axis ?-track track?\fP
+.br
+\fBaxis rename\fP \fIplot axis name ?-track track?\fP
 .br
 \fBdata\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -243,9 +245,9 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBview reset\fP \fIplot\fP
 .br
-\fBview scale\fP \fIplot axis mode\fP
+\fBview scale\fP \fIplot axis mode ?-track track?\fP
 .br
-\fBview set\fP \fIplot ranges\fP
+\fBview set\fP \fIplot ranges ?-track track?\fP
 .br
 \fBview zoom\fP \fIplot factor ?-axes axes? ?-track name? ?-centers dict?\fP
 .br
@@ -283,6 +285,9 @@ List axis names\&.
 .TP
 \fIremove\fP
 Remove an unused manual or extra Y axis\&.
+.TP
+\fIrename\fP
+Rename a managed Y axis without changing its RBC ID or quantity mapping\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -312,7 +317,7 @@ An empty string\&.
 .PP
 Create a persistent manual Y axis on an ordinary graph or one track\&.
 .RS 4n
-\fBaxis add\fP \fIplot ?-side side? ?-track track? ?-title text?\fP
+\fBaxis add\fP \fIplot ?-name name? ?-side side? ?-track track? ?-title text?\fP
 .br
 .RE
 .PP
@@ -322,11 +327,14 @@ Create a persistent manual Y axis on an ordinary graph or one track\&.
 plot
 Plot title\&.
 .TP
+-name name
+Unique local name\&. Defaults to the first free numbered Axis name\&.
+.TP
 -side side
 Margin, left (default) or right\&.
 .TP
 -title text
-Optional display title independent of the generated axis name\&.
+Independent display title, including an explicit empty string\&. Omit to follow the name\&.
 .TP
 -track track
 Destination track, defaulting to the first track on a track graph\&.
@@ -338,7 +346,7 @@ Use the returned name with element axis\&. Automatic allocation skips manual axe
 .PP
 \fBReturn value\fR
 .PP
-The new graph-local Y axis name\&.
+The new local Y axis name\&.
 .PP
 .RS -4n
 \fBaxis info\fR (::commandReference::public)
@@ -346,7 +354,7 @@ The new graph-local Y axis name\&.
 .PP
 Read axis properties\&.
 .RS 4n
-\fBaxis info\fP \fIplot axis\fP
+\fBaxis info\fP \fIplot axis ?-track track?\fP
 .br
 .RE
 .PP
@@ -357,7 +365,10 @@ plot
 Plot title\&.
 .TP
 axis
-Axis name\&.
+Local name or RBC ID\&.
+.TP
+-track track
+Disambiguate names shared by several tracks\&.
 .RE
 .PP
 \fBDescription\fR
@@ -367,7 +378,7 @@ limits\&.
 .PP
 \fBReturn value\fR
 .PP
-A dictionary with name, limits, title, min, max, logscale, hide and key\&.
+A dictionary with name, id, limits, title, min, max, logscale, hide and key\&.
 Also includes kind (default, extra, manual or unmanaged), side and track\&. The key is the automatic
 Y mapping or an empty list for unassigned, manual and unmanaged axes\&.
 .PP
@@ -377,7 +388,7 @@ Y mapping or an empty list for unassigned, manual and unmanaged axes\&.
 .PP
 List axis names\&.
 .RS 4n
-\fBaxis list\fP \fIplot\fP
+\fBaxis list\fP \fIplot ?-track track?\fP
 .br
 .RE
 .PP
@@ -386,11 +397,14 @@ List axis names\&.
 .TP
 plot
 Plot title\&.
+.TP
+-track track
+Restrict to the track and shared X axes\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-The names of the axes defined on the plot\&.
+Names in scope\&. Repeated names across tracks use their unique IDs\&.
 .PP
 .RS -4n
 \fBaxis remove\fR (::commandReference::public)
@@ -398,7 +412,7 @@ The names of the axes defined on the plot\&.
 .PP
 Remove an unused manual or extra Y axis\&.
 .RS 4n
-\fBaxis remove\fP \fIplot axis\fP
+\fBaxis remove\fP \fIplot axis ?-track track?\fP
 .br
 .RE
 .PP
@@ -409,7 +423,10 @@ plot
 Plot title\&.
 .TP
 axis
-Axis name within the plot, unique across tracks\&.
+Local name or RBC ID\&.
+.TP
+-track track
+Disambiguate names shared by several tracks\&.
 .RE
 .PP
 \fBDescription\fR
@@ -419,6 +436,36 @@ Default axes and axes referenced by waveforms, markers or grids are protected\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBaxis rename\fR (::commandReference::public)
+.RE
+.PP
+Rename a managed Y axis without changing its RBC ID or quantity mapping\&.
+.RS 4n
+\fBaxis rename\fP \fIplot axis name ?-track track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+axis
+Current name or RBC ID\&.
+.TP
+name
+New name, unique within the graph or track\&.
+.TP
+-track track
+Disambiguate repeated names\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The new name\&.
 .PP
 .RS -4n
 \fBdata\fR (::commandReference::public)
@@ -770,7 +817,7 @@ plot
 Plot title\&.
 .TP
 axis
-RBC Y axis name from axis list or the yaxes and y2axes fields of track info\&.
+Local Y axis name or ID from axis list or the yaxes and y2axes fields of track info\&.
 .TP
 -elements names
 List of element names\&. Defaults to the current selection\&.
@@ -3646,7 +3693,7 @@ An empty string\&.
 .PP
 Change axis scale\&.
 .RS 4n
-\fBview scale\fP \fIplot axis mode\fP
+\fBview scale\fP \fIplot axis mode ?-track track?\fP
 .br
 .RE
 .PP
@@ -3661,6 +3708,9 @@ Axis name\&.
 .TP
 mode
 Scale mode\&. Choose from linear, log, toggle\&.
+.TP
+-track track
+Resolve axis names in this track\&.
 .RE
 .PP
 \fBDescription\fR
@@ -3677,7 +3727,7 @@ A dictionary keyed by axis name with -min, -max and -logscale settings for the a
 .PP
 Restore axis ranges\&.
 .RS 4n
-\fBview set\fP \fIplot ranges\fP
+\fBview set\fP \fIplot ranges ?-track track?\fP
 .br
 .RE
 .PP
@@ -3689,6 +3739,9 @@ Plot title\&.
 .TP
 ranges
 Dictionary returned by view get\&.
+.TP
+-track track
+Resolve axis names in this track\&.
 .RE
 .PP
 \fBDescription\fR

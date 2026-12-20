@@ -687,33 +687,61 @@ namespace eval ::spicetracesurfer::gui {
         Axes created outside the plot window are excluded from allocation. Removing a track also removes
         its generated axes.
 
+        ### Axis names, titles and IDs
+
+        A managed Y axis has a stable RBC ID, a public name and a title drawn beside the scale.
+        The public name appears in the axis, waveform and autoscale menus. Use **Y axes → Rename axis**
+        or `axis rename` to change it. The title follows the name unless supplied explicitly, including
+        an empty title. Automatic phase axes initially display the unit in their title. Unnamed slots,
+        X axes and unmanaged axes use their RBC IDs. The toolbar requires RBC's `-axislabelcommand`.
+
+        Names are literal, case-sensitive and unique within an ordinary graph or one track. Empty
+        names, native IDs and numbered IDs starting with `yAuto`, `yRight`, `yExtra` or `yManual` are
+        reserved. If a quantity name is taken, allocation tries a numbered suffix such as `Voltage 1`.
+        Renaming keeps the quantity key, existing elements and view history. A renamed axis remains
+        reserved when emptied. Its immutable ID is available in the `id` field of `axis info`.
+
+        ```tcl
+        set p [plot add -type trackgraph]
+        set t [track add $p]
+        axis add $p -name Power -track track1
+        axis add $p -name Power -track $t -title {Power (W)}
+        axis rename $p Power {Drain power} -track $t
+        view autoscale $p -track $t -axes [list {Drain power}]
+        ```
+
+        Use `-track` to disambiguate repeated names. The `element axis` command infers the track from
+        the elements. Graph-wide `axis list` and view dictionaries use IDs for repeated names so that
+        entries cannot overwrite each other. View results always use graph-wide references, even for
+        a scoped request. Pass a snapshot to `view set` before renaming its axes or use IDs for
+        long-lived references. IDs are accepted alongside names throughout the command interface.
+
         ### Adding and removing Y axes
 
         Open **Y axes** in the graph context menu and choose **Add left axis** or **Add right axis**.
         On a track graph, right-click inside the destination track. The menu shows its name.
-        Each new axis gets a graph-local name such as `yManual1`. Assign waveforms with
+        Each new axis gets a local name such as `Axis 1`. Assign waveforms with
         **Selected waveforms → Change Y axis**. Click the axis line to toggle logarithmic scaling.
 
         The following example assumes that `line1` starts on `y` in an ordinary graph.
 
         ```tcl
         set p {Plot 1}
-        set a [axis add $p -side right -title {Power (W)}]
+        set a [axis add $p -side right -name Power -title {Power (W)}]
         element axis $p $a -elements line1
         axis info $p $a
         element axis $p y -elements line1
         axis remove $p $a
         ```
 
-        For a track graph, specify the track at creation. Axis names are unique within a plot,
-        so removal needs only the plot title and axis name.
+        For a track graph, specify the track at creation and removal.
 
         ```tcl
         set p [plot add -type trackgraph]
         set t [track add $p]
         set a [axis add $p -track $t -side left]
         track info $p $t
-        axis remove $p $a
+        axis remove $p $a -track $t
         ```
 
         The `kind` field of `axis info` describes the lifetime of the axis.
@@ -731,7 +759,7 @@ namespace eval ::spicetracesurfer::gui {
         ### Changing the Y axis
 
         Select one or more waveforms with Ctrl-click and open **Selected waveforms → Change Y axis**.
-        Each entry shows the side, RBC name and optional title. A shared current axis is disabled.
+        Each entry shows the side, public name and any distinct title. A shared current axis is disabled.
         Select waveforms within one track at a time. The submenu is disabled for mixed tracks.
         Moving a waveform to a hidden axis reveals it. The waveform keeps its selection, pen, trace
         vectors and track. The trace's X coordinate and the source data are unchanged.
@@ -746,7 +774,7 @@ namespace eval ::spicetracesurfer::gui {
         A manual move preserves the destination's automatic key. A vacant slot used manually remains
         unassigned and unavailable to automatic allocation while occupied. The old axis follows the
         usual cleanup rules. The recorder stores explicit element IDs even for selection-based changes.
-        Replay therefore needs the same plot and axis IDs but does not require an active selection.
+        Replay resolves the axis in the recorded elements’ track and does not require an active selection.
 
         ### From a trace to a plotted element
 
@@ -3848,7 +3876,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowSelectionChanged>> +[namespace code {my QueueProperties}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement %d}]
-        foreach event {TrackAdded TrackRemoved ElementsRemoved ElementsAxisChanged AxisAdded AxisRemoved PreferencesChanged} {
+        foreach event {TrackAdded TrackRemoved ElementsRemoved ElementsAxisChanged AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
             bind $w <<PlotWindow$event>> +[namespace code [list my PlotChanged $event %d]]
         }
         set toolbar [$w subwidget graphtoolbar]
@@ -3902,20 +3930,29 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 lappend Recorded [list track remove $title [dict get $data track]]
             }
             AxisAdded {
-                set command [list axis add $title -side [dict get $data side]]
+                set command [list axis add $title -side [dict get $data side] -name [dict get $data name]]
                 if {[dict get $data track] ne {}} {
                     lappend command -track [dict get $data track]
                 }
-                if {[dict get $data title] ne {}} {
+                if {![dict get $data follow]} {
                     lappend command -title [dict get $data title]
                 }
                 lappend Recorded $command
             }
-            AxisRemoved {
-                lappend Recorded [list axis remove $title [dict get $data axis]]
+            AxisRemoved - AxisRenamed {
+                if {$event eq {AxisRemoved}} {
+                    set command [list axis remove $title [dict get $data name]]
+                } else {
+                    set command [list axis rename $title [dict get $data old] [dict get $data name]]
+                }
+                if {[dict get $data track] ne {}} {
+                    lappend command -track [dict get $data track]
+                }
+                lappend Recorded $command
             }
             ElementsAxisChanged {
-                lappend Recorded [list element axis $title [dict get $data axis] -elements [dict get $data elements]]
+                set name [[dict get $data window] axisName [dict get $data axis]]
+                lappend Recorded [list element axis $title $name -elements [dict get $data elements]]
             }
             ElementsRemoved {
                 lappend Recorded [list element remove $title -elements [dict get $data elements]]
@@ -3989,7 +4026,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     lappend Recorded [list element select $title $value]
                 }
                 view {
-                    lappend Recorded [list view set $title $value]
+                    lappend Recorded [list view set $title [$w namedView $value]]
                 }
                 mode {
                     lappend Recorded [list view crosshairs $title -mode $value]
@@ -5542,7 +5579,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 scales. This also works on extra axes and on either side of a newly added track.
 
                 Use [addAxis] for a persistent manual axis and [removeAxis] to release an unused
-                additional axis. Inspect its kind and placement with [axisOwnership].
+                additional axis. Inspect its kind and placement with [axisOwnership]. Widget calls
+                use RBC IDs. Use [axisName] for the local name and [resolveAxis] for the inverse
+                lookup. [renameAxis] changes the name in place.
 
                 #### Virtual events
 
@@ -5560,7 +5599,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                   waveforms can produce an empty list.
                 * `<<PlotWindowTrackAdded>>` reports track, anchor and side after adding a track.
                 * `<<PlotWindowTrackRemoved>>` reports the removed track after its elements are gone.
-                * `<<PlotWindowAxisAdded>>` reports `axis`, `side`, `track` and `title` for a manual addition.
+                * `<<PlotWindowAxisRenamed>>` reports the stable `axis` ID, `track`, `old` and new `name`.
+                * `<<PlotWindowAxisAdded>>` reports `axis`, `name`, `side`, `track`, `follow` and `title` for a manual addition.
                   The track field is empty on an ordinary graph.
                 * `<<PlotWindowAxisRemoved>>` reports `axis` after explicit removal. Automatic cleanup does
                   not emit a separate axis event.
@@ -5658,6 +5698,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
         set Graph [$Graphtoolbar subwidget graph]
         set AxisSettings {}
+        $Graphtoolbar configure -axislabelcommand [namespace code {my AxisDisplayName}]
         if {$type eq {graph}} {
             my RegisterAxis y {} left default
             my RegisterAxis y2 {} right default
@@ -5668,6 +5709,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$type in {graph trackgraph}} {
             set axes [$Graphtoolbar addContextMenu {Y axes}]
             menu $axes.remove -tearoff 0
+            menu $axes.rename -tearoff 0
             if {$type eq {graph}} {
                 $axes configure -postcommand [namespace code [list my PopulateYAxes $axes {}]]
             }
@@ -6063,14 +6105,142 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
         ttkmenu::popup $menu $X $Y {*}$args
     }
+    ### Public axis names
+    method axisName {axis} {
+        # Return the local public name, falling back to the RBC ID for an unnamed slot.
+        #  axis - RBC axis ID.
+        return [dict getdef $AxisSettings $axis name $axis]
+    }
+    method AxisDisplayName {graph axis} {
+        # Resolve an autoscale menu label at post time.
+        #  graph - Graph supplied by graphtoolbar.
+        #  axis - RBC axis ID.
+        return [my axisName $axis]
+    }
+    method AxisScope {track} {
+        # List candidate IDs in this plot or the requested track and its shared X margins.
+        #  track - Track name or empty for the entire graph.
+        if {$track eq {}} {
+            return [$Graph axis names]
+        }
+        if {$type ne {trackgraph} || $track ni [$Graph track order]} {
+            error "Unknown track '$track'"
+        }
+        return [concat [$Graph xaxis use] [$Graph x2axis use] [my MarginAxes $track left] [my MarginAxes $track right]]
+    }
+    method axisReferences {{track {}}} {
+        # Build a lossless mapping from RBC IDs to public references.
+        #  track - Optional track scope. Across tracks, repeated names fall back to IDs.
+        set ids [my AxisScope $track]
+        set counts {}
+        foreach id $ids {
+            dict incr counts [my axisName $id]
+        }
+        set refs {}
+        foreach id $ids {
+            set name [my axisName $id]
+            if {[dict get $counts $name] > 1} {
+                set name $id
+            }
+            dict set refs $id $name
+        }
+        return $refs
+    }
+    method resolveAxis {name {track {}}} {
+        # Resolve a local name or literal RBC ID, rejecting ambiguous names.
+        #  name - Public reference.
+        #  track - Optional track scope.
+        set ids [my AxisScope $track]
+        if {$name in $ids} {
+            return $name
+        }
+        set found {}
+        foreach id $ids {
+            if {[my axisName $id] eq $name} {
+                if {$found ne {}} {
+                    error "Ambiguous axis '$name': specify -track or use an axis ID"
+                }
+                set found $id
+            }
+        }
+        if {$found eq {}} {
+            error "Unknown axis '$name'"
+        }
+        return $found
+    }
+    method AxisReserved {name} {
+        # Reserve native IDs and generated ID families including future allocations.
+        #  name - Proposed public name.
+        return [expr {$name in [$Graph axis names] || [regexp {^y(Auto|Right|Extra|Manual)[0-9]+$} $name]}]
+    }
+    method CheckAxisName {name track} {
+        # Validate a new name before allocating or changing an axis.
+        #  name - Proposed public name.
+        #  track - Destination track or empty for an ordinary plot.
+        if {[string trim $name] eq {} || [my AxisReserved $name]} {
+            error "Empty or reserved axis name '$name'"
+        }
+        if {$name in [dict values [my axisReferences $track]]} {
+            error "Axis '$name' already exists"
+        }
+    }
+    method SuggestedAxisName {track base} {
+        # Generate a unique local name without claiming an existing manual name.
+        #  track - Destination track or empty for an ordinary plot.
+        #  base - Quantity label or empty for a numbered manual axis.
+        set names [dict values [my axisReferences $track]]
+        if {$base eq {}} {
+            return [NameGenerator nextName $names {Axis }]
+        }
+        if {$base in $names || [my AxisReserved $base]} {
+            return [NameGenerator nextName $names "$base "]
+        }
+        return $base
+    }
+    method renameAxis {axis name} {
+        # Change a managed Y axis name, preserving explicit titles and automatic routing.
+        #  axis - RBC ID.
+        #  name - New local name.
+        # Returns: The public name.
+        if {![dict exists $AxisSettings $axis]} {
+            error "Cannot rename unmanaged axis '$axis'"
+        }
+        set old [my axisName $axis]
+        if {$old eq $name} {
+            return $name
+        }
+        set track [dict get $AxisSettings $axis track]
+        my CheckAxisName $name $track
+        set settings [dict get $AxisSettings $axis]
+        if {[dict get $settings follow] && [$Graph axis cget $axis -title] eq [dict get $settings title]} {
+            $Graph axis configure $axis -title $name
+            dict set AxisSettings $axis title $name
+        }
+        dict set AxisSettings $axis name $name
+        dict set AxisSettings $axis renamed true
+        my Notify <<PlotWindowAxisRenamed>> [dict create axis $axis track $track old $old name $name]
+        return $name
+    }
+    method namedView {state} {
+        # Translate an RBC view snapshot to unambiguous graph-wide references.
+        #  state - Dictionary keyed by RBC IDs.
+        set refs [my axisReferences]
+        set result {}
+        dict for {id settings} $state {
+            dict set result [dict get $refs $id] $settings
+        }
+        return $result
+    }
+
     ### Manual Y axes
     method AxisLabel {axis side} {
         # Build a common label for assignment and removal menus.
         #  axis - RBC axis name.
         #  side - Left or right margin.
-        set label "[string totitle $side] · $axis"
+        set name [my axisName $axis]
+        set label "[string totitle $side] · $name"
         set title [$Graph axis cget $axis -title]
-        if {$title ne {}} {
+        if {$title ne {} && $title ne $name} {
             append label " ($title)"
         }
         return $label
@@ -6081,6 +6251,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  track - Clicked track, empty for an ordinary graph or a click outside any track.
         $menu delete 0 end
         $menu.remove delete 0 end
+        $menu.rename delete 0 end
         if {$type eq {trackgraph}} {
             if {$track eq {}} {
                 $menu add command -label {No track at pointer} -state disabled
@@ -6093,6 +6264,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach side {left right} {
             $menu add command -label "Add $side axis" -command [namespace code [list my addAxis $side $track]]
             foreach axis [my MarginAxes $track $side] {
+                if {[dict exists $AxisSettings $axis]} {
+                    $menu.rename add command -label [my AxisLabel $axis $side]\
+                            -command [namespace code [list my EditAxisName $axis]]
+                }
                 set enabled [my CanRemoveAxis $axis]
                 if {$enabled} {
                     set state normal
@@ -6101,7 +6276,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                         -command [namespace code [list my removeAxis $axis]]
             }
         }
+        $menu add cascade -label {Rename axis} -menu $menu.rename
         $menu add cascade -label {Remove axis} -menu $menu.remove -state $state
+    }
+    method EditAxisName {axis} {
+        # Present the current name for validation and commit through the same method as the console.
+        #  axis - ID selected in the Y axes menu.
+        set spec [dict create type entry title {Rename axis} label {Axis name} initial [my axisName $axis]]
+        set dialog [ModalDialog $Path.renameAxis -spec $spec -applycommand [namespace code [list my renameAxis $axis]]]
+        $dialog show
     }
     method AppendAxis {track side kind title} {
         # Attach an extra or manual axis and discard the new resource if attachment fails.
@@ -6122,12 +6305,29 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return $axis
     }
-    method addAxis {side {track {}} {title {}}} {
+    method addAxis {side {track {}} args} {
         # Append a Y axis reserved for explicit waveform assignments.
         #  side - Margin, either `left` or `right`.
         #  track - Track name. Defaults to the first track for a track graph.
-        #  title - Optional display title.
-        # Returns: The graph-local RBC axis name.
+        #  args - Optional display title and public name, in that order.
+        # Returns: The graph-local RBC axis ID.
+        if {[llength $args] > 2} {
+            error {Expected optional title and name}
+        }
+        set options {}
+        if {[llength $args]} {
+            dict set options title [lindex $args 0]
+        }
+        if {[llength $args] == 2} {
+            dict set options name [lindex $args 1]
+        }
+        return [my CreateManualAxis $side $track $options]
+    }
+    method CreateManualAxis {side track options} {
+        # Validate ownership and distinguish an omitted title from an explicitly blank one.
+        #  side - Left or right margin.
+        #  track - Track name or empty for the default destination.
+        #  options - Optional name and title fields.
         if {$side ni {left right}} {
             error {Expected left or right}
         }
@@ -6141,8 +6341,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         } elseif {$type ne {graph} || $track ne {}} {
             error {Expected an ordinary graph without a track or a track graph}
         }
+        if {[dict exists $options name]} {
+            set name [dict get $options name]
+            my CheckAxisName $name $track
+        } else {
+            set name [my SuggestedAxisName $track {}]
+        }
+        set title [dict getdef $options title $name]
         set axis [my AppendAxis $track $side manual $title]
-        my Notify <<PlotWindowAxisAdded>> [dict create axis $axis side $side track $track title $title]
+        set follow [expr {![dict exists $options title]}]
+        dict set AxisSettings $axis name $name
+        dict set AxisSettings $axis title $title
+        dict set AxisSettings $axis follow $follow
+        my Notify <<PlotWindowAxisAdded>> [dict create axis $axis side $side track $track title $title\
+                name $name follow $follow]
         return $axis
     }
     method GridUsesAxis {axis track} {
@@ -6188,8 +6400,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {![my CanRemoveAxis $axis]} {
             error "Cannot remove Y axis '$axis': unknown, protected or in use"
         }
+        set data [dict create axis $axis name [my axisName $axis] track [dict get $AxisSettings $axis track]]
         my DetachAxis $axis
-        my Notify <<PlotWindowAxisRemoved>> [dict create axis $axis]
+        my Notify <<PlotWindowAxisRemoved>> $data
         return
     }
 
@@ -6215,17 +6428,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
     }
-    method AxisTitle {key} {
-        # Suggest a display title once, when an automatic axis receives its first waveform.
+    method AxisBaseName {key} {
+        # Suggest a public name once, when an automatic axis receives its first waveform.
         #  key - Quantity and optional component from AxisKey.
         lassign $key quantity component
         set title [string totitle $quantity]
         if {$component ne {}} {
             set suffix [dict get {real Real imag Imaginary db dB} $component]
             return "$title ($suffix)"
-        }
-        if {$quantity eq {phase}} {
-            return {Phase (°)}
         }
         if {$quantity eq {unknown}} {
             return {}
@@ -6240,7 +6450,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  kind - Ownership policy, default, extra or manual.
         # The graphtoolbar's -interactive preset enables only x and y at construction.
         $Graphtoolbar setAxisActiveScale [list $axis]
-        dict set AxisSettings $axis [dict create track $track side $side kind $kind key {} title {}]
+        dict set AxisSettings $axis [dict create track $track side $side kind $kind key {} title {} follow true renamed false]
     }
     method NewAxis {track side prefix kind} {
         # Create a themed axis before attaching it to a margin or track.
@@ -6293,12 +6503,22 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
         set axis $available
-        set title [my AxisTitle $key]
+        set name [my AxisBaseName $key]
+        if {$name ne {}} {
+            set name [my SuggestedAxisName $track $name]
+        }
+        set title $name
+        if {$key eq {phase}} {
+            append title " (°)"
+        }
         if {$axis eq {}} {
             set side [expr {[llength $axes(left)] <= [llength $axes(right)] ? {left} : {right}}]
             set axis [my AppendAxis $track $side extra $title]
         } else {
             $Graph axis configure $axis -title $title -hide false
+        }
+        if {$name ne {}} {
+            dict set AxisSettings $axis name $name
         }
         dict set AxisSettings $axis key $key
         dict set AxisSettings $axis title $title
@@ -6317,7 +6537,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method AxisUnmodified {axis} {
         # Protect a customized title, fixed bounds or logarithmic scale from automatic reuse.
         #  axis - Registered axis ID.
-        return [expr {[$Graph axis cget $axis -title] eq [dict get $AxisSettings $axis title] &&
+        return [expr {![dict get $AxisSettings $axis renamed] &&
+                [$Graph axis cget $axis -title] eq [dict get $AxisSettings $axis title] &&
                 [$Graph axis cget $axis -min] eq {} && [$Graph axis cget $axis -max] eq {} &&
                 ![$Graph axis cget $axis -logscale]}]
     }
@@ -6342,6 +6563,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {[dict get $settings kind] eq {default}} {
                 set side [dict get $settings side]
                 $Graph axis configure $axis -title {} -hide [expr {$side eq {right}}]
+                dict unset AxisSettings $axis name
                 dict set AxisSettings $axis key {}
                 dict set AxisSettings $axis title {}
             } else {
@@ -6368,7 +6590,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {![dict exists $AxisSettings $axis]} {
             return [dict create kind unmanaged side {} track {}]
         }
-        return [dict remove [dict get $AxisSettings $axis] key title]
+        return [dict filter [dict get $AxisSettings $axis] key kind side track]
     }
     method axisKey {axis} {
         # Query the automatic mapping for a single RBC axis without examining its title.

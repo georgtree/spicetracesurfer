@@ -1640,8 +1640,8 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         if {$track ni $order} {
             error "Unknown track '$track'"
         }
-        return [dict create name $track yaxes [$w graph track cget $track -yaxes]\
-                y2axes [$w graph track cget $track -y2axes]]
+        return [dict create name $track yaxes [lmap id [$w graph track cget $track -yaxes] {$w axisName $id}]\
+                y2axes [lmap id [$w graph track cget $track -y2axes] {$w axisName $id}]]
     }
 
     proc Add {session args} {
@@ -1759,7 +1759,8 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             error "Unknown element '$name'"
         }
         set result [dict create name $name selected [expr {$name in [$w selectedElements]}]]
-        foreach key {label pen mapx mapy} {
+        dict set result mapy [$w axisName [$w graph element cget $name -mapy]]
+        foreach key {label pen mapx} {
             dict set result $key [$w graph element cget $name -$key]
         }
         if {[$w configure -type] eq {trackgraph}} {
@@ -1834,7 +1835,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
     proc Axis {session args} {
         # Assign plotted waveforms to an existing Y axis in the same graph or track.
         #  plot - Plot title.
-        #  axis - RBC Y axis name from `axis list` or the yaxes and y2axes fields of `track info`.
+        #  axis - Local Y axis name or ID from `axis list` or the yaxes and y2axes fields of `track info`.
         #  -elements names - List of element names. Defaults to the current selection.
         #
         # The entire batch is validated before editing. Use `element info` to read mapy afterwards.
@@ -1848,7 +1849,15 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             {-elements= -type list -help {Element names, defaulting to the current selection}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        return [Call $w ChangeElementsAxis [Elements $w $opts] [dict get $opts axis]]
+        set elements [Elements $w $opts]
+        if {![llength $elements]} {
+            return {}
+        }
+        set track {}
+        if {[$w configure -type] eq {trackgraph}} {
+            set track [$w graph element cget [lindex $elements 0] -track]
+        }
+        return [Call $w ChangeElementsAxis $elements [$w resolveAxis [dict get $opts axis] $track]]
     }
 
     proc Remove {session args} {
@@ -1877,6 +1886,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         list          List
         info          Info
         add           Add
+        rename        Rename
         remove        Remove
         -help         {::spicetracesurfer::gui::commands::Help axis}
     }
@@ -1886,71 +1896,101 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         #  plot - Plot title.
         #  -side side - Margin, `left` (default) or `right`.
         #  -track track - Destination track, defaulting to the first track on a track graph.
-        #  -title text - Optional display title independent of the generated axis name.
+        #  -name name - Unique local name. Defaults to the first free numbered Axis name.
+        #  -title text - Independent display title, including an explicit empty string. Omit to follow the name.
         #
         # Use the returned name with `element axis`. Automatic allocation skips manual axes.
         #
-        # Synopsis: plot ?-side side? ?-track track? ?-title text?
-        # Returns: The new graph-local Y axis name.
+        # Synopsis: plot ?-name name? ?-side side? ?-track track? ?-title text?
+        # Returns: The new local Y axis name.
         set opts [Parse {axis add} {Add a manual Y axis} {
             {plot -help {Plot title}}
             {-side= -enum {left right} -default left -help {Y axis margin}}
             {-track= -default {} -help {Destination track}}
-            {-title= -default {} -help {Axis display title}}
+            {-name= -help {Unique axis name within this graph or track}}
+            {-title= -help {Independent display title}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        return [$w addAxis [dict get $opts side] [dict get $opts track] [dict get $opts title]]
+        set id [Call $w CreateManualAxis [dict get $opts side] [dict get $opts track] $opts]
+        return [$w axisName $id]
+    }
+
+    proc Rename {session args} {
+        # Rename a managed Y axis without changing its RBC ID or quantity mapping.
+        #  plot - Plot title.
+        #  axis - Current name or RBC ID.
+        #  name - New name, unique within the graph or track.
+        #  -track track - Disambiguate repeated names.
+        #
+        # Synopsis: plot axis name ?-track track?
+        # Returns: The new name.
+        set opts [Parse {axis rename} {Rename a Y axis} {
+            {plot -help {Plot title}}
+            {axis -help {Current axis name or ID}}
+            {name -help {New axis name}}
+            {-track= -default {} -help {Track scope}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        set id [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
+        return [$w renameAxis $id [dict get $opts name]]
     }
 
     proc Remove {session args} {
         # Remove an unused manual or extra Y axis.
         #  plot - Plot title.
-        #  axis - Axis name within the plot, unique across tracks.
+        #  axis - Local name or RBC ID.
+        #  -track track - Disambiguate names shared by several tracks.
         #
         # Default axes and axes referenced by waveforms, markers or grids are protected.
         #
-        # Synopsis: plot axis
+        # Synopsis: plot axis ?-track track?
         # Returns: An empty string.
         set opts [Parse {axis remove} {Remove an unused Y axis} {
             {plot -help {Plot title}}
             {axis -help {Y axis name}}
+            {-track= -default {} -help {Track scope}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        $w removeAxis [dict get $opts axis]
+        $w removeAxis [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
     }
 
     proc List {session args} {
         # List axis names.
         #  plot - Plot title.
+        #  -track track - Restrict to the track and shared X axes.
         #
-        # Synopsis: plot
-        # Returns: The names of the axes defined on the plot.
+        # Synopsis: plot ?-track track?
+        # Returns: Names in scope. Repeated names across tracks use their unique IDs.
         set opts [Parse {axis list} {List axis names} {
             {plot -help {Plot title}}
+            {-track= -default {} -help {Track scope}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        return [$w graph axis names]
+        return [dict values [$w axisReferences [dict get $opts track]]]
     }
 
     proc Info {session args} {
         # Read axis properties.
         #  plot - Plot title.
-        #  axis - Axis name.
+        #  axis - Local name or RBC ID.
+        #  -track track - Disambiguate names shared by several tracks.
         #
         # The limits field reports the displayed range. Empty configured min or max values indicate automatic
         # limits.
         #
-        # Synopsis: plot axis
-        # Returns: A dictionary with name, limits, title, min, max, logscale, hide and key.
+        # Synopsis: plot axis ?-track track?
+        # Returns: A dictionary with name, id, limits, title, min, max, logscale, hide and key.
         # Also includes kind (default, extra, manual or unmanaged), side and track. The key is the automatic
         # Y mapping or an empty list for unassigned, manual and unmanaged axes.
         set opts [Parse {axis info} {Read axis properties} {
             {plot -help {Plot title}}
             {axis -help {axis name}}
+            {-track= -default {} -help {Track scope}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        set axis [dict get $opts axis]
-        set result [dict create name $axis limits [$w graph axis limits $axis] key [$w axisKey $axis] {*}[$w axisOwnership $axis]]
+        set axis [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
+        set result [dict create name [$w axisName $axis] id $axis limits [$w graph axis limits $axis]\
+                key [$w axisKey $axis] {*}[$w axisOwnership $axis]]
         foreach key {title min max logscale hide} {
             dict set result $key [$w graph axis cget $axis -$key]
         }
@@ -1975,6 +2015,50 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         -help         {::spicetracesurfer::gui::commands::Help view}
     }
 
+    proc Navigate {session operation opts} {
+        # Translate public axis references at the navigation boundary and keep RBC history ID-based.
+        #  session - Owning session.
+        #  operation - Navigation operation returning a state dictionary.
+        #  opts - Parsed public arguments.
+        set w [dict get [Graph $session $opts] window]
+        set toolbar [$w subwidget graphtoolbar]
+        set track [dict getdef $opts track {}]
+        if {[dict exists $opts axes]} {
+            dict set opts axes [lmap name [dict get $opts axes] {$w resolveAxis $name $track}]
+        }
+        foreach key {ranges centers} {
+            if {[dict exists $opts $key]} {
+                set values {}
+                dict for {name value} [dict get $opts $key] {
+                    set id [$w resolveAxis $name $track]
+                    if {[dict exists $values $id]} {
+                        error "Multiple references to the same axis '$name'"
+                    }
+                    dict set values $id $value
+                }
+                dict set opts $key $values
+            }
+        }
+        switch -- $operation {
+            scale {
+                set args [list [$w resolveAxis [dict get $opts axis] $track] [dict get $opts mode]]
+            }
+            set {
+                set args [list [dict get $opts ranges]]
+            }
+            default {
+                set args {}
+                foreach key {factor dx dy} {
+                    if {[dict exists $opts $key]} {
+                        lappend args [dict get $opts $key]
+                    }
+                }
+                lappend args {*}[Switches [dict remove $opts plot factor dx dy]]
+            }
+        }
+        return [$w namedView [$toolbar view $operation {*}$args]]
+    }
+
     proc Get {session args} {
         # Read axis ranges.
         #  plot - Plot title.
@@ -1991,9 +2075,7 @@ namespace eval ::spicetracesurfer::gui::commands::view {
             {-axes= -type list -help {Axis names}}
             {-track= -help {Restrict to one track}}
         } $args]
-        set graphtoolbar [dict get [Graph $session $opts] path]
-        set switches [Switches [dict remove $opts plot]]
-        return [$graphtoolbar view get {*}$switches]
+        return [Navigate $session get $opts]
     }
 
     proc Autoscale {session args} {
@@ -2011,15 +2093,14 @@ namespace eval ::spicetracesurfer::gui::commands::view {
             {-axes= -type list -help {Axis names}}
             {-track= -help {Restrict to one track}}
         } $args]
-        set graphtoolbar [dict get [Graph $session $opts] path]
-        set switches [Switches [dict remove $opts plot]]
-        return [$graphtoolbar view autoscale {*}$switches]
+        return [Navigate $session autoscale $opts]
     }
 
     proc Set {session args} {
         # Restore axis ranges.
         #  plot - Plot title.
         #  ranges - Dictionary returned by view get.
+        #  -track track - Resolve axis names in this track.
         #
         # Restores the supplied settings through the navigation history.
         #
@@ -2029,14 +2110,14 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         # view set $plot $saved
         # ```
         #
-        # Synopsis: plot ranges
+        # Synopsis: plot ranges ?-track track?
         # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.
         set opts [Parse {view set} {Restore axis ranges} {
             {plot -help {Plot title}}
             {ranges -type dict -help {Dictionary returned by view get}}
+            {-track= -help {Track scope for axis names}}
         } $args]
-        set graphtoolbar [dict get [Graph $session $opts] path]
-        return [$graphtoolbar view set [dict get $opts ranges]]
+        return [Navigate $session set $opts]
     }
 
     proc Zoom {session args} {
@@ -2059,9 +2140,7 @@ namespace eval ::spicetracesurfer::gui::commands::view {
             {-track= -help {Restrict to one track}}
             {-centers= -type dict -help {Center per axis}}
         } $args]
-        set graphtoolbar [dict get [Graph $session $opts] path]
-        set switches [Switches [dict remove $opts plot factor]]
-        return [$graphtoolbar view zoom [dict get $opts factor] {*}$switches]
+        return [Navigate $session zoom $opts]
     }
 
     proc Pan {session args} {
@@ -2085,9 +2164,7 @@ namespace eval ::spicetracesurfer::gui::commands::view {
             {-track= -help {Restrict to one track}}
             {-units= -enum {fraction pixels} -help {Distance units}}
         } $args]
-        set graphtoolbar [dict get [Graph $session $opts] path]
-        set switches [Switches [dict remove $opts plot dx dy]]
-        return [$graphtoolbar view pan [dict get $opts dx] [dict get $opts dy] {*}$switches]
+        return [Navigate $session pan $opts]
     }
 
     proc Scale {session args} {
@@ -2095,18 +2172,19 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         #  plot - Plot title.
         #  axis - Axis name.
         #  mode - Scale mode. Choose from `linear`, `log`, `toggle`.
+        #  -track track - Resolve axis names in this track.
         #
         # Changes one axis and records its previous scale in navigation history.
         #
-        # Synopsis: plot axis mode
+        # Synopsis: plot axis mode ?-track track?
         # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.
         set opts [Parse {view scale} {Change axis scale} {
             {plot -help {Plot title}}
             {axis -help {Axis name}}
             {mode -enum {linear log toggle} -help {Scale mode}}
+            {-track= -help {Track scope for axis names}}
         } $args]
-        set graphtoolbar [dict get [Graph $session $opts] path]
-        return [$graphtoolbar view scale [dict get $opts axis] [dict get $opts mode]]
+        return [Navigate $session scale $opts]
     }
 
     proc Previous {session args} {
