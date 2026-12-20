@@ -711,15 +711,16 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
         #
         # Synopsis: path
-        # Returns: A dictionary with name, type, numtype, length and axis. The axis is a trace path or an empty list
-        # if no axis is associated. The stale flag reports changes to expression inputs. The independent
+        # Returns: A dictionary with name, type, numtype, representation, length and axis.
+        # The axis is a trace path or an empty list if no axis is associated.
+        # The stale flag reports changes to expression inputs. The independent
         # axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown. The axisoverride
         # field contains the assigned path or an empty list when using the default.
         set opts [Parse {trace info} {Read trace metadata without loading samples} {
             {path -type list -help {List of source, optional RAW plot and trace}}
         } $args]
         set trace [ResolveTrace $session [dict get $opts path]]
-        set result [Properties $trace {name type numtype length stale axisstatus}]
+        set result [Properties $trace {name type numtype representation length stale axisstatus}]
         dict set result axis [TracePath [$trace configure -axis]]
         dict set result axisoverride [TracePath [$trace configure -axisoverride]]
         return $result

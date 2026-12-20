@@ -602,12 +602,12 @@ test reload-metadata-1.5 {sealed trace rejects all protected property assignment
     $ds addTrace $tr
     $ds sealFileData
     set codes {}
-    foreach {prop value} {name y type current vector other numtype complex length 7 source bogus rawplot bogus} {
+    foreach {prop value} {name y type current vector other numtype complex representation ph length 7 source bogus rawplot bogus} {
         lappend codes [catch {$tr configure -$prop $value}]
     }
     $tr configure -axis x2
     list $codes [$tr configure -axis] [$tr configure -name]
-} -cleanup {::reloadtest::cleanup} -result {{1 1 1 1 1 1 1} x2 x}
+} -cleanup {::reloadtest::cleanup} -result {{1 1 1 1 1 1 1 1} x2 x}
 
 test reload-metadata-1.6 {sealed plot rejects mutation, membership and direct destruction} -body {
     set ds [::reloadtest::new DataSource calc calculation]
@@ -1499,6 +1499,72 @@ test evaluator-vector-2.12 {plot-qualified lookup returns the plot trace vector}
     }
     ::evtest::cleanup
 } -result {8.0 10.0}
+
+test evaluator-representation-1.1 {manual representations describe real samples without converting or naming them} -body {
+    lassign [::evtest::setup] results e
+    set names {}
+    foreach kind {default mag ph real imag db} {
+        set t [$e derive $kind {-3} -representation $kind -type voltage]
+        if {[$t configure -type] ne {voltage} || [$t configure -projection] ne {} ||
+                [[$t getVector] index 0] != -3} {
+            error "Unexpected result for $kind"
+        }
+        lappend names [$t configure -representation]
+    }
+    set z [$e derive z {{3 4}}]
+    set x [$e derive x {abs([trace results z])}]
+    list $names [$z configure -representation] [$x configure -representation] \
+            [catch {$e derive wrong 3 -representation volts}] [dict size [$results getTraces]]
+} -cleanup ::evtest::cleanup -result {{default mag ph real imag db} default default 1 8}
+
+test evaluator-representation-1.2 {complex results cannot masquerade as real components or leak vectors} -body {
+    lassign [::evtest::setup] results e
+    set before [lsort [rbc::vector names]]
+    set a [catch {$e derive a {{3 4}} -representation mag}]
+    set b [catch {$e derive b 5 -numtype complex -representation real}]
+    list $a $b [expr {$before eq [lsort [rbc::vector names]]}] [$results getTraces]
+} -cleanup ::evtest::cleanup -result {1 1 1 {}}
+
+test evaluator-representation-1.3 {failed publication preserves the caller's complex vector and mapping} -body {
+    lassign [::evtest::setup] results e
+    set v [rbc::vector create #auto -type complex -variable ::evtest::mapped]
+    $v set {{3 4}}
+    set mapping [$v variable]
+    set a [catch {$e publish a $v -representation ph}]
+    set b [catch {$e publish b $v -representation invalid}]
+    set c [catch {::spicetracesurfer::Trace new -vector $v -representation imag -- c current $results}]
+    set preserved [expr {[$v variable] eq $mapping && [dict size [$results getTraces]] == 0}]
+    set t [$e publish z $v]
+    list $a $b $c $preserved [$t configure -representation] [[$t getVector] range 0 end]
+} -cleanup {
+    if {[info exists v] && $v in [rbc::vector names]} {
+        rbc::vector destroy $v
+    }
+    ::evtest::cleanup
+} -result {1 1 1 1 default {{3.0 4.0}}}
+
+test evaluator-representation-1.4 {automatic components retain physical type and independent projection identity} -body {
+    lassign [::evtest::setup] results e
+    set z [$e derive z {{3 4}} -type current]
+    set values {}
+    foreach op {real mag ph} {
+        set t [$e projection $z $op]
+        lappend values [list [$t configure -type] [$t configure -numtype] [$t configure -representation]]
+    }
+    $e renameResult [$t configure -name] angle
+    list $values [$t configure -representation] [catch {$t configure -representation db}] \
+            [expr {[$e projection $z ph] eq $t}] [catch {$z configure -representation mag}]
+} -cleanup ::evtest::cleanup -result {{{current real real} {current real mag} {current real ph}} ph 1 1 1}
+
+test evaluator-representation-1.5 {direct construction and edits enforce compatible storage} -body {
+    lassign [::evtest::setup] results e
+    set t [::evtest::new Trace -representation imag -- y voltage $results]
+    set z [$e derive z {{1 2}}]
+    set result [list [$t configure -representation] [catch {$t configure -numtype complex}] \
+            [catch {$t configure -vector [$z getVector]}] [catch {$t configure -representation invalid}]]
+    $t configure -representation db
+    lappend result [$t configure -representation]
+} -cleanup ::evtest::cleanup -result {imag 1 1 1 db}
 
 test evaluator-projections-1.1 {linear magnitude, signed degrees, script access and stable identity} -body {
     lassign [::evtest::setup] results e

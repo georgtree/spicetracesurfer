@@ -224,6 +224,8 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#x-axes">X axes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#calculation-inputs-and-display-axes">Calculation inputs and display axes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#results-and-ownership">Results and ownership</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#sample-representation">Sample representation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#automatic-projections">Automatic projections</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#asyncbody"><code class="docutils literal notranslate"><span class="pre">AsyncBody</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#attach"><code class="docutils literal notranslate"><span class="pre">attach</span></code></a></li>
@@ -885,6 +887,9 @@ or through <code class="docutils literal notranslate"><span class="pre">evaluate
 <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">results</span> <span class="pre">$name</span></code> to retrieve the vector. Standalone Evaluator methods return Trace objects.</p>
 <p>Supply an explicit axis when inference is ambiguous, for example
 <code class="docutils literal notranslate"><span class="pre">publish</span> <span class="pre">samples</span> <span class="pre">$v</span> <span class="pre">-axis</span> <span class="pre">{tran.raw</span> <span class="pre">plot0</span> <span class="pre">time}</span></code>. Completed results survive a later script error.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">-representation</span></code> with <code class="docutils literal notranslate"><span class="pre">derive</span></code> or <code class="docutils literal notranslate"><span class="pre">publish</span></code> to describe a result you computed yourself.
+This does not convert the data or enable automatic naming. Inspect the representation through
+<code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code> or the Properties page.</p>
 <section id="plotting-complex-traces">
 <span id="r-spicetracesurfer-gui-plotting-complex-traces"></span><span id="r-3a3aspicetracesurfer3a3aguiqzplotting20complex20traces"></span><h4>Plotting complex traces<a class="headerlink" href="#plotting-complex-traces" title="Link to this heading"></a></h4>
 <p>Dropping a complex waveform, choosing <strong>Add to graph</strong> or running <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">add</span></code> on a graph or
@@ -909,6 +914,9 @@ from the same RAW plot reuses it. A different plot has its own frequency trace.<
 just one element. The input retains its original axis. Inspect <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code> to see the
 actual plotted coordinates. Evaluator reads of the original frequency retain both components.
 Real axes require no conversion. Other complex axes remain incompatible.</p>
+<p>Automatic results retain the physical type of their input. For example, the phase of a
+voltage has type <code class="docutils literal notranslate"><span class="pre">voltage</span></code>, number type <code class="docutils literal notranslate"><span class="pre">real</span></code> and representation <code class="docutils literal notranslate"><span class="pre">ph</span></code>. Magnitude uses
+<code class="docutils literal notranslate"><span class="pre">mag</span></code> and the frequency coordinate uses <code class="docutils literal notranslate"><span class="pre">real</span></code>. Imported traces use <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
 <p>All three calculations support ordinary renaming, deletion and subsequent expressions.
 The data tree shows the stored name used in evaluator scripts.
 Stored names wrap the full Tcl list path in <code class="docutils literal notranslate"><span class="pre">real(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">mag(...)</span></code> or <code class="docutils literal notranslate"><span class="pre">ph(...)</span></code>. The full

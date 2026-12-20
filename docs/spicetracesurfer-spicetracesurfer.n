@@ -103,11 +103,11 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBEVALUATOROBJ CreateScriptNamespace\fP
 .br
-\fBEVALUATOROBJ derive\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
+\fBEVALUATOROBJ derive\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?\fP
 .br
 \fBEVALUATOROBJ derive\fP \fI-help\fP
 .br
-\fBEVALUATOROBJ DeriveImpl\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
+\fBEVALUATOROBJ DeriveImpl\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?\fP
 .br
 \fBEVALUATOROBJ destroy\fP
 .br
@@ -127,11 +127,11 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBEVALUATOROBJ projection\fP \fIinput operation\fP
 .br
-\fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
+\fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-representation kind? ?-axis tracePath?\fP
 .br
 \fBEVALUATOROBJ publish\fP \fI-help\fP
 .br
-\fBEVALUATOROBJ PublishImpl\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
+\fBEVALUATOROBJ PublishImpl\fP \fIname vector ?-type physicalType? ?-representation kind? ?-axis tracePath?\fP
 .br
 \fBEVALUATOROBJ PublishVector\fP \fIarguments vector inputs ?projection?\fP
 .br
@@ -187,9 +187,9 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBRAWPLOTOBJ updateIndex\fP \fIvalue ?rawName?\fP
 .br
-\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName? ?-inputs traces?\fP
+\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName? ?-inputs traces? ?-representation kind?\fP
 .br
-\fBTrace new\fP \fIname type source ?-vector vectorName? ?-inputs traces?\fP
+\fBTrace new\fP \fIname type source ?-vector vectorName? ?-inputs traces? ?-representation kind?\fP
 .br
 \fBTRACEOBJ destroy\fP
 .br
@@ -1424,6 +1424,28 @@ The evaluator evaluates each expression once without converting its result throu
 Complex inputs can produce real results, such as abs of a complex vector\&. Explicit real and complex
 modes remain available\&. The physical -type option is independent of numeric type\&.
 .PP
+\fBSample representation\fR
+.PP
+Use -representation on derive or publish to describe an already computed result\&.
+The default is default for both real and complex vectors\&. Other choices require real samples\&.
+Use mag for linear magnitude, ph for phase in degrees, real or imag for a component
+and db for decibels\&. The evaluator neither infers representation from an expression nor
+applies the indicated operation\&. A manually labelled result has no projection metadata\&.
+.PP
+.RS 4n
+.nf
+$evaluator evaluate {
+    derive z {{3 4}} -type voltage
+    derive amplitude {abs([trace results z])} -type voltage -representation mag
+    set v [rbc::vector create #auto -variable {}]
+    $v set {53\&.130102}
+    publish angle $v -type voltage -representation ph
+}
+.fi
+.RE
+.PP
+\fBAutomatic projections\fR
+.PP
 The evaluator registers results through derive, publish and the projection method\&.
 Call $evaluator projection $input real, $evaluator projection $input mag or
 $evaluator projection $input ph to obtain one real result\&. Each result captures
@@ -1844,7 +1866,7 @@ The new fully qualified namespace, owned by the evaluator\&.
 .PP
 Evaluates an RBC expression once and publishes its result as a new trace\&.
 .RS 4n
-\fBEVALUATOROBJ derive\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
+\fBEVALUATOROBJ derive\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?\fP
 .br
 \fBEVALUATOROBJ derive\fP \fI-help\fP
 .br
@@ -1858,6 +1880,9 @@ TracePath: Tcl list containing a result trace name, alias and trace name, or ali
 .TP
 -numtype
 NumericType: Destination numeric type: auto (default), real or complex\&.
+.TP
+-representation
+Kind: default, mag, ph (degrees), real, imag or db\&. Describes samples without conversion\&.
 .TP
 -type
 PhysicalType: Physical data type assigned to the trace; defaults to unknown\&.
@@ -1889,7 +1914,7 @@ The newly registered Trace object command, or an empty result after printing hel
 .PP
 Evaluates an RBC expression once and publishes its result as a new trace\&.
 .RS 4n
-\fBEVALUATOROBJ DeriveImpl\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?\fP
+\fBEVALUATOROBJ DeriveImpl\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?\fP
 .br
 .RE
 .PP
@@ -1901,6 +1926,9 @@ TracePath: Tcl list containing a result trace name, alias and trace name, or ali
 .TP
 -numtype
 NumericType: Destination numeric type: auto (default), real or complex\&.
+.TP
+-representation
+Kind: default, mag, ph (degrees), real, imag or db\&. Describes samples without conversion\&.
 .TP
 -type
 PhysicalType: Physical data type assigned to the trace; defaults to unknown\&.
@@ -2157,7 +2185,7 @@ The calculation Trace object\&.
 .PP
 Transfers an existing vector into a new trace owned by the calculation source\&.
 .RS 4n
-\fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
+\fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-representation kind? ?-axis tracePath?\fP
 .br
 \fBEVALUATOROBJ publish\fP \fI-help\fP
 .br
@@ -2168,6 +2196,9 @@ Transfers an existing vector into a new trace owned by the calculation source\&.
 .TP
 -axis
 TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name\&.
+.TP
+-representation
+Kind: default, mag, ph (degrees), real, imag or db\&. Describes samples without conversion\&.
 .TP
 -type
 PhysicalType: Physical data type assigned to the trace; defaults to unknown\&.
@@ -2211,7 +2242,7 @@ The newly registered Trace object command, or an empty result after printing hel
 .PP
 Transfers an existing vector into a new trace owned by the calculation source\&.
 .RS 4n
-\fBEVALUATOROBJ PublishImpl\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
+\fBEVALUATOROBJ PublishImpl\fP \fIname vector ?-type physicalType? ?-representation kind? ?-axis tracePath?\fP
 .br
 .RE
 .PP
@@ -2220,6 +2251,9 @@ Transfers an existing vector into a new trace owned by the calculation source\&.
 .TP
 -axis
 TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name\&.
+.TP
+-representation
+Kind: default, mag, ph (degrees), real, imag or db\&. Describes samples without conversion\&.
 .TP
 -type
 PhysicalType: Physical data type assigned to the trace; defaults to unknown\&.
@@ -2886,8 +2920,8 @@ These class methods inspect assigned command names without reading samples or pa
 .PP
 Evaluator lookups take the source alias, optional plot name and local trace name as separate arguments\&.
 .PP
-File-backed traces reject changes to name, type, numtype, length, source, rawplot and vector after
-loading\&. The owner may internally assign the first lazy RAW vector, already marked readonly\&.
+After loading, file traces lock name, type, numtype, representation, length, source, rawplot and vector\&.
+The owner may internally assign the first lazy RAW vector, already marked readonly\&.
 Axis remains editable\&. Public destruction of sealed traces is rejected; their owner handles cleanup\&.
 The trace destroys its assigned nonempty vector on destruction\&. Vector ownership must be unique\&. The
 vector property is a low-level assignment: replacing it does not destroy the former vector\&. An unset
@@ -2994,6 +3028,9 @@ Readable\&. Read-only origin of an automatic calculation, or an empty dictionary
 -rawplot
 Readable\&. Read-only RawPlot owner, or empty for directly source-owned and unattached traces\&. Derived from getOwner; use attachTo or the owner's addTrace to register a trace\&.
 .TP
+-representation
+Readable, writable\&. Meaning of the samples, independent of physical type and storage\&. Defaults to default\&. The values mag, ph, real, imag and db require real data\&. This property never converts samples\&. An automatic projection keeps its original representation after renaming\&.
+.TP
 -source
 Readable, writable\&. Owning DataSource object, validated by the setter\&.
 .TP
@@ -3013,9 +3050,9 @@ Readable, writable\&. Owned RBC vector command name\&. Optional at construction;
 .PP
 Constructs a waveform descriptor, optionally taking ownership of an existing vector\&.
 .RS 4n
-\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName? ?-inputs traces?\fP
+\fBTrace create OBJNAME\fP \fIname type source ?-vector vectorName? ?-inputs traces? ?-representation kind?\fP
 .br
-\fBTrace new\fP \fIname type source ?-vector vectorName? ?-inputs traces?\fP
+\fBTrace new\fP \fIname type source ?-vector vectorName? ?-inputs traces? ?-representation kind?\fP
 .br
 .RE
 .PP
@@ -3027,6 +3064,9 @@ Traces: Input trace objects whose file versions are captured for this calculatio
 .TP
 -projection
 Internal origin and naming metadata for a projected result\&.
+.TP
+-representation
+Kind: Sample interpretation, initially default\&.
 .TP
 -vector
 VectorName: Optional existing RBC vector whose ownership is assigned to the trace\&.

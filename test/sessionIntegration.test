@@ -2313,7 +2313,7 @@ test evaluatorGui-help-1.1 {both prompts print publication help without publishi
                 error "Unexpected result or context for $script"
             }
             set parameter [expr {$op eq {derive} ? {expression} : {vector}}]
-            foreach word [list "$op name $parameter" -axis -type unknown] {
+            foreach word [list "$op name $parameter" -axis -type unknown -representation] {
                 if {[string first $word $message] < 0} {
                     error "Missing $word in $message"
                 }
@@ -2327,6 +2327,27 @@ test evaluatorGui-help-1.1 {both prompts print publication help without publishi
     list [::app::trace list calculation] [$tree children $calc] [expr {$vectors eq [lsort [::rbc::vector names]]}] \
             [::tkcon::EmbeddedEval {derive afterHelp {2 + 3}}]
 } -cleanup ::app::cleanup -result {{} {} 1 afterHelp}
+
+test representation-1.1 {console commands, trace info and property inspection agree} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+} -body {
+    ::app::evaluate {
+        derive amplitude {abs([trace sample.csv signal])} -type voltage -representation mag
+        set v [vector create #auto -variable {}]
+        $v set {30 45 90}
+        publish angle $v -type voltage -representation ph
+    }
+    set result {}
+    foreach path {{sample.csv signal} {calculation amplitude} {calculation angle}} {
+        ::app::session properties trace $path
+        update
+        lappend result [dict get [::app::trace info $path] representation] \
+                [[::app::widget properties] value representation]
+    }
+    set result
+} -cleanup ::app::cleanup -result {default default mag mag ph ph}
 
 test evaluatorGui-1.1 {startup, persistent namespace, context switching and cleanup} \
         -constraints displayAvailable -setup {

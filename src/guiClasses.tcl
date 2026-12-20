@@ -221,6 +221,10 @@ namespace eval ::spicetracesurfer::gui {
         Supply an explicit axis when inference is ambiguous, for example
         `publish samples $v -axis {tran.raw plot0 time}`. Completed results survive a later script error.
 
+        Use `-representation` with `derive` or `publish` to describe a result you computed yourself.
+        This does not convert the data or enable automatic naming. Inspect the representation through
+        `trace info` or the Properties page.
+
         #### Plotting complex traces
 
         Dropping a complex waveform, choosing **Add to graph** or running `trace add` on a graph or
@@ -248,6 +252,10 @@ namespace eval ::spicetracesurfer::gui {
         just one element. The input retains its original axis. Inspect `element info` to see the
         actual plotted coordinates. Evaluator reads of the original frequency retain both components.
         Real axes require no conversion. Other complex axes remain incompatible.
+
+        Automatic results retain the physical type of their input. For example, the phase of a
+        voltage has type `voltage`, number type `real` and representation `ph`. Magnitude uses
+        `mag` and the frequency coordinate uses `real`. Imported traces use `default`.
 
         All three calculations support ordinary renaming, deletion and subsequent expressions.
         The data tree shows the stored name used in evaluator scripts.

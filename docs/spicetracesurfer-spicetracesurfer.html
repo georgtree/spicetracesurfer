@@ -225,6 +225,8 @@
 <li class="toctree-l4"><a class="reference internal" href="#x-axes">X axes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#calculation-inputs-and-display-axes">Calculation inputs and display axes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#results-and-ownership">Results and ownership</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#sample-representation">Sample representation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#automatic-projections">Automatic projections</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#asyncbody"><code class="docutils literal notranslate"><span class="pre">AsyncBody</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#attach"><code class="docutils literal notranslate"><span class="pre">attach</span></code></a></li>
@@ -1442,6 +1444,26 @@ Lookups validate source liveness; external renaming of source object commands is
 The evaluator evaluates each expression once without converting its result through a Tcl list.
 Complex inputs can produce real results, such as abs of a complex vector. Explicit real and complex
 modes remain available. The physical <code class="docutils literal notranslate"><span class="pre">-type</span></code> option is independent of numeric type.</p>
+</section>
+<section id="sample-representation">
+<span id="r-spicetracesurfer-evaluator-sample-representation"></span><span id="r-3a3aspicetracesurfer3a3aevaluatorqzsample20representation"></span><h4>Sample representation<a class="headerlink" href="#sample-representation" title="Link to this heading"></a></h4>
+<p>Use <code class="docutils literal notranslate"><span class="pre">-representation</span></code> on <code class="docutils literal notranslate"><span class="pre">derive</span></code> or <code class="docutils literal notranslate"><span class="pre">publish</span></code> to describe an already computed result.
+The default is <code class="docutils literal notranslate"><span class="pre">default</span></code> for both real and complex vectors. Other choices require real samples.
+Use <code class="docutils literal notranslate"><span class="pre">mag</span></code> for linear magnitude, <code class="docutils literal notranslate"><span class="pre">ph</span></code> for phase in degrees, <code class="docutils literal notranslate"><span class="pre">real</span></code> or <code class="docutils literal notranslate"><span class="pre">imag</span></code> for a component
+and <code class="docutils literal notranslate"><span class="pre">db</span></code> for decibels. The evaluator neither infers representation from an expression nor
+applies the indicated operation. A manually labelled result has no projection metadata.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">$evaluator</span><span class="w"> </span><span class="nv">evaluate</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="nv">derive</span><span class="w"> </span>z<span class="w"> </span><span class="k">{{</span><span class="nv">3</span><span class="w"> </span><span class="mi">4</span><span class="k">}}</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>voltage
+<span class="w">    </span><span class="nv">derive</span><span class="w"> </span>amplitude<span class="w"> </span><span class="k">{</span><span class="nv">abs</span><span class="k">([trace</span><span class="w"> </span>results<span class="w"> </span>z<span class="k">])}</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>voltage<span class="w"> </span><span class="o">-</span>representation<span class="w"> </span>mag
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>v<span class="w"> </span><span class="k">[</span><span class="nv">rbc</span><span class="o">::</span>vector<span class="w"> </span>create<span class="w"> </span><span class="err">#</span>auto<span class="w"> </span><span class="o">-</span>variable<span class="w"> </span><span class="k">{}]</span>
+<span class="w">    </span><span class="nv">$v</span><span class="w"> </span><span class="k">set</span><span class="w"> </span><span class="k">{</span><span class="nv">53.130102</span><span class="k">}</span>
+<span class="w">    </span><span class="nv">publish</span><span class="w"> </span>angle<span class="w"> </span><span class="nv">$v</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>voltage<span class="w"> </span><span class="o">-</span>representation<span class="w"> </span>ph
+<span class="k">}</span>
+</pre></div>
+</div>
+</section>
+<section id="automatic-projections">
+<span id="r-spicetracesurfer-evaluator-automatic-projections"></span><span id="r-3a3aspicetracesurfer3a3aevaluatorqzautomatic20projections"></span><h4>Automatic projections<a class="headerlink" href="#automatic-projections" title="Link to this heading"></a></h4>
 <p>The evaluator registers results through <code class="docutils literal notranslate"><span class="pre">derive</span></code>, <code class="docutils literal notranslate"><span class="pre">publish</span></code> and the <code class="docutils literal notranslate"><span class="pre">projection</span></code> method.
 Call <code class="docutils literal notranslate"><span class="pre">$evaluator</span> <span class="pre">projection</span> <span class="pre">$input</span> <span class="pre">real</span></code>, <code class="docutils literal notranslate"><span class="pre">$evaluator</span> <span class="pre">projection</span> <span class="pre">$input</span> <span class="pre">mag</span></code> or
 <code class="docutils literal notranslate"><span class="pre">$evaluator</span> <span class="pre">projection</span> <span class="pre">$input</span> <span class="pre">ph</span></code> to obtain one real result. Each result captures
@@ -1695,13 +1717,15 @@ On initialization failure the candidate is removed and the previous environment 
 <section id="derive">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aderive"></span><span id="index-86"></span><span id="index-85"></span><h4><code class="docutils literal notranslate"><span class="pre">derive</span></code><a class="headerlink" href="#derive" title="Link to this heading"></a></h4>
 <p>Evaluates an RBC expression once and publishes its result as a new trace.</p>
-<pre class="literal-block"><strong>EVALUATOROBJ derive</strong> <em>name expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?</em>
+<pre class="literal-block"><strong>EVALUATOROBJ derive</strong> <em>name expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?</em>
 <strong>EVALUATOROBJ derive</strong> <em>-help</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">-axis</span></code></dt><dd><p>TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-numtype</span></code></dt><dd><p>NumericType: Destination numeric type: auto (default), real or complex.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-representation</span></code></dt><dd><p>Kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-type</span></code></dt><dd><p>PhysicalType: Physical data type assigned to the trace; defaults to unknown.</p>
 </dd>
@@ -1723,12 +1747,14 @@ expression side effects, including nested successful derives, remain.</p>
 <section id="deriveimpl">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aderiveimpl"></span><span id="index-88"></span><span id="index-87"></span><h4><code class="docutils literal notranslate"><span class="pre">DeriveImpl</span></code><a class="headerlink" href="#deriveimpl" title="Link to this heading"></a></h4>
 <p>Evaluates an RBC expression once and publishes its result as a new trace.</p>
-<pre class="literal-block"><strong>EVALUATOROBJ DeriveImpl</strong> <em>name expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?</em></pre>
+<pre class="literal-block"><strong>EVALUATOROBJ DeriveImpl</strong> <em>name expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">-axis</span></code></dt><dd><p>TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-numtype</span></code></dt><dd><p>NumericType: Destination numeric type: auto (default), real or complex.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-representation</span></code></dt><dd><p>Kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-type</span></code></dt><dd><p>PhysicalType: Physical data type assigned to the trace; defaults to unknown.</p>
 </dd>
@@ -1880,11 +1906,13 @@ A complex RAW frequency used for X has one shared real projection with no axis.<
 <section id="publish">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublish"></span><span id="index-107"></span><span id="index-106"></span><h4><code class="docutils literal notranslate"><span class="pre">publish</span></code><a class="headerlink" href="#publish" title="Link to this heading"></a></h4>
 <p>Transfers an existing vector into a new trace owned by the calculation source.</p>
-<pre class="literal-block"><strong>EVALUATOROBJ publish</strong> <em>name vector ?-type physicalType? ?-axis tracePath?</em>
+<pre class="literal-block"><strong>EVALUATOROBJ publish</strong> <em>name vector ?-type physicalType? ?-representation kind? ?-axis tracePath?</em>
 <strong>EVALUATOROBJ publish</strong> <em>-help</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">-axis</span></code></dt><dd><p>TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-representation</span></code></dt><dd><p>Kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-type</span></code></dt><dd><p>PhysicalType: Physical data type assigned to the trace; defaults to unknown.</p>
 </dd>
@@ -1915,10 +1943,12 @@ the original name and mapping.</p>
 <section id="publishimpl">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublishimpl"></span><span id="index-109"></span><span id="index-108"></span><h4><code class="docutils literal notranslate"><span class="pre">PublishImpl</span></code><a class="headerlink" href="#publishimpl" title="Link to this heading"></a></h4>
 <p>Transfers an existing vector into a new trace owned by the calculation source.</p>
-<pre class="literal-block"><strong>EVALUATOROBJ PublishImpl</strong> <em>name vector ?-type physicalType? ?-axis tracePath?</em></pre>
+<pre class="literal-block"><strong>EVALUATOROBJ PublishImpl</strong> <em>name vector ?-type physicalType? ?-representation kind? ?-axis tracePath?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">-axis</span></code></dt><dd><p>TracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-representation</span></code></dt><dd><p>Kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-type</span></code></dt><dd><p>PhysicalType: Physical data type assigned to the trace; defaults to unknown.</p>
 </dd>
@@ -2310,8 +2340,8 @@ example voltage or time) is separate from numeric type (real or complex).</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">Trace</span> <span class="pre">findByVector</span> <span class="pre">$vector</span></code> for one reverse lookup or <code class="docutils literal notranslate"><span class="pre">Trace</span> <span class="pre">vectorOwners</span></code> for a batch.
 These class methods inspect assigned command names without reading samples or parsing namespaces.</p>
 <p>Evaluator lookups take the source alias, optional plot name and local trace name as separate arguments.</p>
-<p>File-backed traces reject changes to name, type, numtype, length, source, rawplot and vector after
-loading. The owner may internally assign the first lazy RAW vector, already marked readonly.
+<p>After loading, file traces lock name, type, numtype, representation, length, source, rawplot and vector.
+The owner may internally assign the first lazy RAW vector, already marked readonly.
 Axis remains editable. Public destruction of sealed traces is rejected; their owner handles cleanup.
 The trace destroys its assigned nonempty vector on destruction. Vector ownership must be unique. The
 vector property is a low-level assignment: replacing it does not destroy the former vector. An unset
@@ -2385,6 +2415,8 @@ target survives. Losing the override restores the current file default.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-rawplot</span></code></dt><dd><p>Readable. Read-only RawPlot owner, or empty for directly source-owned and unattached traces. Derived from getOwner; use attachTo or the owner’s addTrace to register a trace.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-representation</span></code></dt><dd><p>Readable, writable. Meaning of the samples, independent of physical type and storage. Defaults to <code class="docutils literal notranslate"><span class="pre">default</span></code>. The values <code class="docutils literal notranslate"><span class="pre">mag</span></code>, <code class="docutils literal notranslate"><span class="pre">ph</span></code>, <code class="docutils literal notranslate"><span class="pre">real</span></code>, <code class="docutils literal notranslate"><span class="pre">imag</span></code> and <code class="docutils literal notranslate"><span class="pre">db</span></code> require real data. This property never converts samples. An automatic projection keeps its original representation after renaming.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-source</span></code></dt><dd><p>Readable, writable. Owning DataSource object, validated by the setter.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-stale</span></code></dt><dd><p>Readable. True when a file read by the calculation expression, directly or through another result, was reloaded or destroyed. A display axis alone creates no such dependency. Saved samples remain readable. File traces always represent the current version.</p>
@@ -2397,13 +2429,15 @@ target survives. Losing the override restores the current file default.</p>
 <section id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aconstructor">
 <span id="index-152"></span><span id="id22"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3atrace3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Constructs a waveform descriptor, optionally taking ownership of an existing vector.</p>
-<pre class="literal-block"><strong>Trace create OBJNAME</strong> <em>name type source ?-vector vectorName? ?-inputs traces?</em>
-<strong>Trace new</strong> <em>name type source ?-vector vectorName? ?-inputs traces?</em></pre>
+<pre class="literal-block"><strong>Trace create OBJNAME</strong> <em>name type source ?-vector vectorName? ?-inputs traces? ?-representation kind?</em>
+<strong>Trace new</strong> <em>name type source ?-vector vectorName? ?-inputs traces? ?-representation kind?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">-inputs</span></code></dt><dd><p>Traces: Input trace objects whose file versions are captured for this calculation.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-projection</span></code></dt><dd><p>Internal origin and naming metadata for a projected result.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-representation</span></code></dt><dd><p>Kind: Sample interpretation, initially <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-vector</span></code></dt><dd><p>VectorName: Optional existing RBC vector whose ownership is assigned to the trace.</p>
 </dd>

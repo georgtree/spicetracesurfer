@@ -1196,8 +1196,8 @@ oo::configurable create ::spicetracesurfer::Trace {
 
                 Evaluator lookups take the source alias, optional plot name and local trace name as separate arguments.
 
-                File-backed traces reject changes to name, type, numtype, length, source, rawplot and vector after
-                loading. The owner may internally assign the first lazy RAW vector, already marked readonly.
+                After loading, file traces lock name, type, numtype, representation, length, source, rawplot and vector.
+                The owner may internally assign the first lazy RAW vector, already marked readonly.
                 Axis remains editable. Public destruction of sealed traces is rejected; their owner handles cleanup.
                 The trace destroys its assigned nonempty vector on destruction. Vector ownership must be unique. The
                 vector property is a low-level assignment: replacing it does not destroy the former vector. An unset
@@ -1237,6 +1237,11 @@ oo::configurable create ::spicetracesurfer::Trace {
                     True when a file read by the calculation expression, directly or through another
                     result, was reloaded or destroyed. A display axis alone creates no such dependency.
                     Saved samples remain readable. File traces always represent the current version.
+                }
+                -representation {
+                    Meaning of the samples, independent of physical type and storage. Defaults to `default`.
+                    The values `mag`, `ph`, `real`, `imag` and `db` require real data. This property never
+                    converts samples. An automatic projection keeps its original representation after renaming.
                 }
                 -projection {
                     Read-only origin of an automatic calculation, or an empty dictionary. The operation,
@@ -1321,6 +1326,20 @@ oo::configurable create ::spicetracesurfer::Trace {
         my CheckMetadataWritable
         set type $value
     }
+    property representation -set {
+        my CheckMetadataWritable
+        if {$value ni {default mag ph real imag db}} {
+            return -code error {Representation must be default, mag, ph, real, imag or db}
+        }
+        if {$Projection ne {} && $value ne [dict get $Projection operation]} {
+            return -code error {Cannot change the representation of an automatic projection}
+        }
+        if {$value ne {default} && ([info exists vector] || [info exists numtype]) &&
+                [my configure -numtype] ne {real}} {
+            return -code error {Non-default representations require real samples}
+        }
+        set representation $value
+    }
     property numtype -get {
         if {[info exists vector]} {
             return [$vector type]
@@ -1332,11 +1351,17 @@ oo::configurable create ::spicetracesurfer::Trace {
         if {[info exists vector]} {
             set numtype [$vector type]
         } else {
+            if {$representation ne {default} && $value ne {real}} {
+                return -code error {Non-default representations require real samples}
+            }
             set numtype $value
         }
     }
     property vector -set {
         my CheckMetadataWritable
+        if {$representation ne {default} && $value ne {} && [$value type] ne {real}} {
+            return -code error {Non-default representations require real samples}
+        }
         set vector $value
     }
     property length -get {
@@ -1462,7 +1487,7 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
     }
     variable DefaultAxis AxisId
-    variable name type numtype length vector source axis
+    variable name type numtype representation length vector source axis
     variable FileLocked Owner
     method CheckMetadataWritable {} {
         # Rejects public metadata or membership changes after file data is sealed.
@@ -1499,12 +1524,13 @@ oo::configurable create ::spicetracesurfer::Trace {
         # type - Physical data type, for example voltage or time.
         # source - Owning DataSource object.
         # -vector - vectorName: Optional existing RBC vector whose ownership is assigned to the trace.
+        # -representation - kind: Sample interpretation, initially `default`.
         # -projection - Internal origin and naming metadata for a projected result.
         # -inputs - traces: Input trace objects whose file versions are captured for this calculation.
         #
         # The constructor validates the source through its setter. Registration with a source or plot is a separate
         # operation performed by that owner's addTrace method.
-        # Synopsis: name type source ?-vector vectorName? ?-inputs traces?
+        # Synopsis: name type source ?-vector vectorName? ?-inputs traces? ?-representation kind?
         # Returns: The new Trace object command.
         set Owner {}
         set arguments [argparse -inline  {
@@ -1514,8 +1540,12 @@ oo::configurable create ::spicetracesurfer::Trace {
             -vector=
             {-inputs= -type list -default {}}
             {-projection= -default {}}
+            {-representation= -default default}
         }]
         set Projection [dict get $arguments projection]
+        # Validate the representation before the constructor can take ownership of a vector.
+        my configure -representation [dict get $arguments representation]
+        dict unset arguments representation
         dict unset arguments projection
         set FileVersions {}
         foreach input [dict get $arguments inputs] {
@@ -1872,6 +1902,26 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 The evaluator evaluates each expression once without converting its result through a Tcl list.
                 Complex inputs can produce real results, such as abs of a complex vector. Explicit real and complex
                 modes remain available. The physical `-type` option is independent of numeric type.
+
+                #### Sample representation
+
+                Use `-representation` on `derive` or `publish` to describe an already computed result.
+                The default is `default` for both real and complex vectors. Other choices require real samples.
+                Use `mag` for linear magnitude, `ph` for phase in degrees, `real` or `imag` for a component
+                and `db` for decibels. The evaluator neither infers representation from an expression nor
+                applies the indicated operation. A manually labelled result has no projection metadata.
+
+                ```tcl
+                $evaluator evaluate {
+                    derive z {{3 4}} -type voltage
+                    derive amplitude {abs([trace results z])} -type voltage -representation mag
+                    set v [rbc::vector create #auto -variable {}]
+                    $v set {53.130102}
+                    publish angle $v -type voltage -representation ph
+                }
+                ```
+
+                #### Automatic projections
 
                 The evaluator registers results through `derive`, `publish` and the `projection` method.
                 Call `$evaluator projection $input real`, `$evaluator projection $input mag` or
@@ -2481,7 +2531,6 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 set expression {abs($samples)}
             }
             ph {
-                set type phase
                 set degrees [expr {180.0 / acos(-1.0)}]
                 set expression {arg($samples) * $degrees}
             }
@@ -2496,7 +2545,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
             lassign [$input projectionName $operation [$ResultSource getTraces]] name suffix
             dict set metadata suffix $suffix
             set inputs [dict create traces [dict create $input 1] resolvedAxis $axis]
-            return [my PublishVector [dict create name $name type $type] $vector $inputs $metadata]
+            set arguments [dict create name $name type $type representation $operation]
+            return [my PublishVector $arguments $vector $inputs $metadata]
         } on error {message options} {
             catch {rbc::vector destroy $vector}
             if {[dict exists $metadata frequency] && [info object isa object $axis] &&
@@ -2559,6 +2609,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # expression - RBC vector expression evaluated in the script namespace.
         # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
+        # -representation - kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.
         # -numtype - numericType: Destination numeric type: auto (default), real or complex.
         #
         # The physical type defaults to unknown. Numeric type defaults to auto, using RBC expr with -name to preserve
@@ -2568,7 +2619,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #
         # An unused result name is required. Failed evaluation/publication cleans up the uncommitted vector. Arbitrary
         # expression side effects, including nested successful derives, remain.
-        # Synopsis: name expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?
+        # Synopsis: name expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?
         # Synopsis: -help
         # Returns: The newly registered Trace object command, or an empty result after printing help.
         return [my RunCommand derive $args]
@@ -2579,6 +2630,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # expression - RBC vector expression evaluated in the script namespace.
         # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
+        # -representation - kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.
         # -numtype - numericType: Destination numeric type: auto (default), real or complex.
         #
         # The physical type defaults to unknown. Numeric type defaults to auto, using RBC expr with -name to preserve
@@ -2588,7 +2640,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #
         # An unused result name is required. Failed evaluation/publication cleans up the uncommitted vector. Arbitrary
         # expression side effects, including nested successful derives, remain.
-        # Synopsis: name expression ?-type physicalType? ?-numtype numericType? ?-axis tracePath?
+        # Synopsis: name expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?
         # Returns: The newly registered Trace object command.
         # Only the single argument requests help. Names and option values can literally be -help.
         set help {}
@@ -2600,6 +2652,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
             {expression -help {RBC expression. Use braces to defer substitutions, e.g. {[trace input.csv y] * 2}}}
             {-axis= -help {Axis path: {result}, {source trace} or {source plot trace}. Omit to infer, use {} for none}}
             {-type= -default unknown -help {Physical type of the result, e.g. voltage}}
+            {-representation= -enum {default mag ph real imag db} -default default
+                -help {Sample meaning only. Non-default values require real samples. Phase is in degrees}}
             {-numtype= -default auto -help {Numeric type: auto, real or complex}}
         }]
         my CheckResultName [dict get $arguments name]
@@ -2644,6 +2698,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #   namespace.
         # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
+        # -representation - kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.
         #
         # Relative commands resolve in the session namespace even for direct method calls. Requires an existing vector
         # with its standard RBC command name; aliases/custom commands and vectors already assigned to another Trace are
@@ -2662,7 +2717,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #     set resultVector [$resultTrace getVector]
         # }
         # ```
-        # Synopsis: name vector ?-type physicalType? ?-axis tracePath?
+        # Synopsis: name vector ?-type physicalType? ?-representation kind? ?-axis tracePath?
         # Synopsis: -help
         # Returns: The newly registered Trace object command, or an empty result after printing help.
         return [my RunCommand publish $args]
@@ -2674,6 +2729,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #   namespace.
         # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
+        # -representation - kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.
         #
         # Relative commands resolve in the session namespace even for direct method calls. Requires an existing vector
         # with its standard RBC command name; aliases/custom commands and vectors already assigned to another Trace are
@@ -2692,7 +2748,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         #     set resultVector [$resultTrace getVector]
         # }
         # ```
-        # Synopsis: name vector ?-type physicalType? ?-axis tracePath?
+        # Synopsis: name vector ?-type physicalType? ?-representation kind? ?-axis tracePath?
         # Returns: The newly registered Trace object command.
         set help {}
         if {$args eq {-help}} {
@@ -2703,6 +2759,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
             {vector -help {Unowned RBC vector command. Its original name becomes invalid after transfer}}
             {-axis= -help {Axis path: {result}, {source trace} or {source plot trace}. Omit for the default, use {} for none}}
             {-type= -default unknown -help {Physical type of the result, e.g. voltage}}
+            {-representation= -enum {default mag ph real imag db} -default default
+                -help {Sample meaning only. Non-default values require real samples. Phase is in degrees}}
         }]
         my CheckResultName [dict get $arguments name]
         # Relative vector commands are resolved in the user session, even when
@@ -2726,8 +2784,14 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         if {$owner ne {}} {
             return -code error "Vector is already owned by trace '$owner'"
         }
-        set object [::spicetracesurfer::Trace new -inputs [dict keys $traces] -projection $projection --\
-                            [dict get $arguments name] [dict get $arguments type] $ResultSource]
+        # Reject complex inputs before renaming or detaching the caller's vector.
+        set representation [dict get $arguments representation]
+        if {$representation ne {default} && [$vector type] ne {real}} {
+            return -code error {Non-default representations require real samples}
+        }
+        set object [::spicetracesurfer::Trace new -inputs [dict keys $traces] -projection $projection\
+                            -representation $representation -- [dict get $arguments name]\
+                            [dict get $arguments type] $ResultSource]
         set original $vector
         set mapping [$vector variable]
         set moved 0

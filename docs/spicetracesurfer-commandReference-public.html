@@ -225,6 +225,8 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#x-axes">X axes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#calculation-inputs-and-display-axes">Calculation inputs and display axes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#results-and-ownership">Results and ownership</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#sample-representation">Sample representation</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#automatic-projections">Automatic projections</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#asyncbody"><code class="docutils literal notranslate"><span class="pre">AsyncBody</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer.html#attach"><code class="docutils literal notranslate"><span class="pre">attach</span></code></a></li>
@@ -2262,8 +2264,9 @@ the file’s first vector or column, or the association set when publishing a re
 </dd>
 </dl>
 <p class="rubric">Return value</p>
-<p>A dictionary with name, type, numtype, length and axis. The axis is a trace path or an empty list
-if no axis is associated. The stale flag reports changes to expression inputs. The independent
+<p>A dictionary with name, type, numtype, representation, length and axis.
+The axis is a trace path or an empty list if no axis is associated.
+The stale flag reports changes to expression inputs. The independent
 axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown. The axisoverride
 field contains the assigned path or an empty list when using the default.</p>
 </section>
