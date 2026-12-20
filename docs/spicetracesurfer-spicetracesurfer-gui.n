@@ -7,6 +7,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .SH SYNOPSIS
 \fBTraceLabel\fP \fItrace format\fP
 .br
+\fBTracePathLabel\fP \fIpath\fP
+.br
 \fBColorsBlender create OBJNAME\fP
 .br
 \fBColorsBlender new\fP
@@ -363,7 +365,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ AxisCandidates\fP \fItrace\fP
 .br
-\fBSESSIONOBJ AxisPaths\fP \fItrace\fP
+\fBSESSIONOBJ AxisChoices\fP \fItrace\fP
 .br
 \fBSESSIONOBJ BackgroundError\fP \fImessage options\fP
 .br
@@ -388,6 +390,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ ConsoleContext\fP \fItarget\fP
 .br
 \fBSESSIONOBJ ConsoleHasFocus\fP
+.br
+\fBSESSIONOBJ CreateInspector\fP \fIparent options\fP
 .br
 \fBSESSIONOBJ CreateMenu\fP
 .br
@@ -414,6 +418,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ FileSourceName\fP \fIpath\fP
 .br
 \fBSESSIONOBJ FindDropTarget\fP \fIX Y\fP
+.br
+\fBSESSIONOBJ FitInspector\fP \fIpage\fP
 .br
 \fBSESSIONOBJ FoldTree\fP
 .br
@@ -518,6 +524,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ setTheme\fP
 .br
 \fBSESSIONOBJ SetWindowGeometry\fP
+.br
+\fBSESSIONOBJ ShowInspectorPage\fP
 .br
 \fBSESSIONOBJ showPreferences\fP
 .br
@@ -665,8 +673,14 @@ Closing the session removes its aliases and preserves unrelated procedures and v
 The outer pane is named Inspector in the header, View menu, console and recordings\&.
 Its ttk notebook owns two permanent pages,
 \fIDataPanel\fP and \fIPropertyEditor\fP\&. The left strip uses 90-degree tab labels\&. Hiding or
-undocking the pane moves both pages together\&. To add a fixed tool such as cursor control,
-create a child of the same notebook and add a page in the session's CreateTopLayout method\&.
+undocking the pane moves both pages together\&.
+.PP
+The Inspector follows splitlayout's independent page arrangement\&. Empty notebook pages
+provide the tab labels, selection and page geometry\&. A persistent frame covers that rectangle
+while the selected tool is placed inside it\&. Switching tabs unmaps only the previous tool\&.
+This reduces exposure of the native page background, though first display can still require
+a repaint\&. To add a fixed tool, create it under the viewport in CreateInspector and register
+its widget key and label alongside Data and Properties\&.
 .PP
 The GUI requires Tktable 2\&.12 or later in the 2\&.x series\&. Loading the data model and generating
 documentation do not require the extension\&. Open \fBProperties\&.\&.\&.\fP on a data tree row, in
@@ -698,8 +712,12 @@ Pressing Return without choosing a value leaves the current mode unchanged\&.
 .PP
 A pencil marks editable rows\&. Double-click or press F2 or Return to edit\&. Return commits text,
 choosing a value commits a list selection, and Escape cancels the edit\&. A rejected name stays
-open for correction and the diagnostic goes to the console\&. Boolean choices use 1 for enabled
-and 0 for disabled\&.
+open for correction and the diagnostic goes to the console\&. Boolean fields and choices use
+true and false\&. Numeric fields such as the RAW plot index retain their original values\&.
+.PP
+The Axis row, its dropdown and the X and Y trace rows use full labels such as
+tran\&.raw → plot0 → v(vdd)\&. The editor maps a selected index to the original Tcl path\&.
+It never splits a label on the arrow\&. Commands and recordings continue to use list paths\&.
 .PP
 .RS 4n
 .nf
@@ -1189,6 +1207,23 @@ One of short, plot or full\&.
 \fBReturn value\fR
 .PP
 Display label with unavailable hierarchy levels omitted\&.
+.PP
+.RS -4n
+\fBTracePathLabel\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Render a public trace path without interpreting punctuation in its components\&.
+.RS 4n
+\fBTracePathLabel\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Source, optional RAW plot and local trace name as a Tcl list\&.
+.RE
 .SH CLASSES
 .PP
 .RS -4n
@@ -4672,7 +4707,7 @@ title
 Description of the current target\&.
 .TP
 rows
-Ordered dictionary of keys to lists containing caption, value and optional editor\&. Omit the editor for read-only rows\&. Use text or a list starting with choice followed by values\&. For dynamic choices supply dynamic, a command prefix returning a list and optionally the stored setting when it differs from the displayed value\&.
+Ordered dictionary of keys to lists containing caption, value and optional editor\&. Omit the editor for read-only rows\&. Use text or a list starting with choice followed by values\&. For dynamic choices supply dynamic, a command prefix returning a list and optionally the stored setting when it differs from the displayed value\&. For mapped choices supply mapped, a prefix returning a value-to-label dictionary, the effective value and the stored value\&. The callback receives the underlying value even for duplicate labels\&.
 .TP
 command
 Command prefix receiving the key and proposed value\&. Return false to reject\&.
@@ -4822,8 +4857,8 @@ Route an edit through the normal command, validation and recording machinery\&.
 AxisCandidates
 Collect compatible axes only when opening a picker\&.
 .TP
-AxisPaths
-Populate the inline picker with the reset action and literal public paths\&.
+AxisChoices
+Map literal command arguments to display labels, preserving candidate order\&.
 .TP
 BackgroundError
 Handle uncaught binding and asynchronous errors for the lifetime of this session\&.
@@ -4860,6 +4895,9 @@ Select the TkCon namespace or inspect the active target\&.
 .TP
 ConsoleHasFocus
 Check the current pane identity because docking can replace its leaf ID\&.
+.TP
+CreateInspector
+Keep both tools independent of the native notebook pages during tab switches\&.
 .TP
 CreateMenu
 Construct the application menu bar and its session commands\&.
@@ -4899,6 +4937,9 @@ Choose a stable display name without renaming existing sources\&.
 .TP
 FindDropTarget
 Check the widget under the pointer for the trace drop bindtag\&.
+.TP
+FitInspector
+Track the selected page rectangle through resizing, theme changes and redocking\&.
 .TP
 FoldTree
 Query the current tree state and submit the toolbar's expand or collapse action\&.
@@ -5055,6 +5096,9 @@ Apply the selected theme to the existing menus, tooltips and embedded console\&.
 .TP
 SetWindowGeometry
 Set the normal and minimum sizes while the window is still withdrawn\&.
+.TP
+ShowInspectorPage
+Switch tools without ever unmapping the viewport or rebuilding either tool\&.
 .TP
 showPreferences
 Create the preferences window on first use and show it with the current session values\&.
@@ -5217,12 +5261,12 @@ Trace whose horizontal axis will change\&.
 .RE
 .PP
 .RS -4n
-\fBAxisPaths\fR (::spicetracesurfer::gui::Session)
+\fBAxisChoices\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Populate the inline picker with the reset action and literal public paths\&.
+Map literal command arguments to display labels, preserving candidate order\&.
 .RS 4n
-\fBSESSIONOBJ AxisPaths\fP \fItrace\fP
+\fBSESSIONOBJ AxisChoices\fP \fItrace\fP
 .br
 .RE
 .PP
@@ -5437,6 +5481,26 @@ Check the current pane identity because docking can replace its leaf ID\&.
 \fBReturn value\fR
 .PP
 True while the docked or floating console pane contains the keyboard focus\&.
+.PP
+.RS -4n
+\fBCreateInspector\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Keep both tools independent of the native notebook pages during tab switches\&.
+.RS 4n
+\fBSESSIONOBJ CreateInspector\fP \fIparent options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+parent
+Stable content frame of the Inspector pane\&.
+.TP
+options
+Initial DataPanel property pairs\&.
+.RE
 .PP
 .RS -4n
 \fBCreateMenu\fR (::spicetracesurfer::gui::Session)
@@ -5673,6 +5737,23 @@ Vertical screen coordinate\&.
 \fBReturn value\fR
 .PP
 The graph and optional track arguments, or an empty list outside a valid destination\&.
+.PP
+.RS -4n
+\fBFitInspector\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Track the selected page rectangle through resizing, theme changes and redocking\&.
+.RS 4n
+\fBSESSIONOBJ FitInspector\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Notebook placeholder that mapped or changed geometry\&.
+.RE
 .PP
 .RS -4n
 \fBFoldTree\fR (::spicetracesurfer::gui::Session)
@@ -6650,6 +6731,16 @@ Apply the selected theme to the existing menus, tooltips and embedded console\&.
 Set the normal and minimum sizes while the window is still withdrawn\&.
 .RS 4n
 \fBSESSIONOBJ SetWindowGeometry\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBShowInspectorPage\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Switch tools without ever unmapping the viewport or rebuilding either tool\&.
+.RS 4n
+\fBSESSIONOBJ ShowInspectorPage\fP
 .br
 .RE
 .PP

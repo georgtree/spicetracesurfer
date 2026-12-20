@@ -2856,7 +2856,7 @@ test properties-1.1 {fixed side tabs, explicit source editing, validation, live 
     set editor [::app::widget properties]
     set table $editor.table
 } -body {
-    set result [list [llength [$book tabs]] [expr {[$book select] eq [::app::widget dataPanel]}]]
+    set result [list [llength [$book tabs]] [expr {[$book select] eq "$book.dataPanel"}]]
     foreach theme {dark light} {
         ::app::prefs set -theme $theme
         update
@@ -2865,7 +2865,7 @@ test properties-1.1 {fixed side tabs, explicit source editing, validation, live 
     ::app::record start
     [::app::context $source source] invoke Properties...
     update
-    lappend result [expr {[$book select] eq $editor}] [$editor value name] [$editor edit filepath]
+    lappend result [expr {[$book select] eq "$book.properties"}] [$editor value name] [$editor edit filepath]
     set input [$editor edit name]
     $input delete 0 end
     $input insert 0 calculation
@@ -2966,10 +2966,10 @@ test properties-1.4 {reveal the hidden pane, edit a result and clear the sheet o
     $editor commit
     update
     lappend result [$editor value name] [::app::trace list calculation]
-    $book select [::app::widget dataPanel]
+    $book select $book.dataPanel
     ::app::trace remove {calculation {scaled data}}
     update
-    lappend result [$editor.table get 1,0] [expr {[$book select] eq [::app::widget dataPanel]}]
+    lappend result [$editor.table get 1,0] [expr {[$book select] eq "$book.dataPanel"}]
 } -cleanup ::app::cleanup -result {1 {scaled data} {{scaled data}} {} 1}
 
 test properties-1.5 {track settings, plot rename and removal follow the same window} \
@@ -3118,6 +3118,54 @@ test properties-1.10 {a literal arrow in a RAW source name survives axis selecti
     lappend result [$editor value axis] [expr {[dict get [::app::trace info $path] axis] eq $axis}] \
             [expr {[::app::record stop] eq [list [list trace axis $path $axis]]}]
 } -cleanup ::app::cleanup -result {true 0 false {input → run [1] → plot0 → time} {input → run [1] → plot0 → v(vdd2)} 1 1}
+
+test inspector-1.1 {tab switches keep the viewport mapped and display only the selected tool} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set book [::app::widget dataBook]
+    set view $book.body
+    set data [::app::widget dataPanel]
+    set properties [::app::widget properties]
+    set ::unmaps 0
+    bind $view <Unmap> {incr ::unmaps}
+} -body {
+    set result {}
+    foreach key {dataPanel properties dataPanel properties dataPanel} {
+        $book select $book.$key
+        update
+        lappend result [list [winfo ismapped $data] [winfo ismapped $properties] \
+                [expr {[winfo geometry $view] eq [winfo geometry [$book select]]}]]
+    }
+    lappend result $::unmaps
+} -cleanup {
+    bind $view <Unmap> {}
+    unset ::unmaps
+    ::app::cleanup
+} -result {{1 0 1} {0 1 1} {1 0 1} {0 1 1} {1 0 1} 0}
+
+test inspector-1.2 {viewport follows theme, resize and pane visibility while preserving the inspected target} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::session properties trace {sample.csv signal}
+    set book [::app::widget dataBook]
+    set editor [::app::widget properties]
+    update
+} -body {
+    set result {}
+    foreach theme {light dark} size {870x620 1100x750} {
+        ::app::panel hide Inspector
+        update
+        ::app::prefs set -theme $theme
+        wm geometry .app $size
+        ::app::panel show Inspector
+        update
+        lappend result [winfo ismapped $editor] [$editor value name] \
+                [expr {[winfo geometry $book.body] eq [winfo geometry [$book select]]}] \
+                [expr {[$book.body cget -background] eq [ttk::style lookup TFrame -background]}]
+    }
+    set result
+} -cleanup ::app::cleanup -result {1 signal 1 1 1 signal 1 1}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove

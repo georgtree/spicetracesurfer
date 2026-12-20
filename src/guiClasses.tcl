@@ -112,8 +112,14 @@ namespace eval ::spicetracesurfer::gui {
         The outer pane is named `Inspector` in the header, View menu, console and recordings.
         Its ttk notebook owns two permanent pages,
         [DataPanel] and [PropertyEditor]. The left strip uses 90-degree tab labels. Hiding or
-        undocking the pane moves both pages together. To add a fixed tool such as cursor control,
-        create a child of the same notebook and add a page in the session's CreateTopLayout method.
+        undocking the pane moves both pages together.
+
+        The Inspector follows splitlayout's independent page arrangement. Empty notebook pages
+        provide the tab labels, selection and page geometry. A persistent frame covers that rectangle
+        while the selected tool is placed inside it. Switching tabs unmaps only the previous tool.
+        This reduces exposure of the native page background, though first display can still require
+        a repaint. To add a fixed tool, create it under the viewport in CreateInspector and register
+        its widget key and label alongside Data and Properties.
 
         The GUI requires Tktable 2.12 or later in the 2.x series. Loading the data model and generating
         documentation do not require the extension. Open **Properties...** on a data tree row, in
@@ -1937,6 +1943,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method setTheme {} {
         # Apply the selected theme to the existing menus, tooltips and embedded console.
         set theme [my ActivateTheme]
+        set book $WidgetsPaths(dataBook)
+        foreach frame [linsert [$book tabs] 0 $book.body] {
+            $frame configure -background [ttk::style lookup TFrame -background]
+        }
         # tooltip options
         ::tooltip::tooltip configure -background [ttk::style lookup Treeview -background]\
                 -foreground [ttk::style lookup TLabel -foreground]
@@ -2014,6 +2024,52 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     -command [namespace code [list my TogglePane $frame]]
         }
     }
+    method CreateInspector {parent options} {
+        # Keep both tools independent of the native notebook pages during tab switches.
+        #  parent - Stable content frame of the Inspector pane.
+        #  options - Initial DataPanel property pairs.
+        set book [ttk::notebook $parent.book -style Data.TNotebook]
+        set WidgetsPaths(dataBook) $book
+        set bg [ttk::style lookup TFrame -background]
+        set view [::frame $book.body -background $bg -borderwidth 0 -highlightthickness 0]
+        set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel {*}$options]
+        set WidgetsPaths(properties) [PropertyEditor $view.properties]
+        foreach {key label} {dataPanel Data properties Properties} {
+            set page [::frame $book.$key -background $bg -borderwidth 0 -highlightthickness 0]
+            foreach event {<Map> <Configure>} {
+                bind $page $event [namespace code [list my FitInspector $page]]
+            }
+            raise $view $page
+            $book add $page -text $label
+        }
+        bind $book <<NotebookTabChanged>> [namespace code {my ShowInspectorPage}]
+        my ShowInspectorPage
+        pack $book -expand 1 -fill both
+    }
+    method FitInspector {page} {
+        # Track the selected page rectangle through resizing, theme changes and redocking.
+        #  page - Notebook placeholder that mapped or changed geometry.
+        set book $WidgetsPaths(dataBook)
+        if {[$book select] ne $page || ![winfo ismapped $page]} {
+            return
+        }
+        place $book.body -bordermode ignore -x [winfo x $page] -y [winfo y $page]\
+                -width [winfo width $page] -height [winfo height $page]
+    }
+    method ShowInspectorPage {} {
+        # Switch tools without ever unmapping the viewport or rebuilding either tool.
+        set book $WidgetsPaths(dataBook)
+        set page [$book select]
+        set tool $WidgetsPaths([winfo name $page])
+        set current [lindex [place slaves $book.body] 0]
+        if {$current eq $tool} {
+            return
+        }
+        if {$current ne {}} {
+            place forget $current
+        }
+        place $tool -relwidth 1 -relheight 1
+    }
     method CreateTopLayout {options} {
         # Create the outer splitlayout, populate its panes and connect the panel callbacks.
         #  options - Dictionary of constructor option lists keyed by widget role.
@@ -2034,14 +2090,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         lassign [$manager split $rightNode -orient vertical -ratio 0.8] topRightNode bottomRightNode
         # Fixed pages share one pane, including when the Inspector floats.
         set leftNodeFrame [$manager frame $leftNode]
-        set book [ttk::notebook $leftNodeFrame.book -style Data.TNotebook]
-        set WidgetsPaths(dataBook) $book
-        set WidgetsPaths(dataPanel) [DataPanel $book.dataPanel {*}[dict getdef $options dataPanel {}]]
-        set WidgetsPaths(properties) [PropertyEditor $book.properties]
-        $book add $WidgetsPaths(dataPanel) -text Data
-        $book add $WidgetsPaths(properties) -text Properties
+        my CreateInspector $leftNodeFrame [dict getdef $options dataPanel {}]
         $manager header $leftNode -title Inspector
-        pack $book -expand 1 -fill both
         dict append ToggleablePanes dataPanel [dict create name Inspector frame $leftNodeFrame]
         bind $WidgetsPaths(dataPanel) <<DataPanelContext>> [namespace code {my DataContextMenu %d}]
         # create PlotsPanel
@@ -2293,7 +2343,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
             $WidgetsPaths(topLayout) show $frame
         }
-        $WidgetsPaths(dataBook) select $WidgetsPaths(properties)
+        $WidgetsPaths(dataBook) select $WidgetsPaths(dataBook).properties
         return
     }
     method QueueProperties {} {
@@ -2793,7 +2843,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
             $WidgetsPaths(topLayout) show $frame
         }
-        $WidgetsPaths(dataBook) select $WidgetsPaths(dataPanel)
+        $WidgetsPaths(dataBook) select $WidgetsPaths(dataBook).dataPanel
         $tree selection set $source
         $tree focus $source
         $tree see $source
