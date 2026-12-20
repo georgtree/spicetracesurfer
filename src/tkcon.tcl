@@ -132,6 +132,7 @@ namespace eval ::tkcon {
 #   -contextmenucommand {}  Host prefix to append context choices to the Console
 #                       menu and both popups. Receives the menu pathname and
 #                       the fully qualified variable holding the prompt label.
+#   -errorcommand {}    Notify the host after stderr output or an interactive failure.
 #   -closecommand {}    Host command prefix, called with the console frame path.
 #   -showcommand {}     Host command prefix, called with the console frame path.
 #   -hidecommand {}     Host command prefix, called with the console frame path.
@@ -165,7 +166,7 @@ proc ::tkcon::Embed {w args} {
     if {[llength $args] % 2} { error "expected option/value pairs" }
     array set options {
 	-namespace :: -object {} -captureoutput 1 -showmenu 1 -ttkmenu auto
-	-closecommand {} -showcommand {} -hidecommand {} -contextmenucommand {}
+	-closecommand {} -showcommand {} -hidecommand {} -contextmenucommand {} -errorcommand {}
     }
     foreach {key value} $args {
 	if {![info exists options($key)]} { error "unknown option \"$key\"" }
@@ -176,7 +177,7 @@ proc ::tkcon::Embed {w args} {
 	    error "expected boolean for $key"
 	}
     }
-    foreach key {-closecommand -showcommand -hidecommand -contextmenucommand} {
+    foreach key {-closecommand -showcommand -hidecommand -contextmenucommand -errorcommand} {
 	llength $options($key)
     }
     if {$options(-object) ne "" && [dict exists $args -namespace]} {
@@ -210,7 +211,7 @@ proc ::tkcon::Embed {w args} {
     set OPT(usehistory) 0
     set OPT(gets) {}
     set OPT(edit) ::tkcon::edit
-    foreach action {close show hide contextmenu} {
+    foreach action {close show hide contextmenu error} {
 	set PRIV(${action}command) $options(-${action}command)
     }
     set code [catch {
@@ -373,9 +374,60 @@ proc ::tkcon::EmbeddedDestroyed {root w} {
     foreach name {tkconfixed tkconfixedbold tkconfixedlarge tkconfixedsmall} {
 	catch {font delete [FontName $name]}
     }
-    unset -nocomplain PRIV(console) PRIV(contextkind) PRIV(contextmenucommand)
+    unset -nocomplain PRIV(console) PRIV(contextkind) PRIV(contextmenucommand) PRIV(errorcommand)
     set PRIV(tabs) {}
     array unset ::tkcon::ATTACH
+}
+
+## Notify the embedding host without letting a display failure mask the original error.
+proc ::tkcon::NotifyError {} {
+    variable PRIV
+    if {[info exists PRIV(errorcommand)] && [llength $PRIV(errorcommand)]} {
+        catch {uplevel #0 $PRIV(errorcommand)}
+    }
+}
+
+## Use the interactive console's clickable error format for host diagnostics as well.
+proc ::tkcon::WriteError {w res details {trailer ""}} {
+    variable OPT
+    if {$OPT(hoterrors) && $details ne ""} {
+        set tag [UniqueTag $w]
+        $w insert output $res [list stderr $tag] \n$trailer stderr
+        $w tag bind $tag <Enter> \
+            [list $w tag configure $tag -underline 1]
+        $w tag bind $tag <Leave> \
+            [list $w tag configure $tag -underline 0]
+        set open [list $OPT(edit) -attach [Attach] -type error -- $details]
+        $w tag bind $tag <ButtonRelease-1> [string map {% %%} \
+            [list if {![info exists tk::Priv(mouseMoved)] || !$tk::Priv(mouseMoved)} $open]]
+    } else {
+        $w insert output $res\n$trailer stderr
+    }
+    NotifyError
+}
+
+## Host entry point for diagnostics with optional stack details. Keep console internals local.
+proc ::tkcon::EmbeddedError {message {details ""}} {
+    variable PRIV
+    variable OPT
+    if {![info exists PRIV(console)] || ![winfo exists $PRIV(console)]} {
+        puts stderr $message
+        return
+    }
+    set w $PRIV(console)
+    WriteError $w $message $details
+    ConstrainBuffer $w $OPT(buffer)
+    $w see output
+}
+
+## Embedded failures are nonmodal. Keep standalone dialogs and confirmation prompts intact.
+proc ::tkcon::DialogError {args} {
+    variable OPT
+    if {$OPT(embedded)} {
+        EmbeddedError [dict get $args -message]
+        return
+    }
+    return [tk_messageBox {*}$args]
 }
 
 ## ::tkcon::EmbeddedPuts - capture standard output and preserve other puts calls.
@@ -403,6 +455,9 @@ proc ::tkcon::EmbeddedPuts {args} {
     $PRIV(console) insert output $text $channel
     ConstrainBuffer $PRIV(console) $::tkcon::OPT(buffer)
     $PRIV(console) see output
+    if {$channel eq "stderr" && $text ne ""} {
+        NotifyError
+    }
     return
 }
 
@@ -1424,6 +1479,7 @@ proc ::tkcon::EvalCmd {w cmd} {
 	}
 	if {$code} {
 	    $w insert output $cmd\n stderr
+	    NotifyError
 	} else {
 	    ## We are about to evaluate the command, so move the limit
 	    ## mark to ensure that further <Return>s don't cause double
@@ -1463,6 +1519,7 @@ proc ::tkcon::EvalCmd {w cmd} {
 		set cmd [linsert $OPT(resultfilter) end $code $res]
 		if {[catch {EvalAttached $cmd} res2]} {
 		    $w insert output "Filter failed: $res2" stderr \n stdout
+		    NotifyError
 		} else {
 		    set res $res2
 		}
@@ -1477,19 +1534,7 @@ proc ::tkcon::EvalCmd {w cmd} {
 		set res [string range $res 0 $maxlen]
 	    }
 	    if {$code} {
-		if {$OPT(hoterrors)} {
-		    set tag [UniqueTag $w]
-		    $w insert output $res [list stderr $tag] \n$trailer stderr
-		    $w tag bind $tag <Enter> \
-			    [list $w tag configure $tag -underline 1]
-		    $w tag bind $tag <Leave> \
-			    [list $w tag configure $tag -underline 0]
-		    $w tag bind $tag <ButtonRelease-1> \
-			    "if {!\[info exists tk::Priv(mouseMoved)\] || !\$tk::Priv(mouseMoved)} \
-			    {[list $OPT(edit) -attach [Attach] -type error -- $PRIV(errorInfo)]}"
-		} else {
-		    $w insert output $res\n$trailer stderr
-		}
+		WriteError $w $res $PRIV(errorInfo) $trailer
 	    } elseif {$res ne ""} {
 		$w insert output $res stdout $trailer stderr \n stdout
 	    }
@@ -2418,7 +2463,7 @@ proc ::tkcon::InterpPkgLoad {app type lb} {
 	    set msg "Incorrect entry in Loadable selection"
 	}
 	if {$code} {
-	    tk_messageBox -icon error -title "Error requiring $pkg" -type ok \
+	    ::tkcon::DialogError -icon error -title "Error requiring $pkg" -type ok \
 		-message "Error requiring $pkg $ver:\n$msg\n$::errorInfo"
 	}
     }
@@ -3004,7 +3049,7 @@ proc ::tkcon::NewSocket {} {
     if {[catch {
 	set sock [socket $host $port]
     } err]} {
-	tk_messageBox -title "Socket Connection Error" \
+	::tkcon::DialogError -title "Socket Connection Error" \
 		-message "Unable to connect to \"$host:$port\":\n$err" \
 		-icon error -type ok
     } else {
@@ -3372,7 +3417,7 @@ proc ::tkcon::MainInit {} {
 	    } else {
 		set myd "myDisplay:0"
 	    }
-	    tk_messageBox -title "Display Connection Error" \
+	    ::tkcon::DialogError -title "Display Connection Error" \
 		    -message "Unable to connect to \"$disp\":\n$err\
 		    \nMake sure you have xauth-based permissions\
 		    (xauth add $myd . `mcookie`), and xhost is disabled\
@@ -7238,7 +7283,7 @@ proc ::tkcon::Retrieve {} {
 	} err]
 	::http::cleanup $token
 	if {$code == 2} {
-	    tk_messageBox -type ok -icon info -parent $PRIV(root) \
+	    ::tkcon::DialogError -type ok -icon info -parent $PRIV(root) \
 		    -title "Failed to retrieve source" \
 		    -message "Failed to retrieve latest tkcon source:\n$err\n$PRIV(HEADURL)"
 	} elseif {$code} {

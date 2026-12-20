@@ -64,15 +64,17 @@ namespace eval ::spicetracesurfer::gui {
         Run this example from the repository root in a fresh application console, or save it and use
         `source example.tcl` in that console.
 
-            set raw [data open test/tran.raw]
-            set csv [data open test/IGBT.txt]
-            set first [lindex [plot list -tab [tab current]] 0]
-            trace add $first [list $csv V(n001)]
-            set scope [plot add -relative $first -type trackgraph -side bottom]
-            set second [track add $scope]
-            set waveform [trace add $scope [list $raw plot0 v(vdd)] -track $second]
-            element select $scope [list $waveform]
-            element info $scope $waveform
+        ```tcl
+        set raw [data open test/tran.raw]
+        set csv [data open test/IGBT.txt]
+        set first [lindex [plot list -tab [tab current]] 0]
+        trace add $first [list $csv V(n001)]
+        set scope [plot add -relative $first -type trackgraph -side bottom]
+        set second [track add $scope]
+        set waveform [trace add $scope [list $raw plot0 v(vdd)] -track $second]
+        element select $scope [list $waveform]
+        element info $scope $waveform
+        ```
 
         - `data`, `rawplot` and `trace` inspect the live data tree. Use `trace list $raw -rawplot plot0`
           for RAW data and `trace list $csv` for columns. File opening uses the same duplicate-file handling
@@ -112,21 +114,25 @@ namespace eval ::spicetracesurfer::gui {
         evaluator namespace. Braces keep the application from interpreting the script first.
         For example, from the repository root in a fresh session:
 
-            data open test/tran.raw
-            evaluate {
-                set gain 2
-                derive scaled {$gain * [trace tran.raw plot0 v(vdd)]} -type voltage
-            }
-            trace add {Plot 1} {calculation scaled}
+        ```tcl
+        data open test/tran.raw
+        evaluate {
+            set gain 2
+            derive scaled {$gain * [trace tran.raw plot0 v(vdd)]} -type voltage
+        }
+        trace add {Plot 1} {calculation scaled}
+        ```
 
         For interactive work, enter the following commands one at a time. The prompt changes for
         subsequent input. Query it with `session context`. Variables and procedures persist across
         switches and are shared with `evaluate`.
 
-            session context evaluator
-            derive original {[trace results scaled] / $gain}
-            session context app
-            trace list calculation
+        ```tcl
+        session context evaluator
+        derive original {[trace results scaled] / $gain}
+        session context app
+        trace list calculation
+        ```
 
         Choose **Application context** or **Evaluator context** from the **Console** menu or
         right-click in the console. The radio buttons follow the current prompt, including changes
@@ -190,9 +196,11 @@ namespace eval ::spicetracesurfer::gui {
         The display axis can change without changing calculated samples. For example, given two CSV
         files with the same number of rows:
 
-            evaluate {derive scaled {[trace input.csv voltage] * 2} -axis {reference.csv time}}
-            set info [trace info {calculation scaled}]
-            list [dict get $info stale] [dict get $info axisstatus]
+        ```tcl
+        evaluate {derive scaled {[trace input.csv voltage] * 2} -axis {reference.csv time}}
+        set info [trace info {calculation scaled}]
+        list [dict get $info stale] [dict get $info axisstatus]
+        ```
 
         Reloading `input.csv` invalidates the calculation. Reloading only `reference.csv` keeps the
         calculation current. A surviving real axis of matching length keeps the waveform plotted.
@@ -213,12 +221,14 @@ namespace eval ::spicetracesurfer::gui {
         Start with a fresh window to record a complete workflow. Choose Start in the Record menu or run
         `record start` in TkCon. Use Stop before saving. Replay the script in an equivalent starting session.
 
-            record start
-            set source [data open test/tran.raw]
-            set scope [plot add -type trackgraph]
-            trace add $scope [list $source plot0 v(vdd)]
-            record stop
-            record save session.tcl
+        ```tcl
+        record start
+        set source [data open test/tran.raw]
+        set scope [plot add -type trackgraph]
+        trace add $scope [list $source plot0 v(vdd)]
+        record stop
+        record save session.tcl
+        ```
 
         In a fresh session, run `source -encoding utf-8 session.tcl`. Paths to input files are absolute.
         The script uses `::app` commands and can also be sourced outside the console after GUI startup.
@@ -281,7 +291,9 @@ namespace eval ::spicetracesurfer::gui {
         track named `track2` in `Plot 1`. Dropping the waveform, choosing the same destination in the tree
         menu and typing the following command all create the same element.
 
-            trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+        ```tcl
+        trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+        ```
 
         1. **Collect the destination.** `Session TraceDrag` handles the threshold and cursor. On release,
            `FindDropTarget` uses the final pointer position to identify the graph and track. An invalid
@@ -289,8 +301,8 @@ namespace eval ::spicetracesurfer::gui {
         2. **Translate the GUI choice.** Both callbacks call `Session PlotTrace`. It finds the pane title
            with `locate` and `header`. The `TracePath` helper walks the trace owners to build a Tcl list.
            Changing the legend label format therefore has no effect on the recorded path. It then calls
-           `my Execute trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2`.
-        3. **Enter the shared execution point.** GUI callbacks call `Session Execute` directly. TkCon and
+           `my GuiAction trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2`.
+        3. **Enter the shared execution point.** `GuiAction` calls `Session Execute`. TkCon and
            replay enter through the `::app::trace` alias and `commands::Invoke`, which supplies the owning
            session and forwards the same words to `Execute`. While recording, the session first collects
            earlier tab and graph changes, then sets `Executing` and invokes the trace ensemble.
@@ -303,10 +315,49 @@ namespace eval ::spicetracesurfer::gui {
            the followTrace preference. The session supplies the focus exception for console input.
         6. **Finish the command.** On success, `Execute` appends one command while recording and returns
            the element name. On error, it propagates the error without appending the command. In either
-           case the recording guard is released and the baseline refreshed. The drag handler restores
-           the cursor in its own cleanup. Saving the successful operation produces this script line.
+           case the recording guard is released and the baseline refreshed. `GuiAction` reports the error
+           once at the GUI boundary. The drag handler restores the cursor in its own cleanup.
+           Saving the successful operation produces this script line.
 
-            ::app::trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+        ```tcl
+        ::app::trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+        ```
+
+        ### Error reporting convention
+
+        Report a failure once, where the interactive action ends. The model, ensembles and `Execute`
+        propagate Tcl errors. After cleanup use `return -options $options $message` to preserve
+        `-errorcode` and `-errorinfo`. A script can catch a failure without opening the console.
+        An uncaught replay error stops the script. Earlier successful operations remain in effect.
+
+        | Origin                   | Handler                  | User feedback                                          | Recorded     |
+        |--------------------------|--------------------------|--------------------------------------------------------|--------------|
+        | Model or widget API      | Calling script           | Return a Tcl error to the caller                       | No           |
+        | Caught command error     | Script or replay caller  | Caller chooses how to recover                          | No           |
+        | Uncaught prompt error    | TkCon EvalCmd            | One console diagnostic                                 | No           |
+        | Menu, button or drop     | Session GuiAction        | One console diagnostic                                 | Success only |
+        | Source or trace rename   | DataPanel SubmitName     | Keep rejected draft on Enter and report why            | Success only |
+        | Tab or plot title        | PlotsPanel ValidateTitle | Reject the edit and report why                         | Success only |
+        | Preferences              | PreferencesWindow Apply  | Keep the draft and report why                          | Changes only |
+        | Modal form               | ModalDialog accept       | Keep the draft and show the reason inline and in TkCon | Success only |
+        | Binding or timer error   | Session BackgroundError  | Console diagnostic with stack details                  | No           |
+        | Automatic console reveal | Session RevealConsole    | Restore the hidden pane without selecting it           | No           |
+        | Cancel or Escape         | Initiating widget        | Discard the draft silently                             | No           |
+
+        Use `my GuiAction` for a session callback that can finish after reporting a failure.
+        Editors that must distinguish rejection from an empty result call `my Execute` through their
+        apply callback and handle the error locally. Use `puts stderr` for a short validation message.
+        Keep confirmation prompts for decisions that need an answer. Do not open a second dialog to
+        report an error.
+
+        TkCon's embedded `-errorcommand` runs after an error or nonempty stderr output. It restores
+        the hidden console in its last docked or floating state. Ordinary stdout leaves it hidden.
+        The reveal preserves the active editor and grab. With TkCon hot errors enabled, click a command
+        or background error to inspect its stack. Simple validation messages have no stack link.
+
+        The session installs an `interp bgerror` handler for uncaught callbacks in the application
+        interpreter. Closing the session restores the previous handler if the session still owns it.
+        Explicitly handled errors must not be raised again from a GUI callback.
 
         ### Choosing a route for a new feature
 
@@ -315,7 +366,7 @@ namespace eval ::spicetracesurfer::gui {
         the ensemble map and document its arguments in Ruff and argparse. Then choose who initiates the edit.
 
         * **Application callback before the edit.** Collect the accepted dialog values or menu choice,
-          translate internal references into public names and call `my Execute` with separate Tcl words.
+          translate internal references into public names and call `my GuiAction` with separate Tcl words.
           Leave cancellation in the callback. Let `Execute` record the successful change once.
         * **Widget notification after the edit.** A sash drag has already changed the split. In
           `LayoutChanged`, use the previous layout index to identify the split and record its final
@@ -334,8 +385,10 @@ namespace eval ::spicetracesurfer::gui {
         packages in one environment. Set `DOC_PYTHON` to its interpreter path if `python` uses a
         different environment. Put an SVG-capable ditaa on PATH for diagrams.
 
-            python -m pip install sphinx sphinx-rtd-theme
-            make doc
+        ```sh
+        python -m pip install sphinx sphinx-rtd-theme
+        make doc
+        ```
 
         Ruff writes reStructuredText into `docs/sphinx` and nroff pages into `docs`. Sphinx builds
         the Read the Docs site in `docs` using `_static/manual.css`. Open `docs/index.html` to read it.
@@ -346,9 +399,11 @@ namespace eval ::spicetracesurfer::gui {
         specification and a command prefix. Put application validation and changes in that callback.
         Selection IDs are independent of visible labels, so different plots can share a title.
 
-            set spec [dict create type selection title {Select axes} choices {x Time y Voltage} initial {y}]
-            ModalDialog .axes -spec $spec -applycommand [namespace code {my UseAxes}]
-            .axes show
+        ```tcl
+        set spec [dict create type selection title {Select axes} choices {x Time y Voltage} initial {y}]
+        ModalDialog .axes -spec $spec -applycommand [namespace code {my UseAxes}]
+        .axes show
+        ```
 
         ### Preference flow
 
@@ -422,10 +477,12 @@ namespace eval ::spicetracesurfer::gui {
         Use the same operation in the application console. Both arguments are literal Tcl lists.
         The second argument can also be the word `default`.
 
-            trace axis {input.csv voltage} {reference.csv time}
-            trace axis {run.raw plot0 v(out)} {run.raw plot0 sweep}
-            trace axis {calculation scaled} {input.csv time}
-            trace axis {input.csv voltage} default
+        ```tcl
+        trace axis {input.csv voltage} {reference.csv time}
+        trace axis {run.raw plot0 v(out)} {run.raw plot0 sweep}
+        trace axis {calculation scaled} {input.csv time}
+        trace axis {input.csv voltage} default
+        ```
 
         The command returns the effective axis path. In `trace info`, `axis` is the effective path
         and `axisoverride` is empty when following the default. Explicitly choosing the current first
@@ -1030,6 +1087,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             uplevel #0 [list {*}$ApplyCommand [my value]]
         } on error {message options} {
             $Window.form.message configure -text $message
+            puts stderr $message
             focus $Input
             if {![info exists RowIds]} {
                 $Input selection range 0 end
@@ -1206,7 +1264,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
     method Apply {} {
         # Submit the draft and reload the values returned by the callback.
         #
-        # Returns: True on success or false after displaying an error.
+        # Returns: True on success or false after reporting a rejected draft to stderr.
         set arguments [list]
         foreach key [dict keys $Fields] {
             lappend arguments -$key $Draft($key)
@@ -1215,8 +1273,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             set preferences [uplevel #0 [list {*}$ApplyCommand {*}$arguments]]
             my LoadDraft $preferences
         } on error {message options} {
-            tk_messageBox -parent $Subwidgets(window) -icon error -type ok -title {Invalid preferences}\
-                    -message $message
+            puts stderr "Invalid preferences: $message"
             return false
         }
         return true
@@ -1361,6 +1418,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     variable Evaluator EvalNamespace Evaluating
     variable FileDataSources
     variable SourceRenameEnabled
+    variable PreviousErrorHandler FocusAfter
     variable DragTag
     variable DragState
     variable DragThreshold
@@ -1598,8 +1656,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
         my ShowWindow
+        set PreviousErrorHandler [interp bgerror {}]
+        interp bgerror {} [namespace code {my BackgroundError}]
     }
     destructor {
+        if {[info exists PreviousErrorHandler] && [interp bgerror {}] eq [namespace code {my BackgroundError}]} {
+            interp bgerror {} $PreviousErrorHandler
+        }
+        if {[info exists FocusAfter]} {
+            after cancel $FocusAfter
+        }
         set Recording 0
         ::spicetracesurfer::gui::commands::Uninstall [self]
         # Destroying the root also removes Tk's bind command.
@@ -1904,7 +1970,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $manager header $bottomRightNode -title Console
         namespace eval ::app {}
         ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1 -namespace ::app\
-                -contextmenucommand [namespace code {my AddConsoleContexts}]
+                -contextmenucommand [namespace code {my AddConsoleContexts}]\
+                -errorcommand [namespace code {my RevealConsole}]
         set WidgetsPaths(console) $bottomRightNodeFrame.console
         WindowReveal watch $WidgetsPaths(console)
         pack $WidgetsPaths(console) -fill both -expand 1
@@ -1913,6 +1980,83 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my CreateMenu
         pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayout)
         #$WidgetsPaths(plotsPanel) getGraphs
+    }
+    method RevealConsole {} {
+        # Restore a hidden console in its previous docking state after TkCon displays an error.
+        # This is feedback, so suppress the corresponding layout recording and update its index.
+        set manager $WidgetsPaths(topLayout)
+        set frame [dict get $ToggleablePanes console frame]
+        if {[$manager state $frame] ne {hidden}} {
+            return
+        }
+        set previous [focus -displayof $frame]
+        set wasExecuting $Executing
+        set Executing 1
+        try {
+            $manager show $frame
+            if {$Recording} {
+                my RememberLayout panel
+            }
+        } finally {
+            set Executing $wasExecuting
+        }
+        # Splitlayout closes its tab editor on a later notebook resize. Finish the docked
+        # geometry pass while the editor still has its validation guard set.
+        if {[winfo toplevel $frame] ne $frame} {
+            if {[winfo exists $previous] && [winfo class $previous] eq {TEntry}} {
+                update idletasks
+            }
+            return
+        }
+        # A promoted floating frame may be activated by the window manager during mapping.
+        if {$previous ne {}} {
+            if {[info exists FocusAfter]} {
+                after cancel $FocusAfter
+            }
+            my RestoreErrorFocus $frame $previous
+            set FocusAfter [after idle [namespace code [list my RestoreErrorFocus $frame $previous]]]
+        }
+    }
+    method RestoreErrorFocus {frame previous} {
+        # Reverse activation of a floating console without overriding a later user focus change.
+        #  frame - Console content frame.
+        #  previous - Widget that held keyboard focus when the error was reported.
+        unset -nocomplain FocusAfter
+        if {![winfo exists $previous] || ![winfo viewable $previous]} {
+            return
+        }
+        set current [focus -displayof $previous]
+        if {$current ne {} && [winfo toplevel $current] eq $frame} {
+            focus -force $previous
+        }
+    }
+    method ReportError {message options} {
+        # Display one diagnostic with the original stack available through TkCon's error link.
+        #  message - User-facing description.
+        #  options - Tcl return options from catch, try or the background exception handler.
+        ::tkcon::EmbeddedError $message [dict getdef $options -errorinfo {}]
+    }
+    method BackgroundError {message options} {
+        # Handle uncaught binding and asynchronous errors for the lifetime of this session.
+        #  message - Interpreter diagnostic.
+        #  options - Original Tcl error options.
+        if {[catch {my ReportError $message $options}]} {
+            catch {puts stderr $message}
+        }
+    }
+    method GuiAction {group operation args} {
+        # Run a GUI action that needs no local recovery. Editors handle rejection themselves.
+        #  group - Application command group.
+        #  operation - Public operation name.
+        #  args - Public command arguments.
+        #
+        # Returns: The command result on success or an empty string on failure.
+        try {
+            return [my Execute $group $operation {*}$args]
+        } on error {message options} {
+            my ReportError $message $options
+            return
+        }
     }
     method ConsoleHasFocus {} {
         # Check the current pane identity because docking can replace its leaf ID.
@@ -2006,7 +2150,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         dict for {key pane} $ToggleablePanes {
             if {[dict get $pane frame] eq $frame} {
                 set hidden [expr {[$WidgetsPaths(topLayout) state $frame] eq {hidden}}]
-                my Execute panel [expr {$hidden ? {show} : {hide}}] [dict get $pane name]
+                my GuiAction panel [expr {$hidden ? {show} : {hide}}] [dict get $pane name]
                 return
             }
         }
@@ -2074,12 +2218,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$name eq {-help}} {
             set args [list -- $name]
         }
-        try {
-            my Execute data $operation {*}$args
-        } on error {message options} {
-            tk_messageBox -parent [winfo toplevel $WidgetsPaths(dataPanel)] -icon error -type ok\
-                    -title "[string totitle $operation] source" -message $message
-        }
+        my GuiAction data $operation {*}$args
     }
     method EditName {item} {
         # Start an inline edit for the object captured when opening the menu.
@@ -2158,12 +2297,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {![info object isa object $trace] || [$trace getOwner] ne $CalculationDataSource} {
             return
         }
-        try {
-            my Execute trace remove [::spicetracesurfer::gui::commands::TracePath $trace]
-        } on error {message options} {
-            tk_messageBox -parent [winfo toplevel $WidgetsPaths(dataPanel)] -icon error -type ok\
-                    -title {Remove trace} -message $message
-        }
+        my GuiAction trace remove [::spicetracesurfer::gui::commands::TracePath $trace]
     }
     method EditAxis {trace} {
         # Offer compatible traces from every source, using object IDs even when labels coincide.
@@ -2466,7 +2600,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  variableName - TkCon prompt label shared by all context indicators.
         foreach target {app evaluator} label {{Application context} {Evaluator context}} {
             $menu add radiobutton -label $label -variable $variableName -value $target\
-                    -command [namespace code [list my Execute session context $target]]
+                    -command [namespace code [list my GuiAction session context $target]]
         }
     }
     method ConsoleContext {target} {
@@ -2510,7 +2644,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$filePath eq {}} {
             return
         }
-        set name [my Execute data open $filePath -type $filetype]
+        set name [my GuiAction data open $filePath -type $filetype]
+        if {$name eq {}} {
+            return
+        }
         return [dict get [::spicetracesurfer::gui::commands::Sources [self]] $name]
     }
     method InitializeTraceDrag {} {
@@ -2626,9 +2763,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  model - Tk menu model used by the application menubar.
         set menu [menu $model.record -tearoff 0 -postcommand [namespace code [list my RecordingMenuState $model.record]]]
         $model add cascade -label Record -menu $menu
-        $menu add command -label Start -command [namespace code {my Execute record start}]
-        $menu add command -label Stop -command [namespace code {my Execute record stop}]
-        $menu add command -label Clear -command [namespace code {my Execute record clear}]
+        $menu add command -label Start -command [namespace code {my GuiAction record start}]
+        $menu add command -label Stop -command [namespace code {my GuiAction record stop}]
+        $menu add command -label Clear -command [namespace code {my GuiAction record clear}]
         $menu add command -label Save... -command [namespace code {my SaveRecording}]
     }
 
@@ -2648,14 +2785,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method SaveRecording {} {
         # Ask for a script path and submit the save command after the user confirms replacement.
         #
-        # Cancellation leaves the buffer untouched. Report file errors in the application window.
+        # Cancellation leaves the buffer untouched. Report file errors in the console.
         set path [tk_getSaveFile -parent $WidgetsPaths(topWinPath) -defaultextension .tcl -initialfile session.tcl]
         if {$path ne {}} {
-            try {
-                my Execute record save $path -force true
-            } on error {message} {
-                tk_messageBox -parent $WidgetsPaths(topWinPath) -icon error -message $message
-            }
+            my GuiAction record save $path -force true
         }
     }
 
@@ -2841,7 +2974,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$track ne {}} {
             set options [list -track $track]
         }
-        return [my Execute trace add [$manager header $id -title] $path {*}$options]
+        return [my GuiAction trace add [$manager header $id -title] $path {*}$options]
     }
 
     method NewTab {book} {
@@ -2849,7 +2982,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  book - Plot splitlayout manager invoking the callback.
         #
         # Returns: The selected page path required by the add button callback.
-        my Execute tab add
+        my GuiAction tab add
         return [$book selecttab]
     }
 
@@ -2864,14 +2997,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$action ni {lock unlock}} {
             return true
         }
-        my Execute $kind lock [$manager header [dict get $data id] -title] [expr {$action eq {lock}}]
+        my GuiAction $kind lock [$manager header [dict get $data id] -title] [expr {$action eq {lock}}]
         return false
     }
 
     method FoldTree {} {
         # Query the current tree state and submit the toolbar's expand or collapse action.
         set action [::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) NextFoldAction]
-        my Execute data [expr {$action eq {expandAll} ? {expand} : {collapse}}]
+        my GuiAction data [expr {$action eq {expandAll} ? {expand} : {collapse}}]
     }
 
     ### Tree and layout notifications
@@ -3292,7 +3425,12 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         pack $Subwidgets(hscroll) -side bottom -fill x
         pack $Subwidgets(treeview) -side left -fill both -expand true
         bind $Subwidgets(treeview) <Configure> [namespace code {my PositionEditor}]
-        bind $Subwidgets(treeview) <Unmap> [namespace code {my CloseEditor}]
+        bind $Subwidgets(treeview) <Unmap> [namespace code {
+            # Revealing a hidden console briefly detaches the tree during validation.
+            if {![info exists CheckingName] || !$CheckingName} {
+                my CloseEditor
+            }
+        }]
         # Deleting the selected source can leave the scrollbar fractions unchanged.
         bind $Subwidgets(treeview) <<TreeviewSelect>> [namespace code {my SyncFoldButton}]
         bind $Subwidgets(collapseButton) <Enter> [namespace code {my SyncFoldButton}]
@@ -3901,8 +4039,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         bind $Subwidgets(layoutManager) <<SplitlayoutChanged>> +[namespace code {my GraphPaneChanged %d}]
         $Subwidgets(layoutManager) configure -tabaddcommand [namespace code {my AddTabButton}]
-        $Subwidgets(layoutManager) configure -tabrenamevalcommand [namespace code {my ValidateTabTitle}]
-        $Subwidgets(layoutManager) configure -panerenamevalcommand [namespace code {my ValidatePaneTitle}]
+        $Subwidgets(layoutManager) configure -tabrenamevalcommand [namespace code {my ValidateTitle tab}]
+        $Subwidgets(layoutManager) configure -panerenamevalcommand [namespace code {my ValidateTitle plot}]
         $Subwidgets(layoutManager) addtab [NameGenerator nextName [my GetTabsTitles] {Tab }]
         my InitializeFonts
         my SetLayoutTheme
@@ -3925,20 +4063,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             $Subwidgets(layoutManager) tabtitle $page
         }]
     }
-    method ValidateTabTitle {layout id oldTitle newTitle} {
-        # Check a proposed tab title against all current tab labels.
-        #  layout - Splitlayout manager supplied by the callback.
-        #  id - Identifier of the item being renamed.
-        #  oldTitle - Previous display title.
-        #  newTitle - Proposed display title.
-        #
-        # Returns: True for a nonblank title absent from the current list.
-        if {([string trim $newTitle] ne {}) && ($newTitle ni [my GetTabsTitles])} {
-            return true
-        } else {
-            return false
-        }
-    }
     method GetPanesTitles {args} {
         # Collect pane titles with optional state and tab filters.
         #  args - Optional `-tab` page and `-state` list. All pane states are included by default.
@@ -3958,19 +4082,33 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             $Subwidgets(layoutManager) header $pane -title
         }]
     }
-    method ValidatePaneTitle {layout id oldTitle newTitle} {
-        # Check a proposed title against docked, floating and hidden pane titles.
-        #  layout - Splitlayout manager supplied by the callback.
-        #  id - Identifier of the item being renamed.
-        #  oldTitle - Previous display title.
+    method CheckTitle {kind title} {
+        # Validate a candidate without producing output, including for scripted renames.
+        #  kind - Either tab or plot.
+        #  title - Proposed display title.
+        if {$kind eq {tab}} {
+            set titles [my GetTabsTitles]
+        } else {
+            set titles [my GetPanesTitles]
+        }
+        if {[string trim $title] eq {} || $title in $titles} {
+            return -code error "Enter a unique nonblank $kind title"
+        }
+    }
+    method ValidateTitle {kind layout id oldTitle newTitle} {
+        # Translate a rejected inline edit into the boolean expected by splitlayout.
+        #  kind - Either tab or plot.
+        #  layout - Splitlayout manager invoking the callback.
+        #  id - Identifier of the edited item.
+        #  oldTitle - Committed title.
         #  newTitle - Proposed display title.
         #
-        # Returns: True for a nonblank title absent from the current list.
-        if {([string trim $newTitle] ne {}) && ($newTitle ni [my GetPanesTitles])} {
-            return true
-        } else {
+        # Returns: True when the title can be committed.
+        if {[catch {my CheckTitle $kind $newTitle} message]} {
+            puts stderr $message
             return false
         }
+        return true
     }
     method AddTabButton {args} {
         # Create and select a uniquely named tab containing an ordinary graph.

@@ -692,7 +692,9 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         #  path - Tcl list containing the calculation source and current result name.
         #  name - New nonblank name unique within the calculation source.
         #
-        #     trace rename {calculation scaled} {scaled output}
+        # ```tcl
+        # trace rename {calculation scaled} {scaled output}
+        # ```
         #
         # Synopsis: path name
         # Returns: The accepted local name.
@@ -710,7 +712,9 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # Both current and stale results can be removed. Other snapshots keep their samples.
         # Use `element remove` to remove a waveform from a graph while retaining the trace.
         #
-        #     trace remove {calculation scaled}
+        # ```tcl
+        # trace remove {calculation scaled}
+        # ```
         #
         # Synopsis: path
         # Returns: An empty string.
@@ -729,8 +733,10 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # Choose a current real trace with the same number of samples. Use default to restore
         # the file's first vector or column, or the association set when publishing a result.
         #
-        #     trace axis {input.csv voltage} {reference.csv time}
-        #     trace axis {input.csv voltage} default
+        # ```tcl
+        # trace axis {input.csv voltage} {reference.csv time}
+        # trace axis {input.csv voltage} default
+        # ```
         #
         # Synopsis: path axis
         # Returns: Effective axis path or an empty list if unassigned.
@@ -759,9 +765,11 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # chosen track receives the waveform. A stale result, incompatible axis or invalid track raises an error. The `followTrace`
         # preference reveals a docked destination and leaves keyboard focus in the console when typing there.
         #
-        #     set source [data open test/tran.raw]
-        #     set scope [plot add -type trackgraph]
-        #     trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
+        # ```tcl
+        # set source [data open test/tran.raw]
+        # set scope [plot add -type trackgraph]
+        # trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
+        # ```
         #
         # Synopsis: plot path ?-track name?
         # Returns: The new element name, local to the destination plot.
@@ -912,6 +920,7 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         set page [Lookup $tabs $tab tab]
         set name [dict get $opts name]
         if {$tab ne $name} {
+            Call [Widget $session plotsPanel] CheckTitle tab $name
             $manager tabtitle $page $name
             if {[$manager tabtitle $page] ne $name} {
                 error {Enter a unique nonblank tab title}
@@ -1352,7 +1361,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         # Uses the same placement constraints as the Add pane menu. A positive level places the new plot beside an
         # enclosing group.
         #
-        #     plot add -type trackgraph -relative {Plot 1} -side bottom
+        # ```tcl
+        # plot add -type trackgraph -relative {Plot 1} -side bottom
+        # ```
         #
         # Synopsis: ?-type type? ?-relative title? ?-side side? ?-level count?
         # Returns: The generated plot title.
@@ -1386,6 +1397,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set id [dict get [Graph $session $opts] id]
         set name [dict get $opts name]
         if {$title ne $name} {
+            Call [Widget $session plotsPanel] CheckTitle plot $name
             $manager header $id -title $name
             if {[$manager header $id -title] ne $name} {
                 error {Enter a unique nonblank plot title}
@@ -1901,9 +1913,11 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         #
         # Restores the supplied settings through the navigation history.
         #
-        #     set saved [view get $plot]
-        #     view zoom $plot 0.5
-        #     view set $plot $saved
+        # ```tcl
+        # set saved [view get $plot]
+        # view zoom $plot 0.5
+        # view set $plot $saved
+        # ```
         #
         # Synopsis: plot ranges
         # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.

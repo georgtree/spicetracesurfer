@@ -315,6 +315,7 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#action-recording-and-replay">Action recording and replay</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#dropping-a-waveform-onto-a-track">Dropping a waveform onto a track</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#error-reporting-convention">Error reporting convention</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#choosing-a-route-for-a-new-feature">Choosing a route for a new feature</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#building-the-manual">Building the manual</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#modal-dialogs">Modal dialogs</a></li>
@@ -410,6 +411,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#addtabbutton"><code class="docutils literal notranslate"><span class="pre">AddTabButton</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aaddtrace"><code class="docutils literal notranslate"><span class="pre">addTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axiselements"><code class="docutils literal notranslate"><span class="pre">axisElements</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#checktitle"><code class="docutils literal notranslate"><span class="pre">CheckTitle</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#droptarget"><code class="docutils literal notranslate"><span class="pre">dropTarget</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#followtrace"><code class="docutils literal notranslate"><span class="pre">FollowTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#getgraphpreferences"><code class="docutils literal notranslate"><span class="pre">GetGraphPreferences</span></code></a></li>
@@ -431,8 +433,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#setlayouttheme"><code class="docutils literal notranslate"><span class="pre">SetLayoutTheme</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#sourceelements"><code class="docutils literal notranslate"><span class="pre">sourceElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#traceowners"><code class="docutils literal notranslate"><span class="pre">TraceOwners</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#validatepanetitle"><code class="docutils literal notranslate"><span class="pre">ValidatePaneTitle</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#validatetabtitle"><code class="docutils literal notranslate"><span class="pre">ValidateTabTitle</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#validatetitle"><code class="docutils literal notranslate"><span class="pre">ValidateTitle</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotwindow"><code class="docutils literal notranslate"><span class="pre">PlotWindow</span></code></a><ul>
@@ -511,6 +512,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#activatetheme"><code class="docutils literal notranslate"><span class="pre">ActivateTheme</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#addconsolecontexts"><code class="docutils literal notranslate"><span class="pre">AddConsoleContexts</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#addgraphsubmenu"><code class="docutils literal notranslate"><span class="pre">AddGraphSubmenu</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#backgrounderror"><code class="docutils literal notranslate"><span class="pre">BackgroundError</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#baseline"><code class="docutils literal notranslate"><span class="pre">Baseline</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#branchchanged"><code class="docutils literal notranslate"><span class="pre">BranchChanged</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#buildsourcemenu"><code class="docutils literal notranslate"><span class="pre">BuildSourceMenu</span></code></a></li>
@@ -536,6 +538,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#fontfamilies"><code class="docutils literal notranslate"><span class="pre">fontFamilies</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#getdatasourcesnames"><code class="docutils literal notranslate"><span class="pre">GetDataSourcesNames</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graphadded"><code class="docutils literal notranslate"><span class="pre">GraphAdded</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#guiaction"><code class="docutils literal notranslate"><span class="pre">GuiAction</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#headeraction"><code class="docutils literal notranslate"><span class="pre">HeaderAction</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#initializeevaluator"><code class="docutils literal notranslate"><span class="pre">InitializeEvaluator</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ainitializefonts"><code class="docutils literal notranslate"><span class="pre">InitializeFonts</span></code></a></li>
@@ -564,9 +567,12 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removefilesource"><code class="docutils literal notranslate"><span class="pre">RemoveFileSource</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#renamecalculation"><code class="docutils literal notranslate"><span class="pre">RenameCalculation</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#renameitem"><code class="docutils literal notranslate"><span class="pre">RenameItem</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reporterror"><code class="docutils literal notranslate"><span class="pre">ReportError</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#requestfileaction"><code class="docutils literal notranslate"><span class="pre">RequestFileAction</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#requesttraceremoval"><code class="docutils literal notranslate"><span class="pre">RequestTraceRemoval</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences"><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#restoreerrorfocus"><code class="docutils literal notranslate"><span class="pre">RestoreErrorFocus</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#revealconsole"><code class="docutils literal notranslate"><span class="pre">RevealConsole</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#samplegraphs"><code class="docutils literal notranslate"><span class="pre">SampleGraphs</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#samplewindow"><code class="docutils literal notranslate"><span class="pre">SampleWindow</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#saverecording"><code class="docutils literal notranslate"><span class="pre">SaveRecording</span></code></a></li>
@@ -1283,7 +1289,7 @@ defaults.</p>
 <p class="rubric">Description</p>
 <p>Uses the same placement constraints as the Add pane menu. A positive level places the new plot beside an
 enclosing group.</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>plot add -type trackgraph -relative {Plot 1} -side bottom
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="w"> </span><span class="o">-</span>relative<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>bottom
 </pre></div>
 </div>
 <p class="rubric">Return value</p>
@@ -2153,9 +2159,9 @@ defaults.</p>
 <p>Uses the associated trace for X and the selected trace for Y. On a track graph the first Y axis of the
 chosen track receives the waveform. A stale result, incompatible axis or invalid track raises an error. The <code class="docutils literal notranslate"><span class="pre">followTrace</span></code>
 preference reveals a docked destination and leaves keyboard focus in the console when typing there.</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>set source [data open test/tran.raw]
-set scope [plot add -type trackgraph]
-trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="k">]</span>
+<span class="k">trace</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="k">]</span>
 </pre></div>
 </div>
 <p class="rubric">Return value</p>
@@ -2175,8 +2181,8 @@ trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 <p class="rubric">Description</p>
 <p>Choose a current real trace with the same number of samples. Use default to restore
 the file’s first vector or column, or the association set when publishing a result.</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>trace axis {input.csv voltage} {reference.csv time}
-trace axis {input.csv voltage} default
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="k">{</span><span class="nv">input.csv</span><span class="w"> </span>voltage<span class="k">}</span><span class="w"> </span><span class="k">{</span><span class="nv">reference.csv</span><span class="w"> </span>time<span class="k">}</span>
+<span class="k">trace</span><span class="w"> </span>axis<span class="w"> </span><span class="k">{</span><span class="nv">input.csv</span><span class="w"> </span>voltage<span class="k">}</span><span class="w"> </span>default
 </pre></div>
 </div>
 <p class="rubric">Return value</p>
@@ -2225,7 +2231,7 @@ field contains the assigned path or an empty list when using the default.</p>
 <p class="rubric">Description</p>
 <p>Both current and stale results can be removed. Other snapshots keep their samples.
 Use <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">remove</span></code> to remove a waveform from a graph while retaining the trace.</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>trace remove {calculation scaled}
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">trace</span><span class="w"> </span>remove<span class="w"> </span><span class="k">{</span><span class="nv">calculation</span><span class="w"> </span>scaled<span class="k">}</span>
 </pre></div>
 </div>
 <p class="rubric">Return value</p>
@@ -2243,7 +2249,9 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>trace rename {calculation scaled} {scaled output}</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">trace</span><span class="w"> </span>rename<span class="w"> </span><span class="k">{</span><span class="nv">calculation</span><span class="w"> </span>scaled<span class="k">}</span><span class="w"> </span><span class="k">{</span><span class="nv">scaled</span><span class="w"> </span>output<span class="k">}</span>
+</pre></div>
+</div>
 <p class="rubric">Return value</p>
 <p>The accepted local name.</p>
 </section>
@@ -2554,9 +2562,9 @@ automatically scaled axis.</p>
 </dl>
 <p class="rubric">Description</p>
 <p>Restores the supplied settings through the navigation history.</p>
-<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>set saved [view get $plot]
-view zoom $plot 0.5
-view set $plot $saved
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>saved<span class="w"> </span><span class="k">[</span><span class="nv">view</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$plot</span><span class="k">]</span>
+<span class="nv">view</span><span class="w"> </span>zoom<span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="mf">0.5</span>
+<span class="nv">view</span><span class="w"> </span>set<span class="w"> </span><span class="nv">$plot</span><span class="w"> </span><span class="nv">$saved</span>
 </pre></div>
 </div>
 <p class="rubric">Return value</p>

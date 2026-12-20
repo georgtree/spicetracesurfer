@@ -145,6 +145,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ axisElements\fP \fItrace\fP
 .br
+\fBPLOTSPANELOBJ CheckTitle\fP \fIkind title\fP
+.br
 \fBPLOTSPANELOBJ dropTarget\fP \fIgraph X Y\fP
 .br
 \fBPLOTSPANELOBJ FollowTrace\fP \fIw\fP
@@ -187,9 +189,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ TraceOwners\fP \fIsource\fP
 .br
-\fBPLOTSPANELOBJ ValidatePaneTitle\fP \fIlayout id oldTitle newTitle\fP
-.br
-\fBPLOTSPANELOBJ ValidateTabTitle\fP \fIlayout id oldTitle newTitle\fP
+\fBPLOTSPANELOBJ ValidateTitle\fP \fIkind layout id oldTitle newTitle\fP
 .br
 \fBPlotWindow create OBJNAME\fP \fIpath ?-type type? ?-title title? ?-inheritpreferences boolean? ?option value \&.\&.\&.?\fP
 .br
@@ -333,6 +333,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace\fP
 .br
+\fBSESSIONOBJ BackgroundError\fP \fImessage options\fP
+.br
 \fBSESSIONOBJ Baseline\fP
 .br
 \fBSESSIONOBJ BranchChanged\fP \fIoperation\fP
@@ -382,6 +384,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ GetDataSourcesNames\fP \fI?args?\fP
 .br
 \fBSESSIONOBJ GraphAdded\fP \fIdata\fP
+.br
+\fBSESSIONOBJ GuiAction\fP \fIgroup operation ?args?\fP
 .br
 \fBSESSIONOBJ HeaderAction\fP \fIkind manager data\fP
 .br
@@ -439,11 +443,17 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RenameItem\fP \fIitem name\fP
 .br
+\fBSESSIONOBJ ReportError\fP \fImessage options\fP
+.br
 \fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
 .br
 \fBSESSIONOBJ RequestTraceRemoval\fP \fItrace\fP
 .br
 \fBSESSIONOBJ resetPreferences\fP
+.br
+\fBSESSIONOBJ RestoreErrorFocus\fP \fIframe previous\fP
+.br
+\fBSESSIONOBJ RevealConsole\fP
 .br
 \fBSESSIONOBJ SampleGraphs\fP \fIemit\fP
 .br
@@ -803,21 +813,63 @@ trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .IP [1]
 \fBCollect the destination\&.\fP Session TraceDrag handles the threshold and cursor\&. On release, FindDropTarget uses the final pointer position to identify the graph and track\&. An invalid drop ends here\&. The context menu already knows the destination and skips hit testing\&.
 .IP [2]
-\fBTranslate the GUI choice\&.\fP Both callbacks call Session PlotTrace\&. It finds the pane title with locate and header\&. The TracePath helper walks the trace owners to build a Tcl list\&. Changing the legend label format therefore has no effect on the recorded path\&. It then calls my Execute trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2\&.
+\fBTranslate the GUI choice\&.\fP Both callbacks call Session PlotTrace\&. It finds the pane title with locate and header\&. The TracePath helper walks the trace owners to build a Tcl list\&. Changing the legend label format therefore has no effect on the recorded path\&. It then calls my GuiAction trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2\&.
 .IP [3]
-\fBEnter the shared execution point\&.\fP GUI callbacks call Session Execute directly\&. TkCon and replay enter through the ::app::trace alias and commands::Invoke, which supplies the owning session and forwards the same words to Execute\&. While recording, the session first collects earlier tab and graph changes, then sets Executing and invokes the trace ensemble\&.
+\fBEnter the shared execution point\&.\fP GuiAction calls Session Execute\&. TkCon and replay enter through the ::app::trace alias and commands::Invoke, which supplies the owning session and forwards the same words to Execute\&. While recording, the session first collects earlier tab and graph changes, then sets Executing and invokes the trace ensemble\&.
 .IP [4]
 \fBResolve and validate\&.\fP The trace add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. Resolving the names again gives a drop the same validation and errors as a typed command\&.
 .IP [5]
 \fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addElement, which maps the first local Y axis, obtains the vectors and creates the pen and RBC element\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
 .IP [6]
-\fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the element name\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
+\fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the element name\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. GuiAction reports the error once at the GUI boundary\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
 .PP
 .RS 4n
 .nf
 ::app::trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .fi
 .RE
+.SS "ERROR REPORTING CONVENTION"
+.PP
+Report a failure once, where the interactive action ends\&. The model, ensembles and Execute
+propagate Tcl errors\&. After cleanup use return -options $options $message to preserve
+-errorcode and -errorinfo\&. A script can catch a failure without opening the console\&.
+An uncaught replay error stops the script\&. Earlier successful operations remain in effect\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────────┬──────────────────────────┬─────────────────────────────────────────────────┬──────────────┐
+│ Origin                   │ Handler                  │ User feedback                                   │ Recorded     │
+├──────────────────────────┼──────────────────────────┼─────────────────────────────────────────────────┼──────────────┤
+│ Model or widget API      │ Calling script           │ Return a Tcl error to the caller                │ No           │
+│ Caught command error     │ Script or replay caller  │ Caller chooses how to recover                   │ No           │
+│ Uncaught prompt error    │ TkCon EvalCmd            │ One console diagnostic                          │ No           │
+│ Menu, button or drop     │ Session GuiAction        │ One console diagnostic                          │ Success only │
+│ Source or trace rename   │ DataPanel SubmitName     │ Keep rejected draft on Enter and report why     │ Success only │
+│ Tab or plot title        │ PlotsPanel ValidateTitle │ Reject the edit and report why                  │ Success only │
+│ Preferences              │ PreferencesWindow Apply  │ Keep the draft and report why                   │ Changes only │
+│ Modal form               │ ModalDialog accept       │ Keep the draft and show the reason inline and   │ Success only │
+│                          │                          │ in TkCon                                        │              │
+│ Binding or timer error   │ Session BackgroundError  │ Console diagnostic with stack details           │ No           │
+│ Automatic console reveal │ Session RevealConsole    │ Restore the hidden pane without selecting it    │ No           │
+│ Cancel or Escape         │ Initiating widget        │ Discard the draft silently                      │ No           │
+└──────────────────────────┴──────────────────────────┴─────────────────────────────────────────────────┴──────────────┘
+.fi
+.RE
+.PP
+Use my GuiAction for a session callback that can finish after reporting a failure\&.
+Editors that must distinguish rejection from an empty result call my Execute through their
+apply callback and handle the error locally\&. Use puts stderr for a short validation message\&.
+Keep confirmation prompts for decisions that need an answer\&. Do not open a second dialog to
+report an error\&.
+.PP
+TkCon's embedded -errorcommand runs after an error or nonempty stderr output\&. It restores
+the hidden console in its last docked or floating state\&. Ordinary stdout leaves it hidden\&.
+The reveal preserves the active editor and grab\&. With TkCon hot errors enabled, click a command
+or background error to inspect its stack\&. Simple validation messages have no stack link\&.
+.PP
+The session installs an interp bgerror handler for uncaught callbacks in the application
+interpreter\&. Closing the session restores the previous handler if the session still owns it\&.
+Explicitly handled errors must not be raised again from a GUI callback\&.
 .SS "CHOOSING A ROUTE FOR A NEW FEATURE"
 .PP
 Start with the public command and its arguments\&. Keep widget behavior in the owning class and
@@ -825,7 +877,7 @@ put parsing, name resolution and validation in the ensemble handler\&. Register 
 the ensemble map and document its arguments in Ruff and argparse\&. Then choose who initiates the edit\&.
 .TP
 \(bu
-\fBApplication callback before the edit\&.\fP Collect the accepted dialog values or menu choice, translate internal references into public names and call my Execute with separate Tcl words\&. Leave cancellation in the callback\&. Let Execute record the successful change once\&.
+\fBApplication callback before the edit\&.\fP Collect the accepted dialog values or menu choice, translate internal references into public names and call my GuiAction with separate Tcl words\&. Leave cancellation in the callback\&. Let Execute record the successful change once\&.
 .TP
 \(bu
 \fBWidget notification after the edit\&.\fP A sash drag has already changed the split\&. In LayoutChanged, use the previous layout index to identify the split and record its final weights as a proportions command\&. Calling Execute here would apply the edit a second time\&. Ignore events during command execution and compare queued changes with the saved baseline\&.
@@ -2202,6 +2254,9 @@ Plot a trace against its associated axis and optionally follow its docked destin
 axisElements
 Find every plotted copy using this Y trace and its associated X vector\&.
 .TP
+CheckTitle
+Validate a candidate without producing output, including for scripted renames\&.
+.TP
 dropTarget
 Resolve a destination for the session drag handler\&.
 .TP
@@ -2301,11 +2356,8 @@ Snapshot graph bindings before a source or trace changes\&.
 TraceOwners
 Index loaded vector names without materializing lazy RAW traces\&.
 .TP
-ValidatePaneTitle
-Check a proposed title against docked, floating and hidden pane titles\&.
-.TP
-ValidateTabTitle
-Check a proposed tab title against all current tab labels\&.
+ValidateTitle
+Translate a rejected inline edit into the boolean expected by splitlayout\&.
 .RE
 .PP
 \fBProperties\fR
@@ -2512,6 +2564,26 @@ Trace about to change its axis\&.
 \fBReturn value\fR
 .PP
 Per-window bindings for the normal source refresh path\&.
+.PP
+.RS -4n
+\fBCheckTitle\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Validate a candidate without producing output, including for scripted renames\&.
+.RS 4n
+\fBPLOTSPANELOBJ CheckTitle\fP \fIkind title\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Either tab or plot\&.
+.TP
+title
+Proposed display title\&.
+.RE
 .PP
 .RS -4n
 \fBdropTarget\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -2925,26 +2997,29 @@ DataSource to match, or empty for all sources\&.
 A dictionary mapping vector names to trace objects\&.
 .PP
 .RS -4n
-\fBValidatePaneTitle\fR (::spicetracesurfer::gui::PlotsPanel)
+\fBValidateTitle\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Check a proposed title against docked, floating and hidden pane titles\&.
+Translate a rejected inline edit into the boolean expected by splitlayout\&.
 .RS 4n
-\fBPLOTSPANELOBJ ValidatePaneTitle\fP \fIlayout id oldTitle newTitle\fP
+\fBPLOTSPANELOBJ ValidateTitle\fP \fIkind layout id oldTitle newTitle\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
+kind
+Either tab or plot\&.
+.TP
 layout
-Splitlayout manager supplied by the callback\&.
+Splitlayout manager invoking the callback\&.
 .TP
 id
-Identifier of the item being renamed\&.
+Identifier of the edited item\&.
 .TP
 oldTitle
-Previous display title\&.
+Committed title\&.
 .TP
 newTitle
 Proposed display title\&.
@@ -2952,37 +3027,7 @@ Proposed display title\&.
 .PP
 \fBReturn value\fR
 .PP
-True for a nonblank title absent from the current list\&.
-.PP
-.RS -4n
-\fBValidateTabTitle\fR (::spicetracesurfer::gui::PlotsPanel)
-.RE
-.PP
-Check a proposed tab title against all current tab labels\&.
-.RS 4n
-\fBPLOTSPANELOBJ ValidateTabTitle\fP \fIlayout id oldTitle newTitle\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-layout
-Splitlayout manager supplied by the callback\&.
-.TP
-id
-Identifier of the item being renamed\&.
-.TP
-oldTitle
-Previous display title\&.
-.TP
-newTitle
-Proposed display title\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-True for a nonblank title absent from the current list\&.
+True when the title can be committed\&.
 .PP
 .RS -4n
 \fBPlotWindow\fR (::spicetracesurfer::gui)
@@ -4257,7 +4302,7 @@ Submit the draft and reload the values returned by the callback\&.
 .PP
 \fBReturn value\fR
 .PP
-True on success or false after displaying an error\&.
+True on success or false after reporting a rejected draft to stderr\&.
 .PP
 .RS -4n
 \fBCreateButtons\fR (::spicetracesurfer::gui::PreferencesWindow)
@@ -4422,6 +4467,9 @@ Add the same context choices to the console menubar and right-click menus\&.
 AddGraphSubmenu
 Append one destination group with a nested choice for each track graph\&.
 .TP
+BackgroundError
+Handle uncaught binding and asynchronous errors for the lifetime of this session\&.
+.TP
 Baseline
 Remember the current layouts, selected page and graph state without recording changes\&.
 .TP
@@ -4496,6 +4544,9 @@ Collect registered names for the requested source category\&.
 .TP
 GraphAdded
 Observe a newly populated pane and complete any pending interactive plot addition\&.
+.TP
+GuiAction
+Run a GUI action that needs no local recovery\&. Editors handle rejection themselves\&.
 .TP
 HeaderAction
 Route lock and unlock through the public command before splitlayout acts\&.
@@ -4581,6 +4632,9 @@ Rename a result and update rows and labels referencing that particular object\&.
 RenameItem
 Resolve the edited row at submission time and dispatch the same command as TkCon\&.
 .TP
+ReportError
+Display one diagnostic with the original stack available through TkCon's error link\&.
+.TP
 RequestFileAction
 Resolve the clicked object's current name only if it still belongs to this session\&.
 .TP
@@ -4589,6 +4643,12 @@ Resolve the clicked object at invocation time so an old menu cannot delete a rep
 .TP
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
+.TP
+RestoreErrorFocus
+Reverse activation of a floating console without overriding a later user focus change\&.
+.TP
+RevealConsole
+Restore a hidden console in its previous docking state after TkCon displays an error\&. This is feedback, so suppress the corresponding layout recording and update its index\&.
 .TP
 SampleGraphs
 Synchronize all plot windows at a command or recording boundary\&.
@@ -4728,6 +4788,26 @@ Graph records belonging to this group\&.
 .TP
 trace
 Trace object command\&.
+.RE
+.PP
+.RS -4n
+\fBBackgroundError\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Handle uncaught binding and asynchronous errors for the lifetime of this session\&.
+.RS 4n
+\fBSESSIONOBJ BackgroundError\fP \fImessage options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+Interpreter diagnostic\&.
+.TP
+options
+Original Tcl error options\&.
 .RE
 .PP
 .RS -4n
@@ -5180,6 +5260,33 @@ PlotsPanelGraphAdded pair containing the splitlayout leaf ID and PlotWindow path
 .PP
 Install bindings even when recording is off\&. During recording, combine the saved placement
 with the new graph type and remember its initial state\&.
+.PP
+.RS -4n
+\fBGuiAction\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Run a GUI action that needs no local recovery\&. Editors handle rejection themselves\&.
+.RS 4n
+\fBSESSIONOBJ GuiAction\fP \fIgroup operation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Application command group\&.
+.TP
+operation
+Public operation name\&.
+.TP
+args
+Public command arguments\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The command result on success or an empty string on failure\&.
 .PP
 .RS -4n
 \fBHeaderAction\fR (::spicetracesurfer::gui::Session)
@@ -5752,6 +5859,26 @@ Literal text from the inline editor\&.
 .RE
 .PP
 .RS -4n
+\fBReportError\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Display one diagnostic with the original stack available through TkCon's error link\&.
+.RS 4n
+\fBSESSIONOBJ ReportError\fP \fImessage options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+message
+User-facing description\&.
+.TP
+options
+Tcl return options from catch, try or the background exception handler\&.
+.RE
+.PP
+.RS -4n
 \fBRequestFileAction\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -5801,6 +5928,37 @@ Submit the complete set of defaults through the normal preference update path\&.
 \fBReturn value\fR
 .PP
 The resulting preferences dictionary\&.
+.PP
+.RS -4n
+\fBRestoreErrorFocus\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Reverse activation of a floating console without overriding a later user focus change\&.
+.RS 4n
+\fBSESSIONOBJ RestoreErrorFocus\fP \fIframe previous\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+frame
+Console content frame\&.
+.TP
+previous
+Widget that held keyboard focus when the error was reported\&.
+.RE
+.PP
+.RS -4n
+\fBRevealConsole\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Restore a hidden console in its previous docking state after TkCon displays an error\&.
+This is feedback, so suppress the corresponding layout recording and update its index\&.
+.RS 4n
+\fBSESSIONOBJ RevealConsole\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBSampleGraphs\fR (::spicetracesurfer::gui::Session)
@@ -5856,7 +6014,7 @@ Ask for a script path and submit the save command after the user confirms replac
 .PP
 \fBDescription\fR
 .PP
-Cancellation leaves the buffer untouched\&. Report file errors in the application window\&.
+Cancellation leaves the buffer untouched\&. Report file errors in the console\&.
 .PP
 .RS -4n
 \fBSelectAxis\fR (::spicetracesurfer::gui::Session)

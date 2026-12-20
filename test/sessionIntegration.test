@@ -35,7 +35,7 @@ namespace eval ::app {
         variable errors
         lappend errors [dict getdef $options -errorinfo $message]
     }
-    proc setup {} {
+    proc setup {{useSessionHandler false}} {
         variable session
         variable errors
         variable previous
@@ -44,6 +44,10 @@ namespace eval ::app {
         set previous [interp bgerror {}]
         interp bgerror {} ::app::backgroundError
         set session [::spicetracesurfer::gui::Session new [toplevel .app]]
+        # Keep unexpected background failures visible to the harness except in handler tests.
+        if {!$useSessionHandler} {
+            interp bgerror {} ::app::backgroundError
+        }
         set ns [info object namespace $session]
         proc ${ns}::tk_getOpenFile {args} {
             return $::app::picker
@@ -391,6 +395,194 @@ test session-1.2 {View toggles every panel and restores an undocked console} \
     $menu invoke Console
     lappend states [$m state $frame] [winfo exists [::app::widget console]]
 } -cleanup ::app::cleanup -result {hidden docked hidden docked hidden docked hidden floating 1}
+
+foreach state {docked floating} {
+    test errors-1.1-$state {reveal a hidden console once and preserve keyboard focus and recording} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        set m [::app::widget topLayout]
+        set frame [winfo parent [::app::widget console]]
+        set tree [::app::tree]
+        if {$state eq {floating}} {
+            ::app::panel undock Console -geometry 640x320+20+20
+        }
+        ::app::panel hide Console
+        update
+        focus -force $tree
+        update
+        set ::app::picker [file join [temporaryDirectory] does-not-exist.csv]
+    } -body {
+        ::app::record start
+        set result [list [$m state $frame] [expr {[focus] eq $tree}]]
+        set msg [catch {::app::data open $::app::picker -type csv} reason]
+        lappend result $msg [$m state $frame]
+        .app.mainMenu.file invoke {Open CSV...}
+        update
+        set w $::tkcon::PRIV(console)
+        lappend result [$m state $frame] [expr {[focus] eq $tree}] \
+                [llength [$w search -all -exact -- $reason 1.0 end]] [::app::record stop]
+    } -cleanup ::app::cleanup -result [list hidden 1 1 hidden $state 1 1 {}]
+}
+
+test errors-1.2 {caught title errors stay quiet and inline rejections report once} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set m [::app::layout]
+    set page [$m selecttab]
+    set id [$m locate [::app::graph]]
+    ::app::panel hide Console
+    set frame [winfo parent [::app::widget console]]
+    set top [::app::widget topLayout]
+    set w $::tkcon::PRIV(console)
+} -body {
+    set result [list [catch {::app::tab rename {Tab 1} { }}] [catch {::app::plot rename {Plot 1} { }}] \
+            [$top state $frame]]
+    $m tabtitle $page { }
+    $m header $id -title { }
+    update
+    lappend result [$top state $frame] [llength [$w search -all {Enter a unique nonblank} 1.0 end]] \
+            [$m tabtitle $page] [$m header $id -title]
+} -cleanup ::app::cleanup -result {1 1 hidden docked 2 {Tab 1} {Plot 1}}
+
+test errors-1.3 {the background handler reports once with stack details and restores the host handler} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup true]
+    set w $::tkcon::PRIV(console)
+    ::app::panel hide Console
+} -body {
+    after 0 {error {unexpected %W failure}}
+    update
+    set matches [$w search -all {unexpected %W failure} 1.0 end]
+    set index [lindex $matches 0]
+    set tag [lsearch -inline -glob [$w tag names $index] _tag*]
+    set result [list [llength $matches] [expr {[$w tag bind $tag <ButtonRelease-1>] ne {}}] \
+            [[::app::widget topLayout] state [winfo parent [::app::widget console]]]]
+    $session destroy
+    lappend result [interp bgerror {}]
+} -cleanup ::app::cleanup -result {1 1 docked ::app::backgroundError}
+
+test errors-1.4 {interactive errors and explicit stderr reveal the console while stdout stays quiet} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set w $::tkcon::PRIV(console)
+    set m [::app::widget topLayout]
+    set frame [winfo parent [::app::widget console]]
+    ::app::panel hide Console
+} -body {
+    puts stdout normal
+    set result [list [$m state $frame]]
+    ::tkcon::EvalCmd $w {error interactiveFailure}
+    lappend result [$m state $frame] [llength [$w search -all interactiveFailure 1.0 end]]
+    ::app::panel hide Console
+    puts stderr explicitFailure
+    lappend result [$m state $frame] [llength [$w search -all explicitFailure 1.0 end]]
+} -cleanup ::app::cleanup -result {hidden docked 1 docked 1}
+
+test errors-1.5 {invalid preferences keep the draft, grab and focus and show the diagnostic} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::panel hide Console
+    ::app::prefs show
+    set field .app.preferences.container.notebook.appearance.fontSize
+    .app.preferences.container.notebook select .app.preferences.container.notebook.appearance
+    $field set 0
+    focus -force $field
+    update
+} -body {
+    .app.preferences.container.buttons.ok invoke
+    update
+    list [grab current .app] [expr {[focus] eq $field}] [$field get] \
+            [llength [$::tkcon::PRIV(console) search -all {Invalid preferences:} 1.0 end]] \
+            [[::app::widget topLayout] state [winfo parent [::app::widget console]]]
+} -cleanup ::app::cleanup -result {.app.preferences 1 0 1 docked}
+
+test errors-1.6 {modal validation keeps inline feedback, focus and the grab without recording a reveal} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set tr [::app::sample]
+    ::app::panel hide Console
+    set w [::app::widget dataPanel].changeAxis
+    set listbox $w.form.list.choices
+    [::app::context $tr trace] invoke {Change axis...}
+    update
+} -body {
+    ::app::record start
+    $listbox selection set {}
+    $w.form.ok invoke
+    update
+    set msg [$w.form.message cget -text]
+    list [expr {$msg ne {}}] [llength [$::tkcon::PRIV(console) search -all -exact -- $msg 1.0 end]] \
+            [expr {[grab current .app] eq $w}] [expr {[focus] eq $listbox}] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 1 1 {}}
+
+test errors-1.7 {embedded TkCon dialog errors report without taking a grab or changing focus} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::panel hide Console
+    focus -force [::app::tree]
+    update
+} -body {
+    ::tkcon::DialogError -title Failure -message {Unable to load library} -icon error -type ok
+    update
+    list [grab current .app] [expr {[focus] eq [::app::tree]}] \
+            [llength [$::tkcon::PRIV(console) search -all {Unable to load library} 1.0 end]] \
+            [[::app::widget topLayout] state [winfo parent [::app::widget console]]]
+} -cleanup ::app::cleanup -result {{} 1 1 docked}
+
+test errors-1.8 {inline validation reveals the console and preserves the focused draft} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set source [[::app::sample] configure -source]
+    ::app::panel hide Console
+    set entry [::app::edit $source]
+    focus -force $entry
+    update
+} -body {
+    $entry delete 0 end
+    $entry insert 0 calculation
+    event generate $entry <Return>
+    update
+    set result [list [expr {[focus] eq $entry}] [$entry get] [::app::renameError] \
+            [dict get [::app::panel info Console] state]]
+    $entry delete 0 end
+    $entry insert 0 corrected
+    event generate $entry <Return>
+    lappend result [$source configure -name] [winfo exists $entry]
+} -cleanup ::app::cleanup -result {1 calculation 1 docked corrected 0}
+
+test errors-1.9 {closing a session leaves a later background handler intact} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup true]
+} -body {
+    set replacement [list ::apply {{message options} {return}}]
+    interp bgerror {} $replacement
+    $session destroy
+    expr {[interp bgerror {}] eq $replacement}
+} -cleanup ::app::cleanup -result 1
+
+foreach kind {tab pane} {
+    test errors-2.1-$kind {a rejected inline title survives the layout change on console reveal} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        ::app::panel hide Console
+        update
+        set m [::app::layout]
+        if {$kind eq {tab}} {
+            set f [$m edittab [$m selecttab]]
+        } else {
+            set f [$m editpane [$m locate [::app::graph]]]
+        }
+        focus -force $f
+        update
+    } -body {
+        $f delete 0 end
+        event generate $f <Return>
+        update
+        set result [list [expr {[focus] eq $f}] [$f get] [dict get [::app::panel info Console] state]]
+        event generate $f <Escape>
+        lappend result [winfo exists $f]
+    } -cleanup ::app::cleanup -result {1 {} docked 0}
+}
 
 test session-1.3-reveal {Windows reveal is scoped to owned dialogs and cleaned up with the session} \
         -constraints displayAvailable -setup {
@@ -1951,19 +2143,17 @@ test sourceReload-1.8 {menu reports a read error and the literal help name can b
     set menu [::app::context $source source]
     set file [$source configure -filepath]
     ::app::data rename sample.csv -help
-    proc [info object namespace $session]::tk_messageBox {args} {
-        set ::app::message [dict get $args -message]
-    }
+    set console $::tkcon::PRIV(console)
+    set before [$console get 1.0 end]
 } -body {
     ::app::record start
     ::integration::rewrite $file "time,time\n1,2"
     $menu invoke {Reload source}
-    set result [list [expr {$::app::message ne {}}] [::app::record commands]]
+    set result [list [expr {[$console get 1.0 end] ne $before && [$console tag ranges stderr] ne {}}] [::app::record commands]]
     ::integration::rewrite $file "time,signal\n1,7"
     $menu invoke {Reload source}
     lappend result [::app::record stop] [[$trace getVector] range 0 end]
 } -cleanup {
-    unset -nocomplain ::app::message
     ::app::cleanup
 } -result {1 {} {{data reload -- -help}} 7.0}
 

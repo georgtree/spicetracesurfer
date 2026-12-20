@@ -4,6 +4,7 @@ package require fileutil
 package require spicetracesurfer
 set docDir [file dirname [file normalize [info script]]]
 source [file join $docDir commandReference.tcl]
+source [file join $docDir tableHelpers.tcl]
 
 set reference [commandReference::prepare]
 set namespaces [list $reference ::spicetracesurfer ::spicetracesurfer::gui]
@@ -28,7 +29,16 @@ try {
     }
     ruff::document $namespaces -format sphinx -outdir [file join $docDir sphinx] \
             -outfile spicetracesurfer.rst {*}$options
-    ruff::document $namespaces -format nroff -outdir $docDir -outfile spicetracesurfer.n {*}$options
+    # Keep Sphinx on the original Markdown. Only nroff needs literal, width-limited tables.
+    set tableWidth [dict getdef $options -tablewidth 120]
+    set saved [::spicetracesurferDoc::PreparePreambles $namespaces $tableWidth]
+    try {
+        set nroffOptions [dict replace $options -preamble \
+                [::spicetracesurferDoc::TablesForRuff [dict get $options -preamble] $tableWidth]]
+        ruff::document $namespaces -format nroff -outdir $docDir -outfile spicetracesurfer.n {*}$nroffOptions
+    } finally {
+        ::spicetracesurferDoc::RestorePreambles $saved
+    }
 } finally {
     set ::spicetracesurfer::gui::_ruff_preamble $original
 }

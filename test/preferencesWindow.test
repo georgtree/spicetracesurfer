@@ -251,11 +251,12 @@ test preferenceSpec-2.5 {double entry accepts partial input and validates on OK 
     set definition [$::preftest::spec preferenceArguments [$::preftest::spec preferenceFields $pages]]
     set ::preftest::committed {gain 0.5}
     set ::preftest::errors {}
-    rename ::tk_messageBox ::preftest::messageBox
-    proc ::tk_messageBox {args} {
-        lappend ::preftest::errors [dict get $args -message]
-    }
     $windowClass .prefs -spec $pages -applycommand [list ::preftest::update $definition]
+    proc [info object namespace .prefs]::puts {channel message} {
+        if {$channel eq {stderr}} {
+            lappend ::preftest::errors $message
+        }
+    }
     .prefs show $::preftest::committed
 } -body {
     set w $nb.plots.gain
@@ -272,8 +273,6 @@ test preferenceSpec-2.5 {double entry accepts partial input and validates on OK 
     $buttons.apply invoke
     lappend result $::preftest::committed
 } -cleanup {
-    rename ::tk_messageBox {}
-    rename ::preftest::messageBox ::tk_messageBox
     destroy .prefs
 } -result {TEntry 0.5 -1e 1 2 1 0 1 3 {gain 0.5} {gain -2.5e-1}}
 
