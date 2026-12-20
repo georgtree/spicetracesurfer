@@ -5,6 +5,8 @@
 .SH NAME
 spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .SH SYNOPSIS
+\fBTraceDisplayName\fP \fItrace format\fP
+.br
 \fBTraceLabel\fP \fItrace format\fP
 .br
 \fBTracePathLabel\fP \fIpath\fP
@@ -453,6 +455,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ PlotChanged\fP \fIevent data\fP
 .br
+\fBSESSIONOBJ PlotProjections\fP \fItrace window track\fP
+.br
 \fBSESSIONOBJ PlotProperties\fP \fIdata\fP
 .br
 \fBSESSIONOBJ PlotTrace\fP \fItrace graph ?track?\fP
@@ -480,6 +484,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
 .br
 \fBSESSIONOBJ RefreshCalculations\fP \fIbindings\fP
+.br
+\fBSESSIONOBJ RefreshCoordinates\fP \fIwindow elements\fP
+.br
+\fBSESSIONOBJ RefreshProjectionNames\fP
 .br
 \fBSESSIONOBJ RefreshProperties\fP \fI?force?\fP
 .br
@@ -715,9 +723,9 @@ choosing a value commits a list selection, and Escape cancels the edit\&. A reje
 open for correction and the diagnostic goes to the console\&. Boolean fields and choices use
 true and false\&. Numeric fields such as the RAW plot index retain their original values\&.
 .PP
-The Axis row, its dropdown and the X and Y trace rows use full labels such as
-tran\&.raw → plot0 → v(vdd)\&. The editor maps a selected index to the original Tcl path\&.
-It never splits a label on the arrow\&. Commands and recordings continue to use list paths\&.
+The Axis row, its dropdown and the X and Y trace rows show the same Tcl list paths
+as commands and recordings, for example tran\&.raw plot0 v(vdd)\&. Braces preserve names
+containing spaces\&. Only graph labels use arrows as separators\&.
 .PP
 .RS 4n
 .nf
@@ -793,6 +801,48 @@ trace results $name to retrieve the vector\&. Standalone Evaluator methods retur
 Supply an explicit axis when inference is ambiguous, for example
 publish samples $v -axis {tran\&.raw plot0 time}\&. Completed results survive a later script error\&.
 .PP
+\fBPlotting complex traces\fR
+.PP
+Dropping a complex waveform, choosing \fBAdd to graph\fP or running trace add on a graph or
+track graph plots linear magnitude and principal phase in degrees on the requested track\&.
+The returned list contains the two element names in that order\&. Real input still returns one
+name\&. Polar plots retain their own handling\&. Recording keeps the original single command\&.
+.PP
+.RS 4n
+.nf
+set source [data open test/ac_multiplot\&.raw]
+set path [list $source plot0 v(1)]
+lassign [trace add {Plot 1} $path] magnitude phase
+set item [element info {Plot 1} $magnitude]
+trace info [dict get $item xdata]
+trace info [dict get $item ydata]
+evaluate {derive kHz {[trace results {real(ac_multiplot\&.raw plot0 frequency)}] / 1000}}
+evaluate {derive doubled {2 * [trace results {mag(ac_multiplot\&.raw plot0 v(1))}]}}
+.fi
+.RE
+.PP
+When the RAW frequency vector is complex, the first plot creates a shared calculation
+named real(ac_multiplot\&.raw plot0 frequency)\&. It holds the real coordinates and has no
+axis of its own\&. Magnitude and phase use that trace as their axis\&. Another waveform
+from the same RAW plot reuses it\&. A different plot has its own frequency trace\&.
+.PP
+Real Y data with a complex RAW frequency axis uses the same calculation for X and adds
+just one element\&. The input retains its original axis\&. Inspect element info to see the
+actual plotted coordinates\&. Evaluator reads of the original frequency retain both components\&.
+Real axes require no conversion\&. Other complex axes remain incompatible\&.
+.PP
+All three calculations support ordinary renaming, deletion and subsequent expressions\&.
+The data tree shows the stored name used in evaluator scripts\&.
+Stored names wrap the full Tcl list path in real(\&.\&.\&.), mag(\&.\&.\&.) or ph(\&.\&.\&.)\&. The full
+legend shows calculation → mag(ac_multiplot\&.raw → plot0 → v(1))\&. Plot and short labels
+show mag(plot0 → v(1)) and mag(v(1))\&. Occupied names get a suffix starting at #2\&.
+Use the element's xdata and ydata paths for scripts when names collide\&.
+.PP
+Repeated additions reuse current results by input identity and operation\&. Renaming an input
+updates automatic names\&. A manual rename keeps its chosen name and ordinary label formatting\&.
+Removing one result allows the next addition to recreate just that component\&. Reload invalidates
+results like other calculations\&. A subsequent addition creates fresh results alongside stale ones\&.
+.PP
 \fBStale calculations\fR
 .PP
 Each calculation remembers the files read through trace during its derivation, including
@@ -846,7 +896,7 @@ list [dict get $info stale] [dict get $info axisstatus]
 .PP
 Reloading input\&.csv invalidates the calculation\&. Reloading only reference\&.csv keeps the
 calculation current\&. A surviving real axis of matching length keeps the waveform plotted\&.
-An unavailable, stale, complex or mismatched axis removes the waveform and blocks plotting
+An unavailable, stale, incompatible or mismatched axis removes the waveform and blocks plotting
 until the axis is usable\&. A removed axis stays unassigned even if its name reappears\&.
 The tree keeps the full path of a surviving axis\&. Use trace info to inspect compatibility\&.
 .PP
@@ -950,11 +1000,11 @@ trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .IP [3]
 \fBEnter the shared execution point\&.\fP GuiAction calls Session Execute\&. TkCon and replay enter through the ::app::trace alias and commands::Invoke, which supplies the owning session and forwards the same words to Execute\&. While recording, the session first collects earlier tab and graph changes, then sets Executing and invokes the trace ensemble\&.
 .IP [4]
-\fBResolve and validate\&.\fP The trace add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. Resolving the names again gives a drop the same validation and errors as a typed command\&.
+\fBResolve and validate\&.\fP The trace add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. For complex coordinates, Session PlotProjections requests each needed projection from the evaluator\&. A real waveform with a complex frequency uses PlotsPanel addElement to pair it with the real coordinate\&. All insertions belong to one recording operation\&.
 .IP [5]
 \fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addElement, which maps the first local Y axis, obtains the vectors and creates the pen and RBC element\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
 .IP [6]
-\fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the element name\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. GuiAction reports the error once at the GUI boundary\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
+\fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the element name or ordered pair\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. GuiAction reports the error once at the GUI boundary\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
 .PP
 .RS 4n
 .nf
@@ -1112,7 +1162,7 @@ X vectors, element names and pen assignments do not participate in the lookup\&.
 .SS "CHANGING A TRACE AXIS"
 .PP
 Right-click a trace and choose \fBChange axis\&.\&.\&.\fP\&. The single-selection dialog lists current
-real traces of the same length across RAW plots, CSV files and calculations\&. Each choice shows
+compatible traces of the same length across RAW plots, CSV files and calculations\&. Each choice shows
 the full path\&. Opening the dialog reads metadata only\&. Choose \fBDefault\fP to clear the override\&.
 .PP
 Use the same operation in the application console\&. Both arguments are literal Tcl lists\&.
@@ -1159,7 +1209,7 @@ Before reload, the plots panel identifies elements by their X and Y vectors acro
 including floating and hidden panes\&. If X matched the Y trace's previous axis, the element
 follows that trace's new axis\&. A different X stays paired with the same trace\&. Surviving real
 waveforms keep their element names, labels, pens, selection and track assignments\&. Elements
-with missing or complex inputs or a mismatched associated axis are removed\&. Unused RAW traces remain lazy\&.
+with missing inputs, complex Y data or an incompatible axis are removed\&. Unused RAW traces remain lazy\&.
 .SS "REMOVING A SOURCE"
 .PP
 Choose \fBRemove source\fP on a file row or run data remove $name in TkCon\&. Removal closes the
@@ -1183,6 +1233,26 @@ holds keyboard focus\&. This depends on the focused pane, regardless of how the 
 Selection lives in each graph's legend state\&. Removing a plotted element leaves
 the source trace and its vectors available for reuse\&.
 .SH COMMANDS
+.PP
+.RS -4n
+\fBTraceDisplayName\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Format the local graph label without parsing calculation names\&.
+.RS 4n
+\fBTraceDisplayName\fP \fItrace format\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace displayed in the legend\&.
+.TP
+format
+Short, plot or full for the input hierarchy\&.
+.RE
 .PP
 .RS -4n
 \fBTraceLabel\fR (::spicetracesurfer::gui)
@@ -1274,7 +1344,8 @@ Displays sources, raw plots and traces in a tree\&. Object commands identify row
 context requests through <<DataPanelContext>> and leaves destination selection to the session\&.
 The Axis column shows local names for file defaults\&. For calculated traces and overridden
 file traces it shows the full path of the axis, independent of the legend format\&.
-For example, input\&.raw → plot0 → time and input\&.csv → time identify different axes\&.
+For example, input\&.raw plot0 time and input\&.csv time identify different axes\&.
+A projected axis appears as calculation {real(ac\&.raw plot0 FREQUENCY)}\&.
 The column grows to fit calculated paths until manually resized\&. Missing axes leave it blank\&.
 .PP
 The toolbar button shows the next action\&. A plus expands every source and RAW plot\&. A minus
@@ -4989,6 +5060,9 @@ Open a file once per session and select its row, restoring a hidden data panel i
 PlotChanged
 Translate an independent plot edit into its public command\&.
 .TP
+PlotProjections
+Resolve complex coordinates within one recorded trace add operation\&.
+.TP
 PlotProperties
 Inspect the graph or the single waveform identified by its menu\&.
 .TP
@@ -5030,6 +5104,12 @@ Append a command that takes one literal title, escaping the help switch if neces
 .TP
 RefreshCalculations
 Reconnect surviving plots and remove unusable bindings without discarding stale samples\&.
+.TP
+RefreshCoordinates
+Preserve the real X binding when a real Y trace follows a complex frequency\&.
+.TP
+RefreshProjectionNames
+Update generated names and any plotted copies following an input rename\&.
 .TP
 RefreshProperties
 Read metadata without loading trace samples\&. Keep an unchanged edit in progress\&.
@@ -6044,6 +6124,33 @@ Ignore preference propagation already handled by the session\&. Refresh the grap
 after structural changes that can also affect selection or axis ranges\&.
 .PP
 .RS -4n
+\fBPlotProjections\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve complex coordinates within one recorded trace add operation\&.
+.RS 4n
+\fBSESSIONOBJ PlotProjections\fP \fItrace window track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Requested waveform\&.
+.TP
+window
+Destination PlotWindow\&.
+.TP
+track
+Selected track, or empty for an ordinary graph\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+One element name for real Y or the ordered magnitude and phase pair\&.
+.PP
+.RS -4n
 \fBPlotProperties\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -6090,7 +6197,7 @@ paths, object commands and the waveform label format\&.
 .PP
 \fBReturn value\fR
 .PP
-The element name assigned by the destination plot\&.
+The new element name or the magnitude and phase pair\&.
 .PP
 .RS -4n
 \fBpreferences\fR (::spicetracesurfer::gui::Session)
@@ -6350,6 +6457,36 @@ Reconnect surviving plots and remove unusable bindings without discarding stale 
 .TP
 bindings
 Per-window vector associations captured before reload or removal\&.
+.RE
+.PP
+.RS -4n
+\fBRefreshCoordinates\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Preserve the real X binding when a real Y trace follows a complex frequency\&.
+.RS 4n
+\fBSESSIONOBJ RefreshCoordinates\fP \fIwindow elements\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+PlotWindow containing the elements\&.
+.TP
+elements
+Coordinate bindings captured before an axis or source change\&.
+.RE
+.PP
+.RS -4n
+\fBRefreshProjectionNames\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Update generated names and any plotted copies following an input rename\&.
+.RS 4n
+\fBSESSIONOBJ RefreshProjectionNames\fP
+.br
 .RE
 .PP
 .RS -4n

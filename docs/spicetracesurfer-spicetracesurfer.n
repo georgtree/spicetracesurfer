@@ -125,13 +125,15 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBEVALUATOROBJ NewVectorName\fP
 .br
+\fBEVALUATOROBJ projection\fP \fIinput operation\fP
+.br
 \fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
 .br
 \fBEVALUATOROBJ publish\fP \fI-help\fP
 .br
 \fBEVALUATOROBJ PublishImpl\fP \fIname vector ?-type physicalType? ?-axis tracePath?\fP
 .br
-\fBEVALUATOROBJ PublishVector\fP \fIarguments vector inputs\fP
+\fBEVALUATOROBJ PublishVector\fP \fIarguments vector inputs ?projection?\fP
 .br
 \fBEVALUATOROBJ ReleaseAsync\fP
 .br
@@ -197,6 +199,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBTRACEOBJ CheckMetadataWritable\fP
 .br
+\fBTRACEOBJ complexFrequency\fP
+.br
 \fBTRACEOBJ defaultAxis\fP
 .br
 \fBTRACEOBJ destroy\fP
@@ -212,6 +216,12 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 \fBTRACEOBJ getOwner\fP
 .br
 \fBTRACEOBJ getVector\fP
+.br
+\fBTRACEOBJ path\fP
+.br
+\fBTRACEOBJ projectionName\fP \fIoperation results\fP
+.br
+\fBTRACEOBJ refreshProjectionName\fP
 .br
 \fBTRACEOBJ registerOwner\fP \fIowner\fP
 .br
@@ -1414,8 +1424,13 @@ The evaluator evaluates each expression once without converting its result throu
 Complex inputs can produce real results, such as abs of a complex vector\&. Explicit real and complex
 modes remain available\&. The physical -type option is independent of numeric type\&.
 .PP
-Only derive and publish create registered result traces; arbitrary temporary user vectors do not
-become traces automatically\&. Publication moves the vector command into the calculation source's
+The evaluator registers results through derive, publish and the projection method\&.
+Call $evaluator projection $input real, $evaluator projection $input mag or
+$evaluator projection $input ph to obtain one real result\&. Each result captures
+the input file versions\&. Complex RAW frequency axes use a shared real calculation\&.
+The frequency calculation itself has no axis, even with a configured fallback\&.
+.PP
+Temporary user vectors remain unregistered\&. Publication moves the vector into the calculation source's
 namespace without copying samples, and removes any mapped array association\&. The old command name
 becomes invalid; retrieve the new command through the returned trace's getVector method\&.
 .PP
@@ -1494,6 +1509,9 @@ Invokes tclmeasure with automatic async checkpoints in the evaluator script name
 .TP
 NewVectorName
 Generates an unused internal vector name in the result source namespace\&.
+.TP
+projection
+Create or reuse a real calculation for a complex trace\&.
 .TP
 publish
 Transfers an existing vector into a new trace owned by the calculation source\&.
@@ -2105,6 +2123,35 @@ vector registries\&. It does not create or reserve the vector\&.
 A fully qualified candidate vector name\&.
 .PP
 .RS -4n
+\fBprojection\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Create or reuse a real calculation for a complex trace\&.
+.RS 4n
+\fBEVALUATOROBJ projection\fP \fIinput operation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+input
+Current complex Trace object\&.
+.TP
+operation
+Real for the real part, mag for linear magnitude or ph for degrees\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Results are keyed by input identity and operation, independently of their names\&.
+A complex RAW frequency used for X has one shared real projection with no axis\&.
+.PP
+\fBReturn value\fR
+.PP
+The calculation Trace object\&.
+.PP
+.RS -4n
 \fBpublish\fR (::spicetracesurfer::Evaluator)
 .RE
 .PP
@@ -2214,7 +2261,7 @@ The newly registered Trace object command\&.
 \fBPublishVector\fR (::spicetracesurfer::Evaluator)
 .RE
 .RS 4n
-\fBEVALUATOROBJ PublishVector\fP \fIarguments vector inputs\fP
+\fBEVALUATOROBJ PublishVector\fP \fIarguments vector inputs ?projection?\fP
 .br
 .RE
 .PP
@@ -2229,6 +2276,9 @@ Not documented\&.
 .TP
 inputs
 Not documented\&.
+.TP
+projection
+Not documented\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -2868,6 +2918,9 @@ Check a candidate display axis using metadata without loading RAW samples\&.
 CheckMetadataWritable
 Rejects public metadata or membership changes after file data is sealed\&.
 .TP
+complexFrequency
+RAW frequency coordinates can occupy complex slots in an AC file\&.
+.TP
 defaultAxis
 Resolve the axis that would be used after clearing the display override\&.
 .TP
@@ -2892,6 +2945,15 @@ Returns the registered collection owner without exposing object variables\&. A D
 getVector
 Returns the assigned vector, lazily loading RAW samples when it is unset\&. The RBC vector command name\&.
 .TP
+path
+Return the public Tcl list path using the current names of the owners\&.
+.TP
+projectionName
+Allocate a literal calculation name without interpreting hierarchy components\&.
+.TP
+refreshProjectionName
+Follow an input rename while preserving manually named and stale results\&.
+.TP
 registerOwner
 Accepts ownership as part of the owner's registration operation\&.
 .TP
@@ -2915,7 +2977,7 @@ Readable, writable\&. Effective X trace object or empty for no axis\&. Direct as
 Readable, writable\&. Optional display axis\&. Assign a compatible Trace or clear with an empty value\&. A file reload retains the override while the same object survives, even after reordering\&. Losing that object restores the underlying axis\&. Overrides do not affect stale status\&.
 .TP
 -axisstatus
-Readable\&. Live compatibility of the associated axis for real-valued plotting\&. Returns valid, missing, stale, complex, lengthMismatch or unknown for unavailable metadata\&. This checks the X trace independently of the result's own freshness and numeric type\&.
+Readable\&. Live compatibility of the associated axis for real-valued plotting\&. Returns valid, missing, stale, complex, lengthMismatch or unknown for unavailable metadata\&. RAW frequency coordinates can supply a real X vector even when stored as complex\&. This checks the X trace independently of the result's own freshness and numeric type\&.
 .TP
 -length
 Readable, writable\&. Sample count\&. When a vector exists, getter and setter use its actual length; assignment does not resize it\&. Otherwise stores supplied metadata\&.
@@ -2925,6 +2987,9 @@ Readable, writable\&. Local trace name\&. Direct assignment does not rekey the o
 .TP
 -numtype
 Readable, writable\&. Numeric type\&. When a vector exists, getter and setter use its actual type; assignment does not convert the vector\&. Otherwise stores supplied metadata\&.
+.TP
+-projection
+Readable\&. Read-only origin of an automatic calculation, or an empty dictionary\&. The operation, input trace and creation ID identify a projection even after manual renaming\&. The path records the input names used for the generated name\&. The autoname flag controls display\&.
 .TP
 -rawplot
 Readable\&. Read-only RawPlot owner, or empty for directly source-owned and unattached traces\&. Derived from getOwner; use attachTo or the owner's addTrace to register a trace\&.
@@ -2959,6 +3024,9 @@ Constructs a waveform descriptor, optionally taking ownership of an existing vec
 .TP
 -inputs
 Traces: Input trace objects whose file versions are captured for this calculation\&.
+.TP
+-projection
+Internal origin and naming metadata for a projected result\&.
 .TP
 -vector
 VectorName: Optional existing RBC vector whose ownership is assigned to the trace\&.
@@ -3056,6 +3124,16 @@ Rejects public metadata or membership changes after file data is sealed\&.
 \fBReturn value\fR
 .PP
 Nothing on success\&.
+.PP
+.RS -4n
+\fBcomplexFrequency\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+RAW frequency coordinates can occupy complex slots in an AC file\&.
+.RS 4n
+\fBTRACEOBJ complexFrequency\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBdefaultAxis\fR (::spicetracesurfer::Trace)
@@ -3189,6 +3267,54 @@ not copy its data\&.
 .PP
 Returns the assigned vector, lazily loading RAW samples when it is unset\&.
 The RBC vector command name\&.
+.PP
+.RS -4n
+\fBpath\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Return the public Tcl list path using the current names of the owners\&.
+.RS 4n
+\fBTRACEOBJ path\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBprojectionName\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Allocate a literal calculation name without interpreting hierarchy components\&.
+.RS 4n
+\fBTRACEOBJ projectionName\fP \fIoperation results\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Real, mag or ph\&.
+.TP
+results
+Existing calculation name to trace dictionary\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The unique name and its optional collision suffix\&.
+.PP
+.RS -4n
+\fBrefreshProjectionName\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Follow an input rename while preserving manually named and stale results\&.
+.RS 4n
+\fBTRACEOBJ refreshProjectionName\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True if this projection changed its name\&.
 .PP
 .RS -4n
 \fBregisterOwner\fR (::spicetracesurfer::Trace)

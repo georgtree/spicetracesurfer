@@ -127,12 +127,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         if {$trace eq {}} {
             return {}
         }
-        set path [list [[$trace configure -source] configure -name]]
-        set raw [$trace configure -rawplot]
-        if {$raw ne {}} {
-            lappend path [$raw configure -name]
-        }
-        return [linsert $path end [$trace configure -name]]
+        return [$trace path]
     }
 
     proc Tabs {manager} {
@@ -799,13 +794,15 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
     }
 
     proc Add {session args} {
-        # Plot a trace against its axis and return the new element name.
+        # Plot a trace and return its element name or the magnitude and phase pair.
         #  plot - Plot title.
         #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
         #  -track name - Destination track, defaults to the first.
         #
         # Uses the associated trace for X and the selected trace for Y. On a track graph the first Y axis of the
-        # chosen track receives the waveform. A stale result, incompatible axis or invalid track raises an error. The `followTrace`
+        # chosen track receives the waveform. Complex RAW frequency axes share a real calculation.
+        # Use `element info` to query its path in xdata. A stale result, incompatible axis or invalid
+        # track raises an error. The `followTrace`
         # preference reveals a docked destination and leaves keyboard focus in the console when typing there.
         #
         # ```tcl
@@ -815,8 +812,9 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # ```
         #
         # Synopsis: plot path ?-track name?
-        # Returns: The new element name, local to the destination plot.
-        set opts [Parse {trace add} {Plot a trace against its axis and return the new element name} {
+        # Returns: One local element name for real data. For complex data on graph and trackgraph,
+        # returns two element names in magnitude and phase order. Phase is in degrees.
+        set opts [Parse {trace add} {Plot a trace and return its element name or the magnitude and phase pair} {
             {plot -help {Plot title}}
             {path -type list -help {List of source, optional RAW plot and trace}}
             {-track= -help {Destination track, defaults to the first}}
@@ -836,6 +834,10 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
             error {This trace has no associated axis}
         }
         set window [dict get $record window]
+        if {[dict get $record type] in {graph trackgraph} &&
+                ([$trace configure -numtype] eq {complex} || [[$trace configure -axis] complexFrequency])} {
+            return [Call $session PlotProjections $trace $window $track]
+        }
         return [$panel addTrace $trace [$window subwidget graph] $track]
     }
 }

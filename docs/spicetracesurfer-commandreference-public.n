@@ -2821,7 +2821,7 @@ The ensemble supports the following subcommands:
 List the operations available in this command group\&.
 .TP
 \fIadd\fP
-Plot a trace against its axis and return the new element name\&.
+Plot a trace and return its element name or the magnitude and phase pair\&.
 .TP
 \fIaxis\fP
 Change a trace's display axis and update its existing waveforms\&.
@@ -2864,7 +2864,7 @@ An empty string\&.
 \fBtrace add\fR (::commandReference::public)
 .RE
 .PP
-Plot a trace against its axis and return the new element name\&.
+Plot a trace and return its element name or the magnitude and phase pair\&.
 .RS 4n
 \fBtrace add\fP \fIplot path ?-track name?\fP
 .br
@@ -2886,7 +2886,9 @@ Destination track, defaults to the first\&.
 \fBDescription\fR
 .PP
 Uses the associated trace for X and the selected trace for Y\&. On a track graph the first Y axis of the
-chosen track receives the waveform\&. A stale result, incompatible axis or invalid track raises an error\&. The followTrace
+chosen track receives the waveform\&. Complex RAW frequency axes share a real calculation\&.
+Use element info to query its path in xdata\&. A stale result, incompatible axis or invalid
+track raises an error\&. The followTrace
 preference reveals a docked destination and leaves keyboard focus in the console when typing there\&.
 .PP
 .RS 4n
@@ -2899,7 +2901,8 @@ trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 .PP
 \fBReturn value\fR
 .PP
-The new element name, local to the destination plot\&.
+One local element name for real data\&. For complex data on graph and trackgraph,
+returns two element names in magnitude and phase order\&. Phase is in degrees\&.
 .PP
 .RS -4n
 \fBtrace axis\fR (::commandReference::public)

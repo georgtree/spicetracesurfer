@@ -1405,14 +1405,127 @@ test commands-2.6 {identical trace names resolve by both source and RAW plot} \
                     [dict get $info axis] eq [list $name $raw frequency]}]
         }
     }
-    # A complex waveform cannot be plotted directly. Its failed insertion must not leak the new pen.
+    # Only the requested source and RAW plot supply the two waveforms.
     set g [::app::graph]
     list [llength [::app::data list]] $results [catch {::app::trace add {Plot 1} $path}] \
             [::app::element list {Plot 1}] [$g pen names auto*]
 } -cleanup {
     ::app::cleanup
     removeDirectory duplicates
-} -result {3 {1 1 1 1} 1 {} {}}
+} -result {3 {1 1 1 1} 0 {line1 line2} {auto1 auto2}}
+
+test projections-1.1 {tree menu, recording, label preferences, names and reuse on tracks} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set ds [::app::loadFile $::app::fixture]
+    set y [[$ds getRawPlot plot0] getTrace v(1)]
+    set p {Plot 1}
+} -body {
+    ::app::record start
+    set menu [::app::context $y trace]
+    [$menu.addTo entrycget {Tab 1} -menu] invoke $p
+    set result [list [::app::record stop]]
+    set tree [::app::tree]
+    set rows [lmap row [$tree tag has trace] {
+        if {[[$row configure -source] configure -name] ne {calculation}} {
+            continue
+        }
+        $tree item $row -text
+    }]
+    lappend result [expr {$rows eq [::app::trace list calculation] && [llength $rows] == 3}]
+    set calc [lindex [$tree children {}] 0]
+    foreach name $rows {
+        lappend result [$tree set [$calc getTrace $name] axis]
+    }
+    set info [::app::element info $p line1]
+    lappend result [dict get $info xdata] [dict get $info ydata] [dict get $info label]
+    set g [::app::graph]
+    set x [$g element cget line1 -xdata]
+    lappend result [$x type] [$x index 0] [[[$y configure -axis] getVector] type]
+    foreach format {plot short full} {
+        ::app::prefs set -traceLabelFormat $format
+        lappend result [$g element cget line2 -label]
+    }
+    ::app::trace rename [dict get $info ydata] gain
+    ::app::data rename ac_multiplot.raw device
+    set t [::app::plot add -type trackgraph]
+    set track [::app::track add $t]
+    lappend result [::app::trace add $t {device plot0 v(1)} -track $track] [::app::trace list calculation]
+    foreach line {line1 line2} {
+        set item [::app::element info $t $line]
+        lappend result [dict get $item track] [dict get $item label] \
+                [expr {[dict get $item label] eq [$g element cget $line -label]}]
+    }
+    set result
+} -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {ac_multiplot.raw plot0 v(1)}}} 1 \
+        {} {calculation {real(ac_multiplot.raw plot0 frequency)}} {calculation {real(ac_multiplot.raw plot0 frequency)}} \
+        {calculation {real(ac_multiplot.raw plot0 frequency)}} {calculation {mag(ac_multiplot.raw plot0 v(1))}} \
+        {calculation → mag(ac_multiplot.raw → plot0 → v(1))} real 10000.0 complex \
+        {ph(plot0 → v(1))} ph(v(1)) {calculation → ph(ac_multiplot.raw → plot0 → v(1))} \
+        {line1 line2} {{real(device plot0 frequency)} gain {ph(device plot0 v(1))}} track2 {calculation → gain} 1 \
+        track2 {calculation → ph(device → plot0 → v(1))} 1]
+
+test projections-1.2 {reload invalidates projections and preserves stale samples without reusing them} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::loadFile $::app::fixture
+    set path {ac_multiplot.raw plot1 v(1)}
+    set p {Plot 1}
+} -body {
+    ::app::trace add $p $path
+    set old [dict get [::app::element info $p line2] ydata]
+    ::app::data reload ac_multiplot.raw
+    set result [list [::app::element list $p] [dict get [::app::trace info $old] stale]]
+    lassign [::app::trace add $p $path] m f
+    set new [dict get [::app::element info $p $f] ydata]
+    lappend result [llength [::app::trace list calculation]] $new [dict get [::app::trace info $new] stale]
+} -cleanup ::app::cleanup -result {{} 1 6 {calculation {ph(ac_multiplot.raw plot1 v(1)) #2}} 0}
+
+test projections-1.3 {failure of the second insertion leaves no partial pair, pens or recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::loadFile $::app::fixture
+    ::trace add execution [::app::graph] enter {apply {{command operation} {
+        if {[lrange $command 1 3] eq {element create line2}} {
+            error {phase insertion failed}
+        }
+    }}}
+} -body {
+    ::app::record start
+    set code [catch {::app::trace add {Plot 1} {ac_multiplot.raw plot0 v(1)}} message]
+    list $code $message [::app::trace list calculation] [::app::element list {Plot 1}] \
+            [[::app::graph] pen names auto*] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 {phase insertion failed} {} {} {} {}}
+
+test projections-1.4 {real Y retains the original axis, follows changes and reuses a renamed X calculation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::loadFile $::app::fixture
+    set p {Plot 1}
+    set path {calculation amplitude}
+    ::app::evaluate {derive amplitude {abs([trace ac_multiplot.raw plot0 v(1)])}}
+} -body {
+    set line [::app::trace add $p $path]
+    set x [dict get [::app::element info $p $line] xdata]
+    set result [list $line $x [dict get [::app::trace info $path] axis] [::app::trace list calculation]]
+    ::app::trace rename $x Hz
+    ::app::trace axis $path {ac_multiplot.raw plot1 frequency}
+    lappend result [dict get [::app::element info $p $line] xdata]
+    ::app::trace axis $path default
+    lappend result [dict get [::app::element info $p $line] xdata]
+    lassign [::app::trace add $p {ac_multiplot.raw plot0 v(2)}] mag ph
+    foreach element [list $mag $ph] {
+        set item [::app::element info $p $element]
+        lappend result [dict get [::app::trace info [dict get $item ydata]] axis]
+    }
+    ::app::trace remove {calculation Hz}
+    lappend result [::app::element list $p]
+    lassign [::app::trace add $p {ac_multiplot.raw plot0 v(2)}] mag ph
+    lappend result [dict get [::app::element info $p $mag] xdata] [llength [::app::trace list calculation]]
+} -cleanup ::app::cleanup -result [list line1 {calculation {real(ac_multiplot.raw plot0 frequency)}} \
+        {ac_multiplot.raw plot0 frequency} {amplitude {real(ac_multiplot.raw plot0 frequency)}} \
+        {calculation {real(ac_multiplot.raw plot1 frequency)}} {calculation Hz} {calculation Hz} {calculation Hz} \
+        {} {calculation {real(ac_multiplot.raw plot0 frequency)}} 5]
 
 ### Navigation and graph output
 
@@ -2424,7 +2537,7 @@ test evaluatorGui-1.9 {inferred axes follow input names independently of legend 
             [dict get [::app::trace info {calculation doubled}] axis]
     ::app::data remove {run [1]}
     lappend result [$tree set $row axis] [$tree set [$calc getTrace local] axis]
-} -cleanup ::app::cleanup -result {{sample.csv → time} {calculation → doubled} {run [1] → time} {run [1] → time} {{run [1]} time} {} {calculation → doubled}}
+} -cleanup ::app::cleanup -result {{sample.csv time} {calculation doubled} {{run [1]} time} {{run [1]} time} {{run [1]} time} {} {calculation doubled}}
 
 test evaluatorGui-1.10 {failed reload preserves plots, successful reload invalidates only dependent results} \
         -constraints displayAvailable -setup {
@@ -2464,7 +2577,7 @@ test evaluatorGui-1.10 {failed reload preserves plots, successful reload invalid
     ::app::data reload sample.csv
     set info [::app::trace info {calculation fresh}]
     lappend result [dict get $info stale] [dict get $info axis] [$tree set [$calc getTrace fresh] axis]
-} -cleanup ::app::cleanup -result {1 0 {line1 line2} 1 {[stale] scaled} {sample.csv → time} disabled line2 auto2 {} 1 {2.0 4.0 6.0} {scaled x chained constant} 1 {} {}}
+} -cleanup ::app::cleanup -result {1 0 {line1 line2} 1 {[stale] scaled} {sample.csv time} disabled line2 auto2 {} 1 {2.0 4.0 6.0} {scaled x chained constant} 1 {} {}}
 
 test evaluatorGui-1.11 {removal invalidates results even with an independent surviving X axis} \
         -constraints displayAvailable -setup {
@@ -2523,7 +2636,7 @@ test evaluatorGui-1.12 {reload a separate axis, preserve compatible plots and re
     [::app::widget dataPanel] refreshDataSource $calc
     lappend result [$tree set $row axis] [::app::trace add $p {calculation value}] \
             [expr {[$row getVector] eq $vector}] [$vector range 0 end]
-} -cleanup ::app::cleanup -result {line1 t {4.0 5.0 6.0} 0 0 lengthMismatch {} disabled 1 value {reference.csv → t} complex 1 missing 0 {} {sample.csv → time} line1 1 {2.0 4.0 6.0}}
+} -cleanup ::app::cleanup -result {line1 t {4.0 5.0 6.0} 0 0 lengthMismatch {} disabled 1 value {reference.csv t} complex 1 missing 0 {} {sample.csv time} line1 1 {2.0 4.0 6.0}}
 
 test evaluatorGui-1.13 {a stale calculated axis blocks plotting but leaves its dependent samples usable} \
         -constraints displayAvailable -setup {
@@ -2567,7 +2680,7 @@ test traceAxis-1.1 {picker uses live paths, supports cancellation and records on
     lappend result [expr {$before eq [::app::record commands]}]
     [::app::context $tr trace] invoke {Change axis...}
     foreach row [$listbox children {}] {
-        if {[$listbox set $row label] eq "$name → t"} {
+        if {[$listbox set $row label] eq $axis} {
             $listbox selection set $row
             break
         }
@@ -2577,7 +2690,7 @@ test traceAxis-1.1 {picker uses live paths, supports cancellation and records on
     set commands [::app::record commands]
     lappend result [expr {[lrange $commands [llength $before] end] eq [list $expected]}] \
             [expr {[dict get [::app::element info {Plot 1} line1] xdata] eq $axis}] \
-            [expr {[[::app::tree] set $tr axis] eq "$name → t"}] \
+            [expr {[[::app::tree] set $tr axis] eq $axis}] \
             [::integration::replay [file join $dir replay.tcl]]
 } -cleanup {
     ::app::cleanup
@@ -2617,7 +2730,7 @@ test traceAxis-1.2 {in-place updates across tracks and hidden and floating panes
     ::app::data remove renamed
     lappend result [::app::element list $p] [dict get [::app::element info $p $line] xdata] \
             [[::app::tree] set $tr axis] [dict get [::app::trace info $path] axisoverride]
-} -cleanup ::app::cleanup -result {{reference.csv t} {reference.csv t} {reference.csv t} {reference.csv t} {reference.csv t} 1 Custom line1 {reference.csv z} {renamed → t} line1 {sample.csv time} time {}}
+} -cleanup ::app::cleanup -result {{reference.csv t} {reference.csv t} {reference.csv t} {reference.csv t} {reference.csv t} 1 Custom line1 {reference.csv z} {renamed t} line1 {sample.csv time} time {}}
 
 test traceAxis-1.3 {reload keeps a matching axis and reconnects the same plot to the new default on loss} \
         -constraints displayAvailable -setup {
@@ -2680,7 +2793,7 @@ test traceAxis-1.5 {RAW picker and an unplotted override keep vectors lazy} \
     $w.form.cancel invoke
     ::app::data reload tran.raw
     list $selected [$tr getLoadedVector] [$x getLoadedVector] [[::app::tree] set $tr axis]
-} -cleanup ::app::cleanup -result {1 {} {} {tran.raw → plot0 → v(vdd2)}}
+} -cleanup ::app::cleanup -result {1 {} {} {tran.raw plot0 v(vdd2)}}
 
 test traceRename-1.1 {reject duplicate inline, correct it and replay one literal rename} \
         -constraints displayAvailable -setup {
@@ -2721,7 +2834,7 @@ test traceRename-1.1 {reject duplicate inline, correct it and replay one literal
     set full "calculation \u2192 $name"
     lappend result [winfo exists $f] [expr {$commands eq [list [list trace rename {calculation scaled} $name]]}] \
             [expr {[$tree item $row -text] eq $name && [$calc getTrace $name] eq $row}] \
-            [expr {[$tree set $input axis] eq $full && [$tree set $copy axis] eq $full}] \
+            [expr {[$tree set $input axis] eq $path && [$tree set $copy axis] eq $path}] \
             [expr {[$g element cget line1 -label] eq $full && [$g element cget line1 -ydata] eq $vector}] \
             [$g element cget line2 -label] [::app::element selected {Plot 1}] \
             [expr {[dict get [::app::element info {Plot 1} line2] xdata] eq $path}]
@@ -2924,13 +3037,13 @@ test properties-1.2 {RAW and trace rows, explicit axis override and retained tar
     update
     lappend result [$editor value name] [$editor edit name]
     set combo [$editor edit axis]
-    $combo set {sample.csv → signal}
+    $combo set {sample.csv signal}
     event generate $combo <<ComboboxSelected>>
     update
     lappend result [$editor value axis] [dict get [::app::trace info {sample.csv signal}] axis]
     ::app::session properties source calculation
     lappend result [$editor edit name] [catch {::app::session properties element missing bad}] [$editor value name]
-} -cleanup ::app::cleanup -result {plot0 {} signal {} {sample.csv → signal} {sample.csv signal} {} 1 calculation}
+} -cleanup ::app::cleanup -result {plot0 {} signal {} {sample.csv signal} {sample.csv signal} {} 1 calculation}
 
 test properties-1.3 {plot and waveform menus, selection changes, deletion and immediate reuse of line1} \
         -constraints displayAvailable -setup {
@@ -2967,7 +3080,7 @@ test properties-1.3 {plot and waveform menus, selection changes, deletion and im
     ::app::trace add $plot {sample.csv signal}
     update
     lappend result [$table get 1,0]
-} -cleanup ::app::cleanup -result {on false line1 true {sample.csv → signal} {false true} {} false {}}
+} -cleanup ::app::cleanup -result {on false line1 true {sample.csv signal} {false true} {} false {}}
 
 test properties-1.4 {reveal the hidden pane, edit a result and clear the sheet on removal} \
         -constraints displayAvailable -setup {
@@ -3025,7 +3138,7 @@ test properties-1.6 {axis picker pins an explicit trace and restores default wit
 } -body {
     set result [list [$editor value axis] [$editor value axisoverride]]
     ::app::record start
-    foreach choice {{sample.csv → time} {sample.csv → signal} default} {
+    foreach choice {{sample.csv time} {sample.csv signal} default} {
         set input [$editor edit axis]
         update
         set i [lsearch -exact [$input cget -values] $choice]
@@ -3035,7 +3148,7 @@ test properties-1.6 {axis picker pins an explicit trace and restores default wit
         lappend result [$editor value axisoverride] [dict get [::app::element info $plot $line] xdata]
     }
     lappend result [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
-} -cleanup ::app::cleanup -result {{sample.csv → time} Default Explicit {sample.csv time} Explicit {sample.csv signal} Default {sample.csv time} {{trace axis} {trace axis} {trace axis}}}
+} -cleanup ::app::cleanup -result {{sample.csv time} Default Explicit {sample.csv time} Explicit {sample.csv signal} Default {sample.csv time} {{trace axis} {trace axis} {trace axis}}}
 
 test properties-1.7 {Inspector is the only public name for the pane and its recorded actions} \
         -constraints displayAvailable -setup {
@@ -3132,13 +3245,13 @@ test properties-1.10 {a literal arrow in a RAW source name survives axis selecti
     ::app::record start
     set input [$editor edit axis]
     update
-    set i [lsearch -exact [$input cget -values] {input → run [1] → plot0 → v(vdd2)}]
+    set i [lsearch -exact [$input cget -values] {{input → run [1]} plot0 v(vdd2)}]
     $input current $i
     event generate $input <<ComboboxSelected>>
     update
     lappend result [$editor value axis] [expr {[dict get [::app::trace info $path] axis] eq $axis}] \
             [expr {[::app::record stop] eq [list [list trace axis $path $axis]]}]
-} -cleanup ::app::cleanup -result {true 0 false {input → run [1] → plot0 → time} {input → run [1] → plot0 → v(vdd2)} 1 1}
+} -cleanup ::app::cleanup -result {true 0 false {{input → run [1]} plot0 time} {{input → run [1]} plot0 v(vdd2)} 1 1}
 
 test inspector-1.1 {tab switches keep the viewport mapped and display only the selected tool} \
         -constraints displayAvailable -setup {

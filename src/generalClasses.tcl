@@ -1238,9 +1238,15 @@ oo::configurable create ::spicetracesurfer::Trace {
                     result, was reloaded or destroyed. A display axis alone creates no such dependency.
                     Saved samples remain readable. File traces always represent the current version.
                 }
+                -projection {
+                    Read-only origin of an automatic calculation, or an empty dictionary. The operation,
+                    input trace and creation ID identify a projection even after manual renaming. The path
+                    records the input names used for the generated name. The autoname flag controls display.
+                }
                 -axisstatus {
                     Live compatibility of the associated axis for real-valued plotting. Returns `valid`,
                     `missing`, `stale`, `complex`, `lengthMismatch` or `unknown` for unavailable metadata.
+                    RAW frequency coordinates can supply a real X vector even when stored as complex.
                     This checks the X trace independently of the result's own freshness and numeric type.
                 }
                 -axisoverride {
@@ -1255,8 +1261,60 @@ oo::configurable create ::spicetracesurfer::Trace {
             }
         }
     }
+    variable Projection
+    property projection -kind readable -get {
+        return $Projection
+    }
+    method path {} {
+        # Return the public Tcl list path using the current names of the owners.
+        set path [list [$source configure -name]]
+        set plot [my configure -rawplot]
+        if {$plot ne {}} {
+            lappend path [$plot configure -name]
+        }
+        return [linsert $path end $name]
+    }
+    method projectionName {operation results} {
+        # Allocate a literal calculation name without interpreting hierarchy components.
+        #  operation - real, mag or ph.
+        #  results - Existing calculation name to trace dictionary.
+        # Returns: The unique name and its optional collision suffix.
+        set base "${operation}([my path])"
+        set suffix {}
+        set number 1
+        while {[dict exists $results $base$suffix]} {
+            set suffix " #[incr number]"
+        }
+        return [list $base$suffix $suffix]
+    }
+    method refreshProjectionName {} {
+        # Follow an input rename while preserving manually named and stale results.
+        # Returns: True if this projection changed its name.
+        if {$Projection eq {} || ![dict get $Projection autoname] || [my configure -stale]} {
+            return false
+        }
+        set input [dict get $Projection trace]
+        if {![info object isa object $input] || [info object creationid $input] != [dict get $Projection id] ||
+                [$input path] eq [dict get $Projection path]} {
+            return false
+        }
+        lassign [$input projectionName [dict get $Projection operation] [$source getTraces]] new suffix
+        $source renameTrace $name $new
+        dict set Projection suffix $suffix
+        dict set Projection path [$input path]
+        dict set Projection autoname true
+        return true
+    }
+    method complexFrequency {} {
+        # RAW frequency coordinates can occupy complex slots in an AC file.
+        return [expr {[my configure -rawplot] ne {} && [string equal -nocase $type frequency] &&
+                [my configure -numtype] eq {complex}}]
+    }
     property name -set {
         my CheckMetadataWritable
+        if {$Projection ne {} && [info exists name] && $name ne $value} {
+            dict set Projection autoname false
+        }
         set name $value
     }
     property type -set {
@@ -1349,7 +1407,7 @@ oo::configurable create ::spicetracesurfer::Trace {
                 [catch {my configure -length} ny]} {
             return unknown
         }
-        if {$numeric eq {complex}} {
+        if {$numeric eq {complex} && ![$x complexFrequency]} {
             return complex
         }
         if {$nx != $ny} {
@@ -1441,6 +1499,7 @@ oo::configurable create ::spicetracesurfer::Trace {
         # type - Physical data type, for example voltage or time.
         # source - Owning DataSource object.
         # -vector - vectorName: Optional existing RBC vector whose ownership is assigned to the trace.
+        # -projection - Internal origin and naming metadata for a projected result.
         # -inputs - traces: Input trace objects whose file versions are captured for this calculation.
         #
         # The constructor validates the source through its setter. Registration with a source or plot is a separate
@@ -1454,7 +1513,10 @@ oo::configurable create ::spicetracesurfer::Trace {
             source
             -vector=
             {-inputs= -type list -default {}}
+            {-projection= -default {}}
         }]
+        set Projection [dict get $arguments projection]
+        dict unset arguments projection
         set FileVersions {}
         foreach input [dict get $arguments inputs] {
             if {[$input configure -stale]} {
@@ -1811,8 +1873,13 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 Complex inputs can produce real results, such as abs of a complex vector. Explicit real and complex
                 modes remain available. The physical `-type` option is independent of numeric type.
 
-                Only derive and publish create registered result traces; arbitrary temporary user vectors do not
-                become traces automatically. Publication moves the vector command into the calculation source's
+                The evaluator registers results through `derive`, `publish` and the `projection` method.
+                Call `$evaluator projection $input real`, `$evaluator projection $input mag` or
+                `$evaluator projection $input ph` to obtain one real result. Each result captures
+                the input file versions. Complex RAW frequency axes use a shared real calculation.
+                The frequency calculation itself has no axis, even with a configured fallback.
+
+                Temporary user vectors remain unregistered. Publication moves the vector into the calculation source's
                 namespace without copying samples, and removes any mapped array association. The old command name
                 becomes invalid; retrieve the new command through the returned trace's getVector method.
 
@@ -2360,6 +2427,85 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         }
         my CheckResultSource
     }
+    method projection {input operation} {
+        # Create or reuse a real calculation for a complex trace.
+        #  input - Current complex Trace object.
+        #  operation - real for the real part, mag for linear magnitude or ph for degrees.
+        #
+        # Results are keyed by input identity and operation, independently of their names.
+        # A complex RAW frequency used for X has one shared real projection with no axis.
+        # Returns: The calculation Trace object.
+        my CheckResultEdit project
+        if {$operation ni {real mag ph}} {
+            return -code error {Expected real, mag or ph}
+        }
+        if {[$input configure -numtype] ne {complex} || [$input configure -stale]} {
+            return -code error {Projection requires a current complex trace}
+        }
+        set id [info object creationid $input]
+        set results [$ResultSource getTraces]
+        dict for {name result} $results {
+            set meta [$result configure -projection]
+            if {$meta ne {} && [dict get $meta id] == $id && [dict get $meta operation] eq $operation &&
+                    ![$result configure -stale]} {
+                # Deleting the independent coordinate leaves saved Y samples usable.
+                set previous [$result defaultAxis]
+                if {[dict exists $meta frequency] && ($previous eq {} || [$previous configure -stale])} {
+                    lassign [dict get $meta frequency] frequency creation
+                    if {[info object isa object $frequency] && [info object creationid $frequency] == $creation &&
+                            [$frequency complexFrequency] && [$result axisStatus $frequency] eq {valid}} {
+                        set override [$result configure -axisoverride]
+                        $result configure -axis [my projection $frequency real]
+                        if {$override ne {}} {
+                            $result configure -axisoverride $override
+                        }
+                    }
+                }
+                return $result
+            }
+        }
+        set axis [$input configure -axis]
+        if {$axis ne {} && ![info object isa typeof $axis ::spicetracesurfer::Trace]} {
+            return -code error {The input axis is not a trace}
+        }
+        set metadata [dict create operation $operation trace $input id $id path [$input path] autoname true]
+        set type [$input configure -type]
+        switch $operation {
+            real {
+                set expression {real($samples)}
+                if {[$input complexFrequency]} {
+                    set axis {}
+                }
+            }
+            mag {
+                set expression {abs($samples)}
+            }
+            ph {
+                set type phase
+                set degrees [expr {180.0 / acos(-1.0)}]
+                set expression {arg($samples) * $degrees}
+            }
+        }
+        set samples [$input getVector]
+        set vector [rbc::vector expr -name [my NewVectorName] $expression]
+        try {
+            if {$axis ne {} && [$axis complexFrequency]} {
+                dict set metadata frequency [list $axis [info object creationid $axis]]
+                set axis [my projection $axis real]
+            }
+            lassign [$input projectionName $operation [$ResultSource getTraces]] name suffix
+            dict set metadata suffix $suffix
+            set inputs [dict create traces [dict create $input 1] resolvedAxis $axis]
+            return [my PublishVector [dict create name $name type $type] $vector $inputs $metadata]
+        } on error {message options} {
+            catch {rbc::vector destroy $vector}
+            if {[dict exists $metadata frequency] && [info object isa object $axis] &&
+                    [$axis getOwner] eq $ResultSource && ![dict exists $results [$axis configure -name]]} {
+                $ResultSource removeTrace [$axis configure -name]
+            }
+            return -options $options $message
+        }
+    }
     method renameResult {old new} {
         # Rename an existing result while preserving its axis and calculation dependencies.
         # old - Current local name.
@@ -2567,16 +2713,21 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         }
         return [my PublishVector $arguments $vector {}]
     }
-    method PublishVector {arguments vector inputs} {
-        set axis [my ResultAxis $arguments $vector [dict getdef $inputs axes {}]]
+    method PublishVector {arguments vector inputs {projection {}}} {
+        if {[dict exists $inputs resolvedAxis]} {
+            # A projection may deliberately have no X coordinate, even with -defaultaxis set.
+            set axis [dict get $inputs resolvedAxis]
+        } else {
+            set axis [my ResultAxis $arguments $vector [dict getdef $inputs axes {}]]
+        }
         set traces [dict getdef $inputs traces {}]
         # Only expression reads contribute file versions. Resolve the display axis independently.
         set owner [::spicetracesurfer::Trace findByVector $vector]
         if {$owner ne {}} {
             return -code error "Vector is already owned by trace '$owner'"
         }
-        set object [::spicetracesurfer::Trace new -inputs [dict keys $traces] -- [dict get $arguments name]\
-                            [dict get $arguments type] $ResultSource]
+        set object [::spicetracesurfer::Trace new -inputs [dict keys $traces] -projection $projection --\
+                            [dict get $arguments name] [dict get $arguments type] $ResultSource]
         set original $vector
         set mapping [$vector variable]
         set moved 0

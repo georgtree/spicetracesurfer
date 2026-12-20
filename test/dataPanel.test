@@ -91,7 +91,7 @@ test dataPanel-1.2 {same axis names from different RAW sources remain distinct o
         }
     }
     lappend result [$tree column axis -width]
-} -cleanup ::datatest::cleanup -result {frequency {run [1].raw → plot0 → frequency} 1 frequency {run [2].raw → plot0 → frequency} 80}
+} -cleanup ::datatest::cleanup -result {frequency {{run [1].raw} plot0 frequency} 1 frequency {{run [2].raw} plot0 frequency} 80}
 
 test fileSources-3.1 {collapse all closes nested plots and preserves trace selection and focus} \
         -constraints displayAvailable -setup {
