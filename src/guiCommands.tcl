@@ -1712,6 +1712,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         list          List
         info          Info
         axis          Axis
+        configure     Configure
         selected      Selected
         clear         Clear
         select        Select
@@ -1747,6 +1748,44 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         return [$w graph element names]
     }
 
+    proc Configure {session args} {
+        # Edit one waveform on an ordinary graph or track graph.
+        #  plot - Plot title.
+        #  element - Local element name.
+        #  -label text - Use a fixed legend label.
+        #  -followlabel boolean - Regenerate the label from the Y trace or freeze the current label.
+        #  -hideplot boolean - Hide the waveform while retaining its legend entry.
+        #  -color color - Line colour.
+        #  -linewidth pixels - Integer line width from 0 to 32767.
+        #  -dashes pattern - Up to ten integer lengths from 1 to 255 or an empty list for a solid line.
+        #  -symbol name - Symbol shape or `none`.
+        #  -pixels size - Integer symbol size from 1 to 32767.
+        #  -outline color - Symbol outline colour.
+        #  -fill color - Symbol fill colour or an empty string for hollow symbols.
+        #
+        # Use `auto` for any pen option to restore that field. Supply -label and -followlabel separately.
+        # Use `element axis` to change the Y mapping. Selection and plot inheritance are preserved.
+        #
+        # Synopsis: plot element option value ?option value ...?
+        # Returns: An empty string.
+        set opts [Parse {element configure} {Edit one waveform. Use auto to restore individual pen options} {
+            {plot -help {Plot title}}
+            {element -help {Element name}}
+            {-label= -help {Fixed legend label}}
+            {-followlabel= -type boolean -help {Follow the Y trace label}}
+            {-hideplot= -type boolean -help {Hide waveform but keep legend entry}}
+            {-color= -help {Line colour}}
+            {-linewidth= -help {Line width in pixels}}
+            {-dashes= -help {Dash lengths or empty for solid}}
+            {-symbol= -enum {auto none circle square triangle diamond plus cross arrow splus scross} -help {Symbol}}
+            {-pixels= -help {Symbol size in pixels}}
+            {-outline= -help {Symbol outline colour}}
+            {-fill= -help {Symbol fill colour or empty for hollow}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        Call $w ConfigureElement [dict get $opts element] [dict remove $opts plot element]
+    }
+
     proc Info {session args} {
         # Read element properties.
         #  plot - Plot title.
@@ -1757,7 +1796,8 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         #
         # Synopsis: plot element
         # Returns: A dictionary with name, selected, label, pen, mapx, mapy, xdata and ydata. Track graphs also
-        # report track.
+        # report track. Ordinary and track graphs include followlabel, hideplot, current line pen values
+        # and the names of overridden pen options for automatic pens.
         set opts [Parse {element info} {Read element properties} {
             {plot -help {Plot title}}
             {element -help {element name}}
@@ -1779,6 +1819,9 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         foreach key {xdata ydata} {
             set vector [$w graph element cget $name -$key]
             dict set result $key [TracePath [::spicetracesurfer::Trace findByVector $vector]]
+        }
+        if {[$w configure -type] in {graph trackgraph}} {
+            set result [dict merge $result [Call $w ElementProperties $name]]
         }
         return $result
     }

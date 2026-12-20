@@ -337,6 +337,37 @@ test trackGraph-1.6 {a track with a marker is protected and shared pens survive 
     lappend result [$g element names] [$g pen names auto*]
 } -cleanup ::tracktest::cleanup -result {disabled navy shared auto1}
 
+test plotWindow-element-1.1 {shared and external pens are protected, with no partial label edit} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    ::pwtest::add $g voltage
+    $g element create shared -pen auto1
+    $g pen create external -color green
+    $g element create foreign -pen external
+    set label [$g element cget line1 -label]
+    set ns [info object namespace .plot]
+} -body {
+    set result [lmap name {line1 foreign} {
+        catch {namespace eval $ns [list my ConfigureElement $name {label New color blue}]}
+    }]
+    lappend result [expr {[$g element cget line1 -label] eq $label}] [$g pen cget external -color] \
+            [namespace eval $ns {set ElementOverrides}]
+} -cleanup ::pwtest::cleanup -result {1 1 1 green {}}
+
+test plotWindow-element-1.2 {track removal releases sparse policy before reusing the element name} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    set track [.plot addTrack]
+    ::pwtest::add $g voltage default $track
+    set ns [info object namespace .plot]
+} -body {
+    namespace eval $ns {my ConfigureElement line1 {label Fixed linewidth 4}}
+    set result [list [namespace eval $ns {set ElementOverrides}]]
+    .plot removeTrack $track
+    ::pwtest::add $g current
+    lappend result [namespace eval $ns {set ElementOverrides}] [$g pen cget auto1 -linewidth]
+} -cleanup ::pwtest::cleanup -result {{line1 {label linewidth}} {} 2}
+
 test plotWindow-axes-1.1 {keys use quantity and representation, with balanced extra margins} \
         -constraints displayAvailable -setup {
     set g [::pwtest::make]

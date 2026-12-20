@@ -2013,12 +2013,14 @@ test recording-2.1 {replay a mixed session after graph edits, repeated renames a
         element select $p [list $a $b]
         element remove $p -elements [list $a]
         element clear $p
+        element configure $p $b -label {Gate [V]} -linewidth 4
         data rename $raw First
         data rename First {Run $2}
         set t [plot add -type trackgraph -relative $p -side bottom]
         set second [track add $t]
         set line [trace add $t [list $csv V(n001)] -track $second]
         element select $t [list $line]
+        element configure $t $line -symbol diamond -color #336699
         prefs set -traceLabelFormat plot
         plot configure $t -plotgrid on
         plot reset $t
@@ -3479,6 +3481,106 @@ test properties-1.3 {plot and waveform menus, selection changes, deletion and im
     lappend result [$table get 1,0]
 } -cleanup ::app::cleanup -result {on false line1 true {sample.csv signal} {false true} {} false {}}
 
+test elementEdit-1.1 {edit the selected waveform through the inspector on either graph type} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set editor [::app::widget properties]
+    set first [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set second [::app::addPane {Track graph}]
+} -body {
+    set result {}
+    foreach w [list $first $second] p {{Plot 1} {Plot 2}} {
+        set args {}
+        if {$w eq $second} {
+            set args [list -track [::app::track add $p]]
+        }
+        set e [::app::trace add $p {sample.csv signal} {*}$args]
+        ::app::element select $p [list $e]
+        set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
+        uplevel #0 [$menu cget -postcommand]
+        $menu invoke Properties...
+        update
+        ::app::record start
+        set input [$editor edit label]
+        $input delete 0 end
+        $input insert 0 {ADC [1]}
+        $editor commit
+        update
+        set input [$editor edit symbol]
+        $input set diamond
+        $editor commit
+        update
+        set info [::app::element info $p $e]
+        foreach key {pen overrides} {
+            if {![catch {$editor value $key}] || [dict get $info $key] eq {}} {
+                error "Expected $key only in element info"
+            }
+        }
+        set axis [$editor edit mapy]
+        set right [lindex [$axis cget -values] end]
+        $axis set $right
+        $editor commit
+        update
+        set expected [list [list element configure $p $e -label {ADC [1]}] \
+                [list element configure $p $e -symbol diamond] [list element axis $p $right -elements $e]]
+        lappend result [expr {[::app::record stop] eq $expected}] [$editor value label] [$editor value followlabel] \
+                [$editor value symbol] [expr {[$editor value mapy] eq $right}] [$editor value selected] \
+                [dict get [::app::plot info $p] inheritpreferences]
+    }
+    set result
+} -cleanup ::app::cleanup -result {1 {ADC [1]} false diamond 1 true 1 1 {ADC [1]} false diamond 1 true 1}
+
+test elementEdit-1.2 {sparse overrides survive theme, rename and label propagation, then reset independently} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    set g [::app::graph]
+    set e [::app::trace add $p {sample.csv signal}]
+    set other [::app::trace add $p {sample.csv signal}]
+    ::app::prefs set -theme light
+    update
+} -body {
+    set initial [::app::element info $p $e]
+    set color [dict get $initial color]
+    set pens [$g pen names]
+    ::app::element configure $p $e -label Fixed -color $color -linewidth 5 -dashes {4 2} -symbol circle \
+            -pixels 8 -outline red -fill {} -hideplot true
+    ::app::data rename sample.csv Input
+    ::app::prefs set -theme dark -traceLabelFormat short
+    update
+    set info [::app::element info $p $e]
+    set result [list [dict get $info label] [expr {[dict get $info color] eq $color}] [dict get $info overrides] \
+            [dict get $info hideplot] [dict get $info dashes] [dict get $info pixels] [dict get $info fill] \
+            [dict get [::app::element info $p $other] label]]
+    ::app::element configure $p $e -followlabel true -color auto -hideplot false
+    set info [::app::element info $p $e]
+    lappend result [dict get $info label] [expr {[dict get $info color] ne $color}] [dict get $info linewidth] \
+            [expr {[$g pen names] eq $pens}]
+    $g pen configure [dict get $info pen] -linewidth 6
+    lappend result [dict get [::app::element info $p $e] linewidth]
+    ::app::element remove $p -elements $e
+    set new [::app::trace add $p {Input signal}]
+    lappend result $new [dict get [::app::element info $p $new] overrides]
+} -cleanup ::app::cleanup -result {Fixed 1 {color dashes fill linewidth outline pixels symbol} 1 {4 2} 8 {} signal signal 1 5 1 6 line1 {}}
+
+test elementEdit-1.3 {rejected edits leave the element, normal pen and recording untouched} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    set e [::app::trace add $p {sample.csv signal}]
+    set original [::app::element info $p $e]
+} -body {
+    ::app::record start
+    set errors [lmap options {{} {-label bad -followlabel true} {-color red -linewidth -1} {-symbol wrong}
+            {-color impossibleColour} {-dashes {1 256}} {-pixels 0} {-label test -hideplot maybe}} {
+        catch {::app::element configure $p $e {*}$options}
+    }]
+    list $errors [expr {[::app::element info $p $e] eq $original}] [::app::record stop]
+} -cleanup ::app::cleanup -result {{1 1 1 1 1 1 1 1} 1 {}}
+
 test properties-1.4 {reveal the hidden pane, edit a result and clear the sheet on removal} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -3503,7 +3605,7 @@ test properties-1.4 {reveal the hidden pane, edit a result and clear the sheet o
     lappend result [$editor.table get 1,0] [expr {[$book select] eq "$book.dataPanel"}]
 } -cleanup ::app::cleanup -result {1 {scaled data} {{scaled data}} {} 1}
 
-test plotSettings-live-1.1 {inspector and plot info distinguish RBC rendering from configured preferences} \
+test plotSettings-live-1.1 {ordinary plot diagnostics remain available only through plot info} \
         -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}
@@ -3516,13 +3618,18 @@ test plotSettings-live-1.1 {inspector and plot info distinguish RBC rendering fr
     set state [::app::plot info $p]
     ::app::session properties plot $p
     update
-    set result [lmap key {title displaytitle showplottitles titlevisible plotgrid gridvisible showplotlegend
-            legendvisible inheritpreferences} {
-        list [dict get $state $key] [$editor value $key]
+    set result [lmap key {title showplottitles plotgrid showplotlegend inheritpreferences} {
+        $editor value $key
     }]
+    foreach key {displaytitle titlevisible gridvisible legendvisible} {
+        if {![catch {$editor value $key}]} {
+            error "Unexpected inspector row $key"
+        }
+        lappend result [dict get $state $key]
+    }
     $g grid configure -hide true
     lappend result [dict get [::app::plot info $p] gridvisible]
-} -cleanup ::app::cleanup -result {{{Plot 1} {Plot 1}} {External External} {0 false} {1 true} {default default} {1 true} {1 true} {0 false} {1 true} 0}
+} -cleanup ::app::cleanup -result {{Plot 1} false default true true External 1 1 0 0}
 
 test plotSettings-live-1.2 {a local plot keeps its policy and records only the rename} \
         -constraints displayAvailable -setup {
@@ -3536,6 +3643,26 @@ test plotSettings-live-1.2 {a local plot keeps its policy and records only the r
     set info [::app::plot info Output]
     list $commands [dict get $info displaytitle] [dict get $info inheritpreferences] [dict get $info plotgrid]
 } -cleanup ::app::cleanup -result {{{plot rename {Plot 1} Output}} Output 0 on}
+
+test plotSettings-live-1.3 {track graph inspector keeps legend mode and omits all rendering diagnostics} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p [::app::plot add -type trackgraph]
+    ::app::track add $p
+    set editor [::app::widget properties]
+} -body {
+    ::app::plot configure $p -tracklegendmode perTrack -plotgrid on
+    ::app::session properties plot $p
+    update
+    set state [::app::plot info $p]
+    set result [list [$editor value tracklegendmode] [$editor value plotgrid]]
+    foreach key {displaytitle titlevisible gridvisible legendvisible visibletrackgrids visibletracklegends} {
+        if {![dict exists $state $key] || ![catch {$editor value $key}]} {
+            error "Expected $key only in plot info"
+        }
+    }
+    lappend result [dict get $state visibletrackgrids] [dict get $state visibletracklegends]
+} -cleanup ::app::cleanup -result {perTrack on {track1 track2} {track1 track2}}
 
 test properties-1.5 {track settings, plot rename and removal follow the same window} \
         -constraints displayAvailable -setup {

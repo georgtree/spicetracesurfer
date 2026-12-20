@@ -49,6 +49,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBelement clear\fP \fIplot\fP
 .br
+\fBelement configure\fP \fIplot element option value ?option value \&.\&.\&.?\fP
+.br
 \fBelement info\fP \fIplot element\fP
 .br
 \fBelement list\fP \fIplot\fP
@@ -846,6 +848,9 @@ Assign plotted waveforms to an existing Y axis in the same graph or track\&.
 \fIclear\fP
 Clear the selection\&.
 .TP
+\fIconfigure\fP
+Edit one waveform on an ordinary graph or track graph\&.
+.TP
 \fIinfo\fP
 Read element properties\&.
 .TP
@@ -941,6 +946,65 @@ Clears the active legend entries and keeps the plotted waveforms\&.
 An empty string\&.
 .PP
 .RS -4n
+\fBelement configure\fR (::commandReference::public)
+.RE
+.PP
+Edit one waveform on an ordinary graph or track graph\&.
+.RS 4n
+\fBelement configure\fP \fIplot element option value ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+element
+Local element name\&.
+.TP
+-color color
+Line colour\&.
+.TP
+-dashes pattern
+Up to ten integer lengths from 1 to 255 or an empty list for a solid line\&.
+.TP
+-fill color
+Symbol fill colour or an empty string for hollow symbols\&.
+.TP
+-followlabel boolean
+Regenerate the label from the Y trace or freeze the current label\&.
+.TP
+-hideplot boolean
+Hide the waveform while retaining its legend entry\&.
+.TP
+-label text
+Use a fixed legend label\&.
+.TP
+-linewidth pixels
+Integer line width from 0 to 32767\&.
+.TP
+-outline color
+Symbol outline colour\&.
+.TP
+-pixels size
+Integer symbol size from 1 to 32767\&.
+.TP
+-symbol name
+Symbol shape or none\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use auto for any pen option to restore that field\&. Supply -label and -followlabel separately\&.
+Use element axis to change the Y mapping\&. Selection and plot inheritance are preserved\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
 \fBelement info\fR (::commandReference::public)
 .RE
 .PP
@@ -968,7 +1032,8 @@ owner\&.
 \fBReturn value\fR
 .PP
 A dictionary with name, selected, label, pen, mapx, mapy, xdata and ydata\&. Track graphs also
-report track\&.
+report track\&. Ordinary and track graphs include followlabel, hideplot, current line pen values
+and the names of overridden pen options for automatic pens\&.
 .PP
 .RS -4n
 \fBelement list\fR (::commandReference::public)

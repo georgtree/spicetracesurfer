@@ -72,12 +72,14 @@ namespace eval ::spicetracesurfer::gui {
         Read the displayed title from RBC. Comparing it with that snapshot protects a title changed
         directly through RBC from being overwritten during a rename or automatic cleanup.
 
-        Apply the same convention to any future `ElementSettings` dictionary. A palette index and
-        the names of explicitly overridden options belong there. A user may deliberately choose the
-        current automatic colour, so comparing colours cannot recover that intent. Read the current
-        pen from the element and the values from that pen. Do not mirror pen values, selection,
-        track membership, axis mappings or vector bindings. When transferring an element to another
-        graph, read the explicitly overridden values at transfer time.
+        `ElementOverrides` maps a local element name to the fields explicitly set by the user.
+        A missing entry means that the label and all pen fields follow their defaults. The normal
+        pen name `autoN` already encodes the palette slot. Read the pen from the element and the
+        values from that pen, including during selection. A user may deliberately choose the current
+        automatic colour, so comparing colours cannot recover that intent. Theme changes skip pinned
+        fields. Deletion drops the entry before the name can be reused. Read the explicitly overridden
+        values at transfer time. Keep selection, track membership, visibility, axis mappings and
+        vector bindings in RBC.
 
         ### Application commands
 
@@ -196,7 +198,8 @@ namespace eval ::spicetracesurfer::gui {
         | RAW plot   | None                                                   | Read-only metadata                              |
         | Trace      | Calculation name and display axis override             | `trace rename`, `trace axis`                    |
         | Plot       | Title, inheritance, legend, grid and label settings    | `plot rename`, `plot inherit`, `plot configure` |
-        | Element    | Selection of this waveform                             | `element select`                                |
+        | Element    | Legend label, visibility, line and symbol style        | `element configure`                             |
+        | Element    | Selection and Y axis within the current graph or track | `element select`, `element axis`                |
         | Axis       | Y name, title, scale, limits, visibility and ticks     | `axis rename`, `axis configure`                 |
 
         The session stores object identity and resolves names at the time of each edit. Plot windows
@@ -209,6 +212,38 @@ namespace eval ::spicetracesurfer::gui {
         To support another target, add its public address to `session properties`, resolve the current
         address in PropertyPath, then describe the editable fields in RefreshProperties and dispatch
         them in ApplyProperty. Additional fields from the info command are read-only by default.
+
+        #### Waveform properties
+
+        On an ordinary graph or track graph, select one waveform with Ctrl+click and open
+        **Selected waveforms → Properties...**. The Y axis list uses the margins of that waveform's
+        own graph or track. Changing it affects only the inspected waveform, even if the selection
+        later changes. Hide waveform keeps its legend entry. Clear selection to see the normal pen
+        without the active highlight.
+
+        Editing Label fixes the text across source renames and format changes. Turn on Follow trace
+        label to regenerate it immediately. Turn it off to freeze the current text. Enter `auto` in
+        a pen field or choose it in Symbol to resume automatic styling for that field. Line colour,
+        symbol outline and symbol fill are independent. The inspector omits the internal pen name
+        and override list. Use `element info` to query `pen` and `overrides`.
+        The inspector edits one existing automatic pen. A shared pen or an externally named pen
+        cannot be restyled through this command.
+
+        For example, in a fresh session at the repository root:
+
+        ```tcl
+        data open test/tran.raw
+        set p {Plot 1}
+        set e [trace add $p {tran.raw plot0 v(vdd)}]
+        element configure $p $e -label Supply -color #2979ff -linewidth 3 -dashes {6 3}
+        element configure $p $e -symbol circle -pixels 7 -outline #2979ff -fill {}
+        element configure $p $e -followlabel true -color auto
+        element info $p $e
+        ```
+
+        The inspector calls `element configure` through the session. The command resolves the plot
+        and calls ConfigureElement. Only the successful command enters the recording. Automatic
+        restyling and label refreshes add no commands and leave plot inheritance unchanged.
 
         ### Console calculations
 
@@ -599,9 +634,9 @@ namespace eval ::spicetracesurfer::gui {
         for the current defaults. Both keep the original grid visibility to resolve `default`.
         The construction guard suppresses the initial track event independently of the reset policy.
 
-        Read the following fields through `plot info`. The inspector shows the rendering fields as
-        read-only values. Each query reads RBC again. After a direct RBC edit, reopen Properties
-        to refresh an already open inspector.
+        The plot inspector shows the configured choices in the first column below. Use `plot info`
+        to compare those choices with the current rendering. Each query reads the rendering fields
+        directly from RBC. These diagnostic fields are omitted from the inspector.
 
         | Configured choice               | Current rendering                     | Meaning                                  |
         |---------------------------------|---------------------------------------|------------------------------------------|
@@ -629,7 +664,7 @@ namespace eval ::spicetracesurfer::gui {
         name, `plot` adds the plot name and `full` (the default) also includes the source name. A trace
         directly owned by a source omits the plot component. The arrow is a display separator only.
 
-        A format change updates existing elements in following graphs. A local choice also applies to
+        A format change updates automatic labels in following graphs. A local choice also applies to
         future additions to that graph. Right-click a source row and choose **Rename source...** to change
         its display name. Names must contain non-whitespace text and be unique within the session. Comparison
         is literal and case-sensitive. The session replaces the file alias in its evaluator. The file path,
@@ -644,11 +679,11 @@ namespace eval ::spicetracesurfer::gui {
         Leaving the editor commits a valid change and discards an invalid one. Only accepted changes
         are recorded as `data rename` or `trace rename`.
 
-        A source rename refreshes full labels for that source. A trace rename refreshes every label
+        A source rename refreshes automatic full labels. A trace rename refreshes each automatic label
         format for the affected Y vector. This includes hidden, floating and locally configured graphs.
         A direct change to `-name` emits no notification. Call `$plotsPanel refreshTraceLabels $source` to
         refresh one source or omit the argument for all labels. Each refresh uses a temporary Y vector index.
-        It leaves unknown vectors alone and replaces custom labels on recognised Y vectors. Independent
+        It preserves fixed labels and unknown vectors. Direct RBC edits do not pin a label. Independent
         X vectors, element names and pen assignments do not participate in the lookup.
 
         ### Changing a trace axis
@@ -2726,6 +2761,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                         $axis $override]
             }
             plot {
+                set values [dict remove $values displaytitle titlevisible gridvisible legendvisible\
+                        visibletrackgrids visibletracklegends]
                 dict set editors title text
                 foreach key {inheritpreferences showplottitles showplotlegend} {
                     dict set editors $key {choice false true}
@@ -2757,6 +2794,20 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             element {
                 dict set editors selected {choice false true}
+                if {[dict exists $values followlabel]} {
+                    dict set editors label text
+                    dict set editors followlabel {choice false true}
+                    dict set editors hideplot {choice false true}
+                    dict set editors mapy [list dynamic [namespace code [list my ElementAxisChoices $object $element]]]
+                }
+                set values [dict remove $values pen overrides]
+                if {[dict exists $values color]} {
+                    foreach key {color linewidth dashes pixels outline fill} {
+                        dict set editors $key text
+                    }
+                    dict set editors symbol {choice auto none circle square triangle diamond plus cross arrow
+                            splus scross}
+                }
             }
         }
         set labels {
@@ -2764,11 +2815,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             csvbatchsize {Batch size} csvnametemplate {Name template} renameEnabled Renamable
             plotname Analysis numtype {Number type} axisstatus {Axis status} axisoverride {Axis mode}
             inheritpreferences Inherit showplottitles {Show title} showplotlegend {Show legends} plotgrid {Grid mode}
-            displaytitle {Displayed title} titlevisible {Title visible} gridvisible {Grid visible}
-            legendvisible {Global legend visible} visibletrackgrids {Tracks with grids}
-            visibletracklegends {Tracks with legends}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
-            xdata {X trace} ydata {Y trace}
+            xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
+            color {Line colour} pixels {Symbol size} outline {Symbol outline} fill {Symbol fill}
             id {Axis ID} key {Quantity key} followname {Title follows name} limits {Displayed limits}
             min Minimum max Maximum logscale Logarithmic descending Reversed hide Hidden loose {Round limits}
             showticks {Show ticks} stepsize {Major step} rotate {Label angle} ticklength {Tick length}
@@ -2777,7 +2826,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set rows {}
         dict for {key value} $values {
             if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend selected
-                    titlevisible gridvisible legendvisible followname logscale descending hide showticks titlealternate}} {
+                    followlabel hideplot followname logscale descending hide showticks titlealternate}} {
                 set value [expr {$value ? {true} : {false}}]
             }
             set label [dict getdef $labels $key [string totitle $key]]
@@ -2836,6 +2885,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 axis.hide - axis.loose - axis.showticks - axis.stepsize - axis.subdivisions - axis.rotate -
                 axis.ticklength - axis.linewidth - axis.titlealternate {
                     my Execute axis configure {*}$path -$key $value
+                }
+                element.mapy {
+                    my Execute element axis [lindex $path 0] $value -elements [list $element]
+                }
+                element.label - element.followlabel - element.hideplot - element.color - element.linewidth -
+                element.dashes - element.symbol - element.pixels - element.outline - element.fill {
+                    my Execute element configure {*}$path -$key $value
                 }
                 element.selected {
                     if {($element in [$object selectedElements]) != !!$value} {
@@ -3008,6 +3064,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         my GuiAction trace remove [::spicetracesurfer::gui::commands::TracePath $trace]
+    }
+    method ElementAxisChoices {window element} {
+        # Resolve current public Y names when the inspector opens the axis picker.
+        #  window - Inspected plot window.
+        #  element - Waveform whose track determines the available margins.
+        set axes [::spicetracesurfer::gui::commands::Call $window ElementAxes [list $element]]
+        return [lmap axis [dict keys $axes] {
+            $window axisName $axis
+        }]
     }
     method AxisCandidates {trace} {
         # Collect compatible axes only when opening a picker.
@@ -5645,7 +5710,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #  target - A source for full labels, a single trace for any format, or empty for all labels.
         #
         # Includes hidden, floating and locally configured graphs. Labels on elements without
-        # an identifiable Y trace are preserved. No graph or element is recreated.
+        # an identifiable Y trace and explicitly fixed labels are preserved. No graph or element is recreated.
         # Returns: The number of labels changed.
         set changed 0
         set single [info object isa typeof $target ::spicetracesurfer::Trace]
@@ -5816,6 +5881,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid InitialPreferences Selection
+    variable ElementOverrides
     variable Title Initialized preferencescommand destinationscommand AxisSettings AxisSerial
     property type -kind readable -get {
         return [$Graphtoolbar configure -type]
@@ -5860,6 +5926,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                                   -interactive -menupostcommand ::ttkmenu::popup]
         WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
         set Graph [$Graphtoolbar subwidget graph]
+        set ElementOverrides {}
         set AxisSettings {}
         set AxisSerial 0
         $Graphtoolbar configure -axislabelcommand [namespace code {my AxisDisplayName}]
@@ -6148,9 +6215,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method SetLineStyles {} {
         # Refresh automatic pens for the current theme and leave other named pens untouched.
+        set pinned {}
+        dict for {element fields} $ElementOverrides {
+            if {[$Graph element exists $element]} {
+                set pen [$Graph element cget $element -pen]
+                foreach key $fields {
+                    dict lappend pinned $pen -$key
+                }
+            }
+        }
         foreach pen [$Graph pen names auto*] {
-            set style [my AutoPenStyle $pen]
-            if {$style ne {}} {
+            set style [dict remove [my AutoPenStyle $pen] {*}[dict getdef $pinned $pen {}]]
+            if {[dict size $style]} {
                 $Graph pen configure $pen {*}$style
             }
         }
@@ -7088,6 +7164,132 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $menu entryconfigure $index -state [expr {$enabled ? {normal} : {disabled}}]
         }
     }
+    method ElementProperties {element} {
+        # Read current rendering values from RBC and combine them with local editing policies.
+        #  element - Existing waveform name.
+        #
+        # Returns: Inspector fields for this element and its normal automatic pen.
+        set fields [dict getdef $ElementOverrides $element {}]
+        set result [dict create followlabel [expr {{label} ni $fields}] hideplot [$Graph element cget $element -hideplot]]
+        set pen [$Graph element cget $element -pen]
+        if {[regexp {^auto[1-9][0-9]*$} $pen]} {
+            foreach key {color linewidth dashes symbol pixels outline fill} {
+                dict set result $key [$Graph pen cget $pen -$key]
+            }
+            dict set result overrides [lsearch -all -inline -not -exact $fields label]
+        }
+        return $result
+    }
+    method ValidatePenField {key value} {
+        # Validate a manual pen field before changing any RBC settings.
+        #  key - Pen option without the leading dash.
+        #  value - Proposed manual setting.
+        switch -- $key {
+            color - outline - fill {
+                if {$key ne {fill} || $value ne {}} {
+                    winfo rgb $Graph $value
+                }
+            }
+            linewidth - pixels {
+                set minimum [expr {$key eq {pixels} ? 1 : 0}]
+                if {![string is integer -strict $value] || $value < $minimum || $value > 32767} {
+                    error "Expected an integer from $minimum to 32767 for -$key"
+                }
+            }
+            dashes {
+                if {[llength $value] > 10} {
+                    error {Supply at most ten dash lengths}
+                }
+                foreach length $value {
+                    if {![string is integer -strict $length] || $length < 1 || $length > 255} {
+                        error {Dash lengths must be integers from 1 to 255}
+                    }
+                }
+            }
+        }
+    }
+    method ConfigureElement {element options} {
+        # Edit the normal pen in place and remember only the names of explicit overrides.
+        #  element - Local waveform name.
+        #  options - Parsed fields without leading dashes.
+        if {[my configure -type] ni {graph trackgraph}} {
+            error {Element editing requires an ordinary graph or track graph}
+        }
+        if {$element ni [$Graph element names]} {
+            error "Unknown element '$element'"
+        }
+        if {![dict size $options]} {
+            error {Supply at least one element option}
+        }
+        if {[dict exists $options label] && [dict exists $options followlabel]} {
+            error {Supply -label and -followlabel separately}
+        }
+        set fields [dict getdef $ElementOverrides $element {}]
+        set changes {}
+        if {[dict exists $options hideplot]} {
+            dict set changes -hideplot [dict get $options hideplot]
+        }
+        if {[dict exists $options label] || [dict exists $options followlabel]} {
+            set fields [lsearch -all -inline -not -exact $fields label]
+            if {[dict getdef $options followlabel false]} {
+                set trace [::spicetracesurfer::Trace findByVector [$Graph element cget $element -ydata]]
+                if {$trace eq {}} {
+                    error {The Y vector has no trace for automatic labelling}
+                }
+                dict set changes -label [TraceLabel $trace [my configure -tracelabelformat]]
+            } else {
+                lappend fields label
+                if {[dict exists $options label]} {
+                    dict set changes -label [dict get $options label]
+                }
+            }
+        }
+        set edits [dict remove $options label followlabel hideplot]
+        if {[dict size $edits]} {
+            set pen [$Graph element cget $element -pen]
+            set defaults [my AutoPenStyle $pen]
+            if {![dict size $defaults]} {
+                error {Editing requires an automatic waveform pen}
+            }
+            foreach other [$Graph element names] {
+                if {$other ne $element && [$Graph element cget $other -pen] eq $pen} {
+                    error {Cannot edit a pen shared by multiple waveforms}
+                }
+            }
+            set style {}
+            set previous {}
+            dict for {key value} $edits {
+                set fields [lsearch -all -inline -not -exact $fields $key]
+                if {$value eq {auto}} {
+                    set value [dict get $defaults -$key]
+                } else {
+                    my ValidatePenField $key $value
+                    lappend fields $key
+                }
+                dict set previous -$key [$Graph pen cget $pen -$key]
+                dict set style -$key $value
+            }
+        }
+        try {
+            if {[dict size $edits]} {
+                $Graph pen configure $pen {*}$style
+            }
+            if {[dict size $changes]} {
+                $Graph element configure $element {*}$changes
+            }
+        } on error {message options} {
+            if {[dict size $edits]} {
+                $Graph pen configure $pen {*}$previous
+            }
+            return -options $options $message
+        }
+        if {[llength $fields]} {
+            dict set ElementOverrides $element [lsort $fields]
+        } else {
+            dict unset ElementOverrides $element
+        }
+        return
+    }
     method EditElement {} {
         # Request inspection of exactly one selected waveform.
         set selected [my selectedElements]
@@ -7314,6 +7516,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
         $Graph element delete {*}$elements
+        foreach element $elements {
+            dict unset ElementOverrides $element
+        }
         my ReleaseAxes $axes
         foreach element [$Graph element names] {
             dict unset pens [$Graph element cget $element -pen]
@@ -7339,7 +7544,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return [my UpdateTraceLabels [my configure -tracelabelformat] {*}$args]
     }
     method UpdateTraceLabels {format args} {
-        # Relabel recognised elements using their Y vector commands.
+        # Relabel recognised elements that still follow their Y trace.
         #  format - Label format to apply.
         #  args - Optional ownership snapshot from the panel.
         #
@@ -7355,6 +7560,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set changed 0
         foreach element $elements {
+            if {{label} in [dict getdef $ElementOverrides $element {}]} {
+                continue
+            }
             set vector [$Graph element cget $element -ydata]
             if {![dict exists $owners $vector]} {
                 continue
