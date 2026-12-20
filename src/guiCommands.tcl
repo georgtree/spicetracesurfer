@@ -800,8 +800,8 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
         #  -track name - Destination track, defaults to the first.
         #
-        # Uses the associated trace for X and the selected trace for Y. On a track graph the first Y axis of the
-        # chosen track receives the waveform. Complex RAW frequency axes share a real calculation.
+        # Uses the associated trace for X and the selected trace for Y. The plot or selected track assigns Y axes
+        # by quantity and representation. Complex RAW frequency axes share a real calculation.
         # Use `element info` to query its path in xdata. A stale result, incompatible axis or invalid
         # track raises an error. The `followTrace`
         # preference reveals a docked destination and leaves keyboard focus in the console when typing there.
@@ -1629,7 +1629,7 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         #  track - Track name.
         #
         # Synopsis: plot track
-        # Returns: A dictionary with name and yaxes. The first Y axis is the default for new waveforms.
+        # Returns: A dictionary with name, yaxes (left) and y2axes (right), including unused slots.
         set opts [Parse {track info} {Read track properties} {
             {plot -help {Plot title}}
             {track -help {track name}}
@@ -1640,7 +1640,8 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         if {$track ni $order} {
             error "Unknown track '$track'"
         }
-        return [dict create name $track yaxes [$w graph track cget $track -yaxes]]
+        return [dict create name $track yaxes [$w graph track cget $track -yaxes]\
+                y2axes [$w graph track cget $track -y2axes]]
     }
 
     proc Add {session args} {
@@ -1649,7 +1650,7 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         #  -relative track - Reference track, omit to append.
         #  -side side - Placement relative to the reference. Choose from `before`, `after`. Defaults to `after`.
         #
-        # Creates a track with its own primary Y axis. Without a reference track, the new track is appended.
+        # Creates a track with independent left and right Y axes. Without a reference track, the new track is appended.
         #
         # Synopsis: plot ?-relative track? ?-side side?
         # Returns: The generated track name.
@@ -1672,7 +1673,7 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         #  plot - Track graph title.
         #  track - Track name.
         #
-        # Removes the plotted elements and the generated primary Y axis. Source vectors survive. Removing the last
+        # Removes the plotted elements and all generated Y axes. Source vectors survive. Removing the last
         # or a protected track raises an error.
         #
         # Synopsis: plot track
@@ -1879,14 +1880,15 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         # limits.
         #
         # Synopsis: plot axis
-        # Returns: A dictionary with name, limits, title, min, max, logscale and hide.
+        # Returns: A dictionary with name, limits, title, min, max, logscale, hide and key.
+        # The key is the automatic Y mapping or an empty list for unused and unmanaged axes.
         set opts [Parse {axis info} {Read axis properties} {
             {plot -help {Plot title}}
             {axis -help {axis name}}
         } $args]
         set w [dict get [Graph $session $opts] window]
         set axis [dict get $opts axis]
-        set result [dict create name $axis limits [$w graph axis limits $axis]]
+        set result [dict create name $axis limits [$w graph axis limits $axis] key [$w axisKey $axis]]
         foreach key {title min max logscale hide} {
             dict set result $key [$w graph axis cget $axis -$key]
         }

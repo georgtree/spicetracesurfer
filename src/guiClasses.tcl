@@ -428,7 +428,7 @@ namespace eval ::spicetracesurfer::gui {
            the evaluator. A real waveform with a complex frequency uses `PlotsPanel addElement` to
            pair it with the real coordinate. All insertions belong to one recording operation.
         5. **Update the plot.** The panel locates the owning `PlotWindow`. Its `addTrace` builds the label
-           and passes both traces to `addElement`, which maps the first local Y axis, obtains the vectors
+           and passes both traces to `addElement`, which obtains the vectors, selects a local Y axis
            and creates the pen and RBC element. The panel handles `<<PlotWindowTraceAdded>>` according to
            the followTrace preference. The session supplies the focus exception for console input.
         6. **Finish the command.** On success, `Execute` appends one command while recording and returns
@@ -647,15 +647,52 @@ namespace eval ::spicetracesurfer::gui {
         The session checks for active evaluation and reload before touching the plots. Each plot removes
         elements whose Y vector belongs to the source. When only X disappears, an element following
         an override switches to a compatible default if available. Otherwise the element is removed.
-        The plot retains tracks, axes and unrelated elements. Recording captures one `data remove`
+        The plot retains tracks, default axes and unrelated elements. Recording captures one `data remove`
         command using the current name. Replay performs the same cleanup.
+
+        ### Automatic Y axes
+
+        Each ordinary graph and each individual track has its own set of vertical scales. The plot window
+        chooses a scale when inserting an element. The trace's `-axis` still supplies X. Changing a legend
+        label, renaming a source or plotting the same trace elsewhere does not change existing mappings.
+
+        The first distinct quantity takes the left axis and the second reveals the right axis. For example,
+        plotting current before voltage puts current on the left. A third quantity such as power gets an
+        extra axis on the side with fewer axes, preferring the left on ties. A matching axis always takes
+        precedence over an empty slot. Track graphs require RBC support for both `-yaxes` and `-y2axes`.
+
+        The lookup key uses the trimmed, lower-case trace type. An empty type becomes `unknown`.
+        The same rules apply to file traces, evaluator results and automatic projections.
+
+        * `default` and `mag` share the quantity key, for example `voltage`.
+        * `ph` uses `phase` across quantities. Phase values are in degrees.
+        * `real`, `imag` and `db` each append a separate component to the quantity, for example `voltage imag`.
+
+        Inspect an element's actual axis, its assignment and both margins of a track from the app console.
+
+        ```tcl
+        set p [plot add -type trackgraph]
+        set lines [trace add $p {ac_multiplot.raw plot0 v(1)} -track track1]
+        foreach line $lines {
+            set y [dict get [element info $p $line] mapy]
+            puts [list $line $y [dict get [axis info $p $y] key]]
+        }
+        track info $p track1
+        ```
+
+        Recording stores the trace insertion. Replay selects axes in insertion order. Removing the last
+        element on an unused scale clears a default slot or deletes an extra axis. An empty right slot
+        is hidden. Markers retain their axes and a grid can retain an extra axis. A changed title, fixed
+        bounds or logarithmic scale preserves the assignment even after the last element is removed.
+        Axes created outside the plot window are excluded from allocation. Removing a track also removes
+        its generated axes.
 
         ### From a trace to a plotted element
 
         Tree item IDs are model object commands. Display names need not identify a trace uniquely.
         Both menu selection and dragging resolve a graph and, for a track graph, a track name. The
         plot window obtains the axis and waveform vectors at insertion time and maps the element to
-        the track's first Y axis. With `followTrace` enabled, the panel selects the docked destination
+        an automatically selected Y axis. With `followTrace` enabled, the panel selects the docked destination
         tab after insertion. It also focuses the plot unless the docked or floating console currently
         holds keyboard focus. This depends on the focused pane, regardless of how the trace was added.
         Selection lives in each graph's legend state. Removing a plotted element leaves
@@ -5412,6 +5449,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 Without a provider, reset restores the construction settings. The destinations provider supplies
                 the graph groups for cross-plot operations. Both callbacks run at global scope without extra arguments.
 
+                #### Automatic Y axes
+
+                Both [addTrace] and [addElement] use the same local allocation rules. Ordinary graphs
+                start with `y` and `y2`. Each track starts with a separate pair. Use [axisKey] to query
+                an assignment independently of its display title. RBC stores the chosen axis in `-mapy`.
+                Click the line of any visible managed Y axis to toggle between linear and logarithmic
+                scales. This also works on extra axes and on either side of a newly added track.
+
                 #### Virtual events
 
                 Bind to the plot window itself. Each event carries a dictionary in `%d` with `window` and `graph`
@@ -5477,7 +5522,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid InitialPreferences Selection
-    variable type preferencescommand destinationscommand
+    variable type preferencescommand destinationscommand AxisSettings
     property type -kind readable
     property preferencescommand -kind readable
     property destinationscommand -kind readable
@@ -5519,6 +5564,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                                   -interactive -menupostcommand ::ttkmenu::popup]
         WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
         set Graph [$Graphtoolbar subwidget graph]
+        set AxisSettings {}
+        if {$type eq {graph}} {
+            my RegisterAxis y {} left true
+            my RegisterAxis y2 {} right true
+        }
         set DefaultGrid [expr {![$Graph grid cget -hide]}]
         dict set GraphPreferences -title {}
         dict set GraphPreferences -inheritpreferences 1
@@ -5911,12 +5961,194 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
         ttkmenu::popup $menu $X $Y {*}$args
     }
+    ### Automatic Y axes
+    method AxisKey {trace} {
+        # Classify a Y trace independently of its name, origin and legend format.
+        #  trace - Trace supplying the vertical samples.
+        # Returns: A list containing the normalized quantity and optional component.
+        set quantity [string tolower [string trim [$trace configure -type]]]
+        if {$quantity eq {}} {
+            set quantity unknown
+        }
+        set representation [$trace configure -representation]
+        switch -- $representation {
+            ph {
+                return phase
+            }
+            real - imag - db {
+                return [list $quantity $representation]
+            }
+            default {
+                return [list $quantity]
+            }
+        }
+    }
+    method AxisTitle {key} {
+        # Suggest a display title once, when an automatic axis receives its first waveform.
+        #  key - Quantity and optional component from AxisKey.
+        lassign $key quantity component
+        set title [string totitle $quantity]
+        if {$component ne {}} {
+            set suffix [dict get {real Real imag Imaginary db dB} $component]
+            return "$title ($suffix)"
+        }
+        if {$quantity eq {phase}} {
+            return {Phase (°)}
+        }
+        if {$quantity eq {unknown}} {
+            return {}
+        }
+        return $title
+    }
+    method RegisterAxis {axis track side permanent} {
+        # Register only axes allocated by this window. RBC owns the element assignments.
+        #  axis - Stable RBC name.
+        #  track - Owning track or empty for an ordinary graph.
+        #  side - Left or right margin.
+        #  permanent - Keep this slot when the last element is removed.
+        # The graphtoolbar's -interactive preset enables only x and y at construction.
+        $Graphtoolbar setAxisActiveScale [list $axis]
+        dict set AxisSettings $axis [dict create track $track side $side permanent $permanent key {} title {}]
+    }
+    method NewAxis {track side prefix permanent} {
+        # Create a themed axis before attaching it to a margin or track.
+        #  track - Local track or empty for an ordinary graph.
+        #  side - Left or right margin.
+        #  prefix - Prefix for generated names within this graph.
+        #  permanent - True for a track's two initial axes.
+        set axis [NameGenerator nextName [$Graph axis names] $prefix]
+        $Graph axis create $axis -title {} -hide [expr {$permanent && $side eq {right}}]\
+                -color [$Graph axis cget x -color] -titlecolor [$Graph axis cget x -titlecolor]\
+                -limitscolor [$Graph axis cget x -limitscolor]
+        my RegisterAxis $axis $track $side $permanent
+        return $axis
+    }
+    method MarginAxes {track side args} {
+        # Read or replace one ordered Y margin without disturbing its opposite.
+        #  track - Local track or empty for an ordinary graph.
+        #  side - Left or right margin.
+        #  args - Optional replacement list of axis IDs.
+        if {$track eq {}} {
+            set command [expr {$side eq {left} ? {yaxis} : {y2axis}}]
+            return [$Graph $command use {*}$args]
+        }
+        set option [expr {$side eq {left} ? {-yaxes} : {-y2axes}}]
+        if {[llength $args]} {
+            return [$Graph track configure $track $option {*}$args]
+        }
+        return [$Graph track cget $track $option]
+    }
+    method AllocateAxis {trace track} {
+        # Reuse the matching default, claim a vacant slot or extend the less populated margin.
+        #  trace - Waveform supplying the quantity and representation.
+        #  track - Target track or empty for an ordinary graph.
+        # Returns: The RBC axis name for -mapy.
+        set key [my AxisKey $trace]
+        set available {}
+        foreach side {left right} {
+            set axes($side) [my MarginAxes $track $side]
+            foreach axis $axes($side) {
+                if {![dict exists $AxisSettings $axis]} {
+                    continue
+                }
+                set assigned [dict get $AxisSettings $axis key]
+                if {$assigned eq $key} {
+                    return $axis
+                }
+                if {$assigned eq {} && $available eq {} && [my AxisUnmodified $axis]} {
+                    set available $axis
+                }
+            }
+        }
+        set axis $available
+        set title [my AxisTitle $key]
+        if {$axis eq {}} {
+            set side [expr {[llength $axes(left)] <= [llength $axes(right)] ? {left} : {right}}]
+            set axis [my NewAxis $track $side yExtra false]
+            try {
+                $Graph axis configure $axis -title $title
+                my MarginAxes $track $side [linsert $axes($side) end $axis]
+            } on error {message options} {
+                $Graph axis delete $axis
+                dict unset AxisSettings $axis
+                return -options $options $message
+            }
+        } else {
+            $Graph axis configure $axis -title $title -hide false
+        }
+        dict set AxisSettings $axis key $key
+        dict set AxisSettings $axis title $title
+        return $axis
+    }
+    method AxisUnmodified {axis} {
+        # Protect a customized title, fixed bounds or logarithmic scale from automatic reuse.
+        #  axis - Registered axis ID.
+        return [expr {[$Graph axis cget $axis -title] eq [dict get $AxisSettings $axis title] &&
+                [$Graph axis cget $axis -min] eq {} && [$Graph axis cget $axis -max] eq {} &&
+                ![$Graph axis cget $axis -logscale]}]
+    }
+    method ReleaseAxes {candidates} {
+        # Recycle empty default slots and detach unused extra axes before deleting them.
+        #  candidates - Dictionary keyed by axes affected by element deletion or failed insertion.
+        if {![dict size $candidates]} {
+            return
+        }
+        foreach element [$Graph element names] {
+            dict unset candidates [$Graph element cget $element -mapy]
+        }
+        foreach marker [$Graph marker names] {
+            dict unset candidates [$Graph marker cget $marker -mapy]
+        }
+        foreach axis [dict keys $candidates] {
+            if {![dict exists $AxisSettings $axis] || ![my AxisUnmodified $axis]} {
+                continue
+            }
+            set settings [dict get $AxisSettings $axis]
+            set track [dict get $settings track]
+            set side [dict get $settings side]
+            if {[dict get $settings permanent]} {
+                $Graph axis configure $axis -title {} -hide [expr {$side eq {right}}]
+                dict set AxisSettings $axis key {}
+                dict set AxisSettings $axis title {}
+            } else {
+                if {$track eq {}} {
+                    set grid [$Graph grid cget -mapy]
+                } else {
+                    set grid [$Graph track grid $track cget -mapy]
+                }
+                if {$grid eq $axis} {
+                    continue
+                }
+                set axes [my MarginAxes $track $side]
+                my MarginAxes $track $side [lsearch -all -inline -not -exact $axes $axis]
+                $Graph axis delete $axis
+                dict unset AxisSettings $axis
+            }
+        }
+    }
+    method DeleteTrackAxes {track} {
+        # Release all window-owned axes after their track has been detached.
+        #  track - Removed track name.
+        dict for {axis settings} $AxisSettings {
+            if {[dict get $settings track] eq $track} {
+                $Graph axis delete $axis
+                dict unset AxisSettings $axis
+            }
+        }
+    }
+    method axisKey {axis} {
+        # Query the automatic mapping for a single RBC axis without examining its title.
+        #  axis - Axis name.
+        # Returns: The assigned key or an empty list for unassigned or unmanaged axes.
+        return [dict getdef $AxisSettings $axis key {}]
+    }
+
     method addTrack {{anchor {}} {side after}} {
-        # Create a track with a generated Y axis and optionally insert it beside another track.
+        # Create a track with two generated Y axes and optionally insert it beside another track.
         #  anchor - Existing track name or an empty string to append.
         #  side - Position relative to the anchor, either `before` or `after`.
         #
-        # On failure the newly created track and axis are removed. Later additions use the graph's current legend
+        # On failure the newly created track and axes are removed. Later additions use the graph's current legend
         # settings.
         #
         # Returns: The new track name or an empty string for a stale anchor.
@@ -5931,12 +6163,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             return
         }
         set track [NameGenerator nextName $order track]
-        set axis [NameGenerator nextName [$Graph axis names] yAuto]
-        # Match the themed axis colors without changing existing axes or navigation settings.
-        $Graph axis create $axis -title {} -color [$Graph axis cget x -color]\
-                -titlecolor [$Graph axis cget x -titlecolor] -limitscolor [$Graph axis cget x -limitscolor]
         try {
-            $Graph track create $track -yaxes [list $axis]
+            set left [my NewAxis $track left yAuto true]
+            set right [my NewAxis $track right yRight true]
+            $Graph track create $track -yaxes [list $left] -y2axes [list $right]
             my StyleTrackLegend $track
             $Graph track legend $track configure -hide\
                     [expr {![my configure -showplotlegend] || [my configure -tracklegendmode] eq {global}}]
@@ -5951,7 +6181,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {[$Graph track exists $track]} {
                 $Graph track delete $track
             }
-            $Graph axis delete $axis
+            my DeleteTrackAxes $track
             return -options $options $message
         }
         if {[info exists InitialPreferences]} {
@@ -5979,14 +6209,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return 1
     }
     method removeTrack {track} {
-        # Remove an eligible track, its plotted elements and its generated primary Y axis.
+        # Remove an eligible track, its plotted elements and all its generated Y axes.
         #  track - Track name within the graph.
         #
         # Source vectors survive removal. A missing, protected or last track is left in place.
         if {![my CanRemoveTrack $track]} {
             return
         }
-        set axis [lindex [$Graph track cget $track -yaxes] 0]
         set elements {}
         foreach element [$Graph element names] {
             if {[$Graph element cget $element -track] eq $track} {
@@ -5995,9 +6224,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         my DeleteElements $elements
         $Graph track delete $track
-        if {[regexp {^yAuto[1-9][0-9]*$} $axis]} {
-            $Graph axis delete $axis
-        }
+        my DeleteTrackAxes $track
         my Notify <<PlotWindowTrackRemoved>> [dict create track $track]
     }
 
@@ -6171,19 +6398,24 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my DeleteElements [dict keys [my vectorElements $owners]]
     }
     method DeleteElements {elements} {
-        # Delete the requested elements and release automatic pens no longer referenced by surviving elements.
+        # Delete the requested elements and release unused automatic pens and axes.
         #  elements - List of graph element names.
         if {![llength $elements]} {
             return
         }
         set pens {}
+        set axes {}
         foreach element $elements {
+            if {[dict size $AxisSettings]} {
+                dict set axes [$Graph element cget $element -mapy] 1
+            }
             set pen [$Graph element cget $element -pen]
             if {[regexp {^auto[1-9][0-9]*$} $pen]} {
                 dict set pens $pen 1
             }
         }
         $Graph element delete {*}$elements
+        my ReleaseAxes $axes
         foreach element [$Graph element names] {
             dict unset pens [$Graph element cget $element -pen]
         }
@@ -6255,34 +6487,39 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  label - Literal display label.
         #  xTrace - Trace supplying the X vector.
         #  yTrace - Trace supplying the Y vector.
-        #  track - Optional track whose first Y axis receives the waveform.
+        #  track - Destination track. Omission selects the first track.
         #
-        # The first local Y axis is resolved when a track is supplied. If element creation fails, the new pen is
-        # deleted and the original error is propagated.
-        #
+        # Resolve the local Y axis after loading both vectors. A failed insertion releases the new
+        # pen and any unused automatic axis.
         # Returns: The result of the RBC element creation command.
         foreach input [list $xTrace $yTrace] {
             if {$input ne {} && [$input configure -stale]} {
                 return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
             }
         }
-        set mapping {}
-        if {$track ne {}} {
-            set yAxis [lindex [$Graph track cget $track -yaxes] 0]
-            if {$yAxis eq {}} {
-                return -code error "Track '$track' has no Y axis"
-            }
-            set mapping [list -track $track -mapy $yAxis]
+        if {$type eq {trackgraph} && $track eq {}} {
+            set track [lindex [$Graph track order] 0]
         }
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
         set element [NameGenerator nextName [$Graph element names] line]
         set pen [NameGenerator nextName [$Graph pen names] auto]
+        set mapping {}
+        set allocated {}
         $Graph pen create $pen {*}[my AutoPenStyle $pen]
         try {
+            if {$type in {graph trackgraph}} {
+                set axis [my AllocateAxis $yTrace $track]
+                dict set allocated $axis 1
+                lappend mapping -mapy $axis
+            }
+            if {$track ne {}} {
+                lappend mapping -track $track
+            }
             $Graph element create $element -label $label -x $xVec -y $yVec -pen $pen {*}$mapping
         } on error {message options} {
             $Graph pen delete $pen
+            my ReleaseAxes $allocated
             return -options $options $message
         }
         my Notify <<PlotWindowTraceAdded>> [dict create element $element trace $yTrace axis $xTrace track $track]

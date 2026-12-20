@@ -321,7 +321,8 @@ limits\&.
 .PP
 \fBReturn value\fR
 .PP
-A dictionary with name, limits, title, min, max, logscale and hide\&.
+A dictionary with name, limits, title, min, max, logscale, hide and key\&.
+The key is the automatic Y mapping or an empty list for unused and unmanaged axes\&.
 .PP
 .RS -4n
 \fBaxis list\fR (::commandReference::public)
@@ -2885,8 +2886,8 @@ Destination track, defaults to the first\&.
 .PP
 \fBDescription\fR
 .PP
-Uses the associated trace for X and the selected trace for Y\&. On a track graph the first Y axis of the
-chosen track receives the waveform\&. Complex RAW frequency axes share a real calculation\&.
+Uses the associated trace for X and the selected trace for Y\&. The plot or selected track assigns Y axes
+by quantity and representation\&. Complex RAW frequency axes share a real calculation\&.
 Use element info to query its path in xdata\&. A stale result, incompatible axis or invalid
 track raises an error\&. The followTrace
 preference reveals a docked destination and leaves keyboard focus in the console when typing there\&.
@@ -3136,7 +3137,7 @@ Placement relative to the reference\&. Choose from before, after\&. Defaults to 
 .PP
 \fBDescription\fR
 .PP
-Creates a track with its own primary Y axis\&. Without a reference track, the new track is appended\&.
+Creates a track with independent left and right Y axes\&. Without a reference track, the new track is appended\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -3164,7 +3165,7 @@ Track name\&.
 .PP
 \fBReturn value\fR
 .PP
-A dictionary with name and yaxes\&. The first Y axis is the default for new waveforms\&.
+A dictionary with name, yaxes (left) and y2axes (right), including unused slots\&.
 .PP
 .RS -4n
 \fBtrack list\fR (::commandReference::public)
@@ -3213,7 +3214,7 @@ Track name\&.
 .PP
 \fBDescription\fR
 .PP
-Removes the plotted elements and the generated primary Y axis\&. Source vectors survive\&. Removing the last
+Removes the plotted elements and all generated Y axes\&. Source vectors survive\&. Removing the last
 or a protected track raises an error\&.
 .PP
 \fBReturn value\fR

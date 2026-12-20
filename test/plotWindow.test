@@ -18,10 +18,24 @@ namespace eval ::pwtest {
         update
         return [.plot subwidget graph]
     }
+    variable quantity unknown
+    variable representation default
+    proc add {g type {kind default} {track {}}} {
+        variable quantity
+        variable representation
+        set quantity $type
+        set representation $kind
+        set line [.plot addTrace ::pwtest::waveform $track]
+        return [$g element cget $line -mapy]
+    }
     proc waveform {operation args} {
+        variable quantity
+        variable representation
         switch -- $operation {
             configure {
                 switch -- [lindex $args 0] {
+                    -type {return $quantity}
+                    -representation {return $representation}
                     -axis {return ::pwtest::waveform}
                     -stale {return 0}
                     -axisstatus {return valid}
@@ -322,6 +336,80 @@ test trackGraph-1.6 {a track with a marker is protected and shared pens survive 
     update
     lappend result [$g element names] [$g pen names auto*]
 } -cleanup ::tracktest::cleanup -result {disabled navy shared auto1}
+
+test plotWindow-axes-1.1 {keys use quantity and representation, with balanced extra margins} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+} -body {
+    set result [list [$g axis cget y2 -hide]]
+    foreach {quantity kind} {
+        Voltage default current default power default temperature default { voltage } mag
+        voltage ph current ph voltage real voltage imag voltage db
+    } {
+        lappend result [::pwtest::add $g $quantity $kind]
+    }
+    lappend result [$g yaxis use] [$g y2axis use] [$g axis cget y2 -hide] \
+            [$g axis cget yExtra3 -title] [.plot axisKey yExtra5]
+    namespace eval [info object namespace .plot] {my DeleteElements [$Graph element names]}
+    lappend result [$g yaxis use] [$g y2axis use] [$g axis names yExtra*] [$g axis cget y2 -hide] [.plot axisKey y]
+} -cleanup ::pwtest::cleanup -result {1 y y2 yExtra1 yExtra2 y yExtra3 yExtra3 yExtra4 yExtra5 yExtra6\
+        {y yExtra1 yExtra3 yExtra5} {y2 yExtra2 yExtra4 yExtra6} 0 {Phase (°)} {voltage imag} y y2 {} 1 {}}
+
+test plotWindow-axes-1.2 {track keys are independent and removal releases both margins} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    set track [.plot addTrack]
+} -body {
+    set result [list [::pwtest::add $g current] [::pwtest::add $g voltage]]
+    foreach quantity {voltage current power resistance} {
+        lappend result [::pwtest::add $g $quantity default $track]
+    }
+    lappend result [$g track cget $track -yaxes] [$g track cget $track -y2axes]
+    .plot removeTrack $track
+    lappend result [lsort [$g axis names y*]] [::pwtest::add $g voltage]
+} -cleanup ::pwtest::cleanup -result {yAuto1 yRight1 yAuto2 yRight2 yExtra1 yExtra2\
+        {yAuto2 yExtra1} {yRight2 yExtra2} {y y2 yAuto1 yRight1} yRight1}
+
+test plotWindow-axes-1.3 {a custom title retains its key and external axes are never claimed} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    $g axis create custom
+    $g yaxis use {custom y}
+} -body {
+    set result [list [::pwtest::add $g voltage]]
+    $g axis configure y -title Output
+    namespace eval [info object namespace .plot] {my DeleteElements {line1}}
+    lappend result [::pwtest::add $g current] [::pwtest::add $g voltage] [$g axis cget y -title] [.plot axisKey custom]
+} -cleanup ::pwtest::cleanup -result {y y2 y Output {}}
+
+test plotWindow-axes-1.4 {scale toggling follows automatic axes without enabling unrelated axes} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    set toolbar [.plot subwidget graphtoolbar]
+    $g axis create custom
+} -body {
+    set result [list [lsort [$toolbar getAxisActiveScale]]]
+    foreach quantity {voltage current power temperature} {
+        ::pwtest::add $g $quantity
+    }
+    lappend result [lsort [$toolbar getAxisActiveScale]]
+    namespace eval [info object namespace .plot] {my DeleteElements [$Graph element names]}
+    lappend result [lsort [$toolbar getAxisActiveScale]]
+} -cleanup ::pwtest::cleanup -result {{x y y2} {x y y2 yExtra1 yExtra2} {x y y2}}
+
+test plotWindow-axes-1.5 {scale toggling covers both track margins and survives track removal} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    set toolbar [.plot subwidget graphtoolbar]
+    set track [.plot addTrack]
+} -body {
+    foreach quantity {voltage current power temperature} {
+        ::pwtest::add $g $quantity default $track
+    }
+    set result [list [lsort [$toolbar getAxisActiveScale]]]
+    .plot removeTrack $track
+    lappend result [lsort [$toolbar getAxisActiveScale]]
+} -cleanup ::pwtest::cleanup -result {{x y yAuto1 yAuto2 yExtra1 yExtra2 yRight1 yRight2} {x y yAuto1 yRight1}}
 
 cleanupTests
 if {[testConstraint displayAvailable]} {
