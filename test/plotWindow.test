@@ -411,6 +411,37 @@ test plotWindow-axes-1.5 {scale toggling covers both track margins and survives 
     lappend result [lsort [$toolbar getAxisActiveScale]]
 } -cleanup ::pwtest::cleanup -result {{x y yAuto1 yAuto2 yExtra1 yExtra2 yRight1 yRight2} {x y yAuto1 yRight1}}
 
+test plotWindow-axes-2.1 {manual moves protect vacant slots and preserve occupied keys} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    set ns [info object namespace .plot]
+} -body {
+    ::pwtest::add $g voltage
+    ::pwtest::add $g voltage
+    namespace eval $ns {my ChangeElementsAxis line1 y2}
+    set result [list [.plot axisKey y2] [::pwtest::add $g current] [::pwtest::add $g voltage]]
+    namespace eval $ns {my ChangeElementsAxis {line1 line3} y}
+    lappend result [.plot axisKey y] [$g axis cget y2 -hide] [$g axis names yExtra*] [::pwtest::add $g current]
+} -cleanup ::pwtest::cleanup -result {{} yExtra1 y voltage 1 {} y2}
+
+test plotWindow-axes-2.2 {a failed second remap restores the first element and right axis visibility} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    ::pwtest::add $g voltage
+    ::pwtest::add $g voltage
+    ::trace add execution $g enter {apply {{command operation} {
+        if {[lrange $command 1 end] eq {element configure line2 -mapy y2}} {
+            error {remap failed}
+        }
+    }}}
+} -body {
+    set code [catch {
+        namespace eval [info object namespace .plot] {my ChangeElementsAxis {line1 line2} y2}
+    } message]
+    list $code $message [$g element cget line1 -mapy] [$g element cget line2 -mapy] \
+            [$g axis cget y2 -hide] [.plot axisKey y]
+} -cleanup ::pwtest::cleanup -result {1 {remap failed} y y 1 voltage}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

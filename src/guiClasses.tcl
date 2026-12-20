@@ -687,6 +687,26 @@ namespace eval ::spicetracesurfer::gui {
         Axes created outside the plot window are excluded from allocation. Removing a track also removes
         its generated axes.
 
+        ### Changing the Y axis
+
+        Select one or more waveforms with Ctrl-click and open **Selected waveforms → Change Y axis**.
+        Each entry shows the side, RBC name and optional title. A shared current axis is disabled.
+        Select waveforms within one track at a time. The submenu is disabled for mixed tracks.
+        Moving a waveform to a hidden axis reveals it. The waveform keeps its selection, pen, trace
+        vectors and track. The trace's X coordinate and the source data are unchanged.
+
+        ```tcl
+        element axis {Plot 1} y2
+        element axis {Plot 1} y -elements {line1 line2}
+        set right [dict get [track info {Plot 2} track1] y2axes]
+        element axis {Plot 2} [lindex $right 0] -elements {line1}
+        ```
+
+        A manual move preserves the destination's automatic key. A vacant slot used manually remains
+        unassigned and unavailable to automatic allocation while occupied. The old axis follows the
+        usual cleanup rules. The recorder stores explicit element IDs even for selection-based changes.
+        Replay therefore needs the same plot and axis IDs but does not require an active selection.
+
         ### From a trace to a plotted element
 
         Tree item IDs are model object commands. Display names need not identify a trace uniquely.
@@ -3433,6 +3453,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set title [lindex $args 0]
                 set args [list $title $result]
             }
+            if {$group eq {element} && $operation eq {axis}} {
+                # Resolve an implicit selection now so replay can run without that selection.
+                if {![llength $result]} {
+                    return $result
+                }
+                set args [list {*}[lrange $args 0 1] -elements $result]
+            }
             lappend Recorded [list $group $operation {*}$args]
             return $result
         } finally {
@@ -3780,7 +3807,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowSelectionChanged>> +[namespace code {my QueueProperties}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement %d}]
-        foreach event {TrackAdded TrackRemoved ElementsRemoved PreferencesChanged} {
+        foreach event {TrackAdded TrackRemoved ElementsRemoved ElementsAxisChanged PreferencesChanged} {
             bind $w <<PlotWindow$event>> +[namespace code [list my PlotChanged $event %d]]
         }
         set toolbar [$w subwidget graphtoolbar]
@@ -3810,7 +3837,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 
     method PlotChanged {event data} {
         # Translate an independent plot edit into its public command.
-        #  event - PlotWindow event suffix, TrackAdded, TrackRemoved, ElementsRemoved or PreferencesChanged.
+        #  event - PlotWindow event suffix for a committed track, element or preference change.
         #  data - Event dictionary containing the window and the fields for the completed edit.
         #
         # Ignore preference propagation already handled by the session. Refresh the graph baseline
@@ -3832,6 +3859,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             TrackRemoved {
                 lappend Recorded [list track remove $title [dict get $data track]]
+            }
+            ElementsAxisChanged {
+                lappend Recorded [list element axis $title [dict get $data axis] -elements [dict get $data elements]]
             }
             ElementsRemoved {
                 lappend Recorded [list element remove $title -elements [dict get $data elements]]
@@ -5473,6 +5503,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                   waveforms can produce an empty list.
                 * `<<PlotWindowTrackAdded>>` reports track, anchor and side after adding a track.
                 * `<<PlotWindowTrackRemoved>>` reports the removed track after its elements are gone.
+                * `<<PlotWindowElementsAxisChanged>>` reports `elements` and their destination `axis` after a
+                  successful Y reassignment. An unchanged mapping emits no event.
                 * `<<PlotWindowElementsRemoved>>` reports elements deleted through the selection menu.
                 * `<<PlotWindowPreferencesChanged>>` reports `reason` (local, inherited, reset or inheritance),
                   `changes` (changed switches and new values) and `inheritpreferences` (the current flag).
@@ -5510,7 +5542,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         const ElementActions {
             {Properties... EditElement 1 {graph barchart stripchart polar trackgraph}}
             {{Change X vector...} ChangeElementsX 1 {graph barchart stripchart}}
-            {{Change axis...} ChangeElementsAxis 1 {graph barchart stripchart trackgraph}}
+            {{Change Y axis} ChangeElementsAxis 1+ {graph trackgraph}}
             {separator}
             {{Move to plot...} MoveElementsToPlot 1+ {graph barchart stripchart polar trackgraph}}
             {{Move to track...} MoveElementsToTrack 2+ trackgraph}
@@ -6055,7 +6087,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 if {$assigned eq $key} {
                     return $axis
                 }
-                if {$assigned eq {} && $available eq {} && [my AxisUnmodified $axis]} {
+                if {$assigned eq {} && $available eq {} && [my AxisUnmodified $axis] && [my AxisVacant $axis]} {
                     set available $axis
                 }
             }
@@ -6079,6 +6111,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         dict set AxisSettings $axis key $key
         dict set AxisSettings $axis title $title
         return $axis
+    }
+    method AxisVacant {axis} {
+        # An unassigned default slot may already contain manually mapped waveforms.
+        #  axis - Candidate automatic axis.
+        foreach element [$Graph element names] {
+            if {[$Graph element cget $element -mapy] eq $axis} {
+                return false
+            }
+        }
+        return true
     }
     method AxisUnmodified {axis} {
         # Protect a customized title, fixed bounds or logarithmic scale from automatic reuse.
@@ -6243,8 +6285,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 $menu add separator
                 continue
             }
-            $menu add command -label $label -state disabled -command [namespace code [list my $method]]
-            dict set requirements [$menu index end] [list $number $graphtype]
+            if {$method eq {ChangeElementsAxis}} {
+                menu $menu.yaxis -tearoff 0
+                $menu add cascade -label $label -state disabled -menu $menu.yaxis
+            } else {
+                $menu add command -label $label -state disabled -command [namespace code [list my $method]]
+            }
+            dict set requirements [$menu index end] [list $number $graphtype $method]
         }
         $menu configure -postcommand [namespace code [list my PostElementMenu $menu $titleIndex\
                                                               $requirements]]
@@ -6254,7 +6301,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Refresh the selection label and enable actions by graph type and selection count.
         #  menu - Parent menu pathname.
         #  titleIndex - Index of the selection summary entry.
-        #  requirements - Dictionary mapping menu indices to count rules and supported graph types.
+        #  requirements - Dictionary mapping menu indices to count rules, supported graph types and action methods.
         set selected [my selectedElements]
         set count [llength $selected]
         switch $count {
@@ -6270,7 +6317,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         $menu entryconfigure $titleIndex -label $title
         dict for {index requirement} $requirements {
-            lassign $requirement number graphtype
+            lassign $requirement number graphtype method
             if {$type in $graphtype} {
                 if {[string index $number end] eq {+}} {
                     set enabled [expr {$count >= [string range $number 0 end-1]}]
@@ -6279,6 +6326,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
             } else {
                 set enabled 0 
+            }
+            if {$enabled && $method eq {ChangeElementsAxis}} {
+                set enabled [my PopulateAxisMenu $menu.yaxis $selected]
             }
             $menu entryconfigure $index -state [expr {$enabled ? {normal} : {disabled}}]
         }
@@ -6294,9 +6344,107 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Reserve the action for replacing selected X vectors. This callback currently does nothing.
         return
     }
-    method ChangeElementsAxis {} {
-        # Reserve the axis reassignment action. This callback currently does nothing.
-        return
+    method ElementAxes {elements} {
+        # Find the Y margins common to all requested elements.
+        #  elements - Nonempty list of element IDs in this graph.
+        # Returns: Axis names mapped to sides, empty for an unsupported plot or a mixed selection.
+        if {$type ni {graph trackgraph}} {
+            return {}
+        }
+        set track {}
+        if {$type eq {trackgraph}} {
+            set track [$Graph element cget [lindex $elements 0] -track]
+            foreach element $elements {
+                if {[$Graph element cget $element -track] ne $track} {
+                    return {}
+                }
+            }
+        }
+        set axes {}
+        foreach side {left right} {
+            foreach axis [my MarginAxes $track $side] {
+                dict set axes $axis $side
+            }
+        }
+        return $axes
+    }
+    method PopulateAxisMenu {menu elements} {
+        # Rebuild the Y axis submenu from the current graph or track margins.
+        #  menu - Submenu pathname.
+        #  elements - Element IDs selected when posting the parent menu.
+        # Returns: True if there is a destination that would change at least one element.
+        $menu delete 0 end
+        set current [lsort -unique [lmap element $elements {
+            $Graph element cget $element -mapy
+        }]]
+        set enabled false
+        dict for {axis side} [my ElementAxes $elements] {
+            set label "[string totitle $side] · $axis"
+            set title [$Graph axis cget $axis -title]
+            if {$title ne {}} {
+                append label " ($title)"
+            }
+            set state disabled
+            if {$current ne [list $axis]} {
+                set state normal
+                set enabled true
+            }
+            $menu add command -label $label -state $state\
+                    -command [namespace code [list my ChangeElementsAxis $elements $axis]]
+        }
+        return $enabled
+    }
+    method ChangeElementsAxis {elements axis} {
+        # Remap a batch in place after checking every element and the target margin.
+        #  elements - Element IDs in one graph or one track.
+        #  axis - Existing left or right Y axis name.
+        # Returns: The requested element IDs, or an empty list if nothing changed.
+        if {![llength $elements]} {
+            return {}
+        }
+        set names [$Graph element names]
+        set previous {}
+        foreach element $elements {
+            if {$element ni $names} {
+                error "Unknown element '$element'"
+            }
+            set old [$Graph element cget $element -mapy]
+            if {$old ne $axis} {
+                dict set previous $element $old
+            }
+        }
+        if {![dict exists [my ElementAxes $elements] $axis]} {
+            error "Y axis '$axis' must belong to the same graph or track as every selected waveform"
+        }
+        if {![dict size $previous]} {
+            return {}
+        }
+        set hidden [$Graph axis cget $axis -hide]
+        set changed {}
+        try {
+            if {$hidden} {
+                $Graph axis configure $axis -hide false
+            }
+            dict for {element old} $previous {
+                $Graph element configure $element -mapy $axis
+                dict set changed $element $old
+            }
+        } on error {message options} {
+            dict for {element old} $changed {
+                $Graph element configure $element -mapy $old
+            }
+            if {$hidden} {
+                $Graph axis configure $axis -hide true
+            }
+            return -options $options $message
+        }
+        set candidates {}
+        dict for {element old} $previous {
+            dict set candidates $old 1
+        }
+        my ReleaseAxes $candidates
+        my Notify <<PlotWindowElementsAxisChanged>> [dict create elements $elements axis $axis]
+        return $elements
     }
     method MoveElementsToPlot {} {
         # Reserve the action for moving waveforms between plots. This callback currently does nothing.

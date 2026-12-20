@@ -1481,6 +1481,70 @@ test projections-1.2 {reload invalidates projections and preserves stale samples
     lappend result [llength [::app::trace list calculation]] $new [dict get [::app::trace info $new] stale]
 } -cleanup ::app::cleanup -result {{} 1 6 {calculation {ph(ac_multiplot.raw plot1 v(1)) #2}} 0}
 
+test elementAxis-1.1 {menu remaps in place and records a replayable batch without requiring selection} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
+    foreach i {1 2} {
+        ::app::trace add $p {sample.csv signal}
+    }
+    ::app::element select $p {line1 line2}
+    set before [::app::element info $p line1]
+} -body {
+    ::app::record start
+    uplevel #0 [$menu cget -postcommand]
+    set axes [$menu entrycget {Change Y axis} -menu]
+    set result [list [$menu entrycget {Change Y axis} -state] [$axes entrycget 0 -state] [$axes entrycget 1 -state]]
+    $axes invoke 1
+    update
+    set commands [::app::record stop]
+    set after [::app::element info $p line1]
+    lappend result [expr {[dict replace $before mapy y2] eq $after}] [dict get [::app::axis info $p y2] hide] \
+            [lsort [::app::element selected $p]] [llength $commands] [lrange [lindex $commands 0] 0 3] \
+            [lsort [lindex $commands 0 5]]
+    ::app::element axis $p y
+    ::app::element clear $p
+    namespace eval ::app [lindex $commands 0]
+    lappend result [dict get [::app::element info $p line2] mapy] [::app::element selected $p]
+    set line [::app::trace add $p {sample.csv signal}]
+    lappend result [dict get [::app::element info $p $line] mapy]
+} -cleanup ::app::cleanup -result {normal disabled normal 1 0 {line1 line2} 1 {element axis {Plot 1} y2} {line1 line2} y2 {} y}
+
+test elementAxis-1.2 {track menu uses both local margins and rejects mixed tracks before modification} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p [::app::plot add -type trackgraph]
+    set other [::app::track add $p]
+    set a [::app::trace add $p {sample.csv signal} -track track1]
+    set b [::app::trace add $p {sample.csv signal} -track $other]
+    set w [dict get [::spicetracesurfer::gui::commands::Graph $::app::session [dict create plot $p]] window]
+    set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
+} -body {
+    ::app::element select $p [list $a $b]
+    uplevel #0 [$menu cget -postcommand]
+    set result [list [$menu entrycget {Change Y axis} -state]]
+    ::app::record start
+    lappend result [catch {::app::element axis $p yRight1}] [catch {::app::element axis $p x -elements $a}] \
+            [catch {::app::element axis $p yRight1 -elements [list $a missing]}] \
+            [::app::element axis $p yRight1 -elements {}] [::app::element axis $p yAuto1 -elements $a] \
+            [::app::record stop] [dict get [::app::element info $p $a] mapy]
+    ::app::element select $p $b
+    uplevel #0 [$menu cget -postcommand]
+    set axes [$menu entrycget {Change Y axis} -menu]
+    lappend result [$axes index end] [$axes entrycget 1 -label]
+    $axes invoke 1
+    set info [::app::element info $p $b]
+    lappend result [dict get $info track] [dict get $info mapy]
+    ::app::record start
+    ::app::element axis $p yAuto2
+    lappend result [expr {[::app::record stop] eq [list [list element axis $p yAuto2 -elements line2]]}] [dict get [::app::axis info $p yRight2] hide]
+} -cleanup ::app::cleanup -result [list disabled 1 1 1 {} {} {} yAuto1 1 {Right · yRight2} track2 yRight2 \
+        1 1]
+
 test axisAuto-1.1 {one recorded complex insertion maps magnitude and phase on either graph type} \
         -constraints displayAvailable -setup {
     ::app::setup

@@ -1701,6 +1701,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
     namespace ensemble create -parameters {session} -prefixes false -map {
         list          List
         info          Info
+        axis          Axis
         selected      Selected
         clear         Clear
         select        Select
@@ -1828,6 +1829,26 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             }
         }
         return [$w selectedElements]
+    }
+
+    proc Axis {session args} {
+        # Assign plotted waveforms to an existing Y axis in the same graph or track.
+        #  plot - Plot title.
+        #  axis - RBC Y axis name from `axis list` or the yaxes and y2axes fields of `track info`.
+        #  -elements names - List of element names. Defaults to the current selection.
+        #
+        # The entire batch is validated before editing. Use `element info` to read mapy afterwards.
+        # An explicit empty list changes nothing. The X vectors and source traces are unaffected.
+        #
+        # Synopsis: plot axis ?-elements names?
+        # Returns: The requested element names, or an empty list when no mapping changed.
+        set opts [Parse {element axis} {Assign waveforms to a Y axis} {
+            {plot -help {Plot title}}
+            {axis -help {Destination Y axis name in the same graph or track}}
+            {-elements= -type list -help {Element names, defaulting to the current selection}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        return [Call $w ChangeElementsAxis [Elements $w $opts] [dict get $opts axis]]
     }
 
     proc Remove {session args} {

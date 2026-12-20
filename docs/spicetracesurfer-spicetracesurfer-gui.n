@@ -223,9 +223,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ AxisUnmodified\fP \fIaxis\fP
 .br
+\fBPLOTWINDOWOBJ AxisVacant\fP \fIaxis\fP
+.br
 \fBPLOTWINDOWOBJ CanRemoveTrack\fP \fItrack\fP
 .br
-\fBPLOTWINDOWOBJ ChangeElementsAxis\fP
+\fBPLOTWINDOWOBJ ChangeElementsAxis\fP \fIelements axis\fP
 .br
 \fBPLOTWINDOWOBJ ChangeElementsX\fP
 .br
@@ -249,6 +251,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ EditGraphPreference\fP \fIkey\fP
 .br
+\fBPLOTWINDOWOBJ ElementAxes\fP \fIelements\fP
+.br
 \fBPLOTWINDOWOBJ ExportElements\fP
 .br
 \fBPLOTWINDOWOBJ GenerateLineStyle\fP \fIindex\fP
@@ -268,6 +272,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ NewAxis\fP \fItrack side prefix permanent\fP
 .br
 \fBPLOTWINDOWOBJ Notify\fP \fIevent data\fP
+.br
+\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements\fP
 .br
 \fBPLOTWINDOWOBJ PostElementMenu\fP \fImenu titleIndex requirements\fP
 .br
@@ -1293,6 +1299,27 @@ is hidden\&. Markers retain their axes and a grid can retain an extra axis\&. A 
 bounds or logarithmic scale preserves the assignment even after the last element is removed\&.
 Axes created outside the plot window are excluded from allocation\&. Removing a track also removes
 its generated axes\&.
+.SS "CHANGING THE Y AXIS"
+.PP
+Select one or more waveforms with Ctrl-click and open \fBSelected waveforms → Change Y axis\fP\&.
+Each entry shows the side, RBC name and optional title\&. A shared current axis is disabled\&.
+Select waveforms within one track at a time\&. The submenu is disabled for mixed tracks\&.
+Moving a waveform to a hidden axis reveals it\&. The waveform keeps its selection, pen, trace
+vectors and track\&. The trace's X coordinate and the source data are unchanged\&.
+.PP
+.RS 4n
+.nf
+element axis {Plot 1} y2
+element axis {Plot 1} y -elements {line1 line2}
+set right [dict get [track info {Plot 2} track1] y2axes]
+element axis {Plot 2} [lindex $right 0] -elements {line1}
+.fi
+.RE
+.PP
+A manual move preserves the destination's automatic key\&. A vacant slot used manually remains
+unassigned and unavailable to automatic allocation while occupied\&. The old axis follows the
+usual cleanup rules\&. The recorder stores explicit element IDs even for selection-based changes\&.
+Replay therefore needs the same plot and axis IDs but does not require an active selection\&.
 .SS "FROM A TRACE TO A PLOTTED ELEMENT"
 .PP
 Tree item IDs are model object commands\&. Display names need not identify a trace uniquely\&.
@@ -3371,6 +3398,9 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowTrackRemoved>> reports the removed track after its elements are gone\&.
 .TP
 \(bu
+<<PlotWindowElementsAxisChanged>> reports elements and their destination axis after a successful Y reassignment\&. An unchanged mapping emits no event\&.
+.TP
+\(bu
 <<PlotWindowElementsRemoved>> reports elements deleted through the selection menu\&.
 .TP
 \(bu
@@ -3424,11 +3454,14 @@ Suggest a display title once, when an automatic axis receives its first waveform
 AxisUnmodified
 Protect a customized title, fixed bounds or logarithmic scale from automatic reuse\&.
 .TP
+AxisVacant
+An unassigned default slot may already contain manually mapped waveforms\&.
+.TP
 CanRemoveTrack
 Check whether the requested track can be removed safely\&.
 .TP
 ChangeElementsAxis
-Reserve the axis reassignment action\&. This callback currently does nothing\&.
+Remap a batch in place after checking every element and the target margin\&.
 .TP
 ChangeElementsX
 Reserve the action for replacing selected X vectors\&. This callback currently does nothing\&.
@@ -3462,6 +3495,9 @@ Request inspection of exactly one selected waveform\&.
 .TP
 EditGraphPreference
 Route a menu edit through the same setters as a programmatic change\&.
+.TP
+ElementAxes
+Find the Y margins common to all requested elements\&.
 .TP
 ExportElements
 Reserve the selected waveform export action\&. This callback currently does nothing\&.
@@ -3528,6 +3564,9 @@ Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.ValidatePreference
 Inherited from \fIPlotPreferences\fP\&.
+.TP
+PopulateAxisMenu
+Rebuild the Y axis submenu from the current graph or track margins\&.
 .TP
 PostElementMenu
 Refresh the selection label and enable actions by graph type and selection count\&.
@@ -3933,6 +3972,23 @@ Registered axis ID\&.
 .RE
 .PP
 .RS -4n
+\fBAxisVacant\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+An unassigned default slot may already contain manually mapped waveforms\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AxisVacant\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Candidate automatic axis\&.
+.RE
+.PP
+.RS -4n
 \fBCanRemoveTrack\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -3957,11 +4013,25 @@ True for an existing track with no attached markers when another track would rem
 \fBChangeElementsAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Reserve the axis reassignment action\&. This callback currently does nothing\&.
+Remap a batch in place after checking every element and the target margin\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ChangeElementsAxis\fP
+\fBPLOTWINDOWOBJ ChangeElementsAxis\fP \fIelements axis\fP
 .br
 .RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+elements
+Element IDs in one graph or one track\&.
+.TP
+axis
+Existing left or right Y axis name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The requested element IDs, or an empty list if nothing changed\&.
 .PP
 .RS -4n
 \fBChangeElementsX\fR (::spicetracesurfer::gui::PlotWindow)
@@ -4119,6 +4189,27 @@ Route a menu edit through the same setters as a programmatic change\&.
 key
 Selected menu variable\&.
 .RE
+.PP
+.RS -4n
+\fBElementAxes\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Find the Y margins common to all requested elements\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ElementAxes\fP \fIelements\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+elements
+Nonempty list of element IDs in this graph\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Axis names mapped to sides, empty for an unsupported plot or a mixed selection\&.
 .PP
 .RS -4n
 \fBExportElements\fR (::spicetracesurfer::gui::PlotWindow)
@@ -4292,6 +4383,30 @@ Event-specific dictionary\&.
 .RE
 .PP
 .RS -4n
+\fBPopulateAxisMenu\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Rebuild the Y axis submenu from the current graph or track margins\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Submenu pathname\&.
+.TP
+elements
+Element IDs selected when posting the parent menu\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True if there is a destination that would change at least one element\&.
+.PP
+.RS -4n
 \fBPostElementMenu\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -4311,7 +4426,7 @@ titleIndex
 Index of the selection summary entry\&.
 .TP
 requirements
-Dictionary mapping menu indices to count rules and supported graph types\&.
+Dictionary mapping menu indices to count rules, supported graph types and action methods\&.
 .RE
 .PP
 .RS -4n
@@ -6434,7 +6549,7 @@ Translate an independent plot edit into its public command\&.
 .RS 4n
 .TP
 event
-PlotWindow event suffix, TrackAdded, TrackRemoved, ElementsRemoved or PreferencesChanged\&.
+PlotWindow event suffix for a committed track, element or preference change\&.
 .TP
 data
 Event dictionary containing the window and the fields for the completed edit\&.

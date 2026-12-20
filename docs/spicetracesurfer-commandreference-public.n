@@ -37,6 +37,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBelement -help\fP
 .br
+\fBelement axis\fP \fIplot axis ?-elements names?\fP
+.br
 \fBelement clear\fP \fIplot\fP
 .br
 \fBelement info\fP \fIplot element\fP
@@ -635,6 +637,9 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIaxis\fP
+Assign plotted waveforms to an existing Y axis in the same graph or track\&.
+.TP
 \fIclear\fP
 Clear the selection\&.
 .TP
@@ -674,6 +679,38 @@ defaults\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBelement axis\fR (::commandReference::public)
+.RE
+.PP
+Assign plotted waveforms to an existing Y axis in the same graph or track\&.
+.RS 4n
+\fBelement axis\fP \fIplot axis ?-elements names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+axis
+RBC Y axis name from axis list or the yaxes and y2axes fields of track info\&.
+.TP
+-elements names
+List of element names\&. Defaults to the current selection\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The entire batch is validated before editing\&. Use element info to read mapy afterwards\&.
+An explicit empty list changes nothing\&. The X vectors and source traces are unaffected\&.
+.PP
+\fBReturn value\fR
+.PP
+The requested element names, or an empty list when no mapping changed\&.
 .PP
 .RS -4n
 \fBelement clear\fR (::commandReference::public)
