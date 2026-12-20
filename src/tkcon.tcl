@@ -1437,6 +1437,16 @@ proc ::tkcon::Eval {w} {
     }
 }
 
+## ::tkcon::ShowHistoryExpansion - echo the expanded command before execution.
+## Limit highlighting to the new echo, leaving the typed shorthand untouched.
+##
+proc ::tkcon::ShowHistoryExpansion {w cmd} {
+    # The output mark is at end. Text inserts before the final newline.
+    set start [$w index end-1c]
+    $w insert output $cmd\n stdin
+    TagInput $w $start
+}
+
 ## ::tkcon::EvalCmd - evaluates a single command, adding it to history
 # ARGS:	w	- console text widget
 # 	cmd	- the command to evaluate
@@ -1457,19 +1467,23 @@ proc ::tkcon::EvalCmd {w cmd} {
 	    ## FIX: calcmode doesn't work with requesting history events
 	    if {$cmd eq "!!"} {
 		set code [catch {EvalSlave history event $ev} cmd]
-		if {!$code} {$w insert output $cmd\n stdin}
+		if {!$code} {
+		    ShowHistoryExpansion $w $cmd
+		}
 	    } elseif {[regexp {^!(.+)$} $cmd dummy event]} {
 		## Check last event because history event is broken
 		set code [catch {EvalSlave history event $ev} cmd]
 		if {!$code && ![string match ${event}* $cmd]} {
 		    set code [catch {EvalSlave history event $event} cmd]
 		}
-		if {!$code} {$w insert output $cmd\n stdin}
+		if {!$code} {
+		    ShowHistoryExpansion $w $cmd
+		}
 	    } elseif {[regexp {^\^([^^]*)\^([^^]*)\^?$} $cmd dummy old new]} {
 		set code [catch {EvalSlave history event $ev} cmd]
 		if {!$code} {
 		    regsub -all -- $old $cmd $new cmd
-		    $w insert output $cmd\n stdin
+		    ShowHistoryExpansion $w $cmd
 		}
 	    } elseif {$OPT(calcmode) && ![catch {expr $cmd} err]} {
 		AddSlaveHistory $cmd
@@ -2290,11 +2304,8 @@ proc ::tkcon::HistoryMenu m {
 	    ![catch {EvalSlave history event [incr id -1]} tmp]} {
 	set lbl $tmp
 	if {[string len $lbl]>32} { set lbl [string range $tmp 0 28]... }
-	$m add command -label "$id: $lbl" -command "
-	$::tkcon::PRIV(console) delete limit end
-	$::tkcon::PRIV(console) insert limit [list $tmp]
-	$::tkcon::PRIV(console) see end
-	::tkcon::Eval $::tkcon::PRIV(console)"
+	$m add command -label "$id: $lbl" -command \
+		[list ::tkcon::Recall $PRIV(console) $tmp 1]
     }
 }
 
@@ -3596,6 +3607,18 @@ proc ::tkcon::MainInit {} {
     }
 }
 
+## ::tkcon::Recall - restore history or a pending draft in the current context.
+## The History menu executes immediately. Navigation only replaces the input.
+##
+proc ::tkcon::Recall {w cmd {execute 0}} {
+    $w delete limit end-1c
+    $w insert limit $cmd {}
+    TagInput $w
+    if {$execute} {
+	Eval $w
+    }
+}
+
 ## ::tkcon::Event - get history event, search if string ne {}
 ## look forward (next) if $int>0, otherwise look back (prev)
 # ARGS:	W	- console widget
@@ -3617,16 +3640,14 @@ proc ::tkcon::Event {int {str {}}} {
 	    ## Search history forward
 	    while {$event < $nextid} {
 		if {[incr event] == $nextid} {
-		    $w delete limit end
-		    $w insert limit $PRIV(cmdbuf)
+		    Recall $w $PRIV(cmdbuf)
 		    break
 		} elseif {
 		    ![catch {EvalSlave history event $event} res] &&
 		    [set p [string first $PRIV(cmdbuf) $res]] > -1
 		} {
 		    set p2 [expr {$p + [string length $PRIV(cmdbuf)]}]
-		    $w delete limit end
-		    $w insert limit $res
+		    Recall $w $res
 		    Blink $w "limit + $p c" "limit + $p2 c"
 		    break
 		}
@@ -3637,8 +3658,7 @@ proc ::tkcon::Event {int {str {}}} {
 	    while {![catch {EvalSlave history event [incr event -1]} res]} {
 		if {[set p [string first $PRIV(cmdbuf) $res]] > -1} {
 		    set p2 [expr {$p + [string length $PRIV(cmdbuf)]}]
-		    $w delete limit end
-		    $w insert limit $res
+		    Recall $w $res
 		    set PRIV(event) $event
 		    Blink $w "limit + $p c" "limit + $p2 c"
 		    break
@@ -3650,11 +3670,10 @@ proc ::tkcon::Event {int {str {}}} {
 	if {$int > 0} {
 	    ## Goto next command in history
 	    if {$PRIV(event) < $nextid} {
-		$w delete limit end
 		if {[incr PRIV(event)] == $nextid} {
-		    $w insert limit $PRIV(cmdbuf)
+		    Recall $w $PRIV(cmdbuf)
 		} else {
-		    $w insert limit [EvalSlave history event $PRIV(event)]
+		    Recall $w [EvalSlave history event $PRIV(event)]
 		}
 	    }
 	} else {
@@ -3665,8 +3684,7 @@ proc ::tkcon::Event {int {str {}}} {
 	    if {[catch {EvalSlave history event [incr PRIV(event) -1]} res]} {
 		incr PRIV(event)
 	    } else {
-		$w delete limit end
-		$w insert limit $res
+		Recall $w $res
 	    }
 	}
     }
@@ -6481,18 +6499,18 @@ proc ::tkcon::WordTags {word} {
 }
 
 ## ::tkcon::TagInput - refresh highlighting after a bulk edit.
-## A paste may split or complete a word on either side of the cursor.
-## Leave the prompt, transcript, selection and insertion mark alone.
+## By default scan only editable input. History expansion supplies the start
+## of the newly inserted echo. Leave earlier tags and the cursor unchanged.
 ##
-proc ::tkcon::TagInput {w} {
+proc ::tkcon::TagInput {w {start limit}} {
     variable OPT
     if {!$OPT(lightcmd)} {
 	return
     }
-    set text [$w get limit end-1c]
+    set text [$w get $start end-1c]
     set cache {}
     foreach tag {proc var} {
-	$w tag remove $tag limit end-1c
+	$w tag remove $tag $start end-1c
     }
     foreach range [regexp -all -inline -indices {[^][\s;{}"$]+} $text] {
 	lassign $range first last
@@ -6501,7 +6519,7 @@ proc ::tkcon::TagInput {w} {
 	    dict set cache $word [WordTags $word]
 	}
 	foreach tag [dict get $cache $word] {
-	    $w tag add $tag "limit + $first chars" "limit + [expr {$last + 1}] chars"
+	    $w tag add $tag "$start + $first chars" "$start + [expr {$last + 1}] chars"
 	}
     }
 }

@@ -2331,6 +2331,27 @@ test consoleMenus-1.1 {embedded menus omit close, calculator, font and help on b
     }
 } -cleanup ::app::cleanup -result {{{0 0 0 0 0 0} cascade normal checkbutton cascade} {{0 0 0 0 0 0} cascade normal checkbutton cascade}}
 
+test consoleMenus-1.2 {recalled app commands retain highlighting when replayed from both History menus} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set w $::tkcon::PRIV(console)
+    $w insert limit {plot list}
+    ::tkcon::TagInput $w
+    set first [$w index limit]
+    ::tkcon::Eval $w
+} -body {
+    event generate $w <<TkCon_Previous>>
+    set result [list [$w get limit end-1c] [expr {{proc} in [$w tag names limit]}]]
+    foreach root [list $::tkcon::PRIV(menubar) $::tkcon::PRIV(popup)] {
+        set m $root.history
+        uplevel #0 [$m cget -postcommand]
+        set start [$w index limit]
+        $m invoke 0
+        lappend result [expr {{proc} in [$w tag names $start]}] [expr {{proc} in [$w tag names $first]}]
+    }
+    lappend result [$w get limit end-1c]
+} -cleanup ::app::cleanup -result {{plot list} 1 1 1 1 1 {}}
+
 test evaluatorGui-1.6 {console and popup choices share context, prompt and pending input} \
         -constraints displayAvailable -setup {
     ::app::setup
