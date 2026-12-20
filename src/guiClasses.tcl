@@ -143,8 +143,12 @@ namespace eval ::spicetracesurfer::gui {
 
         A pencil marks editable rows. Double-click or press F2 or Return to edit. Return commits text,
         choosing a value commits a list selection, and Escape cancels the edit. A rejected name stays
-        open for correction and the diagnostic goes to the console. Boolean choices use 1 for enabled
-        and 0 for disabled.
+        open for correction and the diagnostic goes to the console. Boolean fields and choices use
+        `true` and `false`. Numeric fields such as the RAW plot index retain their original values.
+
+        The Axis row, its dropdown and the X and Y trace rows use full labels such as
+        `tran.raw → plot0 → v(vdd)`. The editor maps a selected index to the original Tcl path.
+        It never splits a label on the arrow. Commands and recordings continue to use list paths.
 
         | Target     | Editable fields                                        | Command used for edits                          |
         |------------|--------------------------------------------------------|-------------------------------------------------|
@@ -626,7 +630,13 @@ proc ::spicetracesurfer::gui::TraceLabel {trace format} {
         }
     }
     lappend parts [$trace configure -name]
-    return [join $parts " \u2192 "]
+    return [TracePathLabel $parts]
+}
+
+proc ::spicetracesurfer::gui::TracePathLabel {path} {
+    # Render a public trace path without interpreting punctuation in its components.
+    #  path - Source, optional RAW plot and local trace name as a Tcl list.
+    return [join $path " \u2192 "]
 }
 
 oo::abstract create ::spicetracesurfer::gui::LineStyle {
@@ -2342,17 +2352,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 set override [dict get $values axisoverride]
                 dict set values axisoverride [expr {$override eq {} ? {Default} : {Explicit}}]
-                dict set editors axis [list dynamic [namespace code [list my AxisPaths $object]]]
+                set axis [dict get $values axis]
+                dict set values axis [TracePathLabel $axis]
                 if {$override eq {}} {
-                    # Compare explicit selections with the stored mode, even when paths match.
-                    dict lappend editors axis default
+                    set override default
                 }
+                dict set editors axis [list mapped [namespace code [list my AxisChoices $object]]\
+                        $axis $override]
             }
             plot {
                 dict set editors title text
                 foreach key {inheritpreferences showplottitles showplotlegend} {
-                    dict set editors $key {choice 0 1}
-                    dict set values $key [expr {!![dict get $values $key]}]
+                    dict set editors $key {choice false true}
                 }
                 dict set editors plotgrid {choice default on off}
                 dict set editors tracelabelformat {choice short plot full}
@@ -2363,7 +2374,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
             element {
-                dict set editors selected {choice 0 1}
+                dict set editors selected {choice false true}
+                foreach key {xdata ydata} {
+                    dict set values $key [TracePathLabel [dict get $values $key]]
+                }
             }
         }
         set labels {
@@ -2376,6 +2390,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set rows {}
         dict for {key value} $values {
+            if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend selected}} {
+                set value [expr {$value ? {true} : {false}}]
+            }
             set label [dict getdef $labels $key [string totitle $key]]
             dict set rows $key [list $label $value [dict getdef $editors $key {}]]
         }
@@ -2418,7 +2435,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my Execute plot configure {*}$path -$key $value
                 }
                 element.selected {
-                    if {($element in [$object selectedElements]) != $value} {
+                    if {($element in [$object selectedElements]) != !!$value} {
                         my Execute element select [lindex $path 0] [list $element] -mode toggle
                     }
                 }
@@ -2598,14 +2615,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set candidate
         }]
     }
-    method AxisPaths {trace} {
-        # Populate the inline picker with the reset action and literal public paths.
+    method AxisChoices {trace} {
+        # Map literal command arguments to display labels, preserving candidate order.
         #  trace - Inspected trace.
-        set paths {default}
+        set choices [dict create default default]
         foreach candidate [my AxisCandidates $trace] {
-            lappend paths [::spicetracesurfer::gui::commands::TracePath $candidate]
+            set path [::spicetracesurfer::gui::commands::TracePath $candidate]
+            dict set choices $path [TracePathLabel $path]
         }
-        return $paths
+        return $choices
     }
     method EditAxis {trace} {
         # Offer compatible traces from every source, using object IDs even when labels coincide.
@@ -3666,7 +3684,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 }
 
 oo::class create ::spicetracesurfer::gui::PropertyEditor {
-    variable Frame Table Cells Rows Apply Key Index Viewport NaturalWidth Initial
+    variable Frame Table Cells Rows Apply Key Index Viewport NaturalWidth Initial ChoiceKeys
     self method unknown {w args} {
         # Construct an editor at a widget path.
         #  w - Frame pathname or class method.
@@ -3779,7 +3797,9 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         #  rows - Ordered dictionary of keys to lists containing caption, value and optional editor.
         #    Omit the editor for read-only rows. Use text or a list starting with choice followed by values.
         #    For dynamic choices supply dynamic, a command prefix returning a list and optionally
-        #    the stored setting when it differs from the displayed value.
+        #    the stored setting when it differs from the displayed value. For mapped choices supply
+        #    mapped, a prefix returning a value-to-label dictionary, the effective value and the
+        #    stored value. The callback receives the underlying value even for duplicate labels.
         #  command - Command prefix receiving the key and proposed value. Return false to reject.
         #  force - Set false for a refresh to preserve an unchanged sheet and any pending edit.
         if {!$force && $rows eq $Rows && $title eq [$Frame.title cget -text] && $command eq $Apply} {
@@ -3875,6 +3895,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             $Viewport xview moveto [expr {double($start) / $NaturalWidth}]
         }
         set Initial $value
+        set ChoiceKeys {}
         set input $Table.input
         if {$editor eq {text}} {
             ttk::entry $input
@@ -3883,7 +3904,13 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             $input icursor end
             bind $input <FocusOut> [namespace code {my cancel}]
         } else {
-            if {[lindex $editor 0] eq {dynamic}} {
+            set type [lindex $editor 0]
+            if {$type eq {mapped}} {
+                lassign $editor type provider effective Initial
+                set mapping [{*}$provider]
+                set ChoiceKeys [dict keys $mapping]
+                set choices [dict values $mapping]
+            } elseif {$type eq {dynamic}} {
                 set choices [{*}[lindex $editor 1]]
                 if {[llength $editor] > 2} {
                     set Initial [lindex $editor 2]
@@ -3892,11 +3919,15 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
                 set choices [lrange $editor 1 end]
             }
             ttk::combobox $input -state readonly -values $choices
-            if {[lindex $editor 0] eq {dynamic} && [tk windowingsystem] in {win32 x11}} {
+            if {$type in {dynamic mapped} && [tk windowingsystem] in {win32 x11}} {
                 $input configure -style PropertyChoice.TCombobox\
                         -postcommand [namespace code [list my SizeDropdown $input]]
             }
-            $input set $value
+            if {$type eq {mapped} && [set index [lsearch -exact $ChoiceKeys $effective]] >= 0} {
+                $input current $index
+            } else {
+                $input set $value
+            }
             bind $input <<ComboboxSelected>> [namespace code {my commit true}]
         }
         foreach keysym {Return KP_Enter} {
@@ -3929,17 +3960,25 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         if {$Key eq {}} {
             return
         }
-        set value [$Table.input get]
+        set label [$Table.input get]
+        set value $label
         set previous [my value $Key]
-        if {$selected} {
+        if {$selected || ([llength $ChoiceKeys] && $label ne $previous)} {
             set previous $Initial
+            if {[llength $ChoiceKeys]} {
+                set index [$Table.input current]
+                if {$index < 0} {
+                    return
+                }
+                set value [lindex $ChoiceKeys $index]
+            }
         }
         if {$value ne $previous} {
             if {![{*}$Apply $Key $value]} {
                 return
             }
-            set Cells([dict get $Index $Key],1) $value
-            dict set Rows $Key [lreplace [dict get $Rows $Key] 1 1 $value]
+            set Cells([dict get $Index $Key],1) $label
+            dict set Rows $Key [lreplace [dict get $Rows $Key] 1 1 $label]
             my MeasureTable
         }
         my cancel
@@ -3949,6 +3988,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Removing the embedded window also destroys the temporary ttk editor.
         if {$Key ne {}} {
             set cell [dict get $Index $Key],1
+            set ChoiceKeys {}
             set Key {}
             if {[winfo exists $Table]} {
                 $Table window delete $cell

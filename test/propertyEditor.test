@@ -120,6 +120,24 @@ test propertyEditor-1.5 {scroll through a value wider than the entire pane and s
     destroy .sheet
 } -result {1 1 1 1}
 
+test propertyEditor-1.6 {identical display labels keep distinct command arguments} \
+        -constraints displayAvailable -setup {
+    ::sheettest::setup
+    set choices [dict create first {a → b → c} second {a → b → c}]
+    set spec [list mapped [list dict create {*}$choices] first first]
+    .sheet display Example [dict create axis [list Axis {a → b → c} $spec]] ::sheettest::submit
+    update
+} -body {
+    set input [.sheet edit axis]
+    update
+    $input current 1
+    event generate $input <<ComboboxSelected>>
+    update
+    list $::submitted [.sheet value axis]
+} -cleanup {
+    destroy .sheet
+} -result {{axis second} {a → b → c}}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

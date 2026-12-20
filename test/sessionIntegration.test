@@ -2903,13 +2903,13 @@ test properties-1.2 {RAW and trace rows, explicit axis override and retained tar
     update
     lappend result [$editor value name] [$editor edit name]
     set combo [$editor edit axis]
-    $combo set {sample.csv signal}
+    $combo set {sample.csv → signal}
     event generate $combo <<ComboboxSelected>>
     update
     lappend result [$editor value axis] [dict get [::app::trace info {sample.csv signal}] axis]
     ::app::session properties source calculation
     lappend result [$editor edit name] [catch {::app::session properties element missing bad}] [$editor value name]
-} -cleanup ::app::cleanup -result {plot0 {} signal {} {sample.csv signal} {sample.csv signal} {} 1 calculation}
+} -cleanup ::app::cleanup -result {plot0 {} signal {} {sample.csv → signal} {sample.csv signal} {} 1 calculation}
 
 test properties-1.3 {plot and waveform menus, selection changes, deletion and immediate reuse of line1} \
         -constraints displayAvailable -setup {
@@ -2937,7 +2937,8 @@ test properties-1.3 {plot and waveform menus, selection changes, deletion and im
     update
     lappend result [$editor value name] [$editor value selected] [$editor value ydata]
     set combo [$editor edit selected]
-    $combo set 0
+    lappend result [$combo cget -values]
+    $combo set false
     $editor commit
     update
     lappend result [::app::element selected $plot] [$editor value selected]
@@ -2945,7 +2946,7 @@ test properties-1.3 {plot and waveform menus, selection changes, deletion and im
     ::app::trace add $plot {sample.csv signal}
     update
     lappend result [$table get 1,0]
-} -cleanup ::app::cleanup -result {on 0 line1 1 {sample.csv signal} {} 0 {}}
+} -cleanup ::app::cleanup -result {on false line1 true {sample.csv → signal} {false true} {} false {}}
 
 test properties-1.4 {reveal the hidden pane, edit a result and clear the sheet on removal} \
         -constraints displayAvailable -setup {
@@ -3003,7 +3004,7 @@ test properties-1.6 {axis picker pins an explicit trace and restores default wit
 } -body {
     set result [list [$editor value axis] [$editor value axisoverride]]
     ::app::record start
-    foreach choice [list {sample.csv time} $path default] {
+    foreach choice {{sample.csv → time} {sample.csv → signal} default} {
         set input [$editor edit axis]
         update
         set i [lsearch -exact [$input cget -values] $choice]
@@ -3013,7 +3014,7 @@ test properties-1.6 {axis picker pins an explicit trace and restores default wit
         lappend result [$editor value axisoverride] [dict get [::app::element info $plot $line] xdata]
     }
     lappend result [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
-} -cleanup ::app::cleanup -result {{sample.csv time} Default Explicit {sample.csv time} Explicit {sample.csv signal} Default {sample.csv time} {{trace axis} {trace axis} {trace axis}}}
+} -cleanup ::app::cleanup -result {{sample.csv → time} Default Explicit {sample.csv time} Explicit {sample.csv signal} Default {sample.csv time} {{trace axis} {trace axis} {trace axis}}}
 
 test properties-1.7 {Inspector is the only public name for the pane and its recorded actions} \
         -constraints displayAvailable -setup {
@@ -3089,6 +3090,34 @@ test properties-1.9 {axis dropdown fits the widest path without widening the inl
     }
     ::app::cleanup
 } -result {1 1 1 1}
+
+test properties-1.10 {a literal arrow in a RAW source name survives axis selection and recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::loadFile [file join [file dirname $::app::fixture] tran.raw]
+    set source {input → run [1]}
+    ::app::data rename tran.raw $source
+    set path [list $source plot0 v(vdd)]
+    set axis [list $source plot0 v(vdd2)]
+    set editor [::app::widget properties]
+} -body {
+    ::app::session properties source $source
+    set result [list [$editor value renameEnabled]]
+    ::app::session properties rawplot $source plot0
+    lappend result [$editor value index]
+    ::app::session properties trace $path
+    update
+    lappend result [$editor value stale] [$editor value axis]
+    ::app::record start
+    set input [$editor edit axis]
+    update
+    set i [lsearch -exact [$input cget -values] {input → run [1] → plot0 → v(vdd2)}]
+    $input current $i
+    event generate $input <<ComboboxSelected>>
+    update
+    lappend result [$editor value axis] [expr {[dict get [::app::trace info $path] axis] eq $axis}] \
+            [expr {[::app::record stop] eq [list [list trace axis $path $axis]]}]
+} -cleanup ::app::cleanup -result {true 0 false {input → run [1] → plot0 → time} {input → run [1] → plot0 → v(vdd2)} 1 1}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove
