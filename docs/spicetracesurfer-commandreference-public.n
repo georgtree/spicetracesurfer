@@ -241,9 +241,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBview cancel\fP \fIplot\fP
 .br
-\fBview closest\fP \fIplot ?-format format?\fP
-.br
-\fBview crosshairs\fP \fIplot ?-mode mode?\fP
+\fBview crosshairs\fP \fIplot ?option value \&.\&.\&.?\fP
 .br
 \fBview get\fP \fIplot ?-axes axes? ?-track name?\fP
 .br
@@ -1963,6 +1961,7 @@ For a detached pane, tab identifies its remembered home\&.
 A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings\&.
 The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend)\&.
 Track graphs include visibletrackgrids and visibletracklegends in track order\&.
+The crosshairs field contains the settings returned by view crosshairs\&.
 Floating panes also report geometry\&.
 .PP
 .RS -4n
@@ -2192,7 +2191,8 @@ Plot title\&.
 .PP
 \fBDescription\fR
 .PP
-Copies the current session defaults to this plot once, preserving its inheritance flag\&.
+Copies the current session defaults once and restores the graphtoolbar crosshair defaults\&.
+Preserves the inheritance flag, axes and waveforms\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -3628,11 +3628,8 @@ Fit the displayed ranges to the data\&.
 \fIcancel\fP
 Cancel the current gesture\&.
 .TP
-\fIclosest\fP
-Read or change the closest crosshair coordinate format\&.
-.TP
 \fIcrosshairs\fP
-Read or change the crosshair mode\&.
+Read or edit the crosshair settings of one plot\&.
 .TP
 \fIget\fP
 Read axis ranges\&.
@@ -3734,12 +3731,12 @@ Leaves completed navigation steps in history\&.
 True if a pan or rectangle zoom was cancelled, otherwise false\&.
 .PP
 .RS -4n
-\fBview closest\fR (::commandReference::public)
+\fBview crosshairs\fR (::commandReference::public)
 .RE
 .PP
-Read or change the closest crosshair coordinate format\&.
+Read or edit the crosshair settings of one plot\&.
 .RS 4n
-\fBview closest\fP \fIplot ?-format format?\fP
+\fBview crosshairs\fP \fIplot ?option value \&.\&.\&.?\fP
 .br
 .RE
 .PP
@@ -3750,44 +3747,32 @@ plot
 Plot title\&.
 .TP
 -format format
-Format supported by the plot, for example axis or polar\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Omit -format to query the format\&. Supported formats depend on the plot representation\&.
-.PP
-\fBReturn value\fR
-.PP
-The current closest-point coordinate format\&.
-.PP
-.RS -4n
-\fBview crosshairs\fR (::commandReference::public)
-.RE
-.PP
-Read or change the crosshair mode\&.
-.RS 4n
-\fBview crosshairs\fP \fIplot ?-mode mode?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
+Closest-point coordinate format supported by the plot representation\&.
 .TP
-plot
-Plot title\&.
+-halo pixels
+Nonnegative integer search radius\&.
+.TP
+-hide boolean
+Hide ordinary crosshair lines in closest mode\&.
+.TP
+-interpolate boolean
+Search between samples\&.
 .TP
 -mode mode
-Crosshair mode\&. Choose from current, closest, none, disabled\&.
+Crosshair mode\&. Choose current, closest, none or disabled\&.
+.TP
+-single boolean
+Show one result across all waveforms or one per waveform\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
-Omit -mode to query the mode without changing it\&.
+Omit options to query\&. A partial edit preserves the other values and plot inheritance\&.
+Closest-point options can be set while another mode is active\&.
 .PP
 \fBReturn value\fR
 .PP
-The current crosshair mode\&.
+A dictionary with mode, format, interpolate, halo, single and hide\&.
 .PP
 .RS -4n
 \fBview get\fR (::commandReference::public)

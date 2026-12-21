@@ -165,7 +165,6 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#view-help"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#view-autoscale"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#view-cancel"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#view-closest"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#view-crosshairs"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#view-get"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#view-pan"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">pan</span></code></a></li>
@@ -326,6 +325,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#application-commands">Application commands</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#fixed-pages-and-property-inspection">Fixed pages and property inspection</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#resetting-properties">Resetting properties</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#crosshairs">Crosshairs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="#waveform-properties">Waveform properties</a></li>
 </ul>
 </li>
@@ -964,15 +964,19 @@ containing spaces. Only graph labels use arrows as separators.</p>
 <td><p>Title, inheritance, legend, grid and label settings</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Element</p></td>
+<tr class="row-even"><td><p>Plot</p></td>
+<td><p>Crosshair mode, closest format and search options</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Element</p></td>
 <td><p>Legend label, visibility, line and symbol style</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Element</p></td>
+<tr class="row-even"><td><p>Element</p></td>
 <td><p>Selection and Y axis within the current graph or track</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">select</span></code>, <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">axis</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Axis</p></td>
+<tr class="row-odd"><td><p>Axis</p></td>
 <td><p>Y name, title, scale, limits, visibility and ticks</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code>, <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code></p></td>
 </tr>
@@ -1009,7 +1013,7 @@ The inspector stays on the same target even if the selection changes.</p>
 <tbody>
 <tr class="row-even"><td><p>Plot</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code></p></td>
-<td><p>Current session plot preferences</p></td>
+<td><p>Session plot preferences and crosshair defaults</p></td>
 <td><p>Name, inheritance flag, axes and waveforms</p></td>
 </tr>
 <tr class="row-odd"><td><p>Element</p></td>
@@ -1055,6 +1059,65 @@ command share ResetElements. It checks all trace owners and pen assignments befo
 keeps rollback values only during the edit and clears override metadata after success.
 A missing trace, shared pen or externally named pen rejects the batch. The recorder stores
 explicit waveform names once, so replay does not depend on the selection.</p>
+</section>
+<section id="crosshairs">
+<span id="r-spicetracesurfer-gui-crosshairs"></span><span id="r-3a3aspicetracesurfer3a3aguiqzcrosshairs"></span><h4>Crosshairs<a class="headerlink" href="#crosshairs" title="Link to this heading"></a></h4>
+<p>Open <strong>Graph preferences → Properties…</strong> to edit the crosshairs of one plot. The mode
+and closest format also appear in the graphtoolbar context menu. Changing either surface
+updates the other. Closest search settings can be prepared while another mode is active.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Inspector field</p></th>
+<th class="head"><p>Switch</p></th>
+<th class="head"><p>Meaning</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Crosshairs mode</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-mode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">current</span></code>, <code class="docutils literal notranslate"><span class="pre">closest</span></code>, <code class="docutils literal notranslate"><span class="pre">none</span></code> (lines only) or <code class="docutils literal notranslate"><span class="pre">disabled</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Closest format</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-format</span></code></p></td>
+<td><p>Coordinate format supported by the current representation</p></td>
+</tr>
+<tr class="row-even"><td><p>Interpolate</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-interpolate</span></code></p></td>
+<td><p>Include points between samples in the search</p></td>
+</tr>
+<tr class="row-odd"><td><p>Search halo (px)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-halo</span></code></p></td>
+<td><p>Nonnegative search radius in pixels</p></td>
+</tr>
+<tr class="row-even"><td><p>Single closest waveform</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-single</span></code></p></td>
+<td><p>Show one result overall or one for each visible waveform</p></td>
+</tr>
+<tr class="row-odd"><td><p>Hide crosshair lines</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-hide</span></code></p></td>
+<td><p>Suppress the ordinary lines while closest markers are active</p></td>
+</tr>
+</tbody>
+</table>
+<p>The graphtoolbar owns these settings. The inspector queries <code class="docutils literal notranslate"><span class="pre">crosshairs</span> <span class="pre">formats</span></code> for the
+available choices. Ordinary and track graphs use <code class="docutils literal notranslate"><span class="pre">axis</span></code>. Polar plots also offer <code class="docutils literal notranslate"><span class="pre">complex</span></code>,
+<code class="docutils literal notranslate"><span class="pre">polar</span></code> and <code class="docutils literal notranslate"><span class="pre">polardegrees</span></code>. The default search interpolates within 10 pixels, shows one
+result and hides the ordinary lines. It is independent of Ctrl-click selection.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>list<span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="nv">view</span><span class="w"> </span>crosshairs<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>mode<span class="w"> </span>closest<span class="w"> </span><span class="o">-</span>format<span class="w"> </span>axis<span class="w"> </span><span class="o">-</span>halo<span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="o">-</span>interpolate<span class="w"> </span>false
+<span class="nv">view</span><span class="w"> </span>crosshairs<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>single<span class="w"> </span>false<span class="w"> </span><span class="o">-</span>hide<span class="w"> </span>false
+<span class="k">set</span><span class="w"> </span>settings<span class="w"> </span><span class="k">[</span><span class="nv">view</span><span class="w"> </span>crosshairs<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="k">]</span><span class="w"> </span>crosshairs<span class="w"> </span>halo
+</pre></div>
+</div>
+<p>Both query and update return the complete six-field dictionary. An invalid batch leaves
+every field unchanged. Crosshair edits preserve plot inheritance. Only an explicit plot reset
+restores these local defaults. Navigation history is independent of crosshair settings.</p>
 </section>
 <section id="waveform-properties">
 <span id="r-spicetracesurfer-gui-waveform-properties"></span><span id="r-3a3aspicetracesurfer3a3aguiqzwaveform20properties"></span><h4>Waveform properties<a class="headerlink" href="#waveform-properties" title="Link to this heading"></a></h4>
@@ -1250,10 +1313,13 @@ to titles and from split IDs to a descendant title and ancestor level. This pres
 across removal, movement and rename. An Add pane event precedes the graph factory. The session waits
 for <code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotsPanelGraphAdded&gt;&gt;</span></code> with the leaf and window before recording the graph type. Dock events
 omit the target. Use the resulting sibling order and proportions to recover the placement.</p>
-<p>Graphtoolbar queues navigation and legend notifications. Compare the final ranges and selection with
-the previous state to suppress echoes of scripted changes. The same comparison runs before recording
-another command and when reading, stopping or saving the buffer. Several changes between observations
-can collapse into one command. Replays reproduce axis ranges, not the exact navigation history.</p>
+<p>Graphtoolbar queues navigation, legend and crosshair notifications. On
+<code class="docutils literal notranslate"><span class="pre">&lt;&lt;GraphtoolbarCrosshairsChanged&gt;&gt;</span></code>, refresh the inspector and compare the current settings
+with the recording baseline. Record the changed fields together in one <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code>
+command. Updating the baseline after a command or plot reset suppresses queued echoes.
+The same comparison runs before recording another command and when reading, stopping or
+saving the buffer. Several changes between observations can collapse into one command.
+Replays reproduce axis ranges independently of the navigation history.</p>
 <p>The recording contains actions since Start or Clear. It does not serialize the initial layout, input
 samples, arbitrary Tcl code, native window gestures or custom widget contents. Keep the starting
 titles, preferences and input files consistent. A script stops at the first Tcl error and leaves
@@ -2981,7 +3047,7 @@ pathnames. Use a list-safe binding such as <code class="docutils literal notrans
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowElementsAxisChanged&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">elements</span></code> and their destination <code class="docutils literal notranslate"><span class="pre">axis</span></code> after a successful Y reassignment. An unchanged mapping emits no event.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowElementsReset&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">elements</span></code> after a successful nonempty batch reset.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowElementsRemoved&gt;&gt;</span></code> reports elements deleted through the selection menu.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowPreferencesChanged&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">reason</span></code> (local, inherited, reset or inheritance), <code class="docutils literal notranslate"><span class="pre">changes</span></code> (changed switches and new values) and <code class="docutils literal notranslate"><span class="pre">inheritpreferences</span></code> (the current flag). Construction and unchanged values produce no notification.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowPreferencesChanged&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">reason</span></code> (local, inherited, reset or inheritance), <code class="docutils literal notranslate"><span class="pre">changes</span></code> (changed switches and new values) and <code class="docutils literal notranslate"><span class="pre">inheritpreferences</span></code> (the current flag). A reset can include <code class="docutils literal notranslate"><span class="pre">-crosshairs</span></code> with the restored settings. Construction and unchanged values produce no notification.</p></li>
 </ul>
 <p>Low-level RBC commands bypass window operations. Persistent legend state changes made through
 the graphtoolbar are observed via <code class="docutils literal notranslate"><span class="pre">&lt;&lt;GraphtoolbarLegendChanged&gt;&gt;</span></code>.</p>
@@ -3177,7 +3243,7 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aresetelements"><span class="std std-ref">ResetElements</span></a></dt><dd><p>Restore automatic styling, visibility and trace labels without changing selection.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aresetpreferences"><span class="std std-ref">resetPreferences</span></a></dt><dd><p>Apply the latest defaults once and preserve the inheritance flag.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aresetpreferences"><span class="std std-ref">resetPreferences</span></a></dt><dd><p>Restore the latest plot defaults and built-in crosshair settings, preserving inheritance.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aresetselectedelements"><span class="std std-ref">ResetSelectedElements</span></a></dt><dd><p>Reset the live selection from the waveform context menu.</p>
 </dd>
@@ -4156,7 +4222,7 @@ lists of tracks with visible grids and legends for a track graph.</p>
 </section>
 <section id="resetpreferences">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aresetpreferences"></span><span id="index-321"></span><h4><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code><a class="headerlink" href="#resetpreferences" title="Link to this heading"></a></h4>
-<p>Apply the latest defaults once and preserve the inheritance flag.</p>
+<p>Restore the latest plot defaults and built-in crosshair settings, preserving inheritance.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ resetPreferences</strong></pre>
 </section>
 <section id="resetselectedelements">
@@ -4789,7 +4855,7 @@ callbacks and supplies their initial options.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asamplegraphs"><span class="std std-ref">SampleGraphs</span></a></dt><dd><p>Synchronize all plot windows at a command or recording boundary.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asamplewindow"><span class="std std-ref">SampleWindow</span></a></dt><dd><p>Compare a plot’s selection, axis ranges, crosshair mode and coordinate format.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asamplewindow"><span class="std std-ref">SampleWindow</span></a></dt><dd><p>Compare a plot’s selection, axis ranges and crosshair settings.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asaverecording"><span class="std std-ref">SaveRecording</span></a></dt><dd><p>Ask for a script path and submit the save command after the user confirms replacement.</p>
 </dd>
@@ -5743,7 +5809,7 @@ This is feedback, so suppress the corresponding layout recording and update its 
 </section>
 <section id="samplewindow">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asamplewindow"></span><span id="index-568"></span><span id="index-567"></span><h4><code class="docutils literal notranslate"><span class="pre">SampleWindow</span></code><a class="headerlink" href="#samplewindow" title="Link to this heading"></a></h4>
-<p>Compare a plot’s selection, axis ranges, crosshair mode and coordinate format.</p>
+<p>Compare a plot’s selection, axis ranges and crosshair settings.</p>
 <pre class="literal-block"><strong>SESSIONOBJ SampleWindow</strong> <em>w emit</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">

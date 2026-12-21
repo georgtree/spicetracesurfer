@@ -882,6 +882,7 @@ containing spaces\&. Only graph labels use arrows as separators\&.
 │ RAW plot │ None                                                   │ Read-only metadata                        │
 │ Trace    │ Calculation name and display axis override             │ trace rename, trace axis                  │
 │ Plot     │ Title, inheritance, legend, grid and label settings    │ plot rename, plot inherit, plot configure │
+│ Plot     │ Crosshair mode, closest format and search options      │ view crosshairs                           │
 │ Element  │ Legend label, visibility, line and symbol style        │ element configure                         │
 │ Element  │ Selection and Y axis within the current graph or track │ element select, element axis              │
 │ Axis     │ Y name, title, scale, limits, visibility and ticks     │ axis rename, axis configure               │
@@ -911,8 +912,8 @@ The inspector stays on the same target even if the selection changes\&.
 ┌─────────┬───────────────┬────────────────────────────────────────────────┬───────────────────────────────────────────┐
 │ Target  │ Command       │ Restored settings                              │ Preserved state                           │
 ├─────────┼───────────────┼────────────────────────────────────────────────┼───────────────────────────────────────────┤
-│ Plot    │ plot reset    │ Current session plot preferences               │ Name, inheritance flag, axes and          │
-│         │               │                                                │ waveforms                                 │
+│ Plot    │ plot reset    │ Session plot preferences and crosshair         │ Name, inheritance flag, axes and          │
+│         │               │ defaults                                       │ waveforms                                 │
 │ Element │ element reset │ Automatic label, normal pen and visibility     │ Selection, vectors, axes and track        │
 │ Axis    │ axis reset    │ Title, tick appearance, direction, linear      │ Name, placement, kind and quantity key    │
 │         │               │ range                                          │                                           │
@@ -958,6 +959,46 @@ command share ResetElements\&. It checks all trace owners and pen assignments be
 keeps rollback values only during the edit and clears override metadata after success\&.
 A missing trace, shared pen or externally named pen rejects the batch\&. The recorder stores
 explicit waveform names once, so replay does not depend on the selection\&.
+.PP
+\fBCrosshairs\fR
+.PP
+Open \fBGraph preferences → Properties\&.\&.\&.\fP to edit the crosshairs of one plot\&. The mode
+and closest format also appear in the graphtoolbar context menu\&. Changing either surface
+updates the other\&. Closest search settings can be prepared while another mode is active\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────────────┬──────────────┬──────────────────────────────────────────────────────────────┐
+│ Inspector field         │ Switch       │ Meaning                                                      │
+├─────────────────────────┼──────────────┼──────────────────────────────────────────────────────────────┤
+│ Crosshairs mode         │ -mode        │ current, closest, none (lines only) or disabled              │
+│ Closest format          │ -format      │ Coordinate format supported by the current representation    │
+│ Interpolate             │ -interpolate │ Include points between samples in the search                 │
+│ Search halo (px)        │ -halo        │ Nonnegative search radius in pixels                          │
+│ Single closest waveform │ -single      │ Show one result overall or one for each visible waveform     │
+│ Hide crosshair lines    │ -hide        │ Suppress the ordinary lines while closest markers are active │
+└─────────────────────────┴──────────────┴──────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+The graphtoolbar owns these settings\&. The inspector queries crosshairs formats for the
+available choices\&. Ordinary and track graphs use axis\&. Polar plots also offer complex,
+polar and polardegrees\&. The default search interpolates within 10 pixels, shows one
+result and hides the ordinary lines\&. It is independent of Ctrl-click selection\&.
+.PP
+.RS 4n
+.nf
+set p [lindex [plot list] 0]
+view crosshairs $p -mode closest -format axis -halo 20 -interpolate false
+view crosshairs $p -single false -hide false
+set settings [view crosshairs $p]
+dict get [plot info $p] crosshairs halo
+.fi
+.RE
+.PP
+Both query and update return the complete six-field dictionary\&. An invalid batch leaves
+every field unchanged\&. Crosshair edits preserve plot inheritance\&. Only an explicit plot reset
+restores these local defaults\&. Navigation history is independent of crosshair settings\&.
 .PP
 \fBWaveform properties\fR
 .PP
@@ -1222,10 +1263,13 @@ across removal, movement and rename\&. An Add pane event precedes the graph fact
 for <<PlotsPanelGraphAdded>> with the leaf and window before recording the graph type\&. Dock events
 omit the target\&. Use the resulting sibling order and proportions to recover the placement\&.
 .PP
-Graphtoolbar queues navigation and legend notifications\&. Compare the final ranges and selection with
-the previous state to suppress echoes of scripted changes\&. The same comparison runs before recording
-another command and when reading, stopping or saving the buffer\&. Several changes between observations
-can collapse into one command\&. Replays reproduce axis ranges, not the exact navigation history\&.
+Graphtoolbar queues navigation, legend and crosshair notifications\&. On
+<<GraphtoolbarCrosshairsChanged>>, refresh the inspector and compare the current settings
+with the recording baseline\&. Record the changed fields together in one view crosshairs
+command\&. Updating the baseline after a command or plot reset suppresses queued echoes\&.
+The same comparison runs before recording another command and when reading, stopping or
+saving the buffer\&. Several changes between observations can collapse into one command\&.
+Replays reproduce axis ranges independently of the navigation history\&.
 .PP
 The recording contains actions since Start or Clear\&. It does not serialize the initial layout, input
 samples, arbitrary Tcl code, native window gestures or custom widget contents\&. Keep the starting
@@ -3782,7 +3826,7 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowElementsRemoved>> reports elements deleted through the selection menu\&.
 .TP
 \(bu
-<<PlotWindowPreferencesChanged>> reports reason (local, inherited, reset or inheritance), changes (changed switches and new values) and inheritpreferences (the current flag)\&. Construction and unchanged values produce no notification\&.
+<<PlotWindowPreferencesChanged>> reports reason (local, inherited, reset or inheritance), changes (changed switches and new values) and inheritpreferences (the current flag)\&. A reset can include -crosshairs with the restored settings\&. Construction and unchanged values produce no notification\&.
 .PP
 Low-level RBC commands bypass window operations\&. Persistent legend state changes made through
 the graphtoolbar are observed via <<GraphtoolbarLegendChanged>>\&.
@@ -4076,7 +4120,7 @@ ResetElements
 Restore automatic styling, visibility and trace labels without changing selection\&.
 .TP
 resetPreferences
-Apply the latest defaults once and preserve the inheritance flag\&.
+Restore the latest plot defaults and built-in crosshair settings, preserving inheritance\&.
 .TP
 ResetSelectedElements
 Reset the live selection from the waveform context menu\&.
@@ -5744,7 +5788,7 @@ The reset names\&. An empty batch emits no notification\&.
 \fBresetPreferences\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Apply the latest defaults once and preserve the inheritance flag\&.
+Restore the latest plot defaults and built-in crosshair settings, preserving inheritance\&.
 .RS 4n
 \fBPLOTWINDOWOBJ resetPreferences\fP
 .br
@@ -6795,7 +6839,7 @@ SampleGraphs
 Synchronize all plot windows at a command or recording boundary\&.
 .TP
 SampleWindow
-Compare a plot's selection, axis ranges, crosshair mode and coordinate format\&.
+Compare a plot's selection, axis ranges and crosshair settings\&.
 .TP
 SaveRecording
 Ask for a script path and submit the save command after the user confirms replacement\&.
@@ -8437,7 +8481,7 @@ True to record differences during recording, false to rebuild the graph baseline
 \fBSampleWindow\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Compare a plot's selection, axis ranges, crosshair mode and coordinate format\&.
+Compare a plot's selection, axis ranges and crosshair settings\&.
 .RS 4n
 \fBSESSIONOBJ SampleWindow\fP \fIw emit\fP
 .br

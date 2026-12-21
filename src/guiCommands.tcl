@@ -1342,6 +1342,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         # Returns: A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings.
         # The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
         # Track graphs include visibletrackgrids and visibletracklegends in track order.
+        # The crosshairs field contains the settings returned by `view crosshairs`.
         # Floating panes also report geometry.
         set opts [Parse {plot info} {Read pane properties} {
             {plot -help {Visible plot title}}
@@ -1353,6 +1354,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set id [dict get $record id]
         set result [PaneInfo $manager $title $record]
         dict set result tab [$manager tabtitle [$manager tab $id]]
+        dict set result crosshairs [[dict get $record path] crosshairs get]
         return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
                                                   plotgrid tracklegendmode tracelabelformat}] [$w rendering]]
     }
@@ -1517,7 +1519,8 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         # Apply current defaults once.
         #  plot - Plot title.
         #
-        # Copies the current session defaults to this plot once, preserving its inheritance flag.
+        # Copies the current session defaults once and restores the graphtoolbar crosshair defaults.
+        # Preserves the inheritance flag, axes and waveforms.
         #
         # Synopsis: plot
         # Returns: An empty string.
@@ -2160,7 +2163,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         previous      Previous
         reset         Reset
         cancel        Cancel
-        closest       Closest
         crosshairs    Crosshairs
         -help         {::spicetracesurfer::gui::commands::Help view}
     }
@@ -2382,44 +2384,36 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         return [$graphtoolbar view cancel]
     }
 
-    proc Closest {session args} {
-        # Read or change the closest crosshair coordinate format.
-        #  plot - Plot title.
-        #  -format format - Format supported by the plot, for example axis or polar.
-        #
-        # Omit `-format` to query the format. Supported formats depend on the plot representation.
-        #
-        # Synopsis: plot ?-format format?
-        # Returns: The current closest-point coordinate format.
-        set opts [Parse {view closest} {Read or change the closest crosshair coordinate format} {
-            {plot -help {Plot title}}
-            {-format= -help {Format supported by the plot, for example axis or polar}}
-        } $args]
-        set graphtoolbar [dict get [Graph $session $opts] path]
-        if {[dict exists $opts format]} {
-            $graphtoolbar configure -coordclosestmark [dict get $opts format]
-        }
-        return [$graphtoolbar configure -coordclosestmark]
-    }
-
     proc Crosshairs {session args} {
-        # Read or change the crosshair mode.
+        # Read or edit the crosshair settings of one plot.
         #  plot - Plot title.
-        #  -mode mode - Crosshair mode. Choose from `current`, `closest`, `none`, `disabled`.
+        #  -mode mode - Crosshair mode. Choose current, closest, none or disabled.
+        #  -format format - Closest-point coordinate format supported by the plot representation.
+        #  -interpolate boolean - Search between samples.
+        #  -halo pixels - Nonnegative integer search radius.
+        #  -single boolean - Show one result across all waveforms or one per waveform.
+        #  -hide boolean - Hide ordinary crosshair lines in closest mode.
         #
-        # Omit `-mode` to query the mode without changing it.
+        # Omit options to query. A partial edit preserves the other values and plot inheritance.
+        # Closest-point options can be set while another mode is active.
         #
-        # Synopsis: plot ?-mode mode?
-        # Returns: The current crosshair mode.
-        set opts [Parse {view crosshairs} {Read or change the crosshair mode} {
+        # Synopsis: plot ?option value ...?
+        # Returns: A dictionary with mode, format, interpolate, halo, single and hide.
+        set opts [Parse {view crosshairs} {Read or change crosshair settings} {
             {plot -help {Plot title}}
             {-mode= -enum {current closest none disabled} -help {Crosshair mode}}
+            {-format= -help {Closest coordinate format for this plot}}
+            {-interpolate= -type boolean -help {Search between samples}}
+            {-halo= -type integer -help {Search radius in pixels}}
+            {-single= -type boolean -help {Show only the nearest waveform}}
+            {-hide= -type boolean -help {Hide crosshair lines in closest mode}}
         } $args]
         set graphtoolbar [dict get [Graph $session $opts] path]
-        if {[dict exists $opts mode]} {
-            $graphtoolbar configure -crosshairsmode [dict get $opts mode]
+        dict unset opts plot
+        if {![dict size $opts]} {
+            return [$graphtoolbar crosshairs get]
         }
-        return [$graphtoolbar configure -crosshairsmode]
+        return [$graphtoolbar crosshairs set $opts]
     }
 }
 

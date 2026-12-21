@@ -198,6 +198,7 @@ namespace eval ::spicetracesurfer::gui {
         | RAW plot   | None                                                   | Read-only metadata                              |
         | Trace      | Calculation name and display axis override             | `trace rename`, `trace axis`                    |
         | Plot       | Title, inheritance, legend, grid and label settings    | `plot rename`, `plot inherit`, `plot configure` |
+        | Plot       | Crosshair mode, closest format and search options      | `view crosshairs`                               |
         | Element    | Legend label, visibility, line and symbol style        | `element configure`                             |
         | Element    | Selection and Y axis within the current graph or track | `element select`, `element axis`                |
         | Axis       | Y name, title, scale, limits, visibility and ticks     | `axis rename`, `axis configure`                 |
@@ -221,7 +222,7 @@ namespace eval ::spicetracesurfer::gui {
 
         | Target   | Command         | Restored settings                               | Preserved state                            |
         |----------|-----------------|-------------------------------------------------|--------------------------------------------|
-        | Plot     | `plot reset`    | Current session plot preferences                | Name, inheritance flag, axes and waveforms |
+        | Plot     | `plot reset`    | Session plot preferences and crosshair defaults | Name, inheritance flag, axes and waveforms |
         | Element  | `element reset` | Automatic label, normal pen and visibility      | Selection, vectors, axes and track         |
         | Axis     | `axis reset`    | Title, tick appearance, direction, linear range | Name, placement, kind and quantity key     |
 
@@ -261,6 +262,38 @@ namespace eval ::spicetracesurfer::gui {
         keeps rollback values only during the edit and clears override metadata after success.
         A missing trace, shared pen or externally named pen rejects the batch. The recorder stores
         explicit waveform names once, so replay does not depend on the selection.
+
+        #### Crosshairs
+
+        Open **Graph preferences → Properties...** to edit the crosshairs of one plot. The mode
+        and closest format also appear in the graphtoolbar context menu. Changing either surface
+        updates the other. Closest search settings can be prepared while another mode is active.
+
+        | Inspector field          | Switch         | Meaning                                                         |
+        |--------------------------|----------------|-----------------------------------------------------------------|
+        | Crosshairs mode          | `-mode`        | `current`, `closest`, `none` (lines only) or `disabled`         |
+        | Closest format           | `-format`      | Coordinate format supported by the current representation       |
+        | Interpolate              | `-interpolate` | Include points between samples in the search                    |
+        | Search halo (px)         | `-halo`        | Nonnegative search radius in pixels                             |
+        | Single closest waveform  | `-single`      | Show one result overall or one for each visible waveform        |
+        | Hide crosshair lines     | `-hide`        | Suppress the ordinary lines while closest markers are active    |
+
+        The graphtoolbar owns these settings. The inspector queries `crosshairs formats` for the
+        available choices. Ordinary and track graphs use `axis`. Polar plots also offer `complex`,
+        `polar` and `polardegrees`. The default search interpolates within 10 pixels, shows one
+        result and hides the ordinary lines. It is independent of Ctrl-click selection.
+
+        ```tcl
+        set p [lindex [plot list] 0]
+        view crosshairs $p -mode closest -format axis -halo 20 -interpolate false
+        view crosshairs $p -single false -hide false
+        set settings [view crosshairs $p]
+        dict get [plot info $p] crosshairs halo
+        ```
+
+        Both query and update return the complete six-field dictionary. An invalid batch leaves
+        every field unchanged. Crosshair edits preserve plot inheritance. Only an explicit plot reset
+        restores these local defaults. Navigation history is independent of crosshair settings.
 
         #### Waveform properties
 
@@ -510,10 +543,13 @@ namespace eval ::spicetracesurfer::gui {
         for `<<PlotsPanelGraphAdded>>` with the leaf and window before recording the graph type. Dock events
         omit the target. Use the resulting sibling order and proportions to recover the placement.
 
-        Graphtoolbar queues navigation and legend notifications. Compare the final ranges and selection with
-        the previous state to suppress echoes of scripted changes. The same comparison runs before recording
-        another command and when reading, stopping or saving the buffer. Several changes between observations
-        can collapse into one command. Replays reproduce axis ranges, not the exact navigation history.
+        Graphtoolbar queues navigation, legend and crosshair notifications. On
+        `<<GraphtoolbarCrosshairsChanged>>`, refresh the inspector and compare the current settings
+        with the recording baseline. Record the changed fields together in one `view crosshairs`
+        command. Updating the baseline after a command or plot reset suppresses queued echoes.
+        The same comparison runs before recording another command and when reading, stopping or
+        saving the buffer. Several changes between observations can collapse into one command.
+        Replays reproduce axis ranges independently of the navigation history.
 
         The recording contains actions since Start or Clear. It does not serialize the initial layout, input
         samples, arbitrary Tcl code, native window gestures or custom widget contents. Keep the starting
@@ -2812,8 +2848,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             plot {
                 set values [dict remove $values displaytitle titlevisible gridvisible legendvisible\
                         visibletrackgrids visibletracklegends]
+                set values [dict merge [dict remove $values crosshairs] [dict get $values crosshairs]]
+                set toolbar [$object subwidget graphtoolbar]
+                dict set editors mode {choice current closest none disabled}
+                dict set editors format [list choice {*}[$toolbar crosshairs formats]]
+                dict set editors halo text
                 dict set editors title text
-                foreach key {inheritpreferences showplottitles showplotlegend} {
+                foreach key {inheritpreferences showplottitles showplotlegend interpolate single hide} {
                     dict set editors $key {choice false true}
                 }
                 dict set editors plotgrid {choice default on off}
@@ -2872,10 +2913,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             showticks {Show ticks} stepsize {Major step} rotate {Label angle} ticklength {Tick length}
             linewidth {Line width} titlealternate {Alternate title}
         }
+        if {$kind eq {plot}} {
+            set labels [dict merge $labels {
+                mode {Crosshairs mode} format {Closest format} halo {Search halo (px)}
+                interpolate Interpolate single {Single closest waveform} hide {Hide crosshair lines}
+            }]
+        }
         set rows {}
         dict for {key value} $values {
             if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend selected
-                    followlabel hideplot followname logscale descending hide showticks titlealternate}} {
+                    followlabel hideplot followname logscale descending hide showticks titlealternate interpolate single}} {
                 set value [expr {$value ? {true} : {false}}]
             }
             set label [dict getdef $labels $key [string totitle $key]]
@@ -2936,6 +2983,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 trace.axis {
                     my Execute trace axis {*}$path $value
+                }
+                plot.mode - plot.format - plot.interpolate - plot.halo - plot.single - plot.hide {
+                    my Execute view crosshairs {*}$path -$key $value
                 }
                 plot.title {
                     my Execute plot rename {*}$path $value
@@ -3785,7 +3835,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {!$Recording || $Executing || $group in {record session} || $operation in {
                 -help list info get current layout selected export
             } || $args eq {-help} || ($group eq {prefs} && $operation eq {show}) ||
-            ($group eq {view} && $operation in {closest crosshairs} && [llength $args] == 1) ||
+            ($group eq {view} && $operation eq {crosshairs} && ([llength $args] == 1 || $args eq {-- -help})) ||
             ($operation eq {proportions} && [lsearch -exact [lrange $args 1 end] -weights] < 0)} {
             tailcall $ensemble [self] $operation {*}$args
         }
@@ -4178,8 +4228,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             bind $w <<PlotWindow$event>> +[namespace code [list my PlotChanged $event %d]]
         }
         set toolbar [$w subwidget graphtoolbar]
-        bind $toolbar <<GraphtoolbarViewChanged>> +[namespace code {my QueueProperties}]
-        foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged} {
+        foreach event {GraphtoolbarViewChanged GraphtoolbarCrosshairsChanged} {
+            bind $toolbar <<$event>> +[namespace code {my QueueProperties}]
+        }
+        foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
             bind $toolbar <<$event>> +[namespace code [list my SampleWindow $w 1]]
         }
     }
@@ -4274,6 +4326,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     }
                     reset {
                         my RecordTitle plot reset $title
+                        my SampleWindow [dict get $data window] 0
                     }
                 }
             }
@@ -4299,7 +4352,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
 
     method SampleWindow {w emit} {
-        # Compare a plot's selection, axis ranges, crosshair mode and coordinate format.
+        # Compare a plot's selection, axis ranges and crosshair settings.
         #  w - PlotWindow whose graph and graphtoolbar supply the current values.
         #  emit - True to append changes since the last sample, false to remember the values silently.
         #
@@ -4310,7 +4363,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set toolbar [$w subwidget graphtoolbar]
         set state [dict create selection [$w selectedElements] view [$toolbar view get] \
-                mode [$toolbar configure -crosshairsmode] format [$toolbar configure -coordclosestmark]]
+                crosshairs [$toolbar crosshairs get]]
         set previous [dict getdef $GraphState $w {}]
         dict set GraphState $w $state
         if {!$emit || $previous eq {} || $state eq $previous} {
@@ -4330,11 +4383,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 view {
                     lappend Recorded [list view set $title [$w namedView $value]]
                 }
-                mode {
-                    lappend Recorded [list view crosshairs $title -mode $value]
-                }
-                format {
-                    lappend Recorded [list view closest $title -format $value]
+                crosshairs {
+                    set command [list view crosshairs $title]
+                    dict for {field setting} $value {
+                        if {$setting ne [dict get $previous crosshairs $field]} {
+                            lappend command -$field $setting
+                        }
+                    }
+                    lappend Recorded $command
                 }
             }
         }
@@ -5927,7 +5983,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 * `<<PlotWindowElementsRemoved>>` reports elements deleted through the selection menu.
                 * `<<PlotWindowPreferencesChanged>>` reports `reason` (local, inherited, reset or inheritance),
                   `changes` (changed switches and new values) and `inheritpreferences` (the current flag).
-                  Construction and unchanged values produce no notification.
+                  A reset can include `-crosshairs` with the restored settings. Construction and unchanged
+                  values produce no notification.
 
                 Low-level RBC commands bypass window operations. Persistent legend state changes made through
                 the graphtoolbar are observed via `<<GraphtoolbarLegendChanged>>`.
@@ -6121,7 +6178,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return [dict remove [uplevel #0 [list {*}$preferencescommand]] -inheritpreferences]
     }
     method resetPreferences {} {
-        # Apply the latest defaults once and preserve the inheritance flag.
+        # Restore the latest plot defaults and built-in crosshair settings, preserving inheritance.
         my ApplyOptions [my Defaults] reset
     }
     method applyPreferences {options args} {
@@ -6179,6 +6236,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set Title $name
         set GraphPreferences $settings
+        if {$reason eq {reset}} {
+            set before [$Graphtoolbar crosshairs get]
+            set after [$Graphtoolbar crosshairs reset]
+            if {$before ne $after} {
+                dict set changes -crosshairs $after
+            }
+        }
         if {$reason ne {initial} && [dict size $changes]} {
             my Notify <<PlotWindowPreferencesChanged>> [dict create reason $reason changes $changes\
                     inheritpreferences [dict get $settings -inheritpreferences]]
