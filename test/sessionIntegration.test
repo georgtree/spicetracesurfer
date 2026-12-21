@@ -68,23 +68,25 @@ namespace eval ::app {
     proc tree {} {
         return [[widget dataPanel] subwidget treeview]
     }
-    proc graph {} {
-        return [[lindex [[widget plotsPanel] plotWindows] 0] subwidget graph]
+    # Resolve native identities only for event targets, lifetime checks and renderer assertions.
+    proc plotWindow {{title {Plot 1}}} {
+        set graph [::spicetracesurfer::gui::commands::Graph $::app::session [dict create plot $title]]
+        return [dict get $graph window]
     }
-    proc loadFile {path {type raw}} {
+    proc graph {} {
+        return [[plotWindow] subwidget graph]
+    }
+    proc sourceObject {name} {
+        return [dict get [::spicetracesurfer::gui::commands::Sources $::app::session] $name]
+    }
+    proc openFromMenu {path {type raw}} {
         variable picker
-        variable files
         set picker $path
         set label [dict get {raw {Open raw...} csv {Open CSV...}} $type]
         set name [.app.mainMenu.file invoke $label]
-        if {$name eq {}} {
-            return
+        if {$name ne {}} {
+            return [sourceObject $name]
         }
-        set source [dict get [::spicetracesurfer::gui::commands::Sources $::app::session] $name]
-        if {$source ne {} && $source ni $files} {
-            lappend files $source
-        }
-        return $source
     }
     proc cleanup {} {
         variable session
@@ -94,7 +96,9 @@ namespace eval ::app {
         try {
             ttkmenu::unpost
             if {[info object isa object $session]} {
-                $session destroy
+                # File objects outlive the session, including those opened by replay.
+                lappend files {*}[dict values [::spicetracesurfer::gui::commands::Sources $session]]
+                ::app::session close
             }
             foreach source $files {
                 if {[info object isa object $source]} {
@@ -134,12 +138,22 @@ namespace eval ::app {
         update
         return [tree].rename
     }
-    proc renameError {} {
-        return [expr {[::tkcon::tkcon console search {Name not accepted:} 1.0 end] ne {}}]
+    proc consoleCount {message} {
+        return [regexp -all -- ***=$message [::app::console text]]
     }
-    proc sample {} {
-        set source [loadFile [makeFile "time,signal\n1,1\n2,2\n3,3\n" sample.csv] csv]
-        return [$source getTrace signal]
+    proc openSample {} {
+        return [::app::data open [makeFile "time,signal\n1,1\n2,2\n3,3\n" sample.csv]]
+    }
+    proc sampleTrace {} {
+        return [[sourceObject [openSample]] getTrace signal]
+    }
+    proc readOnly {key} {
+        # Require the field to exist as well as rejecting the edit.
+        return [expr {![dict get [::app::session propertyinfo $key] editable] &&
+                [catch {::app::session editproperty $key}]}]
+    }
+    proc propertyValue {key} {
+        return [dict get [::app::session propertyinfo $key] value]
     }
     proc layout {} {
         return [widget plotsPanel].topLayout
@@ -200,11 +214,11 @@ test fileSources-1.1 {extend only the new name and preserve literal characters} 
     set name {-run [1] $gain.raw}
     set sources {}
     foreach folder {one two backup/two} {
-        lappend sources [::app::loadFile [::app::copyRaw [file join $dir $folder] $name]]
+        lappend sources [::app::openFromMenu [::app::copyRaw [file join $dir $folder] $name]]
     }
     set tree [::app::tree]
     set expected [list $name two/$name backup/two/$name]
-    list [expr {[lmap source $sources {$source configure -name}] eq $expected}] \
+    list [expr {[lrange [::app::data list] 1 end] eq $expected}] \
             [expr {[lmap source $sources {$tree item $source -text}] eq $expected}]
 } -cleanup {
     ::app::cleanup
@@ -216,14 +230,12 @@ test fileSources-1.2 {reopen by normalized path and reveal the hidden panel with
     set dir [makeDirectory sources]
     ::app::setup
 } -body {
-    set first [::app::loadFile [::app::copyRaw $dir a.raw]]
-    ::app::loadFile [::app::copyRaw $dir b.raw]
-    set tree [::app::tree]
-    set frame [winfo parent [::app::widget dataBook]]
-    .app.topLayout hide [.app.topLayout node $frame]
-    set again [::app::loadFile [file join $dir . a.raw]]
-    list [expr {$again eq $first}] [llength [$tree children {}]] [expr {[$tree selection] eq [list $first]}] \
-            [expr {[$tree focus] eq $first}] [.app.topLayout state $frame]
+    set first [::app::openFromMenu [::app::copyRaw $dir a.raw]]
+    ::app::openFromMenu [::app::copyRaw $dir b.raw]
+    ::app::panel hide Inspector
+    set again [::app::openFromMenu [file join $dir . a.raw]]
+    list [expr {$again eq $first}] [llength [::app::data list]] [expr {[::app::data selected] eq {a.raw}}] \
+            [expr {[::app::data focus] eq {a.raw}}] [dict get [::app::panel info Inspector] state]
 } -cleanup {
     ::app::cleanup
     removeDirectory sources
@@ -235,8 +247,7 @@ test fileSources-1.3 {avoid the default result alias and calculation name} \
     ::app::setup
 } -body {
     lmap name {results calculation} {
-        set source [::app::loadFile [::app::copyRaw $dir $name]]
-        $source configure -name
+        ::app::data open [::app::copyRaw $dir $name] -type raw
     }
 } -cleanup {
     ::app::cleanup
@@ -247,8 +258,8 @@ test fileSources-2.1 {invalid names keep the editor open and cancellation preser
         -constraints displayAvailable -setup {
     set dir [makeDirectory sources]
     ::app::setup
-    set source [::app::loadFile [::app::copyRaw $dir a.raw]]
-    ::app::loadFile [::app::copyRaw $dir b.raw]
+    set source [::app::sourceObject [::app::data open [::app::copyRaw $dir a.raw]]]
+    ::app::data open [::app::copyRaw $dir b.raw]
     set tree [::app::tree]
 } -body {
     set f [::app::edit $source]
@@ -257,7 +268,7 @@ test fileSources-2.1 {invalid names keep the editor open and cancellation preser
         $f delete 0 end
         $f insert 0 $name
         event generate $f <Return>
-        lappend result [expr {[::app::renameError] && [$f get] eq $name}]
+        lappend result [expr {[::app::consoleCount {Name not accepted:}] > 0 && [$f get] eq $name}]
     }
     event generate $f <Escape>
     lappend result [winfo exists $f] [$tree item $source -text] [$source configure -name]
@@ -286,14 +297,13 @@ Values:
   2
 } a.raw $dir]
     file copy $path [file join $dir b.raw]
-    set source [::app::loadFile $path]
-    set other [::app::loadFile [file join $dir b.raw]]
+    set source [::app::openFromMenu $path]
+    set other [::app::data open [file join $dir b.raw]]
     set tree [::app::tree]
     set graph [::app::graph]
-    set trace [[$source getRawPlot plot0] getTrace v(1)]
-    [::app::widget plotsPanel] addTrace $trace $graph
-    [::app::widget plotsPanel] addTrace [[$other getRawPlot plot0] getTrace v(1)] $graph
-    $graph element configure line2 -label Custom
+    ::app::trace add {Plot 1} {a.raw plot0 v(1)}
+    ::app::trace add {Plot 1} {b.raw plot0 v(1)}
+    ::app::element configure {Plot 1} line2 -label Custom
     set vector [$graph element cget line1 -ydata]
 } -body {
     set name {-run [1] $gain / 2}
@@ -302,18 +312,18 @@ Values:
     $f insert 0 $name
     event generate $f <Return>
     set result [list [winfo exists $f] [expr {[$source configure -name] eq $name}] \
-            [expr {[$tree item $source -text] eq $name}] [expr {[::app::loadFile $path] eq $source}] \
+            [expr {[$tree item $source -text] eq $name}] [expr {[::app::openFromMenu $path] eq $source}] \
             [expr {[$graph element cget line1 -ydata] eq $vector}] \
-            [expr {[$graph element cget line1 -label] eq "$name \u2192 plot0 \u2192 v(1)"}] \
-            [$graph element cget line2 -label] [$other configure -name]]
+            [expr {[dict get [::app::element info {Plot 1} line1] label] eq "$name \u2192 plot0 \u2192 v(1)"}] \
+            [dict get [::app::element info {Plot 1} line2] label] [dict get [::app::data info $other] name]]
     foreach format {plot short} {
-        [::app::widget plotsPanel] configure -tracelabelformat $format
-        $graph element configure line1 -label Local
+        ::app::prefs set -traceLabelFormat $format
+        ::app::element configure {Plot 1} line1 -label Local
         set f [::app::edit $source]
         $f delete 0 end
         $f insert 0 "new $format"
         event generate $f <Return>
-        lappend result [$graph element cget line1 -label]
+        lappend result [dict get [::app::element info {Plot 1} line1] label]
     }
     set result
 } -cleanup {
@@ -325,7 +335,7 @@ test fileSources-2.3 {calculation defaults to disabled and overrides belong to i
         -constraints displayAvailable -setup {
     set session [::app::setup]
     set calc [::spicetracesurfer::DataSource new derived calculation]
-    set source [::app::loadFile $::app::fixture]
+    set source [::app::sourceObject [::app::data open $::app::fixture]]
 } -body {
     set menu [::app::context $calc source]
     set result [list [$menu entrycget {Rename source...} -state] [winfo exists [::app::edit $calc]]]
@@ -343,7 +353,7 @@ test fileSources-2.3 {calculation defaults to disabled and overrides belong to i
 test fileSources-2.4 {recheck permission for a previously built menu and an open editor} \
         -constraints displayAvailable -setup {
     set session [::app::setup]
-    set source [::app::loadFile $::app::fixture]
+    set source [::app::sourceObject [::app::data open $::app::fixture]]
     set old [$source configure -name]
 } -body {
     set menu [::app::context $source source]
@@ -355,7 +365,7 @@ test fileSources-2.4 {recheck permission for a previously built menu and an open
     $f insert end changed
     $session sourceRenameEnabled $source false
     event generate $f <Return>
-    lappend result [expr {[$source configure -name] eq $old}] [expr {[::app::renameError]}]
+    lappend result [expr {[$source configure -name] eq $old}] [expr {[::app::consoleCount {Name not accepted:}] > 0}]
     event generate $f <Escape>
     set result
 } -cleanup {
@@ -371,51 +381,47 @@ proc ::app::panelState {} {
 
 test panels-1.4 {startup, partial updates and reset share the panel option mapping} \
         -constraints displayAvailable -setup {
-    set session [::app::setup]
+    ::app::setup
 } -body {
     set result [list [::app::panelState]]
-    $session preferences -dataShowHeadings false -plotTooltips false -plotShowStructure false
+    ::app::prefs set -dataShowHeadings false -plotTooltips false -plotShowStructure false
     lappend result [::app::panelState]
-    $session preferences -plotTooltips yes -dataShowHeadings 1
+    ::app::prefs set -plotTooltips yes -dataShowHeadings 1
     lappend result [::app::panelState]
-    $session resetPreferences
+    ::app::prefs reset
     lappend result [::app::panelState]
 } -cleanup ::app::cleanup -result {{1 1 1} {0 0 0} {1 1 0} {1 1 1}}
 
 test session-1.1 {cancel either file picker without creating a source} -constraints displayAvailable -setup {
     ::app::setup
 } -body {
-    list [::app::loadFile {}] [::app::loadFile {} csv] [::app::data list]
+    list [::app::openFromMenu {}] [::app::openFromMenu {} csv] [::app::data list]
 } -cleanup ::app::cleanup -result {{} {} calculation}
 
 test session-1.2 {View toggles every panel and restores an undocked console} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set m [::app::widget topLayout]
     set menu .app.mainMenu.view
 } -body {
     set states {}
-    foreach key {dataBook plotsPanel console} label {Inspector {Plots panel} Console} {
-        set frame [winfo parent [::app::widget $key]]
+    foreach label {Inspector {Plots panel} Console} {
         foreach action {hide show} {
             uplevel #0 [$menu cget -postcommand]
             $menu invoke $label
-            lappend states [$m state $frame]
+            lappend states [dict get [::app::panel info $label] state]
         }
     }
-    $m undock [$m node $frame]
+    ::app::panel undock Console
     $menu invoke Console
-    lappend states [$m state $frame]
+    lappend states [dict get [::app::panel info Console] state]
     $menu invoke Console
-    lappend states [$m state $frame] [winfo exists [::app::widget console]]
+    lappend states [dict get [::app::panel info Console] state] [winfo exists [::app::widget console]]
 } -cleanup ::app::cleanup -result {hidden docked hidden docked hidden docked hidden floating 1}
 
 foreach state {docked floating} {
     test errors-1.1-$state {reveal a hidden console once and preserve keyboard focus and recording} \
             -constraints displayAvailable -setup {
         ::app::setup
-        set m [::app::widget topLayout]
-        set frame [winfo parent [::app::widget console]]
         set tree [::app::tree]
         if {$state eq {floating}} {
             ::app::panel undock Console -geometry 640x320+20+20
@@ -427,14 +433,13 @@ foreach state {docked floating} {
         set ::app::picker [file join [temporaryDirectory] does-not-exist.csv]
     } -body {
         ::app::record start
-        set result [list [$m state $frame] [expr {[focus] eq $tree}]]
+        set result [list [dict get [::app::panel info Console] state] [expr {[focus] eq $tree}]]
         set msg [catch {::app::data open $::app::picker -type csv} reason]
-        lappend result $msg [$m state $frame]
+        lappend result $msg [dict get [::app::panel info Console] state]
         .app.mainMenu.file invoke {Open CSV...}
         update
-        set w $::tkcon::PRIV(console)
-        lappend result [$m state $frame] [expr {[focus] eq $tree}] \
-                [llength [$w search -all -exact -- $reason 1.0 end]] [::app::record stop]
+        lappend result [dict get [::app::panel info Console] state] [expr {[focus] eq $tree}] \
+                [::app::consoleCount $reason] [::app::record stop]
     } -cleanup ::app::cleanup -result [list hidden 1 1 hidden $state 1 1 {}]
 }
 
@@ -445,16 +450,13 @@ test errors-1.2 {caught title errors stay quiet and inline rejections report onc
     set page [$m selecttab]
     set id [$m locate [::app::graph]]
     ::app::panel hide Console
-    set frame [winfo parent [::app::widget console]]
-    set top [::app::widget topLayout]
-    set w $::tkcon::PRIV(console)
 } -body {
     set result [list [catch {::app::tab rename {Tab 1} { }}] [catch {::app::plot rename {Plot 1} { }}] \
-            [$top state $frame]]
+            [dict get [::app::panel info Console] state]]
     $m tabtitle $page { }
     $m header $id -title { }
     update
-    lappend result [$top state $frame] [llength [$w search -all {Enter a unique nonblank} 1.0 end]] \
+    lappend result [dict get [::app::panel info Console] state] [::app::consoleCount {Enter a unique nonblank}] \
             [$m tabtitle $page] [$m header $id -title]
 } -cleanup ::app::cleanup -result {1 1 hidden docked 2 {Tab 1} {Plot 1}}
 
@@ -470,7 +472,7 @@ test errors-1.3 {the background handler reports once with stack details and rest
     set index [lindex $matches 0]
     set tag [lsearch -inline -glob [$w tag names $index] _tag*]
     set result [list [llength $matches] [expr {[$w tag bind $tag <ButtonRelease-1>] ne {}}] \
-            [[::app::widget topLayout] state [winfo parent [::app::widget console]]]]
+            [dict get [::app::panel info Console] state]]
     $session destroy
     lappend result [interp bgerror {}]
 } -cleanup ::app::cleanup -result {1 1 docked ::app::backgroundError}
@@ -478,18 +480,17 @@ test errors-1.3 {the background handler reports once with stack details and rest
 test errors-1.4 {interactive errors and explicit stderr reveal the console while stdout stays quiet} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set w $::tkcon::PRIV(console)
-    set m [::app::widget topLayout]
-    set frame [winfo parent [::app::widget console]]
     ::app::panel hide Console
 } -body {
     puts stdout normal
-    set result [list [$m state $frame]]
-    ::tkcon::EvalCmd $w {error interactiveFailure}
-    lappend result [$m state $frame] [llength [$w search -all interactiveFailure 1.0 end]]
+    set result [list [dict get [::app::panel info Console] state]]
+    # Keep the echoed input distinct from the diagnostic being counted.
+    ::app::console draft {error [join {interactive Failure} {}]}
+    ::app::console submit
+    lappend result [dict get [::app::panel info Console] state] [::app::consoleCount interactiveFailure]
     ::app::panel hide Console
     puts stderr explicitFailure
-    lappend result [$m state $frame] [llength [$w search -all explicitFailure 1.0 end]]
+    lappend result [dict get [::app::panel info Console] state] [::app::consoleCount explicitFailure]
 } -cleanup ::app::cleanup -result {hidden docked 1 docked 1}
 
 test errors-1.5 {invalid preferences keep the draft, grab and focus and show the diagnostic} \
@@ -498,7 +499,7 @@ test errors-1.5 {invalid preferences keep the draft, grab and focus and show the
     ::app::panel hide Console
     ::app::prefs show
     set field .app.preferences.container.notebook.appearance.fontSize
-    .app.preferences.container.notebook select .app.preferences.container.notebook.appearance
+    ::app::prefs page appearance
     $field set 0
     focus -force $field
     update
@@ -506,14 +507,14 @@ test errors-1.5 {invalid preferences keep the draft, grab and focus and show the
     .app.preferences.container.buttons.ok invoke
     update
     list [grab current .app] [expr {[focus] eq $field}] [$field get] \
-            [llength [$::tkcon::PRIV(console) search -all {Invalid preferences:} 1.0 end]] \
-            [[::app::widget topLayout] state [winfo parent [::app::widget console]]]
+            [::app::consoleCount {Invalid preferences:}] \
+            [dict get [::app::panel info Console] state]
 } -cleanup ::app::cleanup -result {.app.preferences 1 0 1 docked}
 
 test errors-1.6 {modal validation keeps inline feedback, focus and the grab without recording a reveal} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set tr [::app::sample]
+    set tr [::app::sampleTrace]
     ::app::panel hide Console
     set w [::app::widget dataPanel].changeAxis
     set listbox $w.form.list.choices
@@ -521,11 +522,11 @@ test errors-1.6 {modal validation keeps inline feedback, focus and the grab with
     update
 } -body {
     ::app::record start
-    $listbox selection set {}
+    ::app::dialog clear
     $w.form.ok invoke
     update
     set msg [$w.form.message cget -text]
-    list [expr {$msg ne {}}] [llength [$::tkcon::PRIV(console) search -all -exact -- $msg 1.0 end]] \
+    list [expr {$msg ne {}}] [::app::consoleCount $msg] \
             [expr {[grab current .app] eq $w}] [expr {[focus] eq $listbox}] [::app::record stop]
 } -cleanup ::app::cleanup -result {1 1 1 1 {}}
 
@@ -539,14 +540,14 @@ test errors-1.7 {embedded TkCon dialog errors report without taking a grab or ch
     ::tkcon::DialogError -title Failure -message {Unable to load library} -icon error -type ok
     update
     list [grab current .app] [expr {[focus] eq [::app::tree]}] \
-            [llength [$::tkcon::PRIV(console) search -all {Unable to load library} 1.0 end]] \
-            [[::app::widget topLayout] state [winfo parent [::app::widget console]]]
+            [::app::consoleCount {Unable to load library}] \
+            [dict get [::app::panel info Console] state]
 } -cleanup ::app::cleanup -result {{} 1 1 docked}
 
 test errors-1.8 {inline validation reveals the console and preserves the focused draft} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set source [[::app::sample] configure -source]
+    set source [[::app::sampleTrace] configure -source]
     ::app::panel hide Console
     set entry [::app::edit $source]
     focus -force $entry
@@ -556,7 +557,7 @@ test errors-1.8 {inline validation reveals the console and preserves the focused
     $entry insert 0 calculation
     event generate $entry <Return>
     update
-    set result [list [expr {[focus] eq $entry}] [$entry get] [::app::renameError] \
+    set result [list [expr {[focus] eq $entry}] [$entry get] [expr {[::app::consoleCount {Name not accepted:}] > 0}] \
             [dict get [::app::panel info Console] state]]
     $entry delete 0 end
     $entry insert 0 corrected
@@ -624,7 +625,7 @@ test session-1.3-reveal {Windows reveal is scoped to owned dialogs and cleaned u
     set about [::app::widget console].about
     lappend result [string match *::reveal [lindex [bindtags $about] 0]]
     destroy $about
-    set plot [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set plot [::app::plotWindow]
     set dialog [$plot subwidget toolbarFrame].top
     toplevel $dialog
     lappend result [string match *::reveal [lindex [bindtags $dialog] 0]]
@@ -642,15 +643,13 @@ test session-1.3-reveal {Windows reveal is scoped to owned dialogs and cleaned u
 
 test session-1.3 {open Preferences from File, apply, cancel drafts, accept defaults and reuse the window} \
         -constraints displayAvailable -setup {
-    set session [::app::setup]
+    ::app::setup
     set nb .app.preferences.container.notebook
     set buttons .app.preferences.container.buttons
     set p [::app::widget plotsPanel]
 } -body {
     .app.mainMenu.file invoke Preferences...
-    $nb.appearance.theme set light
-    $nb.appearance.fontSize set 12
-    $nb.appearance.fixedFontSize set 11
+    ::app::prefs draft -theme light -fontSize 12 -fixedFontSize 11
     $nb.general.opaqueResize invoke
     $nb.data.dataShowHeadings invoke
     $nb.plots.followTrace invoke
@@ -658,15 +657,15 @@ test session-1.3 {open Preferences from File, apply, cancel drafts, accept defau
     set result [list [ttk::style theme use] [font configure TkDefaultFont -size] [font configure TkFixedFont -size] \
             [.app.topLayout configure -opaqueresize] [$p configure -opaqueresize] \
             [[::app::widget dataPanel] configure -showheadings] [$p configure -followtrace]]
-    $nb.appearance.theme set dark
+    ::app::prefs draft -theme dark
     $buttons.cancel invoke
-    lappend result [$session preferences -theme] [wm state .app.preferences]
+    lappend result [::app::prefs get -key theme] [::app::prefs visible]
     .app.mainMenu.file invoke Preferences...
-    lappend result [$nb.appearance.theme get]
+    lappend result [::app::prefs draft -theme]
     $buttons.defaults invoke
     $buttons.ok invoke
     lappend result [ttk::style theme use] [$p configure -followtrace] [grab current .]
-} -cleanup ::app::cleanup -result {arc 12 11 0 0 0 0 light withdrawn light equilux 1 {}}
+} -cleanup ::app::cleanup -result {arc 12 11 0 0 0 0 light 0 light equilux 1 {}}
 
 ### Plot creation, graph preferences and trace destinations
 
@@ -674,59 +673,60 @@ test session-2.1 {add, rename, reorder and delete tabs and add a polar pane thro
         -constraints displayAvailable -setup {
     ::app::setup
     set m [::app::layout]
-    set first [$m selecttab]
+    set first [::app::tab current]
 } -body {
     $m.tabAdd invoke
     set second [$m selecttab]
     set result [list [$m tabtitle $second] [expr {[$m tabtitle $second {Tab 1}] eq {Tab 2}}]]
-    $m tabtitle $second Results
-    $m movetab $second -before $first
+    ::app::tab rename {Tab 2} Results
+    ::app::tab move Results $first -side before
     set polar [::app::addPane {Polar graph}]
-    lappend result [$polar configure -type] [lmap tab [$m tabs] {$m tabtitle $tab}]
+    lappend result [dict get [::app::plot info {Plot 3}] type] [::app::tab list]
     set id [$m locate $polar]
     set old [$m header $id -title]
     $m header $id -title {Plot 1}
     lappend result [expr {[$m header $id -title] eq $old}]
-    $m header $id -title Polar
-    lappend result [$m header $id -title]
-    $m deletetab $second
-    lappend result [expr {[$m selecttab] eq $first}] [winfo exists $polar]
+    ::app::plot rename $old Polar
+    lappend result [dict get [::app::plot info Polar] title]
+    ::app::tab remove Results
+    lappend result [expr {[::app::tab current] eq $first}] [winfo exists $polar]
 } -cleanup ::app::cleanup -result {{Tab 2} 1 polar {Results {Tab 1}} 1 Polar 1 0}
 
 test session-2.2 {session preferences propagate to opted-in graphs and new tracks} \
         -constraints displayAvailable -setup {
-    set session [::app::setup]
-    set p [::app::widget plotsPanel]
-    set first [lindex [$p plotWindows] 0]
-    set track [::app::addPane {Track graph}]
+    ::app::setup
+    set track [::app::plot add -type trackgraph]
 } -body {
-    $p inheritPreferences $first false
-    $first graph configure -title Custom
-    $session preferences -showPlotTitles true -showPlotLegend false -plotGrid on -trackLegendMode perTrack
-    set second [$track addTrack]
-    set result [list [$first graph cget -title] [$track graph cget -title] [$track graph legend cget -hide] \
-            [$track graph track grid $second cget -hide] [$track graph track legend $second cget -hide]]
-    $session preferences -showPlotLegend true -trackLegendMode both
-    $p inheritPreferences $first true
-    lappend result [$first graph cget -title] [$first graph grid cget -hide] \
-            [$track graph track legend $second cget -hide] [$track graph legend cget -hide]
-} -cleanup ::app::cleanup -result {Custom {Plot 2} 1 0 1 {Plot 1} 0 0 0}
+    ::app::plot inherit {Plot 1} false
+    [::app::graph] configure -title Custom
+    ::app::prefs set -showPlotTitles true -showPlotLegend false -plotGrid on -trackLegendMode perTrack
+    set second [::app::track add $track]
+    set info [::app::plot info $track]
+    set result [list [dict get [::app::plot info {Plot 1}] displaytitle] [dict get $info displaytitle] \
+            [dict get $info legendvisible] [expr {$second in [dict get $info visibletrackgrids]}] \
+            [expr {$second in [dict get $info visibletracklegends]}]]
+    ::app::prefs set -showPlotLegend true -trackLegendMode both
+    ::app::plot inherit {Plot 1} true
+    set first [::app::plot info {Plot 1}]
+    set info [::app::plot info $track]
+    lappend result [dict get $first displaytitle] [dict get $first gridvisible] \
+            [expr {$second in [dict get $info visibletracklegends]}] [dict get $info legendvisible]
+} -cleanup ::app::cleanup -result {Custom {Plot 2} 0 1 0 {Plot 1} 1 1 1}
 
 test session-2.3 {CSV menu insertion follows the target tab and refreshes existing labels} \
         -constraints displayAvailable -setup {
-    set session [::app::setup]
+    ::app::setup
     set m [::app::layout]
-    set first [$m selecttab]
-    set graph [::app::graph]
-    set trace [::app::sample]
+    set first [::app::tab current]
+    set trace [::app::sampleTrace]
 } -body {
     $m.tabAdd invoke
     set menu [::app::context $trace trace]
     set group [$menu.addTo entrycget {Tab 1} -menu]
     set element [$group invoke {Plot 1}]
-    set result [list [expr {[$m selecttab] eq $first}] [$graph element cget $element -label]]
-    $session preferences -traceLabelFormat short
-    lappend result [$graph element cget $element -label] [catch {$session preferences -traceLabelFormat invalid}]
+    set result [list [expr {[::app::tab current] eq $first}] [dict get [::app::element info {Plot 1} $element] label]]
+    ::app::prefs set -traceLabelFormat short
+    lappend result [dict get [::app::element info {Plot 1} $element] label] [catch {::app::prefs set -traceLabelFormat invalid}]
     set result
 } -cleanup ::app::cleanup -result [list 1 {sample.csv → signal} signal 1]
 
@@ -734,10 +734,9 @@ foreach state {docked floating} {
     test session-2.4-$state "trace add follows tabs while the $state console keeps keyboard focus" \
             -constraints displayAvailable -setup {
         ::app::setup
-        ::app::sample
+        ::app::openSample
         set m [::app::layout]
-        set first [$m selecttab]
-        set id [$m locate [::app::graph]]
+        set first [::app::tab current]
         set input $::tkcon::PRIV(console)
         ::app::tab add
         # Leave room for TkCon's input after scaling the menu, status bar and floating grip.
@@ -758,14 +757,14 @@ foreach state {docked floating} {
         foreach pass {1 2} {
             set line [::tkcon::EmbeddedEval {trace add {Plot 1} {sample.csv signal}}]
             update
-            lappend result $line [expr {[$m selecttab] eq $first}] [expr {[focus] eq $input}]
+            lappend result $line [expr {[::app::tab current] eq $first}] [expr {[focus] eq $input}]
         }
         # The exception follows the live focus, even when using the same command entry point.
         focus -force [::app::tree]
         update
         ::tkcon::EmbeddedEval {trace add {Plot 1} {sample.csv signal}}
         update
-        lappend result [$m hasfocus $id]
+        lappend result [expr {[::app::plot focused] eq {Plot 1}}]
     } -cleanup ::app::cleanup -result {1 line1 1 1 line2 1 1 1}
 }
 
@@ -773,25 +772,25 @@ test graphMenu-1.2 {route a trace to docked, floating and hidden graphs, then re
         -constraints displayAvailable -setup {
     ::app::setup
     set m [::app::layout]
-    set trace [::app::sample]
-    set first [::app::graph]
-    set second [::app::addPane {Ordinary graph}]
-    set token [$m undock [$m locate $second]]
-    set third [::app::addPane {Ordinary graph}]
-    set hidden [$m hide [$m locate $third]]
-    $m tabtitle [$m selecttab] {Tab A}
-    $m header [$m root] -title {Plot [1]}
+    set trace [::app::sampleTrace]
+    set second [::app::plot add]
+    ::app::plot undock $second
+    set third [::app::plot add]
+    ::app::plot hide $third
+    ::app::tab rename [::app::tab current] {Tab A}
+    set first [::app::plot rename {Plot 1} {Plot [1]}]
 } -body {
     set menu [::app::context $trace trace]
     set result [list [$menu entrycget 0 -state]]
-    foreach index {0 1 2} graph [list $first [$second subwidget graph] [$third subwidget graph]] {
+    foreach index {0 1 2} title [list $first $second $third] {
         set sub [$menu.addTo entrycget $index -menu]
         set element [$sub invoke 0]
         lappend result [$menu.addTo entrycget $index -label] [$sub entrycget 0 -label] \
-                [expr {[$graph element cget $element -ydata] eq [$trace getVector]}]
+                [expr {[dict get [::app::element info $title $element] ydata] eq {sample.csv signal}}]
     }
-    $m dock $token
-    $m show $hidden
+    ::app::plot dock $second
+    ::app::plot show $third
+    # Deliberately bypass last-pane protection to exercise the empty menu.
     $m configure -protectlastpane false
     $m clear
     lappend result [[::app::context $trace trace] entrycget 0 -state]
@@ -823,8 +822,10 @@ proc ::app::drop {trace g x y} {
 test trackGraph-1.2 {tree menu follows track order and chooses the first local axis} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set trace [::app::sample]
-    set plot [::app::addPane {Track graph}]
+    set trace [::app::sampleTrace]
+    set p [::app::plot add -type trackgraph]
+    set plot [::app::plotWindow $p]
+    update
     set g [$plot subwidget graph]
     lassign [::app::center $g track1] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
@@ -839,53 +840,54 @@ test trackGraph-1.2 {tree menu follows track order and chooses the first local a
     set choices [$tab entrycget {Plot 2} -menu]
     set element [$choices invoke 0]
     set result [list [$choices entrycget 0 -label] [$choices entrycget 1 -label] \
-            [$g element cget $element -track] [$g element cget $element -mapy]]
+            [dict get [::app::element info $p $element] track] [$g element cget $element -mapy]]
     update
     lassign [::app::center $g track2] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     $tracks invoke {Remove track}
-    lappend result [$g track order] [$g element names] [[$trace getVector] length]
+    lappend result [::app::track list $p] [::app::element list $p] [[$trace getVector] length]
 } -cleanup ::app::cleanup -result {track2 track1 track2 yAuto2 track1 {} 3}
 
 test trackGraph-1.3 {drop by release coordinates, reject track gaps and handle inverted columns} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set trace [::app::sample]
-    set plot [::app::addPane {Track graph}]
+    set trace [::app::sampleTrace]
+    set p [::app::plot add -type trackgraph]
+    set plot [::app::plotWindow $p]
     set g [$plot subwidget graph]
-    $plot addTrack
+    ::app::track add $p
     update
 } -body {
     ::app::drop $trace $g {*}[::app::center $g track2]
     lassign [$g track bbox track1] left top right bottom
     ::app::drop $trace $g [expr {($left+$right)/2}] [expr {$bottom+1}]
-    set result [list [$g element names] [$g element cget line1 -track] [$g element cget line1 -mapy]]
+    set result [list [::app::element list $p] [dict get [::app::element info $p line1] track] [$g element cget line1 -mapy]]
     $g configure -invertxy yes
     update
     ::app::drop $trace $g {*}[::app::center $g track1]
-    lappend result [$g element cget line2 -track] [$g element cget line2 -mapy]
+    lappend result [dict get [::app::element info $p line2] track] [$g element cget line2 -mapy]
 } -cleanup ::app::cleanup -result {line1 track2 yAuto2 track1 yAuto1}
 
 test session-3.1 {cancel a drag, drop a trace, select, clear and remove without losing the source vector} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set trace [::app::sample]
+    set trace [::app::sampleTrace]
     set tree [::app::tree]
     set g [::app::graph]
     set cursor [$tree cget -cursor]
-    set plot [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set plot [::app::plotWindow]
     set menu [[$plot subwidget contextMenu] entrycget {Selected waveforms} -menu]
 } -body {
     ::app::record start
     focus -force $tree
     ::app::press $trace
     event generate $tree <ButtonRelease-1>
-    set result [list [$g element names]]
+    set result [list [::app::element list {Plot 1}]]
     ::app::press $trace
     event generate $tree <B1-Motion> -rootx [winfo rootx $tree] -rooty [winfo rooty $tree]
     event generate $tree <Escape>
     event generate $tree <ButtonRelease-1>
-    lappend result [expr {[$tree cget -cursor] eq $cursor}] [$g element names]
+    lappend result [expr {[$tree cget -cursor] eq $cursor}] [::app::element list {Plot 1}]
     ::app::drop $trace $g [expr {[winfo width $g]/2}] [expr {[winfo height $g]/2}]
     lassign [$g transform 2 2] x y
     foreach action {{Clear selection} Remove} {
@@ -894,12 +896,12 @@ test session-3.1 {cancel a drag, drop a trace, select, clear and remove without 
         }
         update
         uplevel #0 [$menu cget -postcommand]
-        lappend result [$plot selectedElements] [$menu entrycget $action -state]
+        lappend result [::app::element selected {Plot 1}] [$menu entrycget $action -state]
         $menu invoke $action
         update
-        lappend result [$plot selectedElements]
+        lappend result [::app::element selected {Plot 1}]
     }
-    lappend result [$g element names] [$g pen names auto*] [[$trace getVector] length]
+    lappend result [::app::element list {Plot 1}] [$g pen names auto*] [[$trace getVector] length]
     lappend result [lmap command [::app::record stop] {lrange $command 0 1}]
 } -cleanup ::app::cleanup -result {{} 1 {} line1 normal {} line1 normal {} {} {} 3 {{trace add} {element select} {element clear} {element select} {element remove}}}
 
@@ -993,7 +995,6 @@ test commands-1.2 {replay a script in two sessions with RAW and CSV waveforms} \
                         [trace add $dest [list $newName plot0 v(vdd)]] [dict get [tab layout [tab current]] orient]
             }]
         } finally {
-            set ::app::files [[::app::tree] children {}]
             ::app::cleanup
         }
     }
@@ -1037,7 +1038,7 @@ test commands-1.3 {moves, tab ordering, detached panes, locks and main panels} \
 test commands-1.4 {preferences, selection, navigation, validation and GUI-created sources} \
         -constraints displayAvailable -setup {
     set s [::app::setup]
-    set source [::app::loadFile [file join [file dirname $::app::fixture] tran.raw]]
+    set source [::app::sourceObject [::app::data open [file join [file dirname $::app::fixture] tran.raw]]]
     $s sourceRenameEnabled $source false
 } -body {
     ::tkcon::EmbeddedEval {
@@ -1138,7 +1139,7 @@ test keyboardFocus-1.1 {focused titles follow live focus, nested panes and renam
     update
     lappend result [::app::tab current] [::app::panel focused] [::app::plot focused] [::app::record stop]
     ::app::plot rename {Plot 1} {Plot [ A ]}
-    focus -force [::app::graph]
+    focus -force [[::app::plotWindow {Plot [ A ]}] subwidget graph]
     update
     lappend result [::app::panel focused] [::app::plot focused]
     ::app::panel focus {Plots panel}
@@ -1149,7 +1150,7 @@ test keyboardFocus-1.1 {focused titles follow live focus, nested panes and renam
 test keyboardFocus-1.2 {activate Data from TkCon without altering selection, pinned properties or recording} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::data select {calculation}
     ::app::data focus calculation
     ::app::data collapse -path sample.csv
@@ -1220,7 +1221,7 @@ test keyboardFocus-1.4 {an individually floating plot owns focus independently o
 test keyboardFocus-1.5 {a modal grab protects the editor and prevents navigation side effects} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::tab add
     ::app::session inspector properties
     ::app::trace editaxis {sample.csv signal}
@@ -1296,7 +1297,7 @@ test columns-1.2 {invalid column edits are atomic and never recorded} -constrain
 test columns-1.3 {explicit Axis width pins even the current value and refitting includes collapsed rows} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::loadFile $::app::fixture
+    ::app::data open $::app::fixture
 } -body {
     set width [::app::data column axis -width]
     set result [list [::app::data column axis -autowidth]]
@@ -1368,8 +1369,8 @@ test columns-1.6 {a separator click is silent and double-click fitting records t
 test navigation-1.1 {resolve mixed paths atomically and retain tree order and independent item focus} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
-    ::app::loadFile $::app::fixture
+    ::app::openSample
+    ::app::data open $::app::fixture
     ::app::data rename sample.csv {CSV [1]}
     ::app::data collapse
 } -body {
@@ -1395,7 +1396,7 @@ test navigation-1.1 {resolve mixed paths atomically and retain tree order and in
 test navigation-1.2 {reveal a hidden tree, preserve pinned properties and keep console focus} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set source [::app::loadFile $::app::fixture]
+    set source [::app::sourceObject [::app::data open $::app::fixture]]
     set trace [[$source getRawPlot plot0] getTrace v(1)]
     set editor [::app::widget properties]
     ::app::data collapse
@@ -1417,7 +1418,7 @@ test navigation-1.2 {reveal a hidden tree, preserve pinned properties and keep c
             [::app::data focus] [::app::data selected] [expr {[focus] eq $input}]
     lappend result [::app::session inspector properties]
     update
-    lappend result [winfo ismapped $editor] [$editor value name] [::app::session inspector data]
+    lappend result [winfo ismapped $editor] [::app::propertyValue name] [::app::session inspector data]
     ::app::data collapse -path {ac_multiplot.raw plot0}
     lappend result [::app::data expanded {ac_multiplot.raw plot0}] [::app::record stop]
 } -cleanup ::app::cleanup -result [list properties 0 data 1 1 1 calculation calculation 1 properties 1 v(2) data \
@@ -1426,7 +1427,7 @@ test navigation-1.2 {reveal a hidden tree, preserve pinned properties and keep c
 test navigation-1.3 {bad addresses leave the page unchanged and live paths follow renames} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
     ::app::session inspector properties
 } -body {
@@ -1440,7 +1441,7 @@ test navigation-1.3 {bad addresses leave the page unchanged and live paths follo
 test interactive-1.1 {tree editors reveal hidden Data and record only accepted names} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
     ::app::session inspector properties
     ::app::panel hide Inspector
@@ -1489,7 +1490,7 @@ test interactive-1.2 {title editors report one mutation per committed splitlayou
 test nameEdit-1.1 {tree drafts survive rejection and record only live accepted names} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
     ::app::session inspector properties
     update
@@ -1537,7 +1538,7 @@ test nameEdit-1.2 {tab and plot reject blank names, correct, cancel and accept u
 test nameEdit-1.3 {commands read live widget drafts and follow dismissal across panels} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     update
 } -body {
     ::app::record start
@@ -1571,7 +1572,7 @@ test nameEdit-1.4 {floating title rejects duplicates and accepts a literal help 
 test interactive-1.3 {trace picker cancellation and scoped axis dialog acceptance} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p [::app::plot add -type trackgraph]
     set track [::app::track add $p]
     foreach t [list track1 $track] {
@@ -1599,7 +1600,7 @@ test interactive-1.3 {trace picker cancellation and scoped axis dialog acceptanc
 test dialogCommands-1.1 {TkCon drives the trace picker and records only the accepted axis} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
 } -body {
     ::tkcon::EmbeddedEval {
         record start
@@ -1633,7 +1634,7 @@ test dialogCommands-1.2 {correct an entry after a failed scoped axis rename with
     set result [list [dict get $form type] [dict get $form title] [dict get $form label] [::app::dialog draft] \
             [catch {::app::dialog choices}] [catch {::app::dialog clear}] [::app::dialog draft {}]]
     lappend result [catch {::app::dialog accept} message] [expr {[dict get [::app::dialog info] message] eq $message}] \
-            [llength [$::tkcon::PRIV(console) search -all -exact -- $message 1.0 end]] [::app::record commands]
+            [::app::consoleCount $message] [::app::record commands]
     set name {Power [1] $x}
     ::app::dialog draft $name
     ::app::dialog accept
@@ -1643,7 +1644,7 @@ test dialogCommands-1.2 {correct an entry after a failed scoped axis rename with
 test dialogCommands-1.3 {multiple choice keys, atomic draft changes and nested grab restoration} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::trace editaxis {sample.csv signal}
     set spec [dict create type selection title Test choices [dict create {a 1} Same {b[2]} Same c Other]]
     ::spicetracesurfer::gui::ModalDialog .app.inner -spec $spec -applycommand list
@@ -1679,14 +1680,14 @@ test dialogCommands-1.4 {ignore preferences and application forms outside the se
 test dialogCommands-1.5 {a path reused after removal cannot redirect an open axis picker} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set file [makeFile "t,z\n2,5\n4,6\n6,7" reference.csv]
-    ::app::loadFile $file csv
+    ::app::data open $file
     ::app::trace editaxis {sample.csv signal}
     ::app::dialog select {reference.csv t}
 } -body {
     ::app::data remove reference.csv
-    ::app::loadFile $file csv
+    ::app::data open $file
     ::app::record start
     set result [list [catch {::app::dialog accept} message] $message [::app::dialog draft]]
     ::app::dialog cancel
@@ -1696,7 +1697,7 @@ test dialogCommands-1.5 {a path reused after removal cannot redirect an open axi
 test dialogCommands-1.6 {a picker opened from the tree resolves renamed owners at submission} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set tr [::app::sample]
+    set tr [::app::sampleTrace]
     [::app::context $tr trace] invoke {Change axis...}
 } -body {
     ::app::data rename sample.csv {new [1]}
@@ -1757,7 +1758,7 @@ test fileDialogs-1.3 {snapshot command and menu share literal destinations and r
         -constraints displayAvailable -setup {
     ::app::setup
     set dir [makeDirectory snapshots]
-    set bar [[lindex [[::app::widget plotsPanel] plotWindows] 0] subwidget graphtoolbar]
+    set bar [[::app::plotWindow] subwidget graphtoolbar]
     ::app::record start
 } -body {
     set ::app::picker {}
@@ -1787,7 +1788,7 @@ test fileDialogs-1.3 {snapshot command and menu share literal destinations and r
 test fileDialogs-1.4 {vector formats open the real graphtoolbar dialogs and cancel without recording} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set bar [[lindex [[::app::widget plotsPanel] plotWindows] 0] subwidget graphtoolbar]
+    set bar [[::app::plotWindow] subwidget graphtoolbar]
     set top [$bar subwidget toolbarFrame].top
     ::app::record start
 } -body {
@@ -1982,7 +1983,7 @@ test window-1.5 {minimizing a floating window preserves its identity and splitla
 test inlineDraft-1.1 {source and calculation drafts accept literal text without applying or recording it} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
 } -body {
     ::tkcon::EmbeddedEval {
@@ -2048,7 +2049,7 @@ test inlineDraft-1.3 {text validation waits for submission, retry or cancel pres
 test inlineDraft-1.4 {reading an inherited axis preserves it, choosing its effective key explicitly pins it} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::session properties trace {sample.csv signal}
     ::app::record start
 } -body {
@@ -2072,7 +2073,7 @@ test inlineDraft-1.4 {reading an inherited axis preserves it, choosing its effec
 test inlineDraft-1.5 {static and dynamic lists change only the active combobox until submission} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     ::app::axis add $p -name Power
     set line [::app::trace add $p {sample.csv signal}]
@@ -2095,7 +2096,7 @@ test inlineDraft-1.5 {static and dynamic lists change only the active combobox u
 test propertyCommands-1.1 {query without revealing, reject invalid edits, follow names and forget deletion} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
 } -body {
     ::tkcon::EmbeddedEval {
         set result [list [session propertytarget] [session propertylist] [catch {session editproperty name}]]
@@ -2120,7 +2121,7 @@ test propertyCommands-1.1 {query without revealing, reject invalid edits, follow
 test propertyCommands-1.2 {explicit axis choices distinguish the effective axis and default setting} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::session properties trace {sample.csv signal}
     ::app::record start
 } -body {
@@ -2162,7 +2163,7 @@ test propertyCommands-1.3 {cancel, explicit choices and reset share the plot she
 test propertyCommands-1.4 {track axis addresses round trip and a removed waveform cannot reuse a pin} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p [::app::plot add -type trackgraph]
     set track [::app::track add $p]
     ::app::axis add $p -name Power -track $track
@@ -2294,7 +2295,7 @@ test recording-1.2 {replay real file, rename, Add pane, track menu, selection an
     ::app::setup
 } -body {
     ::app::record start
-    set source [::app::loadFile [file join [file dirname $::app::fixture] tran.raw]]
+    set source [::app::openFromMenu [file join [file dirname $::app::fixture] tran.raw]]
     set form [::app::edit $source]
     $form delete 0 end
     $form insert 0 $name
@@ -2330,7 +2331,6 @@ test recording-1.2 {replay real file, rename, Add pane, track menu, selection an
             [dict get $element track] [::app::element selected $p] [expr {[::app::view get $p] eq $expected}] \
             [expr {[dict get $element ydata] eq [list $name plot0 v(vdd)]}]
 } -cleanup {
-    set ::app::files [[::app::tree] children {}]
     ::app::cleanup
     removeDirectory recordings
 } -result {{{data open} {data rename} {plot add} {track add} {trace add} {element select} {view set}} 1 1 {track2 track1} track2 line1 1 1}
@@ -2368,7 +2368,7 @@ test recording-1.3 {layout events resolve old titles and final placements withou
 test recording-1.4 {record folding, preferences, local settings, track removal and lock buttons} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set source [::app::loadFile $::app::fixture]
+    set source [::app::openFromMenu $::app::fixture]
     set fold [[::app::widget dataPanel] subwidget collapseButton]
     set m [::app::layout]
     set w [::app::addPane {Track graph}]
@@ -2407,8 +2407,8 @@ test recording-1.4 {record folding, preferences, local settings, track removal a
 test routing-1.1 {tree, plot menus and property commits enter Execute once with live names} \
         -constraints displayAvailable -setup {
     set session [::app::setup]
-    set source [[::app::sample] getOwner]
-    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set source [[::app::sampleTrace] getOwner]
+    set w [::app::plotWindow]
     set prefs [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
     set editor [::app::widget properties]
     set ::integration::requests {}
@@ -2456,7 +2456,9 @@ test routing-1.1 {tree, plot menus and property commits enter Execute once with 
 test routing-1.2 {a rejected plot request never reaches the widget or the recording} \
         -constraints displayAvailable -setup {
     set session [::app::setup]
-    set w [::app::addPane {Track graph}]
+    set p [::app::plot add -type trackgraph]
+    set w [::app::plotWindow $p]
+    update
     set g [$w subwidget graph]
     oo::objdefine $session ::oo::objdefine::method Execute {group operation args} {
         if {$group eq {track} && $operation eq {add}} {
@@ -2472,7 +2474,7 @@ test routing-1.2 {a rejected plot request never reaches the widget or the record
     [$tracks entrycget {Add track} -menu] invoke {Before track1}
     update
     list [$g track order] [::app::record stop] \
-            [expr {[::tkcon::tkcon console search {rejected before track creation} 1.0 end] ne {}}]
+            [expr {[::app::consoleCount {rejected before track creation}] == 1}]
 } -cleanup ::app::cleanup -result {track1 {} 1}
 
 ### Main panels and nested content
@@ -2551,11 +2553,10 @@ test commands-2.3 {file and calculation metadata, failed opens and literal sourc
     lappend ::app::files $calc
     [::app::widget dataPanel] addDataSource $calc
 } -body {
-    set csv [::app::loadFile [file join [file dirname $::app::fixture] IGBT.txt] csv]
-    set raw [::app::loadFile $::app::fixture]
-    set title [::app::data rename [$raw configure -name] {raw [1] $ref}]
+    set csvName [::app::data open [file join [file dirname $::app::fixture] IGBT.txt]]
+    set raw [::app::data open $::app::fixture]
+    set title [::app::data rename $raw {raw [1] $ref}]
     set info [::app::data info $title]
-    set csvName [$csv configure -name]
     set before [::app::data list]
     set bad [makeFile garbage bad.raw $dir]
     list [dict get $info name] [dict get $info filetype] [dict get $info renameEnabled] \
@@ -2571,7 +2572,7 @@ test commands-2.3 {file and calculation metadata, failed opens and literal sourc
 test commands-2.4 {duplicate traces on separate tracks have independent selections and shared data} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
 } -body {
     ::tkcon::EmbeddedEval {
         set p [plot add -type trackgraph]
@@ -2597,7 +2598,7 @@ test commands-2.4 {duplicate traces on separate tracks have independent selectio
 test commands-2.5 {theme updates an existing automatic pen and preserves selection and user pens} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set g [::app::graph]
     set p {Plot 1}
     set element [::app::trace add $p {sample.csv signal}]
@@ -2622,8 +2623,7 @@ test commands-2.6 {identical trace names resolve by both source and RAW plot} \
 } -body {
     set results {}
     foreach folder {one two} {
-        set source [::app::loadFile [::app::copyRaw [file join $dir $folder] sample.raw]]
-        set name [$source configure -name]
+        set name [::app::data open [::app::copyRaw [file join $dir $folder] sample.raw]]
         foreach raw {plot0 plot1} {
             set path [list $name $raw v(1)]
             set info [::app::trace info $path]
@@ -2643,7 +2643,7 @@ test commands-2.6 {identical trace names resolve by both source and RAW plot} \
 test projections-1.1 {tree menu, recording, label preferences, names and reuse on tracks} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set ds [::app::loadFile $::app::fixture]
+    set ds [::app::sourceObject [::app::data open $::app::fixture]]
     set y [[$ds getRawPlot plot0] getTrace v(1)]
     set p {Plot 1}
 } -body {
@@ -2659,7 +2659,7 @@ test projections-1.1 {tree menu, recording, label preferences, names and reuse o
         $tree item $row -text
     }]
     lappend result [expr {$rows eq [::app::trace list calculation] && [llength $rows] == 3}]
-    set calc [lindex [$tree children {}] 0]
+    set calc [::app::sourceObject calculation]
     foreach name $rows {
         lappend result [$tree set [$calc getTrace $name] axis]
     }
@@ -2670,7 +2670,7 @@ test projections-1.1 {tree menu, recording, label preferences, names and reuse o
     lappend result [$x type] [$x index 0] [[[$y configure -axis] getVector] type]
     foreach format {plot short full} {
         ::app::prefs set -traceLabelFormat $format
-        lappend result [$g element cget line2 -label]
+        lappend result [dict get [::app::element info {Plot 1} line2] label]
     }
     ::app::trace rename [dict get $info ydata] gain
     ::app::data rename ac_multiplot.raw device
@@ -2680,7 +2680,7 @@ test projections-1.1 {tree menu, recording, label preferences, names and reuse o
     foreach line {line1 line2} {
         set item [::app::element info $t $line]
         lappend result [dict get $item track] [dict get $item label] \
-                [expr {[dict get $item label] eq [$g element cget $line -label]}]
+                [expr {[dict get $item label] eq [dict get [::app::element info {Plot 1} $line] label]}]
     }
     set result
 } -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {ac_multiplot.raw plot0 v(1)}}} 1 \
@@ -2694,7 +2694,7 @@ test projections-1.1 {tree menu, recording, label preferences, names and reuse o
 test projections-1.2 {reload invalidates projections and preserves stale samples without reusing them} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::loadFile $::app::fixture
+    ::app::data open $::app::fixture
     set path {ac_multiplot.raw plot1 v(1)}
     set p {Plot 1}
 } -body {
@@ -2712,7 +2712,7 @@ test axisNames-1.1 {name, title and stable ID are independent and rename is repl
     ::app::setup
     set p {Plot 1}
     set name {Output [W] $a; λ}
-    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set w [::app::plotWindow]
     set menu [[$w subwidget contextMenu] entrycget {Y axes} -menu]
 } -body {
     ::app::record start
@@ -2744,7 +2744,7 @@ test axisNames-1.1 {name, title and stable ID are independent and rename is repl
 test axisNames-1.2 {repeated track names require scope and remain lossless in view snapshots} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p [::app::plot add -type trackgraph]
     set t [::app::track add $p]
     set line [::app::trace add $p {sample.csv signal} -track $t]
@@ -2772,7 +2772,7 @@ test axisNames-1.2 {repeated track names require scope and remain lossless in vi
 test axisNames-1.3 {automatic collisions, rename and navigation preserve the mapping key} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::loadFile $::app::fixture
+    ::app::data open $::app::fixture
     set p {Plot 1}
     set g [::app::graph]
 } -body {
@@ -2791,7 +2791,7 @@ test axisNames-1.3 {automatic collisions, rename and navigation preserve the map
     lappend result [dict keys $state] [dict get [::app::element info $p line3] mapy] \
             [dict get [::app::axis info $p y] key] [$g element cget line3 -mapy] \
             [catch {::app::view set $p [dict create y {-min 1} $name {-min 2}]}]
-    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set w [::app::plotWindow]
     set menu [[$w subwidget contextMenu] entrycget Autoscale -menu]
     uplevel #0 [$menu cget -postcommand]
     set choices [$menu entrycget {Autoscale Y} -menu]
@@ -2801,9 +2801,9 @@ test axisNames-1.3 {automatic collisions, rename and navigation preserve the map
 test manualAxis-2.1 {ordinary menu and console axes record once and replay with waveform assignments} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
-    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set w [::app::plotWindow]
     set menu [[$w subwidget contextMenu] entrycget {Y axes} -menu]
     ::app::trace add $p {sample.csv signal}
 } -body {
@@ -2830,9 +2830,9 @@ test manualAxis-2.1 {ordinary menu and console axes record once and replay with 
 test manualAxis-2.2 {track context targets the clicked track and records explicit ownership} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set w [::app::addPane {Track graph}]
+    set p [::app::plot add -type trackgraph]
+    set w [::app::plotWindow $p]
     set g [$w subwidget graph]
-    set p {Plot 2}
     set track [::app::track add $p]
     update
     set menu [[$w subwidget contextMenu] entrycget {Y axes} -menu]
@@ -2861,9 +2861,9 @@ test manualAxis-2.2 {track context targets the clicked track and records explici
 test elementAxis-1.1 {menu remaps in place and records a replayable batch without requiring selection} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
-    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set w [::app::plotWindow]
     set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
     foreach i {1 2} {
         ::app::trace add $p {sample.csv signal}
@@ -2893,12 +2893,12 @@ test elementAxis-1.1 {menu remaps in place and records a replayable batch withou
 test elementAxis-1.2 {track menu uses both local margins and rejects mixed tracks before modification} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p [::app::plot add -type trackgraph]
     set other [::app::track add $p]
     set a [::app::trace add $p {sample.csv signal} -track track1]
     set b [::app::trace add $p {sample.csv signal} -track $other]
-    set w [dict get [::spicetracesurfer::gui::commands::Graph $::app::session [dict create plot $p]] window]
+    set w [::app::plotWindow $p]
     set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
 } -body {
     ::app::element select $p [list $a $b]
@@ -2925,7 +2925,7 @@ test elementAxis-1.2 {track menu uses both local margins and rejects mixed track
 test axisAuto-1.1 {one recorded complex insertion maps magnitude and phase on either graph type} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::loadFile $::app::fixture
+    ::app::data open $::app::fixture
     set tracks [::app::plot add -type trackgraph]
 } -body {
     set result {}
@@ -2945,7 +2945,7 @@ test axisAuto-1.1 {one recorded complex insertion maps magnitude and phase on ei
 test projections-1.3 {failure of the second insertion leaves no partial pair, pens or recording} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::loadFile $::app::fixture
+    ::app::data open $::app::fixture
     ::trace add execution [::app::graph] enter {apply {{command operation} {
         if {[lrange $command 1 3] eq {element create line2}} {
             error {phase insertion failed}
@@ -2962,7 +2962,7 @@ test projections-1.3 {failure of the second insertion leaves no partial pair, pe
 test projections-1.4 {real Y retains the original axis, follows changes and reuses a renamed X calculation} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::loadFile $::app::fixture
+    ::app::data open $::app::fixture
     set p {Plot 1}
     set path {calculation amplitude}
     ::app::evaluate {derive amplitude {abs([trace ac_multiplot.raw plot0 v(1)])}}
@@ -2994,7 +2994,7 @@ test projections-1.4 {real Y retains the original axis, follows changes and reus
 test commands-3.1 {pan units, scale modes, cancellation and automatic limits} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     ::app::trace add $p {sample.csv signal}
     set g [::app::graph]
@@ -3024,7 +3024,7 @@ test commands-3.1 {pan units, scale modes, cancellation and automatic limits} \
 test commands-3.2 {track navigation changes the shared X and only the chosen local Y axis} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p [::app::plot add -type trackgraph]
     set other [::app::track add $p]
     foreach name [::app::track list $p] {
@@ -3064,7 +3064,7 @@ test commands-3.3 {polar closest format and crosshair settings remain local to o
 test configuration-1.1 {TkCon reads configurable fields and leaves no replay or refresh work} \
         -constraints displayAvailable -setup {
     set session [::app::setup]
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     ::app::trace add $p {sample.csv signal}
     ::app::element select $p line1
@@ -3102,8 +3102,7 @@ test configuration-1.1 {TkCon reads configurable fields and leaves no replay or 
 test configuration-1.2 {track is an address and repeated axis names resolve independently} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::addPane {Track graph}
-    set p {Plot 2}
+    set p [::app::plot add -type trackgraph]
     ::app::track add $p
     foreach track {track1 track2} {
         ::app::axis add $p -name Power -track $track -title "Watts $track"
@@ -3121,7 +3120,7 @@ test configuration-1.2 {track is an address and repeated axis names resolve inde
 test configuration-1.3 {literal and empty values are edits, unsupported keys and incomplete edits fail} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     ::app::trace add $p {sample.csv signal}
     ::app::record start
@@ -3159,26 +3158,22 @@ test crosshairs-1.1 {the inspector and commands share local settings, validation
         -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}
-    set editor [::app::widget properties]
     ::app::session properties plot $p
     update
 } -body {
-    set result [list [[$editor edit format] cget -values] [[$editor edit mode] cget -values]]
+    set result [list [dict get [::app::session propertyinfo format] choices] [dict get [::app::session propertyinfo mode] choices]]
     ::app::record start
-    set input [$editor edit halo]
-    $input delete 0 end
-    $input insert 0 23
-    $editor commit
+    ::app::session editproperty halo
+    ::app::session commitproperty 23
     update
     foreach key {interpolate single hide} {
-        set input [$editor edit $key]
-        $input set false
-        $editor commit
+        ::app::session editproperty $key
+        ::app::session commitproperty false
         update
     }
     set settings [::app::view crosshairs $p]
     lappend result $settings [expr {[dict get [::app::plot info $p] crosshairs] eq $settings}] \
-            [$editor value inheritpreferences] [$editor value single]
+            [::app::propertyValue inheritpreferences] [::app::propertyValue single]
     foreach bad {{-mode disabled -halo -1} {-halo 32 -format polar} {-interpolate maybe} {-halo 1.5}} {
         lappend result [catch {::app::view crosshairs $p {*}$bad}]
     }
@@ -3192,34 +3187,34 @@ test crosshairs-1.2 {polar menus refresh the open inspector, record changes once
         -constraints displayAvailable -setup {
     ::app::setup
     set p [::app::plot add -type polar]
-    set w [dict get [::spicetracesurfer::gui::commands::Graph $::app::session [dict create plot $p]] window]
+    set w [::app::plotWindow $p]
     set menu [$w subwidget contextMenu]
     set editor [::app::widget properties]
     ::app::session properties plot $p
     update
 } -body {
-    set result [list [[$editor edit format] cget -values]]
+    set result [list [dict get [::app::session propertyinfo format] choices]]
     $editor cancel
     ::app::record start
     set formats [$menu entrycget {Closest crosshairs format} -menu]
     uplevel #0 [$formats cget -postcommand]
     $formats invoke {Polar (degrees)}
     update
-    lappend result [$editor value format]
+    lappend result [::app::propertyValue format]
     [$menu entrycget {Crosshairs mode} -menu] invoke {Current point}
     update
-    lappend result [$editor value mode]
+    lappend result [::app::propertyValue mode]
     [$menu entrycget {Graph preferences} -menu] invoke {Reset to global preferences}
     update
-    lappend result [$editor value mode] [$editor value format] [::app::record stop]
+    lappend result [::app::propertyValue mode] [::app::propertyValue format] [::app::record stop]
 } -cleanup ::app::cleanup -result [list {axis complex polar polardegrees} polardegrees current closest axis \
         {{view crosshairs {Plot 2} -format polardegrees} {view crosshairs {Plot 2} -mode current} {plot reset {Plot 2}}}]
 
 test crosshairs-1.3 {track graph command batches, direct toolbar changes, plot reset and preference isolation} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set w [::app::addPane {Track graph}]
-    set p {Plot 2}
+    set p [::app::plot add -type trackgraph]
+    set w [::app::plotWindow $p]
     set bar [$w subwidget graphtoolbar]
     set editor [::app::widget properties]
     ::app::session properties plot $p
@@ -3229,10 +3224,10 @@ test crosshairs-1.3 {track graph command batches, direct toolbar changes, plot r
     ::app::record start
     ::app::view crosshairs $p -mode disabled -single false -halo 0
     update
-    set result [list [$editor value halo] [$editor value mode] [$editor value single]]
+    set result [list [::app::propertyValue halo] [::app::propertyValue mode] [::app::propertyValue single]]
     $bar configure -crosshairsclosestopts {-halo 42 -interpolate no}
     update
-    lappend result [$editor value halo] [$editor value interpolate] [::app::record stop]
+    lappend result [::app::propertyValue halo] [::app::propertyValue interpolate] [::app::record stop]
     ::app::plot configure $p -plotgrid on
     ::app::plot inherit $p true
     lappend result [dict get [::app::view crosshairs $p] halo]
@@ -3250,7 +3245,7 @@ test commands-3.4 {export actual files, reject bad formats and exclude exports f
     set dir [makeDirectory exports]
     # Unembedded PDF text must fit Windows-1252. Avoid the hierarchy arrow in the legend.
     ::app::plot configure {Plot 1} -tracelabelformat short
-    ::app::sample
+    ::app::openSample
     ::app::trace add {Plot 1} {sample.csv signal}
     update
     ::app::record start
@@ -3384,13 +3379,9 @@ namespace eval ::integration {
         set expected [sessionState]
         ::app::cleanup
         ::app::setup
-        try {
-            uplevel #0 [list source -encoding utf-8 $file]
-            update
-            set actual [sessionState]
-        } finally {
-            set ::app::files [[::app::tree] children {}]
-        }
+        uplevel #0 [list source -encoding utf-8 $file]
+        update
+        set actual [sessionState]
         set differences {}
         foreach key [lsort -unique [concat [dict keys $expected] [dict keys $actual]]] {
             if {![dict exists $actual $key] || ![dict exists $expected $key] ||
@@ -3408,7 +3399,7 @@ foreach type {graph trackgraph polar} {
     test visibility-1.1-$type {batch visibility, selection, validation and exact recording} \
             -constraints displayAvailable -setup {
         ::app::setup
-        ::app::sample
+        ::app::openSample
         set p [::app::plot add -type $type]
         set a [::app::trace add $p {sample.csv signal}]
         set extra {}
@@ -3437,9 +3428,9 @@ foreach type {graph trackgraph polar} {
     test visibility-1.2-$type {menu restores duplicate labels individually or together without selection} \
             -constraints displayAvailable -setup {
         ::app::setup
-        ::app::sample
+        ::app::openSample
         set p [::app::plot add -type $type]
-        set w [dict get [::spicetracesurfer::gui::commands::Graphs [::app::widget plotsPanel]] $p window]
+        set w [::app::plotWindow $p]
         set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
         foreach i {1 2} {
             ::app::trace add $p {sample.csv signal}
@@ -3470,9 +3461,9 @@ foreach type {graph trackgraph polar} {
         ::app::setup
         set dir [makeDirectory visibilityReplay]
         ::app::record start
-        ::app::sample
+        ::app::openSample
         set p [::app::plot add -type $type]
-        set w [dict get [::spicetracesurfer::gui::commands::Graphs [::app::widget plotsPanel]] $p window]
+        set w [::app::plotWindow $p]
         set bar [$w subwidget graphtoolbar]
         set e [::app::trace add $p {sample.csv signal}]
         update
@@ -3500,31 +3491,29 @@ foreach type {graph trackgraph polar} {
 test visibility-1.4 {polar inspector follows legend visibility and edits the same state} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p [::app::plot add -type polar]
-    set w [dict get [::spicetracesurfer::gui::commands::Graphs [::app::widget plotsPanel]] $p window]
+    set w [::app::plotWindow $p]
     set bar [$w subwidget graphtoolbar]
     set e [::app::trace add $p {sample.csv signal}]
     ::app::session properties element $p $e
-    set editor [::app::widget properties]
     update
     ::app::record start
 } -body {
     $bar legend state $e hidden
     update
-    set result [list [$editor value hideplot]]
-    set input [$editor edit hideplot]
-    $input set false
-    $editor commit
+    set result [list [::app::propertyValue hideplot]]
+    ::app::session editproperty hideplot
+    ::app::session commitproperty false
     update
-    lappend result [$bar legend state $e] [$editor value hideplot] [::app::record stop]
+    lappend result [$bar legend state $e] [::app::propertyValue hideplot] [::app::record stop]
 } -cleanup ::app::cleanup -result [list true normal false \
         {{element hide {Plot 2} -elements line1} {element configure {Plot 2} line1 -hideplot false}}]
 
 test visibility-1.5 {an escaped help title is preserved when expanding implicit targets} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::trace add {Plot 1} {sample.csv signal}
     ::app::plot rename {Plot 1} -help
     ::app::element select -help line1
@@ -3543,9 +3532,9 @@ test visibility-1.5 {an escaped help title is preserved when expanding implicit 
 test visibility-1.6 {simultaneous legend transitions preserve unaffected selection without redundant actions} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
-    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set w [::app::plotWindow]
     set bar [$w subwidget graphtoolbar]
     foreach i {1 2 3} {
         ::app::trace add $p {sample.csv signal}
@@ -3570,8 +3559,8 @@ test recording-2.1 {replay a mixed session after graph edits, repeated renames a
     ::app::record start
 } -body {
     set base [file dirname $::app::fixture]
-    ::app::loadFile [file join $base tran.raw]
-    ::app::loadFile [file join $base IGBT.txt] csv
+    ::app::data open [file join $base tran.raw]
+    ::app::data open [file join $base IGBT.txt]
     ::tkcon::EmbeddedEval {
         lassign [data list] calc raw csv
         set p [plot rename {Plot 1} Ordinary]
@@ -3642,14 +3631,14 @@ test recording-2.2 {replay panel changes, tab and pane deletion and independent 
 test recording-2.3 {individual branch notifications, failed commands and restarting an empty buffer} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set source [::app::loadFile $::app::fixture]
+    set source [::app::sourceObject [::app::data open $::app::fixture]]
     set tree [::app::tree]
     set raw [$source getRawPlot plot0]
     set path [list [$source configure -name] plot0]
     ::app::data expand
 } -body {
     ::app::record start
-    $tree focus $raw
+    ::app::data focus $path
     $tree item $raw -open false
     event generate $tree <<TreeviewClose>>
     set result [list [catch {::app::data expand -path [list missing plot0]}]]
@@ -3657,7 +3646,7 @@ test recording-2.3 {individual branch notifications, failed commands and restart
     lappend result [expr {$commands eq [list [list data collapse -path $path]]}]
     ::app::data expand
     ::tkcon::EmbeddedEval [lindex $commands 0]
-    lappend result [expr {!![$tree item $raw -open]}] [expr {!![$tree item [$source getRawPlot plot1] -open]}]
+    lappend result [::app::data expanded $path] [::app::data expanded {ac_multiplot.raw plot1}]
     ::app::record start
     lappend result [::app::record stop]
 } -cleanup ::app::cleanup -result {1 1 0 1 {}}
@@ -3668,7 +3657,7 @@ test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and r
         -constraints displayAvailable -setup {
     set session [::app::setup]
     set path [file join [file dirname $::app::fixture] tran.raw]
-    set source [::app::loadFile $path]
+    set source [::app::sourceObject [::app::data open $path]]
     set raw [$source getRawPlot plot0]
     set trace [$raw getTrace v(vdd)]
     set p {Plot 1}
@@ -3676,14 +3665,14 @@ test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and r
     set vector [$trace getVector]
     set g [::app::graph]
     set tree [::app::tree]
-    set other [::app::sample]
+    ::app::openSample
     set keep [::app::trace add $p {sample.csv signal}]
-    $g element configure $element -label Custom
+    ::app::element configure $p $element -label Custom
     ::app::element select $p [list $element $keep]
     $session sourceRenameEnabled $source false
 } -body {
     set menu [::app::context $source source]
-    set result [list [expr {[$tree selection] eq [list [$other configure -source]]}] \
+    set result [list [expr {[::app::data selected] eq {sample.csv}}] \
             [$menu entrycget {Remove source} -state]]
     ::app::record start
     $menu invoke {Remove source}
@@ -3692,7 +3681,7 @@ test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and r
             [info object isa object $source] [info object isa object $raw] [info object isa object $trace] \
             [namespace which -command $vector] [::app::element list $p] [::app::element selected $p] \
             [$g pen names auto*] [file exists $path]
-    set reopened [::app::loadFile $path]
+    set reopened [::app::openFromMenu $path]
     lappend result [expr {$source ne $reopened}] [$session sourceRenameEnabled $reopened] \
             [::app::trace add $p {tran.raw plot0 v(vdd)}]
 } -cleanup ::app::cleanup -result {1 normal {{data remove tran.raw}} {calculation sample.csv} 0 0 0 0 0 {} line2 line2 auto2 1 1 1 line1}
@@ -3700,7 +3689,7 @@ test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and r
 test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden and floating plots} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
 } -body {
     ::tkcon::EmbeddedEval {
         set path {sample.csv signal}
@@ -3733,8 +3722,8 @@ test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden a
 test sourceRemoval-1.3 {remove X-only dependencies, preserving other sources and shared pens} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set x [::app::sample]
-    set source [::app::loadFile [makeFile "time,signal\n1,4\n2,5\n3,6\n" other.csv] csv]
+    set x [::app::sampleTrace]
+    set source [::app::sourceObject [::app::data open [makeFile "time,signal\n1,4\n2,5\n3,6\n" other.csv] -type csv]]
     set g [::app::graph]
     set panel [::app::widget plotsPanel]
     set mixed [$panel addElement Custom $x [$source getTrace signal] $g]
@@ -3743,14 +3732,14 @@ test sourceRemoval-1.3 {remove X-only dependencies, preserving other sources and
     $g element configure $keep -pen $pen
 } -body {
     ::app::data remove sample.csv
-    list [$g element names] [$g pen names $pen] [dict get [::app::element info {Plot 1} $keep] ydata] \
+    list [::app::element list {Plot 1}] [$g pen names $pen] [dict get [::app::element info {Plot 1} $keep] ydata] \
             [llength [::app::data list]]
 } -cleanup ::app::cleanup -result {line2 auto1 {other.csv signal} 2}
 
 test sourceRemoval-1.4 {protected, unknown and borrowed sources cause no partial edits or recordings} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set trace [::app::sample]
+    set trace [::app::sampleTrace]
     set source [$trace configure -source]
     set calc [::spicetracesurfer::DataSource new derived calculation]
     lappend ::app::files $calc
@@ -3780,7 +3769,7 @@ test sourceRemoval-1.5 {replay a menu removal by current name and reopen the sam
     ::app::setup
     set dir [makeDirectory removeReplay]
     ::app::record start
-    set source [::app::loadFile [file join [file dirname $::app::fixture] IGBT.txt] csv]
+    set source [::app::sourceObject [::app::data open [file join [file dirname $::app::fixture] IGBT.txt] -type csv]]
     ::app::trace add {Plot 1} {IGBT.txt V(n001)}
 } -body {
     set menu [::app::context $source source]
@@ -3788,7 +3777,7 @@ test sourceRemoval-1.5 {replay a menu removal by current name and reopen the sam
     ::app::data rename IGBT.txt $name
     $menu invoke {Remove source}
     set result [list [expr {[lindex [::app::record commands] end] eq [list data remove $name]}]]
-    ::app::loadFile [file join [file dirname $::app::fixture] IGBT.txt] csv
+    ::app::openFromMenu [file join [file dirname $::app::fixture] IGBT.txt] csv
     lappend result [::app::element list {Plot 1}] [::integration::replay [file join $dir remove.tcl]]
 } -cleanup {
     ::app::cleanup
@@ -3798,14 +3787,14 @@ test sourceRemoval-1.5 {replay a menu removal by current name and reopen the sam
 test sourceRemoval-1.6 {literal help names and a stale menu cannot remove a replacement file} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set source [::app::loadFile $::app::fixture]
+    set source [::app::sourceObject [::app::data open $::app::fixture]]
     set menu [::app::context $source source]
     ::app::data rename [$source configure -name] -help
 } -body {
     ::app::record start
     $menu invoke {Remove source}
     set result [list [::app::record stop] [::app::data list]]
-    set replacement [::app::loadFile $::app::fixture]
+    set replacement [::app::openFromMenu $::app::fixture]
     ::app::data rename [$replacement configure -name] -help
     $menu invoke {Remove source}
     lappend result [::app::data list] [info object isa object $replacement]
@@ -3814,7 +3803,7 @@ test sourceRemoval-1.6 {literal help names and a stale menu cannot remove a repl
 test sourceRemoval-1.7 {removing a source during a drag restores the cursor and cancels the drop} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set trace [::app::sample]
+    set trace [::app::sampleTrace]
     set tree [::app::tree]
     set cursor [$tree cget -cursor]
     set g [::app::graph]
@@ -3828,7 +3817,7 @@ test sourceRemoval-1.7 {removing a source during a drag restores the cursor and 
     lappend result [expr {[$tree cget -cursor] eq $cursor}]
     event generate $tree <ButtonRelease-1> -rootx $x -rooty $y
     update
-    lappend result [$g element names] [::app::data list]
+    lappend result [::app::element list {Plot 1}] [::app::data list]
 } -cleanup ::app::cleanup -result {1 1 {} calculation}
 
 ### Source reload
@@ -3846,22 +3835,21 @@ proc ::integration::rewrite {path contents} {
 test sourceReload-1.1 {reload the clicked CSV in place, replace its axis and preserve unrelated rows} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set signal [::app::sample]
+    set signal [::app::sampleTrace]
     set source [$signal configure -source]
-    set path [$source configure -filepath]
+    set path [dict get [::app::data info sample.csv] filepath]
     set oldAxis [$signal configure -axis]
     set vector [$signal getVector]
     set tree [::app::tree]
-    set g [::app::graph]
     set p {Plot 1}
     set line [::app::trace add $p {sample.csv signal}]
-    $g element configure $line -label Custom
+    ::app::element configure $p $line -label Custom
     ::app::element select $p [list $line]
     set before [::app::element info $p $line]
-    set other [::app::loadFile $::app::fixture]
-    $tree selection set [list $signal $other]
-    $tree focus $signal
-    $tree item $source -open true
+    ::app::data open $::app::fixture
+    ::app::data select {{sample.csv signal} ac_multiplot.raw}
+    ::app::data focus {sample.csv signal}
+    ::app::data expand -path sample.csv
     set menu [::app::context $source source]
 } -body {
     ::integration::rewrite $path "distance,signal,new\n10,50,4\n20,60,5"
@@ -3873,8 +3861,8 @@ test sourceReload-1.1 {reload the clicked CSV in place, replace its axis and pre
             [dict get $info xdata] [dict get $info label] [dict get $info selected] \
             [expr {[dict get $info pen] eq [dict get $before pen]}] \
             [$tree exists $oldAxis] [$tree exists [$source getTrace new]] [$tree set $signal length] \
-            [$tree set $signal axis] [expr {[$tree focus] eq $signal && [$tree item $source -open]}] \
-            [expr {[$tree selection] eq [list $signal $other]}] [::app::element list $p]
+            [$tree set $signal axis] [expr {[::app::data focus] eq {sample.csv signal} && [::app::data expanded sample.csv]}] \
+            [expr {[::app::data selected] eq {{sample.csv signal} ac_multiplot.raw}}] [::app::element list $p]
 } -cleanup ::app::cleanup -result {{{data reload sample.csv}} {50.0 60.0} 1 {sample.csv distance} Custom 1 1 0 1 2 distance 1 1 line1}
 
 test sourceReload-1.2 {RAW refresh updates plotted samples, plot branches and metadata without eager loading} \
@@ -3898,7 +3886,7 @@ Values:
   20
   2}
     set path [makeFile "$raw\n$raw" refresh.raw]
-    set source [::app::loadFile $path]
+    set source [::app::sourceObject [::app::data open $path]]
     set first [$source getRawPlot plot0]
     set second [$source getRawPlot plot1]
     set tree [::app::tree]
@@ -3908,27 +3896,27 @@ Values:
     }
     set trace [$first getTrace v(out)]
     set vector [$trace getVector]
-    $tree item $first -open true
+    ::app::data expand -path {refresh.raw plot0}
 } -body {
     ::integration::rewrite $path [string map [list {v(out) voltage} {v(out) current} {  20} {  31}] $raw]
     ::tkcon::EmbeddedEval {data reload refresh.raw}
     update
-    set result [list [$g element names] [$g pen names auto*] [$tree exists $second] [$tree set $trace type] \
-            [expr {[$tree item $first -open] && [$first getTrace v(out)] eq $trace}] \
+    set result [list [::app::element list {Plot 1}] [$g pen names auto*] [$tree exists $second] [$tree set $trace type] \
+            [expr {[::app::data expanded {refresh.raw plot0}] && [$first getTrace v(out)] eq $trace}] \
             [$vector range 0 end] [expr {[$g element cget line1 -ydata] eq $vector}] \
             [[$first getTrace spare] getLoadedVector]]
     ::integration::rewrite $path "$raw\n$raw"
     ::app::data reload refresh.raw
     set added [$source getRawPlot plot1]
     lappend result [$tree exists $added] [$tree exists [$added getTrace spare]] \
-            [[$added getTrace v(out)] getLoadedVector] [$g element names]
+            [[$added getTrace v(out)] getLoadedVector] [::app::element list {Plot 1}]
 } -cleanup ::app::cleanup -result {line1 auto1 0 current 1 {10.0 31.0} 1 {} 1 1 {} line1}
 
 test sourceReload-1.3 {prune incompatible elements in detached plots and inactive tracks, keeping other inputs} \
         -constraints displayAvailable -setup {
     ::app::setup
     set path [makeFile "x,a,b,c\n1,1,2,3\n2,4,5,6" changed.csv]
-    set source [::app::loadFile $path csv]
+    ::app::data open $path
     set ordinary {Plot 1}
     set tracks [::app::plot add -type trackgraph]
     set second [::app::track add $tracks]
@@ -3950,7 +3938,7 @@ test sourceReload-1.3 {prune incompatible elements in detached plots and inactiv
     ::app::record start
     ::app::data reload changed.csv
     update
-    set result [list [::app::record stop] [[::app::tree] set [$source getTrace b] numtype]]
+    set result [list [::app::record stop] [dict get [::app::trace info {changed.csv b}] numtype]]
     foreach p [list $ordinary $floating $hidden $tracks] {
         lappend result [::app::element list $p]
     }
@@ -3961,9 +3949,9 @@ test sourceReload-1.3 {prune incompatible elements in detached plots and inactiv
 test sourceReload-1.4 {failed reads leave plotted data, selection, tree and recording intact and allow retry} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set signal [::app::sample]
+    set signal [::app::sampleTrace]
     set source [$signal configure -source]
-    set path [$source configure -filepath]
+    set path [dict get [::app::data info sample.csv] filepath]
     set vector [$signal getVector]
     set line [::app::trace add {Plot 1} {sample.csv signal}]
     ::app::element select {Plot 1} [list $line]
@@ -3983,8 +3971,8 @@ test sourceReload-1.5 {explicit X vectors survive reordering and disappear only 
         -constraints displayAvailable -setup {
     ::app::setup
     set path [makeFile "time,other,value\n1,2,3\n4,5,6" paired.csv]
-    set source [::app::loadFile $path csv]
-    set y [::app::sample]
+    set source [::app::sourceObject [::app::data open $path -type csv]]
+    set y [::app::sampleTrace]
     set panel [::app::widget plotsPanel]
     set g [::app::graph]
     set p {Plot 1}
@@ -4009,7 +3997,7 @@ test sourceReload-1.5 {explicit X vectors survive reordering and disappear only 
 test sourceReload-1.6 {reject borrowed files, calculation sources and unknown names before editing} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set trace [::app::sample]
+    set trace [::app::sampleTrace]
     set source [$trace configure -source]
     set calc [::spicetracesurfer::DataSource new derived calculation]
     lappend ::app::files $calc
@@ -4017,7 +4005,7 @@ test sourceReload-1.6 {reject borrowed files, calculation sources and unknown na
     set evaluator [::spicetracesurfer::Evaluator new -resultsource $calc]
     $evaluator attach $source
     ::app::trace add {Plot 1} {sample.csv signal}
-    ::integration::rewrite [$source configure -filepath] "time,other\n1,2"
+    ::integration::rewrite [dict get [::app::data info sample.csv] filepath] "time,other\n1,2"
 } -body {
     set menu [::app::context $calc source]
     ::app::record start
@@ -4040,14 +4028,14 @@ test sourceReload-1.7 {record and replay reload using the renamed file source an
     ::app::setup
     set dir [makeDirectory reloadSession]
     ::app::record start
-    set trace [::app::sample]
+    set trace [::app::sampleTrace]
     set source [$trace configure -source]
     set menu [::app::context $source source]
     set name {run [1] $gain}
     ::app::trace add {Plot 1} {sample.csv signal}
     ::app::data rename sample.csv $name
 } -body {
-    ::integration::rewrite [$source configure -filepath] "time,signal\n1,9\n2,10"
+    ::integration::rewrite [dict get [::app::data info $name] filepath] "time,signal\n1,9\n2,10"
     $menu invoke {Reload source}
     set result [list [expr {[lindex [::app::record commands] end] eq [list data reload $name]}]]
     lappend result [::integration::replay [file join $dir reload.tcl]]
@@ -4060,19 +4048,19 @@ test sourceReload-1.7 {record and replay reload using the renamed file source an
 
 test sourceReload-1.8 {menu reports a read error and the literal help name can be reloaded} \
         -constraints displayAvailable -setup {
-    set session [::app::setup]
-    set trace [::app::sample]
+    ::app::setup
+    set trace [::app::sampleTrace]
     set source [$trace configure -source]
     set menu [::app::context $source source]
-    set file [$source configure -filepath]
+    set file [dict get [::app::data info sample.csv] filepath]
     ::app::data rename sample.csv -help
     set console $::tkcon::PRIV(console)
-    set before [$console get 1.0 end]
+    set before [::app::console text]
 } -body {
     ::app::record start
     ::integration::rewrite $file "time,time\n1,2"
     $menu invoke {Reload source}
-    set result [list [expr {[$console get 1.0 end] ne $before && [$console tag ranges stderr] ne {}}] [::app::record commands]]
+    set result [list [expr {[::app::console text] ne $before && [$console tag ranges stderr] ne {}}] [::app::record commands]]
     ::integration::rewrite $file "time,signal\n1,7"
     $menu invoke {Reload source}
     lappend result [::app::record stop] [[$trace getVector] range 0 end]
@@ -4083,8 +4071,8 @@ test sourceReload-1.8 {menu reports a read error and the literal help name can b
 test sourceReload-1.9 {automatic limits follow new samples while a manual range stays fixed} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set trace [::app::sample]
-    set path [[$trace configure -source] configure -filepath]
+    ::app::openSample
+    set path [dict get [::app::data info sample.csv] filepath]
     set p {Plot 1}
     ::app::trace add $p {sample.csv signal}
     update
@@ -4106,7 +4094,7 @@ test evaluatorGui-help-1.1 {both prompts print publication help without publishi
     ::app::setup
     set output $::tkcon::PRIV(console)
     set tree [::app::tree]
-    set calc [lindex [$tree children {}] 0]
+    set calc [::app::sourceObject calculation]
     set vectors [lsort [::rbc::vector names]]
 } -body {
     foreach context {app evaluator} {
@@ -4141,7 +4129,7 @@ test evaluatorGui-help-1.1 {both prompts print publication help without publishi
 test representation-1.1 {console commands, trace info and property inspection agree} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
 } -body {
     ::app::evaluate {
         derive amplitude {abs([trace sample.csv signal])} -type voltage -representation mag
@@ -4154,7 +4142,7 @@ test representation-1.1 {console commands, trace info and property inspection ag
         ::app::session properties trace $path
         update
         lappend result [dict get [::app::trace info $path] representation] \
-                [[::app::widget properties] value representation]
+                [::app::propertyValue representation]
     }
     set result
 } -cleanup ::app::cleanup -result {default default mag mag ph ph}
@@ -4163,7 +4151,7 @@ test evaluatorGui-1.1 {startup, persistent namespace, context switching and clea
         -constraints displayAvailable -setup {
     ::app::setup
 } -body {
-    set calc [lindex [[::app::tree] children {}] 0]
+    set calc [::app::sourceObject calculation]
     set result [::tkcon::EmbeddedEval {
         list [data list] [trace list calculation] [session context] [catch {data remove calculation}] \
                 [catch {data reload calculation}] [catch {data rename calculation other}] \
@@ -4186,11 +4174,11 @@ test evaluatorGui-1.1 {startup, persistent namespace, context switching and clea
 test evaluatorGui-1.2 {derive, plot, chain and publish from both console contexts} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
 } -body {
     set name [::tkcon::EmbeddedEval {evaluate {derive doubled {[trace sample.csv signal] * 2} -type voltage}}]
     set tree [::app::tree]
-    set tr [[lindex [$tree children {}] 0] getTrace $name]
+    set tr [[::app::sourceObject calculation] getTrace $name]
     set result [list $name [[$tr getVector] range 0 end] [$tree item $tr -text] [$tree set $tr type] \
             [dict get [::app::trace info {calculation doubled}] axis] [::app::trace add {Plot 1} {calculation doubled}]]
     ::app::session context evaluator
@@ -4222,27 +4210,27 @@ test evaluatorGui-1.3 {preserve committed results and recover after script error
 test evaluatorGui-1.4 {file aliases follow rename, reload, removal and reopening} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set input [::app::sample]
-    set file [[$input configure -source] configure -filepath]
+    ::app::openSample
+    set file [dict get [::app::data info sample.csv] filepath]
 } -body {
     set alias {run [1] $ref}
     ::app::data rename sample.csv $alias
     set result [list [catch {::app::evaluate {trace sample.csv signal}}]]
     set name [::app::evaluate [list derive copy {[trace {run [1] $ref} signal] * 1}]]
-    set tr [[lindex [[::app::tree] children {}] 0] getTrace $name]
+    set tr [[::app::sourceObject calculation] getTrace $name]
     ::integration::rewrite $file "time,signal\n1,10\n2,20\n3,30"
     ::app::data reload $alias
     lappend result [[::app::evaluate [list trace $alias signal]] range 0 end] [[$tr getVector] range 0 end]
     ::app::data remove $alias
     lappend result [catch {::app::evaluate [list trace $alias signal]}] [[::app::tree] set $tr axis]
-    ::app::loadFile $file csv
+    ::app::data open $file
     lappend result [::app::evaluate {[trace sample.csv signal] range 0 end}]
 } -cleanup ::app::cleanup -result {1 {10.0 20.0 30.0} {1.0 2.0 3.0} 1 {} {10.0 20.0 30.0}}
 
 test evaluatorGui-1.5 {RAW input, result alias, explicit application commands and literal aliases} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::loadFile [file join [file dirname $::app::fixture] tran.raw]
+    ::app::data open [file join [file dirname $::app::fixture] tran.raw]
 } -body {
     ::tkcon::EmbeddedEval {
         evaluate {
@@ -4553,7 +4541,7 @@ test parity-6.1 {tree commands use visible rows and displayed column order} -con
 test parity-7.1 {coordinate inspection, selection and transient crosshairs on a known sample} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     ::app::trace add $p {sample.csv signal}
     ::app::view crosshairs $p -mode closest
@@ -4581,7 +4569,7 @@ test parity-7.2 {track and polar coordinates use the live graph mappings} -const
     set result {}
     foreach type {trackgraph polar} {
         set p [::app::plot add -type $type]
-        set w [dict get [::spicetracesurfer::gui::commands::Graph $::app::session [dict create plot $p]] window]
+        set w [::app::plotWindow $p]
         set g [$w subwidget graph]
         update
         set x [expr {int([$g extents leftmargin]+[$g extents plotwidth]/2)}]
@@ -4649,13 +4637,12 @@ test consoleMenus-1.2 {recalled app commands retain highlighting when replayed f
         -constraints displayAvailable -setup {
     ::app::setup
     set w $::tkcon::PRIV(console)
-    $w insert limit {plot list}
-    ::tkcon::TagInput $w
+    ::app::console draft {plot list}
     set first [$w index limit]
-    ::tkcon::Eval $w
+    ::app::console submit
 } -body {
     event generate $w <<TkCon_Previous>>
-    set result [list [$w get limit end-1c] [expr {{proc} in [$w tag names limit]}]]
+    set result [list [::app::console draft] [expr {{proc} in [$w tag names limit]}]]
     foreach root [list $::tkcon::PRIV(menubar) $::tkcon::PRIV(popup)] {
         set m $root.history
         uplevel #0 [$m cget -postcommand]
@@ -4663,17 +4650,16 @@ test consoleMenus-1.2 {recalled app commands retain highlighting when replayed f
         $m invoke 0
         lappend result [expr {{proc} in [$w tag names $start]}] [expr {{proc} in [$w tag names $first]}]
     }
-    lappend result [$w get limit end-1c]
+    lappend result [::app::console draft]
 } -cleanup ::app::cleanup -result {{plot list} 1 1 1 1 1 {}}
 
 test evaluatorGui-1.6 {console and popup choices share context, prompt and pending input} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set console $::tkcon::PRIV(console)
     set menu $::tkcon::PRIV(menubar).console
     set popup $::tkcon::PRIV(popup)
 } -body {
-    $console insert end-1c {set pending 42}
+    ::app::console draft {set pending 42}
     set result {}
     foreach m [list $menu $popup $popup.console] {
         foreach label {{Evaluator context} {Application context}} {
@@ -4683,7 +4669,7 @@ test evaluatorGui-1.6 {console and popup choices share context, prompt and pendi
         }
     }
     ::app::session context evaluator
-    lappend result [set [$menu entrycget {Evaluator context} -variable]] [::tkcon::CmdGet $console]
+    lappend result [set [$menu entrycget {Evaluator context} -variable]] [::app::console draft]
 } -cleanup ::app::cleanup -result {evaluator 1 app 1 evaluator 1 app 1 evaluator 1 app 1 evaluator {set pending 42}}
 
 test evaluatorGui-1.7 {right-click inspection retains its own commands and both context choices} \
@@ -4721,10 +4707,10 @@ test evaluatorGui-1.8 {publish returns a literal name through evaluate and prese
 test evaluatorGui-1.9 {inferred axes follow input names independently of legend format} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::prefs set -traceLabelFormat short
     set tree [::app::tree]
-    set calc [lindex [$tree children {}] 0]
+    set calc [::app::sourceObject calculation]
 } -body {
     ::app::evaluate {
         derive doubled {[trace sample.csv signal] * 2}
@@ -4743,10 +4729,10 @@ test evaluatorGui-1.9 {inferred axes follow input names independently of legend 
 test evaluatorGui-1.10 {failed reload preserves plots, successful reload invalidates only dependent results} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set signal [::app::sample]
-    set path [[$signal configure -source] configure -filepath]
+    ::app::openSample
+    set path [dict get [::app::data info sample.csv] filepath]
     set tree [::app::tree]
-    set calc [lindex [$tree children {}] 0]
+    set calc [::app::sourceObject calculation]
     ::app::evaluate {
         derive scaled {[trace sample.csv signal] * 2}
         set v [vector create #auto -variable {}]
@@ -4783,7 +4769,7 @@ test evaluatorGui-1.10 {failed reload preserves plots, successful reload invalid
 test evaluatorGui-1.11 {removal invalidates results even with an independent surviving X axis} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set path [[[::app::sample] configure -source] configure -filepath]
+    set path [dict get [::app::data info [::app::openSample]] filepath]
     ::app::evaluate {
         set v [vector create #auto -variable {}]
         $v set {1 2 3}
@@ -4793,7 +4779,7 @@ test evaluatorGui-1.11 {removal invalidates results even with an independent sur
     ::app::trace add {Plot 1} {calculation copy}
 } -body {
     ::app::data remove sample.csv
-    ::app::loadFile $path csv
+    ::app::data open $path
     set info [::app::trace info {calculation copy}]
     list [dict get $info stale] [dict get $info axis] [::app::element list {Plot 1}] \
             [dict get [::app::trace info {calculation x}] stale]
@@ -4802,11 +4788,11 @@ test evaluatorGui-1.11 {removal invalidates results even with an independent sur
 test evaluatorGui-1.12 {reload a separate axis, preserve compatible plots and reject mismatched lengths} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set path [makeFile "t,z\n0,0\n1,0\n2,0" reference.csv]
-    ::app::loadFile $path csv
+    ::app::data open $path
     set tree [::app::tree]
-    set calc [lindex [$tree children {}] 0]
+    set calc [::app::sourceObject calculation]
     ::app::evaluate {
         derive value {[trace sample.csv signal] * 2} -axis {reference.csv t}
         derive chained {[trace results value] * 2}
@@ -4842,7 +4828,7 @@ test evaluatorGui-1.12 {reload a separate axis, preserve compatible plots and re
 test evaluatorGui-1.13 {a stale calculated axis blocks plotting but leaves its dependent samples usable} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::evaluate {
         derive x {[trace sample.csv signal] * 2}
         set v [vector create #auto -variable {}]
@@ -4864,8 +4850,8 @@ test traceAxis-1.1 {picker uses live paths, supports cancellation and records on
     ::app::setup
     set dir [makeDirectory axisReplay]
     ::app::record start
-    set tr [::app::sample]
-    ::app::loadFile [makeFile "t,z\n2,5\n4,6\n6,7" reference.csv] csv
+    set tr [::app::sampleTrace]
+    ::app::data open [makeFile "t,z\n2,5\n4,6\n6,7" reference.csv]
     set name {ref [1] $x}
     ::app::data rename reference.csv $name
     set path {sample.csv signal}
@@ -4876,16 +4862,11 @@ test traceAxis-1.1 {picker uses live paths, supports cancellation and records on
 } -body {
     set before [::app::record commands]
     [::app::context $tr trace] invoke {Change axis...}
-    set result [list [$w value] [$listbox cget -selectmode]]
+    set result [list [::app::dialog draft] [$listbox cget -selectmode]]
     $w.form.cancel invoke
     lappend result [expr {$before eq [::app::record commands]}]
     [::app::context $tr trace] invoke {Change axis...}
-    foreach row [$listbox children {}] {
-        if {[$listbox set $row label] eq $axis} {
-            $listbox selection set $row
-            break
-        }
-    }
+    ::app::dialog select $axis
     $w.form.ok invoke
     set expected [list trace axis $path $axis]
     set commands [::app::record commands]
@@ -4901,13 +4882,13 @@ test traceAxis-1.1 {picker uses live paths, supports cancellation and records on
 test traceAxis-1.2 {in-place updates across tracks and hidden and floating panes preserve independent X} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set tr [::app::sample]
-    set ref [::app::loadFile [makeFile "t,z\n2,5\n4,6\n6,7" reference.csv] csv]
+    set tr [::app::sampleTrace]
+    set ref [::app::sourceObject [::app::data open [makeFile "t,z\n2,5\n4,6\n6,7" reference.csv] -type csv]]
     set path {sample.csv signal}
     set p {Plot 1}
     set g [::app::graph]
     set line [::app::trace add $p $path]
-    $g element configure $line -label Custom
+    ::app::element configure $p $line -label Custom
     set pen [$g element cget $line -pen]
     ::app::element select $p [list $line]
     set independent [[::app::widget plotsPanel] addElement Manual [$ref getTrace z] $tr $g]
@@ -4924,7 +4905,7 @@ test traceAxis-1.2 {in-place updates across tracks and hidden and floating panes
     foreach plot [list $p $tracks $tracks $hidden] element {line1 line1 line2 line1} {
         lappend result [dict get [::app::element info $plot $element] xdata]
     }
-    lappend result [expr {[$g element cget $line -pen] eq $pen}] [$g element cget $line -label] \
+    lappend result [expr {[$g element cget $line -pen] eq $pen}] [dict get [::app::element info {Plot 1} $line] label] \
             [::app::element selected $p] [dict get [::app::element info $p $independent] xdata]
     ::app::data rename reference.csv renamed
     lappend result [[::app::tree] set $tr axis]
@@ -4937,7 +4918,7 @@ test traceAxis-1.3 {reload keeps a matching axis and reconnects the same plot to
         -constraints displayAvailable -setup {
     ::app::setup
     set file [makeFile "time,x,y\n0,1,2\n3,4,5" series.csv]
-    set source [::app::loadFile $file csv]
+    ::app::data open $file
     set path {series.csv y}
     set p {Plot 1}
     set id [::app::trace add $p $path]
@@ -4955,8 +4936,8 @@ test traceAxis-1.3 {reload keeps a matching axis and reconnects the same plot to
 test traceAxis-1.4 {invalid choices preserve a calculation, its original axis, plot and recording} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
-    ::app::loadFile [makeFile "t,c\n0,1 2\n2,3 4\n3,5 6" reference.csv] csv
+    ::app::openSample
+    ::app::data open [makeFile "t,c\n0,1 2\n2,3 4\n3,5 6" reference.csv]
     ::app::evaluate {
         derive scaled {[trace sample.csv signal] * 2}
         derive scalar {1}
@@ -4982,7 +4963,7 @@ test traceAxis-1.4 {invalid choices preserve a calculation, its original axis, p
 test traceAxis-1.5 {RAW picker and an unplotted override keep vectors lazy} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set source [::app::loadFile [file join [file dirname $::app::fixture] tran.raw]]
+    set source [::app::sourceObject [::app::data open [file join [file dirname $::app::fixture] tran.raw]]]
     set plot [$source getRawPlot plot0]
     set tr [$plot getTrace v(vdd)]
     set x [$plot getTrace v(vdd2)]
@@ -4998,25 +4979,25 @@ test traceAxis-1.5 {RAW picker and an unplotted override keep vectors lazy} \
 test traceRename-1.1 {reject duplicate inline, correct it and replay one literal rename} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set input [::app::sample]
+    set input [::app::sampleTrace]
     ::app::evaluate {
         derive scaled {[trace sample.csv signal] * 2}
         derive copy {[trace results scaled] * 3} -axis {scaled}
     }
     set tree [::app::tree]
-    set calc [lindex [$tree children {}] 0]
+    set calc [::app::sourceObject calculation]
     set row [$calc getTrace scaled]
     set copy [$calc getTrace copy]
     set g [::app::graph]
     ::app::trace add {Plot 1} {calculation scaled}
     ::app::trace add {Plot 1} {calculation copy}
-    $g element configure line2 -label Custom
+    ::app::element configure {Plot 1} line2 -label Custom
     ::app::element select {Plot 1} line1
     ::app::trace axis {sample.csv signal} {calculation scaled}
     set name {gain [1] $ref}
     set path [list calculation $name]
     set vector [$row getVector]
-    $tree selection set $copy
+    ::app::data select {{calculation copy}}
 } -body {
     ::app::record start
     set f [::app::edit $row trace]
@@ -5025,7 +5006,7 @@ test traceRename-1.1 {reject duplicate inline, correct it and replay one literal
     $f insert 0 copy
     event generate $f <Return>
     update
-    lappend result [$f get] [::app::renameError] [$row configure -name] [::app::record commands]
+    lappend result [$f get] [expr {[::app::consoleCount {Name not accepted:}] > 0}] [$row configure -name] [::app::record commands]
     $f delete 0 end
     $f insert 0 $name
     event generate $f <Return>
@@ -5035,8 +5016,8 @@ test traceRename-1.1 {reject duplicate inline, correct it and replay one literal
     lappend result [winfo exists $f] [expr {$commands eq [list [list trace rename {calculation scaled} $name]]}] \
             [expr {[$tree item $row -text] eq $name && [$calc getTrace $name] eq $row}] \
             [expr {[$tree set $input axis] eq $path && [$tree set $copy axis] eq $path}] \
-            [expr {[$g element cget line1 -label] eq $full && [$g element cget line1 -ydata] eq $vector}] \
-            [$g element cget line2 -label] [::app::element selected {Plot 1}] \
+            [expr {[dict get [::app::element info {Plot 1} line1] label] eq $full && [$g element cget line1 -ydata] eq $vector}] \
+            [dict get [::app::element info {Plot 1} line2] label] [::app::element selected {Plot 1}] \
             [expr {[dict get [::app::element info {Plot 1} line2] xdata] eq $path}]
     ::app::trace rename $path scaled
     namespace eval ::app [lindex $commands 0]
@@ -5046,11 +5027,11 @@ test traceRename-1.1 {reject duplicate inline, correct it and replay one literal
 test traceRename-1.2 {file protection, stale text, focus loss and editor cleanup on removal} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set input [::app::sample]
+    set input [::app::sampleTrace]
     ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
     ::app::data reload sample.csv
     set tree [::app::tree]
-    set calc [lindex [$tree children {}] 0]
+    set calc [::app::sourceObject calculation]
     set row [$calc getTrace scaled]
 } -body {
     set result [list [[::app::context $input trace] entrycget {Rename trace...} -state] \
@@ -5076,13 +5057,13 @@ test traceRename-1.2 {file protection, stale text, focus loss and editor cleanup
 test traceRemoval-1.1 {menu removes only the clicked result across tracks, hidden and floating plots} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::evaluate {
         derive scaled {[trace sample.csv signal] * 2}
         derive next {[trace results scaled] + 1}
     }
     set tree [::app::tree]
-    set calc [lindex [$tree children {}] 0]
+    set calc [::app::sourceObject calculation]
     set row [$calc getTrace scaled]
     set vector [$row getVector]
     set p {Plot 1}
@@ -5098,7 +5079,7 @@ test traceRemoval-1.1 {menu removes only the clicked result across tracks, hidde
     ::app::element select $p {line1 line2}
     ::app::plot undock $t
     ::app::plot hide $h
-    $tree selection set [$calc getTrace next]
+    ::app::data select {{calculation next}}
 } -body {
     set menu [::app::context $row trace]
     ::app::record start
@@ -5113,7 +5094,7 @@ test traceRemoval-1.1 {menu removes only the clicked result across tracks, hidde
 test traceRemoval-1.2 {removing an axis restores an override and drops bindings without a fallback} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set input [::app::sample]
+    set input [::app::sampleTrace]
     ::app::evaluate {
         derive axis {[trace sample.csv time] * 2}
         derive value {[trace sample.csv signal] * 3} -axis {axis}
@@ -5133,9 +5114,9 @@ test traceRemoval-1.2 {removing an axis restores an override and drops bindings 
 test traceRemoval-1.3 {reject file, unknown and borrowed results without editing or recording} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set input [::app::sample]
+    set input [::app::sampleTrace]
     set tree [::app::tree]
-    set calc [lindex [$tree children {}] 0]
+    set calc [::app::sourceObject calculation]
     ::app::evaluate {derive keep {[trace sample.csv signal] * 2}}
     set tr [$calc getTrace keep]
     ::app::trace add {Plot 1} {calculation keep}
@@ -5157,7 +5138,7 @@ test traceRemoval-1.3 {reject file, unknown and borrowed results without editing
 test traceRemoval-1.4 {stale result, literal name reuse, obsolete menu and recorded replay} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set dir [makeDirectory deleteResult]
     set file [file join $dir replay.tcl]
     set name {gain [1] $ref}
@@ -5165,7 +5146,7 @@ test traceRemoval-1.4 {stale result, literal name reuse, obsolete menu and recor
     set script [list derive $name {[trace sample.csv signal] * 2}]
     ::app::evaluate $script
     ::app::data reload sample.csv
-    set calc [lindex [[::app::tree] children {}] 0]
+    set calc [::app::sourceObject calculation]
     set menu [::app::context [$calc getTrace $name] trace]
 } -body {
     ::app::record start
@@ -5185,40 +5166,37 @@ test traceRemoval-1.4 {stale result, literal name reuse, obsolete menu and recor
 test axisOwnership-1.1 {inspector, queries and recorded removal use the new track and margin} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set w [::app::addPane {Track graph}]
+    set p [::app::plot add -type trackgraph]
+    set w [::app::plotWindow $p]
     set g [$w subwidget graph]
-    set p {Plot 2}
-    set editor [::app::widget properties]
     ::app::track add $p
     ::app::axis add $p -name Power -track track1
     ::app::session properties axis $p Power -track track1
     update
-    set id [$editor value id]
+    set id [::app::propertyValue id]
 } -body {
     $g track configure track1 -yaxes yAuto1
     $g track configure track2 -y2axes [list yRight2 $id]
     set info [::app::axis info $p Power -track track2]
     set result [list [dict get $info track] [dict get $info side]]
     ::app::record start
-    set input [$editor edit title]
-    $input delete 0 end
-    $input insert 0 Watts
-    $editor commit
+    ::app::session editproperty title
+    ::app::session commitproperty Watts
     update
-    lappend result [$editor value track] [$editor value side]
+    lappend result [::app::propertyValue track] [::app::propertyValue side]
     lassign [::app::center $g track2] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     set axes [[$w subwidget contextMenu] entrycget {Y axes} -menu]
     $axes.remove invoke {Right · Power (Watts)}
     update
-    lappend result [::app::record stop] [$editor.table get 1,0]
+    lappend result [::app::record stop] [::app::session propertytarget]
 } -cleanup ::app::cleanup -result [list track2 right track2 right \
         {{axis configure {Plot 2} Power -track track2 -title Watts} {axis remove {Plot 2} Power -track track2}} {}]
 
 test reset-1.1 {inspector resets only its pinned target and keeps local plot inheritance} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     set editor [::app::widget properties]
     ::app::session properties source sample.csv
@@ -5235,13 +5213,13 @@ test reset-1.1 {inspector resets only its pinned target and keeps local plot inh
     lappend result [winfo manager $editor.reset]
     $editor.reset invoke
     update
-    lappend result [$editor value plotgrid] [$editor value inheritpreferences]
+    lappend result [::app::propertyValue plotgrid] [::app::propertyValue inheritpreferences]
     ::app::session properties element $p $a
-    lappend result [$editor value label]
-    $editor edit linewidth
+    lappend result [::app::propertyValue label]
+    ::app::session editproperty linewidth
     $editor.reset invoke
     update
-    lappend result [$editor value followlabel] [$editor value linewidth] [$editor value hideplot] \
+    lappend result [::app::propertyValue followlabel] [::app::propertyValue linewidth] [::app::propertyValue hideplot] \
             [dict get [::app::element info $p $b] label] [::app::element selected $p] [::app::record stop]
     ::app::element remove $p -elements $a
     update
@@ -5252,9 +5230,9 @@ test reset-1.1 {inspector resets only its pinned target and keeps local plot inh
 test reset-1.2 {selected waveforms menu resets across tracks, keeping selection, mappings and pens} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
-    set w [::app::addPane {Track graph}]
-    set p {Plot 2}
+    ::app::openSample
+    set p [::app::plot add -type trackgraph]
+    set w [::app::plotWindow $p]
     set t [::app::track add $p]
     set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
     set originals {}
@@ -5284,7 +5262,7 @@ test reset-1.2 {selected waveforms menu resets across tracks, keeping selection,
 test reset-1.3 {batch checks names and pen ownership before writes and records explicit names} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     set g [::app::graph]
     foreach n {1 2 3} {
@@ -5321,8 +5299,8 @@ test reset-1.4 {axis reset restores X defaults and one scoped manual Y axis with
     ::app::record start
     $editor.reset invoke
     update
-    set result [list [$editor value title] [$editor value kind] [$editor value side] [$editor value followname] \
-            [$editor value hide] [$editor value descending] [dict get [::app::axis info $p Power -track track1] title]]
+    set result [list [::app::propertyValue title] [::app::propertyValue kind] [::app::propertyValue side] [::app::propertyValue followname] \
+            [::app::propertyValue hide] [::app::propertyValue descending] [dict get [::app::axis info $p Power -track track1] title]]
     ::app::axis reset $p x
     update
     lappend result [expr {[dict remove [::app::axis info $p x] limits] eq $x}] [::app::record stop]
@@ -5332,7 +5310,7 @@ test reset-1.5 {an edited automatic axis resumes recycling after reset and subse
         -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}
-    ::app::loadFile [file join [file dirname $::app::fixture] tran.raw]
+    ::app::data open [file join [file dirname $::app::fixture] tran.raw]
     set e [::app::trace add $p {tran.raw plot0 v(vdd)}]
     ::app::axis rename $p Voltage Supply
     ::app::axis configure $p Supply -title Output -linewidth 4
@@ -5351,7 +5329,7 @@ test reset-1.5 {an edited automatic axis resumes recycling after reset and subse
 test reset-1.6 {a failed second write rolls back earlier labels, visibility, pens and override policy} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     foreach label {First Second} {
         set e [::app::trace add $p {sample.csv signal}]
@@ -5374,7 +5352,7 @@ test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and e
         -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}
-    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set w [::app::plotWindow]
     set menu [[$w subwidget contextMenu] entrycget {Axis properties} -menu]
     set editor [::app::widget properties]
     ::app::axis add $p -name Power
@@ -5383,30 +5361,27 @@ test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and e
     uplevel #0 [$menu cget -postcommand]
     $menu invoke {Left · Power}
     update
-    set result [list [$editor value name] [$editor edit id] [$editor edit limits] [$editor value followname]]
+    set result [list [::app::propertyValue name] [::app::readOnly id] [::app::readOnly limits] [::app::propertyValue followname]]
     foreach {key value} {name Watts title {Power [W]} name Output min 1 max 10} {
-        set input [$editor edit $key]
-        $input delete 0 end
-        $input insert 0 $value
-        $editor commit
+        ::app::session editproperty $key
+        ::app::session commitproperty $value
         update
     }
-    lappend result [$editor value title] [$editor value followname]
+    lappend result [::app::propertyValue title] [::app::propertyValue followname]
     set input [$editor edit min]
     $input delete 0 end
     $input insert 0 20
     $editor commit
     update
-    lappend result [winfo exists $input] [expr {[$editor value min] == 1}]
+    lappend result [winfo exists $input] [expr {[::app::propertyValue min] == 1}]
     $editor cancel
     foreach key {followname logscale} {
-        set input [$editor edit $key]
-        $input set true
-        $editor commit
+        ::app::session editproperty $key
+        ::app::session commitproperty true
         update
     }
     set script [::app::record stop]
-    lappend result [$editor value title] [$editor value logscale] [llength $script] [lindex $script end]
+    lappend result [::app::propertyValue title] [::app::propertyValue logscale] [llength $script] [lindex $script end]
     ::app::axis remove $p Output
     ::app::axis add $p -name Power
     foreach command $script {
@@ -5414,58 +5389,55 @@ test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and e
     }
     update
     set info [::app::axis info $p Output]
-    lappend result [dict get $info title] [dict get $info logscale] [$editor.table get 1,0]
-} -cleanup ::app::cleanup -result {Power {} {} true {Power [W]} false 1 1 Output true 7 {axis configure {Plot 1} Output -logscale true} Output 1 {}}
+    lappend result [dict get $info title] [dict get $info logscale] [::app::session propertytarget]
+} -cleanup ::app::cleanup -result {Power 1 1 true {Power [W]} false 1 1 Output true 7 {axis configure {Plot 1} Output -logscale true} Output 1 {}}
 
 test axisProperties-1.2 {track menus pin the correct local name and follow external changes} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set w [::app::addPane {Track graph}]
-    set p {Plot 2}
+    set p [::app::plot add -type trackgraph]
+    set w [::app::plotWindow $p]
     set g [$w subwidget graph]
     set t [::app::track add $p]
     foreach track [list track1 $t] {
         ::app::axis add $p -track $track -name Voltage -side right
     }
     set menu [[$w subwidget contextMenu] entrycget {Axis properties} -menu]
-    set editor [::app::widget properties]
     update
 } -body {
     lassign [::app::center $g $t] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     $menu invoke {Right · Voltage}
     update
-    set result [list [$editor value track] [$editor value id] [catch {::app::session properties axis $p Voltage}]]
+    set result [list [::app::propertyValue track] [::app::propertyValue id] [catch {::app::session properties axis $p Voltage}]]
     ::app::record start
-    set input [$editor edit descending]
-    $input set true
-    $editor commit
+    ::app::session editproperty descending
+    ::app::session commitproperty true
     update
-    lappend result [::app::record stop] [$editor value descending] [dict get [::app::axis info $p Voltage -track track1] descending]
+    lappend result [::app::record stop] [::app::propertyValue descending] [dict get [::app::axis info $p Voltage -track track1] descending]
     ::app::axis rename $p Voltage Vout -track $t
     update
-    lappend result [$editor value name]
+    lappend result [::app::propertyValue name]
     [$w subwidget graphtoolbar] view scale yManual2 log
     update
-    lappend result [$editor value logscale]
+    lappend result [::app::propertyValue logscale]
     ::app::track remove $p $t
     update
-    lappend result [$editor.table get 1,0]
+    lappend result [::app::session propertytarget]
 } -cleanup ::app::cleanup -result {track2 yManual2 1 {{axis configure {Plot 2} Voltage -track track2 -descending true}} true 0 Vout true {}}
 
 test axisProperties-1.3 {X settings, atomic rollback, history and restoring automatic bounds} \
         -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}
-    set editor [::app::widget properties]
     ::app::session properties axis $p x
 } -body {
-    set result [list [$editor edit name] [catch {::app::axis configure $p x -followname true}]]
+    set result [list [::app::readOnly name] [catch {::app::axis configure $p x -followname true}]]
     ::app::axis configure $p x -title Time -min 1 -max 100 -logscale true -showticks false -loose always \
             -stepsize 2 -subdivisions 4 -rotate 45 -ticklength 6 -linewidth 2 -titlealternate true
     update
-    lappend result [$editor value title] [$editor value showticks] [$editor value loose] [$editor value subdivisions] \
-            [$editor value ticklength] [$editor value linewidth] [$editor value titlealternate]
+    lappend result [::app::propertyValue title] [::app::propertyValue showticks] [::app::propertyValue loose] [::app::propertyValue subdivisions] \
+            [::app::propertyValue ticklength] [::app::propertyValue linewidth] [::app::propertyValue titlealternate]
     ::app::record start
     foreach opts {{-title Bad -min 0} {-title Bad -min 101} {-stepsize -1} {-subdivisions -1} {-rotate Inf}} {
         lappend result [catch {::app::axis configure $p x {*}$opts}]
@@ -5473,20 +5445,19 @@ test axisProperties-1.3 {X settings, atomic rollback, history and restoring auto
     lappend result [::app::record stop] [dict get [::app::axis info $p x] title]
     ::app::view previous $p
     update
-    lappend result [$editor value min] [$editor value max] [$editor value logscale]
+    lappend result [::app::propertyValue min] [::app::propertyValue max] [::app::propertyValue logscale]
     ::app::axis configure $p x -min 1 -max 5
     ::app::axis configure $p x -min {} -max {}
     update
-    lappend result [$editor value min] [$editor value max]
-} -cleanup ::app::cleanup -result {{} 1 Time false always 4 6 2 true 1 1 1 1 1 {} Time {} {} false {} {}}
+    lappend result [::app::propertyValue min] [::app::propertyValue max]
+} -cleanup ::app::cleanup -result {1 1 Time false always 4 6 2 true 1 1 1 1 1 {} Time {} {} false {} {}}
 
 test properties-1.1 {fixed side tabs, explicit source editing, validation, live identity and recording} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set source [[::app::sample] getOwner]
+    set source [[::app::sampleTrace] getOwner]
     set book [::app::widget dataBook]
     set editor [::app::widget properties]
-    set table $editor.table
 } -body {
     set result [list [llength [$book tabs]] [expr {[$book select] eq "$book.dataPanel"}]]
     foreach theme {dark light} {
@@ -5497,7 +5468,7 @@ test properties-1.1 {fixed side tabs, explicit source editing, validation, live 
     ::app::record start
     [::app::context $source source] invoke Properties...
     update
-    lappend result [expr {[$book select] eq "$book.properties"}] [$editor value name] [$editor edit filepath]
+    lappend result [expr {[$book select] eq "$book.properties"}] [::app::propertyValue name] [::app::readOnly filepath]
     set input [$editor edit name]
     $input delete 0 end
     $input insert 0 calculation
@@ -5508,85 +5479,79 @@ test properties-1.1 {fixed side tabs, explicit source editing, validation, live 
     $input insert 0 {new [1]}
     $editor commit
     update
-    lappend result [$editor value name] [::app::record stop]
+    lappend result [::app::propertyValue name] [::app::record stop]
     ::app::data rename {new [1]} renamed
     update
-    lappend result [$editor value name]
+    lappend result [::app::propertyValue name]
     ::app::data remove renamed
     update
-    lappend result [$table get 1,0]
-} -cleanup ::app::cleanup -result {2 1 90 0 90 0 1 sample.csv {} 1 {new [1]} {{data rename sample.csv {new [1]}}} renamed {}}
+    lappend result [::app::session propertytarget]
+} -cleanup ::app::cleanup -result {2 1 90 0 90 0 1 sample.csv 1 1 {new [1]} {{data rename sample.csv {new [1]}}} renamed {}}
 
 test properties-1.2 {RAW and trace rows, explicit axis override and retained target} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set raw [::app::loadFile $::app::fixture]
+    set raw [::app::sourceObject [::app::data open $::app::fixture]]
     set editor [::app::widget properties]
-    set table $editor.table
 } -body {
     [::app::context [$raw getRawPlot plot0] rawplot] invoke Properties...
     update
-    set result [list [$editor value name] [$editor edit name]]
-    set trace [::app::sample]
+    set result [list [::app::propertyValue name] [::app::readOnly name]]
+    set trace [::app::sampleTrace]
     update
     [::app::context $trace trace] invoke Properties...
     update
-    [::app::tree] selection set $raw
+    ::app::data select {ac_multiplot.raw}
     update
-    lappend result [$editor value name] [$editor edit name]
+    lappend result [::app::propertyValue name] [::app::readOnly name]
     set combo [$editor edit axis]
     $combo set {sample.csv signal}
     event generate $combo <<ComboboxSelected>>
     update
-    lappend result [$editor value axis] [dict get [::app::trace info {sample.csv signal}] axis]
+    lappend result [::app::propertyValue axis] [dict get [::app::trace info {sample.csv signal}] axis]
     ::app::session properties source calculation
-    lappend result [$editor edit name] [catch {::app::session properties element missing bad}] [$editor value name]
-} -cleanup ::app::cleanup -result {plot0 {} signal {} {sample.csv signal} {sample.csv signal} {} 1 calculation}
+    lappend result [::app::readOnly name] [catch {::app::session properties element missing bad}] [::app::propertyValue name]
+} -cleanup ::app::cleanup -result {plot0 1 signal 1 {sample.csv signal} {sample.csv signal} 1 1 calculation}
 
 test properties-1.3 {plot and waveform menus, selection changes, deletion and immediate reuse of line1} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set plot {Plot 1}
     set line [::app::trace add $plot {sample.csv signal}]
-    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set w [::app::plotWindow]
     set menu [$w subwidget contextMenu]
-    set editor [::app::widget properties]
-    set table $editor.table
 } -body {
     [$menu entrycget {Graph preferences} -menu] invoke Properties...
     update
-    set combo [$editor edit plotgrid]
-    $combo set on
-    $editor commit
+    ::app::session editproperty plotgrid
+    ::app::session commitproperty on
     update
-    set result [list [$editor value plotgrid] [$editor value inheritpreferences]]
+    set result [list [::app::propertyValue plotgrid] [::app::propertyValue inheritpreferences]]
     ::app::element select $plot [list $line]
     update
     set actions [$menu entrycget {Selected waveforms} -menu]
     uplevel #0 [$actions cget -postcommand]
     $actions invoke Properties...
     update
-    lappend result [$editor value name] [$editor value selected] [$editor value ydata]
-    set combo [$editor edit selected]
-    lappend result [$combo cget -values]
-    $combo set false
-    $editor commit
+    lappend result [::app::propertyValue name] [::app::propertyValue selected] [::app::propertyValue ydata]
+    lappend result [dict get [::app::session propertyinfo selected] choices]
+    ::app::session editproperty selected
+    ::app::session commitproperty false
     update
-    lappend result [::app::element selected $plot] [$editor value selected]
+    lappend result [::app::element selected $plot] [::app::propertyValue selected]
     ::app::element remove $plot -elements [list $line]
     ::app::trace add $plot {sample.csv signal}
     update
-    lappend result [$table get 1,0]
+    lappend result [::app::session propertytarget]
 } -cleanup ::app::cleanup -result {on false line1 true {sample.csv signal} {false true} {} false {}}
 
 test elementEdit-1.1 {edit the selected waveform through the inspector on either graph type} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
-    set editor [::app::widget properties]
-    set first [lindex [[::app::widget plotsPanel] plotWindows] 0]
-    set second [::app::addPane {Track graph}]
+    ::app::openSample
+    set first [::app::plotWindow]
+    set second [::app::plotWindow [::app::plot add -type trackgraph]]
 } -body {
     set result {}
     foreach w [list $first $second] p {{Plot 1} {Plot 2}} {
@@ -5601,30 +5566,26 @@ test elementEdit-1.1 {edit the selected waveform through the inspector on either
         $menu invoke Properties...
         update
         ::app::record start
-        set input [$editor edit label]
-        $input delete 0 end
-        $input insert 0 {ADC [1]}
-        $editor commit
+        ::app::session editproperty label
+        ::app::session commitproperty {ADC [1]}
         update
-        set input [$editor edit symbol]
-        $input set diamond
-        $editor commit
+        ::app::session editproperty symbol
+        ::app::session commitproperty diamond
         update
         set info [::app::element info $p $e]
         foreach key {pen overrides} {
-            if {![catch {$editor value $key}] || [dict get $info $key] eq {}} {
+            if {![catch {::app::session propertyinfo $key}] || [dict get $info $key] eq {}} {
                 error "Expected $key only in element info"
             }
         }
-        set axis [$editor edit mapy]
-        set right [lindex [$axis cget -values] end]
-        $axis set $right
-        $editor commit
+        set right [lindex [dict get [::app::session propertyinfo mapy] choices] end]
+        ::app::session editproperty mapy
+        ::app::session commitproperty $right
         update
         set expected [list [list element configure $p $e -label {ADC [1]}] \
                 [list element configure $p $e -symbol diamond] [list element axis $p $right -elements $e]]
-        lappend result [expr {[::app::record stop] eq $expected}] [$editor value label] [$editor value followlabel] \
-                [$editor value symbol] [expr {[$editor value mapy] eq $right}] [$editor value selected] \
+        lappend result [expr {[::app::record stop] eq $expected}] [::app::propertyValue label] [::app::propertyValue followlabel] \
+                [::app::propertyValue symbol] [expr {[::app::propertyValue mapy] eq $right}] [::app::propertyValue selected] \
                 [dict get [::app::plot info $p] inheritpreferences]
     }
     set result
@@ -5633,7 +5594,7 @@ test elementEdit-1.1 {edit the selected waveform through the inspector on either
 test elementEdit-1.2 {sparse overrides survive theme, rename and label propagation, then reset independently} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     set g [::app::graph]
     set e [::app::trace add $p {sample.csv signal}]
@@ -5667,7 +5628,7 @@ test elementEdit-1.2 {sparse overrides survive theme, rename and label propagati
 test elementEdit-1.3 {rejected edits leave the element, normal pen and recording untouched} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set p {Plot 1}
     set e [::app::trace add $p {sample.csv signal}]
     set original [::app::element info $p $e]
@@ -5683,25 +5644,22 @@ test elementEdit-1.3 {rejected edits leave the element, normal pen and recording
 test properties-1.4 {reveal the hidden pane, edit a result and clear the sheet on removal} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
     set editor [::app::widget properties]
-    set book [::app::widget dataBook]
 } -body {
     ::app::panel hide Inspector
     ::app::session properties trace {calculation scaled}
     update
     set result [list [winfo ismapped $editor]]
-    set input [$editor edit name]
-    $input delete 0 end
-    $input insert 0 {scaled data}
-    $editor commit
+    ::app::session editproperty name
+    ::app::session commitproperty {scaled data}
     update
-    lappend result [$editor value name] [::app::trace list calculation]
-    $book select $book.dataPanel
+    lappend result [::app::propertyValue name] [::app::trace list calculation]
+    ::app::session inspector data
     ::app::trace remove {calculation {scaled data}}
     update
-    lappend result [$editor.table get 1,0] [expr {[$book select] eq "$book.dataPanel"}]
+    lappend result [::app::session propertytarget] [expr {[::app::session inspector] eq {data}}]
 } -cleanup ::app::cleanup -result {1 {scaled data} {{scaled data}} {} 1}
 
 test plotSettings-live-1.1 {ordinary plot diagnostics remain available only through plot info} \
@@ -5709,7 +5667,6 @@ test plotSettings-live-1.1 {ordinary plot diagnostics remain available only thro
     ::app::setup
     set p {Plot 1}
     set g [::app::graph]
-    set editor [::app::widget properties]
 } -body {
     $g configure -title External
     $g grid configure -hide false
@@ -5718,10 +5675,10 @@ test plotSettings-live-1.1 {ordinary plot diagnostics remain available only thro
     ::app::session properties plot $p
     update
     set result [lmap key {title showplottitles plotgrid showplotlegend inheritpreferences} {
-        $editor value $key
+        ::app::propertyValue $key
     }]
     foreach key {displaytitle titlevisible gridvisible legendvisible} {
-        if {![catch {$editor value $key}]} {
+        if {![catch {::app::session propertyinfo $key}]} {
             error "Unexpected inspector row $key"
         }
         lappend result [dict get $state $key]
@@ -5748,15 +5705,14 @@ test plotSettings-live-1.3 {track graph inspector keeps legend mode and omits al
     ::app::setup
     set p [::app::plot add -type trackgraph]
     ::app::track add $p
-    set editor [::app::widget properties]
 } -body {
     ::app::plot configure $p -tracklegendmode perTrack -plotgrid on
     ::app::session properties plot $p
     update
     set state [::app::plot info $p]
-    set result [list [$editor value tracklegendmode] [$editor value plotgrid]]
+    set result [list [::app::propertyValue tracklegendmode] [::app::propertyValue plotgrid]]
     foreach key {displaytitle titlevisible gridvisible legendvisible visibletrackgrids visibletracklegends} {
-        if {![dict exists $state $key] || ![catch {$editor value $key}]} {
+        if {![dict exists $state $key] || ![catch {::app::session propertyinfo $key}]} {
             error "Expected $key only in plot info"
         }
     }
@@ -5766,26 +5722,24 @@ test plotSettings-live-1.3 {track graph inspector keeps legend mode and omits al
 test properties-1.5 {track settings, plot rename and removal follow the same window} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::addPane {Track graph}
-    set editor [::app::widget properties]
+    ::app::plot add -type trackgraph
 } -body {
     ::app::session properties plot {Plot 2}
     update
-    set input [$editor edit tracklegendmode]
-    $input set both
-    $editor commit
+    ::app::session editproperty tracklegendmode
+    ::app::session commitproperty both
     ::app::plot rename {Plot 2} {-help}
     update
-    set result [list [$editor value title] [$editor value tracklegendmode]]
+    set result [list [::app::propertyValue title] [::app::propertyValue tracklegendmode]]
     ::app::plot remove -- -help
     update
-    lappend result [$editor.table get 1,0]
+    lappend result [::app::session propertytarget]
 } -cleanup ::app::cleanup -result {-help both {}}
 
 test properties-1.6 {axis picker pins an explicit trace and restores default with a live waveform} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set plot {Plot 1}
     set path {sample.csv signal}
     set line [::app::trace add $plot $path]
@@ -5793,7 +5747,7 @@ test properties-1.6 {axis picker pins an explicit trace and restores default wit
     update
     set editor [::app::widget properties]
 } -body {
-    set result [list [$editor value axis] [$editor value axisoverride]]
+    set result [list [::app::propertyValue axis] [::app::propertyValue axisoverride]]
     ::app::record start
     foreach choice {{sample.csv time} {sample.csv signal} default} {
         set input [$editor edit axis]
@@ -5802,7 +5756,7 @@ test properties-1.6 {axis picker pins an explicit trace and restores default wit
         $input current $i
         event generate $input <<ComboboxSelected>>
         update
-        lappend result [$editor value axisoverride] [dict get [::app::element info $plot $line] xdata]
+        lappend result [::app::propertyValue axisoverride] [dict get [::app::element info $plot $line] xdata]
     }
     lappend result [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
 } -cleanup ::app::cleanup -result {{sample.csv time} Default Explicit {sample.csv time} Explicit {sample.csv signal} Default {sample.csv time} {{trace axis} {trace axis} {trace axis}}}
@@ -5826,7 +5780,7 @@ test properties-1.7 {Inspector is the only public name for the pane and its reco
 test properties-1.8 {editing shows the resolved axis without changing or recording its mode} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set path {sample.csv signal}
     ::app::session properties trace $path
     update
@@ -5840,7 +5794,7 @@ test properties-1.8 {editing shows the resolved axis without changing or recordi
         foreach key {Return Escape} {
             set input [$editor edit axis]
             update
-            lappend result [expr {[$input get] eq [$editor value axis]}]
+            lappend result [expr {[$input get] eq [::app::propertyValue axis]}]
             event generate $input <$key>
             update
             lappend result [winfo exists $input]
@@ -5854,9 +5808,9 @@ testConstraint listPopdown [expr {[testConstraint displayAvailable] && [tk windo
 test properties-1.9 {axis dropdown fits the widest path without widening the inline field} \
         -constraints listPopdown -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     set name {long source [1] with spaces and punctuation.csv}
-    ::app::loadFile [makeFile "time,signal\n1,1\n2,2\n3,3\n" $name] csv
+    ::app::data open [makeFile "time,signal\n1,1\n2,2\n3,3\n" $name]
     ::app::session properties trace {sample.csv signal}
     update
     set editor [::app::widget properties]
@@ -5885,7 +5839,7 @@ test properties-1.9 {axis dropdown fits the widest path without widening the inl
 test properties-1.10 {a literal arrow in a RAW source name survives axis selection and recording} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::loadFile [file join [file dirname $::app::fixture] tran.raw]
+    ::app::data open [file join [file dirname $::app::fixture] tran.raw]
     set source {input → run [1]}
     ::app::data rename tran.raw $source
     set path [list $source plot0 v(vdd)]
@@ -5893,12 +5847,12 @@ test properties-1.10 {a literal arrow in a RAW source name survives axis selecti
     set editor [::app::widget properties]
 } -body {
     ::app::session properties source $source
-    set result [list [$editor value renameEnabled]]
+    set result [list [::app::propertyValue renameEnabled]]
     ::app::session properties rawplot $source plot0
-    lappend result [$editor value index]
+    lappend result [::app::propertyValue index]
     ::app::session properties trace $path
     update
-    lappend result [$editor value stale] [$editor value axis]
+    lappend result [::app::propertyValue stale] [::app::propertyValue axis]
     ::app::record start
     set input [$editor edit axis]
     update
@@ -5906,7 +5860,7 @@ test properties-1.10 {a literal arrow in a RAW source name survives axis selecti
     $input current $i
     event generate $input <<ComboboxSelected>>
     update
-    lappend result [$editor value axis] [expr {[dict get [::app::trace info $path] axis] eq $axis}] \
+    lappend result [::app::propertyValue axis] [expr {[dict get [::app::trace info $path] axis] eq $axis}] \
             [expr {[::app::record stop] eq [list [list trace axis $path $axis]]}]
 } -cleanup ::app::cleanup -result {true 0 false {{input → run [1]} plot0 time} {{input → run [1]} plot0 v(vdd2)} 1 1}
 
@@ -5921,8 +5875,8 @@ test inspector-1.1 {tab switches keep the viewport mapped and display only the s
     bind $view <Unmap> {incr ::unmaps}
 } -body {
     set result {}
-    foreach key {dataPanel properties dataPanel properties dataPanel} {
-        $book select $book.$key
+    foreach key {data properties data properties data} {
+        ::app::session inspector $key
         update
         lappend result [list [winfo ismapped $data] [winfo ismapped $properties] \
                 [expr {[winfo geometry $view] eq [winfo geometry [$book select]]}]]
@@ -5937,7 +5891,7 @@ test inspector-1.1 {tab switches keep the viewport mapped and display only the s
 test inspector-1.2 {viewport follows theme, resize and pane visibility while preserving the inspected target} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::sample
+    ::app::openSample
     ::app::session properties trace {sample.csv signal}
     set book [::app::widget dataBook]
     set editor [::app::widget properties]
@@ -5948,10 +5902,10 @@ test inspector-1.2 {viewport follows theme, resize and pane visibility while pre
         ::app::panel hide Inspector
         update
         ::app::prefs set -theme $theme
-        wm geometry .app $size
+        ::app::session geometry $size
         ::app::panel show Inspector
         update
-        lappend result [winfo ismapped $editor] [$editor value name] \
+        lappend result [winfo ismapped $editor] [::app::propertyValue name] \
                 [expr {[winfo geometry $book.body] eq [winfo geometry [$book select]]}] \
                 [expr {[$book.body cget -background] eq [ttk::style lookup TFrame -background]}]
     }
