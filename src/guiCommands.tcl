@@ -476,6 +476,9 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         commitproperty    CommitProperty    interface
         cancelproperty    CancelProperty    interface
         resetproperties   ResetProperties   interface
+        nameedit          NameEdit          query
+        commitname        CommitName        interface
+        cancelname        CancelName        interface
         evaluate          Evaluate          control
         close             Close             control
     }
@@ -679,6 +682,38 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Parse {session resetproperties} {Reset the inspected object's properties} {} $args
         Call $session PropertyAddress
         Call $session ResetProperties
+        return
+    }
+
+    proc NameEdit {session args} {
+        # Inspect the inline name editor without moving focus.
+        #
+        # Returns: A dictionary with kind, target and draft, or empty when idle.
+        # The target is a source name, calculated trace path, tab title or plot title.
+        Parse {session nameedit} {Inspect the current inline rename} {} $args
+        return [Call $session NameEdit]
+    }
+
+    proc CommitName {session args} {
+        # Submit an inline rename, leaving rejected input open for correction.
+        #  name - Optional replacement text. Omit to submit the current draft.
+        #
+        # Synopsis: ?name?
+        # Returns: An empty string. Raises an error when idle or on validation failure.
+        set opts [Parse {session commitname} {Submit the current inline rename} {
+            {name -optional -help {Replacement name or title}}
+        } $args]
+        Call $session CommitName $opts
+        return
+    }
+
+    proc CancelName {session args} {
+        # Discard the current inline rename without changing the target.
+        #
+        # Returns: An empty string, including when idle.
+        Parse {session cancelname} {Discard the current inline rename} {} $args
+        Call [Widget $session dataPanel] CloseEditor
+        [PlotLayout $session] canceltitle
         return
     }
 
@@ -1606,6 +1641,7 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         } $args]
         set manager [PlotLayout $session]
         $manager edittab [Lookup [Tabs $manager] [dict get $opts tab] tab]
+        Call [Widget $session dataPanel] CloseEditor
         return
     }
 
@@ -2144,6 +2180,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         } $args]
         set id [dict get [Graph $session $opts] id]
         [PlotLayout $session] editpane $id
+        Call [Widget $session dataPanel] CloseEditor
         return
     }
 

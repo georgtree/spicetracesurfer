@@ -159,15 +159,18 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#record-stop"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">stop</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session"><code class="docutils literal notranslate"><span class="pre">session</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-help"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-cancelname"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelname</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-cancelproperty"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelproperty</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-close"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">close</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-commands"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-commitname"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitname</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-commitproperty"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitproperty</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-context"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">context</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-editproperty"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">editproperty</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-evaluate"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">evaluate</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-geometry"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">geometry</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-inspector"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">inspector</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-nameedit"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">nameedit</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-properties"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-propertyinfo"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-propertylist"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertylist</span></code></a></li>
@@ -369,7 +372,10 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reading-and-editing-settings">Reading and editing settings</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#fixed-pages-and-property-inspection">Fixed pages and property inspection</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#interactive-edits">Interactive edits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#interactive-edits">Interactive edits</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inline-names">Inline names</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inspecting-objects">Inspecting objects</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#driving-the-property-editor">Driving the property editor</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#resetting-properties">Resetting properties</a></li>
@@ -427,12 +433,14 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#addtrace"><code class="docutils literal notranslate"><span class="pre">addTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#closeeditor"><code class="docutils literal notranslate"><span class="pre">CloseEditor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#collapseall"><code class="docutils literal notranslate"><span class="pre">collapseAll</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#commitname"><code class="docutils literal notranslate"><span class="pre">CommitName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#contextmenu"><code class="docutils literal notranslate"><span class="pre">ContextMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#editname"><code class="docutils literal notranslate"><span class="pre">editName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#expandall"><code class="docutils literal notranslate"><span class="pre">expandAll</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#fitaxiscolumn"><code class="docutils literal notranslate"><span class="pre">FitAxisColumn</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#getitemtags"><code class="docutils literal notranslate"><span class="pre">GetItemTags</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#gettrace"><code class="docutils literal notranslate"><span class="pre">getTrace</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#namedraft"><code class="docutils literal notranslate"><span class="pre">NameDraft</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#nextfoldaction"><code class="docutils literal notranslate"><span class="pre">NextFoldAction</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#outsideclick"><code class="docutils literal notranslate"><span class="pre">OutsideClick</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#positioneditor"><code class="docutils literal notranslate"><span class="pre">PositionEditor</span></code></a></li>
@@ -495,6 +503,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aaddtrace"><code class="docutils literal notranslate"><span class="pre">addTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axiselements"><code class="docutils literal notranslate"><span class="pre">axisElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#checktitle"><code class="docutils literal notranslate"><span class="pre">CheckTitle</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#committitle"><code class="docutils literal notranslate"><span class="pre">CommitTitle</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#droptarget"><code class="docutils literal notranslate"><span class="pre">dropTarget</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#followtrace"><code class="docutils literal notranslate"><span class="pre">FollowTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#getgraphpreferences"><code class="docutils literal notranslate"><span class="pre">GetGraphPreferences</span></code></a></li>
@@ -690,6 +699,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#checkreplacement"><code class="docutils literal notranslate"><span class="pre">CheckReplacement</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#clearproperties"><code class="docutils literal notranslate"><span class="pre">ClearProperties</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#close"><code class="docutils literal notranslate"><span class="pre">Close</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3acommitname"><code class="docutils literal notranslate"><span class="pre">CommitName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#commitproperty"><code class="docutils literal notranslate"><span class="pre">CommitProperty</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#commitsourcename"><code class="docutils literal notranslate"><span class="pre">CommitSourceName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#consolecontext"><code class="docutils literal notranslate"><span class="pre">ConsoleContext</span></code></a></li>
@@ -723,6 +733,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inspectorpage"><code class="docutils literal notranslate"><span class="pre">InspectorPage</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#installactions"><code class="docutils literal notranslate"><span class="pre">InstallActions</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#layoutchanged"><code class="docutils literal notranslate"><span class="pre">LayoutChanged</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#nameedit"><code class="docutils literal notranslate"><span class="pre">NameEdit</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#newtab"><code class="docutils literal notranslate"><span class="pre">NewTab</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#openfiledialog"><code class="docutils literal notranslate"><span class="pre">OpenFileDialog</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#openfilesource"><code class="docutils literal notranslate"><span class="pre">OpenFileSource</span></code></a></li>

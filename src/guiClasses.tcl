@@ -397,6 +397,35 @@ namespace eval ::spicetracesurfer::gui {
         editor produces no recording. Tree and axis callbacks submit accepted values through
         `Execute`. Splitlayout reports committed tab and pane titles through its change events.
 
+        #### Inline names
+
+        The four inline editors share these session commands. They also work after starting an
+        edit with the mouse. The modal axis dialog and the Properties sheet have separate lifetimes.
+
+        | Command                     | Behaviour                                                             |
+        |-----------------------------|-----------------------------------------------------------------------|
+        | `session nameedit`          | Return `kind`, `target` and `draft`, or an empty dictionary when idle |
+        | `session commitname ?name?` | Submit replacement text or the current entry when omitted             |
+        | `session cancelname`        | Discard pending text. Safe when idle                                  |
+
+        The kind is `source`, `trace`, `tab` or `plot`. The target is the committed source name,
+        calculated trace path, tab title or plot title. The draft contains the exact entry text.
+        Committing without an editor raises an error. An invalid name also raises an error and
+        leaves the draft open. Use the same command to correct it or cancel the edit.
+
+        ```tcl
+        tab editname [tab current]
+        set before [session nameedit]
+        session commitname Transient
+        plot editname {Plot 1}
+        session cancelname
+        ```
+
+        DataPanel owns the tree entry and submits through the live object's rename callback.
+        Splitlayout owns the title entry and its validation. Read both through their editor APIs
+        so keyboard focus, widget paths and copied draft state are unnecessary. Only a changed,
+        accepted name is recorded. Use the corresponding `rename` command for direct automation.
+
         ### Inspecting objects
 
         From a fresh console at the repository root, each inspection below replaces the previous target.
@@ -3636,6 +3665,37 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my GuiAction data $operation [$item configure -name]
         }
     }
+    method NameEdit {} {
+        # Resolve the live inline editor to a public target without consulting keyboard focus.
+        # Returns: Kind, committed target and draft, or empty when idle.
+        set edit [::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) NameDraft]
+        if {[llength $edit]} {
+            lassign $edit item draft
+            if {[info object isa typeof $item ::spicetracesurfer::Trace]} {
+                return [dict create kind trace target [$item path] draft $draft]
+            }
+            return [dict create kind source target [$item configure -name] draft $draft]
+        }
+        set edit [[dict get $Managers plot] titleedit]
+        if {$edit eq {}} {
+            return {}
+        }
+        set kind [expr {[dict get $edit kind] eq {tab} ? {tab} : {plot}}]
+        return [dict create kind $kind target [dict get $edit title] draft [dict get $edit draft]]
+    }
+    method CommitName {opts} {
+        # Submit through the owner of the active entry so only the accepted rename is recorded.
+        #  opts - Parsed arguments with an optional replacement name.
+        set edit [my NameEdit]
+        if {$edit eq {}} {
+            error {No inline name edit is active}
+        }
+        if {[dict get $edit kind] in {source trace}} {
+            ::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) CommitName $opts
+        } else {
+            ::spicetracesurfer::gui::commands::Call $WidgetsPaths(plotsPanel) CommitTitle $opts
+        }
+    }
     method EditName {item} {
         # Check permission before revealing the tree and starting an inline edit.
         #  item - Registered source or calculated trace.
@@ -3646,7 +3706,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } elseif {![my sourceRenameEnabled $item]} {
             error {Renaming is disabled for this source.}
         }
+        [dict get $Managers plot] canceltitle
         my InspectorPage data
+        my ShowInspectorPage
         # A newly revealed tree needs geometry before editName can position the entry.
         if {![winfo ismapped [$WidgetsPaths(dataPanel) subwidget treeview]]} {
             update idletasks
@@ -5608,9 +5670,29 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         lassign $box x y width height
         place $tree.rename -x $x -y $y -width $width -height $height
     }
-    method SubmitName {keep} {
+    method NameDraft {} {
+        # Return the live tree item and its entry text, or empty after dismissal or removal.
+        set tree $Subwidgets(treeview)
+        if {![info exists EditItem] || ![winfo exists $tree.rename] ||
+                ![$tree exists $EditItem] || ![info object isa object $EditItem]} {
+            return {}
+        }
+        return [list $EditItem [$tree.rename get]]
+    }
+    method CommitName {opts} {
+        # Submit the tree entry from the console, preserving an explicit empty draft.
+        #  opts - Parsed arguments with an optional replacement name.
+        if {[dict exists $opts name]} {
+            set entry $Subwidgets(treeview).rename
+            $entry delete 0 end
+            $entry insert 0 [dict get $opts name]
+        }
+        my SubmitName true false
+    }
+    method SubmitName {keep {report true}} {
         # Apply a changed draft through the host callback and report validation errors to TkCon.
         #  keep - True for Enter, false when leaving the editor.
+        #  report - Print GUI errors or propagate command errors to the caller.
         if {![info exists EditItem] || $CheckingName} {
             return
         }
@@ -5627,6 +5709,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         try {
             {*}$EditCommand $name
         } on error {message options} {
+            if {!$report} {
+                set RejectedName $name
+                return -options $options $message
+            }
             puts stderr "Name not accepted: $message"
             if {$keep && [winfo exists $entry]} {
                 set RejectedName $name
@@ -6108,6 +6194,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         next $w {*}$args
     }
     variable Subwidgets
+    variable TitleError
     variable PlotWindowCount
     constructor {frameName args} {
         # Construct the nested layout and create the first ordinary plot using the supplied preferences.
@@ -6196,6 +6283,25 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             return -code error "Enter a unique nonblank $kind title"
         }
     }
+    method CommitTitle {opts} {
+        # Let splitlayout submit the title, returning validation errors once to the caller.
+        #  opts - Parsed arguments with an optional replacement title.
+        set TitleError {}
+        try {
+            set words {}
+            if {[dict exists $opts name]} {
+                set words [list [dict get $opts name]]
+                if {$words eq {-help}} {
+                    set words [list -- -help]
+                }
+            }
+            if {![$Subwidgets(layoutManager) committitle {*}$words]} {
+                error $TitleError
+            }
+        } finally {
+            unset TitleError
+        }
+    }
     method ValidateTitle {kind layout id oldTitle newTitle} {
         # Translate a rejected inline edit into the boolean expected by splitlayout.
         #  kind - Either tab or plot.
@@ -6206,7 +6312,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #
         # Returns: True when the title can be committed.
         if {[catch {my CheckTitle $kind $newTitle} message]} {
-            puts stderr $message
+            if {[info exists TitleError]} {
+                set TitleError $message
+            } else {
+                puts stderr $message
+            }
             return false
         }
         return true

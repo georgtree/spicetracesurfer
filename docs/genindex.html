@@ -156,15 +156,18 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#record-stop"><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">stop</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session"><code class="docutils literal notranslate"><span class="pre">session</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-help"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-cancelname"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelname</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-cancelproperty"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelproperty</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-close"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">close</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-commands"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-commitname"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitname</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-commitproperty"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitproperty</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-context"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">context</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-editproperty"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">editproperty</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-evaluate"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">evaluate</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-geometry"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">geometry</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-inspector"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">inspector</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-nameedit"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">nameedit</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-properties"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-propertyinfo"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#session-propertylist"><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertylist</span></code></a></li>
@@ -366,7 +369,10 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reading-and-editing-settings">Reading and editing settings</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#fixed-pages-and-property-inspection">Fixed pages and property inspection</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#interactive-edits">Interactive edits</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#interactive-edits">Interactive edits</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inline-names">Inline names</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inspecting-objects">Inspecting objects</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#driving-the-property-editor">Driving the property editor</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#resetting-properties">Resetting properties</a></li>
@@ -424,12 +430,14 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#addtrace"><code class="docutils literal notranslate"><span class="pre">addTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#closeeditor"><code class="docutils literal notranslate"><span class="pre">CloseEditor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#collapseall"><code class="docutils literal notranslate"><span class="pre">collapseAll</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#commitname"><code class="docutils literal notranslate"><span class="pre">CommitName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#contextmenu"><code class="docutils literal notranslate"><span class="pre">ContextMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#editname"><code class="docutils literal notranslate"><span class="pre">editName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#expandall"><code class="docutils literal notranslate"><span class="pre">expandAll</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#fitaxiscolumn"><code class="docutils literal notranslate"><span class="pre">FitAxisColumn</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#getitemtags"><code class="docutils literal notranslate"><span class="pre">GetItemTags</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#gettrace"><code class="docutils literal notranslate"><span class="pre">getTrace</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#namedraft"><code class="docutils literal notranslate"><span class="pre">NameDraft</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#nextfoldaction"><code class="docutils literal notranslate"><span class="pre">NextFoldAction</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#outsideclick"><code class="docutils literal notranslate"><span class="pre">OutsideClick</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#positioneditor"><code class="docutils literal notranslate"><span class="pre">PositionEditor</span></code></a></li>
@@ -492,6 +500,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aaddtrace"><code class="docutils literal notranslate"><span class="pre">addTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axiselements"><code class="docutils literal notranslate"><span class="pre">axisElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#checktitle"><code class="docutils literal notranslate"><span class="pre">CheckTitle</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#committitle"><code class="docutils literal notranslate"><span class="pre">CommitTitle</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#droptarget"><code class="docutils literal notranslate"><span class="pre">dropTarget</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#followtrace"><code class="docutils literal notranslate"><span class="pre">FollowTrace</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#getgraphpreferences"><code class="docutils literal notranslate"><span class="pre">GetGraphPreferences</span></code></a></li>
@@ -687,6 +696,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#checkreplacement"><code class="docutils literal notranslate"><span class="pre">CheckReplacement</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#clearproperties"><code class="docutils literal notranslate"><span class="pre">ClearProperties</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#close"><code class="docutils literal notranslate"><span class="pre">Close</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3acommitname"><code class="docutils literal notranslate"><span class="pre">CommitName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#commitproperty"><code class="docutils literal notranslate"><span class="pre">CommitProperty</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#commitsourcename"><code class="docutils literal notranslate"><span class="pre">CommitSourceName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#consolecontext"><code class="docutils literal notranslate"><span class="pre">ConsoleContext</span></code></a></li>
@@ -720,6 +730,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inspectorpage"><code class="docutils literal notranslate"><span class="pre">InspectorPage</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#installactions"><code class="docutils literal notranslate"><span class="pre">InstallActions</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#layoutchanged"><code class="docutils literal notranslate"><span class="pre">LayoutChanged</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#nameedit"><code class="docutils literal notranslate"><span class="pre">NameEdit</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#newtab"><code class="docutils literal notranslate"><span class="pre">NewTab</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#openfiledialog"><code class="docutils literal notranslate"><span class="pre">OpenFileDialog</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#openfilesource"><code class="docutils literal notranslate"><span class="pre">OpenFileSource</span></code></a></li>
@@ -855,15 +866,15 @@
 <h2 id="A">A</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-91">accept</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-94">accept</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-165">Action</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-170">Action</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-438">ActivateTheme</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-443">ActivateTheme</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-167">addAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-172">addAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-440">AddConsoleContexts</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-445">AddConsoleContexts</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-14">addDataSource</a>
 </li>
@@ -871,16 +882,16 @@
     addElement
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-112">spicetracesurfer::gui::PlotsPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-115">spicetracesurfer::gui::PlotsPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-169">spicetracesurfer::gui::PlotWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-174">spicetracesurfer::gui::PlotWindow class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-113">AddGraph</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-116">AddGraph</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-442">AddGraphSubmenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-447">AddGraphSubmenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-115">AddTabButton</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-118">AddTabButton</a>
 </li>
       <li>
     addTrace
@@ -890,9 +901,9 @@
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-16">spicetracesurfer::gui::DataPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-117">spicetracesurfer::gui::PlotsPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-120">spicetracesurfer::gui::PlotsPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-170">spicetracesurfer::gui::PlotWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-175">spicetracesurfer::gui::PlotWindow class</a>
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-138">spicetracesurfer::RawPlot class</a>
 </li>
@@ -906,21 +917,21 @@
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-139">spicetracesurfer::RawPlot class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-171">addTrack</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-176">addTrack</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-173">AllocateAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-178">AllocateAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-175">AppendAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-180">AppendAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-372">Apply</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-377">Apply</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-177">ApplyElementEdits</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-182">ApplyElementEdits</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-179">ApplyOptions</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-184">ApplyOptions</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-181">applyPreferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-186">applyPreferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-444">ApplyProperty</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-449">ApplyProperty</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-64">AsyncBody</a>
 </li>
@@ -930,7 +941,7 @@
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-154">attachTo</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-183">AutoPenStyle</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-188">AutoPenStyle</a>
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-0">axis</a>
 </li>
@@ -952,41 +963,41 @@
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-18">axis reset</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-185">AxisBaseName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-190">AxisBaseName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-446">AxisCandidates</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-451">AxisCandidates</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-448">AxisChoices</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-453">AxisChoices</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-187">AxisDisplayName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-192">AxisDisplayName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-118">axisElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-121">axisElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-189">AxisFollowsName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-194">AxisFollowsName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-191">AxisKey</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-196">AxisKey</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-193">axisKey</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-198">axisKey</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-195">AxisLabel</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-200">AxisLabel</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-197">axisName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-202">axisName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-199">axisOwnership</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-204">axisOwnership</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-201">axisReferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-206">axisReferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-203">AxisReserved</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-208">AxisReserved</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-205">AxisScope</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-210">AxisScope</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-207">AxisSerial</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-212">AxisSerial</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-156">axisStatus</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-209">AxisUnmodified</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-214">AxisUnmodified</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-211">AxisVacant</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-216">AxisVacant</a>
 </li>
   </ul></td>
 </tr></table>
@@ -994,9 +1005,9 @@
 <h2 id="B">B</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-450">BackgroundError</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-455">BackgroundError</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-452">Baseline</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-457">Baseline</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-8">beginUse</a>
 </li>
@@ -1004,11 +1015,11 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-8">blendColors</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-454">BranchChanged</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-459">BranchChanged</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-456">BuildSourceMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-461">BuildSourceMenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-458">BuildTraceMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-463">BuildTraceMenu</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1016,7 +1027,7 @@
 <h2 id="C">C</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-660">Cancel</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-668">Cancel</a>
 </li>
       <li>
     cancel
@@ -1024,28 +1035,28 @@
       <ul>
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-68">spicetracesurfer::Evaluator class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-398">spicetracesurfer::gui::PropertyEditor class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-403">spicetracesurfer::gui::PropertyEditor class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-75">Candidates</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-78">Candidates</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-213">CanRemoveAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-218">CanRemoveAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-215">CanRemoveTrack</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-220">CanRemoveTrack</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-399">CanReset</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-404">CanReset</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-460">ChangeAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-465">ChangeAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-217">ChangeElementsAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-222">ChangeElementsAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-219">ChangeElementsX</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-224">ChangeElementsX</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-221">CheckAxisName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-226">CheckAxisName</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-69">CheckCancellation</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-223">CheckEditableAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-228">CheckEditableAxis</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-71">CheckIdle</a>
 </li>
@@ -1070,7 +1081,7 @@
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-17">CheckRawUnchanged</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-462">CheckReplacement</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-467">CheckReplacement</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-75">CheckResultEdit</a>
 </li>
@@ -1080,25 +1091,25 @@
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-81">CheckSource</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-120">CheckTitle</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-123">CheckTitle</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-401">CheckWritable</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-406">CheckWritable</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-403">Choices</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-408">Choices</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-464">ClearProperties</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-469">ClearProperties</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-225">ClearSelectedElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-230">ClearSelectedElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-227">clearSelection</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-232">clearSelection</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-466">Close</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-471">Close</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-17">CloseEditor</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-19">collapseAll</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-77">Color</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-80">Color</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-6">ColorsBlender</a>
 </li>
@@ -1328,138 +1339,155 @@
 </li>
         <li><a href="spicetracesurfer-commandReference-public.html#index-221">session -help</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-223">session cancelproperty</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-223">session cancelname</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-225">session close</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-225">session cancelproperty</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-227">session commands</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-227">session close</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-229">session commitproperty</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-229">session commands</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-231">session context</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-231">session commitname</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-233">session editproperty</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-233">session commitproperty</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-235">session evaluate</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-235">session context</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-237">session geometry</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-237">session editproperty</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-239">session inspector</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-239">session evaluate</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-241">session properties</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-241">session geometry</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-243">session propertyinfo</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-243">session inspector</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-245">session propertylist</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-245">session nameedit</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-247">session propertytarget</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-247">session properties</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-249">session resetproperties</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-249">session propertyinfo</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-251">session state</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-251">session propertylist</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-253">tab</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-253">session propertytarget</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-255">tab -help</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-255">session resetproperties</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-257">tab add</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-257">session state</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-259">tab current</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-259">tab</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-261">tab editname</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-261">tab -help</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-263">tab info</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-263">tab add</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-265">tab layout</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-265">tab current</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-267">tab list</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-267">tab editname</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-269">tab move</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-269">tab info</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-271">tab remove</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-271">tab layout</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-273">tab rename</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-273">tab list</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-275">tab select</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-275">tab move</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-277">trace</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-277">tab remove</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-279">trace -help</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-279">tab rename</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-281">trace add</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-281">tab select</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-283">trace axis</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-283">trace</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-285">trace editaxis</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-285">trace -help</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-287">trace editname</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-287">trace add</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-289">trace info</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-289">trace axis</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-291">trace list</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-291">trace editaxis</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-293">trace remove</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-293">trace editname</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-295">trace rename</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-295">trace info</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-297">track</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-297">trace list</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-299">track -help</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-299">trace remove</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-301">track add</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-301">trace rename</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-303">track info</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-303">track</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-305">track list</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-305">track -help</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-307">track remove</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-307">track add</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-309">view</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-309">track info</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-311">view -help</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-311">track list</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-313">view autoscale</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-313">track remove</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-315">view cancel</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-315">view</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-317">view crosshairs</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-317">view -help</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-319">view get</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-319">view autoscale</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-321">view pan</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-321">view cancel</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-323">view previous</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-323">view crosshairs</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-325">view reset</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-325">view get</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-327">view scale</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-327">view pan</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-329">view set</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-329">view previous</a>
 </li>
-        <li><a href="spicetracesurfer-commandReference-public.html#index-331">view zoom</a>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-331">view reset</a>
+</li>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-333">view scale</a>
+</li>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-335">view set</a>
+</li>
+        <li><a href="spicetracesurfer-commandReference-public.html#index-337">view zoom</a>
 </li>
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-405">commit</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-410">commit</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-374">CommitDraft</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-379">CommitDraft</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-468">CommitProperty</a>
+      <li>
+    CommitName
+
+      <ul>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-21">spicetracesurfer::gui::DataPanel class</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-470">CommitSourceName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-473">spicetracesurfer::gui::Session class</a>
+</li>
+      </ul></li>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-474">CommitProperty</a>
+</li>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-476">CommitSourceName</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-19">CommitStage</a>
 </li>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-125">CommitTitle</a>
+</li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-159">complexFrequency</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-229">ConfigureAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-234">ConfigureAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-231">ConfigureElement</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-236">ConfigureElement</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-472">ConsoleContext</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-478">ConsoleContext</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-474">ConsoleHasFocus</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-480">ConsoleHasFocus</a>
 </li>
       <li>
     constructor
@@ -1471,52 +1499,52 @@
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-12">spicetracesurfer::gui::DataPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-89">spicetracesurfer::gui::ModalDialog class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-92">spicetracesurfer::gui::ModalDialog class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-110">spicetracesurfer::gui::PlotsPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-113">spicetracesurfer::gui::PlotsPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-163">spicetracesurfer::gui::PlotWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-168">spicetracesurfer::gui::PlotWindow class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-370">spicetracesurfer::gui::PreferencesWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-375">spicetracesurfer::gui::PreferencesWindow class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-396">spicetracesurfer::gui::PropertyEditor class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-401">spicetracesurfer::gui::PropertyEditor class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-436">spicetracesurfer::gui::Session class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-441">spicetracesurfer::gui::Session class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-658">spicetracesurfer::gui::WindowReveal class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-666">spicetracesurfer::gui::WindowReveal class</a>
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-136">spicetracesurfer::RawPlot class</a>
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-152">spicetracesurfer::Trace class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-21">ContextMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-22">ContextMenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-376">CreateButtons</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-381">CreateButtons</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-378">CreateControl</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-383">CreateControl</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-233">CreateElementMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-238">CreateElementMenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-476">CreateInspector</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-482">CreateInspector</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-235">CreateManualAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-240">CreateManualAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-478">CreateMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-484">CreateMenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-380">CreateNotebook</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-385">CreateNotebook</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-237">CreatePreferencesMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-242">CreatePreferencesMenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-480">CreateRecordingMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-486">CreateRecordingMenu</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-83">CreateScriptNamespace</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-93">CreateSelection</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-96">CreateSelection</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-482">CreateTopLayout</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-488">CreateTopLayout</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-484">CurrentPropertyPath</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-490">CurrentPropertyPath</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1560,7 +1588,7 @@
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-54">data selected</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-486">DataContextMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-492">DataContextMenu</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-10">DataPanel</a>
 </li>
@@ -1568,17 +1596,17 @@
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-161">defaultAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-239">Defaults</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-244">Defaults</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-241">DeleteElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-246">DeleteElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-243">DeleteOwnedAxes</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-248">DeleteOwnedAxes</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-85">derive</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-87">DeriveImpl</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-245">destinations</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-250">destinations</a>
 </li>
       <li>
     destroy
@@ -1588,7 +1616,7 @@
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-89">spicetracesurfer::Evaluator class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-488">spicetracesurfer::gui::Session class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-494">spicetracesurfer::gui::Session class</a>
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-141">spicetracesurfer::RawPlot class</a>
 </li>
@@ -1605,19 +1633,19 @@
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-13">spicetracesurfer::gui::DataPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-90">spicetracesurfer::gui::ModalDialog class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-93">spicetracesurfer::gui::ModalDialog class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-111">spicetracesurfer::gui::PlotsPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-114">spicetracesurfer::gui::PlotsPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-164">spicetracesurfer::gui::PlotWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-169">spicetracesurfer::gui::PlotWindow class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-371">spicetracesurfer::gui::PreferencesWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-376">spicetracesurfer::gui::PreferencesWindow class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-397">spicetracesurfer::gui::PropertyEditor class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-402">spicetracesurfer::gui::PropertyEditor class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-437">spicetracesurfer::gui::Session class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-442">spicetracesurfer::gui::Session class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-659">spicetracesurfer::gui::WindowReveal class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-667">spicetracesurfer::gui::WindowReveal class</a>
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-137">spicetracesurfer::RawPlot class</a>
 </li>
@@ -1626,11 +1654,11 @@
       </ul></li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-90">detach</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-247">DetachAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-252">DetachAxis</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-22">DetectCsvDelimiter</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-407">display</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-412">display</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-24">DisposeData</a>
 </li>
@@ -1645,15 +1673,15 @@
       </ul></li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-26">DisposeStage</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-382">Draft</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-387">Draft</a>
 </li>
       <li>
     dropTarget
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-122">spicetracesurfer::gui::PlotsPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-127">spicetracesurfer::gui::PlotsPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-249">spicetracesurfer::gui::PlotWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-254">spicetracesurfer::gui::PlotWindow class</a>
 </li>
       </ul></li>
   </ul></td>
@@ -1662,23 +1690,23 @@
 <h2 id="E">E</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-409">edit</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-414">edit</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-489">EditAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-495">EditAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-250">EditAxisName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-255">EditAxisName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-252">EditElement</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-257">EditElement</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-254">EditGraphPreference</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-259">EditGraphPreference</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-491">EditName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-497">EditName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-23">editName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-24">editName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-493">EditProperty</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-499">EditProperty</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-411">EditRow</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-416">EditRow</a>
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-56">element</a>
 </li>
@@ -1710,11 +1738,11 @@
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-82">element show</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-256">ElementAxes</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-261">ElementAxes</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-495">ElementAxisChoices</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-501">ElementAxisChoices</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-258">ElementProperties</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-263">ElementProperties</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-28">endUse</a>
 </li>
@@ -1722,15 +1750,15 @@
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-94">evaluateAsync</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-497">EvaluateScript</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-503">EvaluateScript</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-61">Evaluator</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-499">Execute</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-505">Execute</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-25">expandAll</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-26">expandAll</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-260">ExportElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-265">ExportElements</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1738,15 +1766,15 @@
 <h2 id="F">F</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-413">Field</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-418">Field</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-415">FieldInfo</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-420">FieldInfo</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-417">Fields</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-422">Fields</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-501">FileSourceKey</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-507">FileSourceKey</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-503">FileSourceName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-509">FileSourceName</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-30">fileVersion</a>
 </li>
@@ -1756,17 +1784,17 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-167">findByVector</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-505">FindDropTarget</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-511">FindDropTarget</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-27">FitAxisColumn</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-28">FitAxisColumn</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-507">FitInspector</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-513">FitInspector</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-419">FitTable</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-424">FitTable</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-123">FollowTrace</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-128">FollowTrace</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-509">fontFamilies</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-515">fontFamilies</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1774,23 +1802,23 @@
 <h2 id="G">G</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-79">generate</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-82">generate</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-262">GenerateLineStyle</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-267">GenerateLineStyle</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-511">GetDataSourcesNames</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-517">GetDataSourcesNames</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-125">GetGraphPreferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-130">GetGraphPreferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-127">getGraphs</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-132">getGraphs</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-29">GetItemTags</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-30">GetItemTags</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-169">getLoadedVector</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-171">getOwner</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-129">GetPanesTitles</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-134">GetPanesTitles</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-32">getRawPlot</a>
 </li>
@@ -1798,7 +1826,7 @@
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-96">getSources</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-131">GetTabsTitles</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-136">GetTabsTitles</a>
 </li>
       <li>
     getTrace
@@ -1806,7 +1834,7 @@
       <ul>
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-36">spicetracesurfer::DataSource class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-31">spicetracesurfer::gui::DataPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-32">spicetracesurfer::gui::DataPanel class</a>
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-143">spicetracesurfer::RawPlot class</a>
 </li>
@@ -1824,21 +1852,21 @@
       </ul></li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-173">getVector</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-264">graph</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-269">graph</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-513">GraphAdded</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-519">GraphAdded</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-133">GraphPaneChanged</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-138">GraphPaneChanged</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-135">GraphRecords</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-140">GraphRecords</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-266">GraphRendering</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-271">GraphRendering</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-81">Grey</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-84">Grey</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-268">GridUsesAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-273">GridUsesAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-515">GuiAction</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-521">GuiAction</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1846,17 +1874,17 @@
 <h2 id="H">H</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-517">HeaderAction</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-523">HeaderAction</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-662">Hidden</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-670">Hidden</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-270">hiddenElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-275">hiddenElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-384">hide</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-389">hide</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-272">HideElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-277">HideElements</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1864,36 +1892,36 @@
 <h2 id="I">I</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-69">Icons</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-72">Icons</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-274">IdentifyElement</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-279">IdentifyElement</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-98">ImportCommands</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-137">inheritPreferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-142">inheritPreferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-519">InitializeEvaluator</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-525">InitializeEvaluator</a>
 </li>
       <li>
     InitializeFonts
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-139">spicetracesurfer::gui::PlotsPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-144">spicetracesurfer::gui::PlotsPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-521">spicetracesurfer::gui::Session class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-527">spicetracesurfer::gui::Session class</a>
 </li>
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-104">InitializeGraphPreferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-107">InitializeGraphPreferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-522">InitializeThemes</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-528">InitializeThemes</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-524">InitializeTraceDrag</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-530">InitializeTraceDrag</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-526">InspectorPage</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-532">InspectorPage</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-528">InstallActions</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-534">InstallActions</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1901,21 +1929,21 @@
 <h2 id="L">L</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-83">Lab</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-86">Lab</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-0">launchGui</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-530">LayoutChanged</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-536">LayoutChanged</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-276">legendState</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-281">legendState</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-85">Linear</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-88">Linear</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-73">LineStyle</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-76">LineStyle</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-386">LoadDraft</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-391">LoadDraft</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1923,23 +1951,23 @@
 <h2 id="M">M</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-664">Mapped</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-672">Mapped</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-278">MarginAxes</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-283">MarginAxes</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-100">measure</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-421">MeasureTable</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-426">MeasureTable</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-38">MergeTraces</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-87">ModalDialog</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-90">ModalDialog</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-280">MoveElementsToPlot</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-285">MoveElementsToPlot</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-282">MoveElementsToTrack</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-287">MoveElementsToTrack</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1947,25 +1975,29 @@
 <h2 id="N">N</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-284">namedView</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-33">NameDraft</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-98">NameGenerator</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-289">namedView</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-286">NewAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-538">NameEdit</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer.html#index-40">NewStage</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-101">NameGenerator</a>
+</li>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-291">NewAxis</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-532">NewTab</a>
+      <li><a href="spicetracesurfer-spicetracesurfer.html#index-40">NewStage</a>
+</li>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-540">NewTab</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-102">NewVectorName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-32">NextFoldAction</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-35">NextFoldAction</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-100">nextName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-103">nextName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-288">Notify</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-293">Notify</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1973,15 +2005,15 @@
 <h2 id="O">O</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-534">OpenFileDialog</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-542">OpenFileDialog</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-536">OpenFileSource</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-544">OpenFileSource</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-538">OpenPreferencesWindow</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-546">OpenPreferencesWindow</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-34">OutsideClick</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-37">OutsideClick</a>
 </li>
   </ul></td>
 </tr></table>
@@ -1989,11 +2021,11 @@
 <h2 id="P">P</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-388">Page</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-393">Page</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-140">PaneChoice</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-145">PaneChoice</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-142">PaneChoices</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-147">PaneChoices</a>
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-84">panel</a>
 </li>
@@ -2077,49 +2109,49 @@
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-162">plot undock</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-540">PlotAction</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-548">PlotAction</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-144">PlotFor</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-149">PlotFor</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-102">PlotPreferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-105">PlotPreferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-542">PlotProjections</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-550">PlotProjections</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-544">PlotProperties</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-552">PlotProperties</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-108">PlotsPanel</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-111">PlotsPanel</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-546">PlotTrace</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-554">PlotTrace</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-161">PlotWindow</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-166">PlotWindow</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-146">plotWindows</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-151">plotWindows</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-290">PopulateAxisMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-295">PopulateAxisMenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-292">PopulateAxisProperties</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-297">PopulateAxisProperties</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-294">PopulateHiddenMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-299">PopulateHiddenMenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-296">PopulateYAxes</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-301">PopulateYAxes</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-36">PositionEditor</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-39">PositionEditor</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-298">PostElementMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-303">PostElementMenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-300">PostGraphPreferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-305">PostGraphPreferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-302">PostTrackMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-307">PostTrackMenu</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-548">preferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-556">preferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-550">preferenceSpec</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-558">preferenceSpec</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-368">PreferencesWindow</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-373">PreferencesWindow</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-552">preferenceUpdates</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-560">preferenceUpdates</a>
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-164">prefs</a>
 </li>
@@ -2149,27 +2181,27 @@
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-190">prefs visible</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-304">PrepareElementEdit</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-309">PrepareElementEdit</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-104">projection</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-177">projectionName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-554">PropagatePreferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-562">PropagatePreferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-556">PropertyAddress</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-564">PropertyAddress</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-394">PropertyEditor</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-399">PropertyEditor</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-558">PropertyPath</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-566">PropertyPath</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-38">PruneRows</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-41">PruneRows</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-106">publish</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-108">PublishImpl</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-560">PublishResult</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-568">PublishResult</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-110">PublishVector</a>
 </li>
@@ -2179,7 +2211,7 @@
 <h2 id="Q">Q</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-562">QueueProperties</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-570">QueueProperties</a>
 </li>
   </ul></td>
 </tr></table>
@@ -2219,54 +2251,54 @@
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-216">record stop</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-564">RecordDock</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-572">RecordDock</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-566">RecordingControl</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-574">RecordingControl</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-568">RecordingMenuState</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-576">RecordingMenuState</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-570">RecordLegend</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-578">RecordLegend</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-572">RecordTitle</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-580">RecordTitle</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-40">refreshAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-43">refreshAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-42">refreshAxisOverrides</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-45">refreshAxisOverrides</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-574">RefreshCalculations</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-582">RefreshCalculations</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-390">RefreshChoices</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-395">RefreshChoices</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-44">RefreshCollapseIcon</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-47">RefreshCollapseIcon</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-576">RefreshCoordinates</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-584">RefreshCoordinates</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-46">refreshDataSource</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-49">refreshDataSource</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-306">RefreshElement</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-311">RefreshElement</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-179">refreshProjectionName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-578">RefreshProjectionNames</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-586">RefreshProjectionNames</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-580">RefreshProperties</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-588">RefreshProperties</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-308">refreshSourceElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-313">refreshSourceElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-423">refreshStyle</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-428">refreshStyle</a>
 </li>
       <li>
     refreshTraceLabels
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-148">spicetracesurfer::gui::PlotsPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-153">spicetracesurfer::gui::PlotsPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-310">spicetracesurfer::gui::PlotWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-315">spicetracesurfer::gui::PlotWindow class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-48">RefreshTraces</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-51">RefreshTraces</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-311">RegisterAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-316">RegisterAxis</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-181">registerOwner</a>
 </li>
@@ -2281,31 +2313,31 @@
       </ul></li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-112">ReleaseAsync</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-313">ReleaseAxes</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-318">ReleaseAxes</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-47">reload</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-582">ReloadFileSource</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-590">ReloadFileSource</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-584">RememberLayout</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-592">RememberLayout</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-315">removeAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-320">removeAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-586">RemoveCalculation</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-594">RemoveCalculation</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-50">removeDataSource</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-53">removeDataSource</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-317">RemoveElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-322">RemoveElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-588">RemoveFileSource</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-596">RemoveFileSource</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-114">removeResult</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-319">RemoveSelectedElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-324">RemoveSelectedElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-149">removeSourceElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-154">removeSourceElements</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-49">removeTrace</a>
 </li>
@@ -2318,70 +2350,70 @@
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-146">spicetracesurfer::RawPlot class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-321">removeTrack</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-326">removeTrack</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-323">removeVectorElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-328">removeVectorElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-325">renameAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-330">renameAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-590">RenameCalculation</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-598">RenameCalculation</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-592">RenameItem</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-600">RenameItem</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-116">renameResult</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-52">renameTrace</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-327">rendering</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-332">rendering</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-594">ReportError</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-602">ReportError</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-596">RequestFileAction</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-604">RequestFileAction</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-598">RequestProperties</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-606">RequestProperties</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-600">RequestTraceRemoval</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-608">RequestTraceRemoval</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-602">RequestTreeEdit</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-610">RequestTreeEdit</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-118">reset</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-329">ResetAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-334">ResetAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-331">ResetElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-336">ResetElements</a>
 </li>
       <li>
     resetPreferences
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-333">spicetracesurfer::gui::PlotWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-338">spicetracesurfer::gui::PlotWindow class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-604">spicetracesurfer::gui::Session class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-612">spicetracesurfer::gui::Session class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-605">ResetProperties</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-613">ResetProperties</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-334">ResetSelectedElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-339">ResetSelectedElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-425">ResetSheet</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-430">ResetSheet</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-120">ResolveAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-336">resolveAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-341">resolveAxis</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-122">ResolveTrace</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-607">RestorePanelFocus</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-615">RestorePanelFocus</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-124">ResultAxis</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-126">ResumeAsync</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-666">Reveal</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-674">Reveal</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-609">RevealConsole</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-617">RevealConsole</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-611">RevealPanel</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-619">RevealPanel</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-128">RunCommand</a>
 </li>
@@ -2391,15 +2423,15 @@
 <h2 id="S">S</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-613">SampleGraphs</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-621">SampleGraphs</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-615">SampleWindow</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-623">SampleWindow</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-617">SaveRecording</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-625">SaveRecording</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-619">SaveSnapshot</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-627">SaveSnapshot</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-668">Schedule</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-676">Schedule</a>
 </li>
       <li>
     sealFileData
@@ -2412,112 +2444,118 @@
         <li><a href="spicetracesurfer-spicetracesurfer.html#index-183">spicetracesurfer::Trace class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-621">SelectAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-629">SelectAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-338">selectedElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-343">selectedElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-340">SelectionChanged</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-345">SelectionChanged</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-434">Session</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-439">Session</a>
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-218">session</a>
 </li>
       <li><a href="spicetracesurfer-commandReference-public.html#index-220">session -help</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-222">session cancelproperty</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-222">session cancelname</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-224">session close</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-224">session cancelproperty</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-226">session commands</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-226">session close</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-228">session commitproperty</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-228">session commands</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-230">session context</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-230">session commitname</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-232">session editproperty</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-232">session commitproperty</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-234">session evaluate</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-234">session context</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-236">session geometry</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-236">session editproperty</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-238">session inspector</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-238">session evaluate</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-240">session properties</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-240">session geometry</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-242">session propertyinfo</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-242">session inspector</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-244">session propertylist</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-244">session nameedit</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-246">session propertytarget</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-246">session properties</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-248">session resetproperties</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-248">session propertyinfo</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-250">session state</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-250">session propertylist</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-52">SetBranches</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-252">session propertytarget</a>
+</li>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-254">session resetproperties</a>
+</li>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-256">session state</a>
+</li>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-55">SetBranches</a>
 </li>
       <li>
     setFonts
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-151">spicetracesurfer::gui::PlotsPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-156">spicetracesurfer::gui::PlotsPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-623">spicetracesurfer::gui::Session class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-631">spicetracesurfer::gui::Session class</a>
 </li>
       </ul></li>
       <li>
     SetGraphPreference
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-152">spicetracesurfer::gui::PlotsPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-157">spicetracesurfer::gui::PlotsPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-342">spicetracesurfer::gui::PlotWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-347">spicetracesurfer::gui::PlotWindow class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-343">SetGraphTheme</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-348">SetGraphTheme</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-153">SetLayoutTheme</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-158">SetLayoutTheme</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-345">SetLegends</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-350">SetLegends</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-347">SetLineStyles</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-352">SetLineStyles</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-624">SetMenusTheme</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-632">SetMenusTheme</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-349">SetTheme</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-354">SetTheme</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-626">setTheme</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-634">setTheme</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-628">SetTraceAxis</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-636">SetTraceAxis</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-54">SetTraceValues</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-57">SetTraceValues</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-351">SetVisibility</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-356">SetVisibility</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-630">SetWindowGeometry</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-638">SetWindowGeometry</a>
 </li>
       <li>
     show
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-95">spicetracesurfer::gui::ModalDialog class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-98">spicetracesurfer::gui::ModalDialog class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-392">spicetracesurfer::gui::PreferencesWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-397">spicetracesurfer::gui::PreferencesWindow class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-632">ShowInspectorPage</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-640">ShowInspectorPage</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-634">showPreferences</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-642">showPreferences</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-636">ShowProperties</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-644">ShowProperties</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-638">ShowWindow</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-646">ShowWindow</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-427">SizeDropdown</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-432">SizeDropdown</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-155">sourceElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-160">sourceElements</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-640">sourceRenameEnabled</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-648">sourceRenameEnabled</a>
 </li>
       <li>
     spicetracesurfer namespace
@@ -2694,25 +2732,25 @@
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-11">DataPanel</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-70">Icons</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-73">Icons</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-74">LineStyle</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-77">LineStyle</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-88">ModalDialog</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-91">ModalDialog</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-99">NameGenerator</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-102">NameGenerator</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-103">PlotPreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-106">PlotPreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-109">PlotsPanel</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-112">PlotsPanel</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-162">PlotWindow</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-167">PlotWindow</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-369">PreferencesWindow</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-374">PreferencesWindow</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-395">PropertyEditor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-400">PropertyEditor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-435">Session</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-440">Session</a>
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-1">TraceDisplayName</a>
 </li>
@@ -2720,7 +2758,7 @@
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-5">TracePathLabel</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-657">WindowReveal</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-665">WindowReveal</a>
 </li>
       </ul></li>
       <li>
@@ -2742,402 +2780,408 @@
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-20">collapseAll</a>
 </li>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-21">CommitName</a>
+</li>
         <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-12">constructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-22">ContextMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-23">ContextMenu</a>
 </li>
         <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-13">destructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-24">editName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-25">editName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-26">expandAll</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-27">expandAll</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-28">FitAxisColumn</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-29">FitAxisColumn</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-30">GetItemTags</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-31">GetItemTags</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-31">getTrace</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-32">getTrace</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-33">NextFoldAction</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-34">NameDraft</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-35">OutsideClick</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-36">NextFoldAction</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-37">PositionEditor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-38">OutsideClick</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-39">PruneRows</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-40">PositionEditor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-41">refreshAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-42">PruneRows</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-43">refreshAxisOverrides</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-44">refreshAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-45">RefreshCollapseIcon</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-46">refreshAxisOverrides</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-47">refreshDataSource</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-48">RefreshCollapseIcon</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-49">RefreshTraces</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-50">refreshDataSource</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-51">removeDataSource</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-52">RefreshTraces</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-53">SetBranches</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-54">removeDataSource</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-55">SetTraceValues</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-56">SetBranches</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-57">SubmitName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-58">SetTraceValues</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-58">subwidget</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-60">SubmitName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-60">SyncFoldButton</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-61">subwidget</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-62">ToggleBranches</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-63">SyncFoldButton</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-64">TreeHorizontalScroll</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-65">ToggleBranches</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-66">TreeScroll</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-67">TreeHorizontalScroll</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-68">treeview</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-69">TreeScroll</a>
+</li>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-71">treeview</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::Icons class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-72">svg</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-75">svg</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::LineStyle class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-76">Candidates</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-79">Candidates</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-78">Color</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-81">Color</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-80">generate</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-83">generate</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-82">Grey</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-85">Grey</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-84">Lab</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-87">Lab</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-86">Linear</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-89">Linear</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::ModalDialog class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-92">accept</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-95">accept</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-89">constructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-92">constructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-94">CreateSelection</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-97">CreateSelection</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-90">destructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-93">destructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-95">show</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-98">show</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-96">value</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-99">value</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-97">WindowDestroyed</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-100">WindowDestroyed</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::NameGenerator class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-101">nextName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-104">nextName</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::PlotPreferences class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-105">InitializeGraphPreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-108">InitializeGraphPreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-107">ValidatePreference</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-110">ValidatePreference</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::PlotsPanel class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-112">addElement</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-115">addElement</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-114">AddGraph</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-117">AddGraph</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-116">AddTabButton</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-119">AddTabButton</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-117">addTrace</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-120">addTrace</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-119">axisElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-122">axisElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-121">CheckTitle</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-124">CheckTitle</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-110">constructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-126">CommitTitle</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-111">destructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-113">constructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-122">dropTarget</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-114">destructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-124">FollowTrace</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-127">dropTarget</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-126">GetGraphPreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-129">FollowTrace</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-128">getGraphs</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-131">GetGraphPreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-130">GetPanesTitles</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-133">getGraphs</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-132">GetTabsTitles</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-135">GetPanesTitles</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-134">GraphPaneChanged</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-137">GetTabsTitles</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-136">GraphRecords</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-139">GraphPaneChanged</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-138">inheritPreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-141">GraphRecords</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-139">InitializeFonts</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-143">inheritPreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-141">PaneChoice</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-144">InitializeFonts</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-143">PaneChoices</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-146">PaneChoice</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-145">PlotFor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-148">PaneChoices</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-147">plotWindows</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-150">PlotFor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-148">refreshTraceLabels</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-152">plotWindows</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-150">removeSourceElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-153">refreshTraceLabels</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-151">setFonts</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-155">removeSourceElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-152">SetGraphPreference</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-156">setFonts</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-154">SetLayoutTheme</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-157">SetGraphPreference</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-156">sourceElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-159">SetLayoutTheme</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-158">TraceOwners</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-161">sourceElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-160">ValidateTitle</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-163">TraceOwners</a>
+</li>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-165">ValidateTitle</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::PlotWindow class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-166">Action</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-171">Action</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-168">addAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-173">addAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-169">addElement</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-174">addElement</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-170">addTrace</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-175">addTrace</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-172">addTrack</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-177">addTrack</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-174">AllocateAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-179">AllocateAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-176">AppendAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-181">AppendAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-178">ApplyElementEdits</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-183">ApplyElementEdits</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-180">ApplyOptions</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-185">ApplyOptions</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-182">applyPreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-187">applyPreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-184">AutoPenStyle</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-189">AutoPenStyle</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-186">AxisBaseName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-191">AxisBaseName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-188">AxisDisplayName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-193">AxisDisplayName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-190">AxisFollowsName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-195">AxisFollowsName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-192">AxisKey</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-197">AxisKey</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-194">axisKey</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-199">axisKey</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-196">AxisLabel</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-201">AxisLabel</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-198">axisName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-203">axisName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-200">axisOwnership</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-205">axisOwnership</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-202">axisReferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-207">axisReferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-204">AxisReserved</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-209">AxisReserved</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-206">AxisScope</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-211">AxisScope</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-208">AxisSerial</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-213">AxisSerial</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-210">AxisUnmodified</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-215">AxisUnmodified</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-212">AxisVacant</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-217">AxisVacant</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-214">CanRemoveAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-219">CanRemoveAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-216">CanRemoveTrack</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-221">CanRemoveTrack</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-218">ChangeElementsAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-223">ChangeElementsAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-220">ChangeElementsX</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-225">ChangeElementsX</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-222">CheckAxisName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-227">CheckAxisName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-224">CheckEditableAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-229">CheckEditableAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-226">ClearSelectedElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-231">ClearSelectedElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-228">clearSelection</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-233">clearSelection</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-230">ConfigureAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-235">ConfigureAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-232">ConfigureElement</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-237">ConfigureElement</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-163">constructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-168">constructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-234">CreateElementMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-239">CreateElementMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-236">CreateManualAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-241">CreateManualAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-238">CreatePreferencesMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-243">CreatePreferencesMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-240">Defaults</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-245">Defaults</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-242">DeleteElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-247">DeleteElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-244">DeleteOwnedAxes</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-249">DeleteOwnedAxes</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-246">destinations</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-251">destinations</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-164">destructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-169">destructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-248">DetachAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-253">DetachAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-249">dropTarget</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-254">dropTarget</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-251">EditAxisName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-256">EditAxisName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-253">EditElement</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-258">EditElement</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-255">EditGraphPreference</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-260">EditGraphPreference</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-257">ElementAxes</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-262">ElementAxes</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-259">ElementProperties</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-264">ElementProperties</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-261">ExportElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-266">ExportElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-263">GenerateLineStyle</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-268">GenerateLineStyle</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-265">graph</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-270">graph</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-267">GraphRendering</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-272">GraphRendering</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-269">GridUsesAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-274">GridUsesAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-271">hiddenElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-276">hiddenElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-273">HideElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-278">HideElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-275">IdentifyElement</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-280">IdentifyElement</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-277">legendState</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-282">legendState</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-279">MarginAxes</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-284">MarginAxes</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-281">MoveElementsToPlot</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-286">MoveElementsToPlot</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-283">MoveElementsToTrack</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-288">MoveElementsToTrack</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-285">namedView</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-290">namedView</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-287">NewAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-292">NewAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-289">Notify</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-294">Notify</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-291">PopulateAxisMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-296">PopulateAxisMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-293">PopulateAxisProperties</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-298">PopulateAxisProperties</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-295">PopulateHiddenMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-300">PopulateHiddenMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-297">PopulateYAxes</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-302">PopulateYAxes</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-299">PostElementMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-304">PostElementMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-301">PostGraphPreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-306">PostGraphPreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-303">PostTrackMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-308">PostTrackMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-305">PrepareElementEdit</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-310">PrepareElementEdit</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-307">RefreshElement</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-312">RefreshElement</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-309">refreshSourceElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-314">refreshSourceElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-310">refreshTraceLabels</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-315">refreshTraceLabels</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-312">RegisterAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-317">RegisterAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-314">ReleaseAxes</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-319">ReleaseAxes</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-316">removeAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-321">removeAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-318">RemoveElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-323">RemoveElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-320">RemoveSelectedElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-325">RemoveSelectedElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-322">removeTrack</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-327">removeTrack</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-324">removeVectorElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-329">removeVectorElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-326">renameAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-331">renameAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-328">rendering</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-333">rendering</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-330">ResetAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-335">ResetAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-332">ResetElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-337">ResetElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-333">resetPreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-338">resetPreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-335">ResetSelectedElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-340">ResetSelectedElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-337">resolveAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-342">resolveAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-339">selectedElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-344">selectedElements</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-341">SelectionChanged</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-346">SelectionChanged</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-342">SetGraphPreference</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-347">SetGraphPreference</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-344">SetGraphTheme</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-349">SetGraphTheme</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-346">SetLegends</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-351">SetLegends</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-348">SetLineStyles</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-353">SetLineStyles</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-350">SetTheme</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-355">SetTheme</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-352">SetVisibility</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-357">SetVisibility</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-354">StyleTrackLegend</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-359">StyleTrackLegend</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-355">subwidget</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-360">subwidget</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-357">SuggestedAxisName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-362">SuggestedAxisName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-359">ToggleElementSelection</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-364">ToggleElementSelection</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-361">TrackAt</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-366">TrackAt</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-363">UpdateTraceLabels</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-368">UpdateTraceLabels</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-365">ValidatePenField</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-370">ValidatePenField</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-367">vectorElements</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-372">vectorElements</a>
 </li>
       </ul></li>
   </ul></td>
@@ -3146,330 +3190,334 @@
     spicetracesurfer::gui::PreferencesWindow class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-373">Apply</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-378">Apply</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-375">CommitDraft</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-380">CommitDraft</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-370">constructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-375">constructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-377">CreateButtons</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-382">CreateButtons</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-379">CreateControl</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-384">CreateControl</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-381">CreateNotebook</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-386">CreateNotebook</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-371">destructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-376">destructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-383">Draft</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-388">Draft</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-385">hide</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-390">hide</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-387">LoadDraft</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-392">LoadDraft</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-389">Page</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-394">Page</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-391">RefreshChoices</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-396">RefreshChoices</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-392">show</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-397">show</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-393">WindowDestroyed</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-398">WindowDestroyed</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::PropertyEditor class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-398">cancel</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-403">cancel</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-400">CanReset</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-405">CanReset</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-402">CheckWritable</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-407">CheckWritable</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-404">Choices</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-409">Choices</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-406">commit</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-411">commit</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-396">constructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-401">constructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-397">destructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-402">destructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-408">display</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-413">display</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-410">edit</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-415">edit</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-412">EditRow</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-417">EditRow</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-414">Field</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-419">Field</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-416">FieldInfo</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-421">FieldInfo</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-418">Fields</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-423">Fields</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-420">FitTable</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-425">FitTable</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-422">MeasureTable</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-427">MeasureTable</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-424">refreshStyle</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-429">refreshStyle</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-426">ResetSheet</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-431">ResetSheet</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-428">SizeDropdown</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-433">SizeDropdown</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-430">Submit</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-435">Submit</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-432">SubmitDraft</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-437">SubmitDraft</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-433">value</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-438">value</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::Session class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-439">ActivateTheme</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-444">ActivateTheme</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-441">AddConsoleContexts</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-446">AddConsoleContexts</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-443">AddGraphSubmenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-448">AddGraphSubmenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-445">ApplyProperty</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-450">ApplyProperty</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-447">AxisCandidates</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-452">AxisCandidates</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-449">AxisChoices</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-454">AxisChoices</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-451">BackgroundError</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-456">BackgroundError</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-453">Baseline</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-458">Baseline</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-455">BranchChanged</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-460">BranchChanged</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-457">BuildSourceMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-462">BuildSourceMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-459">BuildTraceMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-464">BuildTraceMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-461">ChangeAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-466">ChangeAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-463">CheckReplacement</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-468">CheckReplacement</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-465">ClearProperties</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-470">ClearProperties</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-467">Close</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-472">Close</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-469">CommitProperty</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-473">CommitName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-471">CommitSourceName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-475">CommitProperty</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-473">ConsoleContext</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-477">CommitSourceName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-475">ConsoleHasFocus</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-479">ConsoleContext</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-436">constructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-481">ConsoleHasFocus</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-477">CreateInspector</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-441">constructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-479">CreateMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-483">CreateInspector</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-481">CreateRecordingMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-485">CreateMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-483">CreateTopLayout</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-487">CreateRecordingMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-485">CurrentPropertyPath</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-489">CreateTopLayout</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-487">DataContextMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-491">CurrentPropertyPath</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-488">destroy</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-493">DataContextMenu</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-437">destructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-494">destroy</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-490">EditAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-442">destructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-492">EditName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-496">EditAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-494">EditProperty</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-498">EditName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-496">ElementAxisChoices</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-500">EditProperty</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-498">EvaluateScript</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-502">ElementAxisChoices</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-500">Execute</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-504">EvaluateScript</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-502">FileSourceKey</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-506">Execute</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-504">FileSourceName</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-508">FileSourceKey</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-506">FindDropTarget</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-510">FileSourceName</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-508">FitInspector</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-512">FindDropTarget</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-510">fontFamilies</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-514">FitInspector</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-512">GetDataSourcesNames</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-516">fontFamilies</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-514">GraphAdded</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-518">GetDataSourcesNames</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-516">GuiAction</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-520">GraphAdded</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-518">HeaderAction</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-522">GuiAction</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-520">InitializeEvaluator</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-524">HeaderAction</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-521">InitializeFonts</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-526">InitializeEvaluator</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-523">InitializeThemes</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-527">InitializeFonts</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-525">InitializeTraceDrag</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-529">InitializeThemes</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-527">InspectorPage</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-531">InitializeTraceDrag</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-529">InstallActions</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-533">InspectorPage</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-531">LayoutChanged</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-535">InstallActions</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-533">NewTab</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-537">LayoutChanged</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-535">OpenFileDialog</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-539">NameEdit</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-537">OpenFileSource</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-541">NewTab</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-539">OpenPreferencesWindow</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-543">OpenFileDialog</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-541">PlotAction</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-545">OpenFileSource</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-543">PlotProjections</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-547">OpenPreferencesWindow</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-545">PlotProperties</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-549">PlotAction</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-547">PlotTrace</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-551">PlotProjections</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-549">preferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-553">PlotProperties</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-551">preferenceSpec</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-555">PlotTrace</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-553">preferenceUpdates</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-557">preferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-555">PropagatePreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-559">preferenceSpec</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-557">PropertyAddress</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-561">preferenceUpdates</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-559">PropertyPath</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-563">PropagatePreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-561">PublishResult</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-565">PropertyAddress</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-563">QueueProperties</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-567">PropertyPath</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-565">RecordDock</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-569">PublishResult</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-567">RecordingControl</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-571">QueueProperties</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-569">RecordingMenuState</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-573">RecordDock</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-571">RecordLegend</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-575">RecordingControl</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-573">RecordTitle</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-577">RecordingMenuState</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-575">RefreshCalculations</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-579">RecordLegend</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-577">RefreshCoordinates</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-581">RecordTitle</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-579">RefreshProjectionNames</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-583">RefreshCalculations</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-581">RefreshProperties</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-585">RefreshCoordinates</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-583">ReloadFileSource</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-587">RefreshProjectionNames</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-585">RememberLayout</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-589">RefreshProperties</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-587">RemoveCalculation</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-591">ReloadFileSource</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-589">RemoveFileSource</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-593">RememberLayout</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-591">RenameCalculation</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-595">RemoveCalculation</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-593">RenameItem</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-597">RemoveFileSource</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-595">ReportError</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-599">RenameCalculation</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-597">RequestFileAction</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-601">RenameItem</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-599">RequestProperties</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-603">ReportError</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-601">RequestTraceRemoval</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-605">RequestFileAction</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-603">RequestTreeEdit</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-607">RequestProperties</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-604">resetPreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-609">RequestTraceRemoval</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-606">ResetProperties</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-611">RequestTreeEdit</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-608">RestorePanelFocus</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-612">resetPreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-610">RevealConsole</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-614">ResetProperties</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-612">RevealPanel</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-616">RestorePanelFocus</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-614">SampleGraphs</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-618">RevealConsole</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-616">SampleWindow</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-620">RevealPanel</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-618">SaveRecording</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-622">SampleGraphs</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-620">SaveSnapshot</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-624">SampleWindow</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-622">SelectAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-626">SaveRecording</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-623">setFonts</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-628">SaveSnapshot</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-625">SetMenusTheme</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-630">SelectAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-627">setTheme</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-631">setFonts</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-629">SetTraceAxis</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-633">SetMenusTheme</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-631">SetWindowGeometry</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-635">setTheme</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-633">ShowInspectorPage</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-637">SetTraceAxis</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-635">showPreferences</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-639">SetWindowGeometry</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-637">ShowProperties</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-641">ShowInspectorPage</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-639">ShowWindow</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-643">showPreferences</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-641">sourceRenameEnabled</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-645">ShowProperties</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-643">TabSelected</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-647">ShowWindow</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-645">TogglePane</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-649">sourceRenameEnabled</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-647">TraceDrag</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-651">TabSelected</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-649">UnavailableSourceNames</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-653">TogglePane</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-651">UpdateViewMenu</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-655">TraceDrag</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-653">WatchGraph</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-657">UnavailableSourceNames</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-655">WindowState</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-659">UpdateViewMenu</a>
+</li>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-661">WatchGraph</a>
+</li>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-663">WindowState</a>
 </li>
       </ul></li>
       <li>
     spicetracesurfer::gui::WindowReveal class
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-661">Cancel</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-669">Cancel</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-658">constructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-666">constructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-659">destructor</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-667">destructor</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-663">Hidden</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-671">Hidden</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-665">Mapped</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-673">Mapped</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-667">Reveal</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-675">Reveal</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-669">Schedule</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-677">Schedule</a>
 </li>
       </ul></li>
       <li>
@@ -3556,28 +3604,28 @@
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-59">StageRaw</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-353">StyleTrackLegend</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-358">StyleTrackLegend</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-429">Submit</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-434">Submit</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-431">SubmitDraft</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-436">SubmitDraft</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-56">SubmitName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-59">SubmitName</a>
 </li>
       <li>
     subwidget
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-58">spicetracesurfer::gui::DataPanel class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-61">spicetracesurfer::gui::DataPanel class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-355">spicetracesurfer::gui::PlotWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-360">spicetracesurfer::gui::PlotWindow class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-356">SuggestedAxisName</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-361">SuggestedAxisName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-71">svg</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-74">svg</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-59">SyncFoldButton</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-62">SyncFoldButton</a>
 </li>
   </ul></td>
 </tr></table>
@@ -3585,93 +3633,93 @@
 <h2 id="T">T</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-252">tab</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-258">tab</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-254">tab -help</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-260">tab -help</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-256">tab add</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-262">tab add</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-258">tab current</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-264">tab current</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-260">tab editname</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-266">tab editname</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-262">tab info</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-268">tab info</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-264">tab layout</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-270">tab layout</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-266">tab list</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-272">tab list</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-268">tab move</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-274">tab move</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-270">tab remove</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-276">tab remove</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-272">tab rename</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-278">tab rename</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-274">tab select</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-280">tab select</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-642">TabSelected</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-650">TabSelected</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-61">ToggleBranches</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-64">ToggleBranches</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-358">ToggleElementSelection</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-363">ToggleElementSelection</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-644">TogglePane</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-652">TogglePane</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-150">Trace</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-276">trace</a>, <a href="spicetracesurfer-spicetracesurfer.html#index-130">[1]</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-282">trace</a>, <a href="spicetracesurfer-spicetracesurfer.html#index-130">[1]</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-278">trace -help</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-284">trace -help</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-280">trace add</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-286">trace add</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-282">trace axis</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-288">trace axis</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-284">trace editaxis</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-290">trace editaxis</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-286">trace editname</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-292">trace editname</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-288">trace info</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-294">trace info</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-290">trace list</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-296">trace list</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-292">trace remove</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-298">trace remove</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-294">trace rename</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-300">trace rename</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-0">TraceDisplayName</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-646">TraceDrag</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-654">TraceDrag</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-132">TraceImpl</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-2">TraceLabel</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-157">TraceOwners</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-162">TraceOwners</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-4">TracePathLabel</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-296">track</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-302">track</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-298">track -help</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-304">track -help</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-300">track add</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-306">track add</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-302">track info</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-308">track info</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-304">track list</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-310">track list</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-306">track remove</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-312">track remove</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-360">TrackAt</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-365">TrackAt</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-63">TreeHorizontalScroll</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-66">TreeHorizontalScroll</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-65">TreeScroll</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-68">TreeScroll</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-67">treeview</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-70">treeview</a>
 </li>
   </ul></td>
 </tr></table>
@@ -3679,7 +3727,7 @@
 <h2 id="U">U</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-648">UnavailableSourceNames</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-656">UnavailableSourceNames</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-184">updateFrom</a>
 </li>
@@ -3687,9 +3735,9 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-148">updateIndex</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-362">UpdateTraceLabels</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-367">UpdateTraceLabels</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-650">UpdateViewMenu</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-658">UpdateViewMenu</a>
 </li>
   </ul></td>
 </tr></table>
@@ -3697,50 +3745,50 @@
 <h2 id="V">V</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-364">ValidatePenField</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-369">ValidatePenField</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-106">ValidatePreference</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-109">ValidatePreference</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-159">ValidateTitle</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-164">ValidateTitle</a>
 </li>
       <li>
     value
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-96">spicetracesurfer::gui::ModalDialog class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-99">spicetracesurfer::gui::ModalDialog class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-433">spicetracesurfer::gui::PropertyEditor class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-438">spicetracesurfer::gui::PropertyEditor class</a>
 </li>
       </ul></li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-366">vectorElements</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-371">vectorElements</a>
 </li>
       <li><a href="spicetracesurfer-spicetracesurfer.html#index-186">vectorOwners</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-308">view</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-314">view</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-310">view -help</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-316">view -help</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-312">view autoscale</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-318">view autoscale</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-314">view cancel</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-320">view cancel</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-316">view crosshairs</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-322">view crosshairs</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-318">view get</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-324">view get</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-320">view pan</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-326">view pan</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-322">view previous</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-328">view previous</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-324">view reset</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-330">view reset</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-326">view scale</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-332">view scale</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-328">view set</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-334">view set</a>
 </li>
-      <li><a href="spicetracesurfer-commandReference-public.html#index-330">view zoom</a>
+      <li><a href="spicetracesurfer-commandReference-public.html#index-336">view zoom</a>
 </li>
   </ul></td>
 </tr></table>
@@ -3748,22 +3796,22 @@
 <h2 id="W">W</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-652">WatchGraph</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-660">WatchGraph</a>
 </li>
       <li>
     WindowDestroyed
 
       <ul>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-97">spicetracesurfer::gui::ModalDialog class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-100">spicetracesurfer::gui::ModalDialog class</a>
 </li>
-        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-393">spicetracesurfer::gui::PreferencesWindow class</a>
+        <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-398">spicetracesurfer::gui::PreferencesWindow class</a>
 </li>
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-656">WindowReveal</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-664">WindowReveal</a>
 </li>
-      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-654">WindowState</a>
+      <li><a href="spicetracesurfer-spicetracesurfer-gui.html#index-662">WindowState</a>
 </li>
   </ul></td>
 </tr></table>

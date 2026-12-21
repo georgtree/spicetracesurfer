@@ -1245,6 +1245,88 @@ test interactive-1.2 {title editors report one mutation per committed splitlayou
     lappend result [::app::tab current] [::app::plot list] [::app::record stop]
 } -cleanup ::app::cleanup -result {1 1 {new tab} {{new plot}} {{tab rename {Tab 1} {new tab}} {plot rename {Plot 1} {new plot}}}}
 
+test nameEdit-1.1 {tree drafts survive rejection and record only live accepted names} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
+    ::app::session inspector properties
+    update
+} -body {
+    ::tkcon::EmbeddedEval {
+        record start
+        session cancelname
+        set result [list [session nameedit] [catch {session commitname}]]
+        data editname sample.csv
+        lappend result [session nameedit] [catch {session commitname calculation}] [session nameedit]
+        session commitname {run [1]}
+        lappend result [session nameedit]
+        trace editname {calculation scaled}
+        lappend result [session nameedit] [catch {session commitname {}}] [dict get [session nameedit] draft]
+        session commitname {new result}
+        lappend result [trace list calculation] [session nameedit] [record stop]
+    }
+} -cleanup ::app::cleanup -result [list {} 1 {kind source target sample.csv draft sample.csv} 1 \
+        {kind source target sample.csv draft calculation} {} {kind trace target {calculation scaled} draft scaled} \
+        1 {} {{new result}} {} {{data rename sample.csv {run [1]}} {trace rename {calculation scaled} {new result}}}]
+
+test nameEdit-1.2 {tab and plot reject blank names, correct, cancel and accept unchanged drafts} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    update
+} -body {
+    ::app::record start
+    set result {}
+    foreach group {tab plot} title {{Tab 1} {Plot 1}} {
+        ::app::$group editname $title
+        lappend result [::app::session nameedit] [catch {::app::session commitname {}} message] $message \
+                [dict get [::app::session nameedit] draft]
+        ::app::session commitname "new $group"
+        ::app::$group editname "new $group"
+        ::app::session commitname
+        ::app::$group editname "new $group"
+        ::app::session cancelname
+        lappend result [::app::session nameedit]
+    }
+    lappend result [::app::tab current] [::app::plot list] [::app::record stop]
+} -cleanup ::app::cleanup -result [list {kind tab target {Tab 1} draft {Tab 1}} 1 {Enter a unique nonblank tab title} {} {} \
+        {kind plot target {Plot 1} draft {Plot 1}} 1 {Enter a unique nonblank plot title} {} {} \
+        {new tab} {{new plot}} {{tab rename {Tab 1} {new tab}} {plot rename {Plot 1} {new plot}}}]
+
+test nameEdit-1.3 {commands read live widget drafts and follow dismissal across panels} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    update
+} -body {
+    ::app::record start
+    ::app::data editname sample.csv
+    set entry [::app::tree].rename
+    $entry insert end { edited}
+    set result [list [dict get [::app::session nameedit] draft]]
+    ::app::session commitname
+    ::app::data editname {sample.csv edited}
+    ::app::tab editname {Tab 1}
+    lappend result [winfo exists $entry] [dict get [::app::session nameedit] kind]
+    ::app::data editname {sample.csv edited}
+    ::app::session cancelname
+    lappend result [::app::session nameedit] [::app::record stop]
+} -cleanup ::app::cleanup -result {{sample.csv edited} 0 tab {} {{data rename sample.csv {sample.csv edited}}}}
+
+test nameEdit-1.4 {floating title rejects duplicates and accepts a literal help word} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p [::app::plot add]
+    ::app::plot undock $p
+    update
+} -body {
+    ::app::record start
+    ::app::plot editname $p
+    set result [list [catch {::app::session commitname {Plot 1}}] [::app::session nameedit]]
+    ::app::session commitname -- -help
+    lappend result [::app::plot list -state floating] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 {kind plot target {Plot 2} draft {Plot 1}} -help {{plot rename {Plot 2} -help}}}
+
 test interactive-1.3 {trace picker cancellation and scoped axis dialog acceptance} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1648,7 +1730,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session commitproperty} {session cancelproperty} {session resetproperties} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session commitproperty} {session cancelproperty} {session resetproperties} {session commitname} {session cancelname} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
         {add rename reset remove} {info list} {{session geometry} {session state} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus see} 1 1]
 

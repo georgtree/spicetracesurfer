@@ -31,6 +31,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ collapseAll\fP
 .br
+\fBDATAPANELOBJ CommitName\fP \fIopts\fP
+.br
 \fBDATAPANELOBJ ContextMenu\fP \fIx y X Y\fP
 .br
 \fBDATAPANELOBJ editName\fP \fIitem command\fP
@@ -42,6 +44,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBDATAPANELOBJ GetItemTags\fP \fIitem\fP
 .br
 \fBDATAPANELOBJ getTrace\fP \fIitem\fP
+.br
+\fBDATAPANELOBJ NameDraft\fP
 .br
 \fBDATAPANELOBJ NextFoldAction\fP
 .br
@@ -67,7 +71,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ SetTraceValues\fP \fItrace\fP
 .br
-\fBDATAPANELOBJ SubmitName\fP \fIkeep\fP
+\fBDATAPANELOBJ SubmitName\fP \fIkeep ?report?\fP
 .br
 \fBDATAPANELOBJ subwidget\fP \fIname\fP
 .br
@@ -150,6 +154,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTSPANELOBJ axisElements\fP \fItrace\fP
 .br
 \fBPLOTSPANELOBJ CheckTitle\fP \fIkind title\fP
+.br
+\fBPLOTSPANELOBJ CommitTitle\fP \fIopts\fP
 .br
 \fBPLOTSPANELOBJ dropTarget\fP \fIgraph X Y\fP
 .br
@@ -521,6 +527,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ Close\fP
 .br
+\fBSESSIONOBJ CommitName\fP \fIopts\fP
+.br
 \fBSESSIONOBJ CommitProperty\fP \fIopts\fP
 .br
 \fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
@@ -586,6 +594,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ InstallActions\fP
 .br
 \fBSESSIONOBJ LayoutChanged\fP \fIkind change\fP
+.br
+\fBSESSIONOBJ NameEdit\fP
 .br
 \fBSESSIONOBJ NewTab\fP \fIbook\fP
 .br
@@ -1162,6 +1172,43 @@ Tree name editors reveal Data and scroll to the row\&. For a plot on another tab
 its tab first\&. Specify a track when several Y axes share a name\&. Opening or cancelling an
 editor produces no recording\&. Tree and axis callbacks submit accepted values through
 Execute\&. Splitlayout reports committed tab and pane titles through its change events\&.
+.PP
+\fBInline names\fR
+.PP
+The four inline editors share these session commands\&. They also work after starting an
+edit with the mouse\&. The modal axis dialog and the Properties sheet have separate lifetimes\&.
+.PP
+.RS 4n
+.nf
+┌───────────────────────────┬─────────────────────────────────────────────────────────────────┐
+│ Command                   │ Behaviour                                                       │
+├───────────────────────────┼─────────────────────────────────────────────────────────────────┤
+│ session nameedit          │ Return kind, target and draft, or an empty dictionary when idle │
+│ session commitname ?name? │ Submit replacement text or the current entry when omitted       │
+│ session cancelname        │ Discard pending text\&. Safe when idle                            │
+└───────────────────────────┴─────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+The kind is source, trace, tab or plot\&. The target is the committed source name,
+calculated trace path, tab title or plot title\&. The draft contains the exact entry text\&.
+Committing without an editor raises an error\&. An invalid name also raises an error and
+leaves the draft open\&. Use the same command to correct it or cancel the edit\&.
+.PP
+.RS 4n
+.nf
+tab editname [tab current]
+set before [session nameedit]
+session commitname Transient
+plot editname {Plot 1}
+session cancelname
+.fi
+.RE
+.PP
+DataPanel owns the tree entry and submits through the live object's rename callback\&.
+Splitlayout owns the title entry and its validation\&. Read both through their editor APIs
+so keyboard focus, widget paths and copied draft state are unnecessary\&. Only a changed,
+accepted name is recorded\&. Use the corresponding rename command for direct automation\&.
 .SS "INSPECTING OBJECTS"
 .PP
 From a fresh console at the repository root, each inspection below replaces the previous target\&.
@@ -2406,6 +2453,9 @@ Drop the draft and remove only this panel's temporary outside-click binding\&.
 collapseAll
 Close all branches, including plots below already closed sources\&.
 .TP
+CommitName
+Submit the tree entry from the console, preserving an explicit empty draft\&.
+.TP
 ContextMenu
 Identify the row under the pointer and report its item ID, tags and screen coordinates\&.
 .TP
@@ -2423,6 +2473,9 @@ Collect the recognised model tags for a tree item\&.
 .TP
 getTrace
 Resolve an item tagged as a trace\&.
+.TP
+NameDraft
+Return the live tree item and its entry text, or empty after dismissal or removal\&.
 .TP
 NextFoldAction
 Return the current toolbar action for a standalone panel or its host session\&.
@@ -2576,6 +2629,23 @@ Close all branches, including plots below already closed sources\&.
 .RE
 .PP
 .RS -4n
+\fBCommitName\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Submit the tree entry from the console, preserving an explicit empty draft\&.
+.RS 4n
+\fBDATAPANELOBJ CommitName\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Parsed arguments with an optional replacement name\&.
+.RE
+.PP
+.RS -4n
 \fBContextMenu\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
@@ -2689,6 +2759,16 @@ Treeview item ID\&.
 \fBReturn value\fR
 .PP
 The trace object command or an empty string for another row type\&.
+.PP
+.RS -4n
+\fBNameDraft\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Return the live tree item and its entry text, or empty after dismissal or removal\&.
+.RS 4n
+\fBDATAPANELOBJ NameDraft\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBNextFoldAction\fR (::spicetracesurfer::gui::DataPanel)
@@ -2875,7 +2955,7 @@ Trace object used as the row ID\&.
 .PP
 Apply a changed draft through the host callback and report validation errors to TkCon\&.
 .RS 4n
-\fBDATAPANELOBJ SubmitName\fP \fIkeep\fP
+\fBDATAPANELOBJ SubmitName\fP \fIkeep ?report?\fP
 .br
 .RE
 .PP
@@ -2884,6 +2964,9 @@ Apply a changed draft through the host callback and report validation errors to 
 .TP
 keep
 True for Enter, false when leaving the editor\&.
+.TP
+report
+Print GUI errors or propagate command errors to the caller\&. Optional, default true\&.
 .RE
 .PP
 .RS -4n
@@ -3508,6 +3591,9 @@ Find every plotted copy using this Y trace and its associated X vector\&.
 CheckTitle
 Validate a candidate without producing output, including for scripted renames\&.
 .TP
+CommitTitle
+Let splitlayout submit the title, returning validation errors once to the caller\&.
+.TP
 dropTarget
 Resolve a destination for the session drag handler\&.
 .TP
@@ -3834,6 +3920,23 @@ Either tab or plot\&.
 .TP
 title
 Proposed display title\&.
+.RE
+.PP
+.RS -4n
+\fBCommitTitle\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Let splitlayout submit the title, returning validation errors once to the caller\&.
+.RS 4n
+\fBPLOTSPANELOBJ CommitTitle\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Parsed arguments with an optional replacement title\&.
 .RE
 .PP
 .RS -4n
@@ -7502,6 +7605,9 @@ Forget the target and any queued notification referring to it\&.
 Close
 Destroy the session in response to a close request\&.
 .TP
+CommitName
+Submit through the owner of the active entry so only the accepted rename is recorded\&.
+.TP
 CommitProperty
 Use the same editor submission as Return, propagating errors to the caller\&.
 .TP
@@ -7600,6 +7706,9 @@ Initialize the session recorder and connect the panels after their widgets exist
 .TP
 LayoutChanged
 Translate a completed splitlayout edit using the previous layout index\&.
+.TP
+NameEdit
+Resolve the live inline editor to a public target without consulting keyboard focus\&.
 .TP
 NewTab
 Handle the plot notebook's add button through the tab ensemble\&.
@@ -8092,6 +8201,23 @@ Destroy the session in response to a close request\&.
 .RS 4n
 \fBSESSIONOBJ Close\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBCommitName\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Submit through the owner of the active entry so only the accepted rename is recorded\&.
+.RS 4n
+\fBSESSIONOBJ CommitName\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Parsed arguments with an optional replacement name\&.
 .RE
 .PP
 .RS -4n
@@ -8679,6 +8805,20 @@ SplitlayoutChanged dictionary containing the operation and its event-specific fi
 .PP
 Defer an added pane until GraphAdded supplies its graph type\&. Refresh the layout index after
 processing the event so the next edit sees the new identities\&.
+.PP
+.RS -4n
+\fBNameEdit\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve the live inline editor to a public target without consulting keyboard focus\&.
+.RS 4n
+\fBSESSIONOBJ NameEdit\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Kind, committed target and draft, or empty when idle\&.
 .PP
 .RS -4n
 \fBNewTab\fR (::spicetracesurfer::gui::Session)

@@ -233,11 +233,15 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession -help\fP
 .br
+\fBsession cancelname\fP
+.br
 \fBsession cancelproperty\fP
 .br
 \fBsession close\fP
 .br
 \fBsession commands\fP \fI?-group name? ?-kind kind?\fP
+.br
+\fBsession commitname\fP \fI?name?\fP
 .br
 \fBsession commitproperty\fP \fI?value?\fP
 .br
@@ -250,6 +254,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBsession geometry\fP \fI?geometry?\fP
 .br
 \fBsession inspector\fP \fI?page?\fP
+.br
+\fBsession nameedit\fP
 .br
 \fBsession properties\fP \fIkind target ?member? ?-track track?\fP
 .br
@@ -3495,6 +3501,9 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIcancelname\fP
+Discard the current inline rename without changing the target\&.
+.TP
 \fIcancelproperty\fP
 Discard an unfinished property edit\&. Safe when no editor is open\&.
 .TP
@@ -3503,6 +3512,9 @@ Close the application\&.
 .TP
 \fIcommands\fP
 Discover groups and operations in registration order\&.
+.TP
+\fIcommitname\fP
+Submit an inline rename, leaving rejected input open for correction\&.
 .TP
 \fIcommitproperty\fP
 Submit the current editor text or an explicit replacement through the owning command\&.
@@ -3521,6 +3533,9 @@ Read or request the main window geometry without changing startup preferences\&.
 .TP
 \fIinspector\fP
 Query or reveal a fixed Inspector page without replacing the inspected object\&.
+.TP
+\fInameedit\fP
+Inspect the inline name editor without moving focus\&.
 .TP
 \fIproperties\fP
 Show an object in the fixed Properties page without changing the tree or waveform selection\&.
@@ -3561,6 +3576,20 @@ defaults\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBsession cancelname\fR (::commandReference::public)
+.RE
+.PP
+Discard the current inline rename without changing the target\&.
+.RS 4n
+\fBsession cancelname\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string, including when idle\&.
 .PP
 .RS -4n
 \fBsession cancelproperty\fR (::commandReference::public)
@@ -3630,6 +3659,27 @@ session commands -group axis -kind mutation
 .PP
 Group names by default, operation names with -group, or a list of
 {group operation} pairs with -kind alone\&. An empty match returns an empty list\&.
+.PP
+.RS -4n
+\fBsession commitname\fR (::commandReference::public)
+.RE
+.PP
+Submit an inline rename, leaving rejected input open for correction\&.
+.RS 4n
+\fBsession commitname\fP \fI?name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Optional replacement text\&. Omit to submit the current draft\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&. Raises an error when idle or on validation failure\&.
 .PP
 .RS -4n
 \fBsession commitproperty\fR (::commandReference::public)
@@ -3773,6 +3823,21 @@ Optional page name, data or properties\&.
 \fBReturn value\fR
 .PP
 The selected page name, even when the pane is hidden\&.
+.PP
+.RS -4n
+\fBsession nameedit\fR (::commandReference::public)
+.RE
+.PP
+Inspect the inline name editor without moving focus\&.
+.RS 4n
+\fBsession nameedit\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with kind, target and draft, or empty when idle\&.
+The target is a source name, calculated trace path, tab title or plot title\&.
 .PP
 .RS -4n
 \fBsession properties\fR (::commandReference::public)
