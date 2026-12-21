@@ -1,13 +1,83 @@
 # Session commands for the embedded console. Each ensemble has one hidden session parameter.
 namespace eval ::spicetracesurfer::gui::commands {
-    variable Groups {session prefs data rawplot trace tab panel plot track element axis view record}
+    variable Kinds {query mutation interface configuration control}
+    variable Metadata {}
+
+    proc Register {spec} {
+        # Build the calling group's ensemble and publish its metadata together.
+        #  spec - Triples of public operation, handler prefix and declared kind.
+        #
+        # Relative handlers belong to the group. Shared handlers can bind leading arguments.
+        # Validate every row before installing the ensemble. Registration precedes the procedure bodies.
+        variable Metadata
+        variable Kinds
+        set ns [uplevel 1 {namespace current}]
+        set group [namespace tail $ns]
+        if {[namespace qualifiers $ns] ne [namespace current] || [dict exists $Metadata $group]} {
+            error "Invalid or duplicate command group '$ns'"
+        }
+        if {![llength $spec] || [llength $spec] % 3} {
+            error "Expected operation, handler and kind triples for '$group'"
+        }
+        set map {}
+        set entries {}
+        foreach {operation handler kind} $spec {
+            if {$operation in {{} -help} || [dict exists $map $operation]} {
+                error "Invalid or duplicate operation '$group $operation'"
+            }
+            if {![llength $handler] || [lindex $handler 0] eq {}} {
+                error "Missing handler for '$group $operation'"
+            }
+            if {$kind ni $Kinds} {
+                error "Unknown command kind '$kind' for '$group $operation'"
+            }
+            dict set map $operation $handler
+            dict set entries $operation kind $kind
+        }
+        dict set map -help [list [namespace current]::Help $group]
+        dict set entries -help kind query
+        namespace eval $ns [list namespace ensemble create -parameters {session} -prefixes false -map $map]
+        dict set Metadata $group $entries
+        return
+    }
+
+    proc Groups {} {
+        # Return the registered groups in declaration order.
+        variable Metadata
+        return [dict keys $Metadata]
+    }
+
+    proc CommandKind {group operation argv} {
+        # Resolve a declaration for one call before recording or refreshing the inspector.
+        #  group - Public ensemble name.
+        #  operation - Requested operation or the group help switch.
+        #  argv - Original arguments following the operation.
+        #
+        # Returns: Effective kind, or empty to let Tcl diagnose an unknown operation.
+        variable Metadata
+        if {$argv eq {-help}} {
+            return query
+        }
+        set kind [dict getdef $Metadata $group $operation kind {}]
+        if {$kind ne {configuration}} {
+            return $kind
+        }
+        if {$operation eq {proportions}} {
+            # The first word is a literal pane name, even when it is named -weights.
+            if {[lsearch -exact [lrange $argv 1 end] -weights] < 0} {
+                return query
+            }
+        } elseif {[llength [ConfigurationQuery [list $group $operation] $argv]]} {
+            return query
+        }
+        return mutation
+    }
 
     proc Aliases {session} {
         # Build the application command prefixes for installation and ownership checks.
         #  session - Session object bound to each operation.
-        variable Groups
         set aliases {}
-        foreach group $Groups {
+        foreach group [Groups] {
             dict set aliases $group [list [namespace current]::Invoke [namespace current]::$group $session]
         }
         dict set aliases evaluate [list {*}[dict get $aliases session] evaluate]
@@ -41,14 +111,21 @@ namespace eval ::spicetracesurfer::gui::commands {
         tailcall Call $session Execute [namespace tail $ensemble] $operation {*}$args
     }
 
-    proc Operations {group} {
-        # Use the live map as the only list of public operations.
-        variable Groups
-        if {$group ni $Groups} {
+    proc Operations {group {kind {}}} {
+        # List public operations, excluding the automatically installed help entry.
+        #  group - Registered group name.
+        #  kind - Optional declared kind, independent of the arguments of any particular call.
+        variable Metadata
+        if {![dict exists $Metadata $group]} {
             error "Unknown command group '$group'"
         }
-        set map [namespace ensemble configure [namespace current]::$group -map]
-        return [dict keys [dict remove $map -help]]
+        set names {}
+        dict for {operation entry} [dict get $Metadata $group] {
+            if {$operation ne {-help} && ($kind eq {} || [dict get $entry kind] eq $kind)} {
+                lappend names $operation
+            }
+        }
+        return $names
     }
 
     proc Help {group session args} {
@@ -364,30 +441,48 @@ namespace eval ::spicetracesurfer::gui::commands {
 
 namespace eval ::spicetracesurfer::gui::commands::session {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        commands      Commands
-        context       Context
-        properties    Inspect
-        evaluate      Evaluate
-        close         Close
-        -help         {::spicetracesurfer::gui::commands::Help session}
+    Register {
+        commands      Commands      query
+        context       Context       interface
+        properties    Inspect       interface
+        evaluate      Evaluate      control
+        close         Close         control
     }
 
     proc Commands {session args} {
-        # List groups or the operations in one group.
-        #  -group name - Command group.
+        # Discover groups and operations in registration order.
+        #  -group name - Limit the result to one command group.
+        #  -kind kind - Filter by query, mutation, interface, configuration or control.
         #
-        # Use `plot -help` to discover plot operations and `plot add -help` for the arguments of one operation.
+        # The filter uses the declared kind. A configuration operation stays in that category
+        # whether the last call read or changed a setting. Help switches are omitted.
         #
-        # Synopsis: ?-group name?
-        # Returns: A list of group names, or the operations in the requested group.
-        set opts [Parse {session commands} {List groups or the operations in one group} {
-            {-group= -help {Command group}}
-        } $args]
+        # ```tcl
+        # session commands -kind interface
+        # session commands -group axis -kind mutation
+        # ```
+        #
+        # Synopsis: ?-group name? ?-kind kind?
+        # Returns: Group names by default, operation names with -group, or a list of
+        # {group operation} pairs with -kind alone. An empty match returns an empty list.
+        namespace upvar [namespace parent] Kinds kinds
+        set opts [Parse {session commands} {List groups or filter operations by declared kind} [list \
+                {-group= -help {Command group}} \
+                [list -kind= -enum $kinds -help {Declared operation kind}]] $args]
+        set kind [dict getdef $opts kind {}]
         if {[dict exists $opts group]} {
-            return [Operations [dict get $opts group]]
+            return [Operations [dict get $opts group] $kind]
         }
-        return $::spicetracesurfer::gui::commands::Groups
+        if {$kind eq {}} {
+            return [Groups]
+        }
+        set result {}
+        foreach group [Groups] {
+            foreach operation [Operations $group $kind] {
+                lappend result [list $group $operation]
+            }
+        }
+        return $result
     }
 
     proc Inspect {session args} {
@@ -483,12 +578,11 @@ namespace eval ::spicetracesurfer::gui::commands::session {
 
 namespace eval ::spicetracesurfer::gui::commands::prefs {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        get           Get
-        set           Set
-        reset         Reset
-        show          Show
-        -help         {::spicetracesurfer::gui::commands::Help prefs}
+    Register {
+        get           Get           query
+        set           Set           mutation
+        reset         Reset         mutation
+        show          Show          interface
     }
 
     proc Get {session args} {
@@ -572,16 +666,15 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
 
 namespace eval ::spicetracesurfer::gui::commands::data {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        list          List
-        open          Open
-        info          Info
-        rename        Rename
-        reload        Reload
-        remove        Remove
-        expand        Expand
-        collapse      Collapse
-        -help         {::spicetracesurfer::gui::commands::Help data}
+    Register {
+        list          List          query
+        open          Open          mutation
+        info          Info          query
+        rename        Rename        mutation
+        reload        Reload        mutation
+        remove        Remove        mutation
+        expand        Expand        mutation
+        collapse      Collapse      mutation
     }
 
     proc Branches {session op opts} {
@@ -745,10 +838,9 @@ namespace eval ::spicetracesurfer::gui::commands::data {
 
 namespace eval ::spicetracesurfer::gui::commands::rawplot {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        list          List
-        info          Info
-        -help         {::spicetracesurfer::gui::commands::Help rawplot}
+    Register {
+        list          List          query
+        info          Info          query
     }
 
     proc List {session args} {
@@ -783,14 +875,13 @@ namespace eval ::spicetracesurfer::gui::commands::rawplot {
 
 namespace eval ::spicetracesurfer::gui::commands::trace {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        list          List
-        info          Info
-        add           Add
-        axis          Axis
-        rename        Rename
-        remove        Remove
-        -help         {::spicetracesurfer::gui::commands::Help trace}
+    Register {
+        list          List          query
+        info          Info          query
+        add           Add           mutation
+        axis          Axis          mutation
+        rename        Rename        mutation
+        remove        Remove        mutation
     }
 
     proc List {session args} {
@@ -948,17 +1039,16 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
 
 namespace eval ::spicetracesurfer::gui::commands::tab {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        list          List
-        current       Current
-        add           Add
-        select        Select
-        remove        Remove
-        info          Info
-        rename        Rename
-        move          Move
-        layout        Layout
-        -help         {::spicetracesurfer::gui::commands::Help tab}
+    Register {
+        list          List          query
+        current       Current       query
+        add           Add           mutation
+        select        Select        mutation
+        remove        Remove        mutation
+        info          Info          query
+        rename        Rename        mutation
+        move          Move          mutation
+        layout        Layout        query
     }
 
     proc List {session args} {
@@ -1351,20 +1441,19 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
 
 namespace eval ::spicetracesurfer::gui::commands::panel {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        info          Info
-        focus         {::spicetracesurfer::gui::commands::pane::Focus panel}
-        hide          {::spicetracesurfer::gui::commands::pane::Hide panel}
-        show          {::spicetracesurfer::gui::commands::pane::Show panel}
-        undock        {::spicetracesurfer::gui::commands::pane::Undock panel}
-        dock          {::spicetracesurfer::gui::commands::pane::Dock panel}
-        lock          {::spicetracesurfer::gui::commands::pane::Lock panel}
-        swap          {::spicetracesurfer::gui::commands::pane::Swap panel}
-        move          {::spicetracesurfer::gui::commands::pane::Move panel}
-        proportions   {::spicetracesurfer::gui::commands::pane::Proportions panel}
-        layout        Layout
-        list          List
-        -help         {::spicetracesurfer::gui::commands::Help panel}
+    Register {
+        info          Info                                                          query
+        focus         {::spicetracesurfer::gui::commands::pane::Focus panel}        mutation
+        hide          {::spicetracesurfer::gui::commands::pane::Hide panel}         mutation
+        show          {::spicetracesurfer::gui::commands::pane::Show panel}         mutation
+        undock        {::spicetracesurfer::gui::commands::pane::Undock panel}       mutation
+        dock          {::spicetracesurfer::gui::commands::pane::Dock panel}         mutation
+        lock          {::spicetracesurfer::gui::commands::pane::Lock panel}         mutation
+        swap          {::spicetracesurfer::gui::commands::pane::Swap panel}         mutation
+        move          {::spicetracesurfer::gui::commands::pane::Move panel}         mutation
+        proportions   {::spicetracesurfer::gui::commands::pane::Proportions panel}  configuration
+        layout        Layout                                                        query
+        list          List                                                          query
     }
 
     proc Info {session args} {
@@ -1405,26 +1494,25 @@ namespace eval ::spicetracesurfer::gui::commands::panel {
 
 namespace eval ::spicetracesurfer::gui::commands::plot {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        info          Info
-        focus         {::spicetracesurfer::gui::commands::pane::Focus plot}
-        hide          {::spicetracesurfer::gui::commands::pane::Hide plot}
-        show          {::spicetracesurfer::gui::commands::pane::Show plot}
-        remove        Remove
-        undock        {::spicetracesurfer::gui::commands::pane::Undock plot}
-        dock          {::spicetracesurfer::gui::commands::pane::Dock plot}
-        lock          {::spicetracesurfer::gui::commands::pane::Lock plot}
-        swap          {::spicetracesurfer::gui::commands::pane::Swap plot}
-        move          {::spicetracesurfer::gui::commands::pane::Move plot}
-        proportions   {::spicetracesurfer::gui::commands::pane::Proportions plot}
-        list          List
-        add           Add
-        rename        Rename
-        configure     Configure
-        inherit       Inherit
-        reset         Reset
-        export        Export
-        -help         {::spicetracesurfer::gui::commands::Help plot}
+    Register {
+        info          Info                                                         query
+        focus         {::spicetracesurfer::gui::commands::pane::Focus plot}        mutation
+        hide          {::spicetracesurfer::gui::commands::pane::Hide plot}         mutation
+        show          {::spicetracesurfer::gui::commands::pane::Show plot}         mutation
+        remove        Remove                                                       mutation
+        undock        {::spicetracesurfer::gui::commands::pane::Undock plot}       mutation
+        dock          {::spicetracesurfer::gui::commands::pane::Dock plot}         mutation
+        lock          {::spicetracesurfer::gui::commands::pane::Lock plot}         mutation
+        swap          {::spicetracesurfer::gui::commands::pane::Swap plot}         mutation
+        move          {::spicetracesurfer::gui::commands::pane::Move plot}         mutation
+        proportions   {::spicetracesurfer::gui::commands::pane::Proportions plot}  configuration
+        list          List                                                         query
+        add           Add                                                          mutation
+        rename        Rename                                                       mutation
+        configure     Configure                                                    configuration
+        inherit       Inherit                                                      mutation
+        reset         Reset                                                        mutation
+        export        Export                                                       control
     }
 
     proc Info {session args} {
@@ -1708,12 +1796,11 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
 namespace eval ::spicetracesurfer::gui::commands::track {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        list          List
-        info          Info
-        add           Add
-        remove        Remove
-        -help         {::spicetracesurfer::gui::commands::Help track}
+    Register {
+        list          List          query
+        info          Info          query
+        add           Add           mutation
+        remove        Remove        mutation
     }
 
     proc Order {w} {
@@ -1813,17 +1900,16 @@ namespace eval ::spicetracesurfer::gui::commands::track {
 
 namespace eval ::spicetracesurfer::gui::commands::element {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        list          List
-        info          Info
-        axis          Axis
-        configure     Configure
-        reset         Reset
-        selected      Selected
-        clear         Clear
-        select        Select
-        remove        Remove
-        -help         {::spicetracesurfer::gui::commands::Help element}
+    Register {
+        list          List          query
+        info          Info          query
+        axis          Axis          mutation
+        configure     Configure     configuration
+        reset         Reset         mutation
+        selected      Selected      query
+        clear         Clear         mutation
+        select        Select        mutation
+        remove        Remove        mutation
     }
 
     proc Elements {w opts} {
@@ -2067,15 +2153,14 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
 namespace eval ::spicetracesurfer::gui::commands::axis {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        list          List
-        info          Info
-        add           Add
-        rename        Rename
-        configure     Configure
-        reset         Reset
-        remove        Remove
-        -help         {::spicetracesurfer::gui::commands::Help axis}
+    Register {
+        list          List          query
+        info          Info          query
+        add           Add           mutation
+        rename        Rename        mutation
+        configure     Configure     configuration
+        reset         Reset         mutation
+        remove        Remove        mutation
     }
 
     proc Add {session args} {
@@ -2271,18 +2356,17 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
 
 namespace eval ::spicetracesurfer::gui::commands::view {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        get           Get
-        autoscale     Autoscale
-        set           Set
-        zoom          Zoom
-        pan           Pan
-        scale         Scale
-        previous      Previous
-        reset         Reset
-        cancel        Cancel
-        crosshairs    Crosshairs
-        -help         {::spicetracesurfer::gui::commands::Help view}
+    Register {
+        get           Get           query
+        autoscale     Autoscale     mutation
+        set           Set           mutation
+        zoom          Zoom          mutation
+        pan           Pan           mutation
+        scale         Scale         mutation
+        previous      Previous      mutation
+        reset         Reset         mutation
+        cancel        Cancel        interface
+        crosshairs    Crosshairs    configuration
     }
 
     proc Navigate {session operation opts} {
@@ -2541,14 +2625,13 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
 namespace eval ::spicetracesurfer::gui::commands::record {
     namespace path [namespace parent]
-    namespace ensemble create -parameters {session} -prefixes false -map {
-        start    Start
-        stop     Stop
-        clear    Clear
-        status   Status
-        commands Commands
-        save     Save
-        -help    {::spicetracesurfer::gui::commands::Help record}
+    Register {
+        start         Start         control
+        stop          Stop          control
+        clear         Clear         control
+        status        Status        query
+        commands      Commands      query
+        save          Save          control
     }
 
     proc Start {session args} {

@@ -323,6 +323,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#application-commands">Application commands</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#reading-and-editing-settings">Reading and editing settings</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#fixed-pages-and-property-inspection">Fixed pages and property inspection</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#resetting-properties">Resetting properties</a></li>
@@ -885,18 +886,106 @@ A query returns Tcl values suitable for another command. No script needs to pars
 <li><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-plotGrid</span> <span class="pre">on</span></code> updates following plots. <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span> <span class="pre">$scope</span> <span class="pre">-plotgrid</span> <span class="pre">off</span></code> makes a local edit. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span> <span class="pre">$scope</span></code> to copy the current defaults once or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span> <span class="pre">$scope</span> <span class="pre">true</span></code> to follow future changes. <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code> returns all settings, including startup-only options.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code> and <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">list</span></code> take a plot title. Supply a local name as the next argument to the corresponding <code class="docutils literal notranslate"><span class="pre">info</span></code> operation. <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code> returns a dictionary accepted by <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code>. Navigation shares history with the toolbar. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code> for file output.</p></li>
 </ul>
-<p>Each group in <code class="docutils literal notranslate"><span class="pre">guiCommands.tcl</span></code> is a Tcl namespace ensemble with an explicit map and disabled
-prefix matching. For example, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span></code> maps to <code class="docutils literal notranslate"><span class="pre">plot::List</span></code>. Capitalized procedure names keep
-Tcl’s <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">info</span></code> and <code class="docutils literal notranslate"><span class="pre">set</span></code> available inside the implementation namespaces. The application
-aliases supply the session through the ensemble’s leading parameter. A bare group defaults to
-<code class="docutils literal notranslate"><span class="pre">-help</span></code>. The map determines the operations reported by <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span> <span class="pre">-group</span></code> and group help.
-The panel and plot maps reuse the same pane procedures by binding the layout kind in the prefix.</p>
-<p>Keep GUI and console operations together when adding a feature. Implement the behaviour in the
-owning class, add a procedure with its argparse definition to the appropriate ensemble namespace,
-and add its public name to the map. Call <code class="docutils literal notranslate"><span class="pre">Parse</span></code> before resolving widgets so help has no side effects.
-For a new group, also add its name to <code class="docutils literal notranslate"><span class="pre">Groups</span></code>. Test the shared action through the embedded console
-in <code class="docutils literal notranslate"><span class="pre">sessionIntegration.test</span></code>. Session creation checks all aliases for collisions before installation.
-Closing the session removes its aliases and preserves unrelated procedures and variables in <code class="docutils literal notranslate"><span class="pre">::app</span></code>.</p>
+</section>
+<section id="command-registration-and-responsibilities">
+<span id="r-spicetracesurfer-gui-command-registration-and-responsibilities"></span><span id="r-3a3aspicetracesurfer3a3aguiqzcommand20registration20and20responsibilities"></span><h3>Command registration and responsibilities<a class="headerlink" href="#command-registration-and-responsibilities" title="Link to this heading"></a></h3>
+<p>Each public group in <code class="docutils literal notranslate"><span class="pre">guiCommands.tcl</span></code> declares its operations once. A row in <code class="docutils literal notranslate"><span class="pre">Register</span></code>
+contains the public name, a Tcl command prefix and the declared kind. For example, the
+preferences group registers the following operations before defining its procedures.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">namespace</span><span class="w"> </span>eval<span class="w"> </span><span class="o">::</span>spicetracesurfer::gui::commands::prefs<span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="k">namespace</span><span class="w"> </span>path<span class="w"> </span><span class="k">[namespace</span><span class="w"> </span>parent<span class="k">]</span>
+<span class="w">    </span><span class="nv">Register</span><span class="w"> </span><span class="k">{</span>
+<span class="w">        </span><span class="nv">get</span><span class="w">           </span>Get<span class="w">           </span>query
+<span class="w">        </span><span class="k">set</span><span class="w">           </span>Set<span class="w">           </span>mutation
+<span class="w">        </span><span class="nv">reset</span><span class="w">         </span>Reset<span class="w">         </span>mutation
+<span class="w">        </span><span class="nv">show</span><span class="w">          </span>Show<span class="w">          </span>interface
+<span class="w">    </span><span class="k">}</span>
+<span class="k">}</span>
+</pre></div>
+</div>
+<p><strong>Registration.</strong> <code class="docutils literal notranslate"><span class="pre">Register</span></code> validates every row before creating the exact-match namespace
+ensemble. It supplies the hidden session parameter and the shared <code class="docutils literal notranslate"><span class="pre">-help</span></code> operation.
+A handler can be a local procedure such as <code class="docutils literal notranslate"><span class="pre">Get</span></code> or a prefix with bound arguments.
+For example, panel and plot commands bind different layout names to the same pane handlers.
+Capitalized handler names leave Tcl’s <code class="docutils literal notranslate"><span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">info</span></code> and <code class="docutils literal notranslate"><span class="pre">set</span></code> available inside each namespace.</p>
+<p><strong>Storage.</strong> The ensemble map holds the executable prefixes. The <code class="docutils literal notranslate"><span class="pre">Metadata</span></code> dictionary in
+<code class="docutils literal notranslate"><span class="pre">::spicetracesurfer::gui::commands</span></code> holds the policy shared by all sessions. Its nested keys
+are group, operation and field. For example, <code class="docutils literal notranslate"><span class="pre">dict</span> <span class="pre">get</span> <span class="pre">$Metadata</span> <span class="pre">prefs</span> <span class="pre">show</span> <span class="pre">kind</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">interface</span></code>. The <code class="docutils literal notranslate"><span class="pre">Groups</span></code> procedure reads the outer keys in registration order. The session
+uses them to install its aliases, the manual generator uses them to find handlers, and the
+integration suite uses them to check coverage. Closing a session removes its own aliases.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+<col style="width: 25.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Declared kind</p></th>
+<th class="head"><p>Responsibility</p></th>
+<th class="head"><p>Examples</p></th>
+<th class="head"><p>Recorded</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">query</span></code></p></td>
+<td><p>Read existing state</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code>, <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">status</span></code></p></td>
+<td><p>Never</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">mutation</span></code></p></td>
+<td><p>Change replayable state</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">add</span></code>, <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code></p></td>
+<td><p>On success</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">interface</span></code></p></td>
+<td><p>Operate the user interface</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code>, <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code></p></td>
+<td><p>Never</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">configuration</span></code></p></td>
+<td><p>Read or edit by argument</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code></p></td>
+<td><p>Edits only</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">control</span></code></p></td>
+<td><p>Control execution or output</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code></p></td>
+<td><p>Never</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Discovery.</strong> <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span></code> returns group names. With <code class="docutils literal notranslate"><span class="pre">-group</span></code> it returns operation
+names in that group. With only <code class="docutils literal notranslate"><span class="pre">-kind</span></code> it returns a list of two-word Tcl lists, preserving
+the group for repeated operation names. Combining both switches filters within a group.
+An empty match returns an empty list. Discovery omits the automatic help entry and the
+<code class="docutils literal notranslate"><span class="pre">evaluate</span></code> alias, whose registered operation is <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">evaluate</span></code>.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>group<span class="w"> </span>prefs<span class="w"> </span><span class="o">-</span>kind<span class="w"> </span>interface
+<span class="c"># show</span>
+<span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>group<span class="w"> </span>axis<span class="w"> </span><span class="o">-</span>kind<span class="w"> </span>mutation
+<span class="c"># add rename reset remove</span>
+<span class="k">foreach</span><span class="w"> </span>command<span class="w"> </span><span class="k">[</span><span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>kind<span class="w"> </span>configuration<span class="k">]</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="nb">lassign</span><span class="w"> </span><span class="nv">$command</span><span class="w"> </span>group<span class="w"> </span>operation
+<span class="w">    </span><span class="nb">puts</span><span class="w"> </span><span class="s2">"</span><span class="o">$</span><span class="s2">group </span><span class="o">$</span><span class="s2">operation"</span>
+<span class="k">}</span>
+</pre></div>
+</div>
+<p><strong>Execution.</strong> Discovery reports the declared kind. <code class="docutils literal notranslate"><span class="pre">CommandKind</span></code> resolves the current
+invocation before <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">Execute</span></code> schedules an inspector refresh or starts recording.
+Help is always a query. For settings, <code class="docutils literal notranslate"><span class="pre">ConfigurationQuery</span></code> distinguishes an address and
+optional switch from an edit. For panel and plot proportions, supplying <code class="docutils literal notranslate"><span class="pre">-weights</span></code> requests
+an edit. The handler still owns argparse validation, name resolution and widget calls.</p>
+<p>Only mutations enter the recording guard. For example, <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code> opens the dialog
+without holding the guard. Apply submits <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>, and the recorder keeps just the
+changed preferences. Cancel alone leaves no entry. Likewise, <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code> ends a pending
+gesture. Pane focus remains a mutation because focusing a plot can select its tab.
+Evaluator scripts, exports and recorder controls run outside the replay script.</p>
+<p><strong>Adding an operation.</strong> Add a row to the group’s <code class="docutils literal notranslate"><span class="pre">Register</span></code> block and a documented handler.
+For a new group, create its namespace with the parent on its namespace path as shown above.
+Call <code class="docutils literal notranslate"><span class="pre">Parse</span></code> or <code class="docutils literal notranslate"><span class="pre">ParseConfiguration</span></code> before resolving widgets. Keep behaviour in the owning
+class, route application gestures through the session and test both command discovery and
+recording in <code class="docutils literal notranslate"><span class="pre">sessionIntegration.test</span></code>.</p>
 </section>
 <section id="reading-and-editing-settings">
 <span id="r-spicetracesurfer-gui-reading-and-editing-settings"></span><span id="r-3a3aspicetracesurfer3a3aguiqzreading20and20editing20settings"></span><h3>Reading and editing settings<a class="headerlink" href="#reading-and-editing-settings" title="Link to this heading"></a></h3>
@@ -928,8 +1017,8 @@ named Power, these commands read the settings and title of the second one, then 
 </pre></div>
 </div>
 <p><strong>Convention for future commands.</strong> Give each new settings command the same three forms.
-Register its target arguments in <code class="docutils literal notranslate"><span class="pre">ConfigurationQuery</span></code> and use <code class="docutils literal notranslate"><span class="pre">ParseConfiguration</span></code> in the
-ensemble handler. Derive readable switches from the argparse specification and the live
+Declare the operation as <code class="docutils literal notranslate"><span class="pre">configuration</span></code>, describe its target in <code class="docutils literal notranslate"><span class="pre">ConfigurationQuery</span></code>, and
+use <code class="docutils literal notranslate"><span class="pre">ParseConfiguration</span></code> in the handler. Derive readable switches from the argparse spec and live
 values exposed by <code class="docutils literal notranslate"><span class="pre">info</span></code>. Keep address selectors separate from properties. Return the query
 result before invoking a setter. The session uses the same classification before scheduling
 inspector refreshes or sampling the recorder. Test that reads preserve inheritance, selection,
@@ -1565,12 +1654,12 @@ Explicitly handled errors must not be raised again from a GUI callback.</p>
 <section id="choosing-a-route-for-a-new-feature">
 <span id="r-spicetracesurfer-gui-choosing-a-route-for-a-new-feature"></span><span id="r-3a3aspicetracesurfer3a3aguiqzchoosing20a20route20for20a20new20feature"></span><h3>Choosing a route for a new feature<a class="headerlink" href="#choosing-a-route-for-a-new-feature" title="Link to this heading"></a></h3>
 <p>Start with the public command and its arguments. Keep widget behavior in the owning class and
-put parsing, name resolution and validation in the ensemble handler. Register the subcommand in
-the ensemble map and document its arguments in Ruff and argparse. Then choose who initiates the edit.</p>
+put parsing, name resolution and validation in the ensemble handler. Declare the operation and
+its kind in <code class="docutils literal notranslate"><span class="pre">Register</span></code>. Document its arguments in Ruff and argparse. Then choose who initiates the edit.</p>
 <ul class="simple">
 <li><p><strong>Application callback before the edit.</strong> Collect the accepted dialog values or menu choice, translate internal references into public names and call <code class="docutils literal notranslate"><span class="pre">my</span> <span class="pre">GuiAction</span></code> with separate Tcl words. Leave cancellation in the callback. Let <code class="docutils literal notranslate"><span class="pre">Execute</span></code> record the successful change once. For a new plot gesture, add the translation to <code class="docutils literal notranslate"><span class="pre">PlotAction</span></code> and keep a standalone implementation in the widget. For a tree edit, reuse the session callback from the inspector. Test both paths with recording disabled as well as enabled.</p></li>
 <li><p><strong>Widget notification after the edit.</strong> A sash drag has already changed the split. In <code class="docutils literal notranslate"><span class="pre">LayoutChanged</span></code>, use the previous layout index to identify the split and record its final weights as a proportions command. Calling <code class="docutils literal notranslate"><span class="pre">Execute</span></code> here would apply the edit a second time. Ignore events during command execution and compare queued changes with the saved baseline.</p></li>
-<li><p><strong>Read-only operation.</strong> Check the exclusions in <code class="docutils literal notranslate"><span class="pre">Execute</span></code> when adding a query or a command with both query and setter forms. Keep help, inspection and canceled dialogs out of the script.</p></li>
+<li><p><strong>Read-only operation.</strong> Declare a pure read as <code class="docutils literal notranslate"><span class="pre">query</span></code>. For a command that also accepts edits, use <code class="docutils literal notranslate"><span class="pre">configuration</span></code> and test both forms. Keep the classification in the registration and argument handling code so <code class="docutils literal notranslate"><span class="pre">Execute</span></code> can apply one policy across all groups.</p></li>
 </ul>
 <p>In <code class="docutils literal notranslate"><span class="pre">sessionIntegration.test</span></code>, check the typed command and the GUI action, assert one recorded
 change and replay it in a fresh session with the same inputs. Check the resulting widget state

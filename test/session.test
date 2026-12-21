@@ -6,6 +6,51 @@ source [file join [file dirname [info script]] .. src guiClasses.tcl]
 
 testConstraint displayAvailable [expr {![catch {package require Tk}]}]
 
+test registration-1.1 {reject malformed declarations without publishing a partial group} -setup {
+    set root ::spicetracesurfer::gui::commands
+    set ns ${root}::invalidGroup
+    namespace eval $ns {namespace path [namespace parent]}
+    set original [set ${root}::Metadata]
+} -body {
+    set rejected {}
+    foreach spec {
+        {}
+        {list List}
+        {list List undocumented}
+        {list List query list Other mutation}
+        {-help Help query}
+        {get {} query}
+    } {
+        lappend rejected [catch {namespace eval $ns [list Register $spec]}]
+    }
+    list $rejected [expr {$original eq [set ${root}::Metadata]}] [namespace ensemble exists $ns]
+} -cleanup {
+    namespace delete $ns
+} -result {{1 1 1 1 1 1} 1 0}
+
+test registration-1.2 {declared kinds resolve to a policy for the supplied arguments} -body {
+    set root ::spicetracesurfer::gui::commands
+    set kinds {}
+    foreach call {
+        {plot configure {Plot 1} -plotgrid}
+        {plot configure {Plot 1} -plotgrid on}
+        {axis configure Scope Power -track track2}
+        {axis configure Scope Power -track track2 -title {}}
+        {element configure Scope line1 -label -help}
+        {view crosshairs Scope -halo}
+        {plot proportions -weights -level 0}
+        {panel proportions Console -weights {2 1}}
+        {data remove -help}
+        {data remove -- -help}
+        {prefs show}
+        {session close}
+    } {
+        lassign $call group operation
+        lappend kinds [${root}::CommandKind $group $operation [lrange $call 2 end]]
+    }
+    set kinds
+} -result {query mutation query mutation mutation query query mutation query mutation interface control}
+
 namespace eval ::revealtest {
     # Exercise the Windows startup sequence directly on any Tk display.
     variable helper ::spicetracesurfer::gui::WindowReveal

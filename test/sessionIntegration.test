@@ -161,7 +161,7 @@ namespace eval ::integration {
     proc monitor {action} {
         variable expected
         set root ::spicetracesurfer::gui::commands
-        foreach group [set ${root}::Groups] {
+        foreach group [${root}::Groups] {
             if {$action eq {add}} {
                 foreach op [${root}::Operations $group] {
                     lappend expected [list $group $op]
@@ -1109,6 +1109,72 @@ test commands-1.6 {native ensemble maps control discovery, exact matching and he
 } -cleanup ::app::cleanup -result {1 1 1 1 1 1 {::list ::info} ::set {{Plot 1}}}
 
 ### Record and replay through the real application console and widget callbacks
+
+test commands-kind-1.1 {TkCon filters declared kinds globally or within one group} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::tkcon::EmbeddedEval {
+        list [session commands -kind interface] [session commands -group axis -kind mutation] \
+                [session commands -kind query -group plot] [session commands -kind configuration] \
+                [session commands -group record -kind control] [session commands -group data -kind interface] \
+                [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
+    }
+} -cleanup ::app::cleanup -result [list {{session context} {session properties} {prefs show} {view cancel}} \
+        {add rename reset remove} {info list} {{panel proportions} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
+        {start stop clear save} {} 1 1]
+
+test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set root ::spicetracesurfer::gui::commands
+    set groups [::app::session commands]
+    set expected {}
+    foreach group $groups {
+        set map [namespace ensemble configure ${root}::$group -map]
+        foreach op [dict keys [dict remove $map -help]] {
+            lappend expected [list $group $op]
+        }
+    }
+    set found {}
+    foreach kind {query mutation interface configuration control} {
+        set local {}
+        foreach group $groups {
+            foreach op [::app::session commands -group $group -kind $kind] {
+                lappend local [list $group $op]
+            }
+        }
+        if {$local ne [::app::session commands -kind $kind]} {
+            error "Inconsistent discovery for $kind"
+        }
+        lappend found {*}$local
+    }
+    expr {[lsort $found] eq [lsort $expected]}
+} -cleanup ::app::cleanup -result 1
+
+test commands-kind-1.3 {only successful mutations reach the recording across all five kinds} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::record start
+} -body {
+    ::app::session commands -kind mutation
+    ::app::session properties plot {Plot 1}
+    ::app::prefs show
+    .app.preferences.container.buttons.cancel invoke
+    ::app::view cancel {Plot 1}
+    ::app::session evaluate {set a 1}
+    ::app::record status
+    ::app::panel proportions Console
+    ::app::panel proportions Console -weights {2 1}
+    ::app::plot configure {Plot 1} -plotgrid
+    ::app::plot configure {Plot 1} -plotgrid on
+    catch {::app::plot configure {Plot 1} -plotgrid invalid}
+    ::app::plot reset {Plot 1}
+    update
+    ::app::record stop
+} -cleanup ::app::cleanup -result [list {panel proportions Console -weights {2 1}} \
+        {plot configure {Plot 1} -plotgrid on} {plot reset {Plot 1}}]
 
 test recording-1.1 {menu and TkCon share a buffer, exclude queries, errors, help and queued echoes} \
         -constraints displayAvailable -setup {

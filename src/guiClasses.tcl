@@ -127,19 +127,79 @@ namespace eval ::spicetracesurfer::gui {
           argument to the corresponding `info` operation. `view get` returns a dictionary accepted by
           `view set`. Navigation shares history with the toolbar. Use `plot export` for file output.
 
-        Each group in `guiCommands.tcl` is a Tcl namespace ensemble with an explicit map and disabled
-        prefix matching. For example, `plot list` maps to `plot::List`. Capitalized procedure names keep
-        Tcl's `list`, `info` and `set` available inside the implementation namespaces. The application
-        aliases supply the session through the ensemble's leading parameter. A bare group defaults to
-        `-help`. The map determines the operations reported by `session commands -group` and group help.
-        The panel and plot maps reuse the same pane procedures by binding the layout kind in the prefix.
+        ### Command registration and responsibilities
 
-        Keep GUI and console operations together when adding a feature. Implement the behaviour in the
-        owning class, add a procedure with its argparse definition to the appropriate ensemble namespace,
-        and add its public name to the map. Call `Parse` before resolving widgets so help has no side effects.
-        For a new group, also add its name to `Groups`. Test the shared action through the embedded console
-        in `sessionIntegration.test`. Session creation checks all aliases for collisions before installation.
-        Closing the session removes its aliases and preserves unrelated procedures and variables in `::app`.
+        Each public group in `guiCommands.tcl` declares its operations once. A row in `Register`
+        contains the public name, a Tcl command prefix and the declared kind. For example, the
+        preferences group registers the following operations before defining its procedures.
+
+        ```tcl
+        namespace eval ::spicetracesurfer::gui::commands::prefs {
+            namespace path [namespace parent]
+            Register {
+                get           Get           query
+                set           Set           mutation
+                reset         Reset         mutation
+                show          Show          interface
+            }
+        }
+        ```
+
+        **Registration.** `Register` validates every row before creating the exact-match namespace
+        ensemble. It supplies the hidden session parameter and the shared `-help` operation.
+        A handler can be a local procedure such as `Get` or a prefix with bound arguments.
+        For example, panel and plot commands bind different layout names to the same pane handlers.
+        Capitalized handler names leave Tcl's `list`, `info` and `set` available inside each namespace.
+
+        **Storage.** The ensemble map holds the executable prefixes. The `Metadata` dictionary in
+        `::spicetracesurfer::gui::commands` holds the policy shared by all sessions. Its nested keys
+        are group, operation and field. For example, `dict get $Metadata prefs show kind` returns
+        `interface`. The `Groups` procedure reads the outer keys in registration order. The session
+        uses them to install its aliases, the manual generator uses them to find handlers, and the
+        integration suite uses them to check coverage. Closing a session removes its own aliases.
+
+        | Declared kind   | Responsibility              | Examples                            | Recorded   |
+        |-----------------|-----------------------------|-------------------------------------|------------|
+        | `query`         | Read existing state         | `plot info`, `record status`        | Never      |
+        | `mutation`      | Change replayable state     | `trace add`, `prefs set`            | On success |
+        | `interface`     | Operate the user interface  | `prefs show`, `session properties`  | Never      |
+        | `configuration` | Read or edit by argument    | `axis configure`, `view crosshairs` | Edits only |
+        | `control`       | Control execution or output | `record start`, `plot export`       | Never      |
+
+        **Discovery.** `session commands` returns group names. With `-group` it returns operation
+        names in that group. With only `-kind` it returns a list of two-word Tcl lists, preserving
+        the group for repeated operation names. Combining both switches filters within a group.
+        An empty match returns an empty list. Discovery omits the automatic help entry and the
+        `evaluate` alias, whose registered operation is `session evaluate`.
+
+        ```tcl
+        session commands -group prefs -kind interface
+        # show
+        session commands -group axis -kind mutation
+        # add rename reset remove
+        foreach command [session commands -kind configuration] {
+            lassign $command group operation
+            puts "$group $operation"
+        }
+        ```
+
+        **Execution.** Discovery reports the declared kind. `CommandKind` resolves the current
+        invocation before `Session Execute` schedules an inspector refresh or starts recording.
+        Help is always a query. For settings, `ConfigurationQuery` distinguishes an address and
+        optional switch from an edit. For panel and plot proportions, supplying `-weights` requests
+        an edit. The handler still owns argparse validation, name resolution and widget calls.
+
+        Only mutations enter the recording guard. For example, `prefs show` opens the dialog
+        without holding the guard. Apply submits `prefs set`, and the recorder keeps just the
+        changed preferences. Cancel alone leaves no entry. Likewise, `view cancel` ends a pending
+        gesture. Pane focus remains a mutation because focusing a plot can select its tab.
+        Evaluator scripts, exports and recorder controls run outside the replay script.
+
+        **Adding an operation.** Add a row to the group's `Register` block and a documented handler.
+        For a new group, create its namespace with the parent on its namespace path as shown above.
+        Call `Parse` or `ParseConfiguration` before resolving widgets. Keep behaviour in the owning
+        class, route application gestures through the session and test both command discovery and
+        recording in `sessionIntegration.test`.
 
         ### Reading and editing settings
 
@@ -176,8 +236,8 @@ namespace eval ::spicetracesurfer::gui {
         ```
 
         **Convention for future commands.** Give each new settings command the same three forms.
-        Register its target arguments in `ConfigurationQuery` and use `ParseConfiguration` in the
-        ensemble handler. Derive readable switches from the argparse specification and the live
+        Declare the operation as `configuration`, describe its target in `ConfigurationQuery`, and
+        use `ParseConfiguration` in the handler. Derive readable switches from the argparse spec and live
         values exposed by `info`. Keep address selectors separate from properties. Return the query
         result before invoking a setter. The session uses the same classification before scheduling
         inspector refreshes or sampling the recorder. Test that reads preserve inheritance, selection,
@@ -721,8 +781,8 @@ namespace eval ::spicetracesurfer::gui {
         ### Choosing a route for a new feature
 
         Start with the public command and its arguments. Keep widget behavior in the owning class and
-        put parsing, name resolution and validation in the ensemble handler. Register the subcommand in
-        the ensemble map and document its arguments in Ruff and argparse. Then choose who initiates the edit.
+        put parsing, name resolution and validation in the ensemble handler. Declare the operation and
+        its kind in `Register`. Document its arguments in Ruff and argparse. Then choose who initiates the edit.
 
         * **Application callback before the edit.** Collect the accepted dialog values or menu choice,
           translate internal references into public names and call `my GuiAction` with separate Tcl words.
@@ -734,8 +794,9 @@ namespace eval ::spicetracesurfer::gui {
           `LayoutChanged`, use the previous layout index to identify the split and record its final
           weights as a proportions command. Calling `Execute` here would apply the edit a second time.
           Ignore events during command execution and compare queued changes with the saved baseline.
-        * **Read-only operation.** Check the exclusions in `Execute` when adding a query or a command
-          with both query and setter forms. Keep help, inspection and canceled dialogs out of the script.
+        * **Read-only operation.** Declare a pure read as `query`. For a command that also accepts
+          edits, use `configuration` and test both forms. Keep the classification in the registration
+          and argument handling code so `Execute` can apply one policy across all groups.
 
         In `sessionIntegration.test`, check the typed command and the GUI action, assert one recorded
         change and replay it in a fresh session with the same inputs. Check the resulting widget state
@@ -3922,17 +3983,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Returns: The ensemble result. Command errors propagate to the caller.
         set ensemble ::spicetracesurfer::gui::commands::$group
-        if {$args eq {-help} || [llength [::spicetracesurfer::gui::commands::ConfigurationQuery \
-                [list $group $operation] $args]]} {
-            tailcall $ensemble [self] $operation {*}$args
-        }
-        if {$operation ni {-help info list get current layout selected export} && $group ni {view record}} {
+        set kind [::spicetracesurfer::gui::commands::CommandKind $group $operation $args]
+        if {$kind eq {mutation}} {
             my QueueProperties
         }
-        if {!$Recording || $Executing || $group in {record session} || $operation in {
-                -help list info get current layout selected export
-            } || ($group eq {prefs} && $operation eq {show}) ||
-            ($operation eq {proportions} && [lsearch -exact [lrange $args 1 end] -weights] < 0)} {
+        if {$kind ne {mutation} || !$Recording || $Executing} {
             tailcall $ensemble [self] $operation {*}$args
         }
         my TabSelected

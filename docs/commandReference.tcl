@@ -18,7 +18,7 @@ namespace eval ::commandReference {
         set implementations [namespace current]::implementations
         namespace eval $reference {}
         namespace eval $implementations {}
-        foreach group [set ${root}::Groups] {
+        foreach group [${root}::Groups] {
             set map {}
             dict for {operation prefix} [namespace ensemble configure ${root}::$group -map] {
                 set body [info body [lindex $prefix 0]]

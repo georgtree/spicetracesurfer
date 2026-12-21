@@ -324,6 +324,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#application-commands">Application commands</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#command-registration-and-responsibilities">Command registration and responsibilities</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reading-and-editing-settings">Reading and editing settings</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#fixed-pages-and-property-inspection">Fixed pages and property inspection</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#resetting-properties">Resetting properties</a></li>
@@ -2240,7 +2241,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3asession20close"><span class="std std-ref">close</span></a></dt><dd><p>Close the application.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3asession20commands"><span class="std std-ref">commands</span></a></dt><dd><p>List groups or the operations in one group.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3asession20commands"><span class="std std-ref">commands</span></a></dt><dd><p>Discover groups and operations in registration order.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3asession20context"><span class="std std-ref">context</span></a></dt><dd><p>Query or switch the embedded console namespace.</p>
 </dd>
@@ -2272,17 +2273,25 @@ defaults.</p>
 </section>
 <section id="session-commands">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20commands"></span><span id="index-171"></span><span id="index-170"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span></code><a class="headerlink" href="#session-commands" title="Link to this heading"></a></h3>
-<p>List groups or the operations in one group.</p>
-<pre class="literal-block"><strong>session commands</strong> <em>?-group name?</em></pre>
+<p>Discover groups and operations in registration order.</p>
+<pre class="literal-block"><strong>session commands</strong> <em>?-group name? ?-kind kind?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">-group</span> <span class="pre">name</span></code></dt><dd><p>Command group.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-group</span> <span class="pre">name</span></code></dt><dd><p>Limit the result to one command group.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-kind</span> <span class="pre">kind</span></code></dt><dd><p>Filter by query, mutation, interface, configuration or control.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">-help</span></code> to discover plot operations and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span> <span class="pre">-help</span></code> for the arguments of one operation.</p>
+<p>The filter uses the declared kind. A configuration operation stays in that category
+whether the last call read or changed a setting. Help switches are omitted.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>kind<span class="w"> </span>interface
+<span class="nv">session</span><span class="w"> </span>commands<span class="w"> </span><span class="o">-</span>group<span class="w"> </span>axis<span class="w"> </span><span class="o">-</span>kind<span class="w"> </span>mutation
+</pre></div>
+</div>
 <p class="rubric">Return value</p>
-<p>A list of group names, or the operations in the requested group.</p>
+<p>Group names by default, operation names with -group, or a list of
+{group operation} pairs with -kind alone. An empty match returns an empty list.</p>
 </section>
 <section id="session-context">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20context"></span><span id="index-173"></span><span id="index-172"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">context</span></code><a class="headerlink" href="#session-context" title="Link to this heading"></a></h3>

@@ -181,7 +181,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession close\fP
 .br
-\fBsession commands\fP \fI?-group name?\fP
+\fBsession commands\fP \fI?-group name? ?-kind kind?\fP
 .br
 \fBsession context\fP \fI?target?\fP
 .br
@@ -2778,7 +2778,7 @@ List the operations available in this command group\&.
 Close the application\&.
 .TP
 \fIcommands\fP
-List groups or the operations in one group\&.
+Discover groups and operations in registration order\&.
 .TP
 \fIcontext\fP
 Query or switch the embedded console namespace\&.
@@ -2833,9 +2833,9 @@ An empty string\&.
 \fBsession commands\fR (::commandReference::public)
 .RE
 .PP
-List groups or the operations in one group\&.
+Discover groups and operations in registration order\&.
 .RS 4n
-\fBsession commands\fP \fI?-group name?\fP
+\fBsession commands\fP \fI?-group name? ?-kind kind?\fP
 .br
 .RE
 .PP
@@ -2843,16 +2843,28 @@ List groups or the operations in one group\&.
 .RS 4n
 .TP
 -group name
-Command group\&.
+Limit the result to one command group\&.
+.TP
+-kind kind
+Filter by query, mutation, interface, configuration or control\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
-Use plot -help to discover plot operations and plot add -help for the arguments of one operation\&.
+The filter uses the declared kind\&. A configuration operation stays in that category
+whether the last call read or changed a setting\&. Help switches are omitted\&.
+.PP
+.RS 4n
+.nf
+session commands -kind interface
+session commands -group axis -kind mutation
+.fi
+.RE
 .PP
 \fBReturn value\fR
 .PP
-A list of group names, or the operations in the requested group\&.
+Group names by default, operation names with -group, or a list of
+{group operation} pairs with -kind alone\&. An empty match returns an empty list\&.
 .PP
 .RS -4n
 \fBsession context\fR (::commandReference::public)
