@@ -138,6 +138,25 @@ test propertyEditor-1.6 {identical display labels keep distinct command argument
     destroy .sheet
 } -result {{axis second} {a → b → c}}
 
+test propertyEditor-reset-1.1 {reset is optional, cancels drafts and follows callback replacement} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+    set rows {name {Name original text}}
+} -body {
+    set result [list [winfo manager .sheet.reset]]
+    .sheet display Example $rows ::sheettest::submit true {lappend ::submitted old}
+    .sheet display Example $rows ::sheettest::submit false {lappend ::submitted current}
+    set input [.sheet edit name]
+    $input insert end draft
+    .sheet.reset invoke
+    lappend result [winfo manager .sheet.reset] [winfo exists $input] [.sheet value name]
+    .sheet display Example $rows ::sheettest::submit false
+    .sheet.reset invoke
+    lappend result [winfo manager .sheet.reset] $::submitted
+} -cleanup {
+    destroy .sheet
+} -result {{} grid 0 original {} current}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

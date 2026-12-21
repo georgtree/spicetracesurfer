@@ -1713,6 +1713,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         info          Info
         axis          Axis
         configure     Configure
+        reset         Reset
         selected      Selected
         clear         Clear
         select        Select
@@ -1746,6 +1747,24 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         } $args]
         set w [dict get [Graph $session $opts] window]
         return [$w graph element names]
+    }
+
+    proc Reset {session args} {
+        # Restore automatic labels, visibility and normal pen styles for a batch of waveforms.
+        #  plot - Plot title.
+        #  -elements names - Local element names. Omit to reset the selection.
+        #
+        # An explicit empty list does nothing. All targets must have a trace and an exclusive automatic
+        # pen. Selection, vectors, track and axis assignments are preserved.
+        #
+        # Synopsis: plot ?-elements names?
+        # Returns: The unique element names reset, in sorted order.
+        set opts [Parse {element reset} {Restore waveform defaults} {
+            {plot -help {Plot title}}
+            {-elements= -type list -help {Element names, defaulting to the selection}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        return [Call $w ResetElements [Elements $w $opts]]
     }
 
     proc Configure {session args} {
@@ -1941,6 +1960,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         add           Add
         rename        Rename
         configure     Configure
+        reset         Reset
         remove        Remove
         -help         {::spicetracesurfer::gui::commands::Help axis}
     }
@@ -2021,6 +2041,26 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         } $args]
         set w [dict get [Graph $session $opts] window]
         return [dict values [$w axisReferences [dict get $opts track]]]
+    }
+
+    proc Reset {session args} {
+        # Restore the appearance and automatic linear range of one axis.
+        #  plot - Plot title.
+        #  axis - Local axis name or RBC ID.
+        #  -track name - Scope of a track Y axis.
+        #
+        # Preserve the name, placement, quantity and waveform mappings. Managed Y titles follow
+        # their names again. Manual axes remain manual.
+        #
+        # Synopsis: plot axis ?-track name?
+        # Returns: An empty string.
+        set opts [Parse {axis reset} {Restore one axis to its defaults} {
+            {plot -help {Plot title}}
+            {axis -help {Axis name or ID}}
+            {-track= -default {} -help {Track scope}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        Call $w ResetAxis [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
     }
 
     proc Configure {session args} {

@@ -204,14 +204,63 @@ namespace eval ::spicetracesurfer::gui {
 
         The session stores object identity and resolves names at the time of each edit. Plot windows
         request inspection through `<<PlotWindowProperties>>`. The session builds rows from the
-        corresponding info command and supplies the editor with one callback. The table never writes
-        into a model object. The callback sends the public operation through Execute, so recording
+        corresponding info command and supplies edit and optional reset callbacks. The table never
+        writes into a model object. Both callbacks send public operations through Execute, so recording
         captures a successful edit once. Opening a page is navigation and does not enter the recording.
         Compatible axis paths are collected only when the chooser opens.
 
         To support another target, add its public address to `session properties`, resolve the current
         address in PropertyPath, then describe the editable fields in RefreshProperties and dispatch
         them in ApplyProperty. Additional fields from the info command are read-only by default.
+
+        #### Resetting properties
+
+        **Reset to defaults** below the table discards any uncommitted edit and resets the inspected
+        target. The button appears for plots, editable axes and waveforms on ordinary and track graphs.
+        The inspector stays on the same target even if the selection changes.
+
+        | Target   | Command         | Restored settings                               | Preserved state                            |
+        |----------|-----------------|-------------------------------------------------|--------------------------------------------|
+        | Plot     | `plot reset`    | Current session plot preferences                | Name, inheritance flag, axes and waveforms |
+        | Element  | `element reset` | Automatic label, normal pen and visibility      | Selection, vectors, axes and track         |
+        | Axis     | `axis reset`    | Title, tick appearance, direction, linear range | Name, placement, kind and quantity key     |
+
+        **Graph preferences → Reset to global preferences** still applies the current defaults once.
+        Use **Follow global preferences** to resume inheritance. Plot reset leaves explicit waveform
+        styles and custom labels intact.
+
+        **Selected waveforms → Reset to defaults** acts on the whole selection, including waveforms
+        on different tracks. The inspector resets just its pinned waveform. Both routes restore
+        the current theme's automatic style on the existing pen and use the plot's label format.
+        An empty selection or explicit empty list does nothing.
+
+        From a fresh session at the repository root, try the following commands.
+
+        ```tcl
+        data open test/tran.raw
+        set p {Plot 1}
+        set a [trace add $p {tran.raw plot0 v(vdd)}]
+        set b [trace add $p {tran.raw plot0 v(vdd)}]
+        element configure $p $a -label Supply -color red
+        element configure $p $b -linewidth 5
+        element select $p [list $a $b]
+        element reset $p
+        element reset $p -elements [list $a]
+        axis reset $p Voltage
+        plot reset $p
+        ```
+
+        Axis reset is available in Properties and the console. Use `-track` for a local Y name.
+        The axis returns to automatic limits and linear scale. Managed Y titles follow the current
+        name again. Unused secondary default slots start hidden. Reset clears edit protection so
+        automatic axes can be recycled on subsequent waveform removal. Manual axes remain manual.
+        Reset never deletes or reallocates an axis.
+
+        The session resolves the pinned target when the button is pressed. The waveform menu and
+        command share ResetElements. It checks all trace owners and pen assignments before writing,
+        keeps rollback values only during the edit and clears override metadata after success.
+        A missing trace, shared pen or externally named pen rejects the batch. The recorder stores
+        explicit waveform names once, so replay does not depend on the selection.
 
         #### Waveform properties
 
@@ -2844,7 +2893,27 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set path [join $parts { · }]
         }
         set title "[string totitle $kind] · $path"
-        $editor display $title $rows [namespace code {my ApplyProperty}] $force
+        set reset {}
+        if {$kind in {plot axis} || ($kind eq {element} && [dict exists $values followlabel])} {
+            set reset [namespace code {my ResetProperties}]
+        }
+        $editor display $title $rows [namespace code {my ApplyProperty}] $force $reset
+    }
+    method ResetProperties {} {
+        # Resolve the pinned target again, including its current plot name and track scope.
+        set path [my CurrentPropertyPath]
+        if {![llength $path]} {
+            my ClearProperties
+            return
+        }
+        set kind [lindex $PropertyTarget 0]
+        if {$kind eq {element}} {
+            lassign $path title element
+            set path [list $title -elements [list $element]]
+        } elseif {$path eq {-help}} {
+            set path [list -- -help]
+        }
+        my GuiAction $kind reset {*}$path
     }
     method ApplyProperty {key value} {
         # Route an edit through the normal command, validation and recording machinery.
@@ -3747,12 +3816,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set title [lindex $args 0]
                 set args [list $title $result]
             }
-            if {$group eq {element} && $operation eq {axis}} {
+            if {$group eq {element} && $operation in {axis reset}} {
                 # Resolve an implicit selection now so replay can run without that selection.
                 if {![llength $result]} {
                     return $result
                 }
-                set args [list {*}[lrange $args 0 1] -elements $result]
+                set last [expr {$operation eq {axis} ? 1 : 0}]
+                set args [list {*}[lrange $args 0 $last] -elements $result]
             }
             lappend Recorded [list $group $operation {*}$args]
             return $result
@@ -4103,7 +4173,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowSelectionChanged>> +[namespace code {my QueueProperties}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement %d}]
-        foreach event {TrackAdded TrackRemoved ElementsRemoved ElementsAxisChanged AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
+        foreach event {TrackAdded TrackRemoved ElementsRemoved ElementsReset ElementsAxisChanged AxisAdded AxisRemoved
+                AxisRenamed PreferencesChanged} {
             bind $w <<PlotWindow$event>> +[namespace code [list my PlotChanged $event %d]]
         }
         set toolbar [$w subwidget graphtoolbar]
@@ -4181,6 +4252,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             ElementsAxisChanged {
                 set name [[dict get $data window] axisName [dict get $data axis]]
                 lappend Recorded [list element axis $title $name -elements [dict get $data elements]]
+            }
+            ElementsReset {
+                lappend Recorded [list element reset $title -elements [dict get $data elements]]
             }
             ElementsRemoved {
                 lappend Recorded [list element remove $title -elements [dict get $data elements]]
@@ -4268,7 +4342,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 }
 
 oo::class create ::spicetracesurfer::gui::PropertyEditor {
-    variable Frame Table Cells Rows Apply Key Index Viewport NaturalWidth Initial ChoiceKeys
+    variable Frame Table Cells Rows Apply Reset Key Index Viewport NaturalWidth Initial ChoiceKeys
     self method unknown {w args} {
         # Construct an editor at a widget path.
         #  w - Frame pathname or class method.
@@ -4287,6 +4361,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set Key {}
         set Rows {}
         set Apply {}
+        set Reset {}
         set Index {}
         set Cells(0,0) Property
         set Cells(0,1) Value
@@ -4303,6 +4378,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         bind $Viewport <Configure> [namespace code {my FitTable}]
         ttk::scrollbar $w.y -orient vertical -command [list $Table yview]
         ttk::scrollbar $w.x -orient horizontal -command [list $Viewport xview]
+        ttk::button $w.reset -text {Reset to defaults} -command [namespace code {my ResetSheet}]
         grid $w.title -row 0 -column 0 -columnspan 2 -sticky ew
         grid $Viewport -row 1 -column 0 -sticky nsew
         grid $w.y -row 1 -column 1 -sticky ns
@@ -4375,7 +4451,14 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         $Viewport itemconfigure sheet -width $width -height $height
         $Viewport configure -scrollregion [list 0 0 $width $height]
     }
-    method display {title rows command {force true}} {
+    method ResetSheet {} {
+        # Discard any draft before restoring the inspected object.
+        if {$Reset ne {}} {
+            my cancel
+            return [uplevel #0 [list {*}$Reset]]
+        }
+    }
+    method display {title rows command {force true} {reset {}}} {
         # Replace the sheet. Each key identifies one row independently of its caption.
         #  title - Description of the current target.
         #  rows - Ordered dictionary of keys to lists containing caption, value and optional editor.
@@ -4386,10 +4469,18 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         #    stored value. The callback receives the underlying value even for duplicate labels.
         #  command - Command prefix receiving the key and proposed value. Return false to reject.
         #  force - Set false for a refresh to preserve an unchanged sheet and any pending edit.
-        if {!$force && $rows eq $Rows && $title eq [$Frame.title cget -text] && $command eq $Apply} {
+        #  reset - Optional command prefix for restoring this target's defaults.
+        if {!$force && $rows eq $Rows && $title eq [$Frame.title cget -text] &&
+                $command eq $Apply && $reset eq $Reset} {
             return
         }
         my cancel
+        set Reset $reset
+        if {$Reset eq {}} {
+            grid forget $Frame.reset
+        } else {
+            grid $Frame.reset -row 3 -column 0 -columnspan 2 -sticky ew -padx 4 -pady 4
+        }
         set Rows $rows
         set Apply $command
         $Frame.title configure -text $title
@@ -5832,6 +5923,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                   not emit a separate axis event.
                 * `<<PlotWindowElementsAxisChanged>>` reports `elements` and their destination `axis` after a
                   successful Y reassignment. An unchanged mapping emits no event.
+                * `<<PlotWindowElementsReset>>` reports `elements` after a successful nonempty batch reset.
                 * `<<PlotWindowElementsRemoved>>` reports elements deleted through the selection menu.
                 * `<<PlotWindowPreferencesChanged>>` reports `reason` (local, inherited, reset or inheritance),
                   `changes` (changed switches and new values) and `inheritpreferences` (the current flag).
@@ -5868,6 +5960,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         variable ElementActions
         const ElementActions {
             {Properties... EditElement 1 {graph barchart stripchart polar trackgraph}}
+            {{Reset to defaults} ResetSelectedElements 1+ {graph trackgraph}}
             {{Change X vector...} ChangeElementsX 1 {graph barchart stripchart}}
             {{Change Y axis} ChangeElementsAxis 1+ {graph trackgraph}}
             {separator}
@@ -6428,6 +6521,34 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Report whether a Y title follows subsequent public renames.
         #  axis - Managed Y axis ID.
         return [dict get $AxisSettings $axis follow]
+    }
+    method ResetAxis {axis} {
+        # Restore the editable RBC defaults and release appearance protection on automatic axes.
+        #  axis - Resolved RBC ID. Placement determines the visibility of unused secondary slots.
+        my CheckEditableAxis $axis
+        set options [dict create min {} max {} logscale false stepsize 0]
+        foreach key {descending loose showticks subdivisions rotate ticklength linewidth titlealternate} {
+            dict set options $key [lindex [$Graph axis configure $axis -$key] 3]
+        }
+        set managed [dict exists $AxisSettings $axis]
+        if {$managed} {
+            set settings [dict get $AxisSettings $axis]
+            set title [dict getdef $settings name {}]
+            if {[dict get $settings key] eq {phase}} {
+                append title " (°)"
+            }
+            set hidden [expr {[dict get $settings kind] eq {default} && [dict get $settings key] eq {} &&
+                    [dict get [my axisOwnership $axis] side] eq {right} && [my AxisVacant $axis]}]
+        } else {
+            set title {}
+            set hidden [expr {$axis in [$Graph x2axis use]}]
+        }
+        my ConfigureAxis $axis [dict merge $options [dict create title $title hide $hidden]]
+        if {$managed} {
+            dict set AxisSettings $axis follow true
+            dict set AxisSettings $axis edited false
+        }
+        return
     }
     method ConfigureAxis {axis options} {
         # Apply appearance options and a single undoable range change as one command.
@@ -7212,11 +7333,31 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Edit the normal pen in place and remember only the names of explicit overrides.
         #  element - Local waveform name.
         #  options - Parsed fields without leading dashes.
+        my ApplyElementEdits [list $element] $options
+    }
+    method ResetSelectedElements {} {
+        # Reset the live selection from the waveform context menu.
+        my ResetElements [lsort -unique [my selectedElements]]
+    }
+    method ResetElements {elements} {
+        # Restore automatic styling, visibility and trace labels without changing selection.
+        #  elements - Unique local waveform names, possibly on different tracks.
+        #
+        # Returns: The reset names. An empty batch emits no notification.
+        if {![llength $elements]} {
+            return {}
+        }
+        my ApplyElementEdits $elements {followlabel true hideplot false color auto linewidth auto dashes auto
+                symbol auto pixels auto outline auto fill auto}
+        my Notify <<PlotWindowElementsReset>> [dict create elements $elements]
+        return $elements
+    }
+    method ApplyElementEdits {elements options} {
+        # Prepare a complete batch before writing to RBC and roll back a failed application.
+        #  elements - Unique local element names.
+        #  options - Shared edit fields without leading dashes.
         if {[my configure -type] ni {graph trackgraph}} {
             error {Element editing requires an ordinary graph or track graph}
-        }
-        if {$element ni [$Graph element names]} {
-            error "Unknown element '$element'"
         }
         if {![dict size $options]} {
             error {Supply at least one element option}
@@ -7224,6 +7365,62 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[dict exists $options label] && [dict exists $options followlabel]} {
             error {Supply -label and -followlabel separately}
         }
+        set uses {}
+        if {[dict size [dict remove $options label followlabel hideplot]]} {
+            foreach name [$Graph element names] {
+                dict incr uses [$Graph element cget $name -pen]
+            }
+        }
+        set plans {}
+        foreach element $elements {
+            dict set plans $element [my PrepareElementEdit $element $options $uses]
+        }
+        set undo {}
+        try {
+            dict for {element plan} $plans {
+                lassign $plan pen style changes
+                foreach target [list pen element] name [list $pen $element] edits [list $style $changes] {
+                    if {![dict size $edits]} {
+                        continue
+                    }
+                    set previous {}
+                    foreach key [dict keys $edits] {
+                        dict set previous $key [$Graph $target cget $name $key]
+                    }
+                    lappend undo [list $Graph $target configure $name {*}$previous]
+                    $Graph $target configure $name {*}$edits
+                }
+            }
+        } on error {message details} {
+            foreach command [lreverse $undo] {
+                if {[catch {{*}$command} failure]} {
+                    append message "\nRollback failed for [lindex $command 3]: $failure"
+                }
+            }
+            return -options $details $message
+        }
+        dict for {element plan} $plans {
+            set fields [lindex $plan 3]
+            if {[llength $fields]} {
+                dict set ElementOverrides $element [lsort $fields]
+            } else {
+                dict unset ElementOverrides $element
+            }
+        }
+        return
+    }
+    method PrepareElementEdit {element options uses} {
+        # Resolve one edit without changing the graph or override policy.
+        #  element - Local waveform name.
+        #  options - Parsed fields.
+        #  uses - Current number of elements per normal pen for style edits.
+        #
+        # Returns: Pen name, pen changes, element changes and new override names.
+        if {![$Graph element exists $element]} {
+            error "Unknown element '$element'"
+        }
+        set pen {}
+        set style {}
         set fields [dict getdef $ElementOverrides $element {}]
         set changes {}
         if {[dict exists $options hideplot]} {
@@ -7251,13 +7448,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {![dict size $defaults]} {
                 error {Editing requires an automatic waveform pen}
             }
-            foreach other [$Graph element names] {
-                if {$other ne $element && [$Graph element cget $other -pen] eq $pen} {
-                    error {Cannot edit a pen shared by multiple waveforms}
-                }
+            if {[dict get $uses $pen] > 1} {
+                error {Cannot edit a pen shared by multiple waveforms}
             }
-            set style {}
-            set previous {}
             dict for {key value} $edits {
                 set fields [lsearch -all -inline -not -exact $fields $key]
                 if {$value eq {auto}} {
@@ -7266,29 +7459,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     my ValidatePenField $key $value
                     lappend fields $key
                 }
-                dict set previous -$key [$Graph pen cget $pen -$key]
                 dict set style -$key $value
             }
         }
-        try {
-            if {[dict size $edits]} {
-                $Graph pen configure $pen {*}$style
-            }
-            if {[dict size $changes]} {
-                $Graph element configure $element {*}$changes
-            }
-        } on error {message options} {
-            if {[dict size $edits]} {
-                $Graph pen configure $pen {*}$previous
-            }
-            return -options $options $message
-        }
-        if {[llength $fields]} {
-            dict set ElementOverrides $element [lsort $fields]
-        } else {
-            dict unset ElementOverrides $element
-        }
-        return
+        return [list $pen $style $changes $fields]
     }
     method EditElement {} {
         # Request inspection of exactly one selected waveform.

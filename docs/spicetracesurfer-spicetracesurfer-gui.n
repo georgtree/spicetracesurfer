@@ -213,6 +213,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ AppendAxis\fP \fItrack side kind title\fP
 .br
+\fBPLOTWINDOWOBJ ApplyElementEdits\fP \fIelements options\fP
+.br
 \fBPLOTWINDOWOBJ ApplyOptions\fP \fIoptions reason ?args?\fP
 .br
 \fBPLOTWINDOWOBJ applyPreferences\fP \fIoptions ?args?\fP
@@ -331,6 +333,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes properties menu X Y ?args?\fP
 .br
+\fBPLOTWINDOWOBJ PrepareElementEdit\fP \fIelement options uses\fP
+.br
 \fBPLOTWINDOWOBJ RefreshElement\fP \fIelement x y follow\fP
 .br
 \fBPLOTWINDOWOBJ refreshSourceElements\fP \fIelements\fP
@@ -353,7 +357,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ rendering\fP
 .br
+\fBPLOTWINDOWOBJ ResetAxis\fP \fIaxis\fP
+.br
+\fBPLOTWINDOWOBJ ResetElements\fP \fIelements\fP
+.br
 \fBPLOTWINDOWOBJ resetPreferences\fP
+.br
+\fBPLOTWINDOWOBJ ResetSelectedElements\fP
 .br
 \fBPLOTWINDOWOBJ resolveAxis\fP \fIname ?track?\fP
 .br
@@ -423,7 +433,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ commit\fP \fI?selected?\fP
 .br
-\fBPROPERTYEDITOROBJ display\fP \fItitle rows command ?force?\fP
+\fBPROPERTYEDITOROBJ display\fP \fItitle rows command ?force? ?reset?\fP
 .br
 \fBPROPERTYEDITOROBJ edit\fP \fIkey\fP
 .br
@@ -434,6 +444,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPROPERTYEDITOROBJ MeasureTable\fP
 .br
 \fBPROPERTYEDITOROBJ refreshStyle\fP
+.br
+\fBPROPERTYEDITOROBJ ResetSheet\fP
 .br
 \fBPROPERTYEDITOROBJ SizeDropdown\fP \fIinput\fP
 .br
@@ -602,6 +614,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RequestTraceRemoval\fP \fItrace\fP
 .br
 \fBSESSIONOBJ resetPreferences\fP
+.br
+\fBSESSIONOBJ ResetProperties\fP
 .br
 \fBSESSIONOBJ RestoreErrorFocus\fP \fIframe previous\fP
 .br
@@ -877,14 +891,73 @@ containing spaces\&. Only graph labels use arrows as separators\&.
 .PP
 The session stores object identity and resolves names at the time of each edit\&. Plot windows
 request inspection through <<PlotWindowProperties>>\&. The session builds rows from the
-corresponding info command and supplies the editor with one callback\&. The table never writes
-into a model object\&. The callback sends the public operation through Execute, so recording
+corresponding info command and supplies edit and optional reset callbacks\&. The table never
+writes into a model object\&. Both callbacks send public operations through Execute, so recording
 captures a successful edit once\&. Opening a page is navigation and does not enter the recording\&.
 Compatible axis paths are collected only when the chooser opens\&.
 .PP
 To support another target, add its public address to session properties, resolve the current
 address in PropertyPath, then describe the editable fields in RefreshProperties and dispatch
 them in ApplyProperty\&. Additional fields from the info command are read-only by default\&.
+.PP
+\fBResetting properties\fR
+.PP
+\fBReset to defaults\fP below the table discards any uncommitted edit and resets the inspected
+target\&. The button appears for plots, editable axes and waveforms on ordinary and track graphs\&.
+The inspector stays on the same target even if the selection changes\&.
+.PP
+.RS 4n
+.nf
+┌─────────┬───────────────┬────────────────────────────────────────────────┬───────────────────────────────────────────┐
+│ Target  │ Command       │ Restored settings                              │ Preserved state                           │
+├─────────┼───────────────┼────────────────────────────────────────────────┼───────────────────────────────────────────┤
+│ Plot    │ plot reset    │ Current session plot preferences               │ Name, inheritance flag, axes and          │
+│         │               │                                                │ waveforms                                 │
+│ Element │ element reset │ Automatic label, normal pen and visibility     │ Selection, vectors, axes and track        │
+│ Axis    │ axis reset    │ Title, tick appearance, direction, linear      │ Name, placement, kind and quantity key    │
+│         │               │ range                                          │                                           │
+└─────────┴───────────────┴────────────────────────────────────────────────┴───────────────────────────────────────────┘
+.fi
+.RE
+.PP
+\fBGraph preferences → Reset to global preferences\fP still applies the current defaults once\&.
+Use \fBFollow global preferences\fP to resume inheritance\&. Plot reset leaves explicit waveform
+styles and custom labels intact\&.
+.PP
+\fBSelected waveforms → Reset to defaults\fP acts on the whole selection, including waveforms
+on different tracks\&. The inspector resets just its pinned waveform\&. Both routes restore
+the current theme's automatic style on the existing pen and use the plot's label format\&.
+An empty selection or explicit empty list does nothing\&.
+.PP
+From a fresh session at the repository root, try the following commands\&.
+.PP
+.RS 4n
+.nf
+data open test/tran\&.raw
+set p {Plot 1}
+set a [trace add $p {tran\&.raw plot0 v(vdd)}]
+set b [trace add $p {tran\&.raw plot0 v(vdd)}]
+element configure $p $a -label Supply -color red
+element configure $p $b -linewidth 5
+element select $p [list $a $b]
+element reset $p
+element reset $p -elements [list $a]
+axis reset $p Voltage
+plot reset $p
+.fi
+.RE
+.PP
+Axis reset is available in Properties and the console\&. Use -track for a local Y name\&.
+The axis returns to automatic limits and linear scale\&. Managed Y titles follow the current
+name again\&. Unused secondary default slots start hidden\&. Reset clears edit protection so
+automatic axes can be recycled on subsequent waveform removal\&. Manual axes remain manual\&.
+Reset never deletes or reallocates an axis\&.
+.PP
+The session resolves the pinned target when the button is pressed\&. The waveform menu and
+command share ResetElements\&. It checks all trace owners and pen assignments before writing,
+keeps rollback values only during the edit and clears override metadata after success\&.
+A missing trace, shared pen or externally named pen rejects the batch\&. The recorder stores
+explicit waveform names once, so replay does not depend on the selection\&.
 .PP
 \fBWaveform properties\fR
 .PP
@@ -3703,6 +3776,9 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowElementsAxisChanged>> reports elements and their destination axis after a successful Y reassignment\&. An unchanged mapping emits no event\&.
 .TP
 \(bu
+<<PlotWindowElementsReset>> reports elements after a successful nonempty batch reset\&.
+.TP
+\(bu
 <<PlotWindowElementsRemoved>> reports elements deleted through the selection menu\&.
 .TP
 \(bu
@@ -3740,6 +3816,9 @@ Reuse the matching default, claim a vacant slot or extend the less populated mar
 .TP
 AppendAxis
 Attach an extra or manual axis and discard the new resource if attachment fails\&.
+.TP
+ApplyElementEdits
+Prepare a complete batch before writing to RBC and roll back a failed application\&.
 .TP
 ApplyOptions
 Validate the batch, apply each affected visual once and report effective changes\&.
@@ -3954,6 +4033,9 @@ Refresh this window's menu variables before posting\&.
 PostTrackMenu
 Resolve the clicked track before posting and rebuild the insertion and removal choices\&.
 .TP
+PrepareElementEdit
+Resolve one edit without changing the graph or override policy\&.
+.TP
 RefreshElement
 Reconnect only coordinates whose vector command changed\&.
 .TP
@@ -3987,8 +4069,17 @@ Change a managed Y axis name, preserving explicit titles and automatic routing\&
 rendering
 Read current RBC display values independently of the configured preferences\&.
 .TP
+ResetAxis
+Restore the editable RBC defaults and release appearance protection on automatic axes\&.
+.TP
+ResetElements
+Restore automatic styling, visibility and trace labels without changing selection\&.
+.TP
 resetPreferences
 Apply the latest defaults once and preserve the inheritance flag\&.
+.TP
+ResetSelectedElements
+Reset the live selection from the waveform context menu\&.
 .TP
 resolveAxis
 Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
@@ -4272,6 +4363,26 @@ Extra or manual ownership\&.
 .TP
 title
 Initial display title\&.
+.RE
+.PP
+.RS -4n
+\fBApplyElementEdits\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Prepare a complete batch before writing to RBC and roll back a failed application\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ApplyElementEdits\fP \fIelements options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+elements
+Unique local element names\&.
+.TP
+options
+Shared edit fields without leading dashes\&.
 .RE
 .PP
 .RS -4n
@@ -5352,6 +5463,33 @@ Remaining arguments passed to the popup command\&.
 .RE
 .PP
 .RS -4n
+\fBPrepareElementEdit\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve one edit without changing the graph or override policy\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PrepareElementEdit\fP \fIelement options uses\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+element
+Local waveform name\&.
+.TP
+options
+Parsed fields\&.
+.TP
+uses
+Current number of elements per normal pen for style edits\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Pen name, pen changes, element changes and new override names\&.
+.PP
+.RS -4n
 \fBRefreshElement\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -5565,12 +5703,60 @@ Displayed title, title, grid and global legend visibility, plus the ordered
 lists of tracks with visible grids and legends for a track graph\&.
 .PP
 .RS -4n
+\fBResetAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Restore the editable RBC defaults and release appearance protection on automatic axes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ResetAxis\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Resolved RBC ID\&. Placement determines the visibility of unused secondary slots\&.
+.RE
+.PP
+.RS -4n
+\fBResetElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Restore automatic styling, visibility and trace labels without changing selection\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ResetElements\fP \fIelements\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+elements
+Unique local waveform names, possibly on different tracks\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The reset names\&. An empty batch emits no notification\&.
+.PP
+.RS -4n
 \fBresetPreferences\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Apply the latest defaults once and preserve the inheritance flag\&.
 .RS 4n
 \fBPLOTWINDOWOBJ resetPreferences\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBResetSelectedElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reset the live selection from the waveform context menu\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ResetSelectedElements\fP
 .br
 .RE
 .PP
@@ -6130,6 +6316,9 @@ Size each column for its widest literal value, including padding and the heading
 refreshStyle
 Match the classic table and its selection tags to the current ttk palette and fonts\&.
 .TP
+ResetSheet
+Discard any draft before restoring the inspected object\&.
+.TP
 SizeDropdown
 Widen the list at posting time without changing the embedded editor or table geometry\&.
 .TP
@@ -6197,7 +6386,7 @@ True for a deliberate list selection\&. Compare it with the stored setting\&. A 
 .PP
 Replace the sheet\&. Each key identifies one row independently of its caption\&.
 .RS 4n
-\fBPROPERTYEDITOROBJ display\fP \fItitle rows command ?force?\fP
+\fBPROPERTYEDITOROBJ display\fP \fItitle rows command ?force? ?reset?\fP
 .br
 .RE
 .PP
@@ -6215,6 +6404,9 @@ Command prefix receiving the key and proposed value\&. Return false to reject\&.
 .TP
 force
 Set false for a refresh to preserve an unchanged sheet and any pending edit\&. Optional, default true\&.
+.TP
+reset
+Optional command prefix for restoring this target's defaults\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -6282,6 +6474,16 @@ Size each column for its widest literal value, including padding and the heading
 Match the classic table and its selection tags to the current ttk palette and fonts\&.
 .RS 4n
 \fBPROPERTYEDITOROBJ refreshStyle\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBResetSheet\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Discard any draft before restoring the inspected object\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ ResetSheet\fP
 .br
 .RE
 .PP
@@ -6579,6 +6781,9 @@ Resolve the clicked object at invocation time so an old menu cannot delete a rep
 .TP
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
+.TP
+ResetProperties
+Resolve the pinned target again, including its current plot name and track scope\&.
 .TP
 RestoreErrorFocus
 Reverse activation of a floating console without overriding a later user focus change\&.
@@ -8169,6 +8374,16 @@ Submit the complete set of defaults through the normal preference update path\&.
 \fBReturn value\fR
 .PP
 The resulting preferences dictionary\&.
+.PP
+.RS -4n
+\fBResetProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve the pinned target again, including its current plot name and track scope\&.
+.RS 4n
+\fBSESSIONOBJ ResetProperties\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBRestoreErrorFocus\fR (::spicetracesurfer::gui::Session)

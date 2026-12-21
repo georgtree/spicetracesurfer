@@ -2021,6 +2021,10 @@ test recording-2.1 {replay a mixed session after graph edits, repeated renames a
         set line [trace add $t [list $csv V(n001)] -track $second]
         element select $t [list $line]
         element configure $t $line -symbol diamond -color #336699
+        element reset $t
+        set y [dict get [element info $t $line] mapy]
+        axis configure $t $y -track $second -linewidth 4
+        axis reset $t $y -track $second
         prefs set -traceLabelFormat plot
         plot configure $t -plotgrid on
         plot reset $t
@@ -3270,6 +3274,161 @@ test axisOwnership-1.1 {inspector, queries and recorded removal use the new trac
     lappend result [::app::record stop] [$editor.table get 1,0]
 } -cleanup ::app::cleanup -result [list track2 right track2 right \
         {{axis configure {Plot 2} Power -track track2 -title Watts} {axis remove {Plot 2} Power -track track2}} {}]
+
+test reset-1.1 {inspector resets only its pinned target and keeps local plot inheritance} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    set editor [::app::widget properties]
+    ::app::session properties source sample.csv
+    set a [::app::trace add $p {sample.csv signal}]
+    set b [::app::trace add $p {sample.csv signal}]
+    ::app::element select $p $b
+    ::app::element configure $p $a -label Custom -linewidth 5 -hideplot true
+    ::app::element configure $p $b -label Other
+    ::app::plot configure $p -plotgrid on
+} -body {
+    set result [list [winfo manager $editor.reset]]
+    ::app::record start
+    ::app::session properties plot $p
+    lappend result [winfo manager $editor.reset]
+    $editor.reset invoke
+    update
+    lappend result [$editor value plotgrid] [$editor value inheritpreferences]
+    ::app::session properties element $p $a
+    lappend result [$editor value label]
+    $editor edit linewidth
+    $editor.reset invoke
+    update
+    lappend result [$editor value followlabel] [$editor value linewidth] [$editor value hideplot] \
+            [dict get [::app::element info $p $b] label] [::app::element selected $p] [::app::record stop]
+    ::app::element remove $p -elements $a
+    update
+    lappend result [winfo manager $editor.reset]
+} -cleanup ::app::cleanup -result [list {} grid default false Custom true 2 false Other line2 \
+        {{plot reset {Plot 1}} {element reset {Plot 1} -elements line1}} {}]
+
+test reset-1.2 {selected waveforms menu resets across tracks, keeping selection, mappings and pens} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set w [::app::addPane {Track graph}]
+    set p {Plot 2}
+    set t [::app::track add $p]
+    set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
+    set originals {}
+    foreach track [list track1 $t] {
+        set e [::app::trace add $p {sample.csv signal} -track $track]
+        ::app::element axis $p [expr {$track eq $t ? {yRight2} : {yRight1}}] -elements $e
+        dict set originals $e [::app::element info $p $e]
+        ::app::element configure $p $e -color red -label Custom -hideplot true -symbol circle -pixels 9 \
+                -outline red -fill {} -linewidth 5 -dashes {5 3}
+    }
+} -body {
+    set result {}
+    foreach selection {{} line1 {line1 line2}} {
+        ::app::element select $p $selection
+        uplevel #0 [$menu cget -postcommand]
+        lappend result [$menu entrycget {Reset to defaults} -state]
+    }
+    ::app::record start
+    $menu invoke {Reset to defaults}
+    update
+    foreach e {line1 line2} {
+        lappend result [expr {[::app::element info $p $e] eq [dict replace [dict get $originals $e] selected 1]}]
+    }
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result {disabled normal normal 1 1 {{element reset {Plot 2} -elements {line1 line2}}}}
+
+test reset-1.3 {batch checks names and pen ownership before writes and records explicit names} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    set g [::app::graph]
+    foreach n {1 2 3} {
+        ::app::trace add $p {sample.csv signal}
+    }
+    ::app::element select $p {line1 line2}
+    ::app::element configure $p line1 -label Fixed -color red
+    set before [::app::element info $p line1]
+    $g element configure line3 -pen auto2
+} -body {
+    ::app::record start
+    set result [list [::app::element reset $p -elements {}] \
+            [catch {::app::element reset $p -elements {line1 missing}}] [catch {::app::element reset $p}] \
+            [expr {[::app::element info $p line1] eq $before}]]
+    $g element configure line3 -pen auto3
+    lappend result [::app::element reset $p] [::app::record stop]
+} -cleanup ::app::cleanup -result {{} 1 1 1 {line1 line2} {{element reset {Plot 1} -elements {line1 line2}}}}
+
+test reset-1.4 {axis reset restores X defaults and one scoped manual Y axis without touching its namesake} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p [::app::plot add -type trackgraph]
+    set t [::app::track add $p]
+    set editor [::app::widget properties]
+    foreach track [list track1 $t] {
+        ::app::axis add $p -track $track -name Power -side right
+        ::app::axis configure $p Power -track $track -title Watts -hide true -descending true
+    }
+    set x [dict remove [::app::axis info $p x] limits]
+    ::app::axis configure $p x -title Time -min 1 -max 100 -logscale true -showticks false -loose always \
+            -stepsize 2 -subdivisions 4 -rotate 45 -ticklength 6 -linewidth 2 -titlealternate true
+    ::app::session properties axis $p Power -track $t
+} -body {
+    ::app::record start
+    $editor.reset invoke
+    update
+    set result [list [$editor value title] [$editor value kind] [$editor value side] [$editor value followname] \
+            [$editor value hide] [$editor value descending] [dict get [::app::axis info $p Power -track track1] title]]
+    ::app::axis reset $p x
+    update
+    lappend result [expr {[dict remove [::app::axis info $p x] limits] eq $x}] [::app::record stop]
+} -cleanup ::app::cleanup -result {Power manual right true false false Watts 1 {{axis reset {Plot 2} Power -track track2} {axis reset {Plot 2} x}}}
+
+test reset-1.5 {an edited automatic axis resumes recycling after reset and subsequent waveform removal} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::loadFile [file join [file dirname $::app::fixture] tran.raw]
+    set e [::app::trace add $p {tran.raw plot0 v(vdd)}]
+    ::app::axis rename $p Voltage Supply
+    ::app::axis configure $p Supply -title Output -linewidth 4
+} -body {
+    ::app::axis reset $p Supply
+    set state [::app::axis info $p Supply]
+    set result [list [dict get $state title] [dict get $state key] [dict get $state linewidth] \
+            [dict get [::app::element info $p $e] mapy]]
+    ::app::element remove $p -elements $e
+    lappend result [dict get [::app::axis info $p y] key]
+    ::app::axis configure $p y2 -hide false
+    ::app::axis reset $p y2
+    lappend result [dict get [::app::axis info $p y2] hide]
+} -cleanup ::app::cleanup -result {Supply voltage 1 Supply {} 1}
+
+test reset-1.6 {a failed second write rolls back earlier labels, visibility, pens and override policy} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    foreach label {First Second} {
+        set e [::app::trace add $p {sample.csv signal}]
+        ::app::element configure $p $e -label $label -color red -hideplot true
+    }
+    set before [lmap e {line1 line2} {::app::element info $p $e}]
+    ::trace add execution [::app::graph] enter {apply {{command operation} {
+        if {[lrange $command 1 3] eq {element configure line2} && [lindex $command end] ne {Second}} {
+            error {second waveform failed}
+        }
+    }}}
+} -body {
+    ::app::record start
+    set code [catch {::app::element reset $p -elements {line1 line2}} message]
+    set actual [lmap e {line1 line2} {::app::element info $p $e}]
+    list $code $message [expr {$before eq $actual}] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 {second waveform failed} 1 {}}
 
 test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and explicit recording} \
         -constraints displayAvailable -setup {

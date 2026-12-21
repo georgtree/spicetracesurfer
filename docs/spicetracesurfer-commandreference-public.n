@@ -21,6 +21,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBaxis rename\fP \fIplot axis name ?-track track?\fP
 .br
+\fBaxis reset\fP \fIplot axis ?-track name?\fP
+.br
 \fBdata\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBdata -help\fP
@@ -56,6 +58,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBelement list\fP \fIplot\fP
 .br
 \fBelement remove\fP \fIplot ?-elements names?\fP
+.br
+\fBelement reset\fP \fIplot ?-elements names?\fP
 .br
 \fBelement select\fP \fIplot elements ?-mode mode?\fP
 .br
@@ -295,6 +299,9 @@ Remove an unused manual or extra Y axis\&.
 .TP
 \fIrename\fP
 Rename a managed Y axis without changing its RBC ID or quantity mapping\&.
+.TP
+\fIreset\fP
+Restore the appearance and automatic linear range of one axis\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -551,6 +558,38 @@ Disambiguate repeated names\&.
 \fBReturn value\fR
 .PP
 The new name\&.
+.PP
+.RS -4n
+\fBaxis reset\fR (::commandReference::public)
+.RE
+.PP
+Restore the appearance and automatic linear range of one axis\&.
+.RS 4n
+\fBaxis reset\fP \fIplot axis ?-track name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+axis
+Local axis name or RBC ID\&.
+.TP
+-track name
+Scope of a track Y axis\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Preserve the name, placement, quantity and waveform mappings\&. Managed Y titles follow
+their names again\&. Manual axes remain manual\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
 .PP
 .RS -4n
 \fBdata\fR (::commandReference::public)
@@ -860,6 +899,9 @@ List element names\&.
 \fIremove\fP
 Remove elements, defaulting to the current selection\&.
 .TP
+\fIreset\fP
+Restore automatic labels, visibility and normal pen styles for a batch of waveforms\&.
+.TP
 \fIselect\fP
 Replace, extend or toggle the selection\&.
 .TP
@@ -1089,6 +1131,35 @@ are released and source data is preserved\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBelement reset\fR (::commandReference::public)
+.RE
+.PP
+Restore automatic labels, visibility and normal pen styles for a batch of waveforms\&.
+.RS 4n
+\fBelement reset\fP \fIplot ?-elements names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-elements names
+Local element names\&. Omit to reset the selection\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+An explicit empty list does nothing\&. All targets must have a trace and an exclusive automatic
+pen\&. Selection, vectors, track and axis assignments are preserved\&.
+.PP
+\fBReturn value\fR
+.PP
+The unique element names reset, in sorted order\&.
 .PP
 .RS -4n
 \fBelement select\fR (::commandReference::public)
