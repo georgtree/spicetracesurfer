@@ -2328,6 +2328,167 @@ namespace eval ::integration {
     }
 }
 
+### Waveform visibility and native legend recording
+
+foreach type {graph trackgraph polar} {
+    test visibility-1.1-$type {batch visibility, selection, validation and exact recording} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        ::app::sample
+        set p [::app::plot add -type $type]
+        set a [::app::trace add $p {sample.csv signal}]
+        set extra {}
+        if {$type eq {trackgraph}} {
+            set extra [list -track [::app::track add $p]]
+        }
+        set b [::app::trace add $p {sample.csv signal} {*}$extra]
+        ::app::element select $p [list $a $b]
+        set before [::app::element info $p $a]
+        ::app::record start
+    } -body {
+        set result [list [catch {::app::element hide $p -elements [list $a missing]}] \
+                [::app::element hidden $p] [::app::element hide $p -elements {}]]
+        lappend result [::app::element hide $p -elements [list $a $a]] \
+                [::app::element hide $p -elements $a] [::app::element selected $p] \
+                [::app::element configure $p $a -hideplot] [::app::element hide $p] \
+                [lsort [::app::element hidden $p]] [::app::element selected $p]
+        lappend result [catch {::app::element show $p -elements [list $a missing]}] \
+                [::app::element show $p -elements {}] [::app::element show $p]
+        update
+        lappend result [::app::element hidden $p] [::app::element selected $p] \
+                [expr {[::app::element info $p $a] eq [dict replace $before selected 0]}] [::app::record stop]
+    } -cleanup ::app::cleanup -result [list 1 {} {} line1 {} line2 1 line2 {line1 line2} {} 1 {} {line1 line2} \
+            {} {} 1 {{element hide {Plot 2} -elements line1} {element hide {Plot 2} -elements line2} {element show {Plot 2} -elements {line1 line2}}}]
+
+    test visibility-1.2-$type {menu restores duplicate labels individually or together without selection} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        ::app::sample
+        set p [::app::plot add -type $type]
+        set w [dict get [::spicetracesurfer::gui::commands::Graphs [::app::widget plotsPanel]] $p window]
+        set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
+        foreach i {1 2} {
+            ::app::trace add $p {sample.csv signal}
+        }
+        ::app::element select $p {line1 line2}
+        ::app::record start
+    } -body {
+        uplevel #0 [$menu cget -postcommand]
+        set result [list [$menu entrycget {Show hidden} -state]]
+        $menu invoke Hide
+        update
+        uplevel #0 [$menu cget -postcommand]
+        lappend result [$menu entrycget Hide -state] [$menu entrycget {Show hidden} -state]
+        set choices [$menu entrycget {Show hidden} -menu]
+        set index [$choices index {line1 · *}]
+        $choices invoke $index
+        lappend result [::app::element hidden $p]
+        uplevel #0 [$menu cget -postcommand]
+        $choices invoke {Show all}
+        update
+        uplevel #0 [$menu cget -postcommand]
+        lappend result [::app::element hidden $p] [$menu entrycget {Show hidden} -state] [::app::record stop]
+    } -cleanup ::app::cleanup -result [list disabled disabled normal line2 {} disabled \
+            {{element hide {Plot 2} -elements {line1 line2}} {element show {Plot 2} -elements line1} {element show {Plot 2} -elements line2}}]
+
+    test visibility-1.3-$type {legend cycle, coalesced clicks and a command before queued events replay exactly} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        set dir [makeDirectory visibilityReplay]
+        ::app::record start
+        ::app::sample
+        set p [::app::plot add -type $type]
+        set w [dict get [::spicetracesurfer::gui::commands::Graphs [::app::widget plotsPanel]] $p window]
+        set bar [$w subwidget graphtoolbar]
+        set e [::app::trace add $p {sample.csv signal}]
+        update
+        set start [llength [::app::record commands]]
+    } -body {
+        foreach state {active hidden normal} {
+            $bar legend cycle $e
+            update
+            if {[$bar legend state $e] ne $state} {
+                error "Expected $state"
+            }
+        }
+        $bar legend cycle $e
+        $bar legend cycle $e
+        ::app::plot configure $p -plotgrid on
+        update
+        set commands [lrange [::app::record commands] $start end]
+        list $commands [::app::element hidden $p] [::integration::replay [file join $dir visibility.tcl]]
+    } -cleanup {
+        ::app::cleanup
+        removeDirectory visibilityReplay
+    } -result [list {{element select {Plot 2} line1} {element hide {Plot 2} -elements line1} {element show {Plot 2} -elements line1} {element hide {Plot 2} -elements line1} {plot configure {Plot 2} -plotgrid on}} line1 {}]
+}
+
+test visibility-1.4 {polar inspector follows legend visibility and edits the same state} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p [::app::plot add -type polar]
+    set w [dict get [::spicetracesurfer::gui::commands::Graphs [::app::widget plotsPanel]] $p window]
+    set bar [$w subwidget graphtoolbar]
+    set e [::app::trace add $p {sample.csv signal}]
+    ::app::session properties element $p $e
+    set editor [::app::widget properties]
+    update
+    ::app::record start
+} -body {
+    $bar legend state $e hidden
+    update
+    set result [list [$editor value hideplot]]
+    set input [$editor edit hideplot]
+    $input set false
+    $editor commit
+    update
+    lappend result [$bar legend state $e] [$editor value hideplot] [::app::record stop]
+} -cleanup ::app::cleanup -result [list true normal false \
+        {{element hide {Plot 2} -elements line1} {element configure {Plot 2} line1 -hideplot false}}]
+
+test visibility-1.5 {an escaped help title is preserved when expanding implicit targets} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::trace add {Plot 1} {sample.csv signal}
+    ::app::plot rename {Plot 1} -help
+    ::app::element select -help line1
+    ::app::record start
+} -body {
+    ::app::element hide -- -help
+    set names [::app::element hidden -- -help]
+    ::app::element show -- -help
+    set actions [::app::record stop]
+    foreach command $actions {
+        namespace eval ::app $command
+    }
+    list $names $actions [::app::element hidden -- -help]
+} -cleanup ::app::cleanup -result {line1 {{element hide -help -elements line1} {element show -help -elements line1}} {}}
+
+test visibility-1.6 {simultaneous legend transitions preserve unaffected selection without redundant actions} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set bar [$w subwidget graphtoolbar]
+    foreach i {1 2 3} {
+        ::app::trace add $p {sample.csv signal}
+    }
+    ::app::element hide $p -elements line1
+    ::app::element select $p {line2 line3}
+    ::app::record start
+} -body {
+    $bar legend state line1 active
+    $bar legend state line2 hidden
+    update
+    set result [list [::app::element hidden $p] [lsort [::app::element selected $p]] [::app::record stop]]
+    ::app::element show $p -elements {line1 line2 line3}
+    lappend result [lsort [::app::element selected $p]] [::app::element hidden $p]
+} -cleanup ::app::cleanup -result [list line2 {line1 line3} \
+        [list {element hide {Plot 1} -elements line2} [list element select {Plot 1} {line1 line3}]] {line1 line3} {}]
+
 test recording-2.1 {replay a mixed session after graph edits, repeated renames and failed operations} \
         -constraints displayAvailable -setup {
     ::app::setup

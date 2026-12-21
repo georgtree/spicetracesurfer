@@ -398,6 +398,41 @@ namespace eval ::spicetracesurfer::gui {
         Crosshair edits preserve plot inheritance. Only an explicit plot reset restores these
         local defaults. Navigation history is independent of crosshair settings.
 
+        #### Waveform visibility
+
+        Ordinary graphs, track graphs and polar graphs share the same visibility commands.
+        **Selected waveforms → Hide** hides all active curves. Their legend entries remain
+        available. Open **Selected waveforms → Show hidden** to restore one curve or choose
+        **Show all**. The submenu works with an empty selection. Each entry includes the
+        element name so identical labels on different tracks remain distinguishable.
+
+        | Command            | Default targets      | Result                                    |
+        |--------------------|----------------------|-------------------------------------------|
+        | `element hide`     | Selected waveforms   | Names of newly hidden waveforms           |
+        | `element show`     | All hidden waveforms | Names restored to normal                  |
+        | `element hidden`   | Entire plot          | Hidden names in graph enumeration order   |
+
+        Supply `-elements` to target a list of local names, including names from multiple tracks.
+        An explicit empty list changes nothing. The entire list is checked before the first edit.
+        A visible waveform keeps its selection when included in a show request. Selecting a hidden
+        waveform explicitly makes it visible and active. The graph retains the vectors, pen, axes
+        and track while the curve is hidden.
+
+        ```tcl
+        set p [lindex [plot list] 0]
+        set source [data open test/tran.raw]
+        set e [trace add $p [list $source plot0 v(vdd)]]
+        element select $p [list $e]
+        element hide $p
+        set hidden [element hidden $p]
+        element show $p -elements $hidden
+        ```
+
+        The Inspector's **Hide waveform** field uses `element configure` with `-hideplot`.
+        That option is also available on polar graphs. Use `element hidden` to find hidden
+        waveforms even when the plot legend itself is switched off.
+
+
         #### Waveform properties
 
         On an ordinary graph or track graph, select one waveform with Ctrl+click and open
@@ -666,7 +701,7 @@ namespace eval ::spicetracesurfer::gui {
         | Graph preferences and reset     | PlotAction or inspector                | plot configure, inherit or reset         |
         | Track and manual axis menus     | PlotAction with live names             | track add/remove, axis add/remove/rename |
         | Ctrl+click and clear selection  | PlotAction with hit test result        | element select or clear                  |
-        | Selected waveforms menu         | PlotAction with explicit elements      | element axis, reset or remove            |
+        | Selected waveforms menu         | PlotAction with explicit elements      | element axis, reset, hide, show, remove  |
         | Source or result name           | RenameItem from either editor          | data rename or trace rename              |
         | Trace axis                      | SetTraceAxis from dialog or inspector  | trace axis                               |
         | File and calculated result menu | Session callbacks with live paths      | data reload/remove or trace remove       |
@@ -675,6 +710,8 @@ namespace eval ::spicetracesurfer::gui {
         | Properties request              | RequestProperties                      | None, inspection only                    |
 
         Selection toggles record the final selection. Explicit clearing records `element clear`.
+        Hide and show commands record the names that actually changed, even for an implicit
+        selection or Show all. A visibility command with no changed targets adds no entry.
         Removing selected waveforms captures their names before deletion. Changes to selection or
         ranges caused by the same operation become the new baseline. A rejected edit leaves no entry.
 
@@ -688,6 +725,14 @@ namespace eval ::spicetracesurfer::gui {
         across removal, movement and rename. An Add pane event precedes the graph factory. The session waits
         for `<<PlotsPanelGraphAdded>>` with the leaf and window before recording the graph type. Dock events
         omit the target. Use the resulting sibling order and proportions to recover the placement.
+
+        For native legend clicks, `SampleWindow` reads the selected and hidden names together.
+        Graphtoolbar owns the state. The recorder retains only the preceding snapshot for comparison.
+        `RecordLegend` emits visibility changes before any remaining selection change. A click that
+        takes an active waveform to hidden therefore records one `element hide`. Restoring it
+        records `element show` even when the active selection stays empty. A transition directly
+        from hidden to active needs only `element select`. Multiple queued clicks between samples
+        reproduce the final state.
 
         Graphtoolbar queues navigation, legend and crosshair notifications. On
         `<<GraphtoolbarCrosshairsChanged>>`, refresh the inspector and compare the current settings
@@ -3036,10 +3081,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             element {
                 dict set editors selected {choice false true}
+                dict set editors hideplot {choice false true}
                 if {[dict exists $values followlabel]} {
                     dict set editors label text
                     dict set editors followlabel {choice false true}
-                    dict set editors hideplot {choice false true}
                     dict set editors mapy [list dynamic [namespace code [list my ElementAxisChoices $object $element]]]
                 }
                 set values [dict remove $values pen overrides]
@@ -4017,10 +4062,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set title [lindex $args 0]
                 set args [list $title $result]
             }
-            if {$group eq {element} && $operation in {axis reset}} {
-                # Resolve an implicit selection now so replay can run without that selection.
+            if {$group eq {element} && $operation in {axis reset hide show}} {
+                # Record actual targets even when the caller omitted the element list.
                 if {![llength $result]} {
                     return $result
+                }
+                if {$args eq {-- -help}} {
+                    set args [list -help]
                 }
                 set last [expr {$operation eq {axis} ? 1 : 0}]
                 set args [list {*}[lrange $args 0 $last] -elements $result]
@@ -4407,6 +4455,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     lassign $args elements
                     return [my Execute element reset $title -elements $elements]
                 }
+                SetVisibility {
+                    lassign $args elements hidden
+                    set operation [expr {$hidden ? {hide} : {show}}]
+                    return [my Execute element $operation $title -elements $elements]
+                }
                 RemoveElements {
                     lassign $args elements
                     return [my Execute element remove $title -elements $elements]
@@ -4461,7 +4514,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             bind $w <<PlotWindow$event>> +[namespace code {my QueueProperties}]
         }
         set toolbar [$w subwidget graphtoolbar]
-        foreach event {GraphtoolbarViewChanged GraphtoolbarCrosshairsChanged} {
+        foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
             bind $toolbar <<$event>> +[namespace code {my QueueProperties}]
         }
         foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
@@ -4502,8 +4555,48 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
 
+    method RecordLegend {title previous current} {
+        # Record the net changes from native legend clicks, including coalesced events.
+        #  title - Current plot title.
+        #  previous - Selected and hidden names at the last recording boundary.
+        #  current - Live legend snapshot.
+        #
+        # Hiding deselects the affected elements. Selecting a hidden element makes it visible.
+        # Account for both effects before emitting any additional selection or show commands.
+        set selected [dict get $current selection]
+        set hidden [dict get $current hidden]
+        set old [dict get $previous hidden]
+        set hide [lmap name $hidden {
+            if {$name in $old} {
+                continue
+            }
+            set name
+        }]
+        set show [lmap name $old {
+            if {$name in $hidden || $name in $selected} {
+                continue
+            }
+            set name
+        }]
+        if {[llength $hide]} {
+            lappend Recorded [list element hide $title -elements $hide]
+        }
+        if {[llength $show]} {
+            lappend Recorded [list element show $title -elements $show]
+        }
+        set remaining [lmap name [dict get $previous selection] {
+            if {$name in $hide} {
+                continue
+            }
+            set name
+        }]
+        if {$remaining ne $selected} {
+            lappend Recorded [list element select $title $selected]
+        }
+    }
+
     method SampleWindow {w emit} {
-        # Compare a plot's selection, axis ranges and crosshair settings.
+        # Compare a plot's selection, visibility, axis ranges and crosshair settings.
         #  w - PlotWindow whose graph and graphtoolbar supply the current values.
         #  emit - True to append changes since the last sample, false to remember the values silently.
         #
@@ -4513,7 +4606,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         set toolbar [$w subwidget graphtoolbar]
-        set state [dict create selection [$w selectedElements] view [$toolbar view get] \
+        set state [dict create legend [$w legendState] view [$toolbar view get] \
                 crosshairs [$toolbar crosshairs get]]
         set previous [dict getdef $GraphState $w {}]
         dict set GraphState $w $state
@@ -4528,8 +4621,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 continue
             }
             switch -- $key {
-                selection {
-                    lappend Recorded [list element select $title $value]
+                legend {
+                    my RecordLegend $title [dict get $previous legend] $value
                 }
                 view {
                     lappend Recorded [list view set $title [$w namedView $value]]
@@ -6183,7 +6276,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             {{Move to track...} MoveElementsToTrack 2+ trackgraph}
             {Export... ExportElements 1+ {graph barchart stripchart polar trackgraph}}
             {separator}
-            {Hide HideElements 1+ {graph barchart stripchart polar trackgraph}}
+            {Hide HideElements 1+ {graph trackgraph polar}}
+            {{Show hidden} ShowHidden 0+ {graph trackgraph polar}}
             {Remove RemoveSelectedElements 1+ {graph barchart stripchart polar trackgraph}}
             {{Clear selection} ClearSelectedElements 1+ {graph barchart stripchart polar trackgraph}}
         }
@@ -7472,9 +7566,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 $menu add separator
                 continue
             }
-            if {$method eq {ChangeElementsAxis}} {
-                menu $menu.yaxis -tearoff 0
-                $menu add cascade -label $label -state disabled -menu $menu.yaxis
+            if {$method in {ChangeElementsAxis ShowHidden}} {
+                set child [expr {$method eq {ShowHidden} ? "$menu.hidden" : "$menu.yaxis"}]
+                menu $child -tearoff 0
+                $menu add cascade -label $label -state disabled -menu $child
             } else {
                 $menu add command -label $label -state disabled -command [namespace code [list my $method]]
             }
@@ -7489,7 +7584,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  menu - Parent menu pathname.
         #  titleIndex - Index of the selection summary entry.
         #  requirements - Dictionary mapping menu indices to count rules, supported graph types and action methods.
-        set selected [my selectedElements]
+        set legend [my legendState]
+        set selected [dict get $legend selection]
         set count [llength $selected]
         switch $count {
             0 {
@@ -7516,6 +7612,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             if {$enabled && $method eq {ChangeElementsAxis}} {
                 set enabled [my PopulateAxisMenu $menu.yaxis $selected]
+            } elseif {$enabled && $method eq {ShowHidden}} {
+                set enabled [my PopulateHiddenMenu $menu.hidden [dict get $legend hidden]]
             }
             $menu entryconfigure $index -state [expr {$enabled ? {normal} : {disabled}}]
         }
@@ -7526,7 +7624,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #
         # Returns: Inspector fields for this element and its normal automatic pen.
         set fields [dict getdef $ElementOverrides $element {}]
-        set result [dict create followlabel [expr {{label} ni $fields}] hideplot [$Graph element cget $element -hideplot]]
+        set result [dict create followlabel [expr {{label} ni $fields}]]
         set pen [$Graph element cget $element -pen]
         if {[regexp {^auto[1-9][0-9]*$} $pen]} {
             foreach key {color linewidth dashes symbol pixels outline fill} {
@@ -7568,6 +7666,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Edit the normal pen in place and remember only the names of explicit overrides.
         #  element - Local waveform name.
         #  options - Parsed fields without leading dashes.
+        if {[dict keys $options] eq {hideplot}} {
+            my SetVisibility [list $element] [dict get $options hideplot]
+            return
+        }
         my ApplyElementEdits [list $element] $options
     }
     method ResetSelectedElements {} {
@@ -7626,6 +7728,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     $Graph $target configure $name {*}$edits
                 }
             }
+            if {[dict exists $options hideplot]} {
+                my SetVisibility $elements [dict get $options hideplot]
+            }
         } on error {message details} {
             foreach command [lreverse $undo] {
                 if {[catch {{*}$command} failure]} {
@@ -7658,9 +7763,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set style {}
         set fields [dict getdef $ElementOverrides $element {}]
         set changes {}
-        if {[dict exists $options hideplot]} {
-            dict set changes -hideplot [dict get $options hideplot]
-        }
         if {[dict exists $options label] || [dict exists $options followlabel]} {
             set fields [lsearch -all -inline -not -exact $fields label]
             if {[dict getdef $options followlabel false]} {
@@ -7821,8 +7923,55 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return
     }
     method HideElements {} {
-        # Reserve the selected waveform hide action. This callback currently does nothing.
-        return
+        # Capture the targets before hiding clears their active state.
+        my Action SetVisibility [my selectedElements] true
+    }
+    method PopulateHiddenMenu {menu hidden} {
+        # List hidden waveforms even when there is no selection. IDs distinguish duplicate labels.
+        #  menu - Show hidden submenu.
+        #  hidden - Hidden names at posting time.
+        # Returns: True when at least one waveform can be restored.
+        $menu delete 0 end
+        if {![llength $hidden]} {
+            return false
+        }
+        $menu add command -label {Show all} -command [namespace code [list my Action SetVisibility $hidden false]]
+        $menu add separator
+        foreach element $hidden {
+            set label [$Graph element cget $element -label]
+            $menu add command -label "$element · $label" \
+                    -command [namespace code [list my Action SetVisibility [list $element] false]]
+        }
+        return true
+    }
+    method SetVisibility {elements hidden} {
+        # Coordinate curve visibility, legend relief and activation through graphtoolbar.
+        #  elements - Graph-local names, possibly spanning several tracks.
+        #  hidden - True to hide, false to restore hidden curves to normal.
+        # Returns: Only names whose visibility changed.
+        set previous {}
+        foreach element $elements {
+            set state [$Graphtoolbar legend state $element]
+            if {($state eq {hidden}) != !!$hidden} {
+                dict set previous $element $state
+            }
+        }
+        set target [expr {$hidden ? {hidden} : {normal}}]
+        set undo {}
+        try {
+            dict for {element state} $previous {
+                lappend undo [list $Graphtoolbar legend state $element $state]
+                $Graphtoolbar legend state $element $target
+            }
+        } on error {message options} {
+            foreach command [lreverse $undo] {
+                if {[catch {{*}$command} failure]} {
+                    append message "\nRollback failed for [lindex $command 3]: $failure"
+                }
+            }
+            return -options $options $message
+        }
+        return [dict keys $previous]
     }
     method ClearSelectedElements {} {
         # Submit the context menu request to clear the waveform selection.
@@ -8059,17 +8208,29 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my Notify <<PlotWindowSelectionChanged>> [dict create elements $Selection]
         }
     }
-    method selectedElements {} {
-        # Read the active legend entries for this graph.
-        #
-        # Returns: Selected element names in graph enumeration order.
-        set selected [list]
-        foreach element [$Graphtoolbar graph element names] {
-            if {[$Graphtoolbar legend state $element] eq {active}} {
-                lappend selected $element
+    method legendState {} {
+        # Read the two disjoint name lists from the live graph in one pass.
+        # Returns: Selection and hidden waveforms in graph enumeration order.
+        set result [dict create selection {} hidden {}]
+        foreach element [$Graph element names] {
+            switch -- [$Graphtoolbar legend state $element] {
+                active {
+                    dict lappend result selection $element
+                }
+                hidden {
+                    dict lappend result hidden $element
+                }
             }
         }
-        return $selected
+        return $result
+    }
+    method selectedElements {} {
+        # Return the active waveforms in graph enumeration order.
+        return [dict get [my legendState] selection]
+    }
+    method hiddenElements {} {
+        # Return the hidden waveforms in graph enumeration order.
+        return [dict get [my legendState] hidden]
     }
     method ToggleElementSelection {element} {
         # Switch one legend entry between active and normal states.

@@ -57,6 +57,10 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBelement configure\fP \fIplot element option value ?option value \&.\&.\&.?\fP
 .br
+\fBelement hidden\fP \fIplot\fP
+.br
+\fBelement hide\fP \fIplot ?-elements names?\fP
+.br
 \fBelement info\fP \fIplot element\fP
 .br
 \fBelement list\fP \fIplot\fP
@@ -68,6 +72,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBelement select\fP \fIplot elements ?-mode mode?\fP
 .br
 \fBelement selected\fP \fIplot\fP
+.br
+\fBelement show\fP \fIplot ?-elements names?\fP
 .br
 \fBpanel\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -899,7 +905,13 @@ Assign plotted waveforms to an existing Y axis in the same graph or track\&.
 Clear the selection\&.
 .TP
 \fIconfigure\fP
-Read or edit one waveform on an ordinary graph or track graph\&.
+Read or edit a waveform\&. Polar plots support visibility edits only\&.
+.TP
+\fIhidden\fP
+List hidden waveforms in graph enumeration order\&.
+.TP
+\fIhide\fP
+Hide waveforms and remove them from the active selection\&.
 .TP
 \fIinfo\fP
 Read element properties\&.
@@ -918,6 +930,9 @@ Replace, extend or toggle the selection\&.
 .TP
 \fIselected\fP
 List selected elements\&.
+.TP
+\fIshow\fP
+Restore hidden waveforms to the normal state without selecting them\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -1002,7 +1017,7 @@ An empty string\&.
 \fBelement configure\fR (::commandReference::public)
 .RE
 .PP
-Read or edit one waveform on an ordinary graph or track graph\&.
+Read or edit a waveform\&. Polar plots support visibility edits only\&.
 .RS 4n
 \fBelement configure\fP \fIplot element ?option?\fP
 .br
@@ -1054,13 +1069,63 @@ Symbol shape or none\&.
 .PP
 Use auto for any pen option to restore that field\&. Supply -label and -followlabel separately\&.
 Queries read the normal pen even while selected\&. Unavailable pen fields are omitted\&.
-Use element axis to change the Y mapping\&. Selection and plot inheritance are preserved\&.
+Use element axis to change the Y mapping\&. Hiding clears selection for this waveform\&.
+Use element hide or element show for batch visibility changes\&.
 .PP
 Omit settings to read all available options\&. Give one switch to read its value\&.
 .PP
 \fBReturn value\fR
 .PP
 A dictionary with dash-prefixed keys, one value, or an empty string after editing\&.
+.PP
+.RS -4n
+\fBelement hidden\fR (::commandReference::public)
+.RE
+.PP
+List hidden waveforms in graph enumeration order\&.
+.RS 4n
+\fBelement hidden\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Ordinary, track or polar plot title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Element names whose curves are hidden but whose legend entries remain available\&.
+.PP
+.RS -4n
+\fBelement hide\fR (::commandReference::public)
+.RE
+.PP
+Hide waveforms and remove them from the active selection\&.
+.RS 4n
+\fBelement hide\fP \fIplot ?-elements names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Ordinary, track or polar plot title\&.
+.TP
+-elements names
+List of element names\&. Defaults to the selection\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The legend, data bindings, axes and styles remain available\&. An empty list changes nothing\&.
+.PP
+\fBReturn value\fR
+.PP
+The element names that changed\&.
 .PP
 .RS -4n
 \fBelement info\fR (::commandReference::public)
@@ -1089,8 +1154,8 @@ owner\&.
 .PP
 \fBReturn value\fR
 .PP
-A dictionary with name, selected, label, pen, mapx, mapy, xdata and ydata\&. Track graphs also
-report track\&. Ordinary and track graphs include followlabel, hideplot, current line pen values
+A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata\&.
+Track graphs also report track\&. Ordinary and track graphs include followlabel, current line pen values
 and the names of overridden pen options for automatic pens\&.
 .PP
 .RS -4n
@@ -1203,6 +1268,7 @@ Selection mode\&. Choose from replace, add, toggle\&. Defaults to replace\&.
 \fBDescription\fR
 .PP
 All names are checked before the selection changes\&. Duplicate names are processed once\&.
+Selecting a hidden waveform also restores its visibility\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -1228,6 +1294,34 @@ Plot title\&.
 \fBReturn value\fR
 .PP
 Selected element names in graph enumeration order\&.
+.PP
+.RS -4n
+\fBelement show\fR (::commandReference::public)
+.RE
+.PP
+Restore hidden waveforms to the normal state without selecting them\&.
+.RS 4n
+\fBelement show\fP \fIplot ?-elements names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Ordinary, track or polar plot title\&.
+.TP
+-elements names
+List of element names\&. Defaults to all hidden waveforms\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Visible elements keep their selection state\&. An explicit empty list changes nothing\&.
+.PP
+\fBReturn value\fR
+.PP
+The element names that changed\&.
 .PP
 .RS -4n
 \fBpanel\fR (::commandReference::public)

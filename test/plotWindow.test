@@ -147,6 +147,26 @@ test plotWindow-1.3 {legend changes, clearing and removal notify only on a chang
     }]
 } -cleanup ::pwtest::cleanup -result {{line1 line2} {{line1 line2} {} line1 {}}}
 
+test plotWindow-visibility-1.1 {standalone menu restores the original track, axes and normal pen} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    set bar [.plot subwidget graphtoolbar]
+    set track [.plot addTrack]
+    set e [.plot addTrace ::pwtest::waveform $track]
+    set menu [[$bar subwidget contextMenu] entrycget {Selected waveforms} -menu]
+    set options {-track -mapx -mapy -pen -xdata -ydata -label}
+    set before [lmap key $options {$g element cget $e $key}]
+} -body {
+    $bar legend state $e active
+    uplevel #0 [$menu cget -postcommand]
+    $menu invoke Hide
+    set result [list [$bar legend state $e] [.plot selectedElements] [.plot hiddenElements]]
+    uplevel #0 [$menu cget -postcommand]
+    [$menu entrycget {Show hidden} -menu] invoke {Show all}
+    lappend result [$bar legend state $e] [.plot selectedElements] \
+            [expr {$before eq [lmap key $options {$g element cget $e $key}]}]
+} -cleanup ::pwtest::cleanup -result {hidden {} line1 normal {} 1}
+
 test plotWindow-1.4 {local and inherited changes, explicit reset and invalid preferences} \
         -constraints displayAvailable -setup {
     ::pwtest::make -preferencescommand [list dict create -showplotlegend 1 -plotgrid on] \

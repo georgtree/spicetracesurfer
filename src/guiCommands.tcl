@@ -1907,15 +1907,25 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         configure     Configure     configuration
         reset         Reset         mutation
         selected      Selected      query
+        hidden        Hidden        query
+        hide          Hide          mutation
+        show          Show          mutation
         clear         Clear         mutation
         select        Select        mutation
         remove        Remove        mutation
     }
 
-    proc Elements {w opts} {
-        # Validate all names before changing selection or deleting elements.
+    proc Elements {w opts {default selectedElements}} {
+        # Validate all names before changing selection, visibility or element membership.
+        #  w - Target plot window.
+        #  opts - Parsed options with an optional elements list.
+        #  default - Window method supplying targets only when the list was omitted.
         set names [$w graph element names]
-        set elements [dict getdef $opts elements [$w selectedElements]]
+        if {[dict exists $opts elements]} {
+            set elements [dict get $opts elements]
+        } else {
+            set elements [$w $default]
+        }
         foreach name $elements {
             if {$name ni $names} {
                 error "Unknown element '$name'"
@@ -1959,7 +1969,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
     }
 
     proc Configure {session args} {
-        # Read or edit one waveform on an ordinary graph or track graph.
+        # Read or edit a waveform. Polar plots support visibility edits only.
         #  plot - Plot title.
         #  element - Local element name.
         #  -label text - Use a fixed legend label.
@@ -1975,7 +1985,8 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         #
         # Use `auto` for any pen option to restore that field. Supply -label and -followlabel separately.
         # Queries read the normal pen even while selected. Unavailable pen fields are omitted.
-        # Use `element axis` to change the Y mapping. Selection and plot inheritance are preserved.
+        # Use `element axis` to change the Y mapping. Hiding clears selection for this waveform.
+        # Use `element hide` or `element show` for batch visibility changes.
         #
         # Omit settings to read all available options. Give one switch to read its value.
         #
@@ -2013,8 +2024,8 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         # owner.
         #
         # Synopsis: plot element
-        # Returns: A dictionary with name, selected, label, pen, mapx, mapy, xdata and ydata. Track graphs also
-        # report track. Ordinary and track graphs include followlabel, hideplot, current line pen values
+        # Returns: A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
+        # Track graphs also report track. Ordinary and track graphs include followlabel, current line pen values
         # and the names of overridden pen options for automatic pens.
         set opts [Parse {element info} {Read element properties} {
             {plot -help {Plot title}}
@@ -2028,7 +2039,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         }
         set result [dict create name $name selected [expr {$name in [$w selectedElements]}]]
         dict set result mapy [$w axisName [$w graph element cget $name -mapy]]
-        foreach key {label pen mapx} {
+        foreach key {label pen mapx hideplot} {
             dict set result $key [$w graph element cget $name -$key]
         }
         if {[$w configure -type] eq {trackgraph}} {
@@ -2042,6 +2053,52 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             set result [dict merge $result [Call $w ElementProperties $name]]
         }
         return $result
+    }
+
+    proc Hidden {session args} {
+        # List hidden waveforms in graph enumeration order.
+        #  plot - Ordinary, track or polar plot title.
+        #
+        # Synopsis: plot
+        # Returns: Element names whose curves are hidden but whose legend entries remain available.
+        set opts [Parse {element hidden} {List hidden waveforms} {
+            {plot -help {Plot title}}
+        } $args]
+        return [[dict get [Graph $session $opts] window] hiddenElements]
+    }
+
+    proc Hide {session args} {
+        # Hide waveforms and remove them from the active selection.
+        #  plot - Ordinary, track or polar plot title.
+        #  -elements names - List of element names. Defaults to the selection.
+        #
+        # The legend, data bindings, axes and styles remain available. An empty list changes nothing.
+        #
+        # Synopsis: plot ?-elements names?
+        # Returns: The element names that changed.
+        set opts [Parse {element hide} {Hide waveforms, keeping their legend entries} {
+            {plot -help {Plot title}}
+            {-elements= -type list -help {Element names, defaulting to the selection}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        return [Call $w SetVisibility [Elements $w $opts] true]
+    }
+
+    proc Show {session args} {
+        # Restore hidden waveforms to the normal state without selecting them.
+        #  plot - Ordinary, track or polar plot title.
+        #  -elements names - List of element names. Defaults to all hidden waveforms.
+        #
+        # Visible elements keep their selection state. An explicit empty list changes nothing.
+        #
+        # Synopsis: plot ?-elements names?
+        # Returns: The element names that changed.
+        set opts [Parse {element show} {Restore hidden waveforms} {
+            {plot -help {Plot title}}
+            {-elements= -type list -help {Element names, defaulting to all hidden waveforms}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        return [Call $w SetVisibility [Elements $w $opts hiddenElements] false]
     }
 
     proc Selected {session args} {
@@ -2080,6 +2137,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         #  -mode mode - Selection mode. Choose from `replace`, `add`, `toggle`. Defaults to `replace`.
         #
         # All names are checked before the selection changes. Duplicate names are processed once.
+        # Selecting a hidden waveform also restores its visibility.
         #
         # Synopsis: plot elements ?-mode mode?
         # Returns: The resulting list of selected element names.

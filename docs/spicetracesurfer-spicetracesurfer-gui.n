@@ -309,9 +309,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ GridUsesAxis\fP \fIaxis track\fP
 .br
+\fBPLOTWINDOWOBJ hiddenElements\fP
+.br
 \fBPLOTWINDOWOBJ HideElements\fP
 .br
 \fBPLOTWINDOWOBJ IdentifyElement\fP \fIx y\fP
+.br
+\fBPLOTWINDOWOBJ legendState\fP
 .br
 \fBPLOTWINDOWOBJ MarginAxes\fP \fItrack side ?args?\fP
 .br
@@ -328,6 +332,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements\fP
 .br
 \fBPLOTWINDOWOBJ PopulateAxisProperties\fP \fImenu track\fP
+.br
+\fBPLOTWINDOWOBJ PopulateHiddenMenu\fP \fImenu hidden\fP
 .br
 \fBPLOTWINDOWOBJ PopulateYAxes\fP \fImenu track\fP
 .br
@@ -386,6 +392,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ SetLineStyles\fP
 .br
 \fBPLOTWINDOWOBJ SetTheme\fP
+.br
+\fBPLOTWINDOWOBJ SetVisibility\fP \fIelements hidden\fP
 .br
 \fBPLOTWINDOWOBJ StyleTrackLegend\fP \fItrack\fP
 .br
@@ -586,6 +594,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RecordingControl\fP \fIoperation ?args?\fP
 .br
 \fBSESSIONOBJ RecordingMenuState\fP \fImenu\fP
+.br
+\fBSESSIONOBJ RecordLegend\fP \fItitle previous current\fP
 .br
 \fBSESSIONOBJ RecordTitle\fP \fIgroup operation title\fP
 .br
@@ -1121,6 +1131,48 @@ the complete six-field dictionary\&. An invalid batch leaves every field unchang
 Crosshair edits preserve plot inheritance\&. Only an explicit plot reset restores these
 local defaults\&. Navigation history is independent of crosshair settings\&.
 .PP
+\fBWaveform visibility\fR
+.PP
+Ordinary graphs, track graphs and polar graphs share the same visibility commands\&.
+\fBSelected waveforms → Hide\fP hides all active curves\&. Their legend entries remain
+available\&. Open \fBSelected waveforms → Show hidden\fP to restore one curve or choose
+\fBShow all\fP\&. The submenu works with an empty selection\&. Each entry includes the
+element name so identical labels on different tracks remain distinguishable\&.
+.PP
+.RS 4n
+.nf
+┌────────────────┬──────────────────────┬─────────────────────────────────────────┐
+│ Command        │ Default targets      │ Result                                  │
+├────────────────┼──────────────────────┼─────────────────────────────────────────┤
+│ element hide   │ Selected waveforms   │ Names of newly hidden waveforms         │
+│ element show   │ All hidden waveforms │ Names restored to normal                │
+│ element hidden │ Entire plot          │ Hidden names in graph enumeration order │
+└────────────────┴──────────────────────┴─────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Supply -elements to target a list of local names, including names from multiple tracks\&.
+An explicit empty list changes nothing\&. The entire list is checked before the first edit\&.
+A visible waveform keeps its selection when included in a show request\&. Selecting a hidden
+waveform explicitly makes it visible and active\&. The graph retains the vectors, pen, axes
+and track while the curve is hidden\&.
+.PP
+.RS 4n
+.nf
+set p [lindex [plot list] 0]
+set source [data open test/tran\&.raw]
+set e [trace add $p [list $source plot0 v(vdd)]]
+element select $p [list $e]
+element hide $p
+set hidden [element hidden $p]
+element show $p -elements $hidden
+.fi
+.RE
+.PP
+The Inspector's \fBHide waveform\fP field uses element configure with -hideplot\&.
+That option is also available on polar graphs\&. Use element hidden to find hidden
+waveforms even when the plot legend itself is switched off\&.
+.PP
 \fBWaveform properties\fR
 .PP
 On an ordinary graph or track graph, select one waveform with Ctrl+click and open
@@ -1408,7 +1460,7 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 │ Graph preferences and reset     │ PlotAction or inspector               │ plot configure, inherit or reset         │
 │ Track and manual axis menus     │ PlotAction with live names            │ track add/remove, axis add/remove/rename │
 │ Ctrl+click and clear selection  │ PlotAction with hit test result       │ element select or clear                  │
-│ Selected waveforms menu         │ PlotAction with explicit elements     │ element axis, reset or remove            │
+│ Selected waveforms menu         │ PlotAction with explicit elements     │ element axis, reset, hide, show, remove  │
 │ Source or result name           │ RenameItem from either editor         │ data rename or trace rename              │
 │ Trace axis                      │ SetTraceAxis from dialog or inspector │ trace axis                               │
 │ File and calculated result menu │ Session callbacks with live paths     │ data reload/remove or trace remove       │
@@ -1420,6 +1472,8 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 .RE
 .PP
 Selection toggles record the final selection\&. Explicit clearing records element clear\&.
+Hide and show commands record the names that actually changed, even for an implicit
+selection or Show all\&. A visibility command with no changed targets adds no entry\&.
 Removing selected waveforms captures their names before deletion\&. Changes to selection or
 ranges caused by the same operation become the new baseline\&. A rejected edit leaves no entry\&.
 .SS "OBSERVING NATIVE GESTURES"
@@ -1432,6 +1486,14 @@ to titles and from split IDs to a descendant title and ancestor level\&. This pr
 across removal, movement and rename\&. An Add pane event precedes the graph factory\&. The session waits
 for <<PlotsPanelGraphAdded>> with the leaf and window before recording the graph type\&. Dock events
 omit the target\&. Use the resulting sibling order and proportions to recover the placement\&.
+.PP
+For native legend clicks, SampleWindow reads the selected and hidden names together\&.
+Graphtoolbar owns the state\&. The recorder retains only the preceding snapshot for comparison\&.
+RecordLegend emits visibility changes before any remaining selection change\&. A click that
+takes an active waveform to hidden therefore records one element hide\&. Restoring it
+records element show even when the active selection stays empty\&. A transition directly
+from hidden to active needs only element select\&. Multiple queued clicks between samples
+reproduce the final state\&.
 .PP
 Graphtoolbar queues navigation, legend and crosshair notifications\&. On
 <<GraphtoolbarCrosshairsChanged>>, refresh the inspector and compare the current settings
@@ -4175,11 +4237,17 @@ Read graph-wide display values without scanning individual tracks when posting a
 GridUsesAxis
 Check the grid mapping even when the grid is hidden\&.
 .TP
+hiddenElements
+Return the hidden waveforms in graph enumeration order\&.
+.TP
 HideElements
-Reserve the selected waveform hide action\&. This callback currently does nothing\&.
+Capture the targets before hiding clears their active state\&.
 .TP
 IdentifyElement
 Toggle the closest waveform within ten pixels or clear the selection when no waveform is nearby\&.
+.TP
+legendState
+Read the two disjoint name lists from the live graph in one pass\&.
 .TP
 MarginAxes
 Read or replace one ordered Y margin without disturbing its opposite\&.
@@ -4240,6 +4308,9 @@ Rebuild the Y axis submenu from the current graph or track margins\&.
 .TP
 PopulateAxisProperties
 Offer shared horizontal axes and the vertical margins of the clicked track\&.
+.TP
+PopulateHiddenMenu
+List hidden waveforms even when there is no selection\&. IDs distinguish duplicate labels\&.
 .TP
 PopulateYAxes
 Offer additions on either side and list the local axes with removal restrictions\&.
@@ -4308,7 +4379,7 @@ resolveAxis
 Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
 .TP
 selectedElements
-Read the active legend entries for this graph\&.
+Return the active waveforms in graph enumeration order\&.
 .TP
 SelectionChanged
 Reconcile queued legend changes and element removal with the current selection\&.
@@ -4327,6 +4398,9 @@ Refresh automatic pens for the current theme and leave other named pens untouche
 .TP
 SetTheme
 Refresh graph colours and then restyle automatic pens\&.
+.TP
+SetVisibility
+Coordinate curve visibility, legend relief and activation through graphtoolbar\&.
 .TP
 StyleTrackLegend
 Copy shared legend colours and active relief to a track without changing visibility\&.
@@ -5455,10 +5529,20 @@ Owning track or empty for an ordinary graph\&.
 .RE
 .PP
 .RS -4n
+\fBhiddenElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Return the hidden waveforms in graph enumeration order\&.
+.RS 4n
+\fBPLOTWINDOWOBJ hiddenElements\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBHideElements\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Reserve the selected waveform hide action\&. This callback currently does nothing\&.
+Capture the targets before hiding clears their active state\&.
 .RS 4n
 \fBPLOTWINDOWOBJ HideElements\fP
 .br
@@ -5483,6 +5567,20 @@ Horizontal coordinate relative to the event widget\&.
 y
 Vertical coordinate relative to the event widget\&.
 .RE
+.PP
+.RS -4n
+\fBlegendState\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read the two disjoint name lists from the live graph in one pass\&.
+.RS 4n
+\fBPLOTWINDOWOBJ legendState\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Selection and hidden waveforms in graph enumeration order\&.
 .PP
 .RS -4n
 \fBMarginAxes\fR (::spicetracesurfer::gui::PlotWindow)
@@ -5630,6 +5728,30 @@ Axis properties submenu\&.
 track
 Clicked track, empty for an ordinary graph or outside all tracks\&.
 .RE
+.PP
+.RS -4n
+\fBPopulateHiddenMenu\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+List hidden waveforms even when there is no selection\&. IDs distinguish duplicate labels\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PopulateHiddenMenu\fP \fImenu hidden\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Show hidden submenu\&.
+.TP
+hidden
+Hidden names at posting time\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True when at least one waveform can be restored\&.
 .PP
 .RS -4n
 \fBPopulateYAxes\fR (::spicetracesurfer::gui::PlotWindow)
@@ -6058,15 +6180,11 @@ Optional track scope\&. Optional, default ""\&.
 \fBselectedElements\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Read the active legend entries for this graph\&.
+Return the active waveforms in graph enumeration order\&.
 .RS 4n
 \fBPLOTWINDOWOBJ selectedElements\fP
 .br
 .RE
-.PP
-\fBReturn value\fR
-.PP
-Selected element names in graph enumeration order\&.
 .PP
 .RS -4n
 \fBSelectionChanged\fR (::spicetracesurfer::gui::PlotWindow)
@@ -6147,6 +6265,30 @@ Refresh graph colours and then restyle automatic pens\&.
 \fBPLOTWINDOWOBJ SetTheme\fP
 .br
 .RE
+.PP
+.RS -4n
+\fBSetVisibility\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Coordinate curve visibility, legend relief and activation through graphtoolbar\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SetVisibility\fP \fIelements hidden\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+elements
+Graph-local names, possibly spanning several tracks\&.
+.TP
+hidden
+True to hide, false to restore hidden curves to normal\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Only names whose visibility changed\&.
 .PP
 .RS -4n
 \fBStyleTrackLegend\fR (::spicetracesurfer::gui::PlotWindow)
@@ -7005,6 +7147,9 @@ Control the session buffer or write its commands as a UTF-8 Tcl script\&.
 RecordingMenuState
 Refresh the Record menu just before posting it\&.
 .TP
+RecordLegend
+Record the net changes from native legend clicks, including coalesced events\&.
+.TP
 RecordTitle
 Append a command that takes one literal title, escaping the help switch if necessary\&.
 .TP
@@ -7066,7 +7211,7 @@ SampleGraphs
 Synchronize all plot windows at a command or recording boundary\&.
 .TP
 SampleWindow
-Compare a plot's selection, axis ranges and crosshair settings\&.
+Compare a plot's selection, visibility, axis ranges and crosshair settings\&.
 .TP
 SaveRecording
 Ask for a script path and submit the save command after the user confirms replacement\&.
@@ -8345,6 +8490,34 @@ Record submenu whose entries reflect the current session\&.
 Collect pending graph changes before deciding whether Clear and Save are available\&.
 .PP
 .RS -4n
+\fBRecordLegend\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Record the net changes from native legend clicks, including coalesced events\&.
+.RS 4n
+\fBSESSIONOBJ RecordLegend\fP \fItitle previous current\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+title
+Current plot title\&.
+.TP
+previous
+Selected and hidden names at the last recording boundary\&.
+.TP
+current
+Live legend snapshot\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Hiding deselects the affected elements\&. Selecting a hidden element makes it visible\&.
+Account for both effects before emitting any additional selection or show commands\&.
+.PP
+.RS -4n
 \fBRecordTitle\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -8704,7 +8877,7 @@ True to record differences during recording, false to rebuild the graph baseline
 \fBSampleWindow\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Compare a plot's selection, axis ranges and crosshair settings\&.
+Compare a plot's selection, visibility, axis ranges and crosshair settings\&.
 .RS 4n
 \fBSESSIONOBJ SampleWindow\fP \fIw emit\fP
 .br
