@@ -201,6 +201,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ destroy\fP
 .br
+\fBPLOTWINDOWOBJ Action\fP \fImethod ?args?\fP
+.br
 \fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?args?\fP
 .br
 \fBPLOTWINDOWOBJ addElement\fP \fIlabel xTrace yTrace ?track?\fP
@@ -260,6 +262,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ CheckAxisName\fP \fIname track\fP
 .br
 \fBPLOTWINDOWOBJ CheckEditableAxis\fP \fIaxis\fP
+.br
+\fBPLOTWINDOWOBJ ClearSelectedElements\fP
 .br
 \fBPLOTWINDOWOBJ clearSelection\fP
 .br
@@ -347,7 +351,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ removeAxis\fP \fIaxis\fP
 .br
-\fBPLOTWINDOWOBJ RemoveElements\fP
+\fBPLOTWINDOWOBJ RemoveElements\fP \fIelements\fP
+.br
+\fBPLOTWINDOWOBJ RemoveSelectedElements\fP
 .br
 \fBPLOTWINDOWOBJ removeTrack\fP \fItrack\fP
 .br
@@ -525,8 +531,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ FitInspector\fP \fIpage\fP
 .br
-\fBSESSIONOBJ FoldTree\fP
-.br
 \fBSESSIONOBJ fontFamilies\fP
 .br
 \fBSESSIONOBJ GetDataSourcesNames\fP \fI?args?\fP
@@ -555,7 +559,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ OpenFileSource\fP \fIpath fileType\fP
 .br
-\fBSESSIONOBJ PlotChanged\fP \fIevent data\fP
+\fBSESSIONOBJ PlotAction\fP \fIwindow method ?args?\fP
 .br
 \fBSESSIONOBJ PlotProjections\fP \fItrace window track\fP
 .br
@@ -634,6 +638,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ SetMenusTheme\fP \fIw\fP
 .br
 \fBSESSIONOBJ setTheme\fP
+.br
+\fBSESSIONOBJ SetTraceAxis\fP \fItrace axis\fP
 .br
 \fBSESSIONOBJ SetWindowGeometry\fP
 .br
@@ -1237,7 +1243,7 @@ Only run replay scripts from trusted sources\&. They are executable Tcl programs
                                    |
                                    v
   +----------------+      +--------+--------+
-  | Widget actions |----->| Model and GUI   |
+  | Native actions |----->| Model and GUI   |
   +-------+--------+      +--------+--------+
           |                        |
           | committed events       | successful commands
@@ -1255,7 +1261,56 @@ The Session class owns the recording buffer and execution guard\&. GUI callbacks
 to literal names, then pass the same arguments as the console to Execute\&. Only a successful outer
 mutation appends a command\&. Queries, help, recorder controls, session closure, opening the preferences
 dialog and file exports stay out of the buffer\&. A submitted preference change is a mutation\&.
+.SS "APPLICATION ACTIONS AND WIDGET NOTIFICATIONS"
 .PP
+A menu callback can submit an edit before it happens\&. The session supplies the constructor
+prefix -actioncommand to both panels\&. \fIPlotsPanel\fP passes it to each \fIPlotWindow\fP\&. The window
+calls Action only at the gesture boundary\&. Its prefix receives the window, the requested
+operation and its local arguments\&. Session PlotAction resolves the current pane title, axis
+name and track when the user commits the edit\&. A standalone window runs the local method\&.
+Once a host accepts a request, it owns the result even if it returns an empty string or an error\&.
+.PP
+For example, \fBShow grid\fP passes configure -plotgrid on to the host when enabling the grid\&.
+The inspector already knows the public option from its row\&. Both routes enter Execute with
+the arguments of the same command\&.
+.PP
+.RS 4n
+.nf
+plot configure {Plot 1} -plotgrid on
+.fi
+.RE
+.PP
+The ensemble validates the option and calls the window setter directly\&. Calling Action
+inside that setter would re-enter the command\&. The resulting plot notification refreshes
+the inspector\&. Only Execute appends the command\&. For scripted changes use the public
+ensembles\&. Direct widget setters can emit notifications without producing a replay command\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────────────────────┬───────────────────────────────────────┬──────────────────────────────────────────┐
+│ Gesture                         │ Submission route                      │ Recorded operation                       │
+├─────────────────────────────────┼───────────────────────────────────────┼──────────────────────────────────────────┤
+│ Graph preferences and reset     │ PlotAction or inspector               │ plot configure, inherit or reset         │
+│ Track and manual axis menus     │ PlotAction with live names            │ track add/remove, axis add/remove/rename │
+│ Ctrl+click and clear selection  │ PlotAction with hit test result       │ element select or clear                  │
+│ Selected waveforms menu         │ PlotAction with explicit elements     │ element axis, reset or remove            │
+│ Source or result name           │ RenameItem from either editor         │ data rename or trace rename              │
+│ Trace axis                      │ SetTraceAxis from dialog or inspector │ trace axis                               │
+│ File and calculated result menu │ Session callbacks with live paths     │ data reload/remove or trace remove       │
+│ Tree toolbar                    │ DataPanel prefix with live fold state │ data expand or collapse                  │
+│ Trace destination or drop       │ PlotTrace with resolved destination   │ trace add                                │
+│ Properties request              │ RequestProperties                     │ None, inspection only                    │
+└─────────────────────────────────┴───────────────────────────────────────┴──────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Selection toggles record the final selection\&. Explicit clearing records element clear\&.
+Removing selected waveforms captures their names before deletion\&. Changes to selection or
+ranges caused by the same operation become the new baseline\&. A rejected edit leaves no entry\&.
+.SS "OBSERVING NATIVE GESTURES"
+.PP
+A tree disclosure click, a splitlayout gesture or a built-in graphtoolbar action can finish
+inside the widget\&. For example, the tree open and close bindings report individual branches\&.
 Independent widget operations have already happened when the session observes them\&. Translate their
 notifications into commands without executing them again\&. Each layout keeps a local index from frames
 to titles and from split IDs to a descendant title and ancestor level\&. This preserves the old identity
@@ -1353,7 +1408,7 @@ put parsing, name resolution and validation in the ensemble handler\&. Register 
 the ensemble map and document its arguments in Ruff and argparse\&. Then choose who initiates the edit\&.
 .TP
 \(bu
-\fBApplication callback before the edit\&.\fP Collect the accepted dialog values or menu choice, translate internal references into public names and call my GuiAction with separate Tcl words\&. Leave cancellation in the callback\&. Let Execute record the successful change once\&.
+\fBApplication callback before the edit\&.\fP Collect the accepted dialog values or menu choice, translate internal references into public names and call my GuiAction with separate Tcl words\&. Leave cancellation in the callback\&. Let Execute record the successful change once\&. For a new plot gesture, add the translation to PlotAction and keep a standalone implementation in the widget\&. For a tree edit, reuse the session callback from the inspector\&. Test both paths with recording disabled as well as enabled\&.
 .TP
 \(bu
 \fBWidget notification after the edit\&.\fP A sash drag has already changed the split\&. In LayoutChanged, use the previous layout index to identify the split and record its final weights as a proportions command\&. Calling Execute here would apply the edit a second time\&. Ignore events during command execution and compare queued changes with the saved baseline\&.
@@ -1990,7 +2045,7 @@ frameName
 New panel widget pathname\&.
 .TP
 args
-Panel property/value pairs\&.
+Panel properties and an optional -actioncommand prefix receiving expand or collapse\&.
 .RE
 .PP
 .RS -4n
@@ -3147,7 +3202,7 @@ frameName
 New panel widget pathname\&.
 .TP
 args
-Panel property/value pairs and an optional constructor-only -keepfocuscommand prefix\&.
+Panel properties and optional -keepfocuscommand and -actioncommand prefixes\&. The latter is passed to every plot window, including the initial graph\&.
 .RE
 .PP
 \fBDescription\fR
@@ -3823,7 +3878,7 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowElementsReset>> reports elements after a successful nonempty batch reset\&.
 .TP
 \(bu
-<<PlotWindowElementsRemoved>> reports elements deleted through the selection menu\&.
+<<PlotWindowElementsRemoved>> reports elements deleted by element remove, including menu requests\&.
 .TP
 \(bu
 <<PlotWindowPreferencesChanged>> reports reason (local, inherited, reset or inheritance), changes (changed switches and new values) and inheritpreferences (the current flag)\&. A reset can include -crosshairs with the restored settings\&. Construction and unchanged values produce no notification\&.
@@ -3842,6 +3897,9 @@ Destructor for the class\&.
 .TP
 \fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
 Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
+.TP
+Action
+Submit a gesture to the host, or perform it locally in a standalone plot\&.
 .TP
 addAxis
 Append a Y axis reserved for explicit waveform assignments\&.
@@ -3932,6 +3990,9 @@ Validate a new name before allocating or changing an axis\&.
 .TP
 CheckEditableAxis
 Require a shared X axis or a plot-owned Y axis, including hidden slots\&.
+.TP
+ClearSelectedElements
+Submit the context menu request to clear the waveform selection\&.
 .TP
 clearSelection
 Return all active legend entries in this graph to their normal state\&.
@@ -4099,7 +4160,10 @@ removeAxis
 Delete an unused additional Y axis after rechecking its references\&.
 .TP
 RemoveElements
-Remove the selected waveforms from the graph while retaining their source data\&.
+Delete waveforms and notify observers after a successful command\&.
+.TP
+RemoveSelectedElements
+Capture the selection before deletion changes it\&.
 .TP
 removeTrack
 Remove an eligible track, its plotted elements and all its generated Y axes\&.
@@ -4231,7 +4295,7 @@ path
 New widget pathname\&.
 .TP
 args
-Graph properties and optional construction callbacks\&.
+Graph properties and optional construction callbacks\&. The -actioncommand prefix receives the window path, requested method and its arguments before a GUI edit\&.
 .RE
 .PP
 .RS -4n
@@ -4243,6 +4307,30 @@ Release the private selection binding and dispose of the frame after either dest
 \fBPLOTWINDOWOBJ destroy\fP
 .br
 .RE
+.PP
+.RS -4n
+\fBAction\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Submit a gesture to the host, or perform it locally in a standalone plot\&.
+.RS 4n
+\fBPLOTWINDOWOBJ Action\fP \fImethod ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+method
+Widget operation selected by an application binding\&.
+.TP
+args
+Local arguments, including any graph-local identifiers\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The operation result\&. A host owns the entire request, including rejection\&.
 .PP
 .RS -4n
 \fBaddAxis\fR (::spicetracesurfer::gui::PlotWindow)
@@ -4865,6 +4953,16 @@ Require a shared X axis or a plot-owned Y axis, including hidden slots\&.
 .TP
 axis
 Resolved RBC ID\&.
+.RE
+.PP
+.RS -4n
+\fBClearSelectedElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Submit the context menu request to clear the waveform selection\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ClearSelectedElements\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -5663,9 +5761,26 @@ Graph-local name of a manual axis or an unused extra axis\&.
 \fBRemoveElements\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Remove the selected waveforms from the graph while retaining their source data\&.
+Delete waveforms and notify observers after a successful command\&.
 .RS 4n
-\fBPLOTWINDOWOBJ RemoveElements\fP
+\fBPLOTWINDOWOBJ RemoveElements\fP \fIelements\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+elements
+Graph-local element names\&.
+.RE
+.PP
+.RS -4n
+\fBRemoveSelectedElements\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Capture the selection before deletion changes it\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RemoveSelectedElements\fP
 .br
 .RE
 .PP
@@ -6691,9 +6806,6 @@ Check the widget under the pointer for the trace drop bindtag\&.
 FitInspector
 Track the selected page rectangle through resizing, theme changes and redocking\&.
 .TP
-FoldTree
-Query the current tree state and submit the toolbar's expand or collapse action\&.
-.TP
 fontFamilies
 Query installed font families when opening the preferences window\&.
 .TP
@@ -6736,8 +6848,8 @@ Prompt for a file and populate the data panel unless the chooser is cancelled\&.
 OpenFileSource
 Open a file once per session and select its row, restoring a hidden data panel if necessary\&.
 .TP
-PlotChanged
-Translate an independent plot edit into its public command\&.
+PlotAction
+Translate a plot gesture before the widget changes state\&.
 .TP
 PlotProjections
 Resolve complex coordinates within one recorded trace add operation\&.
@@ -6855,6 +6967,9 @@ Apply the active theme colours to all menus in a widget subtree\&.
 .TP
 setTheme
 Apply the selected theme to the existing menus, tooltips and embedded console\&.
+.TP
+SetTraceAxis
+Submit an axis edit from the inspector or the tree dialog\&.
 .TP
 SetWindowGeometry
 Set the normal and minimum sizes while the window is still withdrawn\&.
@@ -7538,16 +7653,6 @@ Notebook placeholder that mapped or changed geometry\&.
 .RE
 .PP
 .RS -4n
-\fBFoldTree\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Query the current tree state and submit the toolbar's expand or collapse action\&.
-.RS 4n
-\fBSESSIONOBJ FoldTree\fP
-.br
-.RE
-.PP
-.RS -4n
 \fBfontFamilies\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -7801,29 +7906,32 @@ Reader to use for a new source, either raw or csv\&.
 The new or previously registered DataSource object\&.
 .PP
 .RS -4n
-\fBPlotChanged\fR (::spicetracesurfer::gui::Session)
+\fBPlotAction\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Translate an independent plot edit into its public command\&.
+Translate a plot gesture before the widget changes state\&.
 .RS 4n
-\fBSESSIONOBJ PlotChanged\fP \fIevent data\fP
+\fBSESSIONOBJ PlotAction\fP \fIwindow method ?args?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-event
-PlotWindow event suffix for a committed track, element or preference change\&.
+window
+Live PlotWindow path, including plots in floating panes\&.
 .TP
-data
-Event dictionary containing the window and the fields for the completed edit\&.
+method
+Operation requested by a menu or mouse binding\&.
+.TP
+args
+Arguments captured by the binding\&.
 .RE
 .PP
-\fBDescription\fR
+\fBReturn value\fR
 .PP
-Ignore preference propagation already handled by the session\&. Refresh the graph baseline
-after structural changes that can also affect selection or axis ranges\&.
+The public command result, except that axis creation returns the local RBC ID\&.
+The rename dialog handles validation errors itself and stays open for correction\&.
 .PP
 .RS -4n
 \fBPlotProjections\fR (::spicetracesurfer::gui::Session)
@@ -8571,6 +8679,26 @@ Apply the selected theme to the existing menus, tooltips and embedded console\&.
 .RS 4n
 \fBSESSIONOBJ setTheme\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBSetTraceAxis\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Submit an axis edit from the inspector or the tree dialog\&.
+.RS 4n
+\fBSESSIONOBJ SetTraceAxis\fP \fItrace axis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object resolved at commit time\&.
+.TP
+axis
+Public trace path or default\&.
 .RE
 .PP
 .RS -4n

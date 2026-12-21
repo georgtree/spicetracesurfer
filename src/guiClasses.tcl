@@ -521,7 +521,7 @@ namespace eval ::spicetracesurfer::gui {
                                            |
                                            v
           +----------------+      +--------+--------+
-          | Widget actions |----->| Model and GUI   |
+          | Native actions |----->| Model and GUI   |
           +-------+--------+      +--------+--------+
                   |                        |
                   | committed events       | successful commands
@@ -536,6 +536,49 @@ namespace eval ::spicetracesurfer::gui {
         mutation appends a command. Queries, help, recorder controls, session closure, opening the preferences
         dialog and file exports stay out of the buffer. A submitted preference change is a mutation.
 
+        ### Application actions and widget notifications
+
+        A menu callback can submit an edit before it happens. The session supplies the constructor
+        prefix `-actioncommand` to both panels. [PlotsPanel] passes it to each [PlotWindow]. The window
+        calls `Action` only at the gesture boundary. Its prefix receives the window, the requested
+        operation and its local arguments. `Session PlotAction` resolves the current pane title, axis
+        name and track when the user commits the edit. A standalone window runs the local method.
+        Once a host accepts a request, it owns the result even if it returns an empty string or an error.
+
+        For example, **Show grid** passes `configure -plotgrid on` to the host when enabling the grid.
+        The inspector already knows the public option from its row. Both routes enter `Execute` with
+        the arguments of the same command.
+
+        ```tcl
+        plot configure {Plot 1} -plotgrid on
+        ```
+
+        The ensemble validates the option and calls the window setter directly. Calling `Action`
+        inside that setter would re-enter the command. The resulting plot notification refreshes
+        the inspector. Only `Execute` appends the command. For scripted changes use the public
+        ensembles. Direct widget setters can emit notifications without producing a replay command.
+
+        | Gesture                         | Submission route                       | Recorded operation                       |
+        |---------------------------------|----------------------------------------|------------------------------------------|
+        | Graph preferences and reset     | PlotAction or inspector                | plot configure, inherit or reset         |
+        | Track and manual axis menus     | PlotAction with live names             | track add/remove, axis add/remove/rename |
+        | Ctrl+click and clear selection  | PlotAction with hit test result        | element select or clear                  |
+        | Selected waveforms menu         | PlotAction with explicit elements      | element axis, reset or remove            |
+        | Source or result name           | RenameItem from either editor          | data rename or trace rename              |
+        | Trace axis                      | SetTraceAxis from dialog or inspector  | trace axis                               |
+        | File and calculated result menu | Session callbacks with live paths      | data reload/remove or trace remove       |
+        | Tree toolbar                    | DataPanel prefix with live fold state  | data expand or collapse                  |
+        | Trace destination or drop       | PlotTrace with resolved destination    | trace add                                |
+        | Properties request              | RequestProperties                      | None, inspection only                    |
+
+        Selection toggles record the final selection. Explicit clearing records `element clear`.
+        Removing selected waveforms captures their names before deletion. Changes to selection or
+        ranges caused by the same operation become the new baseline. A rejected edit leaves no entry.
+
+        ### Observing native gestures
+
+        A tree disclosure click, a splitlayout gesture or a built-in graphtoolbar action can finish
+        inside the widget. For example, the tree open and close bindings report individual branches.
         Independent widget operations have already happened when the session observes them. Translate their
         notifications into commands without executing them again. Each layout keeps a local index from frames
         to titles and from split IDs to a descendant title and ancestor level. This preserves the old identity
@@ -641,6 +684,9 @@ namespace eval ::spicetracesurfer::gui {
         * **Application callback before the edit.** Collect the accepted dialog values or menu choice,
           translate internal references into public names and call `my GuiAction` with separate Tcl words.
           Leave cancellation in the callback. Let `Execute` record the successful change once.
+          For a new plot gesture, add the translation to `PlotAction` and keep a standalone implementation
+          in the widget. For a tree edit, reuse the session callback from the inspector. Test both paths
+          with recording disabled as well as enabled.
         * **Widget notification after the edit.** A sash drag has already changed the split. In
           `LayoutChanged`, use the previous layout index to identify the split and record its final
           weights as a proportions command. Calling `Execute` here would apply the edit a second time.
@@ -2451,7 +2497,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set WidgetsPaths(dataBook) $book
         set bg [ttk::style lookup TFrame -background]
         set view [::frame $book.body -background $bg -borderwidth 0 -highlightthickness 0]
-        set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel {*}$options]
+        set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel -actioncommand [namespace code {my GuiAction data}]\
+                {*}$options]
         set WidgetsPaths(properties) [PropertyEditor $view.properties]
         foreach {key label} {dataPanel Data properties Properties} {
             set page [::frame $book.$key -background $bg -borderwidth 0 -highlightthickness 0]
@@ -2517,6 +2564,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set topRightNodeFrame [$manager frame $topRightNode]
         $manager header $topRightNode -title {Plots panel}
         set WidgetsPaths(plotsPanel) [PlotsPanel $topRightNodeFrame.plotsPanel\
+                -actioncommand [namespace code {my PlotAction}]\
                 -keepfocuscommand [namespace code {my ConsoleHasFocus}] {*}[dict getdef $options plotsPanel {}]]
         pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
         dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
@@ -2975,14 +3023,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             lassign $PropertyTarget kind object element
             switch -- $kind.$key {
-                source.name {
-                    my Execute data rename {*}$path $value
-                }
-                trace.name {
-                    my Execute trace rename {*}$path $value
+                source.name - trace.name {
+                    my RenameItem $object $value
                 }
                 trace.axis {
-                    my Execute trace axis {*}$path $value
+                    my SetTraceAxis $object $value
                 }
                 plot.mode - plot.format - plot.interpolate - plot.halo - plot.single - plot.hide {
                     my Execute view crosshairs {*}$path -$key $value
@@ -3250,6 +3295,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$axis ne {default}} {
             set axis [::spicetracesurfer::gui::commands::TracePath $axis]
         }
+        my SetTraceAxis $trace $axis
+    }
+    method SetTraceAxis {trace axis} {
+        # Submit an axis edit from the inspector or the tree dialog.
+        #  trace - Trace object resolved at commit time.
+        #  axis - Public trace path or default.
         my Execute trace axis [::spicetracesurfer::gui::commands::TracePath $trace] $axis
     }
     method ChangeAxis {trace axis} {
@@ -3810,7 +3861,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my WatchGraph $w
         }
         set data $WidgetsPaths(dataPanel)
-        [$data subwidget collapseButton] configure -command [namespace code {my FoldTree}]
         set tree [$data subwidget treeview]
         bind $tree <<TreeviewOpen>> +[namespace code {my BranchChanged expand}]
         bind $tree <<TreeviewClose>> +[namespace code {my BranchChanged collapse}]
@@ -4006,12 +4056,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return false
     }
 
-    method FoldTree {} {
-        # Query the current tree state and submit the toolbar's expand or collapse action.
-        set action [::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) NextFoldAction]
-        my GuiAction data [expr {$action eq {expandAll} ? {expand} : {collapse}}]
-    }
-
     ### Tree and layout notifications
 
     method BranchChanged {operation} {
@@ -4195,7 +4239,96 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         lappend Recorded [list $kind proportions $name -weights [dict get $split proportions]]
     }
 
-    ### Plot notifications and state sampling
+    ### Plot actions, notifications and state sampling
+
+    method PlotAction {window method args} {
+        # Translate a plot gesture before the widget changes state.
+        #  window - Live PlotWindow path, including plots in floating panes.
+        #  method - Operation requested by a menu or mouse binding.
+        #  args - Arguments captured by the binding.
+        #
+        # Returns: The public command result, except that axis creation returns the local RBC ID.
+        # The rename dialog handles validation errors itself and stays open for correction.
+        try {
+            set path [my PropertyPath plot $window {}]
+            if {![llength $path]} {
+                error {The plot is no longer available}
+            }
+            set title [lindex $path 0]
+            if {$title eq {-help}} {
+                set path [list -- $title]
+            }
+            switch -- $method {
+                configure {
+                    lassign $args option value
+                    if {$option eq {-inheritpreferences}} {
+                        return [my Execute plot inherit $title $value]
+                    }
+                    return [my Execute plot configure $title $option $value]
+                }
+                resetPreferences {
+                    return [my Execute plot reset {*}$path]
+                }
+                addTrack {
+                    lassign $args anchor side
+                    return [my Execute track add $title -relative $anchor -side $side]
+                }
+                removeTrack {
+                    lassign $args track
+                    return [my Execute track remove $title $track]
+                }
+                addAxis {
+                    lassign $args side track
+                    set name [::spicetracesurfer::gui::commands::Call $window SuggestedAxisName $track {}]
+                    set options [list -side $side -name $name]
+                    if {$track ne {}} {
+                        lappend options -track $track
+                    }
+                    set name [my Execute axis add $title {*}$options]
+                    return [$window resolveAxis $name $track]
+                }
+                removeAxis - renameAxis {
+                    lassign $args id name
+                    set axis [my PropertyPath axis $window $id]
+                    if {![llength $axis]} {
+                        error {The axis is no longer available}
+                    }
+                    if {$method eq {removeAxis}} {
+                        return [my Execute axis remove {*}$axis]
+                    }
+                    return [my Execute axis rename {*}[lrange $axis 0 1] $name {*}[lrange $axis 2 end]]
+                }
+                ChangeElementsAxis {
+                    lassign $args elements axis
+                    return [my Execute element axis $title [$window axisName $axis] -elements $elements]
+                }
+                ResetElements {
+                    lassign $args elements
+                    return [my Execute element reset $title -elements $elements]
+                }
+                RemoveElements {
+                    lassign $args elements
+                    return [my Execute element remove $title -elements $elements]
+                }
+                ToggleElementSelection {
+                    lassign $args element
+                    return [my Execute element select $title [list $element] -mode toggle]
+                }
+                clearSelection {
+                    return [my Execute element clear {*}$path]
+                }
+                default {
+                    error "Unknown plot action '$method'"
+                }
+            }
+        } on error {message options} {
+            if {$method eq {renameAxis}} {
+                return -options $options $message
+            }
+            my ReportError $message $options
+            return
+        }
+    }
 
     method PlotProperties {data} {
         # Inspect the graph, axis or waveform identified by its menu.
@@ -4221,11 +4354,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Connect property requests, committed edits and graphtoolbar notifications to the session.
         #  w - PlotWindow widget to observe for the rest of its lifetime.
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
-        bind $w <<PlotWindowSelectionChanged>> +[namespace code {my QueueProperties}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement %d}]
-        foreach event {TrackAdded TrackRemoved ElementsRemoved ElementsReset ElementsAxisChanged AxisAdded AxisRemoved
-                AxisRenamed PreferencesChanged} {
-            bind $w <<PlotWindow$event>> +[namespace code [list my PlotChanged $event %d]]
+        foreach event {SelectionChanged TrackAdded TrackRemoved ElementsRemoved ElementsReset ElementsAxisChanged
+                AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
+            bind $w <<PlotWindow$event>> +[namespace code {my QueueProperties}]
         }
         set toolbar [$w subwidget graphtoolbar]
         foreach event {GraphtoolbarViewChanged GraphtoolbarCrosshairsChanged} {
@@ -4253,88 +4385,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         my RememberLayout plot
         my SampleWindow $w 0
-    }
-
-    method PlotChanged {event data} {
-        # Translate an independent plot edit into its public command.
-        #  event - PlotWindow event suffix for a committed track, element or preference change.
-        #  data - Event dictionary containing the window and the fields for the completed edit.
-        #
-        # Ignore preference propagation already handled by the session. Refresh the graph baseline
-        # after structural changes that can also affect selection or axis ranges.
-        my QueueProperties
-        if {!$Recording || $Executing} {
-            return
-        }
-        set manager [dict get $Managers plot]
-        set id [$manager locate [dict get $data window] -state {docked floating hidden}]
-        set title [$manager header $id -title]
-        switch -- $event {
-            TrackAdded {
-                set command [list track add $title]
-                if {[dict get $data anchor] ne {}} {
-                    lappend command -relative [dict get $data anchor] -side [dict get $data side]
-                }
-                lappend Recorded $command
-            }
-            TrackRemoved {
-                lappend Recorded [list track remove $title [dict get $data track]]
-            }
-            AxisAdded {
-                set command [list axis add $title -side [dict get $data side] -name [dict get $data name]]
-                if {[dict get $data track] ne {}} {
-                    lappend command -track [dict get $data track]
-                }
-                if {![dict get $data follow]} {
-                    lappend command -title [dict get $data title]
-                }
-                lappend Recorded $command
-            }
-            AxisRemoved - AxisRenamed {
-                if {$event eq {AxisRemoved}} {
-                    set command [list axis remove $title [dict get $data name]]
-                } else {
-                    set command [list axis rename $title [dict get $data old] [dict get $data name]]
-                }
-                if {[dict get $data track] ne {}} {
-                    lappend command -track [dict get $data track]
-                }
-                lappend Recorded $command
-            }
-            ElementsAxisChanged {
-                set name [[dict get $data window] axisName [dict get $data axis]]
-                lappend Recorded [list element axis $title $name -elements [dict get $data elements]]
-            }
-            ElementsReset {
-                lappend Recorded [list element reset $title -elements [dict get $data elements]]
-            }
-            ElementsRemoved {
-                lappend Recorded [list element remove $title -elements [dict get $data elements]]
-            }
-            PreferencesChanged {
-                switch -- [dict get $data reason] {
-                    local {
-                        set changes [dict remove [dict get $data changes] -inheritpreferences]
-                        if {[dict size $changes]} {
-                            lappend Recorded [list plot configure $title {*}$changes]
-                        } else {
-                            lappend Recorded [list plot inherit $title 0]
-                        }
-                    }
-                    inheritance {
-                        lappend Recorded [list plot inherit $title [dict get $data inheritpreferences]]
-                    }
-                    reset {
-                        my RecordTitle plot reset $title
-                        my SampleWindow [dict get $data window] 0
-                    }
-                }
-            }
-        }
-        if {$event ne {PreferencesChanged}} {
-            # Track and element deletion can implicitly change selection and available axes.
-            my SampleWindow [dict get $data window] 0
-        }
     }
 
     method SampleGraphs {emit} {
@@ -4780,7 +4830,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     variable Subwidgets
     variable CollapseIcon FoldAction AutoAxisWidth
     variable EditItem EditCommand EditOwner RejectedName CheckingName
-    variable ContextCommand
+    variable ActionCommand
     initialize {
         variable ColumnsNames
         const ColumnsNames [dict create type Type numtype {Num. type} length Length axis Axis]
@@ -4788,11 +4838,13 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     constructor {frameName args} {
         # Build the source tree, its scrollbars and the data panel controls.
         #  frameName - New panel widget pathname.
-        #  args - Panel property/value pairs.
+        #  args - Panel properties and an optional -actioncommand prefix receiving expand or collapse.
         classvariable ColumnsNames
         if {[llength $args] % 2} {
             return -code error {Expected option/value pairs}
         }
+        set ActionCommand [dict getdef $args -actioncommand {}]
+        set args [dict remove $args -actioncommand]
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Subwidgets(frame) [ttk::frame $frameName]
         ttk::style configure Treeview -indent 12
@@ -4981,7 +5033,12 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     }
     method ToggleBranches {} {
         # Read live expansion state even when a script has just modified the tree before redraw.
-        my [my NextFoldAction]
+        set action [my NextFoldAction]
+        if {$ActionCommand eq {}} {
+            return [my $action]
+        }
+        set operation [expr {$action eq {expandAll} ? {expand} : {collapse}}]
+        return [uplevel #0 [list {*}$ActionCommand $operation]]
     }
     method NextFoldAction {} {
         # Return the current toolbar action for a standalone panel or its host session.
@@ -5364,7 +5421,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
     }
     variable FollowTrace
-    variable KeepFocusCommand
+    variable KeepFocusCommand ActionCommand
     variable GraphPreferences
     property followtrace -get {
         return $FollowTrace
@@ -5409,7 +5466,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     constructor {frameName args} {
         # Construct the nested layout and create the first ordinary plot using the supplied preferences.
         #  frameName - New panel widget pathname.
-        #  args - Panel property/value pairs and an optional constructor-only -keepfocuscommand prefix.
+        #  args - Panel properties and optional -keepfocuscommand and -actioncommand prefixes.
+        #    The latter is passed to every plot window, including the initial graph.
         #
         # The prefix receives no arguments. Return true to preserve keyboard focus when following a
         # trace. The destination tab is still selected. By default the destination pane receives focus.
@@ -5417,9 +5475,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             return -code error {Expected option/value pairs}
         }
         set KeepFocusCommand [dict getdef $args -keepfocuscommand {}]
-        if {[dict exists $args -keepfocuscommand]} {
-            set args [dict remove $args -keepfocuscommand]
-        }
+        set ActionCommand [dict getdef $args -actioncommand {}]
+        set args [dict remove $args -keepfocuscommand -actioncommand]
         my InitializeGraphPreferences
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Subwidgets(frame) [ttk::frame $frameName]
@@ -5681,7 +5738,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set w $frame.plotWin[incr PlotWindowCount]
         PlotWindow $w -type $type -title $title {*}$GraphPreferences\
                 -preferencescommand [namespace code {my GetGraphPreferences}]\
-                -destinationscommand [namespace code {my getGraphs}]
+                -actioncommand $ActionCommand -destinationscommand [namespace code {my getGraphs}]
         # A caller can replace its own event binding without disabling panel navigation.
         set tag [namespace current]::plotEvents
         bindtags $w [linsert [bindtags $w] 0 $tag]
@@ -5980,7 +6037,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 * `<<PlotWindowElementsAxisChanged>>` reports `elements` and their destination `axis` after a
                   successful Y reassignment. An unchanged mapping emits no event.
                 * `<<PlotWindowElementsReset>>` reports `elements` after a successful nonempty batch reset.
-                * `<<PlotWindowElementsRemoved>>` reports elements deleted through the selection menu.
+                * `<<PlotWindowElementsRemoved>>` reports elements deleted by `element remove`, including menu requests.
                 * `<<PlotWindowPreferencesChanged>>` reports `reason` (local, inherited, reset or inheritance),
                   `changes` (changed switches and new values) and `inheritpreferences` (the current flag).
                   A reset can include `-crosshairs` with the restored settings. Construction and unchanged
@@ -6026,13 +6083,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             {Export... ExportElements 1+ {graph barchart stripchart polar trackgraph}}
             {separator}
             {Hide HideElements 1+ {graph barchart stripchart polar trackgraph}}
-            {Remove RemoveElements 1+ {graph barchart stripchart polar trackgraph}}
-            {{Clear selection} clearSelection 1+ {graph barchart stripchart polar trackgraph}}
+            {Remove RemoveSelectedElements 1+ {graph barchart stripchart polar trackgraph}}
+            {{Clear selection} ClearSelectedElements 1+ {graph barchart stripchart polar trackgraph}}
         }
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid InitialPreferences Selection
     variable ElementOverrides
-    variable Title Initialized preferencescommand destinationscommand AxisSettings AxisSerial
+    variable Title Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
     property type -kind readable -get {
         return [$Graphtoolbar configure -type]
     }
@@ -6057,7 +6114,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     constructor {path args} {
         # Build one independent plot and install its menus, selection and theme bindings.
         #  path - New widget pathname.
-        #  args - Graph properties and optional construction callbacks.
+        #  args - Graph properties and optional construction callbacks. The -actioncommand prefix
+        #    receives the window path, requested method and its arguments before a GUI edit.
         #
         # Synopsis: path ?-type type? ?-title title? ?-inheritpreferences boolean? ?option value ...?
         my InitializeGraphPreferences
@@ -6069,7 +6127,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set type [dict getdef $options -type graph]
         set preferencescommand [dict getdef $options -preferencescommand {}]
         set destinationscommand [dict getdef $options -destinationscommand {}]
-        set options [dict remove $options -type -preferencescommand -destinationscommand]
+        set ActionCommand [dict getdef $options -actioncommand {}]
+        set options [dict remove $options -type -preferencescommand -destinationscommand -actioncommand]
         set Selection {}
         set Path [ttk::frame $path]
         set Graphtoolbar [::rbc::graphtoolbar::graphtoolbar $Path.graphtoolbar -type $type -controlmode context\
@@ -6268,7 +6327,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu add separator
         $menu add checkbutton -label {Follow global preferences} -variable [my varname GraphMenu](inherit)\
                 -command [namespace code [list my EditGraphPreference inherit]]
-        $menu add command -label {Reset to global preferences} -command [namespace code [list my resetPreferences]]
+        $menu add command -label {Reset to global preferences} -command [namespace code [list my Action resetPreferences]]
         $menu add separator
         foreach {key label} {title {Show pane title} legend {Show legend} grid {Show grid}} {
             $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
@@ -6330,6 +6389,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set GraphMenu(legend) [dict get $display legendvisible]
         }
     }
+    method Action {method args} {
+        # Submit a gesture to the host, or perform it locally in a standalone plot.
+        #  method - Widget operation selected by an application binding.
+        #  args - Local arguments, including any graph-local identifiers.
+        #
+        # Returns: The operation result. A host owns the entire request, including rejection.
+        if {$ActionCommand ne {}} {
+            return [uplevel #0 [list {*}$ActionCommand $Path $method {*}$args]]
+        }
+        return [my $method {*}$args]
+    }
     method EditGraphPreference {key} {
         # Route a menu edit through the same setters as a programmatic change.
         #  key - Selected menu variable.
@@ -6339,7 +6409,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$key eq {grid}} {
             set value [expr {$value ? {on} : {off}}]
         }
-        my configure $option $value
+        my Action configure $option $value
     }
     ### Graph appearance
     method GenerateLineStyle {index} {
@@ -6530,13 +6600,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $tracks add command -label $track -state disabled
             foreach side {before after} {
                 $tracks.add add command -label "[string totitle $side] $track"\
-                        -command [namespace code [list my addTrack $track $side]]
+                        -command [namespace code [list my Action addTrack $track $side]]
             }
         }
         $tracks add separator
         $tracks add cascade -label {Add track} -menu $tracks.add\
                 -state [expr {$track eq {} ? {disabled} : {normal}}]
-        $tracks add command -label {Remove track} -command [namespace code [list my removeTrack $track]]\
+        $tracks add command -label {Remove track} -command [namespace code [list my Action removeTrack $track]]\
                 -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
         ttkmenu::popup $menu $X $Y {*}$args
     }
@@ -6840,7 +6910,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set state disabled
         foreach side {left right} {
-            $menu add command -label "Add $side axis" -command [namespace code [list my addAxis $side $track]]
+            $menu add command -label "Add $side axis" -command [namespace code [list my Action addAxis $side $track]]
             foreach axis [my MarginAxes $track $side] {
                 if {[dict exists $AxisSettings $axis]} {
                     $menu.rename add command -label [my AxisLabel $axis $side]\
@@ -6851,7 +6921,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     set state normal
                 }
                 $menu.remove add command -label [my AxisLabel $axis $side] -state [expr {$enabled ? {normal} : {disabled}}]\
-                        -command [namespace code [list my removeAxis $axis]]
+                        -command [namespace code [list my Action removeAxis $axis]]
             }
         }
         $menu add cascade -label {Rename axis} -menu $menu.rename
@@ -6861,7 +6931,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Present the current name for validation and commit through the same method as the console.
         #  axis - ID selected in the Y axes menu.
         set spec [dict create type entry title {Rename axis} label {Axis name} initial [my axisName $axis]]
-        set dialog [ModalDialog $Path.renameAxis -spec $spec -applycommand [namespace code [list my renameAxis $axis]]]
+        set dialog [ModalDialog $Path.renameAxis -spec $spec -applycommand [namespace code [list my Action renameAxis $axis]]]
         $dialog show
     }
     method AppendAxis {track side kind title} {
@@ -7401,7 +7471,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method ResetSelectedElements {} {
         # Reset the live selection from the waveform context menu.
-        my ResetElements [lsort -unique [my selectedElements]]
+        my Action ResetElements [lsort -unique [my selectedElements]]
     }
     method ResetElements {elements} {
         # Restore automatic styling, visibility and trace labels without changing selection.
@@ -7581,7 +7651,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set enabled true
             }
             $menu add command -label $label -state $state\
-                    -command [namespace code [list my ChangeElementsAxis $elements $axis]]
+                    -command [namespace code [list my Action ChangeElementsAxis $elements $axis]]
         }
         return $enabled
     }
@@ -7653,9 +7723,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Reserve the selected waveform hide action. This callback currently does nothing.
         return
     }
-    method RemoveElements {} {
-        # Remove the selected waveforms from the graph while retaining their source data.
-        set elements [my selectedElements]
+    method ClearSelectedElements {} {
+        # Submit the context menu request to clear the waveform selection.
+        my Action clearSelection
+    }
+    method RemoveSelectedElements {} {
+        # Capture the selection before deletion changes it.
+        my Action RemoveElements [lsort -unique [my selectedElements]]
+    }
+    method RemoveElements {elements} {
+        # Delete waveforms and notify observers after a successful command.
+        #  elements - Graph-local element names.
         my DeleteElements $elements
         if {[llength $elements]} {
             my Notify <<PlotWindowElementsRemoved>> [dict create elements $elements]
@@ -7906,9 +7984,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  x - Horizontal coordinate relative to the event widget.
         #  y - Vertical coordinate relative to the event widget.
         if {[$Graph element closest $x $y info -halo 10 -interpolate yes]} {
-            my ToggleElementSelection $info(name)
-        } else {
-            my clearSelection
+            my Action ToggleElementSelection $info(name)
+        } elseif {[llength [my selectedElements]]} {
+            my Action clearSelection
         }
     }
 }

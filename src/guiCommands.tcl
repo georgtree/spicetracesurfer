@@ -1950,7 +1950,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             {-elements= -type list -help {List of element names}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        Call $w DeleteElements [Elements $w $opts]
+        Call $w RemoveElements [Elements $w $opts]
         return
     }
 }

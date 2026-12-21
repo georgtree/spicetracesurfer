@@ -887,7 +887,7 @@ test session-3.1 {cancel a drag, drop a trace, select, clear and remove without 
     }
     lappend result [$g element names] [$g pen names auto*] [[$trace getVector] length]
     lappend result [lmap command [::app::record stop] {lrange $command 0 1}]
-} -cleanup ::app::cleanup -result {{} 1 {} line1 normal {} line1 normal {} {} {} 3 {{trace add} {element select} {element select} {element select} {element remove}}}
+} -cleanup ::app::cleanup -result {{} 1 {} line1 normal {} line1 normal {} {} {} 3 {{trace add} {element select} {element clear} {element select} {element remove}}}
 
 test session-4.1 {launch and close the actual root from the File menu in an isolated interpreter} \
         -constraints displayAvailable -setup {
@@ -1237,17 +1237,99 @@ test recording-1.4 {record folding, preferences, local settings, track removal a
     .app.preferences.container.notebook.plots.followTrace invoke
     .app.preferences.container.buttons.apply invoke
     .app.preferences.container.buttons.cancel invoke
-    $w configure -plotgrid on
-    $w resetPreferences
-    $w configure -inheritpreferences true
-    set track [$w addTrack]
-    $w removeTrack $track
+    set menu [$w subwidget contextMenu]
+    set preferences [$menu entrycget {Graph preferences} -menu]
+    foreach label {{Show grid} {Reset to global preferences} {Follow global preferences}} {
+        uplevel #0 [$preferences cget -postcommand]
+        $preferences invoke $label
+    }
+    update
+    set g [$w subwidget graph]
+    lassign [::app::center $g track1] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set tracks [$menu entrycget Tracks -menu]
+    [$tracks entrycget {Add track} -menu] invoke {After track1}
+    update
+    lassign [::app::center $g track2] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    $tracks invoke {Remove track}
     namespace eval [info object namespace $m] [list my GripAction $leaf lock]
     namespace eval [info object namespace $m] [list my GripAction $leaf lock]
     update
     set result [::app::record stop]
     list [lmap cmd $result {lrange $cmd 0 1}] [lrange $result end-1 end]
 } -cleanup ::app::cleanup -result {{{data expand} {data collapse} {prefs set} {plot configure} {plot reset} {plot inherit} {track add} {track remove} {plot lock} {plot lock}} {{plot lock {Plot 2} 1} {plot lock {Plot 2} 0}}}
+
+test routing-1.1 {tree, plot menus and property commits enter Execute once with live names} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set source [[::app::sample] getOwner]
+    set w [lindex [[::app::widget plotsPanel] plotWindows] 0]
+    set prefs [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+    set editor [::app::widget properties]
+    set ::integration::requests {}
+    oo::objdefine $session ::oo::objdefine::method Execute {group operation args} {
+        if {[list $group $operation] in {{data rename} {plot configure} {data expand} {data collapse}}} {
+            lappend ::integration::requests [list $group $operation {*}$args]
+        }
+        next $group $operation {*}$args
+    }
+} -body {
+    # The route exists even with the recorder switched off.
+    [[::app::widget dataPanel] subwidget collapseButton] invoke
+    set result [list [llength $::integration::requests]]
+    set ::integration::requests {}
+    ::app::plot rename {Plot 1} {Scope [A]}
+    ::app::record start
+    set edit [::app::edit $source]
+    $edit delete 0 end
+    $edit insert 0 {file [1]}
+    event generate $edit <Return>
+    update
+    [::app::context $source source] invoke Properties...
+    update
+    set input [$editor edit name]
+    $input delete 0 end
+    $input insert 0 {file [2]}
+    $editor commit
+    update
+    uplevel #0 [$prefs cget -postcommand]
+    $prefs.labels invoke Short
+    $prefs invoke Properties...
+    update
+    set combo [$editor edit tracelabelformat]
+    $combo set full
+    $editor commit
+    update
+    set script [::app::record stop]
+    lappend result [expr {$script eq $::integration::requests}] $script
+} -cleanup {
+    unset -nocomplain ::integration::requests
+    ::app::cleanup
+} -result [list 1 1 [list {data rename sample.csv {file [1]}} {data rename {file [1]} {file [2]}} \
+        {plot configure {Scope [A]} -tracelabelformat short} {plot configure {Scope [A]} -tracelabelformat full}]]
+
+test routing-1.2 {a rejected plot request never reaches the widget or the recording} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    set w [::app::addPane {Track graph}]
+    set g [$w subwidget graph]
+    oo::objdefine $session ::oo::objdefine::method Execute {group operation args} {
+        if {$group eq {track} && $operation eq {add}} {
+            error {rejected before track creation}
+        }
+        next $group $operation {*}$args
+    }
+} -body {
+    ::app::record start
+    lassign [::app::center $g track1] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set tracks [[$w subwidget contextMenu] entrycget Tracks -menu]
+    [$tracks entrycget {Add track} -menu] invoke {Before track1}
+    update
+    list [$g track order] [::app::record stop] \
+            [expr {[::tkcon::tkcon console search {rejected before track creation} 1.0 end] ne {}}]
+} -cleanup ::app::cleanup -result {track1 {} 1}
 
 ### Main panels and nested content
 
@@ -3356,7 +3438,10 @@ test axisOwnership-1.1 {inspector, queries and recorded removal use the new trac
     $editor commit
     update
     lappend result [$editor value track] [$editor value side]
-    $w removeAxis $id
+    lassign [::app::center $g track2] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set axes [[$w subwidget contextMenu] entrycget {Y axes} -menu]
+    $axes.remove invoke {Right · Power (Watts)}
     update
     lappend result [::app::record stop] [$editor.table get 1,0]
 } -cleanup ::app::cleanup -result [list track2 right track2 right \

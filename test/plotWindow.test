@@ -69,6 +69,25 @@ test plotWindow-mixin-1.1 {shared preferences leave write handling to each widge
     }
 } -result {{1 1 1} {1 1 1}}
 
+test plotWindow-routing-1.1 {host owns menu requests while direct setters remain local} \
+        -constraints displayAvailable -setup {
+    set ::pwtest::requests {}
+    ::pwtest::make -plotgrid off -actioncommand {apply {{path method args} {
+        lappend ::pwtest::requests [list $path $method {*}$args]
+        return
+    }}}
+    set menu [[.plot subwidget contextMenu] entrycget {Graph preferences} -menu]
+} -body {
+    uplevel #0 [$menu cget -postcommand]
+    $menu invoke {Show grid}
+    set before [.plot configure -plotgrid]
+    .plot configure -plotgrid on
+    list $before [.plot configure -plotgrid] $::pwtest::requests
+} -cleanup {
+    unset -nocomplain ::pwtest::requests
+    ::pwtest::cleanup
+} -result {off on {{.plot configure -plotgrid on}}}
+
 test plotWindow-1.1 {standalone construction, public graph access and independent defaults} \
         -constraints displayAvailable -setup {
     set g [::pwtest::make -title Scope -showplottitles true -plotgrid on]
