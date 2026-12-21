@@ -5912,6 +5912,456 @@ test inspector-1.2 {viewport follows theme, resize and pane visibility while pre
     set result
 } -cleanup ::app::cleanup -result {1 signal 1 1 1 signal 1 1}
 
+### Gestures crossing widget and session boundaries
+
+namespace eval ::integration {
+    proc clickGraph {g x y} {
+        # RBC resolves the current object on motion before dispatching its click binding.
+        foreach event {<Motion> <ButtonPress-1> <ButtonRelease-1>} {
+            event generate $g $event -x $x -y $y
+        }
+        update
+    }
+    proc legendPoint {g element} {
+        # Use RBC hit testing so font, theme and legend position can vary.
+        for {set y 2} {$y < [winfo height $g]} {incr y 4} {
+            for {set x 2} {$x < [winfo width $g]} {incr x 4} {
+                if {[$g legend get @$x,$y] eq $element} {
+                    return [list $x $y]
+                }
+            }
+        }
+        error "No legend entry for $element"
+    }
+    proc axisPoint {g id side} {
+        # Locate the axis line without assuming a font size or a fixed margin width.
+        lassign [$g extents plotarea] left top width height
+        set y [expr {$top + $height/2}]
+        set x [expr {$side eq {left} ? $left : $left + $width}]
+        set step [expr {$side eq {left} ? -1 : 1}]
+        for {} {$x >= 0 && $x < [winfo width $g]} {incr x $step} {
+            event generate $g <Motion> -x $x -y $y
+            update idletasks
+            if {[$g axis get current] eq $id && [$g axis get detail] eq {line}} {
+                return [list $x $y]
+            }
+        }
+        error "No visible axis line for $id"
+    }
+}
+
+test gestureGraph-1.1 {Ctrl selection consumes the press before rectangle zoom can start} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    ::app::trace add $p {sample.csv signal}
+    update
+    set g [::app::graph]
+    lassign [$g transform 2 2] x y
+    set x [expr {round($x)}]
+    set y [expr {round($y)}]
+    set before [::app::view get $p]
+} -body {
+    ::app::record start
+    event generate $g <Control-ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x [expr {$x+40}] -y [expr {$y+40}]
+    event generate $g <ButtonRelease-1> -x [expr {$x+40}] -y [expr {$y+40}]
+    update
+    set result [list [::app::element selected $p] [expr {$before eq [::app::view get $p]}]]
+    # The second click is well away from the diagonal waveform.
+    event generate $g <Control-ButtonPress-1> -x $x -y [expr {$y+40}]
+    event generate $g <Control-ButtonRelease-1> -x $x -y [expr {$y+40}]
+    update
+    lappend result [::app::element selected $p] [::app::record stop]
+} -cleanup ::app::cleanup -result {line1 1 {} {{element select {Plot 1} line1} {element clear {Plot 1}}}}
+
+test gestureGraph-1.2 {legend clicks refresh the pinned element and record each transition once} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    set line [::app::trace add $p {sample.csv signal}]
+    ::app::session properties element $p $line
+    update
+    set g [::app::graph]
+} -body {
+    ::app::record start
+    set result {}
+    foreach state {active hidden normal} {
+        ::integration::clickGraph $g {*}[::integration::legendPoint $g $line]
+        lappend result [::app::element selected $p] [::app::element hidden $p] \
+                [::app::propertyValue selected] [::app::propertyValue hideplot]
+    }
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result {line1 {} true false {} line1 false true {} {} false false {{element select {Plot 1} line1} {element hide {Plot 1} -elements line1} {element show {Plot 1} -elements line1}}}
+
+test gestureGraph-1.3 {a completed zoom records one named view and replays it in a fresh session} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory gestureZoom]
+    ::app::record start
+    ::app::openSample
+    set p {Plot 1}
+    ::app::trace add $p {sample.csv signal}
+    update
+    set g [::app::graph]
+    set start [llength [::app::record commands]]
+    set before [::app::view get $p]
+} -body {
+    lassign [$g extents plotarea] left top width height
+    set x [expr {$left + $width/4}]
+    set y [expr {$top + $height/4}]
+    event generate $g <ButtonPress-1> -x $x -y $y
+    incr x [expr {$width/2}]
+    incr y [expr {$height/2}]
+    event generate $g <B1-Motion> -x $x -y $y
+    update
+    set result [list [expr {[llength [::app::record commands]] == $start}]]
+    event generate $g <ButtonRelease-1> -x $x -y $y
+    update
+    set view [::app::view get $p]
+    lappend result [expr {$view ne $before}] \
+            [expr {[lrange [::app::record commands] $start end] eq [list [list view set $p $view]]}] \
+            [::integration::replay [file join $dir zoom.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory gestureZoom
+} -result {1 1 1 {}}
+
+foreach kind {automatic manual} {
+    test gestureGraph-1.4-$kind {clicking a managed axis updates its sheet and records the public name} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        set p {Plot 1}
+        if {$kind eq {automatic}} {
+            ::app::data open $::app::fixture
+            ::app::trace add $p {ac_multiplot.raw plot0 v(1)}
+            # Magnitude and phase occupy both defaults. Current now needs a new margin axis.
+            ::app::openSample
+            ::app::evaluate {derive amps {[trace sample.csv signal] * 2} -type current}
+            set line [::app::trace add $p {calculation amps}]
+            set name [dict get [::app::element info $p $line] mapy]
+        } else {
+            ::app::openSample
+            ::app::trace add $p {sample.csv signal}
+            set name [::app::axis add $p -side right -name {Right signal}]
+            ::app::element axis $p $name -elements line1
+        }
+        ::app::session properties axis $p $name
+        update
+        set g [::app::graph]
+        set axis [::app::axis info $p $name]
+        set point [::integration::axisPoint $g [dict get $axis id] [dict get $axis side]]
+    } -body {
+        ::app::record start
+        ::integration::clickGraph $g {*}$point
+        set commands [::app::record stop]
+        set observed [::app::axis info $p $name]
+        list [dict get $observed kind] [dict get $observed logscale] [::app::propertyValue logscale] \
+                [expr {$commands eq [list [list view set $p [::app::view get $p]]]}]
+    } -cleanup ::app::cleanup -result [list [expr {$kind eq {automatic} ? {extra} : {manual}}] 1 true 1]
+}
+
+### Data tree and graph destinations
+
+namespace eval ::integration {
+    proc rowPoint {path} {
+        ::app::data see $path
+        ::app::data focus $path
+        update
+        set tree [::app::tree]
+        lassign [$tree bbox [$tree focus] #0] x y width height
+        return [list [expr {$x+$width/2}] [expr {$y+$height/2}]]
+    }
+    proc pointer {w event target {dx 0} {dy 0}} {
+        # Deliver to the press owner, with release coordinates relative to the destination.
+        set X [expr {[winfo rootx $target]+[winfo width $target]/2+$dx}]
+        set Y [expr {[winfo rooty $target]+[winfo height $target]/2+$dy}]
+        event generate $w $event -rootx $X -rooty $Y -x [expr {$X-[winfo rootx $w]}] \
+                -y [expr {$Y-[winfo rooty $w]}]
+    }
+}
+
+test gestureDrop-2.1 {threshold, destination feedback and release outside a plot leave no trace} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set tree [::app::tree]
+    set g [::app::graph]
+    lassign [::integration::rowPoint {sample.csv signal}] x y
+    set cursor [$tree cget -cursor]
+} -body {
+    ::app::record start
+    event generate $tree <ButtonPress-1> -x $x -y $y
+    event generate $tree <B1-Motion> -x [expr {$x+4}] -y $y
+    set result [list [expr {[$tree cget -cursor] eq $cursor}]]
+    event generate $tree <B1-Motion> -x [expr {$x+5}] -y $y
+    lappend result [$tree cget -cursor]
+    ::integration::pointer $tree <B1-Motion> $g
+    lappend result [$tree cget -cursor]
+    ::integration::pointer $tree <ButtonRelease-1> $tree
+    update
+    lappend result [expr {[$tree cget -cursor] eq $cursor}] [::app::element list {Plot 1}] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 X_cursor plus 1 {} {}}
+
+foreach type {graph polar} {
+    test gestureDrop-2.2-$type {release on a floating graph overrides the previous docked hover target} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        set tr [::app::sampleTrace]
+        set p [::app::plot add -type $type]
+        ::app::plot undock $p -geometry 400x300+20+20
+        update
+        set tree [::app::tree]
+        set target [[::app::plotWindow $p] subwidget graph]
+    } -body {
+        ::app::record start
+        ::app::press $tr
+        ::integration::pointer $tree <B1-Motion> [::app::graph]
+        set result [list [$tree cget -cursor]]
+        ::integration::pointer $tree <ButtonRelease-1> $target
+        update
+        lappend result [::app::element list {Plot 1}] [::app::element list $p] \
+                [dict get [::app::plot info $p] state] [::app::record stop]
+    } -cleanup ::app::cleanup -result {plus {} line1 floating {{trace add {Plot 2} {sample.csv signal}}}}
+}
+
+test gestureDrop-2.3 {one complex drop records the source path and creates both projected waveforms} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set source [::app::sourceObject [::app::data open $::app::fixture]]
+    set trace [[$source getRawPlot plot0] getTrace v(1)]
+    set g [::app::graph]
+    update
+} -body {
+    ::app::record start
+    ::app::drop $trace $g [expr {[winfo width $g]/2}] [expr {[winfo height $g]/2}]
+    set result [list [::app::record stop]]
+    foreach line [::app::element list {Plot 1}] {
+        set info [::app::element info {Plot 1} $line]
+        lappend result [dict get $info ydata] [dict get $info xdata]
+    }
+    set result
+} -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {ac_multiplot.raw plot0 v(1)}}} \
+        {calculation {mag(ac_multiplot.raw plot0 v(1))}} {calculation {real(ac_multiplot.raw plot0 frequency)}} \
+        {calculation {ph(ac_multiplot.raw plot0 v(1))}} {calculation {real(ac_multiplot.raw plot0 frequency)}}]
+
+test gestureDrop-2.4 {stale samples and a live result with a stale axis cannot start a drag} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::evaluate {
+        derive x {[trace sample.csv signal] * 2}
+        set v [vector create #auto -variable {}]
+        $v set {1 2 3}
+        publish y $v -axis {x}
+    }
+    ::app::data reload sample.csv
+    set tree [::app::tree]
+    set g [::app::graph]
+} -body {
+    set result [list [dict get [::app::trace info {calculation x}] stale] \
+            [dict get [::app::trace info {calculation y}] axisstatus]]
+    ::app::record start
+    foreach path {calculation {calculation x} {calculation y}} {
+        lassign [::integration::rowPoint $path] x y
+        set cursor [$tree cget -cursor]
+        event generate $tree <ButtonPress-1> -x $x -y $y
+        ::integration::pointer $tree <B1-Motion> $g
+        lappend result [expr {[$tree cget -cursor] eq $cursor}]
+        ::integration::pointer $tree <ButtonRelease-1> $g
+    }
+    update
+    lappend result [::app::element list {Plot 1}] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 stale 1 1 1 {} {}}
+
+test gestureTree-3.1 {right-click identifies the trace under the pointer independently of selection} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data select calculation
+    lassign [::integration::rowPoint {sample.csv signal}] x y
+} -body {
+    ::app::record start
+    set menu [::testPopup [::app::tree] <ButtonPress-3> -x $x -y $y]
+    $menu invoke Properties...
+    update
+    list [::app::session propertytarget] [::app::data selected] [::app::record stop]
+} -cleanup ::app::cleanup -result {{trace {sample.csv signal}} calculation {}}
+
+test gestureTree-3.2 {keyboard branch toggles record the focused RAW plot exactly once each} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open $::app::fixture
+    set path {ac_multiplot.raw plot0}
+    ::app::data expand -path ac_multiplot.raw
+    ::app::data collapse -path $path
+    ::app::data focus $path
+    set tree [::app::tree]
+    focus -force $tree
+    update
+} -body {
+    ::app::record start
+    set result {}
+    foreach key {Right Left} {
+        event generate $tree <$key>
+        update
+        lappend result [::app::data expanded $path]
+    }
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result {1 0 {{data expand -path {ac_multiplot.raw plot0}} {data collapse -path {ac_multiplot.raw plot0}}}}
+
+### Layout gestures and session recording
+
+test gestureLayout-4.1 {plot sash motion is silent until one final proportions command} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::plot add -relative $p -side right
+    update
+    set m [::app::layout]
+    set pw [$m panedwindow [$m root]]
+    set x [expr {[$pw sashpos 0]+1}]
+    set before [::app::plot proportions $p]
+} -body {
+    ::app::record start
+    event generate $pw <ButtonPress-1> -x $x -y 20
+    foreach delta {10 20 30} {
+        event generate $pw <B1-Motion> -x [expr {$x+$delta}] -y 20
+        update
+    }
+    set pending [::app::record commands]
+    event generate $pw <ButtonRelease-1> -x [expr {$x+30}] -y 20
+    update
+    set commands [::app::record stop]
+    set after [::app::plot proportions $p]
+    list $pending [expr {$before ne $after}] [expr {$commands eq [list [list plot proportions $p -level 0 -weights $after]]}]
+} -cleanup ::app::cleanup -result {{} 1 1}
+
+foreach finish {cancel release} {
+    test gestureLayout-4.2-$finish {drag a plot header without recreating the graph or recording the preview} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        ::app::openSample
+        set p {Plot 1}
+        ::app::trace add $p {sample.csv signal}
+        set other [::app::plot add -relative $p -side right]
+        update
+        set m [::app::layout]
+        set graph [::app::graph]
+        set grip [$m widget [$m locate $graph]].grip
+        set target [$m widget [$m locate [::app::plotWindow $other]]]
+        focus -force $grip
+        update
+    } -body {
+        ::app::record start
+        ::integration::pointer $grip <ButtonPress-1> $grip
+        set receiver [grab current $m]
+        ::integration::pointer $receiver <B1-Motion> $target
+        update
+        set result [list [::app::record commands] [expr {[grab current $m] eq $receiver}]]
+        if {$finish eq {cancel}} {
+            event generate $receiver <Escape>
+        }
+        ::integration::pointer $receiver <ButtonRelease-1> $target
+        update
+        set layout [::app::tab layout [::app::tab current]]
+        set order [lmap child [dict get $layout children] {dict get $child title}]
+        lappend result [expr {[::app::graph] eq $graph}] [$graph element names] [grab current $m] \
+                $order [::app::record stop]
+    } -cleanup ::app::cleanup -result [dict get {
+        cancel  {{} 1 1 line1 {} {{Plot 1} {Plot 2}} {}}
+        release {{} 1 1 line1 {} {{Plot 2} {Plot 1}} {{plot swap {Plot 1} {Plot 2}}}}
+    } $finish]
+}
+
+### Editing across focus and Inspector changes
+
+proc ::integration::editorEnter {entry} {
+    # Win32 Tk maps Enter to Return and has no distinct KP_Enter keycode.
+    # Exercise the keypad binding on X11 and use the portable key elsewhere.
+    if {[tk windowingsystem] eq {x11}} {
+        event generate $entry <KP_Enter>
+    } else {
+        event generate $entry <Return>
+    }
+}
+
+test gestureEdit-5.1 {a click on a passive frame commits a source draft without a focus transfer} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data editname sample.csv
+    update
+    set entry [::app::tree].rename
+    focus -force $entry
+    update
+} -body {
+    ::app::record start
+    ::app::session namedraft {Run A}
+    set frame [winfo parent [::app::tree]]
+    event generate $frame <ButtonPress-1>
+    event generate $frame <ButtonRelease-1>
+    update
+    list [::app::session nameedit] [::app::data list] [::app::record stop]
+} -cleanup ::app::cleanup -result {{} {calculation {Run A}} {{data rename sample.csv {Run A}}}}
+
+test gestureEdit-5.2 {leaving a rejected name dismisses it without a second diagnostic or mutation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data editname sample.csv
+    update
+    set entry [::app::tree].rename
+    focus -force $entry
+    update
+} -body {
+    ::app::record start
+    ::app::session namedraft calculation
+    ::integration::editorEnter $entry
+    update
+    set result [list [dict get [::app::session nameedit] draft] [::app::consoleCount {Name not accepted:}]]
+    set frame [winfo parent [::app::tree]]
+    event generate $frame <ButtonPress-1>
+    event generate $frame <ButtonRelease-1>
+    update
+    lappend result [::app::session nameedit] [::app::consoleCount {Name not accepted:}] \
+            [::app::data list] [::app::record stop]
+} -cleanup ::app::cleanup -result {calculation 1 {} 1 {calculation sample.csv} {}}
+
+test gestureEdit-5.3 {Inspector navigation discards an F2 draft and a later Enter commit records once} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::session properties source sample.csv
+    set table [::app::widget properties].table
+    update
+} -body {
+    ::app::record start
+    ::app::session propertyactivate name
+    focus -force $table
+    update
+    event generate $table <F2>
+    update
+    ::app::session propertydraft Discard
+    ::app::session inspector data
+    update
+    ::app::session inspector properties
+    update
+    set result [list [::app::session propertytarget] [dict get [::app::session propertyinfo name] editing] \
+            [::app::propertyValue name] [::app::record commands]]
+    ::app::session propertyactivate name
+    focus -force $table
+    update
+    event generate $table <Return>
+    update
+    ::app::session propertydraft Accepted
+    ::integration::editorEnter $table.input
+    update
+    lappend result [::app::session propertytarget] [::app::propertyValue name] [::app::record stop]
+} -cleanup ::app::cleanup -result {{source sample.csv} 0 sample.csv {} {source Accepted} Accepted {{data rename sample.csv Accepted}}}
+
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove
 }
