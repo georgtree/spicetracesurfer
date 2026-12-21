@@ -233,11 +233,17 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession -help\fP
 .br
+\fBsession cancelproperty\fP
+.br
 \fBsession close\fP
 .br
 \fBsession commands\fP \fI?-group name? ?-kind kind?\fP
 .br
+\fBsession commitproperty\fP \fI?value?\fP
+.br
 \fBsession context\fP \fI?target?\fP
+.br
+\fBsession editproperty\fP \fIfield\fP
 .br
 \fBsession evaluate\fP \fIscript\fP
 .br
@@ -246,6 +252,14 @@ commandReference::public - Commands in namespace commandReference::public
 \fBsession inspector\fP \fI?page?\fP
 .br
 \fBsession properties\fP \fIkind target ?member? ?-track track?\fP
+.br
+\fBsession propertyinfo\fP \fIfield\fP
+.br
+\fBsession propertylist\fP
+.br
+\fBsession propertytarget\fP
+.br
+\fBsession resetproperties\fP
 .br
 \fBsession state\fP \fI?state?\fP
 .br
@@ -3481,14 +3495,23 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIcancelproperty\fP
+Discard an unfinished property edit\&. Safe when no editor is open\&.
+.TP
 \fIclose\fP
 Close the application\&.
 .TP
 \fIcommands\fP
 Discover groups and operations in registration order\&.
 .TP
+\fIcommitproperty\fP
+Submit the current editor text or an explicit replacement through the owning command\&.
+.TP
 \fIcontext\fP
 Query or switch the embedded console namespace\&.
+.TP
+\fIeditproperty\fP
+Reveal the pinned sheet and start editing a writable field\&.
 .TP
 \fIevaluate\fP
 Run a synchronous calculation without changing the console context\&.
@@ -3501,6 +3524,18 @@ Query or reveal a fixed Inspector page without replacing the inspected object\&.
 .TP
 \fIproperties\fP
 Show an object in the fixed Properties page without changing the tree or waveform selection\&.
+.TP
+\fIpropertyinfo\fP
+Read a field without opening its editor\&.
+.TP
+\fIpropertylist\fP
+List field keys on the pinned sheet, including read-only rows\&.
+.TP
+\fIpropertytarget\fP
+Read the pinned object's current public address without revealing the Inspector\&.
+.TP
+\fIresetproperties\fP
+Discard any draft and reset the pinned plot, axis or supported waveform\&.
 .TP
 \fIstate\fP
 Read or request the main window state without changing startup preferences\&.
@@ -3522,6 +3557,20 @@ List the operations available in this command group\&.
 .PP
 Prints the available operations for this group\&. Append -help to an operation to see its arguments and
 defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBsession cancelproperty\fR (::commandReference::public)
+.RE
+.PP
+Discard an unfinished property edit\&. Safe when no editor is open\&.
+.RS 4n
+\fBsession cancelproperty\fP
+.br
+.RE
 .PP
 \fBReturn value\fR
 .PP
@@ -3583,6 +3632,31 @@ Group names by default, operation names with -group, or a list of
 {group operation} pairs with -kind alone\&. An empty match returns an empty list\&.
 .PP
 .RS -4n
+\fBsession commitproperty\fR (::commandReference::public)
+.RE
+.PP
+Submit the current editor text or an explicit replacement through the owning command\&.
+.RS 4n
+\fBsession commitproperty\fP \fI?value?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Optional literal text or choice key\&. Use default to restore a trace's default axis\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Validation errors leave the editor open for correction\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
 \fBsession context\fR (::commandReference::public)
 .RE
 .PP
@@ -3606,6 +3680,27 @@ Both contexts expose session\&. Use session context app to return to the applica
 \fBReturn value\fR
 .PP
 The current context name, or the target of a custom TkCon context\&.
+.PP
+.RS -4n
+\fBsession editproperty\fR (::commandReference::public)
+.RE
+.PP
+Reveal the pinned sheet and start editing a writable field\&.
+.RS 4n
+\fBsession editproperty\fP \fIfield\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Key from session propertylist\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
 .PP
 .RS -4n
 \fBsession evaluate\fR (::commandReference::public)
@@ -3703,6 +3798,70 @@ RAW plot name for rawplot or an element or axis reference\&.
 .TP
 -track track
 Track scope for an axis name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBsession propertyinfo\fR (::commandReference::public)
+.RE
+.PP
+Read a field without opening its editor\&.
+.RS 4n
+\fBsession propertyinfo\fP \fIfield\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Key from session propertylist\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with label, value, editable, choices and editing\&. An active
+editor also supplies draft\&. Choices are accepted command values in dropdown order\&.
+.PP
+.RS -4n
+\fBsession propertylist\fR (::commandReference::public)
+.RE
+.PP
+List field keys on the pinned sheet, including read-only rows\&.
+.RS 4n
+\fBsession propertylist\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Keys in display order or an empty list when nothing is pinned\&.
+.PP
+.RS -4n
+\fBsession propertytarget\fR (::commandReference::public)
+.RE
+.PP
+Read the pinned object's current public address without revealing the Inspector\&.
+.RS 4n
+\fBsession propertytarget\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Arguments for session properties, or an empty list if no live target remains\&.
+.PP
+.RS -4n
+\fBsession resetproperties\fR (::commandReference::public)
+.RE
+.PP
+Discard any draft and reset the pinned plot, axis or supported waveform\&.
+.RS 4n
+\fBsession resetproperties\fP
+.br
 .RE
 .PP
 \fBReturn value\fR

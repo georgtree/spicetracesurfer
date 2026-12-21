@@ -1546,6 +1546,98 @@ test window-1.5 {minimizing a floating window preserves its identity and splitla
     lappend result [expr {[winfo toplevel [::app::widget console]] eq $frame}] [::app::record stop]
 } -cleanup ::app::cleanup -result [list iconic floating 1 normal 1 {{panel state Console iconic} {panel state Console normal}}]
 
+test propertyCommands-1.1 {query without revealing, reject invalid edits, follow names and forget deletion} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+} -body {
+    ::tkcon::EmbeddedEval {
+        set result [list [session propertytarget] [session propertylist] [catch {session editproperty name}]]
+        session properties source sample.csv
+        session inspector data
+        panel hide Inspector
+        record start
+        lappend result [session propertytarget] [expr {{name} in [session propertylist]}] \
+                [dict get [session propertyinfo filepath] editable] [catch {session editproperty filepath}] \
+                [dict get [panel info Inspector] state] [session inspector]
+        session editproperty name
+        lappend result [session inspector] [catch {session commitproperty calculation}] \
+                [dict get [session propertyinfo name] draft] [record commands]
+        session commitproperty {run [1]}
+        lappend result [session propertytarget] [dict get [session propertyinfo name] value] [record stop]
+        data remove {run [1]}
+        lappend result [session propertytarget] [session propertylist] [catch {session commitproperty}]
+    }
+} -cleanup ::app::cleanup -result [list {} {} 1 {source sample.csv} 1 0 1 hidden data properties 1 calculation {} \
+        {source {run [1]}} {run [1]} {{data rename sample.csv {run [1]}}} {} {} 1]
+
+test propertyCommands-1.2 {explicit axis choices distinguish the effective axis and default setting} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::session properties trace {sample.csv signal}
+    ::app::record start
+} -body {
+    set info [::app::session propertyinfo axis]
+    set result [list [::app::session propertytarget] [dict get $info value] \
+            [expr {{sample.csv time} in [dict get $info choices]}] [catch {::app::session resetproperties}]]
+    ::app::session editproperty axis
+    ::app::session commitproperty
+    lappend result [::app::record commands]
+    ::app::session editproperty axis
+    lappend result [catch {::app::session commitproperty missing}] [dict get [::app::session propertyinfo axis] editing]
+    ::app::session commitproperty {sample.csv time}
+    lappend result [dict get [::app::session propertyinfo axisoverride] value]
+    ::app::session editproperty axis
+    ::app::session commitproperty default
+    lappend result [dict get [::app::session propertyinfo axisoverride] value] [::app::record stop]
+} -cleanup ::app::cleanup -result [list {trace {sample.csv signal}} {sample.csv time} 1 1 {} 1 1 Explicit Default \
+        {{trace axis {sample.csv signal} {sample.csv time}} {trace axis {sample.csv signal} default}}]
+
+test propertyCommands-1.3 {cancel, explicit choices and reset share the plot sheet and recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::session properties plot {Plot 1}
+    ::app::record start
+} -body {
+    ::app::session editproperty title
+    set result [list [catch {::app::session editproperty missing}] [dict get [::app::session propertyinfo title] editing]]
+    ::app::session cancelproperty
+    ::app::session cancelproperty
+    lappend result [dict get [::app::session propertyinfo title] editing] [::app::record commands]
+    ::app::session editproperty plotgrid
+    ::app::session commitproperty on
+    lappend result [dict get [::app::session propertyinfo plotgrid] value]
+    ::app::session editproperty title
+    ::app::session resetproperties
+    lappend result [dict get [::app::session propertyinfo title] editing] [::app::record stop]
+} -cleanup ::app::cleanup -result [list 1 1 0 {} on 0 {{plot configure {Plot 1} -plotgrid on} {plot reset {Plot 1}}}]
+
+test propertyCommands-1.4 {track axis addresses round trip and a removed waveform cannot reuse a pin} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p [::app::plot add -type trackgraph]
+    set track [::app::track add $p]
+    ::app::axis add $p -name Power -track $track
+    ::app::session properties axis $p Power -track $track
+} -body {
+    ::app::session editproperty name
+    ::app::session commitproperty Watts
+    set target [::app::session propertytarget]
+    ::app::session properties {*}$target
+    set result [list [expr {$target eq [list axis $p Watts -track $track]}] [dict get [::app::session propertyinfo name] value]]
+    set line [::app::trace add $p {sample.csv signal} -track $track]
+    ::app::session properties element $p $line
+    lappend result [expr {{Watts} in [dict get [::app::session propertyinfo mapy] choices]}]
+    ::app::session editproperty mapy
+    ::app::session commitproperty Watts
+    lappend result [dict get [::app::session propertyinfo mapy] value]
+    ::app::element remove $p -elements [list $line]
+    ::app::trace add $p {sample.csv signal} -track $track
+    lappend result [::app::session propertytarget]
+} -cleanup ::app::cleanup -result {1 Watts 1 Watts {}}
+
 test commands-kind-1.1 {TkCon filters declared kinds globally or within one group} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1556,7 +1648,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session commitproperty} {session cancelproperty} {session resetproperties} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
         {add rename reset remove} {info list} {{session geometry} {session state} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus see} 1 1]
 

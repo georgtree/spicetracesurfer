@@ -444,7 +444,45 @@ namespace eval ::spicetracesurfer::gui {
         corresponding info command and supplies edit and optional reset callbacks. The table never
         writes into a model object. Both callbacks send public operations through Execute, so recording
         captures a successful edit once. Opening a page is navigation and does not enter the recording.
-        Compatible axis paths are collected only when the chooser opens.
+        Compatible axis paths are collected only when opening the chooser or inspecting its row.
+
+        #### Driving the property editor
+
+        Use these commands to inspect or operate the same sheet as the user. Inspection resolves
+        pending changes without switching pages. A rename updates the address immediately. With no
+        live target, both the address and the field list are empty.
+
+        | Command                           | Result or action                                                |
+        |-----------------------------------|-----------------------------------------------------------------|
+        | `session propertytarget`          | Current arguments for `session properties`, including any track |
+        | `session propertylist`            | Field keys in display order, including read-only rows           |
+        | `session propertyinfo field`      | Row label, committed value, editability, choices and edit state |
+        | `session editproperty field`      | Reveal the sheet and open a writable field                      |
+        | `session commitproperty ?value?`  | Submit the current draft or supply text or a choice key         |
+        | `session cancelproperty`          | Discard the draft if present                                    |
+        | `session resetproperties`         | Use the sheet's Reset action where available                    |
+
+        `session propertyinfo` returns a dictionary with `label`, `value`, `editable`, `choices` and
+        `editing`. While editing, `draft` holds the pending input. Use keys from `choices` to make
+        explicit selections. For example, committing an unchanged trace axis without an argument
+        preserves inheritance. Supplying the effective trace path explicitly pins that axis.
+        Supply `default` to restore the default axis.
+
+        ```tcl
+        session properties plot {Plot 1}
+        set target [session propertytarget]
+        set fields [session propertylist]
+        set choices [dict get [session propertyinfo plotgrid] choices]
+        session editproperty plotgrid
+        session commitproperty on
+        session editproperty title
+        session cancelproperty
+        session properties {*}$target
+        ```
+
+        Invalid edits raise a Tcl error and leave the editor open for correction. The recorder
+        captures only the underlying mutation, such as `plot configure` or `element reset`.
+        Use those commands directly for scripts that should run independently of the Inspector.
 
         To support another target, add its public address to `session properties`, resolve the current
         address in PropertyPath, then describe the editable fields in RefreshProperties and dispatch
@@ -3235,6 +3273,43 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         $WidgetsPaths(properties) display {Choose Properties... from a menu} {} {}
     }
+    method PropertyAddress {} {
+        # Synchronize pending changes before exposing the pinned address or reading rows.
+        # Returns: A list suitable for session properties, including any track qualifier.
+        if {![info exists PropertyTarget]} {
+            return {}
+        }
+        set path [my CurrentPropertyPath]
+        if {![llength $path]} {
+            my ClearProperties
+            return {}
+        }
+        if {[info exists PropertyAfter]} {
+            my RefreshProperties
+        }
+        return [linsert $path 0 [lindex $PropertyTarget 0]]
+    }
+    method EditProperty {field} {
+        # Validate the field before revealing the sheet or replacing a draft.
+        #  field - Property key on the current sheet.
+        my PropertyAddress
+        set editor $WidgetsPaths(properties)
+        ::spicetracesurfer::gui::commands::Call $editor CheckWritable $field
+        my InspectorPage properties
+        # A script can edit before the queued NotebookTabChanged event places the sheet.
+        my ShowInspectorPage
+        if {![winfo ismapped $editor]} {
+            update idletasks
+        }
+        $editor edit $field
+    }
+    method CommitProperty {opts} {
+        # Use the same editor submission as Return, propagating errors to the caller.
+        #  opts - Parsed command arguments with an optional replacement value.
+        my PropertyAddress
+        ::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) SubmitDraft $opts \
+                [namespace code {my ApplyProperty false}]
+    }
     method CurrentPropertyPath {} {
         # Return an empty list for deleted objects, including reused widget paths.
         lassign $PropertyTarget kind object element serial generation
@@ -3383,17 +3458,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set title "[string totitle $kind] · $path"
         set reset {}
         if {$kind in {plot axis} || ($kind eq {element} && [dict exists $values followlabel])} {
-            set reset [namespace code {my ResetProperties}]
+            set reset [namespace code {my GuiAction session resetproperties}]
         }
-        $editor display $title $rows [namespace code {my ApplyProperty}] $force $reset
+        $editor display $title $rows [namespace code {my ApplyProperty true}] $force $reset
     }
     method ResetProperties {} {
         # Resolve the pinned target again, including its current plot name and track scope.
-        set path [my CurrentPropertyPath]
-        if {![llength $path]} {
-            my ClearProperties
-            return
+        if {![info exists PropertyTarget] ||
+                ![::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) CanReset]} {
+            error {The current property sheet does not support reset}
         }
+        $WidgetsPaths(properties) cancel
+        set path [my CurrentPropertyPath]
         set kind [lindex $PropertyTarget 0]
         if {$kind eq {element}} {
             lassign $path title element
@@ -3401,10 +3477,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } elseif {$path eq {-help}} {
             set path [list -- -help]
         }
-        my GuiAction $kind reset {*}$path
+        my Execute $kind reset {*}$path
     }
-    method ApplyProperty {key value} {
+    method ApplyProperty {report key value} {
         # Route an edit through the normal command, validation and recording machinery.
+        #  report - Report widget errors in TkCon or propagate command errors to the caller.
         #  key - Writable row key.
         #  value - Proposed text or choice.
         #
@@ -3460,6 +3537,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
         } on error {message options} {
+            if {!$report} {
+                return -options $options $message
+            }
             my ReportError $message $options
             return false
         }
@@ -5086,6 +5166,71 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         $Viewport xview moveto 0
         $Table yview moveto 0
     }
+    method Fields {} {
+        # Return public row keys in display order.
+        return [dict keys $Rows]
+    }
+    method CanReset {} {
+        # Report whether the current sheet offers a reset button.
+        return [expr {$Reset ne {}}]
+    }
+    method Field {key} {
+        # Resolve a row without changing the active editor.
+        #  key - Property key.
+        if {![dict exists $Rows $key]} {
+            error "Unknown property '$key'"
+        }
+        return [dict get $Rows $key]
+    }
+    method CheckWritable {key} {
+        # Reject read-only fields without discarding an existing draft.
+        #  key - Property key.
+        if {[lindex [my Field $key] 2] eq {}} {
+            error "Property '$key' is read-only"
+        }
+    }
+    method Choices {editor} {
+        # Resolve the choices for a single field only when requested.
+        #  editor - Field editor specification.
+        switch -- [lindex $editor 0] {
+            mapped - dynamic {
+                return [{*}[lindex $editor 1]]
+            }
+            default {
+                return [lrange $editor 1 end]
+            }
+        }
+    }
+    method FieldInfo {key} {
+        # Describe one row without exposing callbacks, widget names or model objects.
+        #  key - Property key.
+        lassign [my Field $key] label value editor
+        set editing [expr {$key eq $Key}]
+        set choices {}
+        if {$editing} {
+            set draft [$Table.input get]
+            if {[llength $ChoiceKeys]} {
+                set choices $ChoiceKeys
+                set index [$Table.input current]
+                if {$index >= 0} {
+                    set draft [lindex $choices $index]
+                }
+            } elseif {$editor ne {text}} {
+                set choices [$Table.input cget -values]
+            }
+        } else {
+            set choices [my Choices $editor]
+            if {[lindex $editor 0] eq {mapped}} {
+                set choices [dict keys $choices]
+            }
+        }
+        set result [dict create label $label value $value editable [expr {$editor ne {}}] \
+                choices $choices editing $editing]
+        if {$editing} {
+            dict set result draft $draft
+        }
+        return $result
+    }
     method value {key} {
         # Read a committed value.
         #  key - Property key.
@@ -5160,18 +5305,14 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             bind $input <FocusOut> [namespace code {my cancel}]
         } else {
             set type [lindex $editor 0]
+            set choices [my Choices $editor]
             if {$type eq {mapped}} {
-                lassign $editor type provider effective Initial
-                set mapping [{*}$provider]
-                set ChoiceKeys [dict keys $mapping]
-                set choices [dict values $mapping]
-            } elseif {$type eq {dynamic}} {
-                set choices [{*}[lindex $editor 1]]
-                if {[llength $editor] > 2} {
-                    set Initial [lindex $editor 2]
-                }
-            } else {
-                set choices [lrange $editor 1 end]
+                set effective [lindex $editor 2]
+                set Initial [lindex $editor 3]
+                set ChoiceKeys [dict keys $choices]
+                set choices [dict values $choices]
+            } elseif {$type eq {dynamic} && [llength $editor] > 2} {
+                set Initial [lindex $editor 2]
             }
             ttk::combobox $input -state readonly -values $choices
             if {$type in {dynamic mapped} && [tk windowingsystem] in {win32 x11}} {
@@ -5208,10 +5349,41 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         focus $input
         return $input
     }
+    method SubmitDraft {opts callback} {
+        # Supply optional console input using the active editor's actual choice order.
+        #  opts - Parsed arguments with an optional value.
+        #  callback - Session submission prefix that propagates validation errors.
+        if {$Key eq {}} {
+            error {No property edit is active}
+        }
+        set selected false
+        if {[dict exists $opts value]} {
+            set value [dict get $opts value]
+            if {[lindex [dict get $Rows $Key] 2] eq {text}} {
+                $Table.input delete 0 end
+                $Table.input insert 0 $value
+            } else {
+                set choices [dict get [my FieldInfo $Key] choices]
+                set index [lsearch -exact $choices $value]
+                if {$index < 0} {
+                    error "Invalid choice '$value' for property '$Key'"
+                }
+                $Table.input current $index
+                set selected true
+            }
+        }
+        my Submit $selected $callback
+    }
     method commit {{selected false}} {
         # Submit changed values only. Keep the field open when validation fails.
         #  selected - True for a deliberate list selection. Compare it with the stored setting.
         #    A plain Return compares with the value shown when editing began.
+        my Submit $selected $Apply
+    }
+    method Submit {selected callback} {
+        # Compare against the stored or displayed value and close only after acceptance.
+        #  selected - True for an explicit dropdown choice.
+        #  callback - Widget or console submission prefix.
         if {$Key eq {}} {
             return
         }
@@ -5229,7 +5401,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             }
         }
         if {$value ne $previous} {
-            if {![{*}$Apply $Key $value]} {
+            if {![{*}$callback $Key $value]} {
                 return
             }
             set Cells([dict get $Index $Key],1) $label

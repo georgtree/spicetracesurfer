@@ -449,6 +449,12 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ cancel\fP
 .br
+\fBPROPERTYEDITOROBJ CanReset\fP
+.br
+\fBPROPERTYEDITOROBJ CheckWritable\fP \fIkey\fP
+.br
+\fBPROPERTYEDITOROBJ Choices\fP \fIeditor\fP
+.br
 \fBPROPERTYEDITOROBJ commit\fP \fI?selected?\fP
 .br
 \fBPROPERTYEDITOROBJ display\fP \fItitle rows command ?force? ?reset?\fP
@@ -456,6 +462,12 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPROPERTYEDITOROBJ edit\fP \fIkey\fP
 .br
 \fBPROPERTYEDITOROBJ EditRow\fP \fIrow\fP
+.br
+\fBPROPERTYEDITOROBJ Field\fP \fIkey\fP
+.br
+\fBPROPERTYEDITOROBJ FieldInfo\fP \fIkey\fP
+.br
+\fBPROPERTYEDITOROBJ Fields\fP
 .br
 \fBPROPERTYEDITOROBJ FitTable\fP
 .br
@@ -466,6 +478,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPROPERTYEDITOROBJ ResetSheet\fP
 .br
 \fBPROPERTYEDITOROBJ SizeDropdown\fP \fIinput\fP
+.br
+\fBPROPERTYEDITOROBJ Submit\fP \fIselected callback\fP
+.br
+\fBPROPERTYEDITOROBJ SubmitDraft\fP \fIopts callback\fP
 .br
 \fBPROPERTYEDITOROBJ value\fP \fIkey\fP
 .br
@@ -481,7 +497,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace\fP
 .br
-\fBSESSIONOBJ ApplyProperty\fP \fIkey value\fP
+\fBSESSIONOBJ ApplyProperty\fP \fIreport key value\fP
 .br
 \fBSESSIONOBJ AxisCandidates\fP \fItrace\fP
 .br
@@ -504,6 +520,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ ClearProperties\fP
 .br
 \fBSESSIONOBJ Close\fP
+.br
+\fBSESSIONOBJ CommitProperty\fP \fIopts\fP
 .br
 \fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
 .br
@@ -528,6 +546,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ EditAxis\fP \fItrace\fP
 .br
 \fBSESSIONOBJ EditName\fP \fIitem\fP
+.br
+\fBSESSIONOBJ EditProperty\fP \fIfield\fP
 .br
 \fBSESSIONOBJ ElementAxisChoices\fP \fIwindow element\fP
 .br
@@ -590,6 +610,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ preferenceUpdates\fP \fIfields preferences\fP
 .br
 \fBSESSIONOBJ PropagatePreferences\fP \fIchanged\fP
+.br
+\fBSESSIONOBJ PropertyAddress\fP
 .br
 \fBSESSIONOBJ PropertyPath\fP \fIkind object element\fP
 .br
@@ -1195,7 +1217,53 @@ request inspection through <<PlotWindowProperties>>\&. The session builds rows f
 corresponding info command and supplies edit and optional reset callbacks\&. The table never
 writes into a model object\&. Both callbacks send public operations through Execute, so recording
 captures a successful edit once\&. Opening a page is navigation and does not enter the recording\&.
-Compatible axis paths are collected only when the chooser opens\&.
+Compatible axis paths are collected only when opening the chooser or inspecting its row\&.
+.PP
+\fBDriving the property editor\fR
+.PP
+Use these commands to inspect or operate the same sheet as the user\&. Inspection resolves
+pending changes without switching pages\&. A rename updates the address immediately\&. With no
+live target, both the address and the field list are empty\&.
+.PP
+.RS 4n
+.nf
+┌────────────────────────────────┬─────────────────────────────────────────────────────────────────┐
+│ Command                        │ Result or action                                                │
+├────────────────────────────────┼─────────────────────────────────────────────────────────────────┤
+│ session propertytarget         │ Current arguments for session properties, including any track   │
+│ session propertylist           │ Field keys in display order, including read-only rows           │
+│ session propertyinfo field     │ Row label, committed value, editability, choices and edit state │
+│ session editproperty field     │ Reveal the sheet and open a writable field                      │
+│ session commitproperty ?value? │ Submit the current draft or supply text or a choice key         │
+│ session cancelproperty         │ Discard the draft if present                                    │
+│ session resetproperties        │ Use the sheet's Reset action where available                    │
+└────────────────────────────────┴─────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+session propertyinfo returns a dictionary with label, value, editable, choices and
+editing\&. While editing, draft holds the pending input\&. Use keys from choices to make
+explicit selections\&. For example, committing an unchanged trace axis without an argument
+preserves inheritance\&. Supplying the effective trace path explicitly pins that axis\&.
+Supply default to restore the default axis\&.
+.PP
+.RS 4n
+.nf
+session properties plot {Plot 1}
+set target [session propertytarget]
+set fields [session propertylist]
+set choices [dict get [session propertyinfo plotgrid] choices]
+session editproperty plotgrid
+session commitproperty on
+session editproperty title
+session cancelproperty
+session properties {*}$target
+.fi
+.RE
+.PP
+Invalid edits raise a Tcl error and leave the editor open for correction\&. The recorder
+captures only the underlying mutation, such as plot configure or element reset\&.
+Use those commands directly for scripts that should run independently of the Inspector\&.
 .PP
 To support another target, add its public address to session properties, resolve the current
 address in PropertyPath, then describe the editable fields in RefreshProperties and dispatch
@@ -6987,6 +7055,15 @@ Destructor for the class\&.
 cancel
 Removing the embedded window also destroys the temporary ttk editor\&.
 .TP
+CanReset
+Report whether the current sheet offers a reset button\&.
+.TP
+CheckWritable
+Reject read-only fields without discarding an existing draft\&.
+.TP
+Choices
+Resolve the choices for a single field only when requested\&.
+.TP
 commit
 Submit changed values only\&. Keep the field open when validation fails\&.
 .TP
@@ -6998,6 +7075,15 @@ Embed the appropriate ttk editor in a writable value cell\&.
 .TP
 EditRow
 Translate a mouse or keyboard request into a property key\&.
+.TP
+Field
+Resolve a row without changing the active editor\&.
+.TP
+FieldInfo
+Describe one row without exposing callbacks, widget names or model objects\&.
+.TP
+Fields
+Return public row keys in display order\&.
 .TP
 FitTable
 Fill the viewport when the two columns fit and scroll the excess otherwise\&.
@@ -7013,6 +7099,12 @@ Discard any draft before restoring the inspected object\&.
 .TP
 SizeDropdown
 Widen the list at posting time without changing the embedded editor or table geometry\&.
+.TP
+Submit
+Compare against the stored or displayed value and close only after acceptance\&.
+.TP
+SubmitDraft
+Supply optional console input using the active editor's actual choice order\&.
 .TP
 value
 Read a committed value\&.
@@ -7053,6 +7145,50 @@ Removing the embedded window also destroys the temporary ttk editor\&.
 .RS 4n
 \fBPROPERTYEDITOROBJ cancel\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBCanReset\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Report whether the current sheet offers a reset button\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ CanReset\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBCheckWritable\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Reject read-only fields without discarding an existing draft\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ CheckWritable\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Property key\&.
+.RE
+.PP
+.RS -4n
+\fBChoices\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Resolve the choices for a single field only when requested\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ Choices\fP \fIeditor\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+editor
+Field editor specification\&.
 .RE
 .PP
 .RS -4n
@@ -7140,6 +7276,50 @@ Numeric table row below the title\&.
 .RE
 .PP
 .RS -4n
+\fBField\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Resolve a row without changing the active editor\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ Field\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Property key\&.
+.RE
+.PP
+.RS -4n
+\fBFieldInfo\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Describe one row without exposing callbacks, widget names or model objects\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ FieldInfo\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Property key\&.
+.RE
+.PP
+.RS -4n
+\fBFields\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Return public row keys in display order\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ Fields\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBFitTable\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
@@ -7200,6 +7380,46 @@ Read-only combobox containing the current choices\&.
 .PP
 Tk uses the combobox style's postoffset when placing the X11 and Windows popdown\&.
 Measure with the listbox font since the entry can use a different font\&.
+.PP
+.RS -4n
+\fBSubmit\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Compare against the stored or displayed value and close only after acceptance\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ Submit\fP \fIselected callback\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+selected
+True for an explicit dropdown choice\&.
+.TP
+callback
+Widget or console submission prefix\&.
+.RE
+.PP
+.RS -4n
+\fBSubmitDraft\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Supply optional console input using the active editor's actual choice order\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ SubmitDraft\fP \fIopts callback\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Parsed arguments with an optional value\&.
+.TP
+callback
+Session submission prefix that propagates validation errors\&.
+.RE
 .PP
 .RS -4n
 \fBvalue\fR (::spicetracesurfer::gui::PropertyEditor)
@@ -7282,6 +7502,9 @@ Forget the target and any queued notification referring to it\&.
 Close
 Destroy the session in response to a close request\&.
 .TP
+CommitProperty
+Use the same editor submission as Return, propagating errors to the caller\&.
+.TP
 CommitSourceName
 Validate the submitted name against live permissions and registered names\&.
 .TP
@@ -7317,6 +7540,9 @@ Offer compatible traces from every source, using object IDs even when labels coi
 .TP
 EditName
 Check permission before revealing the tree and starting an inline edit\&.
+.TP
+EditProperty
+Validate the field before revealing the sheet or replacing a draft\&.
 .TP
 ElementAxisChoices
 Resolve current public Y names when the inspector opens the axis picker\&.
@@ -7410,6 +7636,9 @@ Group changed values by target widget and deduplicate actions in specification o
 .TP
 PropagatePreferences
 Run the affected session actions, then configure each target with its grouped options\&.
+.TP
+PropertyAddress
+Synchronize pending changes before exposing the pinned address or reading rows\&.
 .TP
 PropertyPath
 Resolve the current public address without retaining mutable display names\&.
@@ -7656,12 +7885,15 @@ Trace object command\&.
 .PP
 Route an edit through the normal command, validation and recording machinery\&.
 .RS 4n
-\fBSESSIONOBJ ApplyProperty\fP \fIkey value\fP
+\fBSESSIONOBJ ApplyProperty\fP \fIreport key value\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+report
+Report widget errors in TkCon or propagate command errors to the caller\&.
 .TP
 key
 Writable row key\&.
@@ -7863,6 +8095,23 @@ Destroy the session in response to a close request\&.
 .RE
 .PP
 .RS -4n
+\fBCommitProperty\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Use the same editor submission as Return, propagating errors to the caller\&.
+.RS 4n
+\fBSESSIONOBJ CommitProperty\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Parsed command arguments with an optional replacement value\&.
+.RE
+.PP
+.RS -4n
 \fBCommitSourceName\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -8046,6 +8295,23 @@ Check permission before revealing the tree and starting an inline edit\&.
 .TP
 item
 Registered source or calculated trace\&.
+.RE
+.PP
+.RS -4n
+\fBEditProperty\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Validate the field before revealing the sheet or replacing a draft\&.
+.RS 4n
+\fBSESSIONOBJ EditProperty\fP \fIfield\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Property key on the current sheet\&.
 .RE
 .PP
 .RS -4n
@@ -8671,6 +8937,20 @@ Run the affected session actions, then configure each target with its grouped op
 changed
 Dictionary containing only the changed preference values\&.
 .RE
+.PP
+.RS -4n
+\fBPropertyAddress\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Synchronize pending changes before exposing the pinned address or reading rows\&.
+.RS 4n
+\fBSESSIONOBJ PropertyAddress\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list suitable for session properties, including any track qualifier\&.
 .PP
 .RS -4n
 \fBPropertyPath\fR (::spicetracesurfer::gui::Session)

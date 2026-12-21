@@ -463,14 +463,21 @@ namespace eval ::spicetracesurfer::gui::commands {
 namespace eval ::spicetracesurfer::gui::commands::session {
     namespace path [namespace parent]
     Register {
-        commands      Commands      query
-        geometry      Geometry      configuration
-        state         State         configuration
-        context       Context       interface
-        inspector     Inspector     interface
-        properties    Inspect       interface
-        evaluate      Evaluate      control
-        close         Close         control
+        commands          Commands          query
+        geometry          Geometry          configuration
+        state             State             configuration
+        context           Context           interface
+        inspector         Inspector         interface
+        properties        Inspect           interface
+        propertytarget    PropertyTarget    query
+        propertylist      PropertyList      query
+        propertyinfo      PropertyInfo      query
+        editproperty      EditProperty      interface
+        commitproperty    CommitProperty    interface
+        cancelproperty    CancelProperty    interface
+        resetproperties   ResetProperties   interface
+        evaluate          Evaluate          control
+        close             Close             control
     }
 
     proc Commands {session args} {
@@ -595,6 +602,84 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             }
         }
         return [Call $session ShowProperties $kind $object $element]
+    }
+
+    proc PropertyTarget {session args} {
+        # Read the pinned object's current public address without revealing the Inspector.
+        #
+        # Returns: Arguments for `session properties`, or an empty list if no live target remains.
+        Parse {session propertytarget} {Identify the inspected object} {} $args
+        return [Call $session PropertyAddress]
+    }
+
+    proc PropertyList {session args} {
+        # List field keys on the pinned sheet, including read-only rows.
+        #
+        # Returns: Keys in display order or an empty list when nothing is pinned.
+        Parse {session propertylist} {List inspected property keys} {} $args
+        Call $session PropertyAddress
+        return [Call [Widget $session properties] Fields]
+    }
+
+    proc PropertyInfo {session args} {
+        # Read a field without opening its editor.
+        #  field - Key from `session propertylist`.
+        #
+        # Synopsis: field
+        # Returns: A dictionary with label, value, editable, choices and editing. An active
+        # editor also supplies draft. Choices are accepted command values in dropdown order.
+        set opts [Parse {session propertyinfo} {Inspect a property row} {
+            {field -help {Property key}}
+        } $args]
+        Call $session PropertyAddress
+        return [Call [Widget $session properties] FieldInfo [dict get $opts field]]
+    }
+
+    proc EditProperty {session args} {
+        # Reveal the pinned sheet and start editing a writable field.
+        #  field - Key from `session propertylist`.
+        #
+        # Synopsis: field
+        # Returns: An empty string.
+        set opts [Parse {session editproperty} {Open an inline property editor} {
+            {field -help {Writable property key}}
+        } $args]
+        Call $session EditProperty [dict get $opts field]
+        return
+    }
+
+    proc CommitProperty {session args} {
+        # Submit the current editor text or an explicit replacement through the owning command.
+        #  value - Optional literal text or choice key. Use default to restore a trace's default axis.
+        #
+        # Validation errors leave the editor open for correction.
+        #
+        # Synopsis: ?value?
+        # Returns: An empty string.
+        set opts [Parse {session commitproperty} {Commit the active property edit} {
+            {value -optional -help {Replacement text or choice key}}
+        } $args]
+        Call $session CommitProperty $opts
+        return
+    }
+
+    proc CancelProperty {session args} {
+        # Discard an unfinished property edit. Safe when no editor is open.
+        #
+        # Returns: An empty string.
+        Parse {session cancelproperty} {Discard the active property edit} {} $args
+        [Widget $session properties] cancel
+        return
+    }
+
+    proc ResetProperties {session args} {
+        # Discard any draft and reset the pinned plot, axis or supported waveform.
+        #
+        # Returns: An empty string.
+        Parse {session resetproperties} {Reset the inspected object's properties} {} $args
+        Call $session PropertyAddress
+        Call $session ResetProperties
+        return
     }
 
     proc Context {session args} {
