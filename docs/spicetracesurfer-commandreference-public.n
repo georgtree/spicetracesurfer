@@ -29,9 +29,15 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata -help\fP
 .br
+\fBdata clear\fP
+.br
 \fBdata collapse\fP \fI?-path path?\fP
 .br
 \fBdata expand\fP \fI?-path path?\fP
+.br
+\fBdata expanded\fP \fIpath\fP
+.br
+\fBdata focus\fP \fI?path?\fP
 .br
 \fBdata info\fP \fIsource\fP
 .br
@@ -44,6 +50,12 @@ commandReference::public - Commands in namespace commandReference::public
 \fBdata remove\fP \fIsource\fP
 .br
 \fBdata rename\fP \fIsource name\fP
+.br
+\fBdata see\fP \fIpath\fP
+.br
+\fBdata select\fP \fIpaths ?-mode mode?\fP
+.br
+\fBdata selected\fP
 .br
 \fBelement\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -192,6 +204,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBsession context\fP \fI?target?\fP
 .br
 \fBsession evaluate\fP \fIscript\fP
+.br
+\fBsession inspector\fP \fI?page?\fP
 .br
 \fBsession properties\fP \fIkind target ?member? ?-track track?\fP
 .br
@@ -628,11 +642,20 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIclear\fP
+Clear tree selection while preserving item focus\&.
+.TP
 \fIcollapse\fP
 Collapse all branches or one source or RAW plot\&.
 .TP
 \fIexpand\fP
 Expand all branches or one source or RAW plot\&.
+.TP
+\fIexpanded\fP
+Read the tree item's open flag without revealing it\&.
+.TP
+\fIfocus\fP
+Query or set the tree focus item without taking keyboard focus\&.
 .TP
 \fIinfo\fP
 Read source properties\&.
@@ -651,6 +674,15 @@ Remove a file source and its plotted waveforms from this session\&.
 .TP
 \fIrename\fP
 Rename a source and refresh plotted labels\&.
+.TP
+\fIsee\fP
+Reveal Data, open ancestors and scroll to a row without selecting it\&.
+.TP
+\fIselect\fP
+Change tree selection without moving item focus or opening branches\&.
+.TP
+\fIselected\fP
+Inspect the data tree selection\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -669,6 +701,20 @@ List the operations available in this command group\&.
 .PP
 Prints the available operations for this group\&. Append -help to an operation to see its arguments and
 defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata clear\fR (::commandReference::public)
+.RE
+.PP
+Clear tree selection while preserving item focus\&.
+.RS 4n
+\fBdata clear\fP
+.br
+.RE
 .PP
 \fBReturn value\fR
 .PP
@@ -725,6 +771,48 @@ plot0]\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBdata expanded\fR (::commandReference::public)
+.RE
+.PP
+Read the tree item's open flag without revealing it\&.
+.RS 4n
+\fBdata expanded\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Source, RAW plot or trace path\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A boolean indicating whether the item is open\&.
+.PP
+.RS -4n
+\fBdata focus\fR (::commandReference::public)
+.RE
+.PP
+Query or set the tree focus item without taking keyboard focus\&.
+.RS 4n
+\fBdata focus\fP \fI?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Optional source, RAW plot or trace path\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The focused path or an empty list if no item has focus\&.
 .PP
 .RS -4n
 \fBdata info\fR (::commandReference::public)
@@ -877,6 +965,65 @@ Check renameEnabled with data info before offering a rename\&.
 \fBReturn value\fR
 .PP
 The accepted source name\&.
+.PP
+.RS -4n
+\fBdata see\fR (::commandReference::public)
+.RE
+.PP
+Reveal Data, open ancestors and scroll to a row without selecting it\&.
+.RS 4n
+\fBdata see\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Source, RAW plot or trace path\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata select\fR (::commandReference::public)
+.RE
+.PP
+Change tree selection without moving item focus or opening branches\&.
+.RS 4n
+\fBdata select\fP \fIpaths ?-mode mode?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+paths
+List of tree paths\&. Wrap even a single path in a list\&.
+.TP
+-mode mode
+Replace the selection (default), add rows or toggle each distinct row once\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Selected paths in tree order\&.
+.PP
+.RS -4n
+\fBdata selected\fR (::commandReference::public)
+.RE
+.PP
+Inspect the data tree selection\&.
+.RS 4n
+\fBdata selected\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Selected paths in tree order\&.
 .PP
 .RS -4n
 \fBelement\fR (::commandReference::public)
@@ -2880,6 +3027,9 @@ Query or switch the embedded console namespace\&.
 \fIevaluate\fP
 Run a synchronous calculation without changing the console context\&.
 .TP
+\fIinspector\fP
+Query or reveal a fixed Inspector page without replacing the inspected object\&.
+.TP
 \fIproperties\fP
 Show an object in the fixed Properties page without changing the tree or waveform selection\&.
 .RE
@@ -3010,6 +3160,27 @@ publications survive errors\&. Use braces to defer command substitution to the e
 \fBReturn value\fR
 .PP
 The script result\&.
+.PP
+.RS -4n
+\fBsession inspector\fR (::commandReference::public)
+.RE
+.PP
+Query or reveal a fixed Inspector page without replacing the inspected object\&.
+.RS 4n
+\fBsession inspector\fP \fI?page?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Optional page name, data or properties\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The selected page name, even when the pane is hidden\&.
 .PP
 .RS -4n
 \fBsession properties\fR (::commandReference::public)

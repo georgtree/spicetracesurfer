@@ -557,6 +557,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ InitializeTraceDrag\fP
 .br
+\fBSESSIONOBJ InspectorPage\fP \fIpage\fP
+.br
 \fBSESSIONOBJ InstallActions\fP
 .br
 \fBSESSIONOBJ LayoutChanged\fP \fIkind change\fP
@@ -631,9 +633,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ ResetProperties\fP
 .br
-\fBSESSIONOBJ RestoreErrorFocus\fP \fIframe previous\fP
+\fBSESSIONOBJ RestorePanelFocus\fP \fIframe previous\fP
 .br
 \fBSESSIONOBJ RevealConsole\fP
+.br
+\fBSESSIONOBJ RevealPanel\fP \fIkey\fP
 .br
 \fBSESSIONOBJ SampleGraphs\fP \fIemit\fP
 .br
@@ -971,6 +975,42 @@ Use \fBAxis properties\fP to inspect an axis on an ordinary graph or track graph
 An explicit request reveals the pane and selects the Properties page\&. Tree selection, waveform
 selection and returning to Data leave the inspected target unchanged\&. Deleting the object clears
 the sheet\&. Opening a file returns to Data\&.
+.PP
+Query the current page with session inspector, even while the pane is hidden\&. Supply
+data or properties to reveal that page\&. Use session properties to change the pinned
+target\&. Neither changing pages nor selecting rows retargets the property editor\&.
+.PP
+A tree item path is a Tcl list of names from the source down to the row\&. A RAW plot
+and a CSV or calculated trace each have two components\&. A RAW trace has three\&.
+Pass a \fBlist of paths\fP to data select, even for one row\&. All paths are resolved
+before selection changes\&. The default mode replaces the selection\&. Use -mode add
+to extend it or -mode toggle to toggle each distinct row once\&. Both data select
+and data selected return paths in tree order, including rows under collapsed branches\&.
+.PP
+.RS 4n
+.nf
+data open test/tran\&.raw
+set branch [list tran\&.raw plot0]
+set signal [list {*}$branch v(vdd)]
+session inspector data
+data select [list $signal]
+data select [list $branch] -mode add
+data selected
+data focus $signal
+data see $signal
+data expanded $branch
+data clear
+data focus
+.fi
+.RE
+.PP
+Item focus is the tree's keyboard navigation position\&. Setting it leaves keyboard focus
+in TkCon and does not select or reveal a row\&. Clearing selection preserves this position\&.
+data see reveals Data, opens the ancestors and scrolls to the requested row\&. It preserves
+item focus and selection\&. data expanded reads the row's own open flag (0 or 1)\&.
+.PP
+Navigation, including automatic pane reveal and ancestor opening, stays out of recordings\&.
+Use explicit panel show, data expand and data collapse commands for replayable changes\&.
 .PP
 From a fresh console at the repository root, each inspection below replaces the previous target\&.
 .PP
@@ -7090,6 +7130,9 @@ Prepare the Arc and Equilux styles used by the session and its panels\&.
 InitializeTraceDrag
 Install a session-specific bindtag for mouse gestures and Escape on the data tree\&.
 .TP
+InspectorPage
+Query or show a fixed page while retaining the current property target\&.
+.TP
 InstallActions
 Initialize the session recorder and connect the panels after their widgets exist\&.
 .TP
@@ -7201,11 +7244,14 @@ Submit the complete set of defaults through the normal preference update path\&.
 ResetProperties
 Resolve the pinned target again, including its current plot name and track scope\&.
 .TP
-RestoreErrorFocus
-Reverse activation of a floating console without overriding a later user focus change\&.
+RestorePanelFocus
+Reverse activation of a floating pane without overriding a later user focus change\&.
 .TP
 RevealConsole
-Restore a hidden console in its previous docking state after TkCon displays an error\&. This is feedback, so suppress the corresponding layout recording and update its index\&.
+Restore a hidden console in its previous docking state after TkCon displays an error\&.
+.TP
+RevealPanel
+Reveal a pane for transient feedback or navigation without recording a layout edit\&.
 .TP
 SampleGraphs
 Synchronize all plot windows at a command or recording boundary\&.
@@ -8064,6 +8110,23 @@ Install a session-specific bindtag for mouse gestures and Escape on the data tre
 .RE
 .PP
 .RS -4n
+\fBInspectorPage\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Query or show a fixed page while retaining the current property target\&.
+.RS 4n
+\fBSESSIONOBJ InspectorPage\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Data or properties in lower case, or empty to query without revealing\&.
+.RE
+.PP
+.RS -4n
 \fBInstallActions\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -8826,12 +8889,12 @@ Resolve the pinned target again, including its current plot name and track scope
 .RE
 .PP
 .RS -4n
-\fBRestoreErrorFocus\fR (::spicetracesurfer::gui::Session)
+\fBRestorePanelFocus\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Reverse activation of a floating console without overriding a later user focus change\&.
+Reverse activation of a floating pane without overriding a later user focus change\&.
 .RS 4n
-\fBSESSIONOBJ RestoreErrorFocus\fP \fIframe previous\fP
+\fBSESSIONOBJ RestorePanelFocus\fP \fIframe previous\fP
 .br
 .RE
 .PP
@@ -8839,7 +8902,7 @@ Reverse activation of a floating console without overriding a later user focus c
 .RS 4n
 .TP
 frame
-Console content frame\&.
+Revealed content frame\&.
 .TP
 previous
 Widget that held keyboard focus when the error was reported\&.
@@ -8850,10 +8913,26 @@ Widget that held keyboard focus when the error was reported\&.
 .RE
 .PP
 Restore a hidden console in its previous docking state after TkCon displays an error\&.
-This is feedback, so suppress the corresponding layout recording and update its index\&.
 .RS 4n
 \fBSESSIONOBJ RevealConsole\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBRevealPanel\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Reveal a pane for transient feedback or navigation without recording a layout edit\&.
+.RS 4n
+\fBSESSIONOBJ RevealPanel\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Toggleable pane key, console or dataPanel\&.
 .RE
 .PP
 .RS -4n

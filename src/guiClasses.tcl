@@ -265,6 +265,40 @@ namespace eval ::spicetracesurfer::gui {
         selection and returning to Data leave the inspected target unchanged. Deleting the object clears
         the sheet. Opening a file returns to Data.
 
+        Query the current page with `session inspector`, even while the pane is hidden. Supply
+        `data` or `properties` to reveal that page. Use `session properties` to change the pinned
+        target. Neither changing pages nor selecting rows retargets the property editor.
+
+        A tree item path is a Tcl list of names from the source down to the row. A RAW plot
+        and a CSV or calculated trace each have two components. A RAW trace has three.
+        Pass a **list of paths** to `data select`, even for one row. All paths are resolved
+        before selection changes. The default mode replaces the selection. Use `-mode add`
+        to extend it or `-mode toggle` to toggle each distinct row once. Both `data select`
+        and `data selected` return paths in tree order, including rows under collapsed branches.
+
+        ```tcl
+        data open test/tran.raw
+        set branch [list tran.raw plot0]
+        set signal [list {*}$branch v(vdd)]
+        session inspector data
+        data select [list $signal]
+        data select [list $branch] -mode add
+        data selected
+        data focus $signal
+        data see $signal
+        data expanded $branch
+        data clear
+        data focus
+        ```
+
+        Item focus is the tree's keyboard navigation position. Setting it leaves keyboard focus
+        in TkCon and does not select or reveal a row. Clearing selection preserves this position.
+        `data see` reveals Data, opens the ancestors and scrolls to the requested row. It preserves
+        item focus and selection. `data expanded` reads the row's own open flag (0 or 1).
+
+        Navigation, including automatic pane reveal and ancestor opening, stays out of recordings.
+        Use explicit `panel show`, `data expand` and `data collapse` commands for replayable changes.
+
         From a fresh console at the repository root, each inspection below replaces the previous target.
 
         ```tcl
@@ -2735,9 +2769,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method RevealConsole {} {
         # Restore a hidden console in its previous docking state after TkCon displays an error.
-        # This is feedback, so suppress the corresponding layout recording and update its index.
+        my RevealPanel console
+    }
+    method RevealPanel {key} {
+        # Reveal a pane for transient feedback or navigation without recording a layout edit.
+        #  key - Toggleable pane key, console or dataPanel.
         set manager $WidgetsPaths(topLayout)
-        set frame [dict get $ToggleablePanes console frame]
+        set frame [dict get $ToggleablePanes $key frame]
         if {[$manager state $frame] ne {hidden}} {
             return
         }
@@ -2765,13 +2803,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {[info exists FocusAfter]} {
                 after cancel $FocusAfter
             }
-            my RestoreErrorFocus $frame $previous
-            set FocusAfter [after idle [namespace code [list my RestoreErrorFocus $frame $previous]]]
+            my RestorePanelFocus $frame $previous
+            set FocusAfter [after idle [namespace code [list my RestorePanelFocus $frame $previous]]]
         }
     }
-    method RestoreErrorFocus {frame previous} {
-        # Reverse activation of a floating console without overriding a later user focus change.
-        #  frame - Console content frame.
+    method RestorePanelFocus {frame previous} {
+        # Reverse activation of a floating pane without overriding a later user focus change.
+        #  frame - Revealed content frame.
         #  previous - Widget that held keyboard focus when the error was reported.
         unset -nocomplain FocusAfter
         if {![winfo exists $previous] || ![winfo viewable $previous]} {
@@ -2969,12 +3007,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             lappend PropertyTarget [::spicetracesurfer::gui::commands::Call $object AxisSerial $element]
         }
         my RefreshProperties true
-        set frame [dict get $ToggleablePanes dataPanel frame]
-        if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
-            $WidgetsPaths(topLayout) show $frame
-        }
-        $WidgetsPaths(dataBook) select $WidgetsPaths(dataBook).properties
+        my InspectorPage properties
         return
+    }
+    method InspectorPage {page} {
+        # Query or show a fixed page while retaining the current property target.
+        #  page - Data or properties in lower case, or empty to query without revealing.
+        set book $WidgetsPaths(dataBook)
+        if {$page ne {}} {
+            my RevealPanel dataPanel
+            set key [expr {$page eq {data} ? {dataPanel} : {properties}}]
+            $book select $book.$key
+        }
+        return [expr {[$book select] eq "$book.dataPanel" ? {data} : {properties}}]
     }
     method QueueProperties {} {
         # Coalesce command and widget notifications until the current action finishes.
@@ -4220,11 +4265,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$row eq {} || ![llength [$tree children $row]]} {
             return
         }
-        set path {}
-        while {$row ne {}} {
-            set path [linsert $path 0 [$tree item $row -text]]
-            set row [$tree parent $row]
-        }
+        set path [::spicetracesurfer::gui::commands::data::ItemPath $tree $row]
         lappend Recorded [list data $operation -path $path]
     }
 

@@ -444,6 +444,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     Register {
         commands      Commands      query
         context       Context       interface
+        inspector     Inspector     interface
         properties    Inspect       interface
         evaluate      Evaluate      control
         close         Close         control
@@ -483,6 +484,18 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             }
         }
         return $result
+    }
+
+    proc Inspector {session args} {
+        # Query or reveal a fixed Inspector page without replacing the inspected object.
+        #  page - Optional page name, data or properties.
+        #
+        # Synopsis: ?page?
+        # Returns: The selected page name, even when the pane is hidden.
+        set opts [Parse {session inspector} {Query or show an Inspector page} {
+            {page -optional -enum {data properties} -help {Page to reveal}}
+        } $args]
+        return [Call $session InspectorPage [dict getdef $opts page {}]]
     }
 
     proc Inspect {session args} {
@@ -675,6 +688,53 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         remove        Remove        mutation
         expand        Expand        mutation
         collapse      Collapse      mutation
+        select        Select        interface
+        selected      Selected      query
+        clear         Clear         interface
+        focus         Focus         interface
+        see           See           interface
+        expanded      Expanded      query
+    }
+
+    proc Item {sources path} {
+        # Resolve a literal tree path without reading waveform samples.
+        #  sources - Current source index shared by all paths in this request.
+        #  path - Source, optional RAW plot and optional trace.
+        if {[llength $path] ni {1 2 3}} {
+            error {Expected a source, optional RAW plot and optional trace}
+        }
+        lassign $path name child trace
+        set source [Lookup $sources $name source]
+        if {[llength $path] == 1} {
+            return $source
+        }
+        set plots [$source getRawPlots]
+        if {![dict size $plots] && [llength $path] == 2} {
+            return [Lookup [$source getTraces] $child trace]
+        }
+        set plot [Lookup $plots $child {RAW plot}]
+        if {[llength $path] == 2} {
+            return $plot
+        }
+        return [Lookup [$plot getTraces] $trace trace]
+    }
+
+    proc Selection {tree} {
+        # Return selected paths in tree order, including rows under closed branches.
+        #  tree - Data treeview widget.
+        return [lmap row [$tree selection] {ItemPath $tree $row}]
+    }
+
+    proc ItemPath {tree row} {
+        # Read the current names from the row and its parents.
+        #  tree - Data treeview widget.
+        #  row - Item ID or empty when there is no focus item.
+        set path {}
+        while {$row ne {}} {
+            set path [linsert $path 0 [$row configure -name]]
+            set row [$tree parent $row]
+        }
+        return $path
     }
 
     proc Branches {session op opts} {
@@ -803,6 +863,94 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         } $args]
         Call $session RemoveFileSource [Owner $session $opts]
         return
+    }
+
+    proc Select {session args} {
+        # Change tree selection without moving item focus or opening branches.
+        #  paths - List of tree paths. Wrap even a single path in a list.
+        #  -mode mode - Replace the selection (default), add rows or toggle each distinct row once.
+        #
+        # Synopsis: paths ?-mode mode?
+        # Returns: Selected paths in tree order.
+        set opts [Parse {data select} {Select data tree rows} {
+            {paths -type list -help {List of source, RAW plot or trace paths}}
+            {-mode= -enum {replace add toggle} -default replace -help {Selection mode}}
+        } $args]
+        set sources [Sources $session]
+        set rows {}
+        foreach path [dict get $opts paths] {
+            dict set rows [Item $sources $path] 1
+        }
+        set mode [dict get $opts mode]
+        if {$mode eq {replace}} {
+            set mode set
+        }
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        $tree selection $mode [dict keys $rows]
+        return [Selection $tree]
+    }
+
+    proc Selected {session args} {
+        # Inspect the data tree selection.
+        #
+        # Returns: Selected paths in tree order.
+        Parse {data selected} {List selected data tree paths} {} $args
+        return [Selection [[Widget $session dataPanel] subwidget treeview]]
+    }
+
+    proc Clear {session args} {
+        # Clear tree selection while preserving item focus.
+        #
+        # Returns: An empty string.
+        Parse {data clear} {Clear the data tree selection} {} $args
+        [Widget $session dataPanel] treeview selection set {}
+        return
+    }
+
+    proc Focus {session args} {
+        # Query or set the tree focus item without taking keyboard focus.
+        #  path - Optional source, RAW plot or trace path.
+        #
+        # Synopsis: ?path?
+        # Returns: The focused path or an empty list if no item has focus.
+        set opts [Parse {data focus} {Query or set the data tree focus item} {
+            {path -optional -type list -help {Tree item path}}
+        } $args]
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        if {[dict exists $opts path]} {
+            $tree focus [Item [Sources $session] [dict get $opts path]]
+        }
+        return [ItemPath $tree [$tree focus]]
+    }
+
+    proc See {session args} {
+        # Reveal Data, open ancestors and scroll to a row without selecting it.
+        #  path - Source, RAW plot or trace path.
+        #
+        # Synopsis: path
+        # Returns: An empty string.
+        set opts [Parse {data see} {Reveal a data tree row} {
+            {path -type list -help {Tree item path}}
+        } $args]
+        set row [Item [Sources $session] [dict get $opts path]]
+        Call $session InspectorPage data
+        set panel [Widget $session dataPanel]
+        $panel treeview see $row
+        Call $panel SyncFoldButton
+        return
+    }
+
+    proc Expanded {session args} {
+        # Read the tree item's open flag without revealing it.
+        #  path - Source, RAW plot or trace path.
+        #
+        # Synopsis: path
+        # Returns: A boolean indicating whether the item is open.
+        set opts [Parse {data expanded} {Query the open state of a data tree item} {
+            {path -type list -help {Tree item path}}
+        } $args]
+        set row [Item [Sources $session] [dict get $opts path]]
+        return [expr {!![[Widget $session dataPanel] treeview item $row -open]}]
     }
 
     proc Expand {session args} {

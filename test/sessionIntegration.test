@@ -1110,6 +1110,78 @@ test commands-1.6 {native ensemble maps control discovery, exact matching and he
 
 ### Record and replay through the real application console and widget callbacks
 
+test navigation-1.1 {resolve mixed paths atomically and retain tree order and independent item focus} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::loadFile $::app::fixture
+    ::app::data rename sample.csv {CSV [1]}
+    ::app::data collapse
+} -body {
+    ::tkcon::EmbeddedEval {
+        set csv [list {CSV [1]} signal]
+        set plot {ac_multiplot.raw plot0}
+        set raw [list {*}$plot v(1)]
+        record start
+        data clear
+        set result [list [data focus $plot] [data selected]]
+        lappend result [data select [list $raw $csv $raw]] [data select [list $plot] -mode add]
+        lappend result [data select [list $raw $raw] -mode toggle]
+        lappend result [catch {data select [list $raw {sample.csv signal}]}] [data selected]
+        data clear
+        lappend result [data selected] [data focus] [data expanded ac_multiplot.raw] [record stop]
+    }
+} -cleanup ::app::cleanup -result [list {ac_multiplot.raw plot0} {} \
+        {{{CSV [1]} signal} {ac_multiplot.raw plot0 v(1)}} \
+        {{{CSV [1]} signal} {ac_multiplot.raw plot0} {ac_multiplot.raw plot0 v(1)}} \
+        {{{CSV [1]} signal} {ac_multiplot.raw plot0}} 1 {{{CSV [1]} signal} {ac_multiplot.raw plot0}} \
+        {} {ac_multiplot.raw plot0} 0 {}]
+
+test navigation-1.2 {reveal a hidden tree, preserve pinned properties and keep console focus} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set source [::app::loadFile $::app::fixture]
+    set trace [[$source getRawPlot plot0] getTrace v(1)]
+    set editor [::app::widget properties]
+    ::app::data collapse
+    ::app::session properties trace {ac_multiplot.raw plot0 v(2)}
+    ::app::panel hide Inspector
+    update
+    set input $::tkcon::PRIV(console)
+    focus -force $input
+    update
+} -body {
+    ::app::record start
+    set result [list [::app::session inspector] [winfo ismapped $editor]]
+    ::app::data focus calculation
+    ::app::data select {calculation}
+    ::app::data see {ac_multiplot.raw plot0 v(1)}
+    update
+    lappend result [::app::session inspector] [expr {[[::app::tree] bbox $trace] ne {}}] \
+            [::app::data expanded ac_multiplot.raw] [::app::data expanded {ac_multiplot.raw plot0}] \
+            [::app::data focus] [::app::data selected] [expr {[focus] eq $input}]
+    lappend result [::app::session inspector properties]
+    update
+    lappend result [winfo ismapped $editor] [$editor value name] [::app::session inspector data]
+    ::app::data collapse -path {ac_multiplot.raw plot0}
+    lappend result [::app::data expanded {ac_multiplot.raw plot0}] [::app::record stop]
+} -cleanup ::app::cleanup -result [list properties 0 data 1 1 1 calculation calculation 1 properties 1 v(2) data \
+        0 {{data collapse -path {ac_multiplot.raw plot0}}}]
+
+test navigation-1.3 {bad addresses leave the page unchanged and live paths follow renames} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
+    ::app::session inspector properties
+} -body {
+    ::app::data select {{calculation scaled} sample.csv}
+    ::app::data rename sample.csv {new source}
+    list [catch {::app::data see {sample.csv signal}}] [catch {::app::data expanded {}}] \
+            [catch {::app::data focus {calculation bad path here}}] [catch {::app::session inspector invalid}] \
+            [::app::session inspector] [::app::data selected] [::app::data select {}]
+} -cleanup ::app::cleanup -result {1 1 1 1 properties {{calculation scaled} {{new source}}} {}}
+
 test commands-kind-1.1 {TkCon filters declared kinds globally or within one group} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1120,9 +1192,9 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session properties} {prefs show} {view cancel}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {prefs show} {data select} {data clear} {data focus} {data see} {view cancel}} \
         {add rename reset remove} {info list} {{panel proportions} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
-        {start stop clear save} {} 1 1]
+        {start stop clear save} {select clear focus see} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
         -constraints displayAvailable -setup {
