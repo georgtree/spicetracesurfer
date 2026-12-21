@@ -31,6 +31,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata -help\fP
 .br
+\fBdata browse\fP \fI?-type type?\fP
+.br
 \fBdata clear\fP
 .br
 \fBdata collapse\fP \fI?-path path?\fP
@@ -135,6 +137,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBplot export\fP \fIplot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value? ?-paperheight value? ?-colormode value?\fP
 .br
+\fBplot exportdialog\fP \fIplot format\fP
+.br
 \fBplot focus\fP \fIpane\fP
 .br
 \fBplot hide\fP \fIpane\fP
@@ -192,6 +196,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBrecord commands\fP
 .br
 \fBrecord save\fP \fIfile ?-force boolean?\fP
+.br
+\fBrecord saveas\fP
 .br
 \fBrecord start\fP
 .br
@@ -684,6 +690,9 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIbrowse\fP
+Choose a file and submit the selected path to data open\&.
+.TP
 \fIclear\fP
 Clear tree selection while preserving item focus\&.
 .TP
@@ -750,6 +759,27 @@ defaults\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBdata browse\fR (::commandReference::public)
+.RE
+.PP
+Choose a file and submit the selected path to data open\&.
+.RS 4n
+\fBdata browse\fP \fI?-type type?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-type type
+Reader and chooser filter, raw (default) or csv\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The source name, or an empty string on cancellation\&.
 .PP
 .RS -4n
 \fBdata clear\fR (::commandReference::public)
@@ -1966,6 +1996,9 @@ Open the plot name editor\&. Acceptance uses the normal plot rename recording pa
 \fIexport\fP
 Save the plot using its current export settings\&.
 .TP
+\fIexportdialog\fP
+Open the corresponding plot export dialog and wait for it to close\&.
+.TP
 \fIfocus\fP
 Focus a visible pane\&.
 .TP
@@ -2236,6 +2269,34 @@ export options\&. PDF and SVG support font embedding\&. PostScript settings appl
 \fBReturn value\fR
 .PP
 The requested output path\&.
+.PP
+.RS -4n
+\fBplot exportdialog\fR (::commandReference::public)
+.RE
+.PP
+Open the corresponding plot export dialog and wait for it to close\&.
+.RS 4n
+\fBplot exportdialog\fP \fIplot format\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+format
+Png, ps, eps, svg or pdf\&. Both ps and eps open the PostScript settings\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use plot export for unattended output\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
 .PP
 .RS -4n
 \fBplot focus\fR (::commandReference::public)
@@ -2950,6 +3011,9 @@ Inspect the recording without stopping it\&.
 \fIsave\fP
 Write a replay script using fully qualified application commands\&.
 .TP
+\fIsaveas\fP
+Choose a replay script destination and submit it to record save\&.
+.TP
 \fIstart\fP
 Start a fresh recording from the current application state\&.
 .TP
@@ -3037,6 +3101,24 @@ Saving leaves the recording state unchanged\&.
 \fBReturn value\fR
 .PP
 The supplied file path\&.
+.PP
+.RS -4n
+\fBrecord saveas\fR (::commandReference::public)
+.RE
+.PP
+Choose a replay script destination and submit it to record save\&.
+.RS 4n
+\fBrecord saveas\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The native chooser confirms replacement\&. Saving preserves the recording mode and buffer\&.
+.PP
+\fBReturn value\fR
+.PP
+The chosen path, or an empty string on cancellation\&.
 .PP
 .RS -4n
 \fBrecord start\fR (::commandReference::public)

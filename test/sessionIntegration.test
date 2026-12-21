@@ -1,5 +1,5 @@
 # Each integration case creates the real Session, its panels, menus and embedded TkCon.
-# Only the native file picker is substituted. Use actual Tk menu models and widget bindings.
+# Only the native file pickers are substituted. Use actual Tk menu models and widget bindings.
 package require tcltest 2
 namespace import ::tcltest::*
 configure {*}$argv
@@ -49,6 +49,9 @@ namespace eval ::app {
             interp bgerror {} ::app::backgroundError
         }
         set ns [info object namespace $session]
+        proc ${ns}::tk_getSaveFile {args} {
+            return $::app::picker
+        }
         proc ${ns}::tk_getOpenFile {args} {
             return $::app::picker
         }
@@ -73,7 +76,11 @@ namespace eval ::app {
         variable files
         set picker $path
         set label [dict get {raw {Open raw...} csv {Open CSV...}} $type]
-        set source [.app.mainMenu.file invoke $label]
+        set name [.app.mainMenu.file invoke $label]
+        if {$name eq {}} {
+            return
+        }
+        set source [dict get [::spicetracesurfer::gui::commands::Sources $::app::session] $name]
         if {$source ne {} && $source ni $files} {
             lappend files $source
         }
@@ -1259,6 +1266,108 @@ test interactive-1.3 {trace picker cancellation and scoped axis dialog acceptanc
             [expr {{Watts} in [::app::axis list $p -track $track]}]
 } -cleanup ::app::cleanup -result {1 1 1 Power {} 1 1 1}
 
+test fileDialogs-1.1 {browse resolves the reader and records only the accepted open command} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set ::app::picker {}
+    ::app::record start
+} -body {
+    set result [list [::app::data browse] [catch {::app::data browse -type invalid}]]
+    set ::app::picker [file join [temporaryDirectory] missing-file.csv]
+    lappend result [catch {::app::data browse -type csv}] [::app::record commands]
+    set ::app::picker [makeFile "time,value\n1,2\n3,4\n" {sample [1].raw}]
+    lappend result [::tkcon::EmbeddedEval {data browse -type csv}]
+    set expected [list [list data open [file normalize $::app::picker] -type csv]]
+    set ::app::picker $::app::fixture
+    lappend result [::app::data browse] [expr {[::app::record stop] eq \
+            [linsert $expected end [list data open $::app::fixture -type raw]]}]
+} -cleanup {
+    removeFile {sample [1].raw}
+    ::app::cleanup
+} -result {{} 1 1 {} {sample [1].raw} ac_multiplot.raw 1}
+
+test fileDialogs-1.2 {save as and the Record menu preserve the buffer and recording mode} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set file [makeFile old {saved [1].tcl}]
+    ::app::record start
+    ::app::data collapse
+} -body {
+    set ::app::picker {}
+    set result [list [::app::record saveas]]
+    set ::app::picker $file
+    lappend result [expr {[::app::record saveas] eq $file}]
+    ::app::data expand
+    set menu .app.mainMenu.record
+    uplevel #0 [$menu cget -postcommand]
+    $menu invoke Save...
+    set channel [open $file]
+    try {
+        lappend result [gets $channel] [gets $channel] [gets $channel]
+    } finally {
+        close $channel
+    }
+    lappend result [::app::record status] [::app::record stop]
+} -cleanup {
+    removeFile {saved [1].tcl}
+    ::app::cleanup
+} -result {{} 1 {::app::data collapse} {::app::data expand} {} 1 {{data collapse} {data expand}}}
+
+test fileDialogs-1.3 {snapshot command and menu share literal destinations and release image resources} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory snapshots]
+    set bar [[lindex [[::app::widget plotsPanel] plotWindows] 0] subwidget graphtoolbar]
+    ::app::record start
+} -body {
+    set ::app::picker {}
+    set result [list [::app::plot exportdialog {Plot 1} png] \
+            [catch {::app::plot exportdialog {Plot 1} bad}] [catch {::app::plot exportdialog missing png}]]
+    set ::app::picker [file join $dir bad.pdf]
+    lappend result [catch {::app::plot exportdialog {Plot 1} png}] [file exists $::app::picker]
+    foreach source {command menu} {
+        set ::app::picker [file join $dir [format {%s [1].png} $source]]
+        set before [llength [image names]]
+        if {$source eq {command}} {
+            ::app::plot exportdialog {Plot 1} png
+        } else {
+            [$bar subwidget exportMenu] invoke {PNG snapshot...}
+        }
+        lappend result [expr {$before == [llength [image names]]}]
+        set photo [image create photo -file $::app::picker -format png]
+        lappend result [expr {[image width $photo] > 0}]
+        image delete $photo
+    }
+    lappend result [::app::record stop]
+} -cleanup {
+    removeDirectory snapshots
+    ::app::cleanup
+} -result {{} 1 1 1 0 1 1 1 1 {}}
+
+test fileDialogs-1.4 {vector formats open the real graphtoolbar dialogs and cancel without recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set bar [[lindex [[::app::widget plotsPanel] plotWindows] 0] subwidget graphtoolbar]
+    set top [$bar subwidget toolbarFrame].top
+    ::app::record start
+} -body {
+    set result {}
+    foreach format {ps eps svg pdf} {
+        set callback [after 0 [list apply {{top} {
+            set ::app::dialogTitle [wm title $top]
+            destroy $top
+        }} $top]]
+        try {
+            ::app::plot exportdialog {Plot 1} $format
+            lappend result $::app::dialogTitle
+        } finally {
+            after cancel $callback
+            unset -nocomplain ::app::dialogTitle
+        }
+    }
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result {{Postscript dialog} {Postscript dialog} {SVG dialog} {PDF dialog} {}}
+
 test commands-kind-1.1 {TkCon filters declared kinds globally or within one group} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1269,9 +1378,9 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {prefs show} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {axis editname} {view cancel}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {prefs show} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
         {add rename reset remove} {info list} {{panel proportions} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
-        {start stop clear save} {editname select clear focus see} 1 1]
+        {start stop clear save} {browse editname select clear focus see} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
         -constraints displayAvailable -setup {

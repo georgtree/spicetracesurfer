@@ -681,6 +681,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
     namespace path [namespace parent]
     Register {
         list          List          query
+        browse        Browse        interface
         open          Open          mutation
         info          Info          query
         editname      EditName      interface
@@ -766,6 +767,18 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         # Returns: A list of source names in tree order.
         Parse {data list} {List registered sources in opening order} {} $args
         return [dict keys [Sources $session]]
+    }
+
+    proc Browse {session args} {
+        # Choose a file and submit the selected path to `data open`.
+        #  -type type - Reader and chooser filter, raw (default) or csv.
+        #
+        # Synopsis: ?-type type?
+        # Returns: The source name, or an empty string on cancellation.
+        set opts [Parse {data browse} {Choose a file to open} {
+            {-type= -enum {raw csv} -default raw -help {Reader and file filter}}
+        } $args]
+        return [Call $session OpenFileDialog [dict get $opts type]]
     }
 
     proc Open {session args} {
@@ -1718,6 +1731,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         configure     Configure                                                    configuration
         inherit       Inherit                                                      mutation
         reset         Reset                                                        mutation
+        exportdialog  ExportDialog                                                 interface
         export        Export                                                       control
     }
 
@@ -1939,6 +1953,30 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         } $args]
         set w [dict get [Graph $session $opts] window]
         $w resetPreferences
+        return
+    }
+
+    proc ExportDialog {session args} {
+        # Open the corresponding plot export dialog and wait for it to close.
+        #  plot - Plot title.
+        #  format - png, ps, eps, svg or pdf. Both ps and eps open the PostScript settings.
+        #
+        # Use `plot export` for unattended output.
+        #
+        # Synopsis: plot format
+        # Returns: An empty string.
+        set opts [Parse {plot exportdialog} {Open an interactive plot export dialog} {
+            {plot -help {Plot title}}
+            {format -enum {png ps eps svg pdf} -help {Export format}}
+        } $args]
+        set record [Graph $session $opts]
+        set format [dict get $opts format]
+        if {$format eq {png}} {
+            Call $session SaveSnapshot [dict get $record window]
+        } else {
+            set menu [[dict get $record path] subwidget exportMenu]
+            $menu invoke [dict get {ps PostScript... eps PostScript... svg SVG... pdf PDF...} $format]
+        }
         return
     }
 
@@ -2929,6 +2967,7 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         clear         Clear         control
         status        Status        query
         commands      Commands      query
+        saveas        SaveAs        interface
         save          Save          control
     }
 
@@ -2973,6 +3012,16 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         # Returns: A list of Tcl command lists using the short names available in the application console.
         Parse {record commands} {List recorded commands} {} $args
         return [Call $session RecordingControl commands]
+    }
+
+    proc SaveAs {session args} {
+        # Choose a replay script destination and submit it to `record save`.
+        #
+        # The native chooser confirms replacement. Saving preserves the recording mode and buffer.
+        #
+        # Returns: The chosen path, or an empty string on cancellation.
+        Parse {record saveas} {Choose where to save the recording} {} $args
+        return [Call $session SaveRecording]
     }
 
     proc Save {session args} {

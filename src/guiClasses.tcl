@@ -127,6 +127,37 @@ namespace eval ::spicetracesurfer::gui {
           argument to the corresponding `info` operation. `view get` returns a dictionary accepted by
           `view set`. Navigation shares history with the toolbar. Use `plot export` for file output.
 
+        ### File and export dialogs
+
+        These interface commands wait for the dialog to close. Cancelling returns an empty string
+        and leaves the recording unchanged. For unattended replay, pass a path directly.
+
+        | Interactive command             | Direct command      | Result of the interactive command    |
+        |---------------------------------|---------------------|--------------------------------------|
+        | `data browse -type raw`         | `data open`         | Source name                          |
+        | `data browse -type csv`         | `data open`         | Source name                          |
+        | `record saveas`                 | `record save`       | Destination path                     |
+        | `plot exportdialog plot format` | `plot export`       | Empty string                         |
+
+        `data browse` defaults to RAW. The chosen reader also applies to files selected through
+        the All files filter. Only a successful `data open` enters the recording, with the absolute
+        path and reader. The save chooser confirms replacement before submitting `record save`.
+        Saving and exporting leave the recorder running if it was active.
+
+        PNG uses the application's snapshot writer. SVG, PDF and PostScript invoke the existing
+        graphtoolbar export menu entries so their format settings stay shared with the graph.
+        Both `ps` and `eps` open the PostScript dialog.
+
+        ```tcl
+        record start
+        set source [data browse -type csv]
+        if {$source ne {}} {
+            record saveas
+        }
+        record stop
+        plot exportdialog {Plot 1} svg
+        ```
+
         ### Command registration and responsibilities
 
         Each public group in `guiCommands.tcl` declares its operations once. A row in `Register`
@@ -2681,9 +2712,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my CreateRecordingMenu $model
         set WidgetsPaths(menubarPath) [::ttkmenu::menubar $parent.menubar -menu $model]
         $fileMenu add command -label "Open raw..." -underline 0\
-                -command [namespace code {my OpenFileDialog raw}]
+                -command [namespace code {my GuiAction data browse -type raw}]
         $fileMenu add command -label "Open CSV..." -underline 0\
-                -command [namespace code {my OpenFileDialog csv}]
+                -command [namespace code {my GuiAction data browse -type csv}]
         $fileMenu add command -label Preferences... -command [namespace code {my showPreferences}]
         $fileMenu add command -label {Close session} -underline 0 -command [namespace code {my Close}]
         dict for {name data} $ToggleablePanes {
@@ -3915,18 +3946,33 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Prompt for a file and populate the data panel unless the chooser is cancelled.
         #  filetype - Reader selected by the menu, raw or csv.
         if {$filetype eq {raw}} {
-            set filePath [tk_getOpenFile -filetypes {{{RAW-file} {raw}} {{All files} *}}]
+            set types {{{RAW-file} {raw}} {{All files} *}}
         } else {
-            set filePath [tk_getOpenFile -filetypes {{{CSV file} {csv txt}} {{All files} *}}]
+            set types {{{CSV file} {csv txt}} {{All files} *}}
         }
-        if {$filePath eq {}} {
+        set path [tk_getOpenFile -parent $WidgetsPaths(topWinPath) -filetypes $types]
+        if {$path ne {}} {
+            return [my Execute data open $path -type $filetype]
+        }
+        return
+    }
+    method SaveSnapshot {window} {
+        # Choose a PNG destination for the same plot even if it is renamed while the chooser is open.
+        #  window - PlotWindow owning the graph.
+        set path [tk_getSaveFile -parent [winfo toplevel $window] -initialfile snapshot.png \
+                -defaultextension .png -filetypes {{{PNG image} {.png}}}]
+        if {$path eq {}} {
             return
         }
-        set name [my GuiAction data open $filePath -type $filetype]
-        if {$name eq {}} {
-            return
+        if {![string equal -nocase [file extension $path] .png]} {
+            error {Expected a .png file}
         }
-        return [dict get [::spicetracesurfer::gui::commands::Sources [self]] $name]
+        set target [my PropertyPath plot $window {}]
+        if {![llength $target]} {
+            error {The plot is no longer available}
+        }
+        my Execute plot export {*}$target $path
+        return
     }
     method InitializeTraceDrag {} {
         # Install a session-specific bindtag for mouse gestures and Escape on the data tree.
@@ -4044,7 +4090,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $menu add command -label Start -command [namespace code {my GuiAction record start}]
         $menu add command -label Stop -command [namespace code {my GuiAction record stop}]
         $menu add command -label Clear -command [namespace code {my GuiAction record clear}]
-        $menu add command -label Save... -command [namespace code {my SaveRecording}]
+        $menu add command -label Save... -command [namespace code {my GuiAction record saveas}]
     }
 
     method RecordingMenuState {menu} {
@@ -4066,8 +4112,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Cancellation leaves the buffer untouched. Report file errors in the console.
         set path [tk_getSaveFile -parent $WidgetsPaths(topWinPath) -defaultextension .tcl -initialfile session.tcl]
         if {$path ne {}} {
-            my GuiAction record save $path -force true
+            return [my Execute record save $path -force true]
         }
+        return
     }
 
     ### Command execution and recording
@@ -4494,6 +4541,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                         return [my Execute plot inherit $title $value]
                     }
                     return [my Execute plot configure $title $option $value]
+                }
+                snapshot {
+                    return [my Execute plot exportdialog $title png]
                 }
                 resetPreferences {
                     return [my Execute plot reset {*}$path]
@@ -6411,6 +6461,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set Path [ttk::frame $path]
         set Graphtoolbar [::rbc::graphtoolbar::graphtoolbar $Path.graphtoolbar -type $type -controlmode context\
                                   -interactive -menupostcommand ::ttkmenu::popup]
+        if {$ActionCommand ne {}} {
+            # Use the application snapshot writer for literal paths and photo cleanup.
+            [$Graphtoolbar subwidget exportMenu] entryconfigure {PNG snapshot...} \
+                    -command [namespace code {my Action snapshot}]
+        }
         WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
         set Graph [$Graphtoolbar subwidget graph]
         set ElementOverrides {}

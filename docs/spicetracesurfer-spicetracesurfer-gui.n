@@ -647,6 +647,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ SaveRecording\fP
 .br
+\fBSESSIONOBJ SaveSnapshot\fP \fIwindow\fP
+.br
 \fBSESSIONOBJ SelectAxis\fP \fItrace selected\fP
 .br
 \fBSESSIONOBJ setFonts\fP
@@ -828,6 +830,44 @@ prefs set -plotGrid on updates following plots\&. plot configure $scope -plotgri
 .TP
 \(bu
 axis list, track list and element list take a plot title\&. Supply a local name as the next argument to the corresponding info operation\&. view get returns a dictionary accepted by view set\&. Navigation shares history with the toolbar\&. Use plot export for file output\&.
+.SS "FILE AND EXPORT DIALOGS"
+.PP
+These interface commands wait for the dialog to close\&. Cancelling returns an empty string
+and leaves the recording unchanged\&. For unattended replay, pass a path directly\&.
+.PP
+.RS 4n
+.nf
+┌───────────────────────────────┬────────────────┬───────────────────────────────────┐
+│ Interactive command           │ Direct command │ Result of the interactive command │
+├───────────────────────────────┼────────────────┼───────────────────────────────────┤
+│ data browse -type raw         │ data open      │ Source name                       │
+│ data browse -type csv         │ data open      │ Source name                       │
+│ record saveas                 │ record save    │ Destination path                  │
+│ plot exportdialog plot format │ plot export    │ Empty string                      │
+└───────────────────────────────┴────────────────┴───────────────────────────────────┘
+.fi
+.RE
+.PP
+data browse defaults to RAW\&. The chosen reader also applies to files selected through
+the All files filter\&. Only a successful data open enters the recording, with the absolute
+path and reader\&. The save chooser confirms replacement before submitting record save\&.
+Saving and exporting leave the recorder running if it was active\&.
+.PP
+PNG uses the application's snapshot writer\&. SVG, PDF and PostScript invoke the existing
+graphtoolbar export menu entries so their format settings stay shared with the graph\&.
+Both ps and eps open the PostScript dialog\&.
+.PP
+.RS 4n
+.nf
+record start
+set source [data browse -type csv]
+if {$source ne {}} {
+    record saveas
+}
+record stop
+plot exportdialog {Plot 1} svg
+.fi
+.RE
 .SS "COMMAND REGISTRATION AND RESPONSIBILITIES"
 .PP
 Each public group in guiCommands\&.tcl declares its operations once\&. A row in Register
@@ -7292,6 +7332,9 @@ Compare a plot's selection, visibility, axis ranges and crosshair settings\&.
 SaveRecording
 Ask for a script path and submit the save command after the user confirms replacement\&.
 .TP
+SaveSnapshot
+Choose a PNG destination for the same plot even if it is renamed while the chooser is open\&.
+.TP
 SelectAxis
 Resolve live paths only when the dialog is accepted\&.
 .TP
@@ -9043,6 +9086,23 @@ Ask for a script path and submit the save command after the user confirms replac
 \fBDescription\fR
 .PP
 Cancellation leaves the buffer untouched\&. Report file errors in the console\&.
+.PP
+.RS -4n
+\fBSaveSnapshot\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Choose a PNG destination for the same plot even if it is renamed while the chooser is open\&.
+.RS 4n
+\fBSESSIONOBJ SaveSnapshot\fP \fIwindow\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+PlotWindow owning the graph\&.
+.RE
 .PP
 .RS -4n
 \fBSelectAxis\fR (::spicetracesurfer::gui::Session)
