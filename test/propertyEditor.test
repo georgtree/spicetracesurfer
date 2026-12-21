@@ -138,6 +138,24 @@ test propertyEditor-1.6 {identical display labels keep distinct command argument
     destroy .sheet
 } -result {{axis second} {a → b → c}}
 
+test propertyEditor-1.7 {a staged choice with a duplicate label reaches Return as its own key} \
+        -constraints displayAvailable -setup {
+    ::sheettest::setup
+    set spec [list mapped [list dict create first Same second Same] first first]
+    .sheet display Example [dict create axis [list Axis Same $spec]] ::sheettest::submit
+    update
+    set input [.sheet edit axis]
+    focus -force $input
+    update
+} -body {
+    set draft [namespace eval [info object namespace .sheet] {my Draft {value second}}]
+    set result [list $draft [$input current] [$input get] $::submitted]
+    event generate $input <Return>
+    lappend result $::submitted [winfo exists $input]
+} -cleanup {
+    destroy .sheet
+} -result {second 1 Same {} {axis second} 0}
+
 test propertyEditor-reset-1.1 {reset is optional, cancels drafts and follows callback replacement} \
         -constraints displayAvailable -setup {
     set t [::sheettest::setup]

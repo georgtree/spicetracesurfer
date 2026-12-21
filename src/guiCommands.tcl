@@ -473,10 +473,12 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         propertylist      PropertyList      query
         propertyinfo      PropertyInfo      query
         editproperty      EditProperty      interface
+        propertydraft     PropertyDraft     interface
         commitproperty    CommitProperty    interface
         cancelproperty    CancelProperty    interface
         resetproperties   ResetProperties   interface
         nameedit          NameEdit          query
+        namedraft         NameDraft         interface
         commitname        CommitName        interface
         cancelname        CancelName        interface
         evaluate          Evaluate          control
@@ -651,6 +653,21 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         return
     }
 
+    proc PropertyDraft {session args} {
+        # Read or replace the active property draft without applying it.
+        #  value - Optional literal text or a key from `session propertyinfo` choices.
+        #
+        # Invalid choices leave the current draft unchanged. Text validation runs on submission.
+        #
+        # Synopsis: ?value?
+        # Returns: Entry text or a choice key. Raises an error without an active property editor.
+        set opts [Parse {session propertydraft} {Read or replace the active property draft} {
+            {value -optional -help {Replacement text or choice key}}
+        } $args]
+        Call $session PropertyAddress
+        return [Call [Widget $session properties] Draft $opts]
+    }
+
     proc CommitProperty {session args} {
         # Submit the current editor text or an explicit replacement through the owning command.
         #  value - Optional literal text or choice key. Use default to restore a trace's default axis.
@@ -694,6 +711,18 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         return [Call $session NameEdit]
     }
 
+    proc NameDraft {session args} {
+        # Read or replace the active source, calculated trace, tab or plot name without submitting it.
+        #  name - Optional literal text. An empty string clears the entry.
+        #
+        # Synopsis: ?name?
+        # Returns: Current entry text. Raises an error without an active inline name editor.
+        set opts [Parse {session namedraft} {Read or replace the active inline name draft} {
+            {name -optional -help {Replacement name or title}}
+        } $args]
+        return [Call $session NameDraft $opts]
+    }
+
     proc CommitName {session args} {
         # Submit an inline rename, leaving rejected input open for correction.
         #  name - Optional replacement text. Omit to submit the current draft.
@@ -703,7 +732,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         set opts [Parse {session commitname} {Submit the current inline rename} {
             {name -optional -help {Replacement name or title}}
         } $args]
-        Call $session CommitName $opts
+        Call $session NameDraft $opts true
         return
     }
 

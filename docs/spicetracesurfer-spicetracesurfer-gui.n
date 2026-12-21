@@ -31,8 +31,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ collapseAll\fP
 .br
-\fBDATAPANELOBJ CommitName\fP \fIopts\fP
-.br
 \fBDATAPANELOBJ ContextMenu\fP \fIx y X Y\fP
 .br
 \fBDATAPANELOBJ editName\fP \fIitem command\fP
@@ -68,6 +66,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBDATAPANELOBJ removeDataSource\fP \fIsource\fP
 .br
 \fBDATAPANELOBJ SetBranches\fP \fIopen\fP
+.br
+\fBDATAPANELOBJ SetNameDraft\fP \fIname\fP
 .br
 \fBDATAPANELOBJ SetTraceValues\fP \fItrace\fP
 .br
@@ -165,7 +165,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ CheckTitle\fP \fIkind title\fP
 .br
-\fBPLOTSPANELOBJ CommitTitle\fP \fIopts\fP
+\fBPLOTSPANELOBJ CommitTitle\fP
 .br
 \fBPLOTSPANELOBJ dropTarget\fP \fIgraph X Y\fP
 .br
@@ -475,6 +475,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ display\fP \fItitle rows command ?force? ?reset?\fP
 .br
+\fBPROPERTYEDITOROBJ Draft\fP \fIopts\fP
+.br
 \fBPROPERTYEDITOROBJ edit\fP \fIkey\fP
 .br
 \fBPROPERTYEDITOROBJ EditRow\fP \fIrow\fP
@@ -540,8 +542,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ ClearProperties\fP
 .br
 \fBSESSIONOBJ Close\fP
-.br
-\fBSESSIONOBJ CommitName\fP \fIopts\fP
 .br
 \fBSESSIONOBJ CommitProperty\fP \fIopts\fP
 .br
@@ -610,6 +610,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ InstallActions\fP
 .br
 \fBSESSIONOBJ LayoutChanged\fP \fIkind change\fP
+.br
+\fBSESSIONOBJ NameDraft\fP \fIopts ?submit?\fP
 .br
 \fBSESSIONOBJ NameEdit\fP
 .br
@@ -1250,6 +1252,7 @@ edit with the mouse\&. The modal axis dialog and the Properties sheet have separ
 │ Command                   │ Behaviour                                                       │
 ├───────────────────────────┼─────────────────────────────────────────────────────────────────┤
 │ session nameedit          │ Return kind, target and draft, or an empty dictionary when idle │
+│ session namedraft ?name?  │ Read or replace the current entry without submitting it         │
 │ session commitname ?name? │ Submit replacement text or the current entry when omitted       │
 │ session cancelname        │ Discard pending text\&. Safe when idle                            │
 └───────────────────────────┴─────────────────────────────────────────────────────────────────┘
@@ -1258,15 +1261,20 @@ edit with the mouse\&. The modal axis dialog and the Properties sheet have separ
 .PP
 The kind is source, trace, tab or plot\&. The target is the committed source name,
 calculated trace path, tab title or plot title\&. The draft contains the exact entry text\&.
-Committing without an editor raises an error\&. An invalid name also raises an error and
-leaves the draft open\&. Use the same command to correct it or cancel the edit\&.
+Both draft commands read the live widget when called without a value\&. They require an
+active editor\&. Pass {} to clear a text entry or -- -help to enter the literal help word\&.
+Text may be incomplete while editing\&. Validation runs on submission and a rejected name
+remains open for correction\&. Normal keyboard and focus-loss behaviour still applies\&.
 .PP
 .RS 4n
 .nf
 tab editname [tab current]
 set before [session nameedit]
-session commitname Transient
+session namedraft Transient
+set pending [session namedraft]
+session commitname
 plot editname {Plot 1}
+session namedraft {Temporary title}
 session cancelname
 .fi
 .RE
@@ -1347,6 +1355,7 @@ live target, both the address and the field list are empty\&.
 │ session propertylist           │ Field keys in display order, including read-only rows           │
 │ session propertyinfo field     │ Row label, committed value, editability, choices and edit state │
 │ session editproperty field     │ Reveal the sheet and open a writable field                      │
+│ session propertydraft ?value?  │ Read or replace the active text or choice key                   │
 │ session commitproperty ?value? │ Submit the current draft or supply text or a choice key         │
 │ session cancelproperty         │ Discard the draft if present                                    │
 │ session resetproperties        │ Use the sheet's Reset action where available                    │
@@ -1356,9 +1365,15 @@ live target, both the address and the field list are empty\&.
 .PP
 session propertyinfo returns a dictionary with label, value, editable, choices and
 editing\&. While editing, draft holds the pending input\&. Use keys from choices to make
-explicit selections\&. For example, committing an unchanged trace axis without an argument
-preserves inheritance\&. Supplying the effective trace path explicitly pins that axis\&.
-Supply default to restore the default axis\&.
+explicit selections\&. An unknown choice raises an error without changing the draft\&.
+Reading an inherited trace axis and committing it unchanged preserves inheritance\&.
+Setting the draft to the effective trace path counts as an explicit choice, even if the
+label stays the same\&. Committing that choice pins the axis\&. Use default to restore
+inheritance\&. The editor remembers the explicit choice only for the current edit\&.
+.PP
+Draft operations belong to the interface and never enter the recording\&. The existing
+commit commands still accept a replacement directly\&. Both routes submit through the
+same callback, so replay needs only the successful underlying mutation\&.
 .PP
 .RS 4n
 .nf
@@ -1367,8 +1382,11 @@ set target [session propertytarget]
 set fields [session propertylist]
 set choices [dict get [session propertyinfo plotgrid] choices]
 session editproperty plotgrid
-session commitproperty on
+session propertydraft on
+set pending [session propertydraft]
+session commitproperty
 session editproperty title
+session propertydraft {Temporary title}
 session cancelproperty
 session properties {*}$target
 .fi
@@ -2583,9 +2601,6 @@ Drop the draft and remove only this panel's temporary outside-click binding\&.
 collapseAll
 Close all branches, including plots below already closed sources\&.
 .TP
-CommitName
-Submit the tree entry from the console, preserving an explicit empty draft\&.
-.TP
 ContextMenu
 Identify the row under the pointer and report its item ID, tags and screen coordinates\&.
 .TP
@@ -2639,6 +2654,9 @@ Remove the source row, its descendants and its tooltip\&. The session owns the d
 .TP
 SetBranches
 Apply the requested state to branch rows only\&.
+.TP
+SetNameDraft
+Replace the active tree entry without submitting it or moving focus\&.
 .TP
 SetTraceValues
 Refresh a trace row after insertion or reload\&.
@@ -2756,23 +2774,6 @@ Close all branches, including plots below already closed sources\&.
 .RS 4n
 \fBDATAPANELOBJ collapseAll\fP
 .br
-.RE
-.PP
-.RS -4n
-\fBCommitName\fR (::spicetracesurfer::gui::DataPanel)
-.RE
-.PP
-Submit the tree entry from the console, preserving an explicit empty draft\&.
-.RS 4n
-\fBDATAPANELOBJ CommitName\fP \fIopts\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-opts
-Parsed arguments with an optional replacement name\&.
 .RE
 .PP
 .RS -4n
@@ -3061,6 +3062,27 @@ Apply the requested state to branch rows only\&.
 open
 Boolean expansion state\&.
 .RE
+.PP
+.RS -4n
+\fBSetNameDraft\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Replace the active tree entry without submitting it or moving focus\&.
+.RS 4n
+\fBDATAPANELOBJ SetNameDraft\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Literal replacement text, including empty\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current entry text\&.
 .PP
 .RS -4n
 \fBSetTraceValues\fR (::spicetracesurfer::gui::DataPanel)
@@ -3829,7 +3851,7 @@ CheckTitle
 Validate a candidate without producing output, including for scripted renames\&.
 .TP
 CommitTitle
-Let splitlayout submit the title, returning validation errors once to the caller\&.
+Submit the live splitlayout title, returning validation errors once to the caller\&.
 .TP
 dropTarget
 Resolve a destination for the session drag handler\&.
@@ -4163,17 +4185,10 @@ Proposed display title\&.
 \fBCommitTitle\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Let splitlayout submit the title, returning validation errors once to the caller\&.
+Submit the live splitlayout title, returning validation errors once to the caller\&.
 .RS 4n
-\fBPLOTSPANELOBJ CommitTitle\fP \fIopts\fP
+\fBPLOTSPANELOBJ CommitTitle\fP
 .br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-opts
-Parsed arguments with an optional replacement title\&.
 .RE
 .PP
 .RS -4n
@@ -7410,6 +7425,9 @@ Submit changed values only\&. Keep the field open when validation fails\&.
 display
 Replace the sheet\&. Each key identifies one row independently of its caption\&.
 .TP
+Draft
+Read or replace the active editor without submitting a change\&.
+.TP
 edit
 Embed the appropriate ttk editor in a writable value cell\&.
 .TP
@@ -7444,7 +7462,7 @@ Submit
 Compare against the stored or displayed value and close only after acceptance\&.
 .TP
 SubmitDraft
-Supply optional console input using the active editor's actual choice order\&.
+Apply optional console input through the same path as a deferred commit\&.
 .TP
 value
 Read a committed value\&.
@@ -7545,7 +7563,7 @@ Submit changed values only\&. Keep the field open when validation fails\&.
 .RS 4n
 .TP
 selected
-True for a deliberate list selection\&. Compare it with the stored setting\&. A plain Return compares with the value shown when editing began\&. Optional, default false\&.
+True for a deliberate list selection\&. Compare it with the stored setting\&. Return preserves any explicit draft choice, otherwise it compares with the opening value\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -7576,6 +7594,27 @@ Set false for a refresh to preserve an unchanged sheet and any pending edit\&. O
 reset
 Optional command prefix for restoring this target's defaults\&. Optional, default ""\&.
 .RE
+.PP
+.RS -4n
+\fBDraft\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Read or replace the active editor without submitting a change\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ Draft\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Parsed arguments with an optional value\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Entry text or the current public choice key\&.
 .PP
 .RS -4n
 \fBedit\fR (::spicetracesurfer::gui::PropertyEditor)
@@ -7745,7 +7784,7 @@ Widget or console submission prefix\&.
 \fBSubmitDraft\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
-Supply optional console input using the active editor's actual choice order\&.
+Apply optional console input through the same path as a deferred commit\&.
 .RS 4n
 \fBPROPERTYEDITOROBJ SubmitDraft\fP \fIopts callback\fP
 .br
@@ -7848,9 +7887,6 @@ Forget the target and any queued notification referring to it\&.
 Close
 Destroy the session in response to a close request\&.
 .TP
-CommitName
-Submit through the owner of the active entry so only the accepted rename is recorded\&.
-.TP
 CommitProperty
 Use the same editor submission as Return, propagating errors to the caller\&.
 .TP
@@ -7952,6 +7988,9 @@ Initialize the session recorder and connect the panels after their widgets exist
 .TP
 LayoutChanged
 Translate a completed splitlayout edit using the previous layout index\&.
+.TP
+NameDraft
+Operate on the same live entry for draft changes and direct submissions\&.
 .TP
 NameEdit
 Resolve the live inline editor to a public target without consulting keyboard focus\&.
@@ -8474,23 +8513,6 @@ Destroy the session in response to a close request\&.
 .RS 4n
 \fBSESSIONOBJ Close\fP
 .br
-.RE
-.PP
-.RS -4n
-\fBCommitName\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Submit through the owner of the active entry so only the accepted rename is recorded\&.
-.RS 4n
-\fBSESSIONOBJ CommitName\fP \fIopts\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-opts
-Parsed arguments with an optional replacement name\&.
 .RE
 .PP
 .RS -4n
@@ -9095,6 +9117,30 @@ SplitlayoutChanged dictionary containing the operation and its event-specific fi
 .PP
 Defer an added pane until GraphAdded supplies its graph type\&. Refresh the layout index after
 processing the event so the next edit sees the new identities\&.
+.PP
+.RS -4n
+\fBNameDraft\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Operate on the same live entry for draft changes and direct submissions\&.
+.RS 4n
+\fBSESSIONOBJ NameDraft\fP \fIopts ?submit?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Parsed arguments with an optional replacement name\&.
+.TP
+submit
+Submit through the owning widget after any replacement\&. Optional, default false\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The live text before submission\&.
 .PP
 .RS -4n
 \fBNameEdit\fR (::spicetracesurfer::gui::Session)

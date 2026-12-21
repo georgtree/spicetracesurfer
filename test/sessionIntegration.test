@@ -1862,6 +1862,119 @@ test window-1.5 {minimizing a floating window preserves its identity and splitla
     lappend result [expr {[winfo toplevel [::app::widget console]] eq $frame}] [::app::record stop]
 } -cleanup ::app::cleanup -result [list iconic floating 1 normal 1 {{panel state Console iconic} {panel state Console normal}}]
 
+test inlineDraft-1.1 {source and calculation drafts accept literal text without applying or recording it} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
+} -body {
+    ::tkcon::EmbeddedEval {
+        record start
+        set result [list [catch {session namedraft}] [catch {session namedraft missing}]]
+        data editname sample.csv
+        lappend result [session namedraft] [session namedraft {}] [session namedraft calculation] \
+                [dict get [session nameedit] target] [record commands] [catch {session commitname}] [session namedraft]
+        session namedraft {run [1] $x}
+        session commitname
+        trace editname {calculation scaled}
+        session namedraft -- -help
+        lappend result [dict get [session nameedit] draft] [trace list calculation]
+        session cancelname
+        lappend result [trace list calculation] [catch {session namedraft}] [record stop]
+    }
+} -cleanup ::app::cleanup -result [list 1 1 sample.csv {} calculation sample.csv {} 1 calculation -help scaled \
+        scaled 1 {{data rename sample.csv {run [1] $x}}}]
+
+test inlineDraft-1.2 {tab and floating plot drafts share the title editor and commit once} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set plot [::app::plot add]
+    ::app::plot undock $plot -geometry 500x360+20+20
+    update
+} -body {
+    ::app::record start
+    set result {}
+    foreach group {tab plot} title [list [::app::tab current] $plot] {
+        ::app::$group editname $title
+        lappend result [::app::session namedraft -- -help] [::app::session namedraft {}] \
+                [dict get [::app::session nameedit] target]
+        ::app::session namedraft "new $group"
+        lappend result [::app::session namedraft] [dict get [::app::session nameedit] draft]
+        ::app::session commitname
+    }
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result [list -help {} {Tab 1} {new tab} {new tab} -help {} {Plot 2} {new plot} {new plot} \
+        {{tab rename {Tab 1} {new tab}} {plot rename {Plot 2} {new plot}}}]
+
+test inlineDraft-1.3 {text validation waits for submission, retry or cancel preserves the committed title} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::session properties plot {Plot 1}
+    ::app::record start
+} -body {
+    set result [list [catch {::app::session propertydraft}] [catch {::app::session propertydraft text}]]
+    ::app::session editproperty title
+    lappend result [::app::session propertydraft] [::app::session propertydraft {}] \
+            [dict get [::app::session propertyinfo title] value] [catch {::app::session commitproperty}] \
+            [::app::session propertydraft]
+    ::app::session propertydraft -- -help
+    lappend result [dict get [::app::session propertyinfo title] draft]
+    ::app::session cancelproperty
+    lappend result [::app::plot list] [::app::record commands]
+    ::app::session editproperty title
+    ::app::session propertydraft {Drain [1]}
+    ::app::session commitproperty
+    lappend result [::app::session propertytarget] [catch {::app::session propertydraft}] [::app::record stop]
+} -cleanup ::app::cleanup -result [list 1 1 {Plot 1} {} {Plot 1} 1 {} -help {{Plot 1}} {} \
+        {plot {Drain [1]}} 1 {{plot rename {Plot 1} {Drain [1]}}}]
+
+test inlineDraft-1.4 {reading an inherited axis preserves it, choosing its effective key explicitly pins it} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::session properties trace {sample.csv signal}
+    ::app::record start
+} -body {
+    ::app::session editproperty axis
+    set result [list [::app::session propertydraft]]
+    ::app::session commitproperty
+    lappend result [::app::record commands]
+    ::app::session editproperty axis
+    ::app::session propertydraft {sample.csv time}
+    lappend result [catch {::app::session propertydraft bogus}] [::app::session propertydraft] \
+            [dict get [::app::session propertyinfo axisoverride] value] [::app::record commands]
+    ::app::session commitproperty
+    lappend result [dict get [::app::session propertyinfo axisoverride] value]
+    ::app::session editproperty axis
+    ::app::session propertydraft default
+    ::app::session cancelproperty
+    lappend result [dict get [::app::session propertyinfo axisoverride] value] [::app::record stop]
+} -cleanup ::app::cleanup -result [list {sample.csv time} {} 1 {sample.csv time} Default {} Explicit Explicit \
+        {{trace axis {sample.csv signal} {sample.csv time}}}]
+
+test inlineDraft-1.5 {static and dynamic lists change only the active combobox until submission} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    ::app::axis add $p -name Power
+    set line [::app::trace add $p {sample.csv signal}]
+    ::app::record start
+} -body {
+    ::app::session properties plot $p
+    ::app::session editproperty plotgrid
+    set result [list [::app::session propertydraft on] [catch {::app::session propertydraft bad}] \
+            [dict get [::app::session propertyinfo plotgrid] draft]]
+    ::app::session properties element $p $line
+    lappend result [catch {::app::session propertydraft}]
+    ::app::session editproperty mapy
+    ::app::session propertydraft Power
+    update
+    lappend result [::app::session propertydraft] [::app::record commands]
+    ::app::session commitproperty
+    lappend result [dict get [::app::session propertyinfo mapy] value] [::app::record stop]
+} -cleanup ::app::cleanup -result [list on 1 on 1 Power {} Power {{element axis {Plot 1} Power -elements line1}}]
+
 test propertyCommands-1.1 {query without revealing, reject invalid edits, follow names and forget deletion} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1964,7 +2077,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session commitproperty} {session cancelproperty} {session resetproperties} {session commitname} {session cancelname} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
         {add rename reset remove} {info focused list} {{session geometry} {session state} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see} 1 1]
 

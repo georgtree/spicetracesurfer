@@ -446,19 +446,25 @@ namespace eval ::spicetracesurfer::gui {
         | Command                     | Behaviour                                                             |
         |-----------------------------|-----------------------------------------------------------------------|
         | `session nameedit`          | Return `kind`, `target` and `draft`, or an empty dictionary when idle |
+        | `session namedraft ?name?`  | Read or replace the current entry without submitting it               |
         | `session commitname ?name?` | Submit replacement text or the current entry when omitted             |
         | `session cancelname`        | Discard pending text. Safe when idle                                  |
 
         The kind is `source`, `trace`, `tab` or `plot`. The target is the committed source name,
         calculated trace path, tab title or plot title. The draft contains the exact entry text.
-        Committing without an editor raises an error. An invalid name also raises an error and
-        leaves the draft open. Use the same command to correct it or cancel the edit.
+        Both draft commands read the live widget when called without a value. They require an
+        active editor. Pass `{}` to clear a text entry or `-- -help` to enter the literal help word.
+        Text may be incomplete while editing. Validation runs on submission and a rejected name
+        remains open for correction. Normal keyboard and focus-loss behaviour still applies.
 
         ```tcl
         tab editname [tab current]
         set before [session nameedit]
-        session commitname Transient
+        session namedraft Transient
+        set pending [session namedraft]
+        session commitname
         plot editname {Plot 1}
+        session namedraft {Temporary title}
         session cancelname
         ```
 
@@ -528,15 +534,22 @@ namespace eval ::spicetracesurfer::gui {
         | `session propertylist`            | Field keys in display order, including read-only rows           |
         | `session propertyinfo field`      | Row label, committed value, editability, choices and edit state |
         | `session editproperty field`      | Reveal the sheet and open a writable field                      |
+        | `session propertydraft ?value?`   | Read or replace the active text or choice key                   |
         | `session commitproperty ?value?`  | Submit the current draft or supply text or a choice key         |
         | `session cancelproperty`          | Discard the draft if present                                    |
         | `session resetproperties`         | Use the sheet's Reset action where available                    |
 
         `session propertyinfo` returns a dictionary with `label`, `value`, `editable`, `choices` and
         `editing`. While editing, `draft` holds the pending input. Use keys from `choices` to make
-        explicit selections. For example, committing an unchanged trace axis without an argument
-        preserves inheritance. Supplying the effective trace path explicitly pins that axis.
-        Supply `default` to restore the default axis.
+        explicit selections. An unknown choice raises an error without changing the draft.
+        Reading an inherited trace axis and committing it unchanged preserves inheritance.
+        Setting the draft to the effective trace path counts as an explicit choice, even if the
+        label stays the same. Committing that choice pins the axis. Use `default` to restore
+        inheritance. The editor remembers the explicit choice only for the current edit.
+
+        Draft operations belong to the interface and never enter the recording. The existing
+        commit commands still accept a replacement directly. Both routes submit through the
+        same callback, so replay needs only the successful underlying mutation.
 
         ```tcl
         session properties plot {Plot 1}
@@ -544,8 +557,11 @@ namespace eval ::spicetracesurfer::gui {
         set fields [session propertylist]
         set choices [dict get [session propertyinfo plotgrid] choices]
         session editproperty plotgrid
-        session commitproperty on
+        session propertydraft on
+        set pending [session propertydraft]
+        session commitproperty
         session editproperty title
+        session propertydraft {Temporary title}
         session cancelproperty
         session properties {*}$target
         ```
@@ -3945,18 +3961,37 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set kind [expr {[dict get $edit kind] eq {tab} ? {tab} : {plot}}]
         return [dict create kind $kind target [dict get $edit title] draft [dict get $edit draft]]
     }
-    method CommitName {opts} {
-        # Submit through the owner of the active entry so only the accepted rename is recorded.
+    method NameDraft {opts {submit false}} {
+        # Operate on the same live entry for draft changes and direct submissions.
         #  opts - Parsed arguments with an optional replacement name.
+        #  submit - Submit through the owning widget after any replacement.
+        # Returns: The live text before submission.
         set edit [my NameEdit]
         if {$edit eq {}} {
             error {No inline name edit is active}
         }
-        if {[dict get $edit kind] in {source trace}} {
-            ::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) CommitName $opts
-        } else {
-            ::spicetracesurfer::gui::commands::Call $WidgetsPaths(plotsPanel) CommitTitle $opts
+        set draft [dict get $edit draft]
+        set tree [expr {[dict get $edit kind] in {source trace}}]
+        if {[dict exists $opts name]} {
+            set name [dict get $opts name]
+            if {$tree} {
+                set draft [::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) SetNameDraft $name]
+            } else {
+                set words [list $name]
+                if {$name eq {-help}} {
+                    set words [list -- -help]
+                }
+                set draft [[dict get $Managers plot] titledraft {*}$words]
+            }
         }
+        if {$submit} {
+            if {$tree} {
+                ::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) SubmitName true false
+            } else {
+                ::spicetracesurfer::gui::commands::Call $WidgetsPaths(plotsPanel) CommitTitle
+            }
+        }
+        return $draft
     }
     method EditName {item} {
         # Check permission before revealing the tree and starting an inline edit.
@@ -5338,7 +5373,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 }
 
 oo::class create ::spicetracesurfer::gui::PropertyEditor {
-    variable Frame Table Cells Rows Apply Reset Key Index Viewport NaturalWidth Initial ChoiceKeys
+    variable Frame Table Cells Rows Apply Reset Key Index Viewport NaturalWidth Initial ChoiceKeys ExplicitChoice
     self method unknown {w args} {
         # Construct an editor at a widget path.
         #  w - Frame pathname or class method.
@@ -5631,6 +5666,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             $Viewport xview moveto [expr {double($start) / $NaturalWidth}]
         }
         set Initial $value
+        set ExplicitChoice false
         set ChoiceKeys {}
         set input $Table.input
         if {$editor eq {text}} {
@@ -5685,19 +5721,19 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         focus $input
         return $input
     }
-    method SubmitDraft {opts callback} {
-        # Supply optional console input using the active editor's actual choice order.
+    method Draft {opts} {
+        # Read or replace the active editor without submitting a change.
         #  opts - Parsed arguments with an optional value.
-        #  callback - Session submission prefix that propagates validation errors.
+        # Returns: Entry text or the current public choice key.
         if {$Key eq {}} {
             error {No property edit is active}
         }
-        set selected false
         if {[dict exists $opts value]} {
             set value [dict get $opts value]
             if {[lindex [dict get $Rows $Key] 2] eq {text}} {
                 $Table.input delete 0 end
                 $Table.input insert 0 $value
+                $Table.input icursor end
             } else {
                 set choices [dict get [my FieldInfo $Key] choices]
                 set index [lsearch -exact $choices $value]
@@ -5705,15 +5741,23 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
                     error "Invalid choice '$value' for property '$Key'"
                 }
                 $Table.input current $index
-                set selected true
+                # Selecting the displayed inherited axis explicitly still changes its policy.
+                set ExplicitChoice true
             }
         }
-        my Submit $selected $callback
+        return [dict get [my FieldInfo $Key] draft]
+    }
+    method SubmitDraft {opts callback} {
+        # Apply optional console input through the same path as a deferred commit.
+        #  opts - Parsed arguments with an optional value.
+        #  callback - Session submission prefix that propagates validation errors.
+        my Draft $opts
+        my Submit false $callback
     }
     method commit {{selected false}} {
         # Submit changed values only. Keep the field open when validation fails.
         #  selected - True for a deliberate list selection. Compare it with the stored setting.
-        #    A plain Return compares with the value shown when editing began.
+        #    Return preserves any explicit draft choice, otherwise it compares with the opening value.
         my Submit $selected $Apply
     }
     method Submit {selected callback} {
@@ -5726,7 +5770,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set label [$Table.input get]
         set value $label
         set previous [my value $Key]
-        if {$selected || ([llength $ChoiceKeys] && $label ne $previous)} {
+        if {$selected || $ExplicitChoice || ([llength $ChoiceKeys] && $label ne $previous)} {
             set previous $Initial
             if {[llength $ChoiceKeys]} {
                 set index [$Table.input current]
@@ -5953,15 +5997,15 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
         return [list $EditItem [$tree.rename get]]
     }
-    method CommitName {opts} {
-        # Submit the tree entry from the console, preserving an explicit empty draft.
-        #  opts - Parsed arguments with an optional replacement name.
-        if {[dict exists $opts name]} {
-            set entry $Subwidgets(treeview).rename
-            $entry delete 0 end
-            $entry insert 0 [dict get $opts name]
-        }
-        my SubmitName true false
+    method SetNameDraft {name} {
+        # Replace the active tree entry without submitting it or moving focus.
+        #  name - Literal replacement text, including empty.
+        # Returns: Current entry text.
+        set entry $Subwidgets(treeview).rename
+        $entry delete 0 end
+        $entry insert 0 $name
+        $entry icursor end
+        return [$entry get]
     }
     method SubmitName {keep {report true}} {
         # Apply a changed draft through the host callback and report validation errors to TkCon.
@@ -6557,19 +6601,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             return -code error "Enter a unique nonblank $kind title"
         }
     }
-    method CommitTitle {opts} {
-        # Let splitlayout submit the title, returning validation errors once to the caller.
-        #  opts - Parsed arguments with an optional replacement title.
+    method CommitTitle {} {
+        # Submit the live splitlayout title, returning validation errors once to the caller.
         set TitleError {}
         try {
-            set words {}
-            if {[dict exists $opts name]} {
-                set words [list [dict get $opts name]]
-                if {$words eq {-help}} {
-                    set words [list -- -help]
-                }
-            }
-            if {![$Subwidgets(layoutManager) committitle {*}$words]} {
+            if {![$Subwidgets(layoutManager) committitle]} {
                 error $TitleError
             }
         } finally {

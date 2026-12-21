@@ -285,9 +285,13 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession inspector\fP \fI?page?\fP
 .br
+\fBsession namedraft\fP \fI?name?\fP
+.br
 \fBsession nameedit\fP
 .br
 \fBsession properties\fP \fIkind target ?member? ?-track track?\fP
+.br
+\fBsession propertydraft\fP \fI?value?\fP
 .br
 \fBsession propertyinfo\fP \fIfield\fP
 .br
@@ -3873,11 +3877,17 @@ Read or request the main window geometry without changing startup preferences\&.
 \fIinspector\fP
 Query or reveal a fixed Inspector page without replacing the inspected object\&.
 .TP
+\fInamedraft\fP
+Read or replace the active source, calculated trace, tab or plot name without submitting it\&.
+.TP
 \fInameedit\fP
 Inspect the inline name editor without moving focus\&.
 .TP
 \fIproperties\fP
 Show an object in the fixed Properties page without changing the tree or waveform selection\&.
+.TP
+\fIpropertydraft\fP
+Read or replace the active property draft without applying it\&.
 .TP
 \fIpropertyinfo\fP
 Read a field without opening its editor\&.
@@ -4164,6 +4174,27 @@ Optional page name, data or properties\&.
 The selected page name, even when the pane is hidden\&.
 .PP
 .RS -4n
+\fBsession namedraft\fR (::commandReference::public)
+.RE
+.PP
+Read or replace the active source, calculated trace, tab or plot name without submitting it\&.
+.RS 4n
+\fBsession namedraft\fP \fI?name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Optional literal text\&. An empty string clears the entry\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current entry text\&. Raises an error without an active inline name editor\&.
+.PP
+.RS -4n
 \fBsession nameedit\fR (::commandReference::public)
 .RE
 .PP
@@ -4207,6 +4238,31 @@ Track scope for an axis name\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBsession propertydraft\fR (::commandReference::public)
+.RE
+.PP
+Read or replace the active property draft without applying it\&.
+.RS 4n
+\fBsession propertydraft\fP \fI?value?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Optional literal text or a key from session propertyinfo choices\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Invalid choices leave the current draft unchanged\&. Text validation runs on submission\&.
+.PP
+\fBReturn value\fR
+.PP
+Entry text or a choice key\&. Raises an error without an active property editor\&.
 .PP
 .RS -4n
 \fBsession propertyinfo\fR (::commandReference::public)
