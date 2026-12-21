@@ -1248,6 +1248,123 @@ test keyboardFocus-1.6 {a hidden plots panel cannot switch tabs during a failed 
     list [catch {::app::plot focus {Plot 1}}] [::app::tab current] [::app::plot focused] [::app::record stop]
 } -cleanup ::app::cleanup -result {1 {Tab 2} {} {}}
 
+test columns-1.1 {configure hidden columns and replay only edits in display order} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::tkcon::EmbeddedEval {
+        record start
+        set all [data columns]
+        set original [data column type]
+        data columns name
+        set hidden [data columns]
+        data column type -width 156 -minwidth 45 -anchor e
+        data columns {name axis type}
+        set result [list $all $hidden [data columns] [data column type -width] [data column type -minwidth] \
+                [dict get [data column type] -anchor] [dict exists $original -autowidth]]
+        set script [record stop]
+        data columns $all
+        data column type {*}$original
+        foreach action $script {
+            {*}$action
+        }
+        lappend result $script [data columns] [data column type -width]
+    }
+} -cleanup ::app::cleanup -result [list {name type numtype length axis} name {name axis type} 156 45 e 0 \
+        {{data columns name} {data column type -width 156 -minwidth 45 -anchor e} {data columns {name axis type}}} \
+        {name axis type} 156]
+
+test columns-1.2 {invalid column edits are atomic and never recorded} -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::app::record start
+    set order [::app::data columns]
+    set settings [::app::data column axis]
+    set result {}
+    foreach args {
+        {columns {}} {columns {axis name}} {columns {name type type}} {columns {name bogus}}
+        {column #0} {column bogus -width 80} {column type -autowidth} {column type -autowidth true}
+        {column axis -width 50 -minwidth 60} {column axis -width 120 -anchor bad}
+        {column axis -minwidth 0} {column axis -width 110 -autowidth true}
+    } {
+        lappend result [catch {::app::data {*}$args}]
+    }
+    list $result [expr {$order eq [::app::data columns]}] [expr {$settings eq [::app::data column axis]}] \
+            [::app::record stop]
+} -cleanup ::app::cleanup -result [list [lrepeat 12 1] 1 1 {}]
+
+test columns-1.3 {explicit Axis width pins even the current value and refitting includes collapsed rows} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::loadFile $::app::fixture
+} -body {
+    set width [::app::data column axis -width]
+    set result [list [::app::data column axis -autowidth]]
+    ::app::data column axis -width $width
+    ::app::evaluate {derive scaled {[trace ac_multiplot.raw plot0 v(1)] * 2}}
+    ::app::data collapse
+    lappend result [::app::data column axis -autowidth] [expr {[::app::data column axis -width] == $width}]
+    ::app::record start
+    ::app::data column axis -autowidth true
+    lappend result [::app::data column axis -autowidth] [expr {[::app::data column axis -width] > $width}] \
+            [::app::record stop]
+} -cleanup ::app::cleanup -result {1 0 1 1 1 {{data column axis -autowidth true}}}
+
+test columns-1.4 {separator motion records one final width without moving the pointer} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set tree [::app::tree]
+    set x [$tree column #0 -width]
+    set y 10
+} -body {
+    ::app::record start
+    event generate $tree <ButtonPress-1> -x $x -y $y
+    foreach delta {5 15 20} {
+        event generate $tree <B1-Motion> -x [expr {$x+$delta}] -y $y
+    }
+    event generate $tree <ButtonRelease-1> -x [expr {$x+20}] -y $y
+    update
+    set width [::app::data column name -width]
+    list [expr {$width > $x}] [expr {[::app::record stop] eq [list [list data column name -width $width]]}] \
+            $::app::errors
+} -cleanup ::app::cleanup -result {1 1 {}}
+
+test columns-1.5 {heading drag records the final order and later edits still use logical names} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::panel proportions Inspector -weights {1 1}
+    update
+    set tree [::app::tree]
+} -body {
+    ::app::record start
+    event generate $tree <ButtonPress-1> -x 150 -y 10
+    event generate $tree <B1-Motion> -x 250 -y 10
+    event generate $tree <ButtonRelease-1> -x 250 -y 10
+    update
+    set result [list [::app::data columns] [::app::record stop]]
+    ::app::data column type -width 175
+    lappend result [$tree column #2 -width] $::app::errors
+} -cleanup ::app::cleanup -result [list {name numtype type length axis} \
+        {{data columns {name numtype type length axis}}} 175 {}]
+
+test columns-1.6 {a separator click is silent and double-click fitting records the measured width} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set tree [::app::tree]
+    ::app::data column name -width 55
+    update
+} -body {
+    ::app::record start
+    foreach time {10000 10050} {
+        event generate $tree <ButtonPress-1> -x 55 -y 10 -time $time
+        event generate $tree <ButtonRelease-1> -x 55 -y 10 -time [incr time]
+    }
+    update
+    set width [::app::data column name -width]
+    list [expr {$width != 55}] [expr {[::app::record stop] eq [list [list data column name -width $width]]}] \
+            $::app::errors
+} -cleanup ::app::cleanup -result {1 1 {}}
+
 test navigation-1.1 {resolve mixed paths atomically and retain tree order and independent item focus} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -2078,7 +2195,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
 } -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
-        {add rename reset remove} {info focused list} {{session geometry} {session state} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
+        {add rename reset remove} {info focused list} {{session geometry} {session state} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \

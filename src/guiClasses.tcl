@@ -282,7 +282,7 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Reading and editing settings
 
-        Use `plot configure`, `axis configure`, `element configure` and `view crosshairs` in three forms.
+        Use `data column`, `plot configure`, `axis configure`, `element configure` and `view crosshairs` in three forms.
         Supply the target alone for a dictionary, add one exact switch for its value, or provide
         option/value pairs to edit. An explicit empty value counts as a value. For example, on an
         ordinary plot with at least one waveform, the following commands read the current settings.
@@ -377,6 +377,45 @@ namespace eval ::spicetracesurfer::gui {
 
         Navigation, including automatic pane reveal and ancestor opening, stays out of recordings.
         Use explicit `panel show`, `data expand` and `data collapse` commands for replayable changes.
+
+        ### Data tree columns
+
+        `data columns` returns the visible columns in display order. Pass a list to replace that
+        order. Keep `name` first for the hierarchy. Omit optional columns to hide them. Hidden
+        columns retain their values, widths and alignment. The initial order is
+        `name type numtype length axis`. The commands also work with headings hidden.
+
+        ```tcl
+        set previous [data columns]
+        data columns {name axis type}
+        data column name -width 190
+        data column length -anchor e -minwidth 60
+        data column axis -width 240
+        set pixels [data column axis -width]
+        data column axis -autowidth true
+        data columns $previous
+        ```
+
+        Address a column by its logical name even after moving it. The command `data column axis`
+        returns a dictionary of the following settings. Other columns omit `-autowidth`.
+
+        | Switch       | Meaning                                                               |
+        |--------------|-----------------------------------------------------------------------|
+        | `-width`     | Width in pixels, from the minimum through 32767.                       |
+        | `-minwidth`  | Positive minimum in pixels. Raising it can widen the column.           |
+        | `-anchor`    | Cell alignment, one of n, ne, e, se, s, sw, w, nw or center.          |
+        | `-autowidth` | Axis only. Enable to refit and grow, disable to keep the current size. |
+
+        Setting a width explicitly pins Axis even when the width is unchanged. Omit `-width`
+        when enabling automatic sizing. A refit measures all existing trace rows, including
+        collapsed branches, starting at the larger of 100 pixels and the minimum. Subsequent
+        full axis paths can widen the column automatically.
+
+        The tree owns the live display order and column settings. The panel compares the initial
+        and final values of a heading or separator gesture and sends the final change through
+        `Execute`. A heading drag records one ordered list. Resizing or double-clicking a separator
+        records the resulting pixel width when it changes. Queries, intermediate motions and
+        automatic growth stay out of the recording.
 
         ### Keyboard focus
 
@@ -5819,6 +5858,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                 A projected axis appears as `calculation {real(ac.raw plot0 FREQUENCY)}`.
                 The column grows to fit calculated paths until manually resized. Missing axes leave it blank.
 
+                Use `data columns` to show, hide or reorder metadata and `data column` to configure individual
+                columns. The hierarchy is always first. Setting `data column axis -autowidth true` restores
+                automatic sizing after a manual resize.
+
                 The toolbar button shows the next action. A plus expands every source and RAW plot. A minus
                 collapses them when any source is open. Plots hidden under closed sources do not affect the
                 action. The tooltip follows the icon. Both [expandAll] and [collapseAll] preserve selection.
@@ -5854,7 +5897,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         next $w {*}$args
     }
     variable Subwidgets
-    variable CollapseIcon FoldAction AutoAxisWidth
+    variable CollapseIcon FoldAction AutoAxisWidth ColumnGesture
     variable EditItem EditCommand EditOwner RejectedName CheckingName
     variable ActionCommand
     initialize {
@@ -5864,7 +5907,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     constructor {frameName args} {
         # Build the source tree, its scrollbars and the data panel controls.
         #  frameName - New panel widget pathname.
-        #  args - Panel properties and an optional -actioncommand prefix receiving expand or collapse.
+        #  args - Panel properties and an optional -actioncommand prefix receiving data tree operations.
         classvariable ColumnsNames
         if {[llength $args] % 2} {
             return -code error {Expected option/value pairs}
@@ -5893,6 +5936,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             $Subwidgets(treeview) column $columnId -width 100 -stretch false
         }
         set AutoAxisWidth [$Subwidgets(treeview) column axis -width]
+        bind $Subwidgets(treeview) <ButtonPress-1> [namespace code {my BeginColumnGesture %x %y}]
+        bind $Subwidgets(treeview) <ButtonRelease-1> [namespace code {my EndColumnGesture}]
         set Subwidgets(vscroll) [ttk::scrollbar $Subwidgets(treeviewFrame).vscroll -orient vertical\
                                           -command [list $Subwidgets(treeview) yview]]
         set Subwidgets(hscroll) [ttk::scrollbar $Subwidgets(treeviewFrame).hscroll -orient horizontal\
@@ -6284,6 +6329,128 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             set label [$axis configure -name]
         }
         $tree set $trace axis $label
+    }
+    method DisplayColumns {{options {}}} {
+        # Read or replace the visible columns. The hierarchy always comes first.
+        #  options - Optional dictionary with the requested order of logical names.
+        #
+        # Returns: The current order including the name column.
+        classvariable ColumnsNames
+        set tree $Subwidgets(treeview)
+        if {[dict exists $options order]} {
+            set order [dict get $options order]
+            if {[lindex $order 0] ne {name} || [llength $order] != [llength [lsort -unique $order]]} {
+                error {Expected unique columns starting with name}
+            }
+            set visible [lrange $order 1 end]
+            foreach column $visible {
+                if {![dict exists $ColumnsNames $column]} {
+                    error "Unknown data column '$column'"
+                }
+            }
+            $tree configure -displaycolumns $visible
+            my PositionEditor
+        }
+        set visible [$tree cget -displaycolumns]
+        if {[lindex $visible 0] eq {#all}} {
+            set visible [dict keys $ColumnsNames]
+        }
+        return [linsert $visible 0 name]
+    }
+    method ColumnSettings {column {options {}}} {
+        # Read live Tk values or apply validated settings in one column update.
+        #  column - Logical column name independent of display position.
+        #  options - Parsed settings dictionary without leading dashes.
+        #
+        # Returns: Current settings on a read.
+        classvariable ColumnsNames
+        set tree $Subwidgets(treeview)
+        if {$column eq {name}} {
+            set id #0
+        } elseif {[dict exists $ColumnsNames $column]} {
+            set id $column
+        } else {
+            error "Unknown data column '$column'"
+        }
+        set width [$tree column $id -width]
+        set minimum [$tree column $id -minwidth]
+        set settings [dict create width $width minwidth $minimum anchor [$tree column $id -anchor]]
+        if {$column eq {axis}} {
+            dict set settings autowidth [expr {$width == $AutoAxisWidth}]
+        } elseif {[dict exists $options autowidth]} {
+            error {-autowidth is available only for axis}
+        }
+        if {![dict size $options]} {
+            return $settings
+        }
+        set minimum [dict getdef $options minwidth $minimum]
+        set width [dict getdef $options width [expr {max($minimum, $width)}]]
+        if {$minimum < 1 || $width < $minimum || $width > 32767} {
+            error {Expected 1 <= minwidth <= width <= 32767 pixels}
+        }
+        set auto [dict getdef $options autowidth false]
+        if {$auto && [dict exists $options width]} {
+            error {Cannot set a fixed width with -autowidth true}
+        }
+        if {$auto} {
+            set width [expr {max(100, $minimum)}]
+            set font [ttk::style lookup Treeview -font {} TkDefaultFont]
+            foreach row [$tree tag has trace] {
+                set width [expr {max($width, [font measure $font [$tree set $row axis]] + 16)}]
+            }
+        }
+        set anchor [dict getdef $options anchor [dict get $settings anchor]]
+        $tree column $id -width $width -minwidth $minimum -anchor $anchor
+        if {$column eq {axis}} {
+            if {[dict getdef $options autowidth [dict get $settings autowidth]] && ![dict exists $options width]} {
+                set AutoAxisWidth $width
+            } else {
+                set AutoAxisWidth {}
+            }
+        }
+        my PositionEditor
+    }
+    method BeginColumnGesture {x y} {
+        # Remember the pre-drag value before the Treeview class binding runs.
+        #  x - Horizontal coordinate inside the tree.
+        #  y - Vertical coordinate inside the tree.
+        unset -nocomplain ColumnGesture
+        set tree $Subwidgets(treeview)
+        switch -- [$tree identify region $x $y] {
+            heading {
+                set ColumnGesture [list columns [my DisplayColumns]]
+            }
+            separator {
+                set id [$tree column [$tree identify column $x $y] -id]
+                set ColumnGesture [list column [$tree column $id -width] $id]
+            }
+        }
+    }
+    method EndColumnGesture {} {
+        # Send only final changes through the same command path as a console edit.
+        if {![info exists ColumnGesture]} {
+            return
+        }
+        lassign $ColumnGesture operation before id
+        unset ColumnGesture
+        if {$operation eq {columns}} {
+            set after [my DisplayColumns]
+            set args [list $after]
+        } else {
+            set after [$Subwidgets(treeview) column $id -width]
+            if {$id eq {#0}} {
+                set id name
+            }
+            set args [list $id -width $after]
+        }
+        if {$after eq $before} {
+            return
+        }
+        if {$ActionCommand ne {}} {
+            uplevel #0 [list {*}$ActionCommand $operation {*}$args]
+        } elseif {$operation eq {column}} {
+            my ColumnSettings $id [dict create width $after]
+        }
     }
     method FitAxisColumn {label} {
         # Grow the Axis column for a full path until the user chooses a width.

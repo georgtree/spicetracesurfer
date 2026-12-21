@@ -62,7 +62,11 @@ namespace eval ::spicetracesurfer::gui::commands {
         if {$kind ne {configuration}} {
             return $kind
         }
-        if {$operation in {geometry state}} {
+        if {$operation eq {columns}} {
+            if {![llength $argv]} {
+                return query
+            }
+        } elseif {$operation in {geometry state}} {
             # Only floating windows have a leading title. A literal -help uses two words.
             if {$group eq {session}} {
                 if {![llength $argv]} {
@@ -167,7 +171,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         #
         # Returns: An address and optional switch, or an empty list for normal parsing.
         switch -- $command {
-            {plot configure} - {view crosshairs} {
+            {data column} - {plot configure} - {view crosshairs} {
                 set count 1
             }
             {element configure} - {axis configure} {
@@ -228,6 +232,9 @@ namespace eval ::spicetracesurfer::gui::commands {
             set opts [Parse $command $description $spec $address]
             set toolbar [dict get [Graph $session $opts] path]
             set values [$toolbar crosshairs get]
+        } elseif {$command eq {data column}} {
+            set opts [Parse $command $description $spec $address]
+            set values [Call [Widget $session dataPanel] ColumnSettings [dict get $opts column]]
         } else {
             set values [${group}::Info $session {*}$address]
         }
@@ -1136,6 +1143,45 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         hasfocus      HasFocus      query
         see           See           interface
         expanded      Expanded      query
+        columns       Columns       configuration
+        column        Column        configuration
+    }
+
+    proc Columns {session args} {
+        # Read or replace the visible tree columns in display order.
+        #  order - Optional list starting with name followed by any subset of type, numtype, length and axis.
+        #
+        # Synopsis: ?order?
+        # Returns: The visible column names in order.
+        set opts [Parse {data columns} {Read or set visible data tree columns} {
+            {order -optional -help {List starting with name, then any of type, numtype, length and axis in display order}}
+        } $args]
+        return [Call [Widget $session dataPanel] DisplayColumns $opts]
+    }
+
+    proc Column {session args} {
+        # Query or edit a data tree column, including a hidden one.
+        #  column - Logical name from name, type, numtype, length or axis.
+        #  -width pixels - Set a fixed width, disabling automatic Axis growth.
+        #  -minwidth pixels - Lower bound for separator drags.
+        #  -anchor anchor - Tk alignment of cell contents.
+        #  -autowidth boolean - Refit Axis to existing rows and allow growth, or freeze its width.
+        #
+        # Synopsis: column ?-option?
+        # Synopsis: column ?-option value ...?
+        # Returns: A settings dictionary, one value or an empty string after a change.
+        lassign [ParseConfiguration $session {data column} {Read or configure a data tree column} {
+            {column -help {One of name, type, numtype, length or axis}}
+            {-width= -type integer -help {Fixed width in pixels, from the minimum to 32767}}
+            {-minwidth= -type integer -help {Positive minimum width in pixels}}
+            {-anchor= -enum {n ne e se s sw w nw center} -help {Cell alignment}}
+            {-autowidth= -type boolean -help {Refit and grow the Axis column automatically}}
+        } $args] query opts
+        if {$query} {
+            return $opts
+        }
+        Call [Widget $session dataPanel] ColumnSettings [dict get $opts column] [dict remove $opts column]
+        return
     }
 
     proc Item {sources path} {

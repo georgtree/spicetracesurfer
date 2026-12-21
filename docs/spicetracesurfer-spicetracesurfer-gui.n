@@ -27,13 +27,21 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ addTrace\fP \fItrace\fP
 .br
+\fBDATAPANELOBJ BeginColumnGesture\fP \fIx y\fP
+.br
 \fBDATAPANELOBJ CloseEditor\fP
 .br
 \fBDATAPANELOBJ collapseAll\fP
 .br
+\fBDATAPANELOBJ ColumnSettings\fP \fIcolumn ?options?\fP
+.br
 \fBDATAPANELOBJ ContextMenu\fP \fIx y X Y\fP
 .br
+\fBDATAPANELOBJ DisplayColumns\fP \fI?options?\fP
+.br
 \fBDATAPANELOBJ editName\fP \fIitem command\fP
+.br
+\fBDATAPANELOBJ EndColumnGesture\fP
 .br
 \fBDATAPANELOBJ expandAll\fP
 .br
@@ -1068,7 +1076,7 @@ class, route application gestures through the session and test both command disc
 recording in sessionIntegration\&.test\&.
 .SS "READING AND EDITING SETTINGS"
 .PP
-Use plot configure, axis configure, element configure and view crosshairs in three forms\&.
+Use data column, plot configure, axis configure, element configure and view crosshairs in three forms\&.
 Supply the target alone for a dictionary, add one exact switch for its value, or provide
 option/value pairs to edit\&. An explicit empty value counts as a value\&. For example, on an
 ordinary plot with at least one waveform, the following commands read the current settings\&.
@@ -1168,6 +1176,52 @@ item focus and selection\&. data expanded reads the row's own open flag (0 or 1)
 .PP
 Navigation, including automatic pane reveal and ancestor opening, stays out of recordings\&.
 Use explicit panel show, data expand and data collapse commands for replayable changes\&.
+.SS "DATA TREE COLUMNS"
+.PP
+data columns returns the visible columns in display order\&. Pass a list to replace that
+order\&. Keep name first for the hierarchy\&. Omit optional columns to hide them\&. Hidden
+columns retain their values, widths and alignment\&. The initial order is
+name type numtype length axis\&. The commands also work with headings hidden\&.
+.PP
+.RS 4n
+.nf
+set previous [data columns]
+data columns {name axis type}
+data column name -width 190
+data column length -anchor e -minwidth 60
+data column axis -width 240
+set pixels [data column axis -width]
+data column axis -autowidth true
+data columns $previous
+.fi
+.RE
+.PP
+Address a column by its logical name even after moving it\&. The command data column axis
+returns a dictionary of the following settings\&. Other columns omit -autowidth\&.
+.PP
+.RS 4n
+.nf
+┌────────────┬────────────────────────────────────────────────────────────────────────┐
+│ Switch     │ Meaning                                                                │
+├────────────┼────────────────────────────────────────────────────────────────────────┤
+│ -width     │ Width in pixels, from the minimum through 32767\&.                       │
+│ -minwidth  │ Positive minimum in pixels\&. Raising it can widen the column\&.           │
+│ -anchor    │ Cell alignment, one of n, ne, e, se, s, sw, w, nw or center\&.           │
+│ -autowidth │ Axis only\&. Enable to refit and grow, disable to keep the current size\&. │
+└────────────┴────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Setting a width explicitly pins Axis even when the width is unchanged\&. Omit -width
+when enabling automatic sizing\&. A refit measures all existing trace rows, including
+collapsed branches, starting at the larger of 100 pixels and the minimum\&. Subsequent
+full axis paths can widen the column automatically\&.
+.PP
+The tree owns the live display order and column settings\&. The panel compares the initial
+and final values of a heading or separator gesture and sends the final change through
+Execute\&. A heading drag records one ordered list\&. Resizing or double-clicking a separator
+records the resulting pixel width when it changes\&. Queries, intermediate motions and
+automatic growth stay out of the recording\&.
 .SS "KEYBOARD FOCUS"
 .PP
 Keyboard focus determines where keystrokes go\&. Tree item focus determines the navigation
@@ -2573,6 +2627,10 @@ For example, input\&.raw plot0 time and input\&.csv time identify different axes
 A projected axis appears as calculation {real(ac\&.raw plot0 FREQUENCY)}\&.
 The column grows to fit calculated paths until manually resized\&. Missing axes leave it blank\&.
 .PP
+Use data columns to show, hide or reorder metadata and data column to configure individual
+columns\&. The hierarchy is always first\&. Setting data column axis -autowidth true restores
+automatic sizing after a manual resize\&.
+.PP
 The toolbar button shows the next action\&. A plus expands every source and RAW plot\&. A minus
 collapses them when any source is open\&. Plots hidden under closed sources do not affect the
 action\&. The tooltip follows the icon\&. Both \fIexpandAll\fP and \fIcollapseAll\fP preserve selection\&.
@@ -2595,17 +2653,29 @@ Insert the source and its traces, using intermediate raw plot rows when present\
 addTrace
 Insert a trace beneath its owner and display its metadata and optional axis name\&.
 .TP
+BeginColumnGesture
+Remember the pre-drag value before the Treeview class binding runs\&.
+.TP
 CloseEditor
 Drop the draft and remove only this panel's temporary outside-click binding\&.
 .TP
 collapseAll
 Close all branches, including plots below already closed sources\&.
 .TP
+ColumnSettings
+Read live Tk values or apply validated settings in one column update\&.
+.TP
 ContextMenu
 Identify the row under the pointer and report its item ID, tags and screen coordinates\&.
 .TP
+DisplayColumns
+Read or replace the visible columns\&. The hierarchy always comes first\&.
+.TP
 editName
 Edit a source or trace name in the first column of the tree\&.
+.TP
+EndColumnGesture
+Send only final changes through the same command path as a console edit\&.
 .TP
 expandAll
 Open all sources and RAW plots without changing selection or loading vectors\&.
@@ -2709,7 +2779,7 @@ frameName
 New panel widget pathname\&.
 .TP
 args
-Panel properties and an optional -actioncommand prefix receiving expand or collapse\&.
+Panel properties and an optional -actioncommand prefix receiving data tree operations\&.
 .RE
 .PP
 .RS -4n
@@ -2757,6 +2827,26 @@ Trace object command\&.
 .RE
 .PP
 .RS -4n
+\fBBeginColumnGesture\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Remember the pre-drag value before the Treeview class binding runs\&.
+.RS 4n
+\fBDATAPANELOBJ BeginColumnGesture\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal coordinate inside the tree\&.
+.TP
+y
+Vertical coordinate inside the tree\&.
+.RE
+.PP
+.RS -4n
 \fBCloseEditor\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
@@ -2775,6 +2865,30 @@ Close all branches, including plots below already closed sources\&.
 \fBDATAPANELOBJ collapseAll\fP
 .br
 .RE
+.PP
+.RS -4n
+\fBColumnSettings\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Read live Tk values or apply validated settings in one column update\&.
+.RS 4n
+\fBDATAPANELOBJ ColumnSettings\fP \fIcolumn ?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+column
+Logical column name independent of display position\&.
+.TP
+options
+Parsed settings dictionary without leading dashes\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current settings on a read\&.
 .PP
 .RS -4n
 \fBContextMenu\fR (::spicetracesurfer::gui::DataPanel)
@@ -2803,6 +2917,27 @@ Vertical screen coordinate\&.
 .RE
 .PP
 .RS -4n
+\fBDisplayColumns\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Read or replace the visible columns\&. The hierarchy always comes first\&.
+.RS 4n
+\fBDATAPANELOBJ DisplayColumns\fP \fI?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Optional dictionary with the requested order of logical names\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The current order including the name column\&.
+.PP
+.RS -4n
 \fBeditName\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
@@ -2820,6 +2955,16 @@ Live object used as the row ID\&.
 .TP
 command
 Command prefix accepting the new name\&. Raise an error to reject it\&.
+.RE
+.PP
+.RS -4n
+\fBEndColumnGesture\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Send only final changes through the same command path as a console edit\&.
+.RS 4n
+\fBDATAPANELOBJ EndColumnGesture\fP
+.br
 .RE
 .PP
 .RS -4n

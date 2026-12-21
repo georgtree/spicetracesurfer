@@ -39,6 +39,12 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata collapse\fP \fI?-path path?\fP
 .br
+\fBdata column\fP \fIcolumn ?-option?\fP
+.br
+\fBdata column\fP \fIcolumn ?-option value \&.\&.\&.?\fP
+.br
+\fBdata columns\fP \fI?order?\fP
+.br
 \fBdata editname\fP \fIsource\fP
 .br
 \fBdata expand\fP \fI?-path path?\fP
@@ -784,6 +790,12 @@ Clear tree selection while preserving item focus\&.
 \fIcollapse\fP
 Collapse all branches or one source or RAW plot\&.
 .TP
+\fIcolumn\fP
+Query or edit a data tree column, including a hidden one\&.
+.TP
+\fIcolumns\fP
+Read or replace the visible tree columns in display order\&.
+.TP
 \fIeditname\fP
 Open the source name editor\&. Acceptance uses the normal data rename recording path\&.
 .TP
@@ -934,6 +946,62 @@ plot0]\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBdata column\fR (::commandReference::public)
+.RE
+.PP
+Query or edit a data tree column, including a hidden one\&.
+.RS 4n
+\fBdata column\fP \fIcolumn ?-option?\fP
+.br
+\fBdata column\fP \fIcolumn ?-option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+column
+Logical name from name, type, numtype, length or axis\&.
+.TP
+-anchor anchor
+Tk alignment of cell contents\&.
+.TP
+-autowidth boolean
+Refit Axis to existing rows and allow growth, or freeze its width\&.
+.TP
+-minwidth pixels
+Lower bound for separator drags\&.
+.TP
+-width pixels
+Set a fixed width, disabling automatic Axis growth\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A settings dictionary, one value or an empty string after a change\&.
+.PP
+.RS -4n
+\fBdata columns\fR (::commandReference::public)
+.RE
+.PP
+Read or replace the visible tree columns in display order\&.
+.RS 4n
+\fBdata columns\fP \fI?order?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+order
+Optional list starting with name followed by any subset of type, numtype, length and axis\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The visible column names in order\&.
 .PP
 .RS -4n
 \fBdata editname\fR (::commandReference::public)
