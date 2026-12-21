@@ -62,7 +62,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         if {$kind ne {configuration}} {
             return $kind
         }
-        if {$operation eq {columns}} {
+        if {$operation in {columns zoom} && $group in {data console}} {
             if {![llength $argv]} {
                 return query
             }
@@ -265,6 +265,28 @@ namespace eval ::spicetracesurfer::gui::commands {
             return [list true $values]
         }
         return [list true $result]
+    }
+
+    proc ScrollArguments {opts} {
+        # Validate a Tk viewport request before touching a widget.
+        #  opts - Optional operation, amount and units returned by argparse.
+        if {![dict exists $opts operation]} {
+            return {}
+        }
+        if {![dict exists $opts amount]} {
+            error {Expected a fraction or scroll count}
+        }
+        set amount [dict get $opts amount]
+        if {[dict get $opts operation] eq {moveto}} {
+            if {$amount < 0 || $amount > 1 || [dict exists $opts units]} {
+                error {Expected moveto fraction between 0 and 1}
+            }
+            return [list moveto $amount]
+        }
+        if {![dict exists $opts units] || ![string is integer -strict $amount]} {
+            error {Expected scroll count units|pages}
+        }
+        return [list scroll $amount [dict get $opts units]]
     }
 
     proc Widget {session key} {
@@ -495,6 +517,71 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         cancelname        CancelName        interface
         evaluate          Evaluate          control
         close             Close             control
+        propertyactive    PropertyActive          query
+        propertyactivate  PropertyActivate        interface
+        propertysee       PropertySee             interface
+        propertycolumn    PropertyColumn          interface
+        propertyview      PropertyView            interface
+    }
+
+    proc PropertyActive {session args} {
+        # Return the active row key or an empty string.
+        Parse {session propertyactive} {Return the active row key or an empty string} {} $args
+        Call $session PropertyAddress
+        set editor [Widget $session properties]
+        return [Call $editor ActiveField]
+    }
+
+    proc PropertyActivate {session args} {
+        # Reveal and activate a property without opening an editor.
+        #  field - Property key.
+        set opts [Parse {session propertyactivate} {Reveal and activate a property without opening an editor} {
+            {field -help {Property key}}
+        } $args]
+        Call $session NavigateProperty [dict get $opts field] activate
+    }
+
+    proc PropertySee {session args} {
+        # Reveal a property without changing the active row.
+        #  field - Property key.
+        set opts [Parse {session propertysee} {Reveal a property without changing the active row} {
+            {field -help {Property key}}
+        } $args]
+        Call $session NavigateProperty [dict get $opts field] see
+    }
+
+    proc PropertyColumn {session args} {
+        # Read or adjust the requested column width on this sheet.
+        #  column - Column name.
+        #  -width value - Width in pixels.
+        #
+        # Synopsis: column ?-width pixels?
+        set opts [Parse {session propertycolumn} {Read or adjust the requested column width on this sheet} {
+            {column -enum {property value} -help {Column name}}
+            {-width= -type integer -help {Width in pixels}}
+        } $args]
+        Call $session PropertyAddress
+        set editor [Widget $session properties]
+        return [Call $editor SheetColumn $opts]
+    }
+
+    proc PropertyView {session args} {
+        # Read or move the property sheet viewport.
+        #  axis - Scroll direction.
+        #  operation - Viewport operation.
+        #  amount - Fraction or signed scroll count.
+        #  units - Scroll distance unit.
+        #
+        # Synopsis: axis ?moveto fraction|scroll count units|pages?
+        set opts [Parse {session propertyview} {Read or move the property sheet viewport} {
+            {axis -enum {x y} -help {Scroll direction}}
+            {operation -optional -enum {moveto scroll} -help {Viewport operation}}
+            {amount -optional -type double -help {Fraction or signed scroll count}}
+            {units -optional -enum {units pages} -help {Scroll distance unit}}
+        } $args]
+        Call $session PropertyAddress
+        set editor [Widget $session properties]
+        return [Call $editor SheetView [dict get $opts axis] [ScrollArguments $opts]]
     }
 
     proc Commands {session args} {
@@ -1131,6 +1218,385 @@ namespace eval ::spicetracesurfer::gui::commands::console {
     namespace path [namespace parent]
     Register {
         configure     Configure     configuration
+        text              Text                    query
+        clear             Clear                   interface
+        draft             Draft                   interface
+        cancel            Cancel                  interface
+        submit            Submit                  control
+        history           History                 query
+        recall            Recall                  interface
+        previous          Previous                interface
+        next              Next                    interface
+        searchhistory     Searchhistory           interface
+        namespace         Namespace               interface
+        load              Load                    control
+        save              Save                    control
+        saveas            Saveas                  interface
+        select            Select                  interface
+        copy              Copy                    interface
+        cut               Cut                     interface
+        paste             Paste                   interface
+        find              Find                    interface
+        error             ShowError               interface
+        packages          Packages                interface
+        about             About                   interface
+        inspect           Inspect                 interface
+        zoom              Zoom                    configuration
+    }
+
+    proc Namespace {session args} {
+        # Read or switch to an existing absolute Tcl namespace.
+        #  name - Absolute namespace name.
+        #
+        # Synopsis: ?name?
+        set opts [Parse {console namespace} {Read or switch to an existing absolute Tcl namespace} {
+            {name -optional -help {Absolute namespace name}}
+        } $args]
+        if {[dict exists $opts name]} {
+            set name [dict get $opts name]
+            if {![string match ::* $name] || ![namespace exists $name]} {
+                error {Expected an existing absolute namespace}
+            }
+            ::tkcon::Context namespace $name
+        }
+        return [lindex [::tkcon::Context] 1]
+    }
+
+    proc Load {session args} {
+        # Source a trusted Tcl script in the current console context.
+        #  file - Script path or omit to open the file picker.
+        #
+        # Synopsis: ?file?
+        set opts [Parse {console load} {Source a trusted Tcl script in the current console context} {
+            {file -optional -help {Script path or omit to open the file picker}}
+        } $args]
+        if {[dict exists $opts file]} {
+            return [::tkcon::EvalAttached [list source [dict get $opts file]]]
+        }
+        return [::tkcon::Load]
+    }
+
+    proc Save {session args} {
+        # Save a console transcript to a file.
+        #  file - Destination file.
+        #  -type value - Part of the transcript to save.
+        #  -force value - Replace an existing file.
+        #
+        # Synopsis: file ?-type part? ?-force boolean?
+        set opts [Parse {console save} {Save a console transcript to a file} {
+            {file -help {Destination file}}
+            {-type= -enum {all history stdin stdout stderr} -default all -help {Part of the transcript to save}}
+            {-force= -type boolean -default false -help {Replace an existing file}}
+        } $args]
+        set file [file normalize [dict get $opts file]]
+        set mode {WRONLY CREAT EXCL}
+        if {[dict get $opts force]} {
+            set mode w
+        }
+        ::tkcon::Save $file [dict get $opts type] {} $mode
+        return $file
+    }
+
+    proc Saveas {session args} {
+        # Choose a console transcript destination.
+        #  -type value - Part of the transcript to save.
+        #
+        # Synopsis: ?-type part?
+        set opts [Parse {console saveas} {Choose a console transcript destination} {
+            {-type= -enum {all history stdin stdout stderr} -default all -help {Part of the transcript to save}}
+        } $args]
+        ::tkcon::Save {} [dict get $opts type]
+        return
+    }
+
+    proc Select {session args} {
+        # Query or change the console text selection.
+        #  first - Tk text index, all or none.
+        #  last - Exclusive end index.
+        #
+        # Synopsis: ?all|none|first last?
+        set opts [Parse {console select} {Query or change the console text selection} {
+            {first -optional -help {Tk text index, all or none}}
+            {last -optional -help {Exclusive end index}}
+        } $args]
+        set w $::tkcon::PRIV(console)
+        if {[dict exists $opts first]} {
+            set first [dict get $opts first]
+            if {[dict exists $opts last]} {
+                set first [$w index $first]
+                set last [$w index [dict get $opts last]]
+            } elseif {$first eq {all}} {
+                set first 1.0
+                set last end-1c
+            } elseif {$first eq {none}} {
+                set first 1.0
+                set last 1.0
+            } else {
+                error {Expected all, none or two text indices}
+            }
+            $w tag remove sel 1.0 end
+            $w tag add sel $first $last
+        }
+        return [$w tag ranges sel]
+    }
+
+    proc Copy {session args} {
+        # Copy selected text.
+        Parse {console copy} {Copy selected text} {} $args
+        ::tkcon::Copy $::tkcon::PRIV(console)
+        return
+    }
+
+    proc Cut {session args} {
+        # Cut selected input or copy protected output.
+        Parse {console cut} {Cut selected input or copy protected output} {} $args
+        ::tkcon::Cut $::tkcon::PRIV(console)
+        return
+    }
+
+    proc Paste {session args} {
+        # Paste clipboard text using TkCon including multiline execution.
+        Parse {console paste} {Paste clipboard text using TkCon including multiline execution} {} $args
+        ::tkcon::Paste $::tkcon::PRIV(console)
+        return
+    }
+
+    proc Find {session args} {
+        # Highlight matches or open the Find dialog.
+        #  text - Search text, empty clears matches.
+        #  -case value - Case sensitive.
+        #  -regexp value - Use a regular expression.
+        #
+        # Synopsis: ?text? ?-case boolean? ?-regexp boolean?
+        set opts [Parse {console find} {Highlight matches or open the Find dialog} {
+            {text -optional -help {Search text, empty clears matches}}
+            {-case= -type boolean -default false -help {Case sensitive}}
+            {-regexp= -type boolean -default false -help {Use a regular expression}}
+        } $args]
+        set w $::tkcon::PRIV(console)
+        if {![dict exists $opts text]} {
+            ::tkcon::FindBox $w
+            return
+        }
+        return [::tkcon::Find $w [dict get $opts text] -case [expr {!![dict get $opts case]}] \
+                -regexp [expr {!![dict get $opts regexp]}]]
+    }
+
+    proc ShowError {session args} {
+        # Show the last TkCon error details.
+        Parse {console error} {Show the last TkCon error details} {} $args
+        if {![info exists ::tkcon::PRIV(errorInfo)]} {
+            set ::tkcon::PRIV(errorInfo) {}
+        }
+        ::tkcon::tkcon error
+        return
+    }
+
+    proc Packages {session args} {
+        # Open the embedded package manager.
+        Parse {console packages} {Open the embedded package manager} {} $args
+        ::tkcon::InterpPkgs {} slave
+        return
+    }
+
+    proc About {session args} {
+        # Show TkCon version information.
+        Parse {console about} {Show TkCon version information} {} $args
+        ::tkcon::About
+        return
+    }
+
+    proc Inspect {session args} {
+        # Open the TkCon viewer for a procedure, variable or file.
+        #  kind - Object kind.
+        #  name - Object name or file path.
+        set opts [Parse {console inspect} {Open the TkCon viewer for a procedure, variable or file} {
+            {kind -enum {proc var file} -help {Object kind}}
+            {name -help {Object name or file path}}
+        } $args]
+        ::tkcon::edit -type [dict get $opts kind] -- [dict get $opts name]
+        return
+    }
+
+    proc Zoom {session args} {
+        # Read or adjust the local TkCon font size.
+        #  size - Point size from 6 to 64 or in, out or reset.
+        #
+        # Synopsis: ?size?
+        set opts [Parse {console zoom} {Read or adjust the local TkCon font size} {
+            {size -optional -help {Point size from 6 to 64 or in, out or reset}}
+        } $args]
+        set font [::tkcon::FontName tkconfixed]
+        if {[dict exists $opts size]} {
+            set size [dict get $opts size]
+            switch -- $size {
+                in {
+                    ::tkcon::ResizeUp
+                }
+                out {
+                    ::tkcon::ResizeDn
+                }
+                reset {
+                    ::tkcon::ResizeReset
+                }
+                default {
+                    if {![string is integer -strict $size] || $size < 6 || $size > 64} {
+                        error {Expected in, out, reset or a point size from 6 to 64}
+                    }
+                    ::tkcon::ResizeSet [expr {$size - [font configure $font -size]}]
+                }
+            }
+        }
+        return [font configure $font -size]
+    }
+
+    proc Text {session args} {
+        # Return the complete transcript including pending input.
+        Parse {console text} {Return the complete transcript including pending input} {} $args
+        return [$::tkcon::PRIV(console) get 1.0 end-1c]
+    }
+
+    proc Clear {session args} {
+        # Clear the transcript and retain pending input.
+        Parse {console clear} {Clear the transcript and retain pending input} {} $args
+        set w $::tkcon::PRIV(console)
+        if {[$w compare limit == end]} {
+            # The submitting evaluator will issue its own prompt on return.
+            ::tkcon::clear
+            return
+        }
+        set input [$w get limit end-1c]
+        ::tkcon::clear
+        ::tkcon::Prompt
+        ::tkcon::Recall $w $input
+        return
+    }
+
+    proc Draft {session args} {
+        # Read or replace pending input without executing it.
+        #  text - Literal input including newlines.
+        #
+        # Synopsis: ?text?
+        set opts [Parse {console draft} {Read or replace pending input without executing it} {
+            {text -optional -help {Literal input including newlines}}
+        } $args]
+        set w $::tkcon::PRIV(console)
+        if {[dict exists $opts text]} {
+            ReplaceInput [dict get $opts text]
+        }
+        return [$w get limit end-1c]
+    }
+
+    proc Cancel {session args} {
+        # Discard pending input.
+        Parse {console cancel} {Discard pending input} {} $args
+        ReplaceInput {}
+    }
+
+    proc Submit {session args} {
+        # Submit pending input through TkCon in the active context.
+        Parse {console submit} {Submit pending input through TkCon in the active context} {} $args
+        set w $::tkcon::PRIV(console)
+        if {[$w compare limit < end-1c]} {
+            ::tkcon::Eval $w
+        }
+        return
+    }
+
+    proc History {session args} {
+        # Return retained command IDs and scripts in chronological order.
+        Parse {console history} {Return retained command IDs and scripts in chronological order} {} $args
+        set next [::tkcon::EvalSlave history nextid]
+        set first [expr {max(1, $next - [::tkcon::EvalSlave history keep])}]
+        set result {}
+        for {set id $first} {$id < $next} {incr id} {
+            if {![catch {::tkcon::EvalSlave history event $id} script]} {
+                dict set result $id $script
+            }
+        }
+        return $result
+    }
+
+    proc Recall {session args} {
+        # Recall a retained history entry into the input.
+        #  id - Positive history ID.
+        #  -execute value - Immediately submit as in the History menu.
+        #
+        # Synopsis: id ?-execute boolean?
+        set opts [Parse {console recall} {Recall a retained history entry into the input} {
+            {id -type integer -help {Positive history ID}}
+            {-execute= -type boolean -default false -help {Immediately submit as in the History menu}}
+        } $args]
+        set id [dict get $opts id]
+        if {$id < 1 || [catch {::tkcon::EvalSlave history event $id} script]} {
+            error "Unknown history ID '$id'"
+        }
+        ReplaceInput $script
+        set ::tkcon::PRIV(event) $id
+        if {[dict get $opts execute]} {
+            ::tkcon::Eval $::tkcon::PRIV(console)
+        }
+        return
+    }
+
+    proc Previous {session args} {
+        # Recall the previous command.
+        Parse {console previous} {Recall the previous command} {} $args
+        return [Navigate -1]
+    }
+
+    proc Next {session args} {
+        # Recall the next command or restore saved input.
+        Parse {console next} {Recall the next command or restore saved input} {} $args
+        return [Navigate 1]
+    }
+
+    proc Searchhistory {session args} {
+        # Search history by literal substring and return matching input.
+        #  text - Nonempty substring.
+        #  -direction value - Search direction.
+        #
+        # Synopsis: text ?-direction previous|next?
+        set opts [Parse {console searchhistory} {Search history by literal substring and return matching input} {
+            {text -help {Nonempty substring}}
+            {-direction= -enum {previous next} -default previous -help {Search direction}}
+        } $args]
+        set text [dict get $opts text]
+        if {$text eq {}} {
+            error {Expected nonempty search text}
+        }
+        set step [expr {[dict get $opts direction] eq {previous} ? -1 : 1}]
+        set entries [History $session]
+        set id $::tkcon::PRIV(event)
+        while {[dict exists $entries [incr id $step]]} {
+            set script [dict get $entries $id]
+            if {[string first $text $script] >= 0} {
+                Recall $session $id
+                return $script
+            }
+        }
+        return
+    }
+
+    proc ReplaceInput {text} {
+        # Replace the editable suffix using the same highlighting as history recall.
+        #  text - Literal command draft.
+        set w $::tkcon::PRIV(console)
+        if {[$w compare limit == end]} {
+            error {Use the draft after the active TkCon command returns}
+        }
+        set ::tkcon::PRIV(event) [::tkcon::EvalSlave history nextid]
+        set ::tkcon::PRIV(cmdbuf) $text
+        ::tkcon::Recall $w $text
+        $w mark set insert end-1c
+        return
+    }
+
+    proc Navigate {step} {
+        # Return the command recalled by TkCon, preserving its saved draft.
+        #  step - Signed history increment.
+        ::tkcon::Event $step
+        return [$::tkcon::PRIV(console) get limit end-1c]
     }
 
     proc Configure {session args} {
@@ -1188,6 +1654,111 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         expanded      Expanded      query
         columns       Columns       configuration
         column        Column        configuration
+        autofit           AutoFit                 mutation
+        xview             XView                   interface
+        yview             YView                   interface
+        selectall         SelectAll               interface
+        invert            Invert                  interface
+        copy              Copy                    interface
+    }
+
+    proc XView {session args} {
+        # Read or scroll the data tree on the x axis.
+        #  operation - Viewport operation.
+        #  amount - Fraction or signed scroll count.
+        #  units - Scroll distance unit.
+        #
+        # Synopsis: ?moveto fraction|scroll count units|pages?
+        set opts [Parse {data xview} {Read or scroll the data tree on the x axis} {
+            {operation -optional -enum {moveto scroll} -help {Viewport operation}}
+            {amount -optional -type double -help {Fraction or signed scroll count}}
+            {units -optional -enum {units pages} -help {Scroll distance unit}}
+        } $args]
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        set request [ScrollArguments $opts]
+        if {[llength $request]} {
+            $tree xview {*}$request
+        }
+        return [$tree xview]
+    }
+
+    proc YView {session args} {
+        # Read or scroll the data tree on the y axis.
+        #  operation - Viewport operation.
+        #  amount - Fraction or signed scroll count.
+        #  units - Scroll distance unit.
+        #
+        # Synopsis: ?moveto fraction|scroll count units|pages?
+        set opts [Parse {data yview} {Read or scroll the data tree on the y axis} {
+            {operation -optional -enum {moveto scroll} -help {Viewport operation}}
+            {amount -optional -type double -help {Fraction or signed scroll count}}
+            {units -optional -enum {units pages} -help {Scroll distance unit}}
+        } $args]
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        set request [ScrollArguments $opts]
+        if {[llength $request]} {
+            $tree yview {*}$request
+        }
+        return [$tree yview]
+    }
+
+    proc SelectAll {session args} {
+        # Select all visible rows in the data tree.
+        Parse {data selectall} {Select all visible rows in the data tree} {} $args
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        ::ttk::treeview::SelectionSet $tree all
+        return [Selection $tree]
+    }
+
+    proc Invert {session args} {
+        # Invert selection among visible rows.
+        Parse {data invert} {Invert selection among visible rows} {} $args
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        ::ttk::treeview::SelectionSet $tree invert
+        return [Selection $tree]
+    }
+
+    proc Copy {session args} {
+        # Copy selected rows in visible column order using Tk clipboard formatting.
+        Parse {data copy} {Copy selected rows in visible column order using Tk clipboard formatting} {} $args
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        ::ttk::treeview::CopyToClipboard $tree
+        return
+    }
+
+    proc AutoFit {session args} {
+        # Size visible columns once using Tk's heading and row measurements.
+        #  columns - Optional list of visible column names. Omit for all visible columns.
+        #
+        # Returns: Final pixel widths keyed by logical name.
+        #
+        # Synopsis: ?columns?
+        set opts [Parse {data autofit} {Fit visible columns to their contents} {
+            {columns -optional -type list -help {Visible columns to fit}}
+        } $args]
+        set panel [Widget $session dataPanel]
+        set tree [$panel subwidget treeview]
+        set visible [Call $panel DisplayColumns]
+        set columns [dict getdef $opts columns $visible]
+        if {![llength $columns]} {
+            error {Expected at least one visible column}
+        }
+        foreach name $columns {
+            if {$name ni $visible} {
+                error "Unknown or hidden column '$name'"
+            }
+        }
+        set result {}
+        foreach name $columns {
+            set id [expr {$name eq {name} ? "#0" : $name}]
+            ::ttk::treeview::AutoSizeColumn $tree $id
+            dict set result $name [$tree column $id -width]
+            if {$name eq {axis}} {
+                Call $panel ColumnSettings axis {autowidth false}
+            }
+        }
+        Call $panel PositionEditor
+        return $result
     }
 
     proc Columns {session args} {
@@ -1283,7 +1854,11 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         if {[llength $path] == 2} {
             set owner [Lookup [$owner getRawPlots] [lindex $path 1] {RAW plot}]
         }
-        $tree treeview item $owner -open [expr {$op eq {expand}}]
+        if {[dict getdef $opts recursive false]} {
+            $tree treeview $op -recurse [list $owner]
+        } else {
+            $tree treeview item $owner -open [expr {$op eq {expand}}]
+        }
         Call $tree SyncFoldButton
         return
     }
@@ -1542,9 +2117,12 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         # Omit `-path` to affect all branches. To address one RAW plot, use `data expand -path [list $source
         # plot0]`.
         #
-        # Synopsis: ?-path path?
+        #  -recursive boolean - Include descendants of the requested branch.
+        #
+        # Synopsis: ?-path path? ?-recursive boolean?
         # Returns: An empty string.
         set opts [Parse {data expand} {expand all branches or one source or RAW plot} {
+            {-recursive= -type boolean -help {Apply to descendants too}}
             {-path= -type list -help {List of source and optional RAW plot}}
         } $args]
         Branches $session expand $opts
@@ -1557,9 +2135,12 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         # Omit `-path` to affect all branches. To address one RAW plot, use `data collapse -path [list $source
         # plot0]`.
         #
-        # Synopsis: ?-path path?
+        #  -recursive boolean - Include descendants of the requested branch.
+        #
+        # Synopsis: ?-path path? ?-recursive boolean?
         # Returns: An empty string.
         set opts [Parse {data collapse} {collapse all branches or one source or RAW plot} {
+            {-recursive= -type boolean -help {Apply to descendants too}}
             {-path= -type list -help {List of source and optional RAW plot}}
         } $args]
         Branches $session collapse $opts
@@ -2359,6 +2940,75 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         reset         Reset                                                        mutation
         exportdialog  ExportDialog                                                 interface
         export        Export                                                       control
+        exportinfo        ExportInfo              query
+        exportdraft       ExportDraft             interface
+        exportreset       ExportReset             interface
+        exportcancel      ExportCancel            interface
+        exportaccept      ExportAccept            control
+    }
+
+    proc ExportInfo {session args} {
+        # Return format and draft or empty if the vector export dialog is closed.
+        #  plot - Plot title.
+        set opts [Parse {plot exportinfo} {Return format and draft or empty if the vector export dialog is closed} {
+            {plot -help {Plot title}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        return [$toolbar exportform info]
+    }
+
+    proc ExportDraft {session args} {
+        # Read or edit the open vector export form.
+        #  plot - Plot title.
+        #  changes - Field values keyed by export option name without a dash.
+        #
+        # Synopsis: plot ?changes?
+        set opts [Parse {plot exportdraft} {Read or edit the open vector export form} {
+            {plot -help {Plot title}}
+            {changes -optional -type dict -help {Field values keyed by export option name without a dash}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        if {[dict exists $opts changes]} {
+            return [$toolbar exportform draft [dict get $opts changes]]
+        }
+        return [$toolbar exportform draft]
+    }
+
+    proc ExportReset {session args} {
+        # Reset the open export draft from current graph settings.
+        #  plot - Plot title.
+        set opts [Parse {plot exportreset} {Reset the open export draft from current graph settings} {
+            {plot -help {Plot title}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        return [$toolbar exportform reset]
+    }
+
+    proc ExportCancel {session args} {
+        # Dismiss the vector export form without applying its draft.
+        #  plot - Plot title.
+        set opts [Parse {plot exportcancel} {Dismiss the vector export form without applying its draft} {
+            {plot -help {Plot title}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        return [$toolbar exportform cancel]
+    }
+
+    proc ExportAccept {session args} {
+        # Write the draft and dismiss the form after success.
+        #  plot - Plot title.
+        #  file - Destination to write or omit for a file picker.
+        #
+        # Synopsis: plot ?file?
+        set opts [Parse {plot exportaccept} {Write the draft and dismiss the form after success} {
+            {plot -help {Plot title}}
+            {file -optional -help {Destination to write or omit for a file picker}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        if {[dict exists $opts file]} {
+            return [$toolbar exportform accept [dict get $opts file]]
+        }
+        return [$toolbar exportform accept]
     }
 
     proc Info {session args} {
@@ -2798,6 +3448,28 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         clear         Clear         mutation
         select        Select        mutation
         remove        Remove        mutation
+        identify          Identify                query
+    }
+
+    proc Identify {session args} {
+        # Return the closest waveform name without changing selection.
+        #  plot - Plot title.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        #  -halo value - Maximum pixel distance.
+        #  -interpolate value - Search between samples.
+        #
+        # Synopsis: plot x y ?-halo pixels? ?-interpolate boolean?
+        set opts [Parse {element identify} {Return the closest waveform name without changing selection} {
+            {plot -help {Plot title}}
+            {x -type integer -help {Graph-local horizontal pixel}}
+            {y -type integer -help {Graph-local vertical pixel}}
+            {-halo= -type integer -help {Maximum pixel distance}}
+            {-interpolate= -type boolean -help {Search between samples}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        set hit [$toolbar cursor closest [dict get $opts x] [dict get $opts y] {*}[Switches [dict remove $opts plot x y]]]
+        return [dict getdef $hit name {}]
     }
 
     proc Elements {w opts {default selectedElements}} {
@@ -3330,6 +4002,80 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         reset         Reset         mutation
         cancel        Cancel        interface
         crosshairs    Crosshairs    configuration
+        coordinates       Coordinates             query
+        closest           Closest                 query
+        cursor            Cursor                  interface
+        cursorinfo        CursorInfo              query
+        clearcursor       ClearCursor             interface
+    }
+
+    proc Coordinates {session args} {
+        # Read axis coordinates and track at a point.
+        #  plot - Plot title.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        set opts [Parse {view coordinates} {Read axis coordinates and track at a point} {
+            {plot -help {Plot title}}
+            {x -type integer -help {Graph-local horizontal pixel}}
+            {y -type integer -help {Graph-local vertical pixel}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        return [$toolbar cursor coordinates [dict get $opts x] [dict get $opts y]]
+    }
+
+    proc Closest {session args} {
+        # Return the nearest hit dictionary or empty on a miss.
+        #  plot - Plot title.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        #  -halo value - Maximum pixel distance.
+        #  -interpolate value - Search between samples.
+        #
+        # Synopsis: plot x y ?-halo pixels? ?-interpolate boolean?
+        set opts [Parse {view closest} {Return the nearest hit dictionary or empty on a miss} {
+            {plot -help {Plot title}}
+            {x -type integer -help {Graph-local horizontal pixel}}
+            {y -type integer -help {Graph-local vertical pixel}}
+            {-halo= -type integer -help {Maximum pixel distance}}
+            {-interpolate= -type boolean -help {Search between samples}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        set hit [$toolbar cursor closest [dict get $opts x] [dict get $opts y] {*}[Switches [dict remove $opts plot x y]]]
+        return $hit
+    }
+
+    proc Cursor {session args} {
+        # Display the configured crosshair tool at a point.
+        #  plot - Plot title.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        set opts [Parse {view cursor} {Display the configured crosshair tool at a point} {
+            {plot -help {Plot title}}
+            {x -type integer -help {Graph-local horizontal pixel}}
+            {y -type integer -help {Graph-local vertical pixel}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        return [$toolbar cursor set [dict get $opts x] [dict get $opts y]]
+    }
+
+    proc CursorInfo {session args} {
+        # Read live cursor coordinates and mode.
+        #  plot - Plot title.
+        set opts [Parse {view cursorinfo} {Read live cursor coordinates and mode} {
+            {plot -help {Plot title}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        return [$toolbar cursor info]
+    }
+
+    proc ClearCursor {session args} {
+        # Hide the cursor until mouse motion resumes.
+        #  plot - Plot title.
+        set opts [Parse {view clearcursor} {Hide the cursor until mouse motion resumes} {
+            {plot -help {Plot title}}
+        } $args]
+        set toolbar [dict get [Graph $session $opts] path]
+        return [$toolbar cursor clear]
     }
 
     proc Navigate {session operation opts} {

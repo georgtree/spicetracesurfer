@@ -2194,9 +2194,9 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
-        {add rename reset remove} {info focused list} {{session geometry} {session state} {console configure} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
-        {start stop clear save} {browse editname select clear focus activate see} 1 1]
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyview} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
+        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
+        {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
         -constraints displayAvailable -setup {
@@ -3183,7 +3183,7 @@ test crosshairs-1.1 {the inspector and commands share local settings, validation
         lappend result [catch {::app::view crosshairs $p {*}$bad}]
     }
     lappend result [expr {[::app::view crosshairs $p] eq $settings}] [::app::record stop] \
-            [expr {{closest} ni [::app::session commands -group view]}]
+            [expr {{closest} in [::app::session commands -group view -kind query]}]
 } -cleanup ::app::cleanup -result [list axis {current closest none disabled} \
         {mode closest format axis interpolate 0 halo 23 single 0 hide 0} 1 true false 1 1 1 1 1 \
         {{view crosshairs {Plot 1} -halo 23} {view crosshairs {Plot 1} -interpolate false} {view crosshairs {Plot 1} -single false} {view crosshairs {Plot 1} -hide false}} 1]
@@ -4349,6 +4349,286 @@ test consoleConfig-1.3 {bad options are atomic and queries do not reveal a hidde
     ::app::console configure {*}$original
     ::app::cleanup
 } -result {1 1 1 1 {} left hidden}
+
+test parity-1.1 {embedded close shortcuts hide the pane and keep the draft} -constraints displayAvailable -setup {
+    ::app::setup
+    set w $::tkcon::PRIV(console)
+    $w insert limit draft
+} -body {
+    set result {}
+    foreach ev {Close CloseWin Exit} {
+        focus -force $w
+        update
+        ::app::record start
+        event generate $w <<TkCon_$ev>>
+        update
+        lappend result [dict get [::app::panel info Console] state] [::app::record stop]
+        ::app::panel show Console
+        update
+        lappend result [$w get limit end-1c]
+    }
+    set result
+} -cleanup ::app::cleanup -result [lrepeat 3 {*}{hidden {{panel hide Console}} draft}]
+
+test parity-2.1 {fit all gesture and replay include every visible column} -constraints displayAvailable -setup {
+    ::app::setup
+    set tree [::app::tree]
+    set modifier [expr {[tk windowingsystem] eq {aqua} ? "Option" : "Alt"}]
+} -body {
+    ::app::record start
+    foreach time {10000 10060} {
+        event generate $tree <$modifier-ButtonPress-1> -x 100 -y 10 -time $time
+        event generate $tree <$modifier-ButtonRelease-1> -x 100 -y 10 -time [incr time]
+    }
+    set script [::app::record stop]
+    set widths [lmap col [::app::data columns] {::app::data column $col -width}]
+    ::app::data column type -width 299
+    namespace eval ::app [lindex $script 0]
+    set same [expr {$widths eq [lmap col [::app::data columns] {::app::data column $col -width}]}]
+    ::app::data columns {name type}
+    list $script $same [dict keys [::app::data autofit type]] [catch {::app::data autofit {name axis}}] \
+            [::app::data column axis -autowidth]
+} -cleanup ::app::cleanup -result {{{data autofit}} 1 type 1 0}
+
+test parity-2.2 {recursive keyboard expansion survives replay} -constraints displayAvailable -setup {
+    ::app::setup
+    set src [::app::data open $::app::fixture]
+    ::app::data collapse
+    ::app::data activate [list $src]
+    focus -force [::app::tree]
+    update
+} -body {
+    ::app::record start
+    event generate [::app::tree] <KeyPress-asterisk>
+    set script [::app::record stop]
+    set path [list $src plot0]
+    set result [list [::app::data expanded $path] $script]
+    ::app::data collapse -path [list $src] -recursive true
+    lappend result [::app::data expanded $path]
+    namespace eval ::app [lindex $script 0]
+    lappend result [::app::data expanded $path]
+} -cleanup ::app::cleanup -result {1 {{data expand -path ac_multiplot.raw -recursive true}} 0 1}
+
+test parity-3.1 {console draft submission and recall use real history and record only nested actions} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::app::record start
+    ::app::console draft {data column name -width 164}
+    ::app::console submit
+    set id [lindex [dict keys [::app::console history]] end]
+    ::app::console draft {pending input}
+    set result [list [::app::console previous] [::app::console next] [::app::console searchhistory {-width 164}]]
+    ::app::console recall $id
+    ::app::console clear
+    lappend result [::app::console draft] [string match {*-width 164} [::app::console text]]
+    ::app::console cancel
+    lappend result [::app::console draft] [catch {::app::console recall 0}]
+    ::app::console recall $id -execute true
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result [list {data column name -width 164} {pending input} {data column name -width 164} \
+        {data column name -width 164} 1 {} 1 {{data column name -width 164} {data column name -width 164}}]
+
+test parity-4.1 {file commands use the active namespace and protect existing destinations} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    namespace eval ::consoleTest {}
+    set script [makeFile {set testValue 42} {example file.tcl}]
+    set dest [makeFile old output.txt]
+    proc ::tkcon::tk_getSaveFile args {return {}}
+    proc ::tkcon::tk_getOpenFile args {return {}}
+} -body {
+    ::app::record start
+    ::app::console namespace ::consoleTest
+    ::app::console load $script
+    set result [list [::app::console namespace] $::consoleTest::testValue [catch {::app::console namespace ::missing}]]
+    ::app::session context app
+    ::app::console draft transcript
+    lappend result [catch {::app::console save $dest}]
+    ::app::console save $dest -force true
+    set fd [open $dest]
+    lappend result [expr {[read $fd] eq [::app::console text]}]
+    close $fd
+    ::app::console saveas -type stderr
+    ::app::console load
+    lappend result [::app::record stop]
+} -cleanup {
+    rename ::tkcon::tk_getSaveFile {}
+    rename ::tkcon::tk_getOpenFile {}
+    namespace delete ::consoleTest
+    removeFile $script
+    removeFile $dest
+    ::app::cleanup
+} -result {::consoleTest 42 1 1 1 {}}
+
+test parity-4.2 {selection, search, clipboard dispatch and local font zoom} -constraints displayAvailable -setup {
+    ::app::setup
+    set w $::tkcon::PRIV(console)
+    set ::clipboardCalls {}
+    foreach op {Copy Cut Paste} {
+        rename ::tkcon::$op ::tkcon::saved$op
+        proc ::tkcon::$op w [list lappend ::clipboardCalls $op]
+    }
+} -body {
+    ::app::console draft needle
+    ::app::console select limit end-1c
+    set result [list [$w get {*}[::app::console select]] [::app::console find NEEDLE]]
+    ::app::console copy
+    ::app::console cut
+    ::app::console paste
+    lappend result $::clipboardCalls [::app::console select none]
+    ::app::record start
+    set before [::app::console zoom]
+    event generate $w <<TkCon_ResizeUp>>
+    lappend result [expr {[::app::console zoom] > $before}] [expr {[::app::console zoom reset] == $before}] \
+            [::app::record stop]
+} -cleanup {
+    foreach op {Copy Cut Paste} {
+        rename ::tkcon::$op {}
+        rename ::tkcon::saved$op ::tkcon::$op
+    }
+    unset ::clipboardCalls
+    ::app::cleanup
+} -result {needle 1 {Copy Cut Paste} {} 1 1 {{console zoom in} {console zoom reset}}}
+
+test parity-4.3 {open modeless tools and inspect a variable} -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::app::console find
+    ::app::console packages
+    ::app::console about
+    ::app::console inspect var ::tcl_version
+    ::app::console error
+    set base $::tkcon::PRIV(base)
+    list [winfo exists $base.find] [winfo exists $base.interppkgs] [winfo exists $base.about]
+} -cleanup ::app::cleanup -result {1 1 1}
+
+test parity-5.1 {navigate and resize the live property sheet without committing or recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::session properties plot {Plot 1}
+    update
+} -body {
+    ::app::record start
+    ::app::session editproperty title
+    ::app::session propertydraft local
+    ::app::session propertysee plotgrid
+    set result [list [::app::session propertyactive] [::app::session propertydraft] \
+            [catch {::app::session propertyactivate missing}]]
+    ::app::session propertyactivate plotgrid
+    ::app::session propertycolumn property -width 600
+    update
+    lappend result [::app::session propertyactive] [catch {::app::session propertydraft}] \
+            [::app::session propertycolumn property] [llength [::app::session propertyview y scroll 1 pages]] \
+            [expr {[lindex [::app::session propertyview x moveto 0.4] 0] > 0}] \
+            [catch {::app::session propertyview x scroll 1.2 units}] [::app::record stop]
+} -cleanup ::app::cleanup -result {title local 1 plotgrid 1 600 2 1 1 {}}
+
+test parity-6.1 {tree commands use visible rows and displayed column order} -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open $::app::fixture
+    ::app::data collapse
+    ::app::data columns {name type}
+    ::app::data column name -width 800
+    update
+    set ::copied {}
+    proc ::ttk::treeview::clipboard {op args} {
+        if {$op eq {append}} {
+            set ::copied [lindex $args end]
+        }
+    }
+} -body {
+    ::app::record start
+    set selected [::app::data selectall]
+    ::app::data copy
+    list [llength $selected] [string match {*ac_multiplot.raw*} $::copied] [::app::data invert] \
+            [expr {[lindex [::app::data xview moveto 0.3] 0] > 0}] [llength [::app::data yview scroll -1 pages]] \
+            [catch {::app::data xview moveto 2}] [::app::record stop]
+} -cleanup {
+    rename ::ttk::treeview::clipboard {}
+    unset ::copied
+    ::app::cleanup
+} -result {2 1 {} 1 2 1 {}}
+
+test parity-7.1 {coordinate inspection, selection and transient crosshairs on a known sample} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    ::app::trace add $p {sample.csv signal}
+    ::app::view crosshairs $p -mode closest
+    update
+    lassign [[::app::graph] transform 2 2] x y
+    set x [expr {round($x)}]
+    set y [expr {round($y)}]
+} -body {
+    ::app::record start
+    set point [::app::view coordinates $p $x $y]
+    set hit [::app::view closest $p $x $y -interpolate false -halo 10]
+    set id [::app::element identify $p $x $y]
+    set result [list [dict get $point track] [dict get $hit name] $id [::app::element selected $p]]
+    ::app::element select $p [list $id]
+    ::app::view cursor $p $x $y
+    update idletasks
+    lappend result [dict get [::app::view cursorinfo $p] closest name]
+    ::app::view clearcursor $p
+    lappend result [::app::view cursorinfo $p] [::app::element identify $p -1 -1] [::app::record stop]
+} -cleanup ::app::cleanup -result {{} line1 line1 {} line1 {} {} {{element select {Plot 1} line1}}}
+
+test parity-7.2 {track and polar coordinates use the live graph mappings} -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set result {}
+    foreach type {trackgraph polar} {
+        set p [::app::plot add -type $type]
+        set w [dict get [::spicetracesurfer::gui::commands::Graph $::app::session [dict create plot $p]] window]
+        set g [$w subwidget graph]
+        update
+        set x [expr {int([$g extents leftmargin]+[$g extents plotwidth]/2)}]
+        set y [expr {int([$g extents topmargin]+[$g extents plotheight]/2)}]
+        set info [::app::view coordinates $p $x $y]
+        lappend result [expr {[dict get $info track] ne {}}] [expr {[llength [dict get $info axes]] >= 2}]
+    }
+    set result
+} -cleanup ::app::cleanup -result {1 1 0 1}
+
+test parity-8.1 {automate real vector forms with retry, reset, cancellation and export} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory forms]
+    set p {Plot 1}
+} -body {
+    ::app::record start
+    set result {}
+    foreach format {ps svg pdf} {
+        set file [file join $dir "test file.$format"]
+        set ::app::form {}
+        after 0 [list apply {{p file} {
+            try {
+                set info [::app::plot exportinfo $p]
+                set old [::app::plot exportdraft $p]
+                ::app::plot exportdraft $p {width badDimension}
+                set failed [catch {::app::plot exportaccept $p $file}]
+                set retained [dict get [::app::plot exportdraft $p] width]
+                set reset [expr {[::app::plot exportreset $p] eq $old}]
+                ::app::plot exportdraft $p {decorations false}
+                ::app::plot exportaccept $p $file
+                set ::app::form [list [dict get $info format] $failed $retained $reset [expr {[file size $file] > 0}]]
+            } finally {
+                ::app::plot exportcancel $p
+            }
+        }} $p $file]
+        ::app::plot exportdialog $p $format
+        lappend result $::app::form [::app::plot exportinfo $p]
+    }
+    after 0 [list ::app::plot exportcancel $p]
+    ::app::plot exportdialog $p eps
+    lappend result [::app::record stop]
+} -cleanup {
+    unset -nocomplain ::app::form
+    removeDirectory forms
+    ::app::cleanup
+} -result {{ps 1 badDimension 1 1} {} {svg 1 badDimension 1 1} {} {pdf 1 badDimension 1 1} {} {}}
 
 test consoleMenus-1.1 {embedded menus omit close, calculator, font and help on both surfaces} \
         -constraints displayAvailable -setup {

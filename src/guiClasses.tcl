@@ -804,6 +804,150 @@ namespace eval ::spicetracesurfer::gui {
         variables and layout. One successful command produces one recording entry, including
         when it changes several settings. The application preference dictionary stays unchanged.
 
+        Embedded close and exit shortcuts use `panel hide Console`. Restore the same input and
+        history with `panel show Console`. Use `session close` to end the application session.
+
+        ### Tree fitting and recursive navigation
+
+        Alt+double-click (Option on Aqua) submits `data autofit` for every visible column.
+        Replay measures the current contents again. A one-time fit pins Axis until automatic
+        sizing is enabled again. Use the asterisk key to expand the focused subtree recursively.
+
+        ```tcl
+        data autofit {name type}
+        data expand -path [list input.raw] -recursive true
+        data collapse -path [list input.raw] -recursive true
+        ```
+
+        ### Console input and history
+
+        Drive the editable suffix from a script or event callback while TkCon is waiting for input.
+        When typing these operations in TkCon itself, schedule draft changes with `after idle` so
+        they run after the prompt returns. An empty draft is distinct from an omitted argument.
+
+        ```tcl
+        console draft {plot list}
+        console submit
+        set entries [console history]
+        console recall [lindex [dict keys $entries] end]
+        console cancel
+        ```
+
+        History IDs refer to retained Tcl history. Recall only fills the draft unless `-execute true`
+        is requested. Submit uses the active namespace, normal TkCon history, error handling and
+        multiline processing. Results appear in the transcript. Only replayable application actions
+        inside submitted scripts enter the recorder. Search is literal and returns empty on a miss.
+
+        ### Console tools
+
+        `console namespace` reads the active context or selects an existing absolute namespace.
+        Use `::app::session context app` to return from a custom namespace. Load runs a trusted
+        script there. Save writes a transcript, distinct from the replay commands in `record save`.
+        Existing destinations require `-force true`. Omit the load path or use `console saveas`
+        for native file selection.
+
+        ```tcl
+        console save output.txt -type stdout
+        console select limit end-1c
+        console copy
+        console find warning -case false
+        console zoom 12
+        ```
+
+        Selection uses Tk text indices and an exclusive end. Cut protects output. Paste uses
+        TkCon's usual handling, including **execution of multiline clipboard input**. Find without
+        arguments opens the search window. Use `console inspect` for context-sensitive viewers,
+        `console error` for error details and `console packages` for the package manager.
+        Console zoom affects the embedded fonts alone. The zoom shortcuts and direct edits are
+        replayable. File contents, selections, clipboard contents and namespace changes are excluded.
+
+        ### Navigating the property sheet
+
+        `session propertyactive` returns a field key. Use `session propertysee` to reveal a
+        row without starting an edit. Explicit activation cancels the current draft like a click.
+        Read-only fields support both operations. Column widths are requested pixels. Value
+        stretches into spare space, and displaying a new sheet remeasures both columns.
+        Navigation and table sizing are transient and excluded from recordings.
+
+        ```tcl
+        session properties plot {Plot 1}
+        session propertyactivate title
+        session propertysee plotgrid
+        session propertycolumn property -width 150
+        session propertyview y scroll 1 pages
+        session propertyview x moveto 0
+        ```
+
+        ### Tree viewport and clipboard
+
+        `data xview` and `data yview` return the two visible fractions. The same syntax applies
+        to `session propertyview x` and `session propertyview y`. Use `moveto` with a fraction or
+        `scroll` with a signed count and `units` or `pages`. Tk selects or inverts rows in expanded
+        branches, including rows outside the viewport. Copy uses Tk's visible columns and headings.
+        These interface actions do not enter replay scripts.
+
+        ```tcl
+        data xview moveto 0
+        data yview scroll -1 pages
+        data selectall
+        data copy
+        data invert
+        ```
+
+        ### Inspecting graph points
+
+        Supply integer pixels relative to the graph drawing widget. The origin is its upper
+        left corner. The toolbar resolves the track and visible interaction axes at that point.
+        `view coordinates` returns pixel, track and axes. Each axis record includes its ID,
+        display label, dimension and transformed value. Points outside the plot or in track gaps
+        return empty. `view closest` returns the RBC hit dictionary including name, x and y.
+        Search defaults come from the plot's crosshair settings. A miss returns empty.
+
+        ```tcl
+        set p {Plot 1}
+        set point [view coordinates $p 180 120]
+        set hit [element identify $p 180 120 -halo 10 -interpolate true]
+        if {$hit ne {}} {
+            element select $p [list $hit] -mode toggle
+        } else {
+            element clear $p
+        }
+        view crosshairs $p -mode current
+        view cursor $p 180 120
+        view cursorinfo $p
+        view clearcursor $p
+        ```
+
+        Select by resolved element name to keep recordings independent of plot size. A manual
+        cursor uses the existing mode and marker styles without moving the system pointer. Motion
+        or a mode change returns control to the mouse. Info reports the nearest hit for closest
+        mode. Cursor placement and clearing are transient, unlike crosshair configuration.
+
+        ### Vector export forms
+
+        `plot exportdialog` waits for the modal form. Schedule automation before opening it.
+        `plot exportinfo` returns empty when closed. Otherwise the result contains format and
+        draft. EPS shares the ps form. PNG goes straight to a native file picker.
+
+        ```tcl
+        set p {Plot 1}
+        after 0 [list apply {{p} {
+            try {
+                plot exportdraft $p {width 800 height 500 decorations true}
+                plot exportaccept $p waveform.svg
+            } finally {
+                plot exportcancel $p
+            }
+        } ::app} $p]
+        plot exportdialog $p svg
+        ```
+
+        Use `plot exportdraft $p` for the available fields, with keys matching the switches of
+        `plot export` without leading dashes. Reset reads current graph settings. Accept with a
+        file writes in the open form's format and can overwrite an existing destination. Omit
+        the file to choose it interactively. Failed writes preserve the draft and restore graph
+        settings. These interactions and output files are excluded from the recorder.
+
         ### Console calculations
 
         Each session starts with an empty `calculation` source. From the application prompt use
@@ -3328,8 +3472,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $manager header $bottomRightNode -title Console
         namespace eval ::app {}
         ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1 -namespace ::app\
+                -closecommand [namespace code {my CloseConsole}]\
                 -contextmenucommand [namespace code {my AddConsoleContexts}]\
                 -errorcommand [namespace code {my RevealConsole}]
+        set ::tkcon::PRIV(event) [::tkcon::EvalSlave history nextid]
+        set ::tkcon::PRIV(cmdbuf) {}
         my InstallConsoleActions
         set WidgetsPaths(console) $bottomRightNodeFrame.console
         WindowReveal watch $WidgetsPaths(console)
@@ -3692,16 +3839,30 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method EditProperty {field} {
         # Validate the field before revealing the sheet or replacing a draft.
         #  field - Property key on the current sheet.
+        my NavigateProperty $field edit
+    }
+    method NavigateProperty {field action} {
+        # Validate before revealing the sheet and dispatching a row action.
+        #  field - Property key, including read-only keys for navigation.
+        #  action - One of edit, activate or see.
         my PropertyAddress
         set editor $WidgetsPaths(properties)
-        ::spicetracesurfer::gui::commands::Call $editor CheckWritable $field
+        if {$action eq {edit}} {
+            ::spicetracesurfer::gui::commands::Call $editor CheckWritable $field
+        } else {
+            ::spicetracesurfer::gui::commands::Call $editor Field $field
+        }
         my InspectorPage properties
         # A script can edit before the queued NotebookTabChanged event places the sheet.
         my ShowInspectorPage
         if {![winfo ismapped $editor]} {
             update idletasks
         }
-        $editor edit $field
+        if {$action eq {edit}} {
+            $editor edit $field
+        } else {
+            ::spicetracesurfer::gui::commands::Call $editor NavigateRow $field $action
+        }
     }
     method CommitProperty {opts} {
         # Use the same editor submission as Return, propagating errors to the caller.
@@ -4594,8 +4755,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my QueueProperties
         return [$trace configure -name]
     }
+    method CloseConsole {widget} {
+        # Hide the pane when TkCon requests closure. Keep its interpreter and input alive.
+        #  widget - Embedded console root passed by TkCon.
+        my GuiAction panel hide Console
+    }
     method InstallConsoleActions {} {
         # Connect both embedded Prefs menus by control variable, independent of labels and entry order.
+        foreach event {ResizeUp ResizeDn ResizeReset} size {in out reset} {
+            bind $::tkcon::PRIV(root) <<TkCon_$event>> [namespace code [list my GuiAction console zoom $size]]
+        }
         classvariable ConsoleOptions
         dict for {option key} $ConsoleOptions {
             dict set controls ::tkcon::OPT($key) $option
@@ -4902,6 +5071,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set data $WidgetsPaths(dataPanel)
         set tree [$data subwidget treeview]
+        set modifier [expr {[tk windowingsystem] eq {aqua} ? "Option" : "Alt"}]
+        bind $tree <$modifier-Double-Button-1> [namespace code {my GuiAction data autofit; break}]
+        bind $tree <asterisk> [namespace code {my ExpandSubtree; break}]
         bind $tree <<TreeviewOpen>> +[namespace code {my BranchChanged expand}]
         bind $tree <<TreeviewClose>> +[namespace code {my BranchChanged collapse}]
     }
@@ -5098,6 +5270,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 
     ### Tree and layout notifications
 
+    method ExpandSubtree {} {
+        # Expand the focused branch and record its descendants in a single operation.
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set row [$tree focus]
+        if {$row ne {} && [llength [$tree children $row]]} {
+            set path [::spicetracesurfer::gui::commands::data::ItemPath $tree $row]
+            my GuiAction data expand -path $path -recursive true
+        }
+    }
     method BranchChanged {operation} {
         # Record an individual branch toggle using the focused row and its ancestors.
         #  operation - Expand or collapse subcommand supplied by the treeview binding.
@@ -5698,6 +5879,52 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         my MeasureTable
         $Viewport xview moveto 0
         $Table yview moveto 0
+    }
+    method ActiveField {} {
+        # Resolve the current table row to a key without exposing numeric indices.
+        if {![catch {$Table index active row} row] && $row > 0} {
+            return [lindex [dict keys $Index] $row-1]
+        }
+        return
+    }
+    method NavigateRow {field action} {
+        # Make a row visible. Explicit activation discards an existing draft like a click.
+        #  field - Validated property key.
+        #  action - Activate or see.
+        set cell [dict get $Index $field],1
+        if {$action eq {activate}} {
+            my cancel
+            $Table selection clear all
+            $Table activate $cell
+            $Table selection set $cell
+        }
+        $Table see $cell
+        return
+    }
+    method SheetColumn {opts} {
+        # Read or set a TkTable pixel width and keep the canvas scroll region in sync.
+        #  opts - Column name and optional requested width.
+        set id [expr {[dict get $opts column] eq {value}}]
+        if {[dict exists $opts width]} {
+            set width [dict get $opts width]
+            if {$width < 1 || $width > 32767} {
+                error {Expected width from 1 to 32767 pixels}
+            }
+            $Table width $id -$width
+            set NaturalWidth [expr {abs([$Table width 0]) + abs([$Table width 1])}]
+            my FitTable
+        }
+        return [expr {abs([$Table width $id])}]
+    }
+    method SheetView {axis request} {
+        # Return viewport fractions after an optional movement.
+        #  axis - x for the canvas or y for TkTable.
+        #  request - Validated Tk scrolling arguments.
+        set widget [expr {$axis eq {x} ? $Viewport : $Table}]
+        if {[llength $request]} {
+            $widget ${axis}view {*}$request
+        }
+        return [$widget ${axis}view]
     }
     method Fields {} {
         # Return public row keys in display order.

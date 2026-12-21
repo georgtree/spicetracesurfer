@@ -471,6 +471,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ destroy\fP
 .br
+\fBPROPERTYEDITOROBJ ActiveField\fP
+.br
 \fBPROPERTYEDITOROBJ cancel\fP
 .br
 \fBPROPERTYEDITOROBJ CanReset\fP
@@ -499,9 +501,15 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ MeasureTable\fP
 .br
+\fBPROPERTYEDITOROBJ NavigateRow\fP \fIfield action\fP
+.br
 \fBPROPERTYEDITOROBJ refreshStyle\fP
 .br
 \fBPROPERTYEDITOROBJ ResetSheet\fP
+.br
+\fBPROPERTYEDITOROBJ SheetColumn\fP \fIopts\fP
+.br
+\fBPROPERTYEDITOROBJ SheetView\fP \fIaxis request\fP
 .br
 \fBPROPERTYEDITOROBJ SizeDropdown\fP \fIinput\fP
 .br
@@ -551,6 +559,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ Close\fP
 .br
+\fBSESSIONOBJ CloseConsole\fP \fIwidget\fP
+.br
 \fBSESSIONOBJ CommitProperty\fP \fIopts\fP
 .br
 \fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
@@ -588,6 +598,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ EvaluateScript\fP \fIscript\fP
 .br
 \fBSESSIONOBJ Execute\fP \fIgroup operation ?args?\fP
+.br
+\fBSESSIONOBJ ExpandSubtree\fP
 .br
 \fBSESSIONOBJ FileSourceKey\fP \fIsource\fP
 .br
@@ -628,6 +640,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ NameDraft\fP \fIopts ?submit?\fP
 .br
 \fBSESSIONOBJ NameEdit\fP
+.br
+\fBSESSIONOBJ NavigateProperty\fP \fIfield action\fP
 .br
 \fBSESSIONOBJ NewTab\fP \fIbook\fP
 .br
@@ -1684,6 +1698,157 @@ ConfigurationQuery treats this as a settings command with zero address words\&. 
 bypass the recorder\&. Argparse validates an entire edit before ConsoleSettings updates
 variables and layout\&. One successful command produces one recording entry, including
 when it changes several settings\&. The application preference dictionary stays unchanged\&.
+.PP
+Embedded close and exit shortcuts use panel hide Console\&. Restore the same input and
+history with panel show Console\&. Use session close to end the application session\&.
+.SS "TREE FITTING AND RECURSIVE NAVIGATION"
+.PP
+Alt+double-click (Option on Aqua) submits data autofit for every visible column\&.
+Replay measures the current contents again\&. A one-time fit pins Axis until automatic
+sizing is enabled again\&. Use the asterisk key to expand the focused subtree recursively\&.
+.PP
+.RS 4n
+.nf
+data autofit {name type}
+data expand -path [list input\&.raw] -recursive true
+data collapse -path [list input\&.raw] -recursive true
+.fi
+.RE
+.SS "CONSOLE INPUT AND HISTORY"
+.PP
+Drive the editable suffix from a script or event callback while TkCon is waiting for input\&.
+When typing these operations in TkCon itself, schedule draft changes with after idle so
+they run after the prompt returns\&. An empty draft is distinct from an omitted argument\&.
+.PP
+.RS 4n
+.nf
+console draft {plot list}
+console submit
+set entries [console history]
+console recall [lindex [dict keys $entries] end]
+console cancel
+.fi
+.RE
+.PP
+History IDs refer to retained Tcl history\&. Recall only fills the draft unless -execute true
+is requested\&. Submit uses the active namespace, normal TkCon history, error handling and
+multiline processing\&. Results appear in the transcript\&. Only replayable application actions
+inside submitted scripts enter the recorder\&. Search is literal and returns empty on a miss\&.
+.SS "CONSOLE TOOLS"
+.PP
+console namespace reads the active context or selects an existing absolute namespace\&.
+Use ::app::session context app to return from a custom namespace\&. Load runs a trusted
+script there\&. Save writes a transcript, distinct from the replay commands in record save\&.
+Existing destinations require -force true\&. Omit the load path or use console saveas
+for native file selection\&.
+.PP
+.RS 4n
+.nf
+console save output\&.txt -type stdout
+console select limit end-1c
+console copy
+console find warning -case false
+console zoom 12
+.fi
+.RE
+.PP
+Selection uses Tk text indices and an exclusive end\&. Cut protects output\&. Paste uses
+TkCon's usual handling, including \fBexecution of multiline clipboard input\fP\&. Find without
+arguments opens the search window\&. Use console inspect for context-sensitive viewers,
+console error for error details and console packages for the package manager\&.
+Console zoom affects the embedded fonts alone\&. The zoom shortcuts and direct edits are
+replayable\&. File contents, selections, clipboard contents and namespace changes are excluded\&.
+.SS "NAVIGATING THE PROPERTY SHEET"
+.PP
+session propertyactive returns a field key\&. Use session propertysee to reveal a
+row without starting an edit\&. Explicit activation cancels the current draft like a click\&.
+Read-only fields support both operations\&. Column widths are requested pixels\&. Value
+stretches into spare space, and displaying a new sheet remeasures both columns\&.
+Navigation and table sizing are transient and excluded from recordings\&.
+.PP
+.RS 4n
+.nf
+session properties plot {Plot 1}
+session propertyactivate title
+session propertysee plotgrid
+session propertycolumn property -width 150
+session propertyview y scroll 1 pages
+session propertyview x moveto 0
+.fi
+.RE
+.SS "TREE VIEWPORT AND CLIPBOARD"
+.PP
+data xview and data yview return the two visible fractions\&. The same syntax applies
+to session propertyview x and session propertyview y\&. Use moveto with a fraction or
+scroll with a signed count and units or pages\&. Tk selects or inverts rows in expanded
+branches, including rows outside the viewport\&. Copy uses Tk's visible columns and headings\&.
+These interface actions do not enter replay scripts\&.
+.PP
+.RS 4n
+.nf
+data xview moveto 0
+data yview scroll -1 pages
+data selectall
+data copy
+data invert
+.fi
+.RE
+.SS "INSPECTING GRAPH POINTS"
+.PP
+Supply integer pixels relative to the graph drawing widget\&. The origin is its upper
+left corner\&. The toolbar resolves the track and visible interaction axes at that point\&.
+view coordinates returns pixel, track and axes\&. Each axis record includes its ID,
+display label, dimension and transformed value\&. Points outside the plot or in track gaps
+return empty\&. view closest returns the RBC hit dictionary including name, x and y\&.
+Search defaults come from the plot's crosshair settings\&. A miss returns empty\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set point [view coordinates $p 180 120]
+set hit [element identify $p 180 120 -halo 10 -interpolate true]
+if {$hit ne {}} {
+    element select $p [list $hit] -mode toggle
+} else {
+    element clear $p
+}
+view crosshairs $p -mode current
+view cursor $p 180 120
+view cursorinfo $p
+view clearcursor $p
+.fi
+.RE
+.PP
+Select by resolved element name to keep recordings independent of plot size\&. A manual
+cursor uses the existing mode and marker styles without moving the system pointer\&. Motion
+or a mode change returns control to the mouse\&. Info reports the nearest hit for closest
+mode\&. Cursor placement and clearing are transient, unlike crosshair configuration\&.
+.SS "VECTOR EXPORT FORMS"
+.PP
+plot exportdialog waits for the modal form\&. Schedule automation before opening it\&.
+plot exportinfo returns empty when closed\&. Otherwise the result contains format and
+draft\&. EPS shares the ps form\&. PNG goes straight to a native file picker\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+after 0 [list apply {{p} {
+    try {
+        plot exportdraft $p {width 800 height 500 decorations true}
+        plot exportaccept $p waveform\&.svg
+    } finally {
+        plot exportcancel $p
+    }
+} ::app} $p]
+plot exportdialog $p svg
+.fi
+.RE
+.PP
+Use plot exportdraft $p for the available fields, with keys matching the switches of
+plot export without leading dashes\&. Reset reads current graph settings\&. Accept with a
+file writes in the open form's format and can overwrite an existing destination\&. Omit
+the file to choose it interactively\&. Failed writes preserve the draft and restore graph
+settings\&. These interactions and output files are excluded from the recorder\&.
 .SS "CONSOLE CALCULATIONS"
 .PP
 Each session starts with an empty calculation source\&. From the application prompt use
@@ -7607,6 +7772,9 @@ Constructor for the class\&.
 destructor
 Destructor for the class\&.
 .TP
+ActiveField
+Resolve the current table row to a key without exposing numeric indices\&.
+.TP
 cancel
 Removing the embedded window also destroys the temporary ttk editor\&.
 .TP
@@ -7649,11 +7817,20 @@ Fill the viewport when the two columns fit and scroll the excess otherwise\&.
 MeasureTable
 Size each column for its widest literal value, including padding and the heading\&.
 .TP
+NavigateRow
+Make a row visible\&. Explicit activation discards an existing draft like a click\&.
+.TP
 refreshStyle
 Match the classic table and its selection tags to the current ttk palette and fonts\&.
 .TP
 ResetSheet
 Discard any draft before restoring the inspected object\&.
+.TP
+SheetColumn
+Read or set a TkTable pixel width and keep the canvas scroll region in sync\&.
+.TP
+SheetView
+Return viewport fractions after an optional movement\&.
 .TP
 SizeDropdown
 Widen the list at posting time without changing the embedded editor or table geometry\&.
@@ -7692,6 +7869,16 @@ Frame pathname\&.
 .RE
 .RS 4n
 \fBPROPERTYEDITOROBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBActiveField\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Resolve the current table row to a key without exposing numeric indices\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ ActiveField\fP
 .br
 .RE
 .PP
@@ -7919,6 +8106,26 @@ Size each column for its widest literal value, including padding and the heading
 .RE
 .PP
 .RS -4n
+\fBNavigateRow\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Make a row visible\&. Explicit activation discards an existing draft like a click\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ NavigateRow\fP \fIfield action\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Validated property key\&.
+.TP
+action
+Activate or see\&.
+.RE
+.PP
+.RS -4n
 \fBrefreshStyle\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
@@ -7936,6 +8143,43 @@ Discard any draft before restoring the inspected object\&.
 .RS 4n
 \fBPROPERTYEDITOROBJ ResetSheet\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBSheetColumn\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Read or set a TkTable pixel width and keep the canvas scroll region in sync\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ SheetColumn\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Column name and optional requested width\&.
+.RE
+.PP
+.RS -4n
+\fBSheetView\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Return viewport fractions after an optional movement\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ SheetView\fP \fIaxis request\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+X for the canvas or y for TkTable\&.
+.TP
+request
+Validated Tk scrolling arguments\&.
 .RE
 .PP
 .RS -4n
@@ -8087,6 +8331,9 @@ Forget the target and any queued notification referring to it\&.
 Close
 Destroy the session in response to a close request\&.
 .TP
+CloseConsole
+Hide the pane when TkCon requests closure\&. Keep its interpreter and input alive\&.
+.TP
 CommitProperty
 Use the same editor submission as Return, propagating errors to the caller\&.
 .TP
@@ -8143,6 +8390,9 @@ Evaluate synchronously, keeping the current TkCon prompt and namespace\&.
 .TP
 Execute
 Run the same public operation for a GUI callback, a console command or a replay script\&.
+.TP
+ExpandSubtree
+Expand the focused branch and record its descendants in a single operation\&.
 .TP
 FileSourceKey
 Check ownership and availability before an operation can change the tree or plots\&.
@@ -8203,6 +8453,9 @@ Operate on the same live entry for draft changes and direct submissions\&.
 .TP
 NameEdit
 Resolve the live inline editor to a public target without consulting keyboard focus\&.
+.TP
+NavigateProperty
+Validate before revealing the sheet and dispatching a row action\&.
 .TP
 NewTab
 Handle the plot notebook's add button through the tab ensemble\&.
@@ -8725,6 +8978,23 @@ Destroy the session in response to a close request\&.
 .RE
 .PP
 .RS -4n
+\fBCloseConsole\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Hide the pane when TkCon requests closure\&. Keep its interpreter and input alive\&.
+.RS 4n
+\fBSESSIONOBJ CloseConsole\fP \fIwidget\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+widget
+Embedded console root passed by TkCon\&.
+.RE
+.PP
+.RS -4n
 \fBCommitProperty\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -9052,6 +9322,16 @@ so their Apply callbacks can submit independent changes\&.
 \fBReturn value\fR
 .PP
 The ensemble result\&. Command errors propagate to the caller\&.
+.PP
+.RS -4n
+\fBExpandSubtree\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Expand the focused branch and record its descendants in a single operation\&.
+.RS 4n
+\fBSESSIONOBJ ExpandSubtree\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBFileSourceKey\fR (::spicetracesurfer::gui::Session)
@@ -9412,6 +9692,26 @@ Resolve the live inline editor to a public target without consulting keyboard fo
 \fBReturn value\fR
 .PP
 Kind, committed target and draft, or empty when idle\&.
+.PP
+.RS -4n
+\fBNavigateProperty\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Validate before revealing the sheet and dispatching a row action\&.
+.RS 4n
+\fBSESSIONOBJ NavigateProperty\fP \fIfield action\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Property key, including read-only keys for navigation\&.
+.TP
+action
+One of edit, activate or see\&.
+.RE
 .PP
 .RS -4n
 \fBNewTab\fR (::spicetracesurfer::gui::Session)

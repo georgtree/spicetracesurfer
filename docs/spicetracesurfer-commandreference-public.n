@@ -31,9 +31,57 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBconsole -help\fP
 .br
+\fBconsole about\fP
+.br
+\fBconsole cancel\fP
+.br
+\fBconsole clear\fP
+.br
 \fBconsole configure\fP \fI?-option?\fP
 .br
 \fBconsole configure\fP \fI?-option value \&.\&.\&.?\fP
+.br
+\fBconsole copy\fP
+.br
+\fBconsole cut\fP
+.br
+\fBconsole draft\fP \fI?text?\fP
+.br
+\fBconsole error\fP
+.br
+\fBconsole find\fP \fI?text? ?-case boolean? ?-regexp boolean?\fP
+.br
+\fBconsole history\fP
+.br
+\fBconsole inspect\fP \fIkind name\fP
+.br
+\fBconsole load\fP \fI?file?\fP
+.br
+\fBconsole namespace\fP \fI?name?\fP
+.br
+\fBconsole next\fP
+.br
+\fBconsole packages\fP
+.br
+\fBconsole paste\fP
+.br
+\fBconsole previous\fP
+.br
+\fBconsole recall\fP \fIid ?-execute boolean?\fP
+.br
+\fBconsole save\fP \fIfile ?-type part? ?-force boolean?\fP
+.br
+\fBconsole saveas\fP \fI?-type part?\fP
+.br
+\fBconsole searchhistory\fP \fItext ?-direction previous|next?\fP
+.br
+\fBconsole select\fP \fI?all|none|first last?\fP
+.br
+\fBconsole submit\fP
+.br
+\fBconsole text\fP
+.br
+\fBconsole zoom\fP \fI?size?\fP
 .br
 \fBdata\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -41,11 +89,13 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata activate\fP \fI?path?\fP
 .br
+\fBdata autofit\fP \fI?columns?\fP
+.br
 \fBdata browse\fP \fI?-type type?\fP
 .br
 \fBdata clear\fP
 .br
-\fBdata collapse\fP \fI?-path path?\fP
+\fBdata collapse\fP \fI?-path path? ?-recursive boolean?\fP
 .br
 \fBdata column\fP \fIcolumn ?-option?\fP
 .br
@@ -53,9 +103,11 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata columns\fP \fI?order?\fP
 .br
+\fBdata copy\fP
+.br
 \fBdata editname\fP \fIsource\fP
 .br
-\fBdata expand\fP \fI?-path path?\fP
+\fBdata expand\fP \fI?-path path? ?-recursive boolean?\fP
 .br
 \fBdata expanded\fP \fIpath\fP
 .br
@@ -64,6 +116,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBdata hasfocus\fP
 .br
 \fBdata info\fP \fIsource\fP
+.br
+\fBdata invert\fP
 .br
 \fBdata list\fP
 .br
@@ -79,7 +133,13 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata select\fP \fIpaths ?-mode mode?\fP
 .br
+\fBdata selectall\fP
+.br
 \fBdata selected\fP
+.br
+\fBdata xview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+\fBdata yview\fP \fI?moveto fraction|scroll count units|pages?\fP
 .br
 \fBdialog\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -118,6 +178,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBelement hidden\fP \fIplot\fP
 .br
 \fBelement hide\fP \fIplot ?-elements names?\fP
+.br
+\fBelement identify\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
 .br
 \fBelement info\fP \fIplot element\fP
 .br
@@ -183,7 +245,17 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBplot export\fP \fIplot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value? ?-paperheight value? ?-colormode value?\fP
 .br
+\fBplot exportaccept\fP \fIplot ?file?\fP
+.br
+\fBplot exportcancel\fP \fIplot\fP
+.br
 \fBplot exportdialog\fP \fIplot format\fP
+.br
+\fBplot exportdraft\fP \fIplot ?changes?\fP
+.br
+\fBplot exportinfo\fP \fIplot\fP
+.br
+\fBplot exportreset\fP \fIplot\fP
 .br
 \fBplot focus\fP \fIpane\fP
 .br
@@ -305,13 +377,23 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession properties\fP \fIkind target ?member? ?-track track?\fP
 .br
+\fBsession propertyactivate\fP \fIfield\fP
+.br
+\fBsession propertyactive\fP
+.br
+\fBsession propertycolumn\fP \fIcolumn ?-width pixels?\fP
+.br
 \fBsession propertydraft\fP \fI?value?\fP
 .br
 \fBsession propertyinfo\fP \fIfield\fP
 .br
 \fBsession propertylist\fP
 .br
+\fBsession propertysee\fP \fIfield\fP
+.br
 \fBsession propertytarget\fP
+.br
+\fBsession propertyview\fP \fIaxis ?moveto fraction|scroll count units|pages?\fP
 .br
 \fBsession resetproperties\fP
 .br
@@ -381,9 +463,19 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBview cancel\fP \fIplot\fP
 .br
+\fBview clearcursor\fP \fIplot\fP
+.br
+\fBview closest\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
+.br
+\fBview coordinates\fP \fIplot x y\fP
+.br
 \fBview crosshairs\fP \fIplot ?option?\fP
 .br
 \fBview crosshairs\fP \fIplot option value ?option value \&.\&.\&.?\fP
+.br
+\fBview cursor\fP \fIplot x y\fP
+.br
+\fBview cursorinfo\fP \fIplot\fP
 .br
 \fBview get\fP \fIplot ?-axes axes? ?-track name?\fP
 .br
@@ -786,8 +878,80 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIabout\fP
+Show TkCon version information\&.
+.TP
+\fIcancel\fP
+Discard pending input\&.
+.TP
+\fIclear\fP
+Clear the transcript and retain pending input\&.
+.TP
 \fIconfigure\fP
 Query or edit the embedded console's Prefs menu settings\&.
+.TP
+\fIcopy\fP
+Copy selected text\&.
+.TP
+\fIcut\fP
+Cut selected input or copy protected output\&.
+.TP
+\fIdraft\fP
+Read or replace pending input without executing it\&.
+.TP
+\fIerror\fP
+Show the last TkCon error details\&.
+.TP
+\fIfind\fP
+Highlight matches or open the Find dialog\&.
+.TP
+\fIhistory\fP
+Return retained command IDs and scripts in chronological order\&.
+.TP
+\fIinspect\fP
+Open the TkCon viewer for a procedure, variable or file\&.
+.TP
+\fIload\fP
+Source a trusted Tcl script in the current console context\&.
+.TP
+\fInamespace\fP
+Read or switch to an existing absolute Tcl namespace\&.
+.TP
+\fInext\fP
+Recall the next command or restore saved input\&.
+.TP
+\fIpackages\fP
+Open the embedded package manager\&.
+.TP
+\fIpaste\fP
+Paste clipboard text using TkCon including multiline execution\&.
+.TP
+\fIprevious\fP
+Recall the previous command\&.
+.TP
+\fIrecall\fP
+Recall a retained history entry into the input\&.
+.TP
+\fIsave\fP
+Save a console transcript to a file\&.
+.TP
+\fIsaveas\fP
+Choose a console transcript destination\&.
+.TP
+\fIsearchhistory\fP
+Search history by literal substring and return matching input\&.
+.TP
+\fIselect\fP
+Query or change the console text selection\&.
+.TP
+\fIsubmit\fP
+Submit pending input through TkCon in the active context\&.
+.TP
+\fItext\fP
+Return the complete transcript including pending input\&.
+.TP
+\fIzoom\fP
+Read or adjust the local TkCon font size\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -810,6 +974,36 @@ defaults\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBconsole about\fR (::commandReference::public)
+.RE
+.PP
+Show TkCon version information\&.
+.RS 4n
+\fBconsole about\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole cancel\fR (::commandReference::public)
+.RE
+.PP
+Discard pending input\&.
+.RS 4n
+\fBconsole cancel\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole clear\fR (::commandReference::public)
+.RE
+.PP
+Clear the transcript and retain pending input\&.
+.RS 4n
+\fBconsole clear\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBconsole configure\fR (::commandReference::public)
@@ -856,6 +1050,317 @@ Show the console status bar\&.
 A settings dictionary, one value or an empty string after a change\&.
 .PP
 .RS -4n
+\fBconsole copy\fR (::commandReference::public)
+.RE
+.PP
+Copy selected text\&.
+.RS 4n
+\fBconsole copy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole cut\fR (::commandReference::public)
+.RE
+.PP
+Cut selected input or copy protected output\&.
+.RS 4n
+\fBconsole cut\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole draft\fR (::commandReference::public)
+.RE
+.PP
+Read or replace pending input without executing it\&.
+.RS 4n
+\fBconsole draft\fP \fI?text?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+text
+Literal input including newlines\&.
+.RE
+.PP
+.RS -4n
+\fBconsole error\fR (::commandReference::public)
+.RE
+.PP
+Show the last TkCon error details\&.
+.RS 4n
+\fBconsole error\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole find\fR (::commandReference::public)
+.RE
+.PP
+Highlight matches or open the Find dialog\&.
+.RS 4n
+\fBconsole find\fP \fI?text? ?-case boolean? ?-regexp boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+text
+Search text, empty clears matches\&.
+.TP
+-case value
+Case sensitive\&.
+.TP
+-regexp value
+Use a regular expression\&.
+.RE
+.PP
+.RS -4n
+\fBconsole history\fR (::commandReference::public)
+.RE
+.PP
+Return retained command IDs and scripts in chronological order\&.
+.RS 4n
+\fBconsole history\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole inspect\fR (::commandReference::public)
+.RE
+.PP
+Open the TkCon viewer for a procedure, variable or file\&.
+.RS 4n
+\fBconsole inspect\fP \fIkind name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Object kind\&.
+.TP
+name
+Object name or file path\&.
+.RE
+.PP
+.RS -4n
+\fBconsole load\fR (::commandReference::public)
+.RE
+.PP
+Source a trusted Tcl script in the current console context\&.
+.RS 4n
+\fBconsole load\fP \fI?file?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Script path or omit to open the file picker\&.
+.RE
+.PP
+.RS -4n
+\fBconsole namespace\fR (::commandReference::public)
+.RE
+.PP
+Read or switch to an existing absolute Tcl namespace\&.
+.RS 4n
+\fBconsole namespace\fP \fI?name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Absolute namespace name\&.
+.RE
+.PP
+.RS -4n
+\fBconsole next\fR (::commandReference::public)
+.RE
+.PP
+Recall the next command or restore saved input\&.
+.RS 4n
+\fBconsole next\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole packages\fR (::commandReference::public)
+.RE
+.PP
+Open the embedded package manager\&.
+.RS 4n
+\fBconsole packages\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole paste\fR (::commandReference::public)
+.RE
+.PP
+Paste clipboard text using TkCon including multiline execution\&.
+.RS 4n
+\fBconsole paste\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole previous\fR (::commandReference::public)
+.RE
+.PP
+Recall the previous command\&.
+.RS 4n
+\fBconsole previous\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole recall\fR (::commandReference::public)
+.RE
+.PP
+Recall a retained history entry into the input\&.
+.RS 4n
+\fBconsole recall\fP \fIid ?-execute boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Positive history ID\&.
+.TP
+-execute value
+Immediately submit as in the History menu\&.
+.RE
+.PP
+.RS -4n
+\fBconsole save\fR (::commandReference::public)
+.RE
+.PP
+Save a console transcript to a file\&.
+.RS 4n
+\fBconsole save\fP \fIfile ?-type part? ?-force boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Destination file\&.
+.TP
+-force value
+Replace an existing file\&.
+.TP
+-type value
+Part of the transcript to save\&.
+.RE
+.PP
+.RS -4n
+\fBconsole saveas\fR (::commandReference::public)
+.RE
+.PP
+Choose a console transcript destination\&.
+.RS 4n
+\fBconsole saveas\fP \fI?-type part?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-type value
+Part of the transcript to save\&.
+.RE
+.PP
+.RS -4n
+\fBconsole searchhistory\fR (::commandReference::public)
+.RE
+.PP
+Search history by literal substring and return matching input\&.
+.RS 4n
+\fBconsole searchhistory\fP \fItext ?-direction previous|next?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+text
+Nonempty substring\&.
+.TP
+-direction value
+Search direction\&.
+.RE
+.PP
+.RS -4n
+\fBconsole select\fR (::commandReference::public)
+.RE
+.PP
+Query or change the console text selection\&.
+.RS 4n
+\fBconsole select\fP \fI?all|none|first last?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+first
+Tk text index, all or none\&.
+.TP
+last
+Exclusive end index\&.
+.RE
+.PP
+.RS -4n
+\fBconsole submit\fR (::commandReference::public)
+.RE
+.PP
+Submit pending input through TkCon in the active context\&.
+.RS 4n
+\fBconsole submit\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole text\fR (::commandReference::public)
+.RE
+.PP
+Return the complete transcript including pending input\&.
+.RS 4n
+\fBconsole text\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconsole zoom\fR (::commandReference::public)
+.RE
+.PP
+Read or adjust the local TkCon font size\&.
+.RS 4n
+\fBconsole zoom\fP \fI?size?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+size
+Point size from 6 to 64 or in, out or reset\&.
+.RE
+.PP
+.RS -4n
 \fBdata\fR (::commandReference::public)
 .RE
 .PP
@@ -878,6 +1383,9 @@ List the operations available in this command group\&.
 \fIactivate\fP
 Reveal Data and give the tree keyboard focus, preserving its selection\&.
 .TP
+\fIautofit\fP
+Size visible columns once using Tk's heading and row measurements\&.
+.TP
 \fIbrowse\fP
 Choose a file and submit the selected path to data open\&.
 .TP
@@ -892,6 +1400,9 @@ Query or edit a data tree column, including a hidden one\&.
 .TP
 \fIcolumns\fP
 Read or replace the visible tree columns in display order\&.
+.TP
+\fIcopy\fP
+Copy selected rows in visible column order using Tk clipboard formatting\&.
 .TP
 \fIeditname\fP
 Open the source name editor\&. Acceptance uses the normal data rename recording path\&.
@@ -910,6 +1421,9 @@ Check whether the tree itself has keyboard focus, excluding the inline name edit
 .TP
 \fIinfo\fP
 Read source properties\&.
+.TP
+\fIinvert\fP
+Invert selection among visible rows\&.
 .TP
 \fIlist\fP
 List registered sources in opening order\&.
@@ -932,8 +1446,17 @@ Reveal Data, open ancestors and scroll to a row without selecting it\&.
 \fIselect\fP
 Change tree selection without moving item focus or opening branches\&.
 .TP
+\fIselectall\fP
+Select all visible rows in the data tree\&.
+.TP
 \fIselected\fP
 Inspect the data tree selection\&.
+.TP
+\fIxview\fP
+Read or scroll the data tree on the x axis\&.
+.TP
+\fIyview\fP
+Read or scroll the data tree on the y axis\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -984,6 +1507,27 @@ the row without transferring keyboard focus\&.
 An empty string\&.
 .PP
 .RS -4n
+\fBdata autofit\fR (::commandReference::public)
+.RE
+.PP
+Size visible columns once using Tk's heading and row measurements\&.
+.RS 4n
+\fBdata autofit\fP \fI?columns?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+columns
+Optional list of visible column names\&. Omit for all visible columns\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Final pixel widths keyed by logical name\&.
+.PP
+.RS -4n
 \fBdata browse\fR (::commandReference::public)
 .RE
 .PP
@@ -1024,7 +1568,7 @@ An empty string\&.
 .PP
 Collapse all branches or one source or RAW plot\&.
 .RS 4n
-\fBdata collapse\fP \fI?-path path?\fP
+\fBdata collapse\fP \fI?-path path? ?-recursive boolean?\fP
 .br
 .RE
 .PP
@@ -1039,6 +1583,11 @@ Tcl list containing a source name and optionally a RAW plot name\&.
 .PP
 Omit -path to affect all branches\&. To address one RAW plot, use data collapse -path [list $source
 plot0]\&.
+.RS 4n
+.TP
+-recursive boolean
+Include descendants of the requested branch\&.
+.RE
 .PP
 \fBReturn value\fR
 .PP
@@ -1101,6 +1650,16 @@ Optional list starting with name followed by any subset of type, numtype, length
 The visible column names in order\&.
 .PP
 .RS -4n
+\fBdata copy\fR (::commandReference::public)
+.RE
+.PP
+Copy selected rows in visible column order using Tk clipboard formatting\&.
+.RS 4n
+\fBdata copy\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBdata editname\fR (::commandReference::public)
 .RE
 .PP
@@ -1127,7 +1686,7 @@ An empty string without waiting for the edit\&.
 .PP
 Expand all branches or one source or RAW plot\&.
 .RS 4n
-\fBdata expand\fP \fI?-path path?\fP
+\fBdata expand\fP \fI?-path path? ?-recursive boolean?\fP
 .br
 .RE
 .PP
@@ -1142,6 +1701,11 @@ Tcl list containing a source name and optionally a RAW plot name\&.
 .PP
 Omit -path to affect all branches\&. To address one RAW plot, use data expand -path [list $source
 plot0]\&.
+.RS 4n
+.TP
+-recursive boolean
+Include descendants of the requested branch\&.
+.RE
 .PP
 \fBReturn value\fR
 .PP
@@ -1224,6 +1788,16 @@ Source name\&.
 .PP
 A dictionary with name, type and renameEnabled\&. File sources also report filepath, filetype and
 the RAW dialect or CSV reader settings\&.
+.PP
+.RS -4n
+\fBdata invert\fR (::commandReference::public)
+.RE
+.PP
+Invert selection among visible rows\&.
+.RS 4n
+\fBdata invert\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBdata list\fR (::commandReference::public)
@@ -1401,6 +1975,16 @@ Replace the selection (default), add rows or toggle each distinct row once\&.
 Selected paths in tree order\&.
 .PP
 .RS -4n
+\fBdata selectall\fR (::commandReference::public)
+.RE
+.PP
+Select all visible rows in the data tree\&.
+.RS 4n
+\fBdata selectall\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBdata selected\fR (::commandReference::public)
 .RE
 .PP
@@ -1413,6 +1997,52 @@ Inspect the data tree selection\&.
 \fBReturn value\fR
 .PP
 Selected paths in tree order\&.
+.PP
+.RS -4n
+\fBdata xview\fR (::commandReference::public)
+.RE
+.PP
+Read or scroll the data tree on the x axis\&.
+.RS 4n
+\fBdata xview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Viewport operation\&.
+.TP
+amount
+Fraction or signed scroll count\&.
+.TP
+units
+Scroll distance unit\&.
+.RE
+.PP
+.RS -4n
+\fBdata yview\fR (::commandReference::public)
+.RE
+.PP
+Read or scroll the data tree on the y axis\&.
+.RS 4n
+\fBdata yview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Viewport operation\&.
+.TP
+amount
+Fraction or signed scroll count\&.
+.TP
+units
+Scroll distance unit\&.
+.RE
 .PP
 .RS -4n
 \fBdialog\fR (::commandReference::public)
@@ -1666,6 +2296,9 @@ List hidden waveforms in graph enumeration order\&.
 \fIhide\fP
 Hide waveforms and remove them from the active selection\&.
 .TP
+\fIidentify\fP
+Return the closest waveform name without changing selection\&.
+.TP
 \fIinfo\fP
 Read element properties\&.
 .TP
@@ -1879,6 +2512,35 @@ The legend, data bindings, axes and styles remain available\&. An empty list cha
 \fBReturn value\fR
 .PP
 The element names that changed\&.
+.PP
+.RS -4n
+\fBelement identify\fR (::commandReference::public)
+.RE
+.PP
+Return the closest waveform name without changing selection\&.
+.RS 4n
+\fBelement identify\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.TP
+-halo value
+Maximum pixel distance\&.
+.TP
+-interpolate value
+Search between samples\&.
+.RE
 .PP
 .RS -4n
 \fBelement info\fR (::commandReference::public)
@@ -2583,8 +3245,23 @@ Open the plot name editor\&. Acceptance uses the normal plot rename recording pa
 \fIexport\fP
 Save the plot using its current export settings\&.
 .TP
+\fIexportaccept\fP
+Write the draft and dismiss the form after success\&.
+.TP
+\fIexportcancel\fP
+Dismiss the vector export form without applying its draft\&.
+.TP
 \fIexportdialog\fP
 Open the corresponding plot export dialog and wait for it to close\&.
+.TP
+\fIexportdraft\fP
+Read or edit the open vector export form\&.
+.TP
+\fIexportinfo\fP
+Return format and draft or empty if the vector export dialog is closed\&.
+.TP
+\fIexportreset\fP
+Reset the open export draft from current graph settings\&.
 .TP
 \fIfocus\fP
 Focus a visible pane\&.
@@ -2867,6 +3544,43 @@ export options\&. PDF and SVG support font embedding\&. PostScript settings appl
 The requested output path\&.
 .PP
 .RS -4n
+\fBplot exportaccept\fR (::commandReference::public)
+.RE
+.PP
+Write the draft and dismiss the form after success\&.
+.RS 4n
+\fBplot exportaccept\fP \fIplot ?file?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+file
+Destination to write or omit for a file picker\&.
+.RE
+.PP
+.RS -4n
+\fBplot exportcancel\fR (::commandReference::public)
+.RE
+.PP
+Dismiss the vector export form without applying its draft\&.
+.RS 4n
+\fBplot exportcancel\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
 \fBplot exportdialog\fR (::commandReference::public)
 .RE
 .PP
@@ -2893,6 +3607,60 @@ Use plot export for unattended output\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBplot exportdraft\fR (::commandReference::public)
+.RE
+.PP
+Read or edit the open vector export form\&.
+.RS 4n
+\fBplot exportdraft\fP \fIplot ?changes?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+changes
+Field values keyed by export option name without a dash\&.
+.RE
+.PP
+.RS -4n
+\fBplot exportinfo\fR (::commandReference::public)
+.RE
+.PP
+Return format and draft or empty if the vector export dialog is closed\&.
+.RS 4n
+\fBplot exportinfo\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
+\fBplot exportreset\fR (::commandReference::public)
+.RE
+.PP
+Reset the open export draft from current graph settings\&.
+.RS 4n
+\fBplot exportreset\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
 .PP
 .RS -4n
 \fBplot focus\fR (::commandReference::public)
@@ -4051,6 +4819,15 @@ Inspect the inline name editor without moving focus\&.
 \fIproperties\fP
 Show an object in the fixed Properties page without changing the tree or waveform selection\&.
 .TP
+\fIpropertyactivate\fP
+Reveal and activate a property without opening an editor\&.
+.TP
+\fIpropertyactive\fP
+Return the active row key or an empty string\&.
+.TP
+\fIpropertycolumn\fP
+Read or adjust the requested column width on this sheet\&.
+.TP
 \fIpropertydraft\fP
 Read or replace the active property draft without applying it\&.
 .TP
@@ -4060,8 +4837,14 @@ Read a field without opening its editor\&.
 \fIpropertylist\fP
 List field keys on the pinned sheet, including read-only rows\&.
 .TP
+\fIpropertysee\fP
+Reveal a property without changing the active row\&.
+.TP
 \fIpropertytarget\fP
 Read the pinned object's current public address without revealing the Inspector\&.
+.TP
+\fIpropertyview\fP
+Read or move the property sheet viewport\&.
 .TP
 \fIresetproperties\fP
 Discard any draft and reset the pinned plot, axis or supported waveform\&.
@@ -4405,6 +5188,53 @@ Track scope for an axis name\&.
 An empty string\&.
 .PP
 .RS -4n
+\fBsession propertyactivate\fR (::commandReference::public)
+.RE
+.PP
+Reveal and activate a property without opening an editor\&.
+.RS 4n
+\fBsession propertyactivate\fP \fIfield\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Property key\&.
+.RE
+.PP
+.RS -4n
+\fBsession propertyactive\fR (::commandReference::public)
+.RE
+.PP
+Return the active row key or an empty string\&.
+.RS 4n
+\fBsession propertyactive\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBsession propertycolumn\fR (::commandReference::public)
+.RE
+.PP
+Read or adjust the requested column width on this sheet\&.
+.RS 4n
+\fBsession propertycolumn\fP \fIcolumn ?-width pixels?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+column
+Column name\&.
+.TP
+-width value
+Width in pixels\&.
+.RE
+.PP
+.RS -4n
 \fBsession propertydraft\fR (::commandReference::public)
 .RE
 .PP
@@ -4466,6 +5296,23 @@ List field keys on the pinned sheet, including read-only rows\&.
 Keys in display order or an empty list when nothing is pinned\&.
 .PP
 .RS -4n
+\fBsession propertysee\fR (::commandReference::public)
+.RE
+.PP
+Reveal a property without changing the active row\&.
+.RS 4n
+\fBsession propertysee\fP \fIfield\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Property key\&.
+.RE
+.PP
+.RS -4n
 \fBsession propertytarget\fR (::commandReference::public)
 .RE
 .PP
@@ -4478,6 +5325,32 @@ Read the pinned object's current public address without revealing the Inspector\
 \fBReturn value\fR
 .PP
 Arguments for session properties, or an empty list if no live target remains\&.
+.PP
+.RS -4n
+\fBsession propertyview\fR (::commandReference::public)
+.RE
+.PP
+Read or move the property sheet viewport\&.
+.RS 4n
+\fBsession propertyview\fP \fIaxis ?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Scroll direction\&.
+.TP
+operation
+Viewport operation\&.
+.TP
+amount
+Fraction or signed scroll count\&.
+.TP
+units
+Scroll distance unit\&.
+.RE
 .PP
 .RS -4n
 \fBsession resetproperties\fR (::commandReference::public)
@@ -5301,8 +6174,23 @@ Fit the displayed ranges to the data\&.
 \fIcancel\fP
 Cancel the current gesture\&.
 .TP
+\fIclearcursor\fP
+Hide the cursor until mouse motion resumes\&.
+.TP
+\fIclosest\fP
+Return the nearest hit dictionary or empty on a miss\&.
+.TP
+\fIcoordinates\fP
+Read axis coordinates and track at a point\&.
+.TP
 \fIcrosshairs\fP
 Read or edit the crosshair settings of one plot\&.
+.TP
+\fIcursor\fP
+Display the configured crosshair tool at a point\&.
+.TP
+\fIcursorinfo\fP
+Read live cursor coordinates and mode\&.
 .TP
 \fIget\fP
 Read axis ranges\&.
@@ -5404,6 +6292,75 @@ Leaves completed navigation steps in history\&.
 True if a pan or rectangle zoom was cancelled, otherwise false\&.
 .PP
 .RS -4n
+\fBview clearcursor\fR (::commandReference::public)
+.RE
+.PP
+Hide the cursor until mouse motion resumes\&.
+.RS 4n
+\fBview clearcursor\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
+\fBview closest\fR (::commandReference::public)
+.RE
+.PP
+Return the nearest hit dictionary or empty on a miss\&.
+.RS 4n
+\fBview closest\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.TP
+-halo value
+Maximum pixel distance\&.
+.TP
+-interpolate value
+Search between samples\&.
+.RE
+.PP
+.RS -4n
+\fBview coordinates\fR (::commandReference::public)
+.RE
+.PP
+Read axis coordinates and track at a point\&.
+.RS 4n
+\fBview coordinates\fP \fIplot x y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.RE
+.PP
+.RS -4n
 \fBview crosshairs\fR (::commandReference::public)
 .RE
 .PP
@@ -5450,6 +6407,46 @@ Omit settings to read all available options\&. Give one switch to read its value
 \fBReturn value\fR
 .PP
 One value for a single switch\&. Otherwise the settings dictionary with bare keys\&.
+.PP
+.RS -4n
+\fBview cursor\fR (::commandReference::public)
+.RE
+.PP
+Display the configured crosshair tool at a point\&.
+.RS 4n
+\fBview cursor\fP \fIplot x y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.RE
+.PP
+.RS -4n
+\fBview cursorinfo\fR (::commandReference::public)
+.RE
+.PP
+Read live cursor coordinates and mode\&.
+.RS 4n
+\fBview cursorinfo\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
 .PP
 .RS -4n
 \fBview get\fR (::commandReference::public)
