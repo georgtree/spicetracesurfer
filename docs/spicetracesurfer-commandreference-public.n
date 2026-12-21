@@ -171,13 +171,29 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBprefs -help\fP
 .br
+\fBprefs accept\fP
+.br
+\fBprefs apply\fP
+.br
+\fBprefs defaults\fP
+.br
+\fBprefs draft\fP \fI?option ?value ?option value \&.\&.\&.???\fP
+.br
 \fBprefs get\fP \fI?-key name?\fP
+.br
+\fBprefs hide\fP
+.br
+\fBprefs page\fP \fI?name?\fP
+.br
+\fBprefs pages\fP
 .br
 \fBprefs reset\fP
 .br
 \fBprefs set\fP \fIoption value ?option value \&.\&.\&.?\fP
 .br
 \fBprefs show\fP
+.br
+\fBprefs visible\fP
 .br
 \fBrawplot\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -2713,8 +2729,29 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIaccept\fP
+Commit the open draft through prefs set and close the window on success\&.
+.TP
+\fIapply\fP
+Commit the open draft through prefs set and keep the window open\&.
+.TP
+\fIdefaults\fP
+Restore defaults in the open draft, leaving committed preferences unchanged\&.
+.TP
+\fIdraft\fP
+Read or update the open dialog's draft using the switches accepted by prefs set\&.
+.TP
 \fIget\fP
 Read all preferences or one key\&.
+.TP
+\fIhide\fP
+Cancel pending changes without reversing a previous Apply\&. Safe when already closed\&.
+.TP
+\fIpage\fP
+Query or select a page in the open window\&.
+.TP
+\fIpages\fP
+List available preference pages without opening the window\&.
 .TP
 \fIreset\fP
 Restore the application defaults\&.
@@ -2724,6 +2761,9 @@ Apply one or more session preferences\&.
 .TP
 \fIshow\fP
 Open the preferences window\&.
+.TP
+\fIvisible\fP
+Check whether the preferences window is open without creating it\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -2746,6 +2786,77 @@ defaults\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBprefs accept\fR (::commandReference::public)
+.RE
+.PP
+Commit the open draft through prefs set and close the window on success\&.
+.RS 4n
+\fBprefs accept\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The committed preferences\&.
+.PP
+.RS -4n
+\fBprefs apply\fR (::commandReference::public)
+.RE
+.PP
+Commit the open draft through prefs set and keep the window open\&.
+.RS 4n
+\fBprefs apply\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The committed preferences\&. Validation errors leave the draft available for correction\&.
+.PP
+.RS -4n
+\fBprefs defaults\fR (::commandReference::public)
+.RE
+.PP
+Restore defaults in the open draft, leaving committed preferences unchanged\&.
+.RS 4n
+\fBprefs defaults\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The updated draft dictionary\&.
+.PP
+.RS -4n
+\fBprefs draft\fR (::commandReference::public)
+.RE
+.PP
+Read or update the open dialog's draft using the switches accepted by prefs set\&.
+.RS 4n
+\fBprefs draft\fP \fI?option ?value ?option value \&.\&.\&.???\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Preference switch such as -theme\&.
+.TP
+value
+Proposed value\&. Omit it for a single-option query\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A write validates every supplied pair before changing any field\&. Unrelated fields retain
+their current text, including incomplete input\&. Apply or accept to commit\&.
+.PP
+\fBReturn value\fR
+.PP
+One value for a single switch, otherwise the draft dictionary keyed like prefs get\&.
 .PP
 .RS -4n
 \fBprefs get\fR (::commandReference::public)
@@ -2771,6 +2882,55 @@ Keys are case-sensitive\&. For example, use prefs get -key traceLabelFormat\&.
 \fBReturn value\fR
 .PP
 The current preference dictionary or the value of the requested key\&.
+.PP
+.RS -4n
+\fBprefs hide\fR (::commandReference::public)
+.RE
+.PP
+Cancel pending changes without reversing a previous Apply\&. Safe when already closed\&.
+.RS 4n
+\fBprefs hide\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBprefs page\fR (::commandReference::public)
+.RE
+.PP
+Query or select a page in the open window\&.
+.RS 4n
+\fBprefs page\fP \fI?name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Optional page name from prefs pages\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The selected page name\&.
+.PP
+.RS -4n
+\fBprefs pages\fR (::commandReference::public)
+.RE
+.PP
+List available preference pages without opening the window\&.
+.RS 4n
+\fBprefs pages\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Page names in notebook order\&.
 .PP
 .RS -4n
 \fBprefs reset\fR (::commandReference::public)
@@ -2884,6 +3044,20 @@ Opens the preferences dialog with the current settings\&. Apply or OK commits th
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBprefs visible\fR (::commandReference::public)
+.RE
+.PP
+Check whether the preferences window is open without creating it\&.
+.RS 4n
+\fBprefs visible\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+1 while open or 0 when closed\&.
 .PP
 .RS -4n
 \fBrawplot\fR (::commandReference::public)

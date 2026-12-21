@@ -1368,6 +1368,72 @@ test fileDialogs-1.4 {vector formats open the real graphtoolbar dialogs and canc
     lappend result [::app::record stop]
 } -cleanup ::app::cleanup -result {{Postscript dialog} {Postscript dialog} {SVG dialog} {PDF dialog} {}}
 
+test prefsWindow-1.1 {closed queries stay lazy and page selection follows the live notebook} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set result [list [::app::prefs visible] [::app::prefs pages]]
+    ::app::prefs hide
+    foreach op {page draft defaults apply accept} {
+        lappend result [catch {::app::prefs $op}]
+    }
+    lappend result [winfo exists .app.preferences]
+    ::app::prefs show
+    lappend result [::app::prefs visible] [::app::prefs page] [::app::prefs page plots] \
+            [catch {::app::prefs page missing}] [::app::prefs page]
+    set book .app.preferences.container.notebook
+    $book select $book.data
+    lappend result [::app::prefs page]
+    ::app::prefs hide
+    lappend result [::app::prefs visible] [grab current .app] [catch {::app::prefs draft}]
+} -cleanup ::app::cleanup -result {0 {general appearance data plots} 1 1 1 1 1 0 1 general plots 1 plots data 0 {} 1}
+
+test prefsWindow-1.2 {TkCon drafts survive raising, apply only differences and discard pending defaults} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::tkcon::EmbeddedEval {
+        record start
+        prefs show
+        set staged [prefs draft -showPlotLegend 0 -traceLabelFormat short]
+        prefs show
+        set result [list [dict get $staged showPlotLegend] [prefs draft -traceLabelFormat] \
+                [prefs get -key traceLabelFormat] [record commands]]
+        prefs apply
+        prefs apply
+        lappend result [prefs visible] [dict get [plot info {Plot 1}] tracelabelformat]
+        prefs defaults
+        lappend result [prefs draft -traceLabelFormat] [prefs get -key traceLabelFormat]
+        prefs hide
+        prefs show
+        lappend result [dict get [prefs draft] traceLabelFormat]
+        prefs draft -traceLabelFormat plot
+        lappend result [dict get [prefs accept] traceLabelFormat] [prefs visible] [record stop]
+    }
+} -cleanup ::app::cleanup -result [list false short full {} 1 short full short short plot 0 \
+        {{prefs set -showPlotLegend false -traceLabelFormat short} {prefs set -traceLabelFormat plot}}]
+
+test prefsWindow-1.3 {command writes are atomic and invalid widget text stays available for correction} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::prefs show
+    ::app::prefs page appearance
+    set field .app.preferences.container.notebook.appearance.fontSize
+    ::app::record start
+} -body {
+    set before [::app::prefs draft]
+    set result [list [catch {::app::prefs draft -unknown}] [catch {::app::prefs draft -theme light -fontSize 0}] \
+            [expr {$before eq [::app::prefs draft]}]]
+    $field set 0
+    ::app::prefs draft -fixedFontSize 11
+    lappend result [::app::prefs draft -fontSize] [catch {::app::prefs apply}] [catch {::app::prefs accept}] \
+            [::app::prefs visible] [grab current .app] [$field get] [::app::record commands]
+    ::app::prefs draft -fontSize 12
+    lappend result [$field get]
+    .app.preferences.container.buttons.ok invoke
+    lappend result [::app::prefs visible] [::app::prefs get -key fontSize] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 1 0 1 1 1 .app.preferences 0 {} 12 0 12 {{prefs set -fontSize 12 -fixedFontSize 11}}}
+
 test commands-kind-1.1 {TkCon filters declared kinds globally or within one group} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1378,7 +1444,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {prefs show} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
         {add rename reset remove} {info list} {{panel proportions} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus see} 1 1]
 
@@ -1710,10 +1776,10 @@ test commands-2.2 {preference dialog reuse, atomic validation, global reset and 
     set p [lindex [::app::plot list] 0]
     ::app::prefs show
     set window [winfo id .app.preferences]
-    .app.preferences.container.buttons.cancel invoke
+    ::app::prefs hide
     ::app::prefs show
     set result [list [expr {$window eq [winfo id .app.preferences]}]]
-    .app.preferences.container.buttons.cancel invoke
+    ::app::prefs hide
     set other [expr {![dict get $defaults showPlotLegend]}]
     lappend result [catch {::app::prefs set -showPlotLegend $other -fontSize 0}] \
             [expr {$defaults eq [::app::prefs get]}]

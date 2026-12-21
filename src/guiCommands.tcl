@@ -596,6 +596,35 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         set           Set           mutation
         reset         Reset         mutation
         show          Show          interface
+        visible       Visible       query
+        pages         Pages         query
+        page          Page          interface
+        draft         Draft         interface
+        defaults      Defaults      interface
+        apply         Apply         interface
+        accept        Accept        interface
+        hide          Hide          interface
+    }
+
+    proc Options {} {
+        # Derive identical switches, validators and help for committed and draft edits.
+        set class ::spicetracesurfer::gui::Session
+        set fields [$class preferenceFields [$class preferenceSpec]]
+        set options {}
+        foreach option [$class preferenceArguments $fields] key [dict keys $fields] {
+            lappend options [linsert $option end -help [dict get $fields $key label]]
+        }
+        return $options
+    }
+
+    proc Window {session} {
+        # Require an open dialog so a command cannot access a discarded draft.
+        #  session - Owning session.
+        set window [Call $session OpenPreferencesWindow]
+        if {$window eq {}} {
+            error {Preferences window is closed. Use "prefs show" first.}
+        }
+        return $window
     }
 
     proc Get {session args} {
@@ -641,13 +670,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #
         # Synopsis: option value ?option value ...?
         # Returns: The complete preference dictionary after the update.
-        set class ::spicetracesurfer::gui::Session
-        set fields [$class preferenceFields [$class preferenceSpec]]
-        set options {}
-        foreach option [$class preferenceArguments $fields] key [dict keys $fields] {
-            lappend options [linsert $option end -help [dict get $fields $key label]]
-        }
-        set opts [Parse {prefs set} {Apply one or more session preferences} $options $args]
+        set opts [Parse {prefs set} {Apply one or more session preferences} [Options] $args]
         if {![dict size $opts]} {
             error {Supply at least one preference}
         }
@@ -673,6 +696,100 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         # Returns: An empty string.
         Parse {prefs show} {Open the preferences window} {} $args
         $session showPreferences
+        return
+    }
+
+    proc Visible {session args} {
+        # Check whether the preferences window is open without creating it.
+        #
+        # Returns: 1 while open or 0 when closed.
+        Parse {prefs visible} {Check whether Preferences is open} {} $args
+        return [expr {[Call $session OpenPreferencesWindow] ne {}}]
+    }
+
+    proc Pages {session args} {
+        # List available preference pages without opening the window.
+        #
+        # Returns: Page names in notebook order.
+        Parse {prefs pages} {List preference page names} {} $args
+        set names {}
+        foreach {name title fields} [::spicetracesurfer::gui::Session preferenceSpec] {
+            if {[dict size $fields]} {
+                lappend names $name
+            }
+        }
+        return $names
+    }
+
+    proc Page {session args} {
+        # Query or select a page in the open window.
+        #  name - Optional page name from `prefs pages`.
+        #
+        # Synopsis: ?name?
+        # Returns: The selected page name.
+        set opts [Parse {prefs page} {Query or select a preference page} [list \
+                [list name -optional -enum [Pages $session] -help {Page name}]] $args]
+        return [Call [Window $session] Page [dict getdef $opts name {}]]
+    }
+
+    proc Draft {session args} {
+        # Read or update the open dialog's draft using the switches accepted by `prefs set`.
+        #  option - Preference switch such as `-theme`.
+        #  value - Proposed value. Omit it for a single-option query.
+        #
+        # A write validates every supplied pair before changing any field. Unrelated fields retain
+        # their current text, including incomplete input. Apply or accept to commit.
+        #
+        # Synopsis: ?option ?value ?option value ...???
+        # Returns: One value for a single switch, otherwise the draft dictionary keyed like `prefs get`.
+        if {[llength $args] == 1 && $args ne {-help}} {
+            set option [lindex $args 0]
+            set key [string range $option 1 end]
+            set values [Call [Window $session] Draft]
+            if {![string match -* $option] || ![dict exists $values $key]} {
+                error "Unknown preference '$option'"
+            }
+            return [dict get $values $key]
+        }
+        set opts [Parse {prefs draft} {Read all fields, query one switch or edit option/value pairs} [Options] $args]
+        return [Call [Window $session] Draft $opts]
+    }
+
+    proc Defaults {session args} {
+        # Restore defaults in the open draft, leaving committed preferences unchanged.
+        #
+        # Returns: The updated draft dictionary.
+        Parse {prefs defaults} {Restore defaults in the draft} {} $args
+        set window [Window $session]
+        Call $window LoadDraft {}
+        return [Call $window Draft]
+    }
+
+    proc Apply {session args} {
+        # Commit the open draft through `prefs set` and keep the window open.
+        #
+        # Returns: The committed preferences. Validation errors leave the draft available for correction.
+        Parse {prefs apply} {Apply the draft and keep Preferences open} {} $args
+        return [Call [Window $session] CommitDraft false]
+    }
+
+    proc Accept {session args} {
+        # Commit the open draft through `prefs set` and close the window on success.
+        #
+        # Returns: The committed preferences.
+        Parse {prefs accept} {Apply the draft and close Preferences} {} $args
+        return [Call [Window $session] CommitDraft true]
+    }
+
+    proc Hide {session args} {
+        # Cancel pending changes without reversing a previous Apply. Safe when already closed.
+        #
+        # Returns: An empty string.
+        Parse {prefs hide} {Close Preferences without applying pending edits} {} $args
+        set window [Call $session OpenPreferencesWindow]
+        if {$window ne {}} {
+            $window hide
+        }
         return
     }
 }

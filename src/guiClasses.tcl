@@ -172,6 +172,14 @@ namespace eval ::spicetracesurfer::gui {
                 set           Set           mutation
                 reset         Reset         mutation
                 show          Show          interface
+                visible       Visible       query
+                pages         Pages         query
+                page          Page          interface
+                draft         Draft         interface
+                defaults      Defaults      interface
+                apply         Apply         interface
+                accept        Accept        interface
+                hide          Hide          interface
             }
         }
         ```
@@ -975,6 +983,47 @@ namespace eval ::spicetracesurfer::gui {
         validates the request, stores changed values, runs each affected action once and then configures
         each affected widget. Programmatic writes use the same path. A failure during propagation does
         not roll back earlier changes. Reopening the dialog reloads the committed values.
+
+        ### Preferences window commands
+
+        The controls and `prefs draft` share the window's draft variables. The session holds
+        committed preferences. Read those with `prefs get`, including while editing a draft.
+
+        | Command                        | Effect                                                         |
+        |--------------------------------|----------------------------------------------------------------|
+        | `prefs visible`                | Report whether the window is open without creating it.         |
+        | `prefs pages`                  | List nonempty pages in specification order.                    |
+        | `prefs show`                   | Open with committed values or raise and retain pending edits.  |
+        | `prefs page ?name?`            | Select a page or read the selected name.                       |
+        | `prefs draft`                  | Read every field, including unfinished input.                  |
+        | `prefs draft -fontSize`        | Read one field.                                                |
+        | `prefs draft -fontSize 12`     | Validate and stage one or more option/value pairs.             |
+        | `prefs defaults`               | Restore draft defaults. Use `prefs reset` to commit directly.  |
+        | `prefs apply`                  | Commit the draft and keep editing.                             |
+        | `prefs accept`                 | Commit the draft and close on success.                         |
+        | `prefs hide`                   | Discard pending edits and close. Safe when already closed.     |
+
+        Page selection, draft operations and submission require an open dialog. The modal grab
+        directs input to Preferences, so run the sequence from a script or a single TkCon block.
+
+        ```tcl
+        prefs show
+        prefs page appearance
+        prefs draft -fontSize 12 -fixedFontSize 11
+        prefs apply
+        prefs draft -fontSize 14
+        prefs hide
+        prefs get -key fontSize
+        ```
+
+        This leaves the interface font size at 12. The draft parser shares the switches and
+        validation rules of `prefs set`. A rejected batch changes no fields. Apply and OK validate
+        the full draft, including text typed into controls. A command error propagates to the
+        caller. A button reports the error in TkCon. Both leave the rejected draft open.
+
+        Only changed values from a successful submission produce a recorded `prefs set`.
+        Keep draft writes classified as interface actions even though they support query syntax.
+        This lets the nested submission reach the recorder exactly once.
 
         ### Graph preference inheritance
 
@@ -2035,29 +2084,56 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             focus $PreviousFocus
         }
     }
-    method Apply {} {
-        # Submit the draft and reload the values returned by the callback.
-        #
-        # Returns: True on success or false after reporting a rejected draft to stderr.
-        set arguments [list]
-        foreach key [dict keys $Fields] {
-            lappend arguments -$key $Draft($key)
+    method Page {name} {
+        # Select a validated page or read the live notebook selection.
+        #  name - Page name or empty for a query.
+        set book $Subwidgets(notebook)
+        if {$name ne {}} {
+            $book select $book.$name
         }
+        return [winfo name [$book select]]
+    }
+    method Draft {{changes {}}} {
+        # Update only validated fields and read the same variables as the controls.
+        #  changes - Optional dictionary of parsed preference values.
+        #
+        # Returns: The draft in specification order, including unfinished text.
+        dict for {key value} $changes {
+            if {[dict get $Fields $key type] eq {boolean}} {
+                set value [expr {$value ? {true} : {false}}]
+            }
+            set Draft($key) $value
+        }
+        return [dict map {key field} $Fields {
+            set Draft($key)
+        }]
+    }
+    method CommitDraft {close} {
+        # Submit the full draft and refresh it with the values accepted by the session.
+        #  close - Withdraw the dialog after a successful submission.
+        #
+        # Returns: Committed preferences. Errors propagate before the window or draft changes.
+        set arguments {}
+        dict for {key value} [my Draft] {
+            lappend arguments -$key $value
+        }
+        set preferences [uplevel #0 [list {*}$ApplyCommand {*}$arguments]]
+        my LoadDraft $preferences
+        if {$close} {
+            my hide
+        }
+        return $preferences
+    }
+    method Apply {close} {
+        # Report button errors in the console while keeping rejected input editable.
+        #  close - True for OK, false for Apply.
         try {
-            set preferences [uplevel #0 [list {*}$ApplyCommand {*}$arguments]]
-            my LoadDraft $preferences
+            my CommitDraft $close
         } on error {message options} {
             puts stderr "Invalid preferences: $message"
             return false
         }
         return true
-    }
-
-    method Accept {} {
-        # Apply the draft and close the dialog only on success.
-        if {[my Apply]} {
-            my hide
-        }
     }
     method WindowDestroyed {w} {
         # Destroy the object when the toplevel itself receives a destruction event.
@@ -2160,9 +2236,9 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         set frame [ttk::frame $w.buttons]
         ttk::button $frame.defaults -text {Restore defaults} -command [namespace code {my LoadDraft {}}]
         pack $frame.defaults -side left -padx 4
-        set Subwidgets(ok) [ttk::button $frame.ok -text OK -command [namespace code {my Accept}]]
+        set Subwidgets(ok) [ttk::button $frame.ok -text OK -command [namespace code {my Apply true}]]
         set Subwidgets(cancel) [ttk::button $frame.cancel -text Cancel -command [namespace code {my hide}]]
-        set Subwidgets(apply) [ttk::button $frame.apply -text Apply -command [namespace code {my Apply}]]
+        set Subwidgets(apply) [ttk::button $frame.apply -text Apply -command [namespace code {my Apply false}]]
         pack $Subwidgets(apply) $Subwidgets(cancel) $Subwidgets(ok) -side right -padx 4
         grid $frame -row 1 -column 0 -sticky ew -padx 4 -pady {0 8}
     }
@@ -2715,7 +2791,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 -command [namespace code {my GuiAction data browse -type raw}]
         $fileMenu add command -label "Open CSV..." -underline 0\
                 -command [namespace code {my GuiAction data browse -type csv}]
-        $fileMenu add command -label Preferences... -command [namespace code {my showPreferences}]
+        $fileMenu add command -label Preferences... -command [namespace code {my GuiAction prefs show}]
         $fileMenu add command -label {Close session} -underline 0 -command [namespace code {my Close}]
         dict for {name data} $ToggleablePanes {
             set displayedName [dict get $data name]
@@ -2907,6 +2983,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set manager $WidgetsPaths(topLayout)
         set id [$manager locate $WidgetsPaths(console) -state {docked floating}]
         return [expr {$id ne {} && [$manager hasfocus $id]}]
+    }
+    method OpenPreferencesWindow {} {
+        # Return the currently open editor or empty without constructing or raising it.
+        if {[info exists WidgetsPaths(preferences)] && [winfo exists $WidgetsPaths(preferences)] &&
+                [wm state $WidgetsPaths(preferences)] ne {withdrawn}} {
+            return $WidgetsPaths(preferences)
+        }
+        return
     }
     method showPreferences {} {
         # Create the preferences window on first use and show it with the current session values.

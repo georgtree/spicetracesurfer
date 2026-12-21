@@ -417,9 +417,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPREFERENCESWINDOWOBJ destroy\fP
 .br
-\fBPREFERENCESWINDOWOBJ Accept\fP
+\fBPREFERENCESWINDOWOBJ Apply\fP \fIclose\fP
 .br
-\fBPREFERENCESWINDOWOBJ Apply\fP
+\fBPREFERENCESWINDOWOBJ CommitDraft\fP \fIclose\fP
 .br
 \fBPREFERENCESWINDOWOBJ CreateButtons\fP
 .br
@@ -427,9 +427,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPREFERENCESWINDOWOBJ CreateNotebook\fP \fIpages\fP
 .br
+\fBPREFERENCESWINDOWOBJ Draft\fP \fI?changes?\fP
+.br
 \fBPREFERENCESWINDOWOBJ hide\fP
 .br
 \fBPREFERENCESWINDOWOBJ LoadDraft\fP \fIpreferences\fP
+.br
+\fBPREFERENCESWINDOWOBJ Page\fP \fIname\fP
 .br
 \fBPREFERENCESWINDOWOBJ RefreshChoices\fP
 .br
@@ -568,6 +572,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ OpenFileDialog\fP \fIfiletype\fP
 .br
 \fBSESSIONOBJ OpenFileSource\fP \fIpath fileType\fP
+.br
+\fBSESSIONOBJ OpenPreferencesWindow\fP
 .br
 \fBSESSIONOBJ PlotAction\fP \fIwindow method ?args?\fP
 .br
@@ -883,6 +889,14 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         set           Set           mutation
         reset         Reset         mutation
         show          Show          interface
+        visible       Visible       query
+        pages         Pages         query
+        page          Page          interface
+        draft         Draft         interface
+        defaults      Defaults      interface
+        apply         Apply         interface
+        accept        Accept        interface
+        hide          Hide          interface
     }
 }
 .fi
@@ -1747,6 +1761,54 @@ Keep defaults out of this parser so changing one field preserves the remaining v
 validates the request, stores changed values, runs each affected action once and then configures
 each affected widget\&. Programmatic writes use the same path\&. A failure during propagation does
 not roll back earlier changes\&. Reopening the dialog reloads the committed values\&.
+.SS "PREFERENCES WINDOW COMMANDS"
+.PP
+The controls and prefs draft share the window's draft variables\&. The session holds
+committed preferences\&. Read those with prefs get, including while editing a draft\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────────┬───────────────────────────────────────────────────────────────┐
+│ Command                  │ Effect                                                        │
+├──────────────────────────┼───────────────────────────────────────────────────────────────┤
+│ prefs visible            │ Report whether the window is open without creating it\&.        │
+│ prefs pages              │ List nonempty pages in specification order\&.                   │
+│ prefs show               │ Open with committed values or raise and retain pending edits\&. │
+│ prefs page ?name?        │ Select a page or read the selected name\&.                      │
+│ prefs draft              │ Read every field, including unfinished input\&.                 │
+│ prefs draft -fontSize    │ Read one field\&.                                               │
+│ prefs draft -fontSize 12 │ Validate and stage one or more option/value pairs\&.            │
+│ prefs defaults           │ Restore draft defaults\&. Use prefs reset to commit directly\&.   │
+│ prefs apply              │ Commit the draft and keep editing\&.                            │
+│ prefs accept             │ Commit the draft and close on success\&.                        │
+│ prefs hide               │ Discard pending edits and close\&. Safe when already closed\&.    │
+└──────────────────────────┴───────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Page selection, draft operations and submission require an open dialog\&. The modal grab
+directs input to Preferences, so run the sequence from a script or a single TkCon block\&.
+.PP
+.RS 4n
+.nf
+prefs show
+prefs page appearance
+prefs draft -fontSize 12 -fixedFontSize 11
+prefs apply
+prefs draft -fontSize 14
+prefs hide
+prefs get -key fontSize
+.fi
+.RE
+.PP
+This leaves the interface font size at 12\&. The draft parser shares the switches and
+validation rules of prefs set\&. A rejected batch changes no fields\&. Apply and OK validate
+the full draft, including text typed into controls\&. A command error propagates to the
+caller\&. A button reports the error in TkCon\&. Both leave the rejected draft open\&.
+.PP
+Only changed values from a successful submission produce a recorded prefs set\&.
+Keep draft writes classified as interface actions even though they support query syntax\&.
+This lets the nested submission reach the recorder exactly once\&.
 .SS "GRAPH PREFERENCE INHERITANCE"
 .PP
 \fIPlotsPanel\fP and \fIPlotWindow\fP both use the \fIPlotPreferences\fP mixin\&.
@@ -6583,11 +6645,11 @@ Destructor for the class\&.
 \fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
 Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
 .TP
-Accept
-Apply the draft and close the dialog only on success\&.
-.TP
 Apply
-Submit the draft and reload the values returned by the callback\&.
+Report button errors in the console while keeping rejected input editable\&.
+.TP
+CommitDraft
+Submit the full draft and refresh it with the values accepted by the session\&.
 .TP
 CreateButtons
 Build the dialog actions for accepting, cancelling and applying changes\&.
@@ -6598,11 +6660,17 @@ Place a field editor and bind it to the corresponding draft entry\&.
 CreateNotebook
 Create a notebook tab for each nonempty page in specification order\&.
 .TP
+Draft
+Update only validated fields and read the same variables as the controls\&.
+.TP
 hide
 Release the dialog grab, withdraw the window and restore focus if possible\&.
 .TP
 LoadDraft
 Populate draft values, using field defaults for missing keys\&.
+.TP
+Page
+Select a validated page or read the live notebook selection\&.
 .TP
 RefreshChoices
 Call each distinct provider once and share its choices among the associated controls\&.
@@ -6644,28 +6712,42 @@ Remove the destruction binding and dispose of the toplevel if it still exists\&.
 .RE
 .PP
 .RS -4n
-\fBAccept\fR (::spicetracesurfer::gui::PreferencesWindow)
-.RE
-.PP
-Apply the draft and close the dialog only on success\&.
-.RS 4n
-\fBPREFERENCESWINDOWOBJ Accept\fP
-.br
-.RE
-.PP
-.RS -4n
 \fBApply\fR (::spicetracesurfer::gui::PreferencesWindow)
 .RE
 .PP
-Submit the draft and reload the values returned by the callback\&.
+Report button errors in the console while keeping rejected input editable\&.
 .RS 4n
-\fBPREFERENCESWINDOWOBJ Apply\fP
+\fBPREFERENCESWINDOWOBJ Apply\fP \fIclose\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+close
+True for OK, false for Apply\&.
+.RE
+.PP
+.RS -4n
+\fBCommitDraft\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Submit the full draft and refresh it with the values accepted by the session\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ CommitDraft\fP \fIclose\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+close
+Withdraw the dialog after a successful submission\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-True on success or false after reporting a rejected draft to stderr\&.
+Committed preferences\&. Errors propagate before the window or draft changes\&.
 .PP
 .RS -4n
 \fBCreateButtons\fR (::spicetracesurfer::gui::PreferencesWindow)
@@ -6727,6 +6809,27 @@ Ordered page triples from the session specification\&.
 .RE
 .PP
 .RS -4n
+\fBDraft\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Update only validated fields and read the same variables as the controls\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ Draft\fP \fI?changes?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+changes
+Optional dictionary of parsed preference values\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The draft in specification order, including unfinished text\&.
+.PP
+.RS -4n
 \fBhide\fR (::spicetracesurfer::gui::PreferencesWindow)
 .RE
 .PP
@@ -6751,6 +6854,23 @@ Populate draft values, using field defaults for missing keys\&.
 .TP
 preferences
 Dictionary of preference keys and values\&.
+.RE
+.PP
+.RS -4n
+\fBPage\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Select a validated page or read the live notebook selection\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ Page\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Page name or empty for a query\&.
 .RE
 .PP
 .RS -4n
@@ -7214,6 +7334,9 @@ Prompt for a file and populate the data panel unless the chooser is cancelled\&.
 .TP
 OpenFileSource
 Open a file once per session and select its row, restoring a hidden data panel if necessary\&.
+.TP
+OpenPreferencesWindow
+Return the currently open editor or empty without constructing or raising it\&.
 .TP
 PlotAction
 Translate a plot gesture before the widget changes state\&.
@@ -8300,6 +8423,16 @@ Reader to use for a new source, either raw or csv\&.
 \fBReturn value\fR
 .PP
 The new or previously registered DataSource object\&.
+.PP
+.RS -4n
+\fBOpenPreferencesWindow\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Return the currently open editor or empty without constructing or raising it\&.
+.RS 4n
+\fBSESSIONOBJ OpenPreferencesWindow\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBPlotAction\fR (::spicetracesurfer::gui::Session)
