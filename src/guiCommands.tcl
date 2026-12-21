@@ -62,7 +62,16 @@ namespace eval ::spicetracesurfer::gui::commands {
         if {$kind ne {configuration}} {
             return $kind
         }
-        if {$operation eq {proportions}} {
+        if {$operation in {geometry state}} {
+            # Only floating windows have a leading title. A literal -help uses two words.
+            if {$group eq {session}} {
+                if {![llength $argv]} {
+                    return query
+                }
+            } elseif {[llength $argv] == 1 || $argv eq {-- -help}} {
+                return query
+            }
+        } elseif {$operation eq {proportions}} {
             # The first word is a literal pane name, even when it is named -weights.
             if {[lsearch -exact [lrange $argv 1 end] -weights] < 0} {
                 return query
@@ -250,6 +259,18 @@ namespace eval ::spicetracesurfer::gui::commands {
         # Resolve a session widget at the time of the call.
         namespace upvar [info object namespace $session] WidgetsPaths widgets
         return $widgets($key)
+    }
+
+    proc WindowGeometry {window opts} {
+        # Let Tk parse geometry, including position-only requests and signed offsets.
+        #  window - Main toplevel or promoted splitlayout frame.
+        #  opts - Parsed arguments with an optional geometry value.
+        if {![dict exists $opts geometry]} {
+            return [wm geometry $window]
+        }
+        set geometry [dict get $opts geometry]
+        wm geometry $window $geometry
+        return $geometry
     }
 
     proc PlotLayout {session} {
@@ -443,6 +464,8 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     namespace path [namespace parent]
     Register {
         commands      Commands      query
+        geometry      Geometry      configuration
+        state         State         configuration
         context       Context       interface
         inspector     Inspector     interface
         properties    Inspect       interface
@@ -484,6 +507,32 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             }
         }
         return $result
+    }
+
+    proc Geometry {session args} {
+        # Read or request the main window geometry without changing startup preferences.
+        #  geometry - Optional Tk geometry, for example 1100x720+30+40.
+        #
+        # Use `session state normal` before resizing a maximized window.
+        #
+        # Synopsis: ?geometry?
+        # Returns: Current Tk geometry on a query or the requested geometry on a write.
+        set opts [Parse {session geometry} {Read or request the main window geometry} {
+            {geometry -optional -help {Tk size, position or both}}
+        } $args]
+        return [WindowGeometry [Widget $session topWinPath] $opts]
+    }
+
+    proc State {session args} {
+        # Read or request the main window state without changing startup preferences.
+        #  state - Optional normal, zoomed (maximized) or iconic (minimized).
+        #
+        # Synopsis: ?state?
+        # Returns: Current state on a query or the requested state on a write.
+        set opts [Parse {session state} {Read or request the main window state} {
+            {state -optional -enum {normal zoomed iconic} -help {Window state}}
+        } $args]
+        return [Call $session WindowState [Widget $session topWinPath] [dict getdef $opts state {}]]
     }
 
     proc Inspector {session args} {
@@ -1573,6 +1622,44 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         return [list $manager [dict get $record id] [dict get $record state] $records $title]
     }
 
+    proc FloatingWindow {session group opts} {
+        # Resolve a fresh floating token and guard against targeting a docked pane's parent.
+        #  session - Owning session.
+        #  group - Panel or plot ensemble.
+        #  opts - Parsed arguments including the pane title.
+        lassign [Resolve $session $group $opts] manager id state
+        if {$state ne {floating}} {
+            error "The $group '[dict get $opts $group]' must be floating"
+        }
+        return [dict get [$manager floating $id] frame]
+    }
+
+    proc Geometry {group session args} {
+        # Read or request the geometry of a floating pane.
+        #  pane - Title of a floating panel or plot.
+        #  geometry - Optional Tk geometry, for example 640x400+40+60.
+        #
+        # Synopsis: pane ?geometry?
+        # Returns: Current Tk geometry on a query or the requested geometry on a write.
+        set opts [Parse [list $group geometry] {Read or request floating window geometry} [Subject $group {
+            {geometry -optional -help {Tk size, position or both}}
+        }] $args]
+        return [WindowGeometry [FloatingWindow $session $group $opts] $opts]
+    }
+
+    proc State {group session args} {
+        # Read or request the window state of a floating pane. Use `info` to query docking.
+        #  pane - Title of a floating panel or plot.
+        #  state - Optional normal, zoomed (maximized) or iconic (minimized).
+        #
+        # Synopsis: pane ?state?
+        # Returns: Current state on a query or the requested state on a write.
+        set opts [Parse [list $group state] {Read or request floating window state} [Subject $group {
+            {state -optional -enum {normal zoomed iconic} -help {Window state}}
+        }] $args]
+        return [Call $session WindowState [FloatingWindow $session $group $opts] [dict getdef $opts state {}]]
+    }
+
     proc Focus {group session args} {
         # Focus a visible pane.
         #  pane - Title of the pane in this layout.
@@ -1786,6 +1873,8 @@ namespace eval ::spicetracesurfer::gui::commands::panel {
         lock          {::spicetracesurfer::gui::commands::pane::Lock panel}         mutation
         swap          {::spicetracesurfer::gui::commands::pane::Swap panel}         mutation
         move          {::spicetracesurfer::gui::commands::pane::Move panel}         mutation
+        geometry      {::spicetracesurfer::gui::commands::pane::Geometry panel}     configuration
+        state         {::spicetracesurfer::gui::commands::pane::State panel}        configuration
         proportions   {::spicetracesurfer::gui::commands::pane::Proportions panel}  configuration
         layout        Layout                                                        query
         list          List                                                          query
@@ -1840,6 +1929,8 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         lock          {::spicetracesurfer::gui::commands::pane::Lock plot}         mutation
         swap          {::spicetracesurfer::gui::commands::pane::Swap plot}         mutation
         move          {::spicetracesurfer::gui::commands::pane::Move plot}         mutation
+        geometry      {::spicetracesurfer::gui::commands::pane::Geometry plot}     configuration
+        state         {::spicetracesurfer::gui::commands::pane::State plot}        configuration
         proportions   {::spicetracesurfer::gui::commands::pane::Proportions plot}  configuration
         list          List                                                         query
         add           Add                                                          mutation

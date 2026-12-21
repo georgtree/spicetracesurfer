@@ -56,8 +56,8 @@ namespace eval ::app {
             return $::app::picker
         }
         set widgets [namespace eval $ns {array get WidgetsPaths}]
-        wm state .app normal
-        wm geometry .app 1000x700+0+0
+        ::app::session state normal
+        ::app::session geometry 1000x700+0+0
         update
         return $session
     }
@@ -123,7 +123,14 @@ namespace eval ::app {
         return [::testPopup $panel <<DataPanelContext>> -data $data]
     }
     proc edit {item {kind source}} {
-        [context $item $kind] invoke "Rename $kind..."
+        # Let the previous edit or pane change finish before posting the next menu.
+        update
+        focus -force [tree]
+        set menu [context $item $kind]
+        # testPopup unposts before returning the menu model. Drain focus restoration
+        # before creating the entry, whose FocusOut handler ends the edit.
+        update
+        $menu invoke "Rename $kind..."
         update
         return [tree].rename
     }
@@ -1434,6 +1441,111 @@ test prefsWindow-1.3 {command writes are atomic and invalid widget text stays av
     lappend result [::app::prefs visible] [::app::prefs get -key fontSize] [::app::record stop]
 } -cleanup ::app::cleanup -result {1 1 1 0 1 1 1 .app.preferences 0 {} 12 0 12 {{prefs set -fontSize 12 -fixedFontSize 11}}}
 
+test window-1.1 {main window uses live geometry and state independently of startup preferences} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set initial [::app::prefs get]
+} -body {
+    ::app::record start
+    set result [::tkcon::EmbeddedEval {
+        list [session state normal] [session geometry 920x650+25+25] \
+                [catch {session geometry broken}] [catch {session state withdrawn}]
+    }]
+    update
+    lappend result [expr {[::app::session geometry] eq [wm geometry .app]}] \
+            [expr {[::app::session state] in {normal zoomed}}] [expr {$initial eq [::app::prefs get]}]
+    wm geometry .app 940x670
+    update
+    lappend result [expr {[::app::session geometry] eq [wm geometry .app]}] [::app::record stop]
+} -cleanup ::app::cleanup -result [list normal 920x650+25+25 1 1 1 1 1 1 \
+        {{session state normal} {session geometry 920x650+25+25}}]
+
+test window-1.2 {floating requests resolve titles, preserve placement and replay independently} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::plot add
+    ::app::plot undock {Plot 1}
+    ::app::panel undock Console
+    update
+    set original [::app::session geometry]
+} -body {
+    ::app::record start
+    set result {}
+    foreach group {panel plot} title {Console {Plot 1}} size {520x320 600x380} {
+        lappend result [::app::$group state $title normal] [::app::$group geometry $title $size]
+        update
+        set info [::app::$group info $title]
+        lappend result [dict get $info state] [expr {[dict get $info geometry] eq [::app::$group geometry $title]}] \
+                [::app::$group state $title]
+    }
+    set commands [::app::record stop]
+    ::app::plot geometry {Plot 1} 440x330
+    ::app::panel geometry Console 460x340
+    update
+    foreach command $commands {
+        namespace eval ::app $command
+    }
+    update
+    lappend result [string match 520x320* [::app::panel geometry Console]] \
+            [string match 600x380* [::app::plot geometry {Plot 1}]] \
+            [expr {$original eq [::app::session geometry]}] $commands
+} -cleanup ::app::cleanup -result [list normal 520x320 floating 1 normal normal 600x380 floating 1 normal 1 1 1 \
+        {{panel state Console normal} {panel geometry Console 520x320} {plot state {Plot 1} normal} {plot geometry {Plot 1} 600x380}}]
+
+test window-1.3 {docked and hidden panes cannot accidentally target their containing window} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::plot add
+    ::app::panel hide Inspector
+    ::app::plot hide {Plot 1}
+    update
+} -body {
+    ::app::record start
+    set result {}
+    foreach group {panel panel plot plot} title {Inspector Console {Plot 1} {Plot 2}} {
+        lappend result [catch {::app::$group geometry $title}] [catch {::app::$group geometry $title 730x540}] \
+                [catch {::app::$group state $title}] [catch {::app::$group state $title zoomed}]
+    }
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result [list {*}[lrepeat 16 1] {}]
+
+test window-1.4 {literal help titles, position-only requests and window manager state queries} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::plot add
+    ::app::plot rename {Plot 1} -help
+    ::app::plot undock -- -help
+    update
+} -body {
+    ::app::record start
+    set result [list [::app::plot state -- -help] [expr {[::app::plot geometry -- -help] ne {}}] \
+            [::app::plot geometry -help -30+50] [::app::session state zoomed]]
+    update
+    # A headless X server may have no window manager to accept the request.
+    set actual [wm state .app]
+    if {[tk windowingsystem] eq {x11} && $actual eq {normal} && [wm attributes .app -zoomed]} {
+        set actual zoomed
+    }
+    lappend result [expr {[::app::session state] eq $actual}] [::app::session state normal] [::app::record stop]
+} -cleanup ::app::cleanup -result [list normal 1 -30+50 zoomed 1 normal \
+        {{plot geometry -help -30+50} {session state zoomed} {session state normal}}]
+
+test window-1.5 {minimizing a floating window preserves its identity and splitlayout placement} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::panel undock Console
+    update
+    set frame [winfo toplevel [::app::widget console]]
+} -body {
+    ::app::record start
+    set result [list [::app::panel state Console iconic]]
+    update
+    lappend result [dict get [::app::panel info Console] state] \
+            [expr {[::app::panel state Console] eq [wm state $frame]}] [::app::panel state Console normal]
+    update
+    lappend result [expr {[winfo toplevel [::app::widget console]] eq $frame}] [::app::record stop]
+} -cleanup ::app::cleanup -result [list iconic floating 1 normal 1 {{panel state Console iconic} {panel state Console normal}}]
+
 test commands-kind-1.1 {TkCon filters declared kinds globally or within one group} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1445,7 +1557,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
 } -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
-        {add rename reset remove} {info list} {{panel proportions} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
+        {add rename reset remove} {info list} {{session geometry} {session state} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus see} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \

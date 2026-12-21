@@ -101,6 +101,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBpanel focus\fP \fIpane\fP
 .br
+\fBpanel geometry\fP \fIpane ?geometry?\fP
+.br
 \fBpanel hide\fP \fIpane\fP
 .br
 \fBpanel info\fP \fIpanel\fP
@@ -116,6 +118,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBpanel proportions\fP \fIpane ?-level count? ?-weights weights?\fP
 .br
 \fBpanel show\fP \fIpane\fP
+.br
+\fBpanel state\fP \fIpane ?state?\fP
 .br
 \fBpanel swap\fP \fIpane target\fP
 .br
@@ -141,6 +145,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBplot focus\fP \fIpane\fP
 .br
+\fBplot geometry\fP \fIpane ?geometry?\fP
+.br
 \fBplot hide\fP \fIpane\fP
 .br
 \fBplot info\fP \fIplot\fP
@@ -162,6 +168,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBplot reset\fP \fIplot\fP
 .br
 \fBplot show\fP \fIpane\fP
+.br
+\fBplot state\fP \fIpane ?state?\fP
 .br
 \fBplot swap\fP \fIpane target\fP
 .br
@@ -233,9 +241,13 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession evaluate\fP \fIscript\fP
 .br
+\fBsession geometry\fP \fI?geometry?\fP
+.br
 \fBsession inspector\fP \fI?page?\fP
 .br
 \fBsession properties\fP \fIkind target ?member? ?-track track?\fP
+.br
+\fBsession state\fP \fI?state?\fP
 .br
 \fBtab\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -1608,6 +1620,9 @@ Dock at the remembered location or beside another pane\&.
 \fIfocus\fP
 Focus a visible pane\&.
 .TP
+\fIgeometry\fP
+Read or request the geometry of a floating pane\&.
+.TP
 \fIhide\fP
 Hide a pane\&.
 .TP
@@ -1631,6 +1646,9 @@ Read or set the enclosing split proportions\&.
 .TP
 \fIshow\fP
 Restore a hidden pane\&.
+.TP
+\fIstate\fP
+Read or request the window state of a floating pane\&. Use info to query docking\&.
 .TP
 \fIswap\fP
 Exchange two docked panes\&.
@@ -1719,6 +1737,30 @@ Selects the containing tab for a docked plot and raises the window\&. Show a hid
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBpanel geometry\fR (::commandReference::public)
+.RE
+.PP
+Read or request the geometry of a floating pane\&.
+.RS 4n
+\fBpanel geometry\fP \fIpane ?geometry?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of a floating panel or plot\&.
+.TP
+geometry
+Optional Tk geometry, for example 640x400+40+60\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current Tk geometry on a query or the requested geometry on a write\&.
 .PP
 .RS -4n
 \fBpanel hide\fR (::commandReference::public)
@@ -1922,6 +1964,30 @@ Restores the previous placement\&. Showing a visible pane has no effect\&.
 An empty string\&.
 .PP
 .RS -4n
+\fBpanel state\fR (::commandReference::public)
+.RE
+.PP
+Read or request the window state of a floating pane\&. Use info to query docking\&.
+.RS 4n
+\fBpanel state\fP \fIpane ?state?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of a floating panel or plot\&.
+.TP
+state
+Optional normal, zoomed (maximized) or iconic (minimized)\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current state on a query or the requested state on a write\&.
+.PP
+.RS -4n
 \fBpanel swap\fR (::commandReference::public)
 .RE
 .PP
@@ -2018,6 +2084,9 @@ Open the corresponding plot export dialog and wait for it to close\&.
 \fIfocus\fP
 Focus a visible pane\&.
 .TP
+\fIgeometry\fP
+Read or request the geometry of a floating pane\&.
+.TP
 \fIhide\fP
 Hide a pane\&.
 .TP
@@ -2050,6 +2119,9 @@ Apply current defaults once\&.
 .TP
 \fIshow\fP
 Restore a hidden pane\&.
+.TP
+\fIstate\fP
+Read or request the window state of a floating pane\&. Use info to query docking\&.
 .TP
 \fIswap\fP
 Exchange two docked panes\&.
@@ -2338,6 +2410,30 @@ Selects the containing tab for a docked plot and raises the window\&. Show a hid
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBplot geometry\fR (::commandReference::public)
+.RE
+.PP
+Read or request the geometry of a floating pane\&.
+.RS 4n
+\fBplot geometry\fP \fIpane ?geometry?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of a floating panel or plot\&.
+.TP
+geometry
+Optional Tk geometry, for example 640x400+40+60\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current Tk geometry on a query or the requested geometry on a write\&.
 .PP
 .RS -4n
 \fBplot hide\fR (::commandReference::public)
@@ -2652,6 +2748,30 @@ Restores the previous placement\&. Showing a visible pane has no effect\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBplot state\fR (::commandReference::public)
+.RE
+.PP
+Read or request the window state of a floating pane\&. Use info to query docking\&.
+.RS 4n
+\fBplot state\fP \fIpane ?state?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Title of a floating panel or plot\&.
+.TP
+state
+Optional normal, zoomed (maximized) or iconic (minimized)\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current state on a query or the requested state on a write\&.
 .PP
 .RS -4n
 \fBplot swap\fR (::commandReference::public)
@@ -3373,11 +3493,17 @@ Query or switch the embedded console namespace\&.
 \fIevaluate\fP
 Run a synchronous calculation without changing the console context\&.
 .TP
+\fIgeometry\fP
+Read or request the main window geometry without changing startup preferences\&.
+.TP
 \fIinspector\fP
 Query or reveal a fixed Inspector page without replacing the inspected object\&.
 .TP
 \fIproperties\fP
 Show an object in the fixed Properties page without changing the tree or waveform selection\&.
+.TP
+\fIstate\fP
+Read or request the main window state without changing startup preferences\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -3508,6 +3634,31 @@ publications survive errors\&. Use braces to defer command substitution to the e
 The script result\&.
 .PP
 .RS -4n
+\fBsession geometry\fR (::commandReference::public)
+.RE
+.PP
+Read or request the main window geometry without changing startup preferences\&.
+.RS 4n
+\fBsession geometry\fP \fI?geometry?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+geometry
+Optional Tk geometry, for example 1100x720+30+40\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use session state normal before resizing a maximized window\&.
+.PP
+\fBReturn value\fR
+.PP
+Current Tk geometry on a query or the requested geometry on a write\&.
+.PP
+.RS -4n
 \fBsession inspector\fR (::commandReference::public)
 .RE
 .PP
@@ -3557,6 +3708,27 @@ Track scope for an axis name\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBsession state\fR (::commandReference::public)
+.RE
+.PP
+Read or request the main window state without changing startup preferences\&.
+.RS 4n
+\fBsession state\fP \fI?state?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+state
+Optional normal, zoomed (maximized) or iconic (minimized)\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current state on a query or the requested state on a write\&.
 .PP
 .RS -4n
 \fBtab\fR (::commandReference::public)

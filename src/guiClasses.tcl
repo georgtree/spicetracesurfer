@@ -127,6 +127,44 @@ namespace eval ::spicetracesurfer::gui {
           argument to the corresponding `info` operation. `view get` returns a dictionary accepted by
           `view set`. Navigation shares history with the toolbar. Use `plot export` for file output.
 
+        ### Window geometry and state
+
+        | Window           | Geometry command                 | State command              |
+        |------------------|----------------------------------|----------------------------|
+        | Main session     | `session geometry ?geometry?`    | `session state ?state?`    |
+        | Floating panel   | `panel geometry pane ?geometry?` | `panel state pane ?state?` |
+        | Floating plot    | `plot geometry pane ?geometry?`  | `plot state pane ?state?`  |
+
+        Omit the last argument to read the live value. A setter returns the request. Allow the
+        window manager to process it before reading the result. Minimum sizes, decorations and
+        desktop policy can affect the final placement. Tk accepts a size, a position or both.
+        An empty geometry string restores the widget's requested size.
+
+        Use `normal` for a restored window, `zoomed` for maximized and `iconic` for minimized.
+        Restore a maximized window before changing its size. On X11, maximization uses the
+        `-zoomed` attribute and requires window manager support. Startup preferences remain
+        independent of the live windows.
+
+        ```tcl
+        session state normal
+        session geometry 1100x720+30+40
+        panel undock Console
+        panel geometry Console 640x360+80+80
+        set p [plot add]
+        plot undock $p
+        plot geometry $p 720x420
+        plot state $p zoomed
+        ```
+
+        A pane must be floating for either command. Check the `state` field in `panel info` or
+        `plot info` for placement (docked, floating or hidden). Minimizing a floating pane keeps
+        it floating. Use `hide` and `show` for splitlayout visibility. Each call resolves the
+        current floating frame by title so it cannot accidentally resize the containing window.
+
+        The recorder saves successful explicit requests, including partial geometry strings.
+        Queries and native window manager moves, resizes and state changes produce no commands.
+        An undock gesture still records its initial geometry.
+
         ### File and export dialogs
 
         These interface commands wait for the dialog to close. Cancelling returns an empty string
@@ -226,7 +264,9 @@ namespace eval ::spicetracesurfer::gui {
         invocation before `Session Execute` schedules an inspector refresh or starts recording.
         Help is always a query. For settings, `ConfigurationQuery` distinguishes an address and
         optional switch from an edit. For panel and plot proportions, supplying `-weights` requests
-        an edit. The handler still owns argparse validation, name resolution and widget calls.
+        an edit. Window geometry and state operations take an optional final value after the
+        window address. Only a supplied value requests an edit. The handler still owns argparse
+        validation, name resolution and widget calls.
 
         Only mutations enter the recording guard. For example, `prefs show` opens the dialog
         without holding the guard. Apply submits `prefs set`, and the recorder keeps just the
@@ -2556,19 +2596,42 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         wm geometry $w ${width}x${height}
         wm minsize $w 640 480
     }
+    method WindowState {window state} {
+        # Query the window manager or request a state without caching asynchronous results.
+        #  window - Session toplevel or a floating pane's managed frame.
+        #  state - Empty for a query, otherwise normal, zoomed or iconic.
+        #
+        # X11 reports maximization separately from the normal or iconic window state.
+        # Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.
+        if {[tk windowingsystem] eq {x11}} {
+            set current [wm state $window]
+            if {$state eq {}} {
+                if {$current eq {normal} && [wm attributes $window -zoomed]} {
+                    return zoomed
+                }
+                return $current
+            }
+            if {$state eq {iconic}} {
+                wm iconify $window
+            } else {
+                wm attributes $window -zoomed [expr {$state eq {zoomed}}]
+                if {$current eq {iconic}} {
+                    wm deiconify $window
+                }
+            }
+        } elseif {$state eq {}} {
+            return [wm state $window]
+        } else {
+            wm state $window $state
+        }
+        return $state
+    }
     method ShowWindow {} {
         # Process pending startup geometry and theme changes before showing the session window.
         set w $WidgetsPaths(topWinPath)
         update idletasks
-        if {[dict get $Preferences winMaximized]} {
-            switch [tk windowingsystem] {
-                win32 {
-                    wm state $w zoomed
-                }
-                x11 {
-                    wm attributes $w -zoomed 1
-                }
-            }
+        if {[dict get $Preferences winMaximized] && [tk windowingsystem] in {win32 x11}} {
+            my WindowState $w zoomed
         }
         wm deiconify $w
     }
