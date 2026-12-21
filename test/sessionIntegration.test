@@ -6362,6 +6362,137 @@ test gestureEdit-5.3 {Inspector navigation discards an F2 draft and a later Ente
     lappend result [::app::session propertytarget] [::app::propertyValue name] [::app::record stop]
 } -cleanup ::app::cleanup -result {{source sample.csv} 0 sample.csv {} {source Accepted} Accepted {{data rename sample.csv Accepted}}}
 
+test coordinates-1.1 {polar binds the original complex samples and supplies the sweep to closest} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "t,z\n1,3 4\n2,0 -2\n3,-1 0\n" polar.csv]
+    set p [::app::plot add -type polar]
+    set path {polar.csv z}
+    set g [[::app::plotWindow $p] subwidget graph]
+} -body {
+    set line [::app::trace add $p $path]
+    update
+    set item [::app::element info $p $line]
+    set samples [$g element cget $line -cdata]
+    set param [$g element cget $line -param]
+    lassign [$g transform 3 4] x y
+    set hit [::app::view closest $p [expr {round($x)}] [expr {round($y)}] -interpolate false -halo 10]
+    set result [list $line [dict get $item xdata] [dict get $item ydata] [$samples type] \
+            [$param index 0] [dict get $hit param] [::app::trace list calculation]]
+    ::app::data rename polar.csv sweep
+    lappend result [dict get [::app::element info $p $line] label]
+    ::app::data reload sweep
+    lappend result [::app::element list $p] [[$g element cget $line -param] index 1]
+    ::app::data remove sweep
+    lappend result [::app::element list $p]
+} -cleanup {
+    ::app::cleanup
+    removeFile polar.csv
+} -result {line1 {polar.csv t} {polar.csv z} complex 1.0 1.0 {} {sweep → z} line1 2.0 {}}
+
+test coordinates-1.2 {axis edits propagate across plots and tracks, preserve overrides and replay} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory coordinateReplay]
+    ::app::record start
+    ::app::data open $::app::fixture
+    set path {ac_multiplot.raw plot0 v(1)}
+    set x {ac_multiplot.raw plot0 v(2)}
+    set p {Plot 1}
+    set polar [::app::plot add -type polar]
+    set track [::app::plot add -type trackgraph]
+} -body {
+    set line [::app::trace add $polar $path]
+    set origin [dict get [::app::element info $polar $line] xdata]
+    set result [list [dict get [::app::trace info $path] axisrepresentation] [llength [::app::trace list calculation]]]
+    lassign [::app::trace add $p $path] mag ph
+    ::app::trace add $track $path
+    set phase [dict get [::app::element info $p $ph] ydata]
+    ::app::trace axis $phase $origin
+    set samples [[::app::graph] element cget $mag -ydata]
+    foreach operation {imag mag ph real} {
+        ::app::trace axis $path $x -representation $operation
+        set expected [list calculation "${operation}($x)"]
+        foreach title [list $p $track $polar] {
+            lappend result [expr {[dict get [::app::element info $title line1] xdata] eq $expected}]
+        }
+        lappend result [expr {[dict get [::app::element info $track $ph] xdata] eq $origin}]
+    }
+    ::app::trace axis $phase default
+    lappend result [expr {[dict get [::app::element info $p $ph] xdata] eq $expected}] \
+            [expr {[[::app::graph] element cget $mag -ydata] eq $samples}]
+    ::app::trace axis $path default
+    lappend result [expr {[dict get [::app::element info $polar $line] xdata] eq $origin}] \
+            [::integration::replay [file join $dir commands.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory coordinateReplay
+} -result [list real 1 {*}[lrepeat 19 1] {}]
+
+test coordinates-1.3 {cross-source coordinate refresh and fallback preserve plotted samples} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "t,z\n1,3 4\n2,0 -2\n3,-1 0\n" waveform.csv]
+    set file [makeFile "t,u\n1,1 2\n2,2 3\n3,3 4\n" sweep.csv]
+    ::app::data open $file
+    set path {waveform.csv z}
+    set p {Plot 1}
+    set polar [::app::plot add -type polar]
+    ::app::trace axis $path {sweep.csv u} -representation imag
+    ::app::trace add $p $path
+    ::app::trace add $polar $path
+    set g [[::app::plotWindow $polar] subwidget graph]
+} -body {
+    set result {}
+    foreach action {initial reload remove} {
+        if {$action eq {reload}} {
+            ::integration::rewrite $file "t,u\n1,1 5\n2,2 6\n3,3 7\n"
+            ::app::data reload sweep.csv
+        } elseif {$action eq {remove}} {
+            ::app::data remove sweep.csv
+        }
+        set x [$g element cget line1 -param]
+        lappend result [$x index 0] [expr {[[::app::graph] element cget line1 -xdata] eq $x}] \
+                [expr {[[::app::graph] element cget line2 -xdata] eq $x}]
+    }
+    lappend result [dict get [::app::trace info $path] axisrepresentation]
+} -cleanup {
+    ::app::cleanup
+    removeFile waveform.csv
+    removeFile sweep.csv
+} -result {2.0 1 1 5.0 1 1 1.0 1 1 {}}
+
+test coordinates-1.4 {axis dialog and inspector submit the same qualified trace command} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set tr [::app::sampleTrace]
+    ::app::data open [makeFile "t,z\n1,3 4\n2,0 -2\n3,-1 0\n" ref.csv]
+    set path {sample.csv signal}
+    ::app::trace add {Plot 1} $path
+    ::app::session properties trace $path
+    update
+} -body {
+    ::app::record start
+    ::app::trace editaxis $path
+    ::app::dialog select {-representation mag ref.csv z}
+    ::app::dialog accept
+    update
+    set result [list [[::app::tree] set $tr axis] [::app::propertyValue axis]]
+    set input [[::app::widget properties] edit axis]
+    update
+    lappend result [$input get]
+    $input current [lsearch -exact [$input cget -values] {ph(ref.csv z)}]
+    event generate $input <<ComboboxSelected>>
+    update
+    lappend result [::app::propertyValue axis] [::app::record stop] \
+            [dict get [::app::element info {Plot 1} line1] xdata]
+} -cleanup {
+    ::app::cleanup
+    removeFile ref.csv
+} -result [list {mag(ref.csv z)} {mag(ref.csv z)} {mag(ref.csv z)} {ph(ref.csv z)} \
+        {{trace axis {sample.csv signal} {ref.csv z} -representation mag} {trace axis {sample.csv signal} {ref.csv z} -representation ph}} \
+        {calculation {ph(ref.csv z)}}]
+
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove
 }

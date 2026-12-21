@@ -1003,7 +1003,7 @@ namespace eval ::spicetracesurfer::gui {
         Dropping a complex waveform, choosing **Add to graph** or running `trace add` on a graph or
         track graph plots linear magnitude and principal phase in degrees on the requested track.
         The returned list contains the two element names in that order. Real input still returns one
-        name. Polar plots retain their own handling. Recording keeps the original single command.
+        name. A polar plot takes the original complex waveform as one element. Recording keeps the original single command.
 
         ```tcl
         set source [data open test/ac_multiplot.raw]
@@ -1024,15 +1024,31 @@ namespace eval ::spicetracesurfer::gui {
         Real Y data with a complex RAW frequency axis uses the same calculation for X and adds
         just one element. The input retains its original axis. Inspect `element info` to see the
         actual plotted coordinates. Evaluator reads of the original frequency retain both components.
-        Real axes require no conversion. Other complex axes remain incompatible.
+        Real axes require no conversion. For another complex axis, choose its real part, imaginary
+        part, linear magnitude or phase in degrees in **Change axis...** or the Properties editor.
+
+        A complex polar element uses the real and imaginary parts of each sample as its Cartesian
+        coordinates. Its sweep is the associated real axis or the chosen projection of a complex
+        axis. RBC receives the original vector through `-cdata` and the sweep through `-param`.
+        The `param` value from `view closest` identifies the sweep position. In `element info`,
+        `xdata` identifies the sweep trace and `ydata` identifies the complex waveform. A polar
+        plot alone does not generate a magnitude and phase pair.
+
+        ```tcl
+        set polar [plot add -type polar]
+        set line [trace add $polar $path]
+        trace axis $path [list $source plot0 v(2)] -representation mag
+        element info $polar $line
+        trace axis $path default
+        ```
 
         Automatic results retain the physical type of their input. For example, the phase of a
         voltage has type `voltage`, number type `real` and representation `ph`. Magnitude uses
         `mag` and the frequency coordinate uses `real`. Imported traces use `default`.
 
-        All three calculations support ordinary renaming, deletion and subsequent expressions.
+        All generated calculations support ordinary renaming, deletion and subsequent expressions.
         The data tree shows the stored name used in evaluator scripts.
-        Stored names wrap the full Tcl list path in `real(...)`, `mag(...)` or `ph(...)`. The full
+        Stored names wrap the full Tcl list path in `real(...)`, `imag(...)`, `mag(...)` or `ph(...)`. The full
         legend shows `calculation → mag(ac_multiplot.raw → plot0 → v(1))`. Plot and short labels
         show `mag(plot0 → v(1))` and `mag(v(1))`. Occupied names get a suffix starting at `#2`.
         Use the element's `xdata` and `ydata` paths for scripts when names collide.
@@ -1092,7 +1108,7 @@ namespace eval ::spicetracesurfer::gui {
         ```
 
         Reloading `input.csv` invalidates the calculation. Reloading only `reference.csv` keeps the
-        calculation current. A surviving real axis of matching length keeps the waveform plotted.
+        calculation current. A compatible axis of matching length keeps the waveform plotted.
         An unavailable, stale, incompatible or mismatched axis removes the waveform and blocks plotting
         until the axis is usable. A removed axis stays unassigned even if its name reappears.
         The tree keeps the full path of a surviving axis. Use `trace info` to inspect compatibility.
@@ -1254,8 +1270,8 @@ namespace eval ::spicetracesurfer::gui {
         4. **Resolve and validate.** The `trace add` handler parses the public arguments, looks up the
            trace and plot, checks the track and associated axis, and calls `PlotsPanel addTrace`.
            For complex coordinates, `Session PlotProjections` requests each needed projection from
-           the evaluator. A real waveform with a complex frequency uses `PlotsPanel addElement` to
-           pair it with the real coordinate. All insertions belong to one recording operation.
+           the evaluator. The evaluator resolves the real sweep, then `PlotWindow addElement` selects
+           the RBC vector options. All insertions belong to one recording operation.
         5. **Update the plot.** The panel locates the owning `PlotWindow`. Its `addTrace` builds the label
            and passes both traces to `addElement`, which obtains the vectors, selects a local Y axis
            and creates the pen and RBC element. The panel handles `<<PlotWindowTraceAdded>>` according to
@@ -1551,11 +1567,15 @@ namespace eval ::spicetracesurfer::gui {
         the full path. Opening the dialog reads metadata only. Choose **Default** to clear the override.
 
         Use the same operation in the application console. Both arguments are literal Tcl lists.
-        The second argument can also be the word `default`.
+        The second argument can also be the word `default`. Use `-representation real|imag|mag|ph`
+        only with an explicit complex axis. Omitting it selects `real` for complex RAW frequency.
+        Other complex axes require a choice. The returned path identifies the original axis.
+        Read `axisrepresentation` in `trace info` for the effective operation, empty on real axes.
 
         ```tcl
         trace axis {input.csv voltage} {reference.csv time}
         trace axis {run.raw plot0 v(out)} {run.raw plot0 sweep}
+        trace axis {ac.raw plot0 v(1)} {ac.raw plot0 v(2)} -representation imag
         trace axis {calculation scaled} {input.csv time}
         trace axis {input.csv voltage} default
         ```
@@ -1569,6 +1589,9 @@ namespace eval ::spicetracesurfer::gui {
         The session records one `trace axis` operation with source, optional plot and trace names.
         It reconnects elements whose Y vector belongs to the edited trace and whose X vector matched
         its previous axis. This includes inactive tabs, hidden panes, floating windows and every track.
+        Generated projections inherit the new coordinate, including when only the representation
+        changes. A local axis override on a projection takes precedence. Resetting that projection
+        to `default` restores the latest inherited axis. Polar plots follow through their parameter.
         A different X vector stays independent. Reconnecting preserves element names, labels, pens,
         selection and track assignments. Explicit overrides show their full paths in the tree.
 
@@ -1591,9 +1614,9 @@ namespace eval ::spicetracesurfer::gui {
 
         Before reload, the plots panel identifies elements by their X and Y vectors across every tab,
         including floating and hidden panes. If X matched the Y trace's previous axis, the element
-        follows that trace's new axis. A different X stays paired with the same trace. Surviving real
+        follows that trace's new axis. A different X stays paired with the same trace. Surviving
         waveforms keep their element names, labels, pens, selection and track assignments. Elements
-        with missing inputs, complex Y data or an incompatible axis are removed. Unused RAW traces remain lazy.
+        with missing inputs, changed numeric types or incompatible axes are removed. Unused RAW traces remain lazy.
 
         ### Removing a source
 
@@ -3915,9 +3938,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 set override [dict get $values axisoverride]
                 dict set values axisoverride [expr {$override eq {} ? {Default} : {Explicit}}]
-                set axis [dict get $values axis]
+                set operation [$object configure -axisrepresentation]
+                set axis [my AxisKey [$object configure -axis] $operation]
+                if {[llength $axis] >= 4} {
+                    dict set values axis [my AxisLabel $axis]
+                }
                 if {$override eq {}} {
                     set override default
+                } else {
+                    set override $axis
                 }
                 dict set editors axis [list mapped [namespace code [list my AxisChoices $object]]\
                         $axis $override]
@@ -3981,6 +4010,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             filepath File filetype Format csvdelimiter Delimiter csvheader Header csvencoding Encoding
             csvbatchsize {Batch size} csvnametemplate {Name template} renameEnabled Renamable
             plotname Analysis numtype {Number type} axisstatus {Axis status} axisoverride {Axis mode}
+            axisrepresentation {X representation}
             inheritpreferences Inherit showplottitles {Show title} showplotlegend {Show legends} plotgrid {Grid mode}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
@@ -4342,23 +4372,50 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             $window axisName $axis
         }]
     }
+    method AxisKey {axis operation} {
+        # Keep plain paths for real axes and implicit RAW frequency projections.
+        #  axis - Candidate trace, possibly empty.
+        #  operation - Effective projection or empty.
+        if {$axis eq {}} {
+            return {}
+        }
+        if {$operation eq {} || ($operation eq {real} && [$axis complexFrequency])} {
+            return [$axis path]
+        }
+        return [list -representation $operation {*}[$axis path]]
+    }
+    method AxisLabel {key} {
+        # Format a picker key without parsing user-supplied names.
+        #  key - Plain path or qualified projection.
+        if {[llength $key] >= 4} {
+            return "[lindex $key 1]([lrange $key 2 end])"
+        }
+        return $key
+    }
     method AxisCandidates {trace} {
-        # Collect compatible axes only when opening a picker.
-        #  trace - Trace whose horizontal axis will change.
-        return [lmap candidate [$WidgetsPaths(dataPanel) treeview tag has trace] {
-            if {[$trace axisStatus $candidate] ne {valid}} {
-                continue
+        # Enumerate compatible trace and representation pairs without reading samples.
+        #  trace - Waveform being edited.
+        set targets {}
+        foreach candidate [$WidgetsPaths(dataPanel) treeview tag has trace] {
+            if {[$candidate configure -numtype] eq {complex}} {
+                set operations {real imag mag ph}
+            } else {
+                set operations [list {}]
             }
-            set candidate
-        }]
+            foreach operation $operations {
+                if {[$trace axisStatus $candidate $operation] eq {valid}} {
+                    dict set targets [my AxisKey $candidate $operation] [list $candidate $operation]
+                }
+            }
+        }
+        return $targets
     }
     method AxisChoices {trace} {
-        # Map literal command arguments to display labels, preserving candidate order.
+        # Map picker keys to labels in tree order.
         #  trace - Inspected trace.
         set choices [dict create default default]
-        foreach candidate [my AxisCandidates $trace] {
-            set path [::spicetracesurfer::gui::commands::TracePath $candidate]
-            dict set choices $path $path
+        foreach key [dict keys [my AxisCandidates $trace]] {
+            dict set choices $key [my AxisLabel $key]
         }
         return $choices
     }
@@ -4372,18 +4429,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set label "Default ([$default path])"
         }
         set choices [dict create default $label]
-        set targets {}
-        set current [$trace configure -axisoverride]
-        set initial {}
-        if {$current eq {}} {
-            set initial default
-        }
-        foreach candidate [my AxisCandidates $trace] {
-            set path [$candidate path]
-            dict set choices $path $path
-            dict set targets $path $candidate
-            if {$candidate eq $current} {
-                set initial [list $path]
+        set targets [my AxisCandidates $trace]
+        set current [my AxisKey [$trace configure -axisoverride] [$trace configure -axisrepresentation]]
+        set initial default
+        foreach key [dict keys $targets] {
+            dict set choices $key [my AxisLabel $key]
+            if {$key eq $current} {
+                set initial [list $key]
             }
         }
         set spec [dict create type selection title {Change axis} label [$trace path]\
@@ -4405,43 +4457,64 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             error {The edited trace is no longer available}
         }
         if {$axis ne {default}} {
-            set candidate [dict get $targets $axis]
+            lassign [dict get $targets $axis] candidate operation
             if {![info object isa object $candidate]} {
                 error {The selected axis is no longer available}
             }
-            set axis [$candidate path]
+            set axis [my AxisKey $candidate $operation]
         }
         my SetTraceAxis $trace $axis
     }
     method SetTraceAxis {trace axis} {
         # Submit an axis edit from the inspector or the tree dialog.
         #  trace - Trace object resolved at commit time.
-        #  axis - Public trace path or default.
-        my Execute trace axis [::spicetracesurfer::gui::commands::TracePath $trace] $axis
+        #  axis - Picker key, including the optional representation.
+        set options {}
+        if {[llength $axis] >= 4} {
+            set options [lrange $axis 0 1]
+            set axis [lrange $axis 2 end]
+        }
+        my Execute trace axis [$trace path] $axis {*}$options
     }
-    method ChangeAxis {trace axis} {
-        # Apply one display override and reconnect elements following the previous axis.
+    method ChangeAxis {trace axis {operation {}}} {
+        # Update direct plots and the inherited coordinate of generated samples.
         #  trace - Trace supplying plotted Y values.
         #  axis - Replacement X trace, or empty to restore the default.
+        #  operation - Optional complex coordinate representation.
         set old [$trace configure -axisoverride]
-        if {$axis eq $old} {
-            return
+        set previous {}
+        if {$old ne {}} {
+            set previous [$trace configure -axisrepresentation]
         }
-        set bindings [$WidgetsPaths(plotsPanel) axisElements $trace]
-        $trace configure -axisoverride $axis
-        if {[dict size $bindings] && [$trace configure -axisstatus] eq {valid}} {
-            # Resolve lazy RAW data before changing any element.
-            try {
-                set coordinate [$trace configure -axis]
-                if {[$coordinate complexFrequency]} {
-                    set coordinate [$Evaluator projection $coordinate real]
-                    $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+        set panel $WidgetsPaths(plotsPanel)
+        set bindings [$panel axisElements $trace]
+        set followers {}
+        dict for {name result} [$CalculationDataSource getTraces] {
+            if {[$result projectionInput] ne $trace || [$result configure -stale]} {
+                continue
+            }
+            lappend followers $result
+            if {[$result configure -axisoverride] eq {}} {
+                dict for {window matches} [$panel axisElements $result] {
+                    dict set bindings $window [dict merge [dict getdef $bindings $window {}] $matches]
                 }
-                $coordinate getVector
+            }
+        }
+        $trace setAxisOverride $axis $operation
+        if {[dict size $bindings] || [llength $followers]} {
+            try {
+                set coordinate [$Evaluator coordinate $trace]
+                if {$coordinate ne {} && [dict size $bindings]} {
+                    $coordinate getVector
+                }
             } on error {message options} {
-                $trace configure -axisoverride $old
+                $trace setAxisOverride $old $previous
                 return -options $options $message
             }
+            foreach result $followers {
+                $result setProjectionAxis $coordinate
+            }
+            $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
         }
         $WidgetsPaths(dataPanel) refreshAxis $trace
         dict for {window elements} $bindings {
@@ -4572,15 +4645,33 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return -code error {Only files opened by this session can be reloaded or removed.}
     }
+    method InheritedCoordinates {source {target {}}} {
+        # Capture projection defaults that depend on an axis about to change or disappear.
+        #  source - Source owning the axis before the change.
+        #  target - Optional individual calculation being removed.
+        set inherited {}
+        dict for {name result} [$CalculationDataSource getTraces] {
+            set input [$result projectionInput]
+            if {$input eq {} || [$result configure -stale]} {
+                continue
+            }
+            set axis [$input configure -axis]
+            if {$axis ne {} && [$axis configure -source] eq $source && ($target eq {} || $axis eq $target)} {
+                dict set inherited $result $input
+            }
+        }
+        return $inherited
+    }
     method ReloadFileSource {source} {
         # Capture vector dependencies before the model can replace or destroy them.
         #  source - Session-owned file source.
         my FileSourceKey $source
         set panel $WidgetsPaths(plotsPanel)
         set bindings [$panel sourceElements $source]
+        set inherited [my InheritedCoordinates $source]
         $source reload
         $WidgetsPaths(dataPanel) refreshDataSource $source
-        my RefreshCalculations $bindings
+        my RefreshCalculations $bindings $inherited
     }
     method RemoveFileSource {source} {
         # Close a session-owned file and reconnect surviving traces to their fallback axes.
@@ -4591,11 +4682,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my TraceDrag cancel
         }
         set bindings [$WidgetsPaths(plotsPanel) sourceElements $source]
+        set inherited [my InheritedCoordinates $source]
         $WidgetsPaths(dataPanel) removeDataSource $source
         unset -nocomplain SourceRenameEnabled([info object creationid $source])
         dict unset FileDataSources $key
         $source destroy
-        my RefreshCalculations $bindings
+        my RefreshCalculations $bindings $inherited
     }
     method RefreshProjectionNames {} {
         # Update generated names and any plotted copies following an input rename.
@@ -4611,7 +4703,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  window - Destination PlotWindow.
         #  track - Selected track, or empty for an ordinary graph.
         #
-        # Returns: One element name for real Y or the ordered magnitude and phase pair.
+        # Returns: One element for real or polar data, otherwise the ordered magnitude and phase pair.
         if {[$trace configure -axisstatus] ne {valid}} {
             return -code error "Cannot plot '[$trace configure -name]' with an incompatible axis"
         }
@@ -4620,7 +4712,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set panel $WidgetsPaths(plotsPanel)
         set graph [$window subwidget graph]
         try {
-            if {[$trace configure -numtype] eq {complex}} {
+            if {[$trace configure -numtype] eq {complex} && [$window configure -type] ne {polar}} {
                 set traces [list [$Evaluator projection $trace mag] [$Evaluator projection $trace ph]]
             } else {
                 set traces [list $trace]
@@ -4629,14 +4721,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 if {[$result configure -axisstatus] ne {valid}} {
                     error "Cannot plot '[$result configure -name]' with an incompatible axis"
                 }
-                set axis [$result configure -axis]
-                if {[$axis complexFrequency]} {
-                    set x [$Evaluator projection $axis real]
-                    set label [TraceLabel $result [$window configure -tracelabelformat]]
-                    lappend elements [$panel addElement $label $x $result $graph $track]
-                } else {
-                    lappend elements [$panel addTrace $result $graph $track]
-                }
+                set x [$Evaluator coordinate $result]
+                set label [TraceLabel $result [$window configure -tracelabelformat]]
+                lappend elements [$panel addElement $label $x $result $graph $track]
             }
             $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
             my QueueProperties
@@ -4679,11 +4766,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return -code error {Only traces from this session's calculation source can be removed}
         }
         set bindings [$WidgetsPaths(plotsPanel) sourceElements $CalculationDataSource $trace]
+        set inherited [my InheritedCoordinates $CalculationDataSource $trace]
         $Evaluator removeResult [$trace configure -name]
-        my RefreshCalculations $bindings
+        my RefreshCalculations $bindings $inherited
     }
     method RefreshCoordinates {window elements} {
-        # Preserve the real X binding when a real Y trace follows a complex frequency.
+        # Resolve the real coordinate or polar parameter after an axis change.
         #  window - PlotWindow containing the elements.
         #  elements - Coordinate bindings captured before an axis or source change.
         dict for {element binding} $elements {
@@ -4693,16 +4781,23 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 continue
             }
             set axis [$y configure -axis]
-            if {[$axis complexFrequency] && [info object isa object $x] && ![$x configure -stale]} {
-                set coordinate [$Evaluator projection $axis real]
+            if {[$axis configure -numtype] eq {complex} && [info object isa object $x]} {
+                set coordinate [$Evaluator coordinate $y]
                 dict set elements $element [list $coordinate $y false]
             }
         }
         $window refreshSourceElements $elements
     }
-    method RefreshCalculations {bindings} {
+    method RefreshCalculations {bindings inherited} {
         # Reconnect surviving plots and remove unusable bindings without discarding stale samples.
         #  bindings - Per-window vector associations captured before reload or removal.
+        #  inherited - Generated traces and the inputs supplying their default coordinates.
+        dict for {result input} $inherited {
+            if {[info object isa object $result] && [info object isa object $input] && ![$result configure -stale]} {
+                set coordinate [$Evaluator coordinate $input]
+                $result setProjectionAxis $coordinate
+            }
+        }
         if {$DragState ne {}} {
             set dragged [dict get $DragState trace]
             if {![info object isa object $dragged] || [$dragged configure -stale] ||
@@ -6674,6 +6769,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             set label {}
         } elseif {$override ne {} || [[$trace configure -source] configure -type] eq {calculation}} {
             set label [$axis path]
+            set operation [$trace configure -axisrepresentation]
+            if {$operation ne {} && !($operation eq {real} && [$axis complexFrequency])} {
+                set label "${operation}($label)"
+            }
             my FitAxisColumn $label
         } else {
             set label [$axis configure -name]
@@ -7443,7 +7542,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         if {$axis eq {} || [$trace getLoadedVector] eq {} || [$axis getLoadedVector] eq {}} {
             return $bindings
         }
-        if {[$axis complexFrequency]} {
+        if {[$axis configure -numtype] eq {complex}} {
             set owners [my TraceOwners {}]
         } else {
             set owners [dict create [$axis getLoadedVector] $axis [$trace getLoadedVector] $trace]
@@ -7472,7 +7571,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 set elements [$w vectorElements $owners $source]
                 if {$trace ne {}} {
                     set elements [dict filter $elements script {name binding} {
-                        expr {$trace eq [lindex $binding 0] || $trace eq [lindex $binding 1]}
+                        expr {$trace eq [lindex $binding 0] || $trace eq [lindex $binding 1] ||
+                                ([lindex $binding 0] ne {} && $trace eq [[lindex $binding 0] projectionInput])}
                     }]
                 }
                 if {[dict size $elements]} {
@@ -9163,7 +9263,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[dict exists $options label] || [dict exists $options followlabel]} {
             set fields [lsearch -all -inline -not -exact $fields label]
             if {[dict getdef $options followlabel false]} {
-                set trace [::spicetracesurfer::Trace findByVector [$Graph element cget $element -ydata]]
+                set trace [::spicetracesurfer::Trace findByVector [lindex [my elementVectors $element] 1]]
                 if {$trace eq {}} {
                     error {The Y vector has no trace for automatic labelling}
                 }
@@ -9386,6 +9486,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my Notify <<PlotWindowElementsRemoved>> [dict create elements $elements]
         }
     }
+    method elementVectors {element} {
+        # Return the logical coordinate and waveform vector names for either RBC binding.
+        #  element - Graph-local element name.
+        if {[my configure -type] eq {polar}} {
+            set samples [$Graph element cget $element -cdata]
+            if {$samples ne {}} {
+                return [list [$Graph element cget $element -param] $samples]
+            }
+        }
+        return [list [$Graph element cget $element -xdata] [$Graph element cget $element -ydata]]
+    }
     method vectorElements {owners {source {}}} {
         # Capture dependencies before RBC loses any vector commands.
         #  owners - Loaded vectors mapped to their trace objects.
@@ -9394,19 +9505,26 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Returns: Both known traces and whether X follows Y's associated axis.
         set elements {}
         foreach element [$Graph element names] {
-            set x [dict getdef $owners [$Graph element cget $element -xdata] {}]
-            set y [dict getdef $owners [$Graph element cget $element -ydata] {}]
+            lassign [my elementVectors $element] coordinate samples
+            set x [dict getdef $owners $coordinate {}]
+            set y [dict getdef $owners $samples {}]
+            # A projected coordinate belongs to calculation even when its input is a file.
             if {$source ne {} && ($x eq {} || [$x configure -source] ne $source) &&
                     ($y eq {} || [$y configure -source] ne $source)} {
-                continue
+                if {$x eq {}} {
+                    continue
+                }
+                set input [$x projectionInput]
+                if {$input eq {} || [$input configure -source] ne $source} {
+                    continue
+                }
             }
             if {$x ne {} || $y ne {}} {
                 set follow false
                 if {$x ne {} && $y ne {}} {
                     set axis [$y configure -axis]
-                    set meta [$x configure -projection]
-                    set follow [expr {$axis eq $x || ($axis ne {} && [dict getdef $meta operation {}] eq {real} &&
-                            [dict get $meta id] == [info object creationid $axis])}]
+                    set follow [expr {$axis eq $x || ($axis ne {} && [$x projectionInput] eq $axis &&
+                            [dict get [$x configure -projection] operation] eq [$y configure -axisrepresentation])}]
                 }
                 dict set elements $element [list $x $y $follow]
             }
@@ -9431,7 +9549,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  y - Original vertical trace, or empty for a vector outside this source.
         #  follow - Whether the original X trace was the Y trace's associated axis.
         #
-        # Returns: False when an input disappeared or cannot be displayed as a real waveform.
+        # Returns: False when an input disappeared or no longer matches the element binding.
         if {$follow} {
             if {![info object isa object $y] || [$y configure -axisstatus] ne {valid}} {
                 return false
@@ -9439,11 +9557,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set x [$y configure -axis]
         }
         set options {}
-        foreach trace [list $x $y] option {-xdata -ydata} {
+        set fields {-xdata -ydata}
+        set types {real real}
+        if {[my configure -type] eq {polar} && [$Graph element cget $element -cdata] ne {}} {
+            set fields {-param -cdata}
+            set types {real complex}
+        }
+        foreach trace [list $x $y] option $fields numeric $types {
             if {$trace eq {}} {
                 continue
             }
-            if {![info object isa object $trace] || [$trace configure -numtype] ne {real}} {
+            if {![info object isa object $trace] || [$trace configure -numtype] ne $numeric} {
                 return false
             }
             set vector [$trace getVector]
@@ -9526,7 +9650,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {{label} in [dict getdef $ElementOverrides $element {}]} {
                 continue
             }
-            set vector [$Graph element cget $element -ydata]
+            set vector [lindex [my elementVectors $element] 1]
             if {![dict exists $owners $vector]} {
                 continue
             }
@@ -9586,7 +9710,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {$track ne {}} {
                 lappend mapping -track $track
             }
-            $Graph element create $element -label $label -x $xVec -y $yVec -pen $pen {*}$mapping
+            if {[my configure -type] eq {polar} && [$yTrace configure -numtype] eq {complex}} {
+                set coordinates [list -cdata $yVec -param $xVec]
+            } else {
+                set coordinates [list -x $xVec -y $yVec]
+            }
+            $Graph element create $element -label $label {*}$coordinates -pen $pen {*}$mapping
         } on error {message options} {
             $Graph pen delete $pen
             my ReleaseAxes $allocated

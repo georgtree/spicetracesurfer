@@ -429,7 +429,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtrace add\fP \fIplot path ?-track name?\fP
 .br
-\fBtrace axis\fP \fIpath axis\fP
+\fBtrace axis\fP \fIpath axis ?-representation operation?\fP
 .br
 \fBtrace editaxis\fP \fIpath\fP
 .br
@@ -1866,7 +1866,7 @@ Current display name of the file source\&.
 \fBDescription\fR
 .PP
 Keeps the source name and reader settings\&. Matching real waveforms retain their styling
-and selection\&. Elements that lose a required trace or need complex data are removed\&.
+and selection\&. Elements that lose a required trace or change numeric type are removed\&.
 A recording reads the file available at replay time\&.
 .PP
 \fBReturn value\fR
@@ -2565,7 +2565,7 @@ Element name\&.
 \fBDescription\fR
 .PP
 The xdata and ydata fields are trace paths\&. An empty path indicates that the vector has no known trace
-owner\&.
+owner\&. For complex polar elements xdata is the sweep parameter and ydata is the original waveform\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -5787,7 +5787,7 @@ trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 .PP
 \fBReturn value\fR
 .PP
-One local element name for real data\&. For complex data on graph and trackgraph,
+One local element name for real data or a polar plot\&. For complex data on graph and trackgraph,
 returns two element names in magnitude and phase order\&. Phase is in degrees\&.
 .PP
 .RS -4n
@@ -5796,7 +5796,7 @@ returns two element names in magnitude and phase order\&. Phase is in degrees\&.
 .PP
 Change a trace's display axis and update its existing waveforms\&.
 .RS 4n
-\fBtrace axis\fP \fIpath axis\fP
+\fBtrace axis\fP \fIpath axis ?-representation operation?\fP
 .br
 .RE
 .PP
@@ -5808,11 +5808,15 @@ Tcl list of source, optional RAW plot and trace name\&.
 .TP
 axis
 Trace path for the X coordinates or the literal word default\&.
+.TP
+-representation
+Project a complex axis using real, imag, mag or ph (degrees)\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
-Choose a current real trace with the same number of samples\&. Use default to restore
+Complex RAW frequency defaults to real\&. Other complex axes require a projection\&.
+Choose a current trace with the same number of samples\&. Use default to restore
 the file's first vector or column, or the association set when publishing a result\&.
 .PP
 .RS 4n
@@ -5890,7 +5894,8 @@ Tcl list of source and trace names, with the RAW plot name between them for RAW 
 A dictionary with name, type, numtype, representation, length and axis\&.
 The axis is a trace path or an empty list if no axis is associated\&.
 The stale flag reports changes to expression inputs\&. The independent
-axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown\&. The axisoverride
+axisstatus field is valid, missing, stale, complex, representation, lengthMismatch or unknown\&.
+axisrepresentation gives the effective X projection or an empty value\&. The axisoverride
 field contains the assigned path or an empty list when using the default\&.
 .PP
 .RS -4n

@@ -1967,7 +1967,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         #  source - Current display name of the file source.
         #
         # Keeps the source name and reader settings. Matching real waveforms retain their styling
-        # and selection. Elements that lose a required trace or need complex data are removed.
+        # and selection. Elements that lose a required trace or change numeric type are removed.
         # A recording reads the file available at replay time.
         #
         # Synopsis: source
@@ -2221,13 +2221,14 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # Returns: A dictionary with name, type, numtype, representation, length and axis.
         # The axis is a trace path or an empty list if no axis is associated.
         # The stale flag reports changes to expression inputs. The independent
-        # axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown. The axisoverride
+        # axisstatus field is valid, missing, stale, complex, representation, lengthMismatch or unknown.
+        # axisrepresentation gives the effective X projection or an empty value. The axisoverride
         # field contains the assigned path or an empty list when using the default.
         set opts [Parse {trace info} {Read trace metadata without loading samples} {
             {path -type list -help {List of source, optional RAW plot and trace}}
         } $args]
         set trace [ResolveTrace $session [dict get $opts path]]
-        set result [Properties $trace {name type numtype representation length stale axisstatus}]
+        set result [Properties $trace {name type numtype representation length stale axisstatus axisrepresentation}]
         dict set result axis [TracePath [$trace configure -axis]]
         dict set result axisoverride [TracePath [$trace configure -axisoverride]]
         return $result
@@ -2301,8 +2302,10 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # Change a trace's display axis and update its existing waveforms.
         #  path - Tcl list of source, optional RAW plot and trace name.
         #  axis - Trace path for the X coordinates or the literal word default.
+        #  -representation - Project a complex axis using real, imag, mag or ph (degrees).
         #
-        # Choose a current real trace with the same number of samples. Use default to restore
+        # Complex RAW frequency defaults to real. Other complex axes require a projection.
+        # Choose a current trace with the same number of samples. Use default to restore
         # the file's first vector or column, or the association set when publishing a result.
         #
         # ```tcl
@@ -2310,11 +2313,12 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # trace axis {input.csv voltage} default
         # ```
         #
-        # Synopsis: path axis
+        # Synopsis: path axis ?-representation operation?
         # Returns: Effective axis path or an empty list if unassigned.
         set opts [Parse {trace axis} {Change or reset a trace display axis} {
             {path -type list -help {Source, optional RAW plot and trace name}}
             {axis -type list -help {Axis trace path or default}}
+            {-representation= -enum {real imag mag ph} -help {Complex X projection (ph in degrees)}}
         } $args]
         set trace [ResolveTrace $session [dict get $opts path]]
         set axis [dict get $opts axis]
@@ -2323,7 +2327,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         } else {
             set axis [ResolveTrace $session $axis]
         }
-        Call $session ChangeAxis $trace $axis
+        Call $session ChangeAxis $trace $axis [dict getdef $opts representation {}]
         return [TracePath [$trace configure -axis]]
     }
 
@@ -2346,7 +2350,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # ```
         #
         # Synopsis: plot path ?-track name?
-        # Returns: One local element name for real data. For complex data on graph and trackgraph,
+        # Returns: One local element name for real data or a polar plot. For complex data on graph and trackgraph,
         # returns two element names in magnitude and phase order. Phase is in degrees.
         set opts [Parse {trace add} {Plot a trace and return its element name or the magnitude and phase pair} {
             {plot -help {Plot title}}
@@ -2368,8 +2372,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
             error {This trace has no associated axis}
         }
         set window [dict get $record window]
-        if {[dict get $record type] in {graph trackgraph} &&
-                ([$trace configure -numtype] eq {complex} || [[$trace configure -axis] complexFrequency])} {
+        if {[$trace configure -numtype] eq {complex} || [[$trace configure -axis] configure -numtype] eq {complex}} {
             return [Call $session PlotProjections $trace $window $track]
         }
         return [$panel addTrace $trace [$window subwidget graph] $track]
@@ -3578,7 +3581,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         #  element - Element name.
         #
         # The xdata and ydata fields are trace paths. An empty path indicates that the vector has no known trace
-        # owner.
+        # owner. For complex polar elements xdata is the sweep parameter and ydata is the original waveform.
         #
         # Synopsis: plot element
         # Returns: A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
@@ -3602,8 +3605,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         if {[$w configure -type] eq {trackgraph}} {
             dict set result track [$w graph element cget $name -track]
         }
-        foreach key {xdata ydata} {
-            set vector [$w graph element cget $name -$key]
+        foreach key {xdata ydata} vector [$w elementVectors $name] {
             dict set result $key [TracePath [::spicetracesurfer::Trace findByVector $vector]]
         }
         if {[$w configure -type] in {graph trackgraph}} {

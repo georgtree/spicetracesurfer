@@ -101,6 +101,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBEVALUATOROBJ CheckSource\fP \fIsource\fP
 .br
+\fBEVALUATOROBJ coordinate\fP \fItrace\fP
+.br
 \fBEVALUATOROBJ CreateScriptNamespace\fP
 .br
 \fBEVALUATOROBJ derive\fP \fIname expression ?-type physicalType? ?-numtype numericType? ?-representation kind? ?-axis tracePath?\fP
@@ -126,6 +128,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 \fBEVALUATOROBJ NewVectorName\fP
 .br
 \fBEVALUATOROBJ projection\fP \fIinput operation\fP
+.br
+\fBEVALUATOROBJ ProjectionSamples\fP \fIinput operation id axis\fP
 .br
 \fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-representation kind? ?-axis tracePath?\fP
 .br
@@ -195,7 +199,7 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBTRACEOBJ attachTo\fP \fIowner\fP
 .br
-\fBTRACEOBJ axisStatus\fP \fIx\fP
+\fBTRACEOBJ axisStatus\fP \fIx ?operation?\fP
 .br
 \fBTRACEOBJ CheckMetadataWritable\fP
 .br
@@ -219,6 +223,8 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBTRACEOBJ path\fP
 .br
+\fBTRACEOBJ projectionInput\fP
+.br
 \fBTRACEOBJ projectionName\fP \fIoperation results\fP
 .br
 \fBTRACEOBJ refreshProjectionName\fP
@@ -226,6 +232,12 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 \fBTRACEOBJ registerOwner\fP \fIowner\fP
 .br
 \fBTRACEOBJ sealFileData\fP
+.br
+\fBTRACEOBJ setAxisOverride\fP \fIvalue ?operation?\fP
+.br
+\fBTRACEOBJ SetDefaultAxis\fP \fIvalue\fP
+.br
+\fBTRACEOBJ setProjectionAxis\fP \fIvalue\fP
 .br
 \fBTRACEOBJ updateFrom\fP \fIreplacement\fP
 .br
@@ -1447,10 +1459,11 @@ $evaluator evaluate {
 \fBAutomatic projections\fR
 .PP
 The evaluator registers results through derive, publish and the projection method\&.
-Call $evaluator projection $input real, $evaluator projection $input mag or
-$evaluator projection $input ph to obtain one real result\&. Each result captures
-the input file versions\&. Complex RAW frequency axes use a shared real calculation\&.
-The frequency calculation itself has no axis, even with a configured fallback\&.
+Use $evaluator projection $input $operation with real, imag, mag or ph to
+obtain one real result\&. Magnitude is linear and phase is in degrees\&.
+Each calculation captures its input file versions\&. Use $evaluator coordinate $trace
+to obtain the real coordinate for a waveform\&. The evaluator shares projections by
+operation and input identity\&. Changing the coordinate leaves the sample vector intact\&.
 .PP
 Temporary user vectors remain unregistered\&. Publication moves the vector into the calculation source's
 namespace without copying samples, and removes any mapped array association\&. The old command name
@@ -1499,6 +1512,9 @@ Checks that the borrowed result source is live and has type calculation\&.
 CheckSource
 Checks that a source is a live DataSource object or subclass instance\&.
 .TP
+coordinate
+Resolve a display axis to a real trace, materializing complex coordinates on demand\&.
+.TP
 CreateScriptNamespace
 Builds a fresh script namespace with evaluator aliases and configured extension imports\&.
 .TP
@@ -1534,6 +1550,9 @@ Generates an unused internal vector name in the result source namespace\&.
 .TP
 projection
 Create or reuse a real calculation for a complex trace\&.
+.TP
+ProjectionSamples
+Reuse a live sample vector or publish a new calculated trace\&.
 .TP
 publish
 Transfers an existing vector into a new trace owned by the calculation source\&.
@@ -1840,6 +1859,23 @@ Internal method\&. Invalid or destroyed objects raise an error\&.
 \fBReturn value\fR
 .PP
 Nothing on success\&.
+.PP
+.RS -4n
+\fBcoordinate\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Resolve a display axis to a real trace, materializing complex coordinates on demand\&.
+.RS 4n
+\fBEVALUATOROBJ coordinate\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Waveform whose effective axis is needed\&.
+.RE
 .PP
 .RS -4n
 \fBCreateScriptNamespace\fR (::spicetracesurfer::Evaluator)
@@ -2167,17 +2203,43 @@ input
 Current complex Trace object\&.
 .TP
 operation
-Real for the real part, mag for linear magnitude or ph for degrees\&.
+Real, imag, mag (linear) or ph (degrees)\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
 Results are keyed by input identity and operation, independently of their names\&.
-A complex RAW frequency used for X has one shared real projection with no axis\&.
+Resolve the coordinate independently of the cached sample vector\&.
 .PP
 \fBReturn value\fR
 .PP
 The calculation Trace object\&.
+.PP
+.RS -4n
+\fBProjectionSamples\fR (::spicetracesurfer::Evaluator)
+.RE
+.PP
+Reuse a live sample vector or publish a new calculated trace\&.
+.RS 4n
+\fBEVALUATOROBJ ProjectionSamples\fP \fIinput operation id axis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+input
+Complex source trace\&.
+.TP
+operation
+Projection name\&.
+.TP
+id
+Input creation identity\&.
+.TP
+axis
+Initial display coordinate\&.
+.RE
 .PP
 .RS -4n
 \fBpublish\fR (::spicetracesurfer::Evaluator)
@@ -2982,6 +3044,9 @@ Returns the assigned vector, lazily loading RAW samples when it is unset\&. The 
 path
 Return the public Tcl list path using the current names of the owners\&.
 .TP
+projectionInput
+Resolve an automatic calculation's input, checking identity after deletion\&.
+.TP
 projectionName
 Allocate a literal calculation name without interpreting hierarchy components\&.
 .TP
@@ -2993,6 +3058,15 @@ Accepts ownership as part of the owner's registration operation\&.
 .TP
 sealFileData
 Protects metadata and already loaded vector data using RBC readonly\&.
+.TP
+setAxisOverride
+Validate and install the association and representation together\&.
+.TP
+SetDefaultAxis
+Store the default separately from any user selection\&.
+.TP
+setProjectionAxis
+Refresh a generated trace's inherited coordinate without clearing a local override\&.
 .TP
 updateFrom
 Updates this trace from a staged metadata record without public metadata setters\&.
@@ -3010,8 +3084,11 @@ Readable, writable\&. Effective X trace object or empty for no axis\&. Direct as
 -axisoverride
 Readable, writable\&. Optional display axis\&. Assign a compatible Trace or clear with an empty value\&. A file reload retains the override while the same object survives, even after reordering\&. Losing that object restores the underlying axis\&. Overrides do not affect stale status\&.
 .TP
+-axisrepresentation
+Readable\&. Read-only effective projection of the X samples\&. Complex RAW frequency defaults to real\&. Other complex coordinates require an explicit operation through setAxisOverride\&. Real axes use an empty value\&. This is independent of the waveform's -representation\&.
+.TP
 -axisstatus
-Readable\&. Live compatibility of the associated axis for real-valued plotting\&. Returns valid, missing, stale, complex, lengthMismatch or unknown for unavailable metadata\&. RAW frequency coordinates can supply a real X vector even when stored as complex\&. This checks the X trace independently of the result's own freshness and numeric type\&.
+Readable\&. Live compatibility of the associated axis for real-valued plotting\&. Returns valid, missing, stale, complex, lengthMismatch or unknown for unavailable metadata\&. A representation incompatible with a reloaded axis reports representation\&. This checks the X trace independently of the result's own freshness and numeric type\&.
 .TP
 -length
 Readable, writable\&. Sample count\&. When a vector exists, getter and setter use its actual length; assignment does not resize it\&. Otherwise stores supplied metadata\&.
@@ -3136,7 +3213,7 @@ This Trace object\&.
 .PP
 Check a candidate display axis using metadata without loading RAW samples\&.
 .RS 4n
-\fBTRACEOBJ axisStatus\fP \fIx\fP
+\fBTRACEOBJ axisStatus\fP \fIx ?operation?\fP
 .br
 .RE
 .PP
@@ -3145,6 +3222,9 @@ Check a candidate display axis using metadata without loading RAW samples\&.
 .TP
 x
 Candidate trace or an empty value\&.
+.TP
+operation
+Optional projection of complex samples onto a real coordinate\&. Optional, default ""\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -3319,6 +3399,20 @@ Return the public Tcl list path using the current names of the owners\&.
 .RE
 .PP
 .RS -4n
+\fBprojectionInput\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Resolve an automatic calculation's input, checking identity after deletion\&.
+.RS 4n
+\fBTRACEOBJ projectionInput\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Live input object or empty for a missing input or ordinary trace\&.
+.PP
+.RS -4n
 \fBprojectionName\fR (::spicetracesurfer::Trace)
 .RE
 .PP
@@ -3332,7 +3426,7 @@ Allocate a literal calculation name without interpreting hierarchy components\&.
 .RS 4n
 .TP
 operation
-Real, mag or ph\&.
+Real, imag, mag or ph\&.
 .TP
 results
 Existing calculation name to trace dictionary\&.
@@ -3395,6 +3489,60 @@ Protects metadata and already loaded vector data using RBC readonly\&.
 \fBReturn value\fR
 .PP
 Nothing\&.
+.PP
+.RS -4n
+\fBsetAxisOverride\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Validate and install the association and representation together\&.
+.RS 4n
+\fBTRACEOBJ setAxisOverride\fP \fIvalue ?operation?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Candidate trace or empty to restore inheritance\&.
+.TP
+operation
+Optional real, imag, mag or ph projection\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBSetDefaultAxis\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Store the default separately from any user selection\&.
+.RS 4n
+\fBTRACEOBJ SetDefaultAxis\fP \fIvalue\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Axis association, possibly empty\&.
+.RE
+.PP
+.RS -4n
+\fBsetProjectionAxis\fR (::spicetracesurfer::Trace)
+.RE
+.PP
+Refresh a generated trace's inherited coordinate without clearing a local override\&.
+.RS 4n
+\fBTRACEOBJ setProjectionAxis\fP \fIvalue\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Resolved coordinate trace or empty\&.
+.RE
 .PP
 .RS -4n
 \fBupdateFrom\fR (::spicetracesurfer::Trace)

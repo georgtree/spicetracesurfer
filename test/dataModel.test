@@ -1620,6 +1620,34 @@ test evaluator-projections-1.3 {frequency projection is a shared independent res
             [$f configure -numtype] [catch {$e projection $f imaginary}] [dict size [$results getTraces]]
 } -cleanup ::evtest::cleanup -result {{real(ac plot0 frequency)} frequency {} real 10000.0 1 1 20000.0 complex 1 4}
 
+test evaluator-projections-1.4 {complex coordinate validation, component values and sample reuse} -body {
+    lassign [::evtest::setup] results e
+    set z [$e derive z {{3 4}}]
+    set y [$e derive y {1}]
+    set result [list [catch {$y setAxisOverride $z}] [catch {$y setAxisOverride $y mag}] \
+            [catch {$y setAxisOverride {} ph}] [catch {$y setAxisOverride $z bad}]]
+    foreach operation {real imag mag ph} {
+        $y setAxisOverride $z $operation
+        set x [$e coordinate $y]
+        lappend result [$y configure -axisrepresentation] [format %.3f [[$x getVector] index 0]] \
+                [expr {[$e coordinate $y] eq $x}]
+    }
+    $y configure -axisoverride {}
+    lappend result [$y configure -axisrepresentation] [$e coordinate $y]
+} -cleanup ::evtest::cleanup -result {1 1 1 1 real 3.000 1 imag 4.000 1 mag 5.000 1 ph 53.130 1 {} {}}
+
+test evaluator-projections-1.5 {circular coordinate choices resolve once per input and operation} -body {
+    lassign [::evtest::setup] results e
+    set a [$e derive a {{3 4}}]
+    set b [$e derive b {{5 6}}]
+    $a setAxisOverride $b imag
+    $b setAxisOverride $a mag
+    set magnitude [$e projection $a mag]
+    set imaginary [$e projection $b imag]
+    list [expr {[$magnitude configure -axis] eq $imaginary}] \
+            [expr {[$imaginary configure -axis] eq $magnitude}] [dict size [$results getTraces]]
+} -cleanup ::evtest::cleanup -result {1 1 4}
+
 test evaluator-auto-3.1 {complex result type is automatic} -body {
     lassign [::evtest::setup] result e
     set tr [$e derive z {{1 2} * 2}]

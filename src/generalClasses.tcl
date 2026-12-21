@@ -1251,8 +1251,13 @@ oo::configurable create ::spicetracesurfer::Trace {
                 -axisstatus {
                     Live compatibility of the associated axis for real-valued plotting. Returns `valid`,
                     `missing`, `stale`, `complex`, `lengthMismatch` or `unknown` for unavailable metadata.
-                    RAW frequency coordinates can supply a real X vector even when stored as complex.
+                    A representation incompatible with a reloaded axis reports `representation`.
                     This checks the X trace independently of the result's own freshness and numeric type.
+                }
+                -axisrepresentation {
+                    Read-only effective projection of the X samples. Complex RAW frequency defaults to
+                    `real`. Other complex coordinates require an explicit operation through `setAxisOverride`.
+                    Real axes use an empty value. This is independent of the waveform's `-representation`.
                 }
                 -axisoverride {
                     Optional display axis. Assign a compatible Trace or clear with an empty value. A file
@@ -1281,7 +1286,7 @@ oo::configurable create ::spicetracesurfer::Trace {
     }
     method projectionName {operation results} {
         # Allocate a literal calculation name without interpreting hierarchy components.
-        #  operation - real, mag or ph.
+        #  operation - real, imag, mag or ph.
         #  results - Existing calculation name to trace dictionary.
         # Returns: The unique name and its optional collision suffix.
         set base "${operation}([my path])"
@@ -1292,15 +1297,23 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
         return [list $base$suffix $suffix]
     }
+    method projectionInput {} {
+        # Resolve an automatic calculation's input, checking identity after deletion.
+        # Returns: Live input object or empty for a missing input or ordinary trace.
+        set input [dict getdef $Projection trace {}]
+        if {[info object isa object $input] && [info object creationid $input] == [dict get $Projection id]} {
+            return $input
+        }
+        return {}
+    }
     method refreshProjectionName {} {
         # Follow an input rename while preserving manually named and stale results.
         # Returns: True if this projection changed its name.
         if {$Projection eq {} || ![dict get $Projection autoname] || [my configure -stale]} {
             return false
         }
-        set input [dict get $Projection trace]
-        if {![info object isa object $input] || [info object creationid $input] != [dict get $Projection id] ||
-                [$input path] eq [dict get $Projection path]} {
+        set input [my projectionInput]
+        if {$input eq {} || [$input path] eq [dict get $Projection path]} {
             return false
         }
         lassign [$input projectionName [dict get $Projection operation] [$source getTraces]] new suffix
@@ -1415,11 +1428,12 @@ oo::configurable create ::spicetracesurfer::Trace {
         return
     }
     property axisstatus -kind readable -get {
-        return [my axisStatus [my configure -axis]]
+        return [my axisStatus [my configure -axis] [my configure -axisrepresentation]]
     }
-    method axisStatus {x} {
+    method axisStatus {x {operation {}}} {
         # Check a candidate display axis using metadata without loading RAW samples.
         #  x - Candidate trace or an empty value.
+        #  operation - Optional projection of complex samples onto a real coordinate.
         #
         # Returns: The same compatibility status as the -axisstatus property.
         if {![info object isa typeof $x ::spicetracesurfer::Trace]} {
@@ -1432,7 +1446,10 @@ oo::configurable create ::spicetracesurfer::Trace {
                 [catch {my configure -length} ny]} {
             return unknown
         }
-        if {$numeric eq {complex} && ![$x complexFrequency]} {
+        if {$operation ne {} && ($numeric ne {complex} || $operation ni {real imag mag ph})} {
+            return representation
+        }
+        if {$numeric eq {complex} && $operation eq {} && ![$x complexFrequency]} {
             return complex
         }
         if {$nx != $ny} {
@@ -1440,7 +1457,17 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
         return valid
     }
-    variable Override OverrideId
+    variable Override OverrideId OverrideOperation
+    property axisrepresentation -kind readable -get {
+        if {[my configure -axisoverride] ne {} && $OverrideOperation ne {}} {
+            return $OverrideOperation
+        }
+        set x [my configure -axis]
+        if {[info object isa typeof $x ::spicetracesurfer::Trace] && [$x complexFrequency]} {
+            return real
+        }
+        return {}
+    }
     property axisoverride -get {
         if {[info exists Override] && [info object isa object $Override] &&
                 [info object creationid $Override] == $OverrideId} {
@@ -1448,14 +1475,24 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
         return {}
     } -set {
+        my setAxisOverride $value
+    }
+    method setAxisOverride {value {operation {}}} {
+        # Validate and install the association and representation together.
+        #  value - Candidate trace or empty to restore inheritance.
+        #  operation - Optional real, imag, mag or ph projection.
         if {$value eq {}} {
-            unset -nocomplain Override OverrideId
+            if {$operation ne {}} {
+                error {A representation requires an explicit complex axis}
+            }
+            unset -nocomplain Override OverrideId OverrideOperation
         } else {
-            set status [my axisStatus $value]
+            set status [my axisStatus $value $operation]
             if {$status ne {valid}} {
                 return -code error -errorcode [list SPICETRACESURFER AXIS $status]\
                         "Cannot use this axis for '$name' (status: $status)"
             }
+            set OverrideOperation $operation
             set Override $value
             set OverrideId [info object creationid $value]
         }
@@ -1480,8 +1517,22 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
         return [my defaultAxis]
     } -set {
+        unset -nocomplain Override OverrideId OverrideOperation
+        my SetDefaultAxis $value
+    }
+    method setProjectionAxis {value} {
+        # Refresh a generated trace's inherited coordinate without clearing a local override.
+        #  value - Resolved coordinate trace or empty.
+        if {[my configure -projection] eq {}} {
+            error {Only generated projections inherit a coordinate}
+        }
+        my SetDefaultAxis $value
+    }
+    method SetDefaultAxis {value} {
+        # Store the default separately from any user selection.
+        #  value - Axis association, possibly empty.
         set axis $value
-        unset -nocomplain AxisId Override OverrideId
+        unset -nocomplain AxisId
         if {[info object isa typeof $axis ::spicetracesurfer::Trace]} {
             set AxisId [info object creationid $axis]
         }
@@ -1924,10 +1975,11 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 #### Automatic projections
 
                 The evaluator registers results through `derive`, `publish` and the `projection` method.
-                Call `$evaluator projection $input real`, `$evaluator projection $input mag` or
-                `$evaluator projection $input ph` to obtain one real result. Each result captures
-                the input file versions. Complex RAW frequency axes use a shared real calculation.
-                The frequency calculation itself has no axis, even with a configured fallback.
+                Use `$evaluator projection $input $operation` with `real`, `imag`, `mag` or `ph` to
+                obtain one real result. Magnitude is linear and phase is in degrees.
+                Each calculation captures its input file versions. Use `$evaluator coordinate $trace`
+                to obtain the real coordinate for a waveform. The evaluator shares projections by
+                operation and input identity. Changing the coordinate leaves the sample vector intact.
 
                 Temporary user vectors remain unregistered. Publication moves the vector into the calculation source's
                 namespace without copying samples, and removes any mapped array association. The old command name
@@ -2477,55 +2529,73 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         }
         my CheckResultSource
     }
+    method coordinate {trace} {
+        # Resolve a display axis to a real trace, materializing complex coordinates on demand.
+        #  trace - Waveform whose effective axis is needed.
+        if {[$trace configure -axisstatus] ne {valid}} {
+            return {}
+        }
+        set x [$trace configure -axis]
+        if {[$x configure -numtype] eq {complex}} {
+            return [my projection $x [$trace configure -axisrepresentation]]
+        }
+        return $x
+    }
+    variable Resolving
     method projection {input operation} {
         # Create or reuse a real calculation for a complex trace.
         #  input - Current complex Trace object.
-        #  operation - real for the real part, mag for linear magnitude or ph for degrees.
+        #  operation - real, imag, mag (linear) or ph (degrees).
         #
         # Results are keyed by input identity and operation, independently of their names.
-        # A complex RAW frequency used for X has one shared real projection with no axis.
+        # Resolve the coordinate independently of the cached sample vector.
         # Returns: The calculation Trace object.
         my CheckResultEdit project
-        if {$operation ni {real mag ph}} {
-            return -code error {Expected real, mag or ph}
+        if {$operation ni {real imag mag ph}} {
+            return -code error {Expected real, imag, mag or ph}
         }
         if {[$input configure -numtype] ne {complex} || [$input configure -stale]} {
             return -code error {Projection requires a current complex trace}
         }
         set id [info object creationid $input]
+        # Axis choices can reference the same trace or form cycles. Only the outer
+        # request needs to connect the inherited coordinate.
+        set key [list $id $operation]
+        if {[info exists Resolving($key)]} {
+            return [my ProjectionSamples $input $operation $id {}]
+        }
+        set Resolving($key) 1
+        try {
+            set axis [my coordinate $input]
+            set result [my ProjectionSamples $input $operation $id $axis]
+            $result setProjectionAxis $axis
+            return $result
+        } finally {
+            unset Resolving($key)
+        }
+    }
+    method ProjectionSamples {input operation id axis} {
+        # Reuse a live sample vector or publish a new calculated trace.
+        #  input - Complex source trace.
+        #  operation - Projection name.
+        #  id - Input creation identity.
+        #  axis - Initial display coordinate.
         set results [$ResultSource getTraces]
         dict for {name result} $results {
             set meta [$result configure -projection]
             if {$meta ne {} && [dict get $meta id] == $id && [dict get $meta operation] eq $operation &&
                     ![$result configure -stale]} {
-                # Deleting the independent coordinate leaves saved Y samples usable.
-                set previous [$result defaultAxis]
-                if {[dict exists $meta frequency] && ($previous eq {} || [$previous configure -stale])} {
-                    lassign [dict get $meta frequency] frequency creation
-                    if {[info object isa object $frequency] && [info object creationid $frequency] == $creation &&
-                            [$frequency complexFrequency] && [$result axisStatus $frequency] eq {valid}} {
-                        set override [$result configure -axisoverride]
-                        $result configure -axis [my projection $frequency real]
-                        if {$override ne {}} {
-                            $result configure -axisoverride $override
-                        }
-                    }
-                }
                 return $result
             }
-        }
-        set axis [$input configure -axis]
-        if {$axis ne {} && ![info object isa typeof $axis ::spicetracesurfer::Trace]} {
-            return -code error {The input axis is not a trace}
         }
         set metadata [dict create operation $operation trace $input id $id path [$input path] autoname true]
         set type [$input configure -type]
         switch $operation {
             real {
                 set expression {real($samples)}
-                if {[$input complexFrequency]} {
-                    set axis {}
-                }
+            }
+            imag {
+                set expression {imag($samples)}
             }
             mag {
                 set expression {abs($samples)}
@@ -2538,10 +2608,6 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         set samples [$input getVector]
         set vector [rbc::vector expr -name [my NewVectorName] $expression]
         try {
-            if {$axis ne {} && [$axis complexFrequency]} {
-                dict set metadata frequency [list $axis [info object creationid $axis]]
-                set axis [my projection $axis real]
-            }
             lassign [$input projectionName $operation [$ResultSource getTraces]] name suffix
             dict set metadata suffix $suffix
             set inputs [dict create traces [dict create $input 1] resolvedAxis $axis]
@@ -2549,10 +2615,6 @@ oo::configurable create ::spicetracesurfer::Evaluator {
             return [my PublishVector $arguments $vector $inputs $metadata]
         } on error {message options} {
             catch {rbc::vector destroy $vector}
-            if {[dict exists $metadata frequency] && [info object isa object $axis] &&
-                    [$axis getOwner] eq $ResultSource && ![dict exists $results [$axis configure -name]]} {
-                $ResultSource removeTrace [$axis configure -name]
-            }
             return -options $options $message
         }
     }
