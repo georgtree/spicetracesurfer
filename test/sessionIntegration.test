@@ -1182,6 +1182,83 @@ test navigation-1.3 {bad addresses leave the page unchanged and live paths follo
             [::app::session inspector] [::app::data selected] [::app::data select {}]
 } -cleanup ::app::cleanup -result {1 1 1 1 properties {{calculation scaled} {{new source}}} {}}
 
+test interactive-1.1 {tree editors reveal hidden Data and record only accepted names} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::evaluate {derive scaled {[trace sample.csv signal] * 2}}
+    ::app::session inspector properties
+    ::app::panel hide Inspector
+    update
+} -body {
+    ::app::record start
+    set result [list [catch {::app::data editname calculation}] \
+            [catch {::app::trace editname {sample.csv signal}}] [::app::session inspector]]
+    ::app::data editname sample.csv
+    update
+    set entry [::app::tree].rename
+    lappend result [$entry get] [winfo ismapped $entry] [::app::session inspector]
+    event generate $entry <Escape>
+    update
+    lappend result [::app::record commands]
+    ::app::trace editname {calculation scaled}
+    update
+    lappend result [$entry get]
+    $entry delete 0 end
+    $entry insert 0 {new result}
+    event generate $entry <Return>
+    update
+    lappend result [::app::trace list calculation] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 properties sample.csv 1 data {} scaled {{new result}} {{trace rename {calculation scaled} {new result}}}}
+
+test interactive-1.2 {title editors report one mutation per committed splitlayout edit} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    update
+} -body {
+    ::app::record start
+    set result {}
+    foreach group {tab plot} title [list [::app::tab current] {Plot 1}] {
+        ::app::$group editname $title
+        update
+        set entry [focus -lastfor .app]
+        lappend result [expr {[$entry get] eq $title}]
+        $entry delete 0 end
+        $entry insert 0 "new $group"
+        event generate $entry <Return>
+        update
+    }
+    lappend result [::app::tab current] [::app::plot list] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 {new tab} {{new plot}} {{tab rename {Tab 1} {new tab}} {plot rename {Plot 1} {new plot}}}}
+
+test interactive-1.3 {trace picker cancellation and scoped axis dialog acceptance} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p [::app::plot add -type trackgraph]
+    set track [::app::track add $p]
+    foreach t [list track1 $track] {
+        ::app::axis add $p -name Power -track $t
+    }
+    update
+} -body {
+    ::app::record start
+    ::app::trace editaxis {sample.csv signal}
+    set picker [::app::widget dataPanel].changeAxis
+    set result [list [winfo exists $picker]]
+    $picker.form.cancel invoke
+    lappend result [catch {::app::axis editname $p Power}] [catch {::app::axis editname {Plot 1} x}]
+    ::app::axis editname $p Power -track $track
+    set dialog [grab current .app]
+    lappend result [$dialog value] [::app::record commands]
+    $dialog.form.name delete 0 end
+    $dialog.form.name insert 0 Watts
+    $dialog.form.ok invoke
+    lappend result [expr {[::app::record stop] eq [list [list axis rename $p Power Watts -track $track]]}] \
+            [expr {{Power} in [::app::axis list $p -track track1]}] \
+            [expr {{Watts} in [::app::axis list $p -track $track]}]
+} -cleanup ::app::cleanup -result {1 1 1 Power {} 1 1 1}
+
 test commands-kind-1.1 {TkCon filters declared kinds globally or within one group} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1192,9 +1269,9 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {prefs show} {data select} {data clear} {data focus} {data see} {view cancel}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {prefs show} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {axis editname} {view cancel}} \
         {add rename reset remove} {info list} {{panel proportions} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
-        {start stop clear save} {select clear focus see} 1 1]
+        {start stop clear save} {editname select clear focus see} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
         -constraints displayAvailable -setup {

@@ -629,6 +629,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RequestTraceRemoval\fP \fItrace\fP
 .br
+\fBSESSIONOBJ RequestTreeEdit\fP \fIgroup operation item\fP
+.br
 \fBSESSIONOBJ resetPreferences\fP
 .br
 \fBSESSIONOBJ ResetProperties\fP
@@ -1011,6 +1013,31 @@ item focus and selection\&. data expanded reads the row's own open flag (0 or 1)
 .PP
 Navigation, including automatic pane reveal and ancestor opening, stays out of recordings\&.
 Use explicit panel show, data expand and data collapse commands for replayable changes\&.
+.SS "INTERACTIVE EDITS"
+.PP
+These interface commands open the same editors as the corresponding gestures and return
+immediately\&. Use the last column in scripts that already know the intended value\&.
+.PP
+.RS 4n
+.nf
+┌────────────────────────────────────────┬───────────────────────────────────┬────────────────────────┐
+│ Open editor                            │ Target                            │ Recorded on acceptance │
+├────────────────────────────────────────┼───────────────────────────────────┼────────────────────────┤
+│ data editname source                   │ Rename-enabled source             │ data rename            │
+│ trace editname path                    │ Calculated trace                  │ trace rename           │
+│ trace editaxis path                    │ Trace axis chooser                │ trace axis             │
+│ tab editname tab                       │ Visible tab                       │ tab rename             │
+│ plot editname plot                     │ Visible docked or floating header │ plot rename            │
+│ axis editname plot axis ?-track track? │ Managed Y axis                    │ axis rename            │
+└────────────────────────────────────────┴───────────────────────────────────┴────────────────────────┘
+.fi
+.RE
+.PP
+Tree name editors reveal Data and scroll to the row\&. For a plot on another tab, select
+its tab first\&. Specify a track when several Y axes share a name\&. Opening or cancelling an
+editor produces no recording\&. Tree and axis callbacks submit accepted values through
+Execute\&. Splitlayout reports committed tab and pane titles through its change events\&.
+.SS "INSPECTING OBJECTS"
 .PP
 From a fresh console at the repository root, each inspection below replaces the previous target\&.
 .PP
@@ -7080,7 +7107,7 @@ EditAxis
 Offer compatible traces from every source, using object IDs even when labels coincide\&.
 .TP
 EditName
-Start an inline edit for the object captured when opening the menu\&.
+Check permission before revealing the tree and starting an inline edit\&.
 .TP
 ElementAxisChoices
 Resolve current public Y names when the inspector opens the axis picker\&.
@@ -7237,6 +7264,9 @@ Convert an explicit GUI request into a public session command\&.
 .TP
 RequestTraceRemoval
 Resolve the clicked object at invocation time so an old menu cannot delete a replacement\&.
+.TP
+RequestTreeEdit
+Resolve the clicked row at invocation time, ignoring a removed object\&.
 .TP
 resetPreferences
 Submit the complete set of defaults through the normal preference update path\&.
@@ -7787,7 +7817,7 @@ Trace selected in the data tree\&.
 \fBEditName\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Start an inline edit for the object captured when opening the menu\&.
+Check permission before revealing the tree and starting an inline edit\&.
 .RS 4n
 \fBSESSIONOBJ EditName\fP \fIitem\fP
 .br
@@ -7797,7 +7827,7 @@ Start an inline edit for the object captured when opening the menu\&.
 .RS 4n
 .TP
 item
-Registered source or a result in this session\&.
+Registered source or calculated trace\&.
 .RE
 .PP
 .RS -4n
@@ -8862,6 +8892,29 @@ Resolve the clicked object at invocation time so an old menu cannot delete a rep
 .TP
 trace
 Trace captured when building the context menu\&.
+.RE
+.PP
+.RS -4n
+\fBRequestTreeEdit\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve the clicked row at invocation time, ignoring a removed object\&.
+.RS 4n
+\fBSESSIONOBJ RequestTreeEdit\fP \fIgroup operation item\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+group
+Data or trace command group\&.
+.TP
+operation
+Interactive editname or editaxis command\&.
+.TP
+item
+Source or trace captured by the menu\&.
 .RE
 .PP
 .RS -4n

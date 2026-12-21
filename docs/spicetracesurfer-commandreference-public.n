@@ -15,6 +15,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBaxis configure\fP \fIplot axis ?-track track? option value ?option value \&.\&.\&.?\fP
 .br
+\fBaxis editname\fP \fIplot axis ?-track track?\fP
+.br
 \fBaxis info\fP \fIplot axis ?-track track?\fP
 .br
 \fBaxis list\fP \fIplot ?-track track?\fP
@@ -32,6 +34,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBdata clear\fP
 .br
 \fBdata collapse\fP \fI?-path path?\fP
+.br
+\fBdata editname\fP \fIsource\fP
 .br
 \fBdata expand\fP \fI?-path path?\fP
 .br
@@ -127,6 +131,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBplot dock\fP \fIpane ?-relative title? ?-side side? ?-level count?\fP
 .br
+\fBplot editname\fP \fIplot\fP
+.br
 \fBplot export\fP \fIplot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value? ?-paperheight value? ?-colormode value?\fP
 .br
 \fBplot focus\fP \fIpane\fP
@@ -217,6 +223,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtab current\fP
 .br
+\fBtab editname\fP \fItab\fP
+.br
 \fBtab info\fP \fItab\fP
 .br
 \fBtab layout\fP \fItab\fP
@@ -238,6 +246,10 @@ commandReference::public - Commands in namespace commandReference::public
 \fBtrace add\fP \fIplot path ?-track name?\fP
 .br
 \fBtrace axis\fP \fIpath axis\fP
+.br
+\fBtrace editaxis\fP \fIpath\fP
+.br
+\fBtrace editname\fP \fIpath\fP
 .br
 \fBtrace info\fP \fIpath\fP
 .br
@@ -313,6 +325,9 @@ Create a persistent manual Y axis on an ordinary graph or one track\&.
 .TP
 \fIconfigure\fP
 Read or edit the appearance and scale of one shared X axis or managed Y axis\&.
+.TP
+\fIeditname\fP
+Open the Y axis name editor\&. Acceptance uses the normal axis rename recording path\&.
 .TP
 \fIinfo\fP
 Read axis properties\&.
@@ -469,6 +484,33 @@ Omit settings to read all available options\&. Give one switch to read its value
 \fBReturn value\fR
 .PP
 A dictionary with dash-prefixed keys, one value, or an empty string after editing\&.
+.PP
+.RS -4n
+\fBaxis editname\fR (::commandReference::public)
+.RE
+.PP
+Open the Y axis name editor\&. Acceptance uses the normal axis rename recording path\&.
+.RS 4n
+\fBaxis editname\fP \fIplot axis ?-track track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+axis
+Managed Y axis name or ID\&.
+.TP
+-track track
+Track scope for repeated names\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the edit\&.
 .PP
 .RS -4n
 \fBaxis info\fR (::commandReference::public)
@@ -648,6 +690,9 @@ Clear tree selection while preserving item focus\&.
 \fIcollapse\fP
 Collapse all branches or one source or RAW plot\&.
 .TP
+\fIeditname\fP
+Open the source name editor\&. Acceptance uses the normal data rename recording path\&.
+.TP
 \fIexpand\fP
 Expand all branches or one source or RAW plot\&.
 .TP
@@ -745,6 +790,27 @@ plot0]\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBdata editname\fR (::commandReference::public)
+.RE
+.PP
+Open the source name editor\&. Acceptance uses the normal data rename recording path\&.
+.RS 4n
+\fBdata editname\fP \fIsource\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Source name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the edit\&.
 .PP
 .RS -4n
 \fBdata expand\fR (::commandReference::public)
@@ -1894,6 +1960,9 @@ Read local graph settings or edit them to disable inheritance\&.
 \fIdock\fP
 Dock at the remembered location or beside another pane\&.
 .TP
+\fIeditname\fP
+Open the plot name editor\&. Acceptance uses the normal plot rename recording path\&.
+.TP
 \fIexport\fP
 Save the plot using its current export settings\&.
 .TP
@@ -2081,6 +2150,27 @@ reference pane in the same manager\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBplot editname\fR (::commandReference::public)
+.RE
+.PP
+Open the plot name editor\&. Acceptance uses the normal plot rename recording path\&.
+.RS 4n
+\fBplot editname\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title with a visible docked or floating header\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the edit\&.
 .PP
 .RS -4n
 \fBplot export\fR (::commandReference::public)
@@ -3238,6 +3328,9 @@ Create and select a tab with an ordinary plot and return its title\&.
 \fIcurrent\fP
 Return the selected tab title\&.
 .TP
+\fIeditname\fP
+Open the tab name editor\&. Acceptance uses the normal tab rename recording path\&.
+.TP
 \fIinfo\fP
 Read tab properties\&.
 .TP
@@ -3312,6 +3405,27 @@ Return the selected tab title\&.
 \fBReturn value\fR
 .PP
 The selected title or an empty string when no tab is selected\&.
+.PP
+.RS -4n
+\fBtab editname\fR (::commandReference::public)
+.RE
+.PP
+Open the tab name editor\&. Acceptance uses the normal tab rename recording path\&.
+.RS 4n
+\fBtab editname\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Visible tab title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the edit\&.
 .PP
 .RS -4n
 \fBtab info\fR (::commandReference::public)
@@ -3507,6 +3621,12 @@ Plot a trace and return its element name or the magnitude and phase pair\&.
 \fIaxis\fP
 Change a trace's display axis and update its existing waveforms\&.
 .TP
+\fIeditaxis\fP
+Open the trace axis chooser\&. Acceptance submits trace axis\&.
+.TP
+\fIeditname\fP
+Open the calculated trace name editor\&. Acceptance uses the normal trace rename recording path\&.
+.TP
 \fIinfo\fP
 Read trace metadata without loading samples\&.
 .TP
@@ -3620,6 +3740,48 @@ trace axis {input\&.csv voltage} default
 \fBReturn value\fR
 .PP
 Effective axis path or an empty list if unassigned\&.
+.PP
+.RS -4n
+\fBtrace editaxis\fR (::commandReference::public)
+.RE
+.PP
+Open the trace axis chooser\&. Acceptance submits trace axis\&.
+.RS 4n
+\fBtrace editaxis\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+List of source, optional RAW plot and trace name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the choice\&.
+.PP
+.RS -4n
+\fBtrace editname\fR (::commandReference::public)
+.RE
+.PP
+Open the calculated trace name editor\&. Acceptance uses the normal trace rename recording path\&.
+.RS 4n
+\fBtrace editname\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Calculated trace path\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string without waiting for the edit\&.
 .PP
 .RS -4n
 \fBtrace info\fR (::commandReference::public)

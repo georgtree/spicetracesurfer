@@ -299,6 +299,27 @@ namespace eval ::spicetracesurfer::gui {
         Navigation, including automatic pane reveal and ancestor opening, stays out of recordings.
         Use explicit `panel show`, `data expand` and `data collapse` commands for replayable changes.
 
+        ### Interactive edits
+
+        These interface commands open the same editors as the corresponding gestures and return
+        immediately. Use the last column in scripts that already know the intended value.
+
+        | Open editor                                | Target                              | Recorded on acceptance |
+        |--------------------------------------------|-------------------------------------|------------------------|
+        | `data editname source`                     | Rename-enabled source               | `data rename`          |
+        | `trace editname path`                      | Calculated trace                    | `trace rename`         |
+        | `trace editaxis path`                      | Trace axis chooser                  | `trace axis`           |
+        | `tab editname tab`                         | Visible tab                         | `tab rename`           |
+        | `plot editname plot`                       | Visible docked or floating header   | `plot rename`          |
+        | `axis editname plot axis ?-track track?`   | Managed Y axis                      | `axis rename`          |
+
+        Tree name editors reveal Data and scroll to the row. For a plot on another tab, select
+        its tab first. Specify a track when several Y axes share a name. Opening or cancelling an
+        editor produces no recording. Tree and axis callbacks submit accepted values through
+        `Execute`. Splitlayout reports committed tab and pane titles through its change events.
+
+        ### Inspecting objects
+
         From a fresh console at the repository root, each inspection below replaces the previous target.
 
         ```tcl
@@ -3316,7 +3337,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set menu $WidgetsPaths(dataPanel).sourceMenu
         destroy $menu
         menu $menu -tearoff 0
-        $menu add command -label {Rename source...} -command [namespace code [list my EditName $source]]\
+        $menu add command -label {Rename source...} -command [namespace code [list my RequestTreeEdit data editname $source]]\
                 -state [expr {[my sourceRenameEnabled $source] ? {normal} : {disabled}}]
         set state [expr {$source in [dict values $FileDataSources] ? {normal} : {disabled}}]
         foreach operation {reload remove} {
@@ -3341,18 +3362,36 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         my GuiAction data $operation {*}$args
     }
-    method EditName {item} {
-        # Start an inline edit for the object captured when opening the menu.
-        #  item - Registered source or a result in this session.
-        if {![info object isa object $item]} {
+    method RequestTreeEdit {group operation item} {
+        # Resolve the clicked row at invocation time, ignoring a removed object.
+        #  group - Data or trace command group.
+        #  operation - Interactive editname or editaxis command.
+        #  item - Source or trace captured by the menu.
+        if {![$WidgetsPaths(dataPanel) treeview exists $item]} {
             return
         }
+        if {$group eq {trace}} {
+            my GuiAction trace $operation [$item path]
+        } elseif {[$item configure -name] eq {-help}} {
+            my GuiAction data $operation -- -help
+        } else {
+            my GuiAction data $operation [$item configure -name]
+        }
+    }
+    method EditName {item} {
+        # Check permission before revealing the tree and starting an inline edit.
+        #  item - Registered source or calculated trace.
         if {[info object isa typeof $item ::spicetracesurfer::Trace]} {
             if {[$item getOwner] ne $CalculationDataSource} {
-                return
+                error {Only traces from this session's calculation source can be renamed}
             }
         } elseif {![my sourceRenameEnabled $item]} {
-            return
+            error {Renaming is disabled for this source.}
+        }
+        my InspectorPage data
+        # A newly revealed tree needs geometry before editName can position the entry.
+        if {![winfo ismapped [$WidgetsPaths(dataPanel) subwidget treeview]]} {
+            update idletasks
         }
         $WidgetsPaths(dataPanel) editName $item [namespace code [list my RenameItem $item]]
     }
@@ -3406,9 +3445,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 [$trace configure -axisstatus] eq {valid}}]
         $menu add cascade -label {Add to graph} -menu $menu.addTo\
                 -state [expr {$enabled ? {normal} : {disabled}}]
-        $menu add command -label {Change axis...} -command [namespace code [list my EditAxis $trace]]
+        $menu add command -label {Change axis...} -command [namespace code [list my RequestTreeEdit trace editaxis $trace]]
         set state [expr {[$trace getOwner] eq $CalculationDataSource ? {normal} : {disabled}}]
-        $menu add command -label {Rename trace...} -command [namespace code [list my EditName $trace]] -state $state
+        $menu add command -label {Rename trace...} -command [namespace code [list my RequestTreeEdit trace editname $trace]] -state $state
         $menu add command -label {Remove trace} -command [namespace code [list my RequestTraceRemoval $trace]]\
                 -state $state
         $menu add separator
@@ -4477,11 +4516,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     set name [my Execute axis add $title {*}$options]
                     return [$window resolveAxis $name $track]
                 }
-                removeAxis - renameAxis {
+                EditAxisName - removeAxis - renameAxis {
                     lassign $args id name
                     set axis [my PropertyPath axis $window $id]
                     if {![llength $axis]} {
                         error {The axis is no longer available}
+                    }
+                    if {$method eq {EditAxisName}} {
+                        return [my Execute axis editname {*}$axis]
                     }
                     if {$method eq {removeAxis}} {
                         return [my Execute axis remove {*}$axis]
@@ -7150,7 +7192,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             foreach axis [my MarginAxes $track $side] {
                 if {[dict exists $AxisSettings $axis]} {
                     $menu.rename add command -label [my AxisLabel $axis $side]\
-                            -command [namespace code [list my EditAxisName $axis]]
+                            -command [namespace code [list my Action EditAxisName $axis]]
                 }
                 set enabled [my CanRemoveAxis $axis $track]
                 if {$enabled} {
@@ -7166,6 +7208,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method EditAxisName {axis} {
         # Present the current name for validation and commit through the same method as the console.
         #  axis - ID selected in the Y axes menu.
+        if {![dict exists $AxisSettings $axis]} {
+            error "Cannot rename unmanaged axis '$axis'"
+        }
         set spec [dict create type entry title {Rename axis} label {Axis name} initial [my axisName $axis]]
         set dialog [ModalDialog $Path.renameAxis -spec $spec -applycommand [namespace code [list my Action renameAxis $axis]]]
         $dialog show

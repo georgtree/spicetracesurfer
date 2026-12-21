@@ -683,6 +683,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         list          List          query
         open          Open          mutation
         info          Info          query
+        editname      EditName      interface
         rename        Rename        mutation
         reload        Reload        mutation
         remove        Remove        mutation
@@ -810,6 +811,19 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         }
         dict set result renameEnabled [$session sourceRenameEnabled $owner]
         return $result
+    }
+
+    proc EditName {session args} {
+        # Open the source name editor. Acceptance uses the normal `data rename` recording path.
+        #  source - Source name.
+        #
+        # Synopsis: source
+        # Returns: An empty string without waiting for the edit.
+        set opts [Parse {data editname} {Open the source name editor} {
+            {source -help {Source name}}
+        } $args]
+        Call $session EditName [Owner $session $opts]
+        return
     }
 
     proc Rename {session args} {
@@ -1027,7 +1041,9 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         list          List          query
         info          Info          query
         add           Add           mutation
+        editaxis      EditAxis      interface
         axis          Axis          mutation
+        editname      EditName      interface
         rename        Rename        mutation
         remove        Remove        mutation
     }
@@ -1068,6 +1084,19 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         return $result
     }
 
+    proc EditName {session args} {
+        # Open the calculated trace name editor. Acceptance uses the normal `trace rename` recording path.
+        #  path - Calculated trace path.
+        #
+        # Synopsis: path
+        # Returns: An empty string without waiting for the edit.
+        set opts [Parse {trace editname} {Open the calculated trace name editor} {
+            {path -type list -help {Calculated trace path}}
+        } $args]
+        Call $session EditName [ResolveTrace $session [dict get $opts path]]
+        return
+    }
+
     proc Rename {session args} {
         # Rename a calculation trace in place and refresh plotted labels and axis paths.
         #  path - Tcl list containing the calculation source and current result name.
@@ -1103,6 +1132,19 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
             {path -type list -help {Calculation source and result name}}
         } $args]
         Call $session RemoveCalculation [ResolveTrace $session [dict get $opts path]]
+        return
+    }
+
+    proc EditAxis {session args} {
+        # Open the trace axis chooser. Acceptance submits `trace axis`.
+        #  path - List of source, optional RAW plot and trace name.
+        #
+        # Synopsis: path
+        # Returns: An empty string without waiting for the choice.
+        set opts [Parse {trace editaxis} {Open the trace axis chooser} {
+            {path -type list -help {Source, optional RAW plot and trace name}}
+        } $args]
+        Call $session EditAxis [ResolveTrace $session [dict get $opts path]]
         return
     }
 
@@ -1194,6 +1236,7 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         select        Select        mutation
         remove        Remove        mutation
         info          Info          query
+        editname      EditName      interface
         rename        Rename        mutation
         move          Move          mutation
         layout        Layout        query
@@ -1286,6 +1329,20 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
             $manager header $id -title
         }]
         return [dict create title $tab selected [expr {[$manager selecttab] eq $page}] plots $titles]
+    }
+
+    proc EditName {session args} {
+        # Open the tab name editor. Acceptance uses the normal `tab rename` recording path.
+        #  tab - Visible tab title.
+        #
+        # Synopsis: tab
+        # Returns: An empty string without waiting for the edit.
+        set opts [Parse {tab editname} {Open the tab name editor} {
+            {tab -help {Visible tab title}}
+        } $args]
+        set manager [PlotLayout $session]
+        $manager edittab [Lookup [Tabs $manager] [dict get $opts tab] tab]
+        return
     }
 
     proc Rename {session args} {
@@ -1656,6 +1713,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         proportions   {::spicetracesurfer::gui::commands::pane::Proportions plot}  configuration
         list          List                                                         query
         add           Add                                                          mutation
+        editname      EditName                                                     interface
         rename        Rename                                                       mutation
         configure     Configure                                                    configuration
         inherit       Inherit                                                      mutation
@@ -1766,6 +1824,20 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set panel [Widget $session plotsPanel]
         set records [Graphs $panel]
         return [AddPlot $panel $manager $records $opts]
+    }
+
+    proc EditName {session args} {
+        # Open the plot name editor. Acceptance uses the normal `plot rename` recording path.
+        #  plot - Plot title with a visible docked or floating header.
+        #
+        # Synopsis: plot
+        # Returns: An empty string without waiting for the edit.
+        set opts [Parse {plot editname} {Open the plot name editor} {
+            {plot -help {Plot title with a visible docked or floating header}}
+        } $args]
+        set id [dict get [Graph $session $opts] id]
+        [PlotLayout $session] editpane $id
+        return
     }
 
     proc Rename {session args} {
@@ -2363,6 +2435,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         list          List          query
         info          Info          query
         add           Add           mutation
+        editname      EditName      interface
         rename        Rename        mutation
         configure     Configure     configuration
         reset         Reset         mutation
@@ -2391,6 +2464,25 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         set w [dict get [Graph $session $opts] window]
         set id [Call $w CreateManualAxis [dict get $opts side] [dict get $opts track] $opts]
         return [$w axisName $id]
+    }
+
+    proc EditName {session args} {
+        # Open the Y axis name editor. Acceptance uses the normal `axis rename` recording path.
+        #  plot - Plot title.
+        #  axis - Managed Y axis name or ID.
+        #  -track track - Track scope for repeated names.
+        #
+        # Synopsis: plot axis ?-track track?
+        # Returns: An empty string without waiting for the edit.
+        set opts [Parse {axis editname} {Open the Y axis name editor} {
+            {plot -help {Plot title}}
+            {axis -help {Managed Y axis name or ID}}
+            {-track= -default {} -help {Track scope}}
+        } $args]
+        set window [dict get [Graph $session $opts] window]
+        set id [$window resolveAxis [dict get $opts axis] [dict get $opts track]]
+        Call $window EditAxisName $id
+        return
     }
 
     proc Rename {session args} {
