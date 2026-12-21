@@ -1103,6 +1103,8 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         selected      Selected      query
         clear         Clear         interface
         focus         Focus         interface
+        activate      Activate      interface
+        hasfocus      HasFocus      query
         see           See           interface
         expanded      Expanded      query
     }
@@ -1359,6 +1361,35 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         return [ItemPath $tree [$tree focus]]
     }
 
+    proc Activate {session args} {
+        # Reveal Data and give the tree keyboard focus, preserving its selection.
+        #  path - Optional source, RAW plot or trace path to reveal and focus.
+        #
+        # Omit the path to preserve the current navigation row. Use `data focus` to set
+        # the row without transferring keyboard focus.
+        #
+        # Synopsis: ?path?
+        # Returns: An empty string.
+        set opts [Parse {data activate} {Give the data tree keyboard focus} {
+            {path -optional -type list -help {Tree item path to reveal and focus}}
+        } $args]
+        set row {}
+        if {[dict exists $opts path]} {
+            set row [Item [Sources $session] [dict get $opts path]]
+        }
+        Call $session RevealData $row true
+        return
+    }
+
+    proc HasFocus {session args} {
+        # Check whether the tree itself has keyboard focus, excluding the inline name editor.
+        #
+        # Returns: 1 if the tree has focus, otherwise 0.
+        Parse {data hasfocus} {Check keyboard focus in the data tree} {} $args
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        return [expr {[focus -displayof $tree] eq $tree}]
+    }
+
     proc See {session args} {
         # Reveal Data, open ancestors and scroll to a row without selecting it.
         #  path - Source, RAW plot or trace path.
@@ -1369,10 +1400,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
             {path -type list -help {Tree item path}}
         } $args]
         set row [Item [Sources $session] [dict get $opts path]]
-        Call $session InspectorPage data
-        set panel [Widget $session dataPanel]
-        $panel treeview see $row
-        Call $panel SyncFoldButton
+        Call $session RevealData $row false
         return
     }
 
@@ -1904,11 +1932,33 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         return [Call $session WindowState [FloatingWindow $session $group $opts] [dict getdef $opts state {}]]
     }
 
+    proc Focused {group session args} {
+        # Find the pane containing live keyboard focus, including its header and descendants.
+        #
+        # A docked plot can also belong to the focused outer panel. A floating plot has
+        # its own toplevel and does not give focus to its former host.
+        #
+        # Returns: The current title or an empty string when no pane in this layout has focus.
+        Parse [list $group focused] "Identify the focused $group" {} $args
+        if {$group eq {panel}} {
+            set manager [Widget $session topLayout]
+        } else {
+            set manager [PlotLayout $session]
+        }
+        foreach id [$manager panes -state {docked floating}] {
+            if {[$manager hasfocus $id]} {
+                return [$manager header $id -title]
+            }
+        }
+        return {}
+    }
+
     proc Focus {group session args} {
         # Focus a visible pane.
         #  pane - Title of the pane in this layout.
         #
         # Selects the containing tab for a docked plot and raises the window. Show a hidden pane before focusing it.
+        # The Console panel focuses its text input. Other panes focus the content frame.
         #
         # Synopsis: pane
         # Returns: An empty string.
@@ -1917,13 +1967,17 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         if {$state eq {hidden}} {
             error {Show the pane before focusing it}
         }
+        if {$group eq {plot} && $state eq {docked} &&
+                [[Widget $session topLayout] state [winfo parent [Widget $session plotsPanel]]] eq {hidden}} {
+            error {Show the Plots panel before focusing a docked plot}
+        }
+        Call $session CheckFocusRequest
         set page [$manager tab $id]
         if {$state eq {docked} && $page ne {}} {
             $manager selecttab $page
         }
         set frame [$manager frame $id]
-        raise [winfo toplevel $frame]
-        focus $frame
+        Call $session FocusWidget $frame
         return
     }
 
@@ -2110,6 +2164,7 @@ namespace eval ::spicetracesurfer::gui::commands::panel {
     Register {
         info          Info                                                          query
         focus         {::spicetracesurfer::gui::commands::pane::Focus panel}        mutation
+        focused       {::spicetracesurfer::gui::commands::pane::Focused panel}      query
         hide          {::spicetracesurfer::gui::commands::pane::Hide panel}         mutation
         show          {::spicetracesurfer::gui::commands::pane::Show panel}         mutation
         undock        {::spicetracesurfer::gui::commands::pane::Undock panel}       mutation
@@ -2165,6 +2220,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
     Register {
         info          Info                                                         query
         focus         {::spicetracesurfer::gui::commands::pane::Focus plot}        mutation
+        focused       {::spicetracesurfer::gui::commands::pane::Focused plot}      query
         hide          {::spicetracesurfer::gui::commands::pane::Hide plot}         mutation
         show          {::spicetracesurfer::gui::commands::pane::Show plot}         mutation
         remove        Remove                                                       mutation

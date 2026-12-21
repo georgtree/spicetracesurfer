@@ -378,6 +378,47 @@ namespace eval ::spicetracesurfer::gui {
         Navigation, including automatic pane reveal and ancestor opening, stays out of recordings.
         Use explicit `panel show`, `data expand` and `data collapse` commands for replayable changes.
 
+        ### Keyboard focus
+
+        Keyboard focus determines where keystrokes go. Tree item focus determines the navigation
+        row, and selection identifies the rows an action applies to. Scripts can change these
+        independently.
+
+        | Command                | Effect                                                       |
+        |------------------------|--------------------------------------------------------------|
+        | `panel focused`        | Read the title of the main panel containing keyboard focus   |
+        | `plot focused`         | Read the title of the plot containing keyboard focus         |
+        | `data hasfocus`        | Test whether the tree itself receives keystrokes             |
+        | `data activate ?path?` | Reveal Data and request keyboard focus, optionally on a row  |
+        | `data focus ?path?`    | Read or set the navigation row without taking keyboard focus |
+        | `panel focus title`    | Focus a visible panel, using the text input for Console      |
+        | `plot focus title`     | Focus a visible plot, selecting its tab when docked          |
+
+        Both `focused` queries return an empty string when the corresponding layout has no
+        focused pane. They use Splitlayout's live focus check, including headers and descendants.
+        A docked graph can report both its plot title and `Plots panel`. A separately floating
+        plot reports only its plot title. The inline tree editor belongs to Inspector, but
+        `data hasfocus` is false while that editor receives keystrokes.
+
+        ```tcl
+        data activate calculation
+        set row [data focus]
+        set selected [data selected]
+        panel focus Console
+        set panel [panel focused]
+        ```
+
+        Without a path, `data activate` keeps the current navigation row. With a path it validates
+        the address before revealing Inspector, opens ancestors and scrolls to the row. Both forms
+        preserve selection and the pinned property target. Activation is an interface operation.
+        The queries and activation stay out of recordings. Explicit pane focus commands remain
+        recordable because they can affect navigation and subsequent trace placement.
+
+        A grab, for example in a modal form, blocks explicit focus transfers before any navigation.
+        Show a hidden pane before requesting pane focus. Tk and the window manager may complete
+        a focus change after the command returns, especially across floating windows. Queries
+        always report actual focus, even while a request is pending.
+
         ### Interactive edits
 
         These interface commands open the same editors as the corresponding gestures and return
@@ -3269,6 +3310,47 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } on error {message options} {
             my ReportError $message $options
             return
+        }
+    }
+    method CheckFocusRequest {} {
+        # Avoid switching pages or moving focus away from an active grab.
+        if {[grab current $WidgetsPaths(topWinPath)] ne {}} {
+            error {Cannot transfer keyboard focus while a grab is active}
+        }
+    }
+    method FocusWidget {widget} {
+        # Give an explicit focus request precedence over deferred floating pane restoration.
+        #  widget - Live pane frame or the data tree.
+        if {[info exists FocusAfter]} {
+            after cancel $FocusAfter
+            unset FocusAfter
+        }
+        if {$widget eq [dict get $ToggleablePanes console frame]} {
+            set widget $::tkcon::PRIV(console)
+        }
+        raise [winfo toplevel $widget]
+        focus $widget
+    }
+    method RevealData {row activate} {
+        # Share tree navigation between data see and data activate without changing selection.
+        #  row - Validated tree item, or empty to preserve the navigation row.
+        #  activate - Also move item and keyboard focus.
+        if {$activate} {
+            my CheckFocusRequest
+        }
+        my InspectorPage data
+        my ShowInspectorPage
+        set panel $WidgetsPaths(dataPanel)
+        set tree [$panel subwidget treeview]
+        if {$row ne {}} {
+            $tree see $row
+            ::spicetracesurfer::gui::commands::Call $panel SyncFoldButton
+        }
+        if {$activate} {
+            if {$row ne {}} {
+                $tree focus $row
+            }
+            my FocusWidget $tree
         }
     }
     method ConsoleHasFocus {} {

@@ -31,6 +31,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata -help\fP
 .br
+\fBdata activate\fP \fI?path?\fP
+.br
 \fBdata browse\fP \fI?-type type?\fP
 .br
 \fBdata clear\fP
@@ -44,6 +46,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBdata expanded\fP \fIpath\fP
 .br
 \fBdata focus\fP \fI?path?\fP
+.br
+\fBdata hasfocus\fP
 .br
 \fBdata info\fP \fIsource\fP
 .br
@@ -123,6 +127,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBpanel focus\fP \fIpane\fP
 .br
+\fBpanel focused\fP
+.br
 \fBpanel geometry\fP \fIpane ?geometry?\fP
 .br
 \fBpanel hide\fP \fIpane\fP
@@ -166,6 +172,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBplot exportdialog\fP \fIplot format\fP
 .br
 \fBplot focus\fP \fIpane\fP
+.br
+\fBplot focused\fP
 .br
 \fBplot geometry\fP \fIpane ?geometry?\fP
 .br
@@ -760,6 +768,9 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIactivate\fP
+Reveal Data and give the tree keyboard focus, preserving its selection\&.
+.TP
 \fIbrowse\fP
 Choose a file and submit the selected path to data open\&.
 .TP
@@ -780,6 +791,9 @@ Read the tree item's open flag without revealing it\&.
 .TP
 \fIfocus\fP
 Query or set the tree focus item without taking keyboard focus\&.
+.TP
+\fIhasfocus\fP
+Check whether the tree itself has keyboard focus, excluding the inline name editor\&.
 .TP
 \fIinfo\fP
 Read source properties\&.
@@ -825,6 +839,32 @@ List the operations available in this command group\&.
 .PP
 Prints the available operations for this group\&. Append -help to an operation to see its arguments and
 defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdata activate\fR (::commandReference::public)
+.RE
+.PP
+Reveal Data and give the tree keyboard focus, preserving its selection\&.
+.RS 4n
+\fBdata activate\fP \fI?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Optional source, RAW plot or trace path to reveal and focus\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omit the path to preserve the current navigation row\&. Use data focus to set
+the row without transferring keyboard focus\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -979,6 +1019,20 @@ Optional source, RAW plot or trace path\&.
 \fBReturn value\fR
 .PP
 The focused path or an empty list if no item has focus\&.
+.PP
+.RS -4n
+\fBdata hasfocus\fR (::commandReference::public)
+.RE
+.PP
+Check whether the tree itself has keyboard focus, excluding the inline name editor\&.
+.RS 4n
+\fBdata hasfocus\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+1 if the tree has focus, otherwise 0\&.
 .PP
 .RS -4n
 \fBdata info\fR (::commandReference::public)
@@ -1879,6 +1933,9 @@ Dock at the remembered location or beside another pane\&.
 \fIfocus\fP
 Focus a visible pane\&.
 .TP
+\fIfocused\fP
+Find the pane containing live keyboard focus, including its header and descendants\&.
+.TP
 \fIgeometry\fP
 Read or request the geometry of a floating pane\&.
 .TP
@@ -1992,10 +2049,30 @@ Title of the pane in this layout\&.
 \fBDescription\fR
 .PP
 Selects the containing tab for a docked plot and raises the window\&. Show a hidden pane before focusing it\&.
+The Console panel focuses its text input\&. Other panes focus the content frame\&.
 .PP
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBpanel focused\fR (::commandReference::public)
+.RE
+.PP
+Find the pane containing live keyboard focus, including its header and descendants\&.
+.RS 4n
+\fBpanel focused\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+A docked plot can also belong to the focused outer panel\&. A floating plot has
+its own toplevel and does not give focus to its former host\&.
+.PP
+\fBReturn value\fR
+.PP
+The current title or an empty string when no pane in this layout has focus\&.
 .PP
 .RS -4n
 \fBpanel geometry\fR (::commandReference::public)
@@ -2343,6 +2420,9 @@ Open the corresponding plot export dialog and wait for it to close\&.
 \fIfocus\fP
 Focus a visible pane\&.
 .TP
+\fIfocused\fP
+Find the pane containing live keyboard focus, including its header and descendants\&.
+.TP
 \fIgeometry\fP
 Read or request the geometry of a floating pane\&.
 .TP
@@ -2665,10 +2745,30 @@ Title of the pane in this layout\&.
 \fBDescription\fR
 .PP
 Selects the containing tab for a docked plot and raises the window\&. Show a hidden pane before focusing it\&.
+The Console panel focuses its text input\&. Other panes focus the content frame\&.
 .PP
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBplot focused\fR (::commandReference::public)
+.RE
+.PP
+Find the pane containing live keyboard focus, including its header and descendants\&.
+.RS 4n
+\fBplot focused\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+A docked plot can also belong to the focused outer panel\&. A floating plot has
+its own toplevel and does not give focus to its former host\&.
+.PP
+\fBReturn value\fR
+.PP
+The current title or an empty string when no pane in this layout has focus\&.
 .PP
 .RS -4n
 \fBplot geometry\fR (::commandReference::public)

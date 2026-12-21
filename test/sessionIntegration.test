@@ -1124,6 +1124,130 @@ test commands-1.6 {native ensemble maps control discovery, exact matching and he
 
 ### Record and replay through the real application console and widget callbacks
 
+test keyboardFocus-1.1 {focused titles follow live focus, nested panes and renames without recording reads} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::tab add
+    update
+    focus -force .app
+    update
+} -body {
+    set result [list [::app::panel focused] [::app::plot focused] [::app::data hasfocus]]
+    ::app::record start
+    ::app::plot focus {Plot 1}
+    update
+    lappend result [::app::tab current] [::app::panel focused] [::app::plot focused] [::app::record stop]
+    ::app::plot rename {Plot 1} {Plot [ A ]}
+    focus -force [::app::graph]
+    update
+    lappend result [::app::panel focused] [::app::plot focused]
+    ::app::panel focus {Plots panel}
+    update
+    lappend result [::app::panel focused] [::app::plot focused]
+} -cleanup ::app::cleanup -result {{} {} 0 {Tab 1} {Plots panel} {Plot 1} {{plot focus {Plot 1}}} {Plots panel} {Plot [ A ]} {Plots panel} {}}
+
+test keyboardFocus-1.2 {activate Data from TkCon without altering selection, pinned properties or recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::data select {calculation}
+    ::app::data focus calculation
+    ::app::data collapse -path sample.csv
+    ::app::session properties source sample.csv
+    ::app::panel hide Inspector
+    ::app::panel proportions Console -weights {2 1}
+    update
+    focus -force .app
+    update
+    ::app::panel focus Console
+    update
+} -body {
+    set result [list [expr {[focus] eq $::tkcon::PRIV(console)}] [::app::panel focused] [::app::data hasfocus]]
+    lappend result {*}[::tkcon::EmbeddedEval {
+        record start
+        set values [list [catch {data activate {sample.csv missing}}] [dict get [panel info Inspector] state] \
+                [session inspector] [data focus]]
+        data activate {sample.csv signal}
+        update
+        lappend values [panel focused] [plot focused] [data hasfocus] [data focus] [data selected] \
+                [data expanded sample.csv] [session inspector] [session propertytarget] [record stop]
+    }]
+    ::app::data editname sample.csv
+    update
+    lappend result [::app::panel focused] [::app::data hasfocus]
+    ::app::session cancelname
+    set result
+} -cleanup ::app::cleanup -result {1 Console 0 1 hidden properties calculation Inspector {} 1 {sample.csv signal} calculation 1 data {source sample.csv} {} Inspector 0}
+
+test keyboardFocus-1.3 {restoring a floating inspector keeps the explicit keyboard focus request} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data focus calculation
+    ::app::panel undock Inspector -geometry 480x360+20+20
+    update
+    ::app::panel hide Inspector
+    update
+    focus -force .app
+    update
+} -body {
+    ::app::record start
+    ::app::data activate
+    update
+    set result [list [dict get [::app::panel info Inspector] state] [::app::panel focused] \
+            [::app::data hasfocus] [::app::data focus] [::app::record stop]]
+    ::app::panel hide Inspector
+    update
+    lappend result [::app::data hasfocus] [expr {[::app::panel focused] ne {Inspector}}]
+} -cleanup ::app::cleanup -result {floating Inspector 1 calculation {} 0 1}
+
+test keyboardFocus-1.4 {an individually floating plot owns focus independently of its home panel} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p [::app::plot add]
+    ::app::plot undock $p -geometry 500x360+20+20
+    update
+    focus -force .app
+    update
+} -body {
+    ::app::plot focus $p
+    update
+    set result [list [::app::panel focused] [::app::plot focused]]
+    ::app::plot hide $p
+    update
+    lappend result [::app::plot focused] [catch {::app::plot focus $p}]
+} -cleanup ::app::cleanup -result {{} {Plot 2} {} 1}
+
+test keyboardFocus-1.5 {a modal grab protects the editor and prevents navigation side effects} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::tab add
+    ::app::session inspector properties
+    ::app::trace editaxis {sample.csv signal}
+    update
+    focus -force [grab current .app]
+    update
+} -body {
+    ::app::record start
+    list [::app::panel focused] [::app::plot focused] [catch {::app::data activate}] \
+            [catch {::app::panel focus Console}] [catch {::app::plot focus {Plot 1}}] \
+            [::app::session inspector] [::app::tab current] [dict get [::app::dialog info] type] [::app::record stop]
+} -cleanup {
+    ::app::dialog cancel
+    ::app::cleanup
+} -result {{} {} 1 1 1 properties {Tab 2} selection {}}
+
+test keyboardFocus-1.6 {a hidden plots panel cannot switch tabs during a failed focus request} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::tab add
+    ::app::panel hide {Plots panel}
+    update
+} -body {
+    ::app::record start
+    list [catch {::app::plot focus {Plot 1}}] [::app::tab current] [::app::plot focused] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 {Tab 2} {} {}}
+
 test navigation-1.1 {resolve mixed paths atomically and retain tree order and independent item focus} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1840,9 +1964,9 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session commitproperty} {session cancelproperty} {session resetproperties} {session commitname} {session cancelname} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
-        {add rename reset remove} {info list} {{session geometry} {session state} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
-        {start stop clear save} {browse editname select clear focus see} 1 1]
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session commitproperty} {session cancelproperty} {session resetproperties} {session commitname} {session cancelname} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
+        {add rename reset remove} {info focused list} {{session geometry} {session state} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
+        {start stop clear save} {browse editname select clear focus activate see} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
         -constraints displayAvailable -setup {

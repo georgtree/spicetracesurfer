@@ -533,6 +533,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ ChangeAxis\fP \fItrace axis\fP
 .br
+\fBSESSIONOBJ CheckFocusRequest\fP
+.br
 \fBSESSIONOBJ CheckReplacement\fP \fIdata\fP
 .br
 \fBSESSIONOBJ ClearProperties\fP
@@ -582,6 +584,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ FindDropTarget\fP \fIX Y\fP
 .br
 \fBSESSIONOBJ FitInspector\fP \fIpage\fP
+.br
+\fBSESSIONOBJ FocusWidget\fP \fIwidget\fP
 .br
 \fBSESSIONOBJ fontFamilies\fP
 .br
@@ -688,6 +692,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RestorePanelFocus\fP \fIframe previous\fP
 .br
 \fBSESSIONOBJ RevealConsole\fP
+.br
+\fBSESSIONOBJ RevealData\fP \fIrow activate\fP
 .br
 \fBSESSIONOBJ RevealPanel\fP \fIkey\fP
 .br
@@ -1160,6 +1166,54 @@ item focus and selection\&. data expanded reads the row's own open flag (0 or 1)
 .PP
 Navigation, including automatic pane reveal and ancestor opening, stays out of recordings\&.
 Use explicit panel show, data expand and data collapse commands for replayable changes\&.
+.SS "KEYBOARD FOCUS"
+.PP
+Keyboard focus determines where keystrokes go\&. Tree item focus determines the navigation
+row, and selection identifies the rows an action applies to\&. Scripts can change these
+independently\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────┬──────────────────────────────────────────────────────────────┐
+│ Command              │ Effect                                                       │
+├──────────────────────┼──────────────────────────────────────────────────────────────┤
+│ panel focused        │ Read the title of the main panel containing keyboard focus   │
+│ plot focused         │ Read the title of the plot containing keyboard focus         │
+│ data hasfocus        │ Test whether the tree itself receives keystrokes             │
+│ data activate ?path? │ Reveal Data and request keyboard focus, optionally on a row  │
+│ data focus ?path?    │ Read or set the navigation row without taking keyboard focus │
+│ panel focus title    │ Focus a visible panel, using the text input for Console      │
+│ plot focus title     │ Focus a visible plot, selecting its tab when docked          │
+└──────────────────────┴──────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Both focused queries return an empty string when the corresponding layout has no
+focused pane\&. They use Splitlayout's live focus check, including headers and descendants\&.
+A docked graph can report both its plot title and Plots panel\&. A separately floating
+plot reports only its plot title\&. The inline tree editor belongs to Inspector, but
+data hasfocus is false while that editor receives keystrokes\&.
+.PP
+.RS 4n
+.nf
+data activate calculation
+set row [data focus]
+set selected [data selected]
+panel focus Console
+set panel [panel focused]
+.fi
+.RE
+.PP
+Without a path, data activate keeps the current navigation row\&. With a path it validates
+the address before revealing Inspector, opens ancestors and scrolls to the row\&. Both forms
+preserve selection and the pinned property target\&. Activation is an interface operation\&.
+The queries and activation stay out of recordings\&. Explicit pane focus commands remain
+recordable because they can affect navigation and subsequent trace placement\&.
+.PP
+A grab, for example in a modal form, blocks explicit focus transfers before any navigation\&.
+Show a hidden pane before requesting pane focus\&. Tk and the window manager may complete
+a focus change after the command returns, especially across floating windows\&. Queries
+always report actual focus, even while a request is pending\&.
 .SS "INTERACTIVE EDITS"
 .PP
 These interface commands open the same editors as the corresponding gestures and return
@@ -7782,6 +7836,9 @@ Rebuild the destination menu from live docked, floating and hidden plots\&.
 ChangeAxis
 Apply one display override and reconnect elements following the previous axis\&.
 .TP
+CheckFocusRequest
+Avoid switching pages or moving focus away from an active grab\&.
+.TP
 CheckReplacement
 Clear a deleted target even when its name is reused before idle\&.
 .TP
@@ -7856,6 +7913,9 @@ Check the widget under the pointer for the trace drop bindtag\&.
 .TP
 FitInspector
 Track the selected page rectangle through resizing, theme changes and redocking\&.
+.TP
+FocusWidget
+Give an explicit focus request precedence over deferred floating pane restoration\&.
 .TP
 fontFamilies
 Query installed font families when opening the preferences window\&.
@@ -8015,6 +8075,9 @@ Reverse activation of a floating pane without overriding a later user focus chan
 .TP
 RevealConsole
 Restore a hidden console in its previous docking state after TkCon displays an error\&.
+.TP
+RevealData
+Share tree navigation between data see and data activate without changing selection\&.
 .TP
 RevealPanel
 Reveal a pane for transient feedback or navigation without recording a layout edit\&.
@@ -8364,6 +8427,16 @@ Trace supplying plotted Y values\&.
 .TP
 axis
 Replacement X trace, or empty to restore the default\&.
+.RE
+.PP
+.RS -4n
+\fBCheckFocusRequest\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Avoid switching pages or moving focus away from an active grab\&.
+.RS 4n
+\fBSESSIONOBJ CheckFocusRequest\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -8796,6 +8869,23 @@ Track the selected page rectangle through resizing, theme changes and redocking\
 .TP
 page
 Notebook placeholder that mapped or changed geometry\&.
+.RE
+.PP
+.RS -4n
+\fBFocusWidget\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Give an explicit focus request precedence over deferred floating pane restoration\&.
+.RS 4n
+\fBSESSIONOBJ FocusWidget\fP \fIwidget\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+widget
+Live pane frame or the data tree\&.
 .RE
 .PP
 .RS -4n
@@ -9817,6 +9907,26 @@ Restore a hidden console in its previous docking state after TkCon displays an e
 .RS 4n
 \fBSESSIONOBJ RevealConsole\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBRevealData\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Share tree navigation between data see and data activate without changing selection\&.
+.RS 4n
+\fBSESSIONOBJ RevealData\fP \fIrow activate\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+row
+Validated tree item, or empty to preserve the navigation row\&.
+.TP
+activate
+Also move item and keyboard focus\&.
 .RE
 .PP
 .RS -4n
