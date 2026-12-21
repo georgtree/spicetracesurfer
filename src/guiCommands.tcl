@@ -74,6 +74,101 @@ namespace eval ::spicetracesurfer::gui::commands {
         return [argparse -inline -exact -pfirst $spec $argv]
     }
 
+    proc ConfigurationQuery {command argv} {
+        # Classify reads before the session schedules a refresh or samples the recording.
+        #  command - Public group and operation.
+        #  argv - Original words following the operation.
+        #
+        # Returns: An address and optional switch, or an empty list for normal parsing.
+        switch -- $command {
+            {plot configure} - {view crosshairs} {
+                set count 1
+            }
+            {element configure} - {axis configure} {
+                set count 2
+            }
+            default {
+                return {}
+            }
+        }
+        if {$argv eq {-help} || [llength $argv] < $count} {
+            return {}
+        }
+        set address [lrange $argv 0 $count-1]
+        set options [lrange $argv $count end]
+        if {$count == 1 && [lindex $argv 0] eq {-help}} {
+            set address [list -- -help]
+        } elseif {$count == 1 && $argv eq {-- -help}} {
+            return [list $argv]
+        }
+        if {$command eq {axis configure}} {
+            if {[llength $options] >= 2 && [lindex $options 0] eq {-track}} {
+                lappend address -track [lindex $options 1]
+                set options [lrange $options 2 end]
+            } elseif {[llength $options] == 3 && [lindex $options 1] eq {-track}} {
+                lappend address -track [lindex $options 2]
+                set options [lrange $options 0 0]
+            }
+        }
+        if {![llength $options]} {
+            return [list $address]
+        }
+        if {[llength $options] == 1} {
+            return [list $address [lindex $options 0]]
+        }
+        return {}
+    }
+
+    proc ParseConfiguration {session command description spec argv} {
+        # Read an option or pass complete option/value pairs to the usual setter parser.
+        #  session - Owning session.
+        #  command - Public group and operation.
+        #  description - Interactive help text.
+        #  spec - Argparse specification shared by queries and edits.
+        #  argv - Original command arguments.
+        #
+        # Returns: A query flag followed by the answer or parsed setter options.
+        if {$argv eq {-help}} {
+            append description "\n" {Omit settings to list them. Give one switch to read it or option/value pairs to edit.}
+            tailcall Parse $command $description $spec $argv
+        }
+        set request [ConfigurationQuery $command $argv]
+        if {![llength $request]} {
+            return [list false [Parse $command $description $spec $argv]]
+        }
+        lassign $request address option
+        set group [lindex $command 0]
+        if {$command eq {view crosshairs}} {
+            set opts [Parse $command $description $spec $address]
+            set toolbar [dict get [Graph $session $opts] path]
+            set values [$toolbar crosshairs get]
+        } else {
+            set values [${group}::Info $session {*}$address]
+        }
+        set result {}
+        foreach field $spec {
+            set name [string trimright [lindex $field 0] =]
+            if {![string match -* $name] || $name eq {-track}} {
+                continue
+            }
+            set key [string range $name 1 end]
+            if {[dict exists $values $key]} {
+                dict set result $name [dict get $values $key]
+            }
+        }
+        if {[llength $request] == 2} {
+            if {![dict exists $result $option]} {
+                error "Unknown or unavailable option '$option' for $command"
+            }
+            return [list true [dict get $result $option]]
+        }
+        if {$command eq {view crosshairs}} {
+            # Preserve the public crosshairs dictionary shared with plot info.
+            return [list true $values]
+        }
+        return [list true $result]
+    }
+
     proc Widget {session key} {
         # Resolve a session widget at the time of the call.
         namespace upvar [info object namespace $session] WidgetsPaths widgets
@@ -1465,7 +1560,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
     }
 
     proc Configure {session args} {
-        # Edit local graph settings, disabling preference inheritance.
+        # Read local graph settings or edit them to disable inheritance.
         #  plot - Plot title.
         #  -showplottitles boolean - Display plot title.
         #  -showplotlegend boolean - Display legend.
@@ -1474,19 +1569,26 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #  -tracelabelformat format - Label depth. Use `short` for the trace, `plot` to include its RAW plot, or
         #    `full` to include the source.
         #
-        # Supply at least one setting. A local edit disables inheritance for the entire plot. Use `plot info` to
-        # compare configured settings with current rendering and `plot inherit` to resume following session changes.
+        # A local edit disables inheritance for the entire plot. Queries preserve it. Use `plot info`
+        # to compare configured settings with rendering and `plot inherit` to resume following changes.
         #
+        # Omit settings to read all available options. Give one switch to read its value.
+        #
+        # Synopsis: plot ?option?
         # Synopsis: plot option value ?option value ...?
-        # Returns: An empty string.
-        set opts [Parse {plot configure} {Edit local graph settings, disabling preference inheritance} {
+        # Returns: A dictionary with dash-prefixed keys, one value, or an empty string after editing.
+        lassign [ParseConfiguration $session {plot configure}\
+                {Read or edit local graph settings. Editing disables inheritance} {
             {plot -help {Plot title}}
             {-showplottitles= -type boolean -help {Display plot title}}
             {-showplotlegend= -type boolean -help {Display legend}}
             {-plotgrid= -enum {on off default} -help {Grid visibility}}
             {-tracklegendmode= -enum {global perTrack both} -help {Track legend placement}}
             {-tracelabelformat= -enum {short plot full} -help {Waveform label format}}
-        } $args]
+        } $args] query opts
+        if {$query} {
+            return $opts
+        }
         set w [dict get [Graph $session $opts] window]
         dict unset opts plot
         if {![dict size $opts]} {
@@ -1771,7 +1873,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
     }
 
     proc Configure {session args} {
-        # Edit one waveform on an ordinary graph or track graph.
+        # Read or edit one waveform on an ordinary graph or track graph.
         #  plot - Plot title.
         #  element - Local element name.
         #  -label text - Use a fixed legend label.
@@ -1786,11 +1888,16 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         #  -fill color - Symbol fill colour or an empty string for hollow symbols.
         #
         # Use `auto` for any pen option to restore that field. Supply -label and -followlabel separately.
+        # Queries read the normal pen even while selected. Unavailable pen fields are omitted.
         # Use `element axis` to change the Y mapping. Selection and plot inheritance are preserved.
         #
+        # Omit settings to read all available options. Give one switch to read its value.
+        #
+        # Synopsis: plot element ?option?
         # Synopsis: plot element option value ?option value ...?
-        # Returns: An empty string.
-        set opts [Parse {element configure} {Edit one waveform. Use auto to restore individual pen options} {
+        # Returns: A dictionary with dash-prefixed keys, one value, or an empty string after editing.
+        lassign [ParseConfiguration $session {element configure}\
+                {Read or edit a waveform. Use auto to restore individual pen options} {
             {plot -help {Plot title}}
             {element -help {Element name}}
             {-label= -help {Fixed legend label}}
@@ -1803,7 +1910,10 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             {-pixels= -help {Symbol size in pixels}}
             {-outline= -help {Symbol outline colour}}
             {-fill= -help {Symbol fill colour or empty for hollow}}
-        } $args]
+        } $args] query opts
+        if {$query} {
+            return $opts
+        }
         set w [dict get [Graph $session $opts] window]
         Call $w ConfigureElement [dict get $opts element] [dict remove $opts plot element]
     }
@@ -2067,7 +2177,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
     }
 
     proc Configure {session args} {
-        # Edit the appearance and scale of one shared X axis or managed Y axis.
+        # Read or edit the appearance and scale of one shared X axis or managed Y axis.
         #  plot - Ordinary graph or track graph title.
         #  axis - Public name or RBC ID.
         #  -track track - Scope for a repeated Y name.
@@ -2088,11 +2198,16 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         #  -titlealternate boolean - Use the alternate title placement.
         #
         # Use `axis rename` to change the public name. Supply either a title or a follow mode.
-        # Range changes share one navigation history entry. Use `axis info` to query the result.
+        # Range changes share one navigation history entry. The track selects the axis for reads and
+        # edits. Automatic bounds return empty values. Use `axis info` for the displayed limits.
         #
-        # Synopsis: plot axis ?-track track? ?option value ...?
-        # Returns: An empty string.
-        set opts [Parse {axis configure} {Edit one graph or track axis} {
+        # Omit settings to read all available options. Give one switch to read its value.
+        #
+        # Synopsis: plot axis ?-track track? ?option?
+        # Synopsis: plot axis ?-track track? option value ?option value ...?
+        # Returns: A dictionary with dash-prefixed keys, one value, or an empty string after editing.
+        lassign [ParseConfiguration $session {axis configure}\
+                {Read or edit one graph or track axis} {
             {plot -help {Plot title}}
             {axis -help {Axis name or ID}}
             {-track= -help {Track scope}}
@@ -2111,7 +2226,10 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
             {-ticklength= -type integer -help {Signed tick length in pixels}}
             {-linewidth= -type integer -help {Line width in pixels}}
             {-titlealternate= -type boolean -help {Alternate title position}}
-        } $args]
+        } $args] query opts
+        if {$query} {
+            return $opts
+        }
         set w [dict get [Graph $session $opts] window]
         set id [$w resolveAxis [dict get $opts axis] [dict getdef $opts track {}]]
         Call $w ConfigureAxis $id [dict remove $opts plot axis track]
@@ -2394,12 +2512,16 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         #  -single boolean - Show one result across all waveforms or one per waveform.
         #  -hide boolean - Hide ordinary crosshair lines in closest mode.
         #
-        # Omit options to query. A partial edit preserves the other values and plot inheritance.
+        # A partial edit preserves the other values and plot inheritance.
         # Closest-point options can be set while another mode is active.
         #
-        # Synopsis: plot ?option value ...?
-        # Returns: A dictionary with mode, format, interpolate, halo, single and hide.
-        set opts [Parse {view crosshairs} {Read or change crosshair settings} {
+        # Omit settings to read all available options. Give one switch to read its value.
+        #
+        # Synopsis: plot ?option?
+        # Synopsis: plot option value ?option value ...?
+        # Returns: One value for a single switch. Otherwise the settings dictionary with bare keys.
+        lassign [ParseConfiguration $session {view crosshairs}\
+                {Read or change crosshair settings} {
             {plot -help {Plot title}}
             {-mode= -enum {current closest none disabled} -help {Crosshair mode}}
             {-format= -help {Closest coordinate format for this plot}}
@@ -2407,12 +2529,12 @@ namespace eval ::spicetracesurfer::gui::commands::view {
             {-halo= -type integer -help {Search radius in pixels}}
             {-single= -type boolean -help {Show only the nearest waveform}}
             {-hide= -type boolean -help {Hide crosshair lines in closest mode}}
-        } $args]
+        } $args] query opts
+        if {$query} {
+            return $opts
+        }
         set graphtoolbar [dict get [Graph $session $opts] path]
         dict unset opts plot
-        if {![dict size $opts]} {
-            return [$graphtoolbar crosshairs get]
-        }
         return [$graphtoolbar crosshairs set $opts]
     }
 }

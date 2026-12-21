@@ -11,7 +11,9 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBaxis add\fP \fIplot ?-name name? ?-side side? ?-track track? ?-title text?\fP
 .br
-\fBaxis configure\fP \fIplot axis ?-track track? ?option value \&.\&.\&.?\fP
+\fBaxis configure\fP \fIplot axis ?-track track? ?option?\fP
+.br
+\fBaxis configure\fP \fIplot axis ?-track track? option value ?option value \&.\&.\&.?\fP
 .br
 \fBaxis info\fP \fIplot axis ?-track track?\fP
 .br
@@ -50,6 +52,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBelement axis\fP \fIplot axis ?-elements names?\fP
 .br
 \fBelement clear\fP \fIplot\fP
+.br
+\fBelement configure\fP \fIplot element ?option?\fP
 .br
 \fBelement configure\fP \fIplot element option value ?option value \&.\&.\&.?\fP
 .br
@@ -98,6 +102,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBplot -help\fP
 .br
 \fBplot add\fP \fI?-type type? ?-relative title? ?-side side? ?-level count?\fP
+.br
+\fBplot configure\fP \fIplot ?option?\fP
 .br
 \fBplot configure\fP \fIplot option value ?option value \&.\&.\&.?\fP
 .br
@@ -241,7 +247,9 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBview cancel\fP \fIplot\fP
 .br
-\fBview crosshairs\fP \fIplot ?option value \&.\&.\&.?\fP
+\fBview crosshairs\fP \fIplot ?option?\fP
+.br
+\fBview crosshairs\fP \fIplot option value ?option value \&.\&.\&.?\fP
 .br
 \fBview get\fP \fIplot ?-axes axes? ?-track name?\fP
 .br
@@ -284,7 +292,7 @@ List the operations available in this command group\&.
 Create a persistent manual Y axis on an ordinary graph or one track\&.
 .TP
 \fIconfigure\fP
-Edit the appearance and scale of one shared X axis or managed Y axis\&.
+Read or edit the appearance and scale of one shared X axis or managed Y axis\&.
 .TP
 \fIinfo\fP
 Read axis properties\&.
@@ -364,9 +372,11 @@ The new local Y axis name\&.
 \fBaxis configure\fR (::commandReference::public)
 .RE
 .PP
-Edit the appearance and scale of one shared X axis or managed Y axis\&.
+Read or edit the appearance and scale of one shared X axis or managed Y axis\&.
 .RS 4n
-\fBaxis configure\fP \fIplot axis ?-track track? ?option value \&.\&.\&.?\fP
+\fBaxis configure\fP \fIplot axis ?-track track? ?option?\fP
+.br
+\fBaxis configure\fP \fIplot axis ?-track track? option value ?option value \&.\&.\&.?\fP
 .br
 .RE
 .PP
@@ -431,11 +441,14 @@ Scope for a repeated Y name\&.
 \fBDescription\fR
 .PP
 Use axis rename to change the public name\&. Supply either a title or a follow mode\&.
-Range changes share one navigation history entry\&. Use axis info to query the result\&.
+Range changes share one navigation history entry\&. The track selects the axis for reads and
+edits\&. Automatic bounds return empty values\&. Use axis info for the displayed limits\&.
+.PP
+Omit settings to read all available options\&. Give one switch to read its value\&.
 .PP
 \fBReturn value\fR
 .PP
-An empty string\&.
+A dictionary with dash-prefixed keys, one value, or an empty string after editing\&.
 .PP
 .RS -4n
 \fBaxis info\fR (::commandReference::public)
@@ -886,7 +899,7 @@ Assign plotted waveforms to an existing Y axis in the same graph or track\&.
 Clear the selection\&.
 .TP
 \fIconfigure\fP
-Edit one waveform on an ordinary graph or track graph\&.
+Read or edit one waveform on an ordinary graph or track graph\&.
 .TP
 \fIinfo\fP
 Read element properties\&.
@@ -989,8 +1002,10 @@ An empty string\&.
 \fBelement configure\fR (::commandReference::public)
 .RE
 .PP
-Edit one waveform on an ordinary graph or track graph\&.
+Read or edit one waveform on an ordinary graph or track graph\&.
 .RS 4n
+\fBelement configure\fP \fIplot element ?option?\fP
+.br
 \fBelement configure\fP \fIplot element option value ?option value \&.\&.\&.?\fP
 .br
 .RE
@@ -1038,11 +1053,14 @@ Symbol shape or none\&.
 \fBDescription\fR
 .PP
 Use auto for any pen option to restore that field\&. Supply -label and -followlabel separately\&.
+Queries read the normal pen even while selected\&. Unavailable pen fields are omitted\&.
 Use element axis to change the Y mapping\&. Selection and plot inheritance are preserved\&.
+.PP
+Omit settings to read all available options\&. Give one switch to read its value\&.
 .PP
 \fBReturn value\fR
 .PP
-An empty string\&.
+A dictionary with dash-prefixed keys, one value, or an empty string after editing\&.
 .PP
 .RS -4n
 \fBelement info\fR (::commandReference::public)
@@ -1630,7 +1648,7 @@ List the operations available in this command group\&.
 Create a plot beside a docked plot or an enclosing group\&.
 .TP
 \fIconfigure\fP
-Edit local graph settings, disabling preference inheritance\&.
+Read local graph settings or edit them to disable inheritance\&.
 .TP
 \fIdock\fP
 Dock at the remembered location or beside another pane\&.
@@ -1747,8 +1765,10 @@ The generated plot title\&.
 \fBplot configure\fR (::commandReference::public)
 .RE
 .PP
-Edit local graph settings, disabling preference inheritance\&.
+Read local graph settings or edit them to disable inheritance\&.
 .RS 4n
+\fBplot configure\fP \fIplot ?option?\fP
+.br
 \fBplot configure\fP \fIplot option value ?option value \&.\&.\&.?\fP
 .br
 .RE
@@ -1777,12 +1797,14 @@ Track legend placement\&. Choose from global, perTrack, both\&.
 .PP
 \fBDescription\fR
 .PP
-Supply at least one setting\&. A local edit disables inheritance for the entire plot\&. Use plot info to
-compare configured settings with current rendering and plot inherit to resume following session changes\&.
+A local edit disables inheritance for the entire plot\&. Queries preserve it\&. Use plot info
+to compare configured settings with rendering and plot inherit to resume following changes\&.
+.PP
+Omit settings to read all available options\&. Give one switch to read its value\&.
 .PP
 \fBReturn value\fR
 .PP
-An empty string\&.
+A dictionary with dash-prefixed keys, one value, or an empty string after editing\&.
 .PP
 .RS -4n
 \fBplot dock\fR (::commandReference::public)
@@ -3736,7 +3758,9 @@ True if a pan or rectangle zoom was cancelled, otherwise false\&.
 .PP
 Read or edit the crosshair settings of one plot\&.
 .RS 4n
-\fBview crosshairs\fP \fIplot ?option value \&.\&.\&.?\fP
+\fBview crosshairs\fP \fIplot ?option?\fP
+.br
+\fBview crosshairs\fP \fIplot option value ?option value \&.\&.\&.?\fP
 .br
 .RE
 .PP
@@ -3767,12 +3791,14 @@ Show one result across all waveforms or one per waveform\&.
 .PP
 \fBDescription\fR
 .PP
-Omit options to query\&. A partial edit preserves the other values and plot inheritance\&.
+A partial edit preserves the other values and plot inheritance\&.
 Closest-point options can be set while another mode is active\&.
+.PP
+Omit settings to read all available options\&. Give one switch to read its value\&.
 .PP
 \fBReturn value\fR
 .PP
-A dictionary with mode, format, interpolate, halo, single and hide\&.
+One value for a single switch\&. Otherwise the settings dictionary with bare keys\&.
 .PP
 .RS -4n
 \fBview get\fR (::commandReference::public)

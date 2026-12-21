@@ -141,6 +141,48 @@ namespace eval ::spicetracesurfer::gui {
         in `sessionIntegration.test`. Session creation checks all aliases for collisions before installation.
         Closing the session removes its aliases and preserves unrelated procedures and variables in `::app`.
 
+        ### Reading and editing settings
+
+        Use `plot configure`, `axis configure`, `element configure` and `view crosshairs` in three forms.
+        Supply the target alone for a dictionary, add one exact switch for its value, or provide
+        option/value pairs to edit. An explicit empty value counts as a value. For example, on an
+        ordinary plot with at least one waveform, the following commands read the current settings.
+
+        ```tcl
+        set p [lindex [plot list] 0]
+        set e [lindex [element list $p] 0]
+        set settings [plot configure $p]
+        set grid [dict get $settings -plotgrid]
+        set label [element configure $p $e -label]
+        set colour [element configure $p $e -color]
+        set minimum [axis configure $p x -min]
+        set halo [view crosshairs $p -halo]
+        ```
+
+        The three `configure` dictionaries use dash-prefixed keys. They omit unavailable fields,
+        such as `-followname` on X axes. Asking for an unavailable or unknown switch raises an error.
+        A selected waveform reports its normal pen. Use `info` for extra fields such as the pen name,
+        pane placement and displayed axis limits. The `view crosshairs` dictionary keeps the bare
+        keys used by `plot info`, so `dict get [view crosshairs $p] halo` gives the same value as
+        `view crosshairs $p -halo`.
+
+        On a track graph, `-track` identifies the target. For example, if two tracks have a Y axis
+        named Power, these commands read the settings and title of the second one, then clear its title.
+
+        ```tcl
+        axis configure {Plot 2} Power -track track2
+        axis configure {Plot 2} Power -track track2 -title
+        axis configure {Plot 2} Power -track track2 -title {}
+        ```
+
+        **Convention for future commands.** Give each new settings command the same three forms.
+        Register its target arguments in `ConfigurationQuery` and use `ParseConfiguration` in the
+        ensemble handler. Derive readable switches from the argparse specification and the live
+        values exposed by `info`. Keep address selectors separate from properties. Return the query
+        result before invoking a setter. The session uses the same classification before scheduling
+        inspector refreshes or sampling the recorder. Test that reads preserve inheritance, selection,
+        navigation history and the recording, and that a successful edit records once.
+
         ### Fixed pages and property inspection
 
         The outer pane is named `Inspector` in the header, View menu, console and recordings.
@@ -291,9 +333,10 @@ namespace eval ::spicetracesurfer::gui {
         dict get [plot info $p] crosshairs halo
         ```
 
-        Both query and update return the complete six-field dictionary. An invalid batch leaves
-        every field unchanged. Crosshair edits preserve plot inheritance. Only an explicit plot reset
-        restores these local defaults. Navigation history is independent of crosshair settings.
+        A single switch returns its value. Omitting all switches or submitting an update returns
+        the complete six-field dictionary. An invalid batch leaves every field unchanged.
+        Crosshair edits preserve plot inheritance. Only an explicit plot reset restores these
+        local defaults. Navigation history is independent of crosshair settings.
 
         #### Waveform properties
 
@@ -3878,14 +3921,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # so their Apply callbacks can submit independent changes.
         #
         # Returns: The ensemble result. Command errors propagate to the caller.
+        set ensemble ::spicetracesurfer::gui::commands::$group
+        if {$args eq {-help} || [llength [::spicetracesurfer::gui::commands::ConfigurationQuery \
+                [list $group $operation] $args]]} {
+            tailcall $ensemble [self] $operation {*}$args
+        }
         if {$operation ni {-help info list get current layout selected export} && $group ni {view record}} {
             my QueueProperties
         }
-        set ensemble ::spicetracesurfer::gui::commands::$group
         if {!$Recording || $Executing || $group in {record session} || $operation in {
                 -help list info get current layout selected export
-            } || $args eq {-help} || ($group eq {prefs} && $operation eq {show}) ||
-            ($group eq {view} && $operation eq {crosshairs} && ([llength $args] == 1 || $args eq {-- -help})) ||
+            } || ($group eq {prefs} && $operation eq {show}) ||
             ($operation eq {proportions} && [lsearch -exact [lrange $args 1 end] -weights] < 0)} {
             tailcall $ensemble [self] $operation {*}$args
         }

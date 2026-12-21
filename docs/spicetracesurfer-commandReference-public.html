@@ -324,6 +324,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#application-commands">Application commands</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reading-and-editing-settings">Reading and editing settings</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#fixed-pages-and-property-inspection">Fixed pages and property inspection</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#resetting-properties">Resetting properties</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#crosshairs">Crosshairs</a></li>
@@ -772,7 +773,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a persistent manual Y axis on an ordinary graph or one track.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Edit the appearance and scale of one shared X axis or managed Y axis.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit the appearance and scale of one shared X axis or managed Y axis.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20info"><span class="std std-ref">info</span></a></dt><dd><p>Read axis properties.</p>
 </dd>
@@ -821,8 +822,9 @@ defaults.</p>
 </section>
 <section id="axis-configure">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aaxis20configure"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code><a class="headerlink" href="#axis-configure" title="Link to this heading"></a></h3>
-<p>Edit the appearance and scale of one shared X axis or managed Y axis.</p>
-<pre class="literal-block"><strong>axis configure</strong> <em>plot axis ?-track track? ?option value ...?</em></pre>
+<p>Read or edit the appearance and scale of one shared X axis or managed Y axis.</p>
+<pre class="literal-block"><strong>axis configure</strong> <em>plot axis ?-track track? ?option?</em>
+<strong>axis configure</strong> <em>plot axis ?-track track? option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary graph or track graph title.</p>
@@ -864,9 +866,11 @@ defaults.</p>
 </dl>
 <p class="rubric">Description</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code> to change the public name. Supply either a title or a follow mode.
-Range changes share one navigation history entry. Use <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">info</span></code> to query the result.</p>
+Range changes share one navigation history entry. The track selects the axis for reads and
+edits. Automatic bounds return empty values. Use <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">info</span></code> for the displayed limits.</p>
+<p>Omit settings to read all available options. Give one switch to read its value.</p>
 <p class="rubric">Return value</p>
-<p>An empty string.</p>
+<p>A dictionary with dash-prefixed keys, one value, or an empty string after editing.</p>
 </section>
 <section id="axis-info">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aaxis20info"></span><span id="index-9"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">info</span></code><a class="headerlink" href="#axis-info" title="Link to this heading"></a></h3>
@@ -1132,7 +1136,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20clear"><span class="std std-ref">clear</span></a></dt><dd><p>Clear the selection.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Edit one waveform on an ordinary graph or track graph.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit one waveform on an ordinary graph or track graph.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20info"><span class="std std-ref">info</span></a></dt><dd><p>Read element properties.</p>
 </dd>
@@ -1194,8 +1198,9 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 </section>
 <section id="element-configure">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"></span><span id="index-47"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code><a class="headerlink" href="#element-configure" title="Link to this heading"></a></h3>
-<p>Edit one waveform on an ordinary graph or track graph.</p>
-<pre class="literal-block"><strong>element configure</strong> <em>plot element option value ?option value ...?</em></pre>
+<p>Read or edit one waveform on an ordinary graph or track graph.</p>
+<pre class="literal-block"><strong>element configure</strong> <em>plot element ?option?</em>
+<strong>element configure</strong> <em>plot element option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
@@ -1225,9 +1230,11 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 </dl>
 <p class="rubric">Description</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">auto</span></code> for any pen option to restore that field. Supply -label and -followlabel separately.
+Queries read the normal pen even while selected. Unavailable pen fields are omitted.
 Use <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">axis</span></code> to change the Y mapping. Selection and plot inheritance are preserved.</p>
+<p>Omit settings to read all available options. Give one switch to read its value.</p>
 <p class="rubric">Return value</p>
-<p>An empty string.</p>
+<p>A dictionary with dash-prefixed keys, one value, or an empty string after editing.</p>
 </section>
 <section id="element-info">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20info"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code><a class="headerlink" href="#element-info" title="Link to this heading"></a></h3>
@@ -1570,7 +1577,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aplot20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a plot beside a docked plot or an enclosing group.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aplot20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Edit local graph settings, disabling preference inheritance.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aplot20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read local graph settings or edit them to disable inheritance.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aplot20dock"><span class="std std-ref">dock</span></a></dt><dd><p>Dock at the remembered location or beside another pane.</p>
 </dd>
@@ -1643,8 +1650,9 @@ enclosing group.</p>
 </section>
 <section id="plot-configure">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20configure"></span><span id="index-95"></span><span id="index-94"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code><a class="headerlink" href="#plot-configure" title="Link to this heading"></a></h3>
-<p>Edit local graph settings, disabling preference inheritance.</p>
-<pre class="literal-block"><strong>plot configure</strong> <em>plot option value ?option value ...?</em></pre>
+<p>Read local graph settings or edit them to disable inheritance.</p>
+<pre class="literal-block"><strong>plot configure</strong> <em>plot ?option?</em>
+<strong>plot configure</strong> <em>plot option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
@@ -1661,10 +1669,11 @@ enclosing group.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Supply at least one setting. A local edit disables inheritance for the entire plot. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code> to
-compare configured settings with current rendering and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> to resume following session changes.</p>
+<p>A local edit disables inheritance for the entire plot. Queries preserve it. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code>
+to compare configured settings with rendering and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> to resume following changes.</p>
+<p>Omit settings to read all available options. Give one switch to read its value.</p>
 <p class="rubric">Return value</p>
-<p>An empty string.</p>
+<p>A dictionary with dash-prefixed keys, one value, or an empty string after editing.</p>
 </section>
 <section id="plot-dock">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20dock"></span><span id="index-97"></span><span id="index-96"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">dock</span></code><a class="headerlink" href="#plot-dock" title="Link to this heading"></a></h3>
@@ -2803,7 +2812,8 @@ defaults.</p>
 <section id="view-crosshairs">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20crosshairs"></span><span id="index-237"></span><span id="index-236"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code><a class="headerlink" href="#view-crosshairs" title="Link to this heading"></a></h3>
 <p>Read or edit the crosshair settings of one plot.</p>
-<pre class="literal-block"><strong>view crosshairs</strong> <em>plot ?option value ...?</em></pre>
+<pre class="literal-block"><strong>view crosshairs</strong> <em>plot ?option?</em>
+<strong>view crosshairs</strong> <em>plot option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
@@ -2822,10 +2832,11 @@ defaults.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Omit options to query. A partial edit preserves the other values and plot inheritance.
+<p>A partial edit preserves the other values and plot inheritance.
 Closest-point options can be set while another mode is active.</p>
+<p>Omit settings to read all available options. Give one switch to read its value.</p>
 <p class="rubric">Return value</p>
-<p>A dictionary with mode, format, interpolate, halo, single and hide.</p>
+<p>One value for a single switch. Otherwise the settings dictionary with bare keys.</p>
 </section>
 <section id="view-get">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20get"></span><span id="index-239"></span><span id="index-238"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code><a class="headerlink" href="#view-get" title="Link to this heading"></a></h3>

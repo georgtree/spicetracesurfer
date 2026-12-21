@@ -928,6 +928,10 @@ test commands-1.1 {every group and operation prints help without executing it} \
                 if {[regexp -line {^ +--?help( |$)} $message]} {
                     error "Redundant help switch for $group $operation"
                 }
+                if {($operation eq {configure} || ($group eq {view} && $operation eq {crosshairs})) &&
+                        [string first {Give one switch} $message] < 0} {
+                    error "Missing query help for $group $operation"
+                }
                 if {$group eq {trace} && $operation eq {add} && [string first {-track} $message] < 0} {
                     error "Missing track option for trace add"
                 }
@@ -1916,6 +1920,100 @@ test commands-3.3 {polar closest format and crosshair settings remain local to o
     lappend result [dict get [::app::view crosshairs $p] format] [catch {::app::view crosshairs {Plot 1} -format polar}] \
             [dict get [::app::view crosshairs {Plot 1}] format]
 } -cleanup ::app::cleanup -result {none closest disabled current polardegrees 1 axis}
+
+test configuration-1.1 {TkCon reads configurable fields and leaves no replay or refresh work} \
+        -constraints displayAvailable -setup {
+    set session [::app::setup]
+    ::app::sample
+    set p {Plot 1}
+    ::app::trace add $p {sample.csv signal}
+    ::app::element select $p line1
+    ::app::session properties element $p line1
+    update
+    set ns [info object namespace $session]
+    ::app::record start
+} -body {
+    set result [::tkcon::EmbeddedEval {
+        set p {Plot 1}
+        set saved {}
+        foreach group {plot axis element view} address [list [list $p] [list $p x] [list $p line1] [list $p]] {
+            set op [expr {$group eq {view} ? {crosshairs} : {configure}}]
+            set values [$group $op {*}$address]
+            if {$group eq {view}} {
+                set info [dict get [plot info $p] crosshairs]
+            } else {
+                set info [$group info {*}$address]
+            }
+            dict for {key value} $values {
+                set field [string trimleft $key -]
+                if {[$group $op {*}$address -$field] ne $value || [dict get $info $field] ne $value} {
+                    error "Inconsistent $group $key"
+                }
+            }
+            dict set saved $group $values
+        }
+        list [lsort [dict keys [dict get $saved plot]]] [dict exists $saved element -color] \
+                [dict exists $saved element -pen] [dict exists $saved axis -followname] \
+                [dict exists $saved view halo] [axis configure $p x -min] [dict get [plot info $p] inheritpreferences]
+    }]
+    lappend result [namespace eval $ns {info exists PropertyAfter}] [::app::record stop]
+} -cleanup ::app::cleanup -result {{-plotgrid -showplotlegend -showplottitles -tracelabelformat -tracklegendmode} 1 0 0 1 {} 1 0 {}}
+
+test configuration-1.2 {track is an address and repeated axis names resolve independently} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::addPane {Track graph}
+    set p {Plot 2}
+    ::app::track add $p
+    foreach track {track1 track2} {
+        ::app::axis add $p -name Power -track $track -title "Watts $track"
+    }
+    ::app::record start
+} -body {
+    set values [::app::axis configure $p Power -track track2]
+    list [dict exists $values -track] [dict get $values -title] [dict exists $values -followname] \
+            [::app::axis configure $p Power -track track1 -title] \
+            [::app::axis configure $p Power -title -track track2] \
+            [catch {::app::axis configure $p Power -title}] \
+            [catch {::app::axis configure $p Power -track missing -title}] [::app::record stop]
+} -cleanup ::app::cleanup -result {0 {Watts track2} 1 {Watts track1} {Watts track2} 1 1 {}}
+
+test configuration-1.3 {literal and empty values are edits, unsupported keys and incomplete edits fail} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set p {Plot 1}
+    ::app::trace add $p {sample.csv signal}
+    ::app::record start
+} -body {
+    ::app::element configure $p line1 -label -color
+    set result [list [::app::element configure $p line1 -label]]
+    ::app::axis configure $p x -title {}
+    lappend result [::app::axis configure $p x -title]
+    ::app::view crosshairs $p -halo 29
+    lappend result [::app::view crosshairs $p -halo]
+    ::app::plot configure $p -plotgrid on
+    lappend result [::app::plot configure $p -plotgrid]
+    foreach cmd {{plot configure {Plot 1} -title} {axis configure {Plot 1} x -followname}
+            {element configure {Plot 1} line1 -pen} {view crosshairs {Plot 1} -unknown}
+            {element configure {Plot 1} line1 -label bad -color} {plot configure {Plot 1} -plotgr}} {
+        lappend result [catch {namespace eval ::app $cmd}]
+    }
+    lappend result [::app::element configure $p line1 -label] [::app::record stop]
+} -cleanup ::app::cleanup -result [list -color {} 29 on 1 1 1 1 1 1 -color \
+        {{element configure {Plot 1} line1 -label -color} {axis configure {Plot 1} x -title {}} {view crosshairs {Plot 1} -halo 29} {plot configure {Plot 1} -plotgrid on}}]
+
+test configuration-1.4 {literal help plot names work for both dictionary and scalar queries} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::plot rename {Plot 1} -help
+    ::app::record start
+} -body {
+    set settings [::app::plot configure -- -help]
+    set crosshairs [::app::view crosshairs -- -help]
+    list [expr {[dict get $settings -plotgrid] eq [::app::plot configure -help -plotgrid]}] \
+            [expr {[dict get $crosshairs mode] eq [::app::view crosshairs -help -mode]}] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 {}}
 
 test crosshairs-1.1 {the inspector and commands share local settings, validation and recording} \
         -constraints displayAvailable -setup {
@@ -3905,7 +4003,7 @@ test elementEdit-1.3 {rejected edits leave the element, normal pen and recording
     set original [::app::element info $p $e]
 } -body {
     ::app::record start
-    set errors [lmap options {{} {-label bad -followlabel true} {-color red -linewidth -1} {-symbol wrong}
+    set errors [lmap options {{-unknown} {-label bad -followlabel true} {-color red -linewidth -1} {-symbol wrong}
             {-color impossibleColour} {-dashes {1 256}} {-pixels 0} {-label test -hideplot maybe}} {
         catch {::app::element configure $p $e {*}$options}
     }]
