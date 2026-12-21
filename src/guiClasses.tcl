@@ -282,7 +282,8 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Reading and editing settings
 
-        Use `data column`, `plot configure`, `axis configure`, `element configure` and `view crosshairs` in three forms.
+        Use `console configure`, `data column`, `plot configure`, `axis configure`, `element configure`
+        and `view crosshairs` in three forms.
         Supply the target alone for a dictionary, add one exact switch for its value, or provide
         option/value pairs to edit. An explicit empty value counts as a value. For example, on an
         ordinary plot with at least one waveform, the following commands read the current settings.
@@ -761,6 +762,47 @@ namespace eval ::spicetracesurfer::gui {
         The inspector calls `element configure` through the session. The command resolves the plot
         and calls ConfigureElement. Only the successful command enters the recording. Automatic
         restyling and label refreshes add no commands and leave plot inheritance unchanged.
+
+        ### Embedded console settings
+
+        Use `console configure` in the application context to inspect or change the eight settings
+        shared by the console's **Prefs** menu and its right-click menu. The session has one
+        embedded console, so there is no target argument. Use `::app::console` from another namespace.
+
+        ```tcl
+        set saved [console configure]
+        console configure -commandhighlighting
+        console configure -scrollbar left -showstatusbar false
+        console configure -showmenubar false
+        console configure {*}$saved
+        ```
+
+        | Option                 | TkCon menu entry      | Values     |
+        |------------------------|-----------------------|------------|
+        | `-bracehighlighting`    | Brace Highlighting    | Boolean    |
+        | `-commandhighlighting`  | Command Highlighting  | Boolean    |
+        | `-historysubstitution`  | History Substitution  | Boolean    |
+        | `-hoterrors`            | Hot Errors            | Boolean    |
+        | `-showmultiplematches`  | Show Multiple Matches | Boolean    |
+        | `-showmenubar`          | Show Menubar          | Boolean    |
+        | `-showstatusbar`        | Show Statusbar        | Boolean    |
+        | `-scrollbar`            | Scrollbar             | left/right |
+
+        Boolean queries return 0 or 1. Hiding the console menubar leaves the right-click menu
+        available. Layout changes take effect immediately and preserve the Console pane's state.
+        Use `panel show Console` to reveal the pane, `session context` to switch namespaces and
+        `prefs set` for application fonts and theme.
+
+        **Implementation.** TkCon owns the live values. The Session class maps public names to
+        TkCon control variables in `ConsoleOptions`. After embedding, `InstallConsoleActions`
+        connects both menus by their control variables. Tk sets the variable before invoking the
+        callback, so `ConsolePreference` submits the selected value through `GuiAction` and
+        `Execute`. Replaying the command sets that same value even if the initial state differs.
+
+        `ConfigurationQuery` treats this as a settings command with zero address words. Reads
+        bypass the recorder. Argparse validates an entire edit before `ConsoleSettings` updates
+        variables and layout. One successful command produces one recording entry, including
+        when it changes several settings. The application preference dictionary stays unchanged.
 
         ### Console calculations
 
@@ -2787,6 +2829,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
 
     initialize {
+        variable ConsoleOptions
+        const ConsoleOptions {
+            bracehighlighting    lightbrace
+            commandhighlighting  lightcmd
+            historysubstitution  subhistory
+            hoterrors            hoterrors
+            showmultiplematches  showmultiple
+            showmenubar          showmenu
+            showstatusbar        showstatusbar
+            scrollbar            scrollypos
+        }
         variable PreferenceSpec
         # Each page supplies a widget name, a title and ordered preference definitions.
         # Boolean fields create checkbuttons, integers create spinboxes and enums use readonly
@@ -3277,6 +3330,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1 -namespace ::app\
                 -contextmenucommand [namespace code {my AddConsoleContexts}]\
                 -errorcommand [namespace code {my RevealConsole}]
+        my InstallConsoleActions
         set WidgetsPaths(console) $bottomRightNodeFrame.console
         WindowReveal watch $WidgetsPaths(console)
         pack $WidgetsPaths(console) -fill both -expand 1
@@ -4539,6 +4593,75 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $WidgetsPaths(dataPanel) addTrace $trace
         my QueueProperties
         return [$trace configure -name]
+    }
+    method InstallConsoleActions {} {
+        # Connect both embedded Prefs menus by control variable, independent of labels and entry order.
+        classvariable ConsoleOptions
+        dict for {option key} $ConsoleOptions {
+            dict set controls ::tkcon::OPT($key) $option
+        }
+        foreach root [list $::tkcon::PRIV(menubar) $::tkcon::PRIV(popup)] {
+            foreach menu [list $root.prefs $root.prefs.scroll] {
+                for {set i 0} {$i <= [$menu index end]} {incr i} {
+                    if {[$menu type $i] ni {checkbutton radiobutton}} {
+                        continue
+                    }
+                    set control [$menu entrycget $i -variable]
+                    if {[dict exists $controls $control]} {
+                        set option [dict get $controls $control]
+                        $menu entryconfigure $i -command [namespace code [list my ConsolePreference $option]]
+                    }
+                }
+            }
+        }
+    }
+    method ConsolePreference {option} {
+        # Submit the absolute value already selected by a checkbutton or radiobutton.
+        #  option - Public console setting without its leading dash.
+        classvariable ConsoleOptions
+        set key [dict get $ConsoleOptions $option]
+        my GuiAction console configure -$option $::tkcon::OPT($key)
+    }
+    method ConsoleSettings {{options {}}} {
+        # Read live TkCon preferences or apply parsed changes without invoking menu entries.
+        #  options - Validated settings keyed by public option names without leading dashes.
+        #
+        # Returns: Current settings on a query.
+        classvariable ConsoleOptions
+        upvar #0 ::tkcon::OPT opt ::tkcon::PRIV priv
+        if {![dict size $options]} {
+            return [dict map {option key} $ConsoleOptions {
+                if {$option eq {scrollbar}} {
+                    set opt($key)
+                } else {
+                    expr {!!$opt($key)}
+                }
+            }]
+        }
+        dict for {option value} $options {
+            set key [dict get $ConsoleOptions $option]
+            if {$option eq {scrollbar}} {
+                set opt($key) $value
+            } else {
+                # Tk's menu indicators compare the stored value against their numeric on-value.
+                set opt($key) [expr {!!$value}]
+            }
+            switch -- $option {
+                showmenubar {
+                    ::tkcon::ShowMenubar
+                }
+                showstatusbar {
+                    if {$opt($key)} {
+                        grid $priv(statusbar)
+                    } else {
+                        grid remove $priv(statusbar)
+                    }
+                }
+                scrollbar {
+                    grid configure $priv(scrolly) -column [expr {$value eq {left} ? 0 : 2}]
+                }
+            }
+        }
     }
     method AddConsoleContexts {menu variableName} {
         # Add the same context choices to the console menubar and right-click menus.

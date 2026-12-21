@@ -171,6 +171,9 @@ namespace eval ::spicetracesurfer::gui::commands {
         #
         # Returns: An address and optional switch, or an empty list for normal parsing.
         switch -- $command {
+            {console configure} {
+                set count 0
+            }
             {data column} - {plot configure} - {view crosshairs} {
                 set count 1
             }
@@ -232,6 +235,8 @@ namespace eval ::spicetracesurfer::gui::commands {
             set opts [Parse $command $description $spec $address]
             set toolbar [dict get [Graph $session $opts] path]
             set values [$toolbar crosshairs get]
+        } elseif {$command eq {console configure}} {
+            set values [Call $session ConsoleSettings]
         } elseif {$command eq {data column}} {
             set opts [Parse $command $description $spec $address]
             set values [Call [Widget $session dataPanel] ColumnSettings [dict get $opts column]]
@@ -1118,6 +1123,44 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         if {$window ne {}} {
             $window hide
         }
+        return
+    }
+}
+
+namespace eval ::spicetracesurfer::gui::commands::console {
+    namespace path [namespace parent]
+    Register {
+        configure     Configure     configuration
+    }
+
+    proc Configure {session args} {
+        # Query or edit the embedded console's Prefs menu settings.
+        #  -bracehighlighting boolean - Highlight matching delimiters while typing.
+        #  -commandhighlighting boolean - Highlight recognised commands in console input.
+        #  -historysubstitution boolean - Enable history substitution on submission.
+        #  -hoterrors boolean - Make new errors with details clickable.
+        #  -showmultiplematches boolean - List multiple completion matches.
+        #  -showmenubar boolean - Show the local console menubar.
+        #  -showstatusbar boolean - Show the console status bar.
+        #  -scrollbar side - Place the vertical scrollbar on the left or right.
+        #
+        # Synopsis: ?-option?
+        # Synopsis: ?-option value ...?
+        # Returns: A settings dictionary, one value or an empty string after a change.
+        lassign [ParseConfiguration $session {console configure} {Configure embedded TkCon} {
+            {-bracehighlighting= -type boolean -help {Highlight matching delimiters}}
+            {-commandhighlighting= -type boolean -help {Highlight recognised commands}}
+            {-historysubstitution= -type boolean -help {Expand history references on submission}}
+            {-hoterrors= -type boolean -help {Enable clickable error details}}
+            {-showmultiplematches= -type boolean -help {List multiple completion matches}}
+            {-showmenubar= -type boolean -help {Show the console menubar}}
+            {-showstatusbar= -type boolean -help {Show the console status bar}}
+            {-scrollbar= -enum {left right} -help {Vertical scrollbar position}}
+        } $args] query opts
+        if {$query} {
+            return $opts
+        }
+        Call $session ConsoleSettings $opts
         return
     }
 }

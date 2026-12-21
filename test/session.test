@@ -32,6 +32,9 @@ test registration-1.2 {declared kinds resolve to a policy for the supplied argum
     set root ::spicetracesurfer::gui::commands
     set kinds {}
     foreach call {
+        {console configure}
+        {console configure -hoterrors}
+        {console configure -showmenubar false}
         {plot configure {Plot 1} -plotgrid}
         {plot configure {Plot 1} -plotgrid on}
         {axis configure Scope Power -track track2}
@@ -49,7 +52,7 @@ test registration-1.2 {declared kinds resolve to a policy for the supplied argum
         lappend kinds [${root}::CommandKind $group $operation [lrange $call 2 end]]
     }
     set kinds
-} -result {query mutation query mutation mutation query query mutation query mutation interface control}
+} -result {query query mutation query mutation query mutation mutation query query mutation query mutation interface control}
 
 namespace eval ::revealtest {
     # Exercise the Windows startup sequence directly on any Tk display.

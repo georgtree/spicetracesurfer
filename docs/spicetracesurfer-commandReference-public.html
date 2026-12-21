@@ -58,6 +58,9 @@
 <li class="toctree-l3"><a class="reference internal" href="#axis-remove"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">remove</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#axis-rename"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#axis-reset"><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">reset</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#console"><code class="docutils literal notranslate"><span class="pre">console</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#console-help"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#console-configure"><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">configure</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#data"><code class="docutils literal notranslate"><span class="pre">data</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#data-help"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">-help</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#data-activate"><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">activate</span></code></a></li>
@@ -405,6 +408,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#waveform-properties">Waveform properties</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#embedded-console-settings">Embedded console settings</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#console-calculations">Console calculations</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotting-complex-traces">Plotting complex traces</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#stale-calculations">Stale calculations</a></li>
@@ -739,6 +743,8 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#commitsourcename"><code class="docutils literal notranslate"><span class="pre">CommitSourceName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#consolecontext"><code class="docutils literal notranslate"><span class="pre">ConsoleContext</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#consolehasfocus"><code class="docutils literal notranslate"><span class="pre">ConsoleHasFocus</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#consolepreference"><code class="docutils literal notranslate"><span class="pre">ConsolePreference</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#consolesettings"><code class="docutils literal notranslate"><span class="pre">ConsoleSettings</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createinspector"><code class="docutils literal notranslate"><span class="pre">CreateInspector</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createmenu"><code class="docutils literal notranslate"><span class="pre">CreateMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createrecordingmenu"><code class="docutils literal notranslate"><span class="pre">CreateRecordingMenu</span></code></a></li>
@@ -768,6 +774,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#initializetracedrag"><code class="docutils literal notranslate"><span class="pre">InitializeTraceDrag</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inspectorpage"><code class="docutils literal notranslate"><span class="pre">InspectorPage</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#installactions"><code class="docutils literal notranslate"><span class="pre">InstallActions</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#installconsoleactions"><code class="docutils literal notranslate"><span class="pre">InstallConsoleActions</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#layoutchanged"><code class="docutils literal notranslate"><span class="pre">LayoutChanged</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3anamedraft"><code class="docutils literal notranslate"><span class="pre">NameDraft</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#nameedit"><code class="docutils literal notranslate"><span class="pre">NameEdit</span></code></a></li>
@@ -1102,8 +1109,61 @@ their names again. Manual axes remain manual.</p>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
+<section id="console">
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aconsole"></span><span id="index-21"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span></code><a class="headerlink" href="#console" title="Link to this heading"></a></h3>
+<p>A
+command
+ensemble.</p>
+<pre class="literal-block"><strong>console</strong> <em>subcommand ...</em></pre>
+<p class="rubric">Description</p>
+<p>The ensemble supports the following subcommands:</p>
+<dl class="simple">
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aconsole202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aconsole20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Query or edit the embedded console’s Prefs menu settings.</p>
+</dd>
+</dl>
+<p>Refer to the documentation of each subcommand for details.</p>
+</section>
+<section id="console-help">
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aconsole202dhelp"></span><span id="index-23"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">-help</span></code><a class="headerlink" href="#console-help" title="Link to this heading"></a></h3>
+<p>List the operations available in this command group.</p>
+<pre class="literal-block"><strong>console -help</strong></pre>
+<p class="rubric">Description</p>
+<p>Prints the available operations for this group. Append <code class="docutils literal notranslate"><span class="pre">-help</span></code> to an operation to see its arguments and
+defaults.</p>
+<p class="rubric">Return value</p>
+<p>An empty string.</p>
+</section>
+<section id="console-configure">
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aconsole20configure"></span><span id="index-25"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">configure</span></code><a class="headerlink" href="#console-configure" title="Link to this heading"></a></h3>
+<p>Query or edit the embedded console’s Prefs menu settings.</p>
+<pre class="literal-block"><strong>console configure</strong> <em>?-option?</em>
+<strong>console configure</strong> <em>?-option value ...?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">-bracehighlighting</span> <span class="pre">boolean</span></code></dt><dd><p>Highlight matching delimiters while typing.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-commandhighlighting</span> <span class="pre">boolean</span></code></dt><dd><p>Highlight recognised commands in console input.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-historysubstitution</span> <span class="pre">boolean</span></code></dt><dd><p>Enable history substitution on submission.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-hoterrors</span> <span class="pre">boolean</span></code></dt><dd><p>Make new errors with details clickable.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-scrollbar</span> <span class="pre">side</span></code></dt><dd><p>Place the vertical scrollbar on the left or right.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showmenubar</span> <span class="pre">boolean</span></code></dt><dd><p>Show the local console menubar.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showmultiplematches</span> <span class="pre">boolean</span></code></dt><dd><p>List multiple completion matches.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-showstatusbar</span> <span class="pre">boolean</span></code></dt><dd><p>Show the console status bar.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>A settings dictionary, one value or an empty string after a change.</p>
+</section>
 <section id="data">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata"></span><span id="index-21"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span></code><a class="headerlink" href="#data" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata"></span><span id="index-27"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span></code><a class="headerlink" href="#data" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -1157,7 +1217,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="data-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata202dhelp"></span><span id="index-23"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">-help</span></code><a class="headerlink" href="#data-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata202dhelp"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">-help</span></code><a class="headerlink" href="#data-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>data -help</strong></pre>
 <p class="rubric">Description</p>
@@ -1167,7 +1227,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="data-activate">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20activate"></span><span id="index-25"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">activate</span></code><a class="headerlink" href="#data-activate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20activate"></span><span id="index-31"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">activate</span></code><a class="headerlink" href="#data-activate" title="Link to this heading"></a></h3>
 <p>Reveal Data and give the tree keyboard focus, preserving its selection.</p>
 <pre class="literal-block"><strong>data activate</strong> <em>?path?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1182,7 +1242,7 @@ the row without transferring keyboard focus.</p>
 <p>An empty string.</p>
 </section>
 <section id="data-browse">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20browse"></span><span id="index-27"></span><span id="index-26"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span></code><a class="headerlink" href="#data-browse" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20browse"></span><span id="index-33"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">browse</span></code><a class="headerlink" href="#data-browse" title="Link to this heading"></a></h3>
 <p>Choose a file and submit the selected path to <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code>.</p>
 <pre class="literal-block"><strong>data browse</strong> <em>?-type type?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1194,14 +1254,14 @@ the row without transferring keyboard focus.</p>
 <p>The source name, or an empty string on cancellation.</p>
 </section>
 <section id="data-clear">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20clear"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">clear</span></code><a class="headerlink" href="#data-clear" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20clear"></span><span id="index-35"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">clear</span></code><a class="headerlink" href="#data-clear" title="Link to this heading"></a></h3>
 <p>Clear tree selection while preserving item focus.</p>
 <pre class="literal-block"><strong>data clear</strong></pre>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
 <section id="data-collapse">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20collapse"></span><span id="index-31"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">collapse</span></code><a class="headerlink" href="#data-collapse" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20collapse"></span><span id="index-37"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">collapse</span></code><a class="headerlink" href="#data-collapse" title="Link to this heading"></a></h3>
 <p>Collapse all branches or one source or RAW plot.</p>
 <pre class="literal-block"><strong>data collapse</strong> <em>?-path path?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1216,7 +1276,7 @@ the row without transferring keyboard focus.</p>
 <p>An empty string.</p>
 </section>
 <section id="data-column">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20column"></span><span id="index-33"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">column</span></code><a class="headerlink" href="#data-column" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20column"></span><span id="index-39"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">column</span></code><a class="headerlink" href="#data-column" title="Link to this heading"></a></h3>
 <p>Query or edit a data tree column, including a hidden one.</p>
 <pre class="literal-block"><strong>data column</strong> <em>column ?-option?</em>
 <strong>data column</strong> <em>column ?-option value ...?</em></pre>
@@ -1237,7 +1297,7 @@ the row without transferring keyboard focus.</p>
 <p>A settings dictionary, one value or an empty string after a change.</p>
 </section>
 <section id="data-columns">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20columns"></span><span id="index-35"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">columns</span></code><a class="headerlink" href="#data-columns" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20columns"></span><span id="index-41"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">columns</span></code><a class="headerlink" href="#data-columns" title="Link to this heading"></a></h3>
 <p>Read or replace the visible tree columns in display order.</p>
 <pre class="literal-block"><strong>data columns</strong> <em>?order?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1249,7 +1309,7 @@ the row without transferring keyboard focus.</p>
 <p>The visible column names in order.</p>
 </section>
 <section id="data-editname">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20editname"></span><span id="index-37"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">editname</span></code><a class="headerlink" href="#data-editname" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20editname"></span><span id="index-43"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">editname</span></code><a class="headerlink" href="#data-editname" title="Link to this heading"></a></h3>
 <p>Open the source name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code> recording path.</p>
 <pre class="literal-block"><strong>data editname</strong> <em>source</em></pre>
 <p class="rubric">Parameters</p>
@@ -1261,7 +1321,7 @@ the row without transferring keyboard focus.</p>
 <p>An empty string without waiting for the edit.</p>
 </section>
 <section id="data-expand">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20expand"></span><span id="index-39"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expand</span></code><a class="headerlink" href="#data-expand" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20expand"></span><span id="index-45"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expand</span></code><a class="headerlink" href="#data-expand" title="Link to this heading"></a></h3>
 <p>Expand all branches or one source or RAW plot.</p>
 <pre class="literal-block"><strong>data expand</strong> <em>?-path path?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1276,7 +1336,7 @@ the row without transferring keyboard focus.</p>
 <p>An empty string.</p>
 </section>
 <section id="data-expanded">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20expanded"></span><span id="index-41"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expanded</span></code><a class="headerlink" href="#data-expanded" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20expanded"></span><span id="index-47"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">expanded</span></code><a class="headerlink" href="#data-expanded" title="Link to this heading"></a></h3>
 <p>Read the tree item’s open flag without revealing it.</p>
 <pre class="literal-block"><strong>data expanded</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -1288,7 +1348,7 @@ the row without transferring keyboard focus.</p>
 <p>A boolean indicating whether the item is open.</p>
 </section>
 <section id="data-focus">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20focus"></span><span id="index-43"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">focus</span></code><a class="headerlink" href="#data-focus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20focus"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">focus</span></code><a class="headerlink" href="#data-focus" title="Link to this heading"></a></h3>
 <p>Query or set the tree focus item without taking keyboard focus.</p>
 <pre class="literal-block"><strong>data focus</strong> <em>?path?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1300,14 +1360,14 @@ the row without transferring keyboard focus.</p>
 <p>The focused path or an empty list if no item has focus.</p>
 </section>
 <section id="data-hasfocus">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20hasfocus"></span><span id="index-45"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">hasfocus</span></code><a class="headerlink" href="#data-hasfocus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20hasfocus"></span><span id="index-51"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">hasfocus</span></code><a class="headerlink" href="#data-hasfocus" title="Link to this heading"></a></h3>
 <p>Check whether the tree itself has keyboard focus, excluding the inline name editor.</p>
 <pre class="literal-block"><strong>data hasfocus</strong></pre>
 <p class="rubric">Return value</p>
 <p>1 if the tree has focus, otherwise 0.</p>
 </section>
 <section id="data-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20info"></span><span id="index-47"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">info</span></code><a class="headerlink" href="#data-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20info"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">info</span></code><a class="headerlink" href="#data-info" title="Link to this heading"></a></h3>
 <p>Read source properties.</p>
 <pre class="literal-block"><strong>data info</strong> <em>source</em></pre>
 <p class="rubric">Parameters</p>
@@ -1320,7 +1380,7 @@ the row without transferring keyboard focus.</p>
 the RAW dialect or CSV reader settings.</p>
 </section>
 <section id="data-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20list"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">list</span></code><a class="headerlink" href="#data-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20list"></span><span id="index-55"></span><span id="index-54"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">list</span></code><a class="headerlink" href="#data-list" title="Link to this heading"></a></h3>
 <p>List registered sources in opening order.</p>
 <pre class="literal-block"><strong>data list</strong></pre>
 <p class="rubric">Description</p>
@@ -1329,7 +1389,7 @@ the RAW dialect or CSV reader settings.</p>
 <p>A list of source names in tree order.</p>
 </section>
 <section id="data-open">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20open"></span><span id="index-51"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code><a class="headerlink" href="#data-open" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20open"></span><span id="index-57"></span><span id="index-56"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">open</span></code><a class="headerlink" href="#data-open" title="Link to this heading"></a></h3>
 <p>Open a file or select its existing source and return the source name.</p>
 <pre class="literal-block"><strong>data open</strong> <em>path ?-type type?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1346,7 +1406,7 @@ same name, the new source name includes enough of its path to distinguish it.</p
 <p>The display name assigned to the source.</p>
 </section>
 <section id="data-reload">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20reload"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">reload</span></code><a class="headerlink" href="#data-reload" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20reload"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">reload</span></code><a class="headerlink" href="#data-reload" title="Link to this heading"></a></h3>
 <p>Reread an open RAW or CSV file and refresh the tree and dependent waveforms.</p>
 <pre class="literal-block"><strong>data reload</strong> <em>source</em></pre>
 <p class="rubric">Parameters</p>
@@ -1362,7 +1422,7 @@ A recording reads the file available at replay time.</p>
 <p>An empty string.</p>
 </section>
 <section id="data-remove">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20remove"></span><span id="index-55"></span><span id="index-54"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">remove</span></code><a class="headerlink" href="#data-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20remove"></span><span id="index-61"></span><span id="index-60"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">remove</span></code><a class="headerlink" href="#data-remove" title="Link to this heading"></a></h3>
 <p>Remove a file source and its plotted waveforms from this session.</p>
 <pre class="literal-block"><strong>data remove</strong> <em>source</em></pre>
 <p class="rubric">Parameters</p>
@@ -1378,7 +1438,7 @@ use by an asynchronous evaluation or reload cannot be removed.</p>
 <p>An empty string.</p>
 </section>
 <section id="data-rename">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20rename"></span><span id="index-57"></span><span id="index-56"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code><a class="headerlink" href="#data-rename" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20rename"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code><a class="headerlink" href="#data-rename" title="Link to this heading"></a></h3>
 <p>Rename a source and refresh plotted labels.</p>
 <pre class="literal-block"><strong>data rename</strong> <em>source name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1395,7 +1455,7 @@ Check renameEnabled with <code class="docutils literal notranslate"><span class=
 <p>The accepted source name.</p>
 </section>
 <section id="data-see">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20see"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">see</span></code><a class="headerlink" href="#data-see" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20see"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">see</span></code><a class="headerlink" href="#data-see" title="Link to this heading"></a></h3>
 <p>Reveal Data, open ancestors and scroll to a row without selecting it.</p>
 <pre class="literal-block"><strong>data see</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -1407,7 +1467,7 @@ Check renameEnabled with <code class="docutils literal notranslate"><span class=
 <p>An empty string.</p>
 </section>
 <section id="data-select">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20select"></span><span id="index-61"></span><span id="index-60"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">select</span></code><a class="headerlink" href="#data-select" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20select"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">select</span></code><a class="headerlink" href="#data-select" title="Link to this heading"></a></h3>
 <p>Change tree selection without moving item focus or opening branches.</p>
 <pre class="literal-block"><strong>data select</strong> <em>paths ?-mode mode?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1421,14 +1481,14 @@ Check renameEnabled with <code class="docutils literal notranslate"><span class=
 <p>Selected paths in tree order.</p>
 </section>
 <section id="data-selected">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20selected"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">selected</span></code><a class="headerlink" href="#data-selected" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20selected"></span><span id="index-69"></span><span id="index-68"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">selected</span></code><a class="headerlink" href="#data-selected" title="Link to this heading"></a></h3>
 <p>Inspect the data tree selection.</p>
 <pre class="literal-block"><strong>data selected</strong></pre>
 <p class="rubric">Return value</p>
 <p>Selected paths in tree order.</p>
 </section>
 <section id="dialog">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span></code><a class="headerlink" href="#dialog" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog"></span><span id="index-71"></span><span id="index-70"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span></code><a class="headerlink" href="#dialog" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -1460,7 +1520,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="dialog-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog202dhelp"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">-help</span></code><a class="headerlink" href="#dialog-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog202dhelp"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">-help</span></code><a class="headerlink" href="#dialog-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>dialog -help</strong></pre>
 <p class="rubric">Description</p>
@@ -1470,35 +1530,35 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="dialog-accept">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20accept"></span><span id="index-69"></span><span id="index-68"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code><a class="headerlink" href="#dialog-accept" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20accept"></span><span id="index-75"></span><span id="index-74"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">accept</span></code><a class="headerlink" href="#dialog-accept" title="Link to this heading"></a></h3>
 <p>Submit the current draft through the OK callback.</p>
 <pre class="literal-block"><strong>dialog accept</strong></pre>
 <p class="rubric">Return value</p>
 <p>An empty string on success. Validation errors leave the form open.</p>
 </section>
 <section id="dialog-cancel">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20cancel"></span><span id="index-71"></span><span id="index-70"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code><a class="headerlink" href="#dialog-cancel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20cancel"></span><span id="index-77"></span><span id="index-76"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">cancel</span></code><a class="headerlink" href="#dialog-cancel" title="Link to this heading"></a></h3>
 <p>Close the active application form without invoking the callback.</p>
 <pre class="literal-block"><strong>dialog cancel</strong></pre>
 <p class="rubric">Return value</p>
 <p>An empty string, including when idle.</p>
 </section>
 <section id="dialog-choices">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20choices"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">choices</span></code><a class="headerlink" href="#dialog-choices" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20choices"></span><span id="index-79"></span><span id="index-78"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">choices</span></code><a class="headerlink" href="#dialog-choices" title="Link to this heading"></a></h3>
 <p>List available choices on the current selection form.</p>
 <pre class="literal-block"><strong>dialog choices</strong></pre>
 <p class="rubric">Return value</p>
 <p>A dictionary mapping literal keys to labels in display order.</p>
 </section>
 <section id="dialog-clear">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20clear"></span><span id="index-75"></span><span id="index-74"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">clear</span></code><a class="headerlink" href="#dialog-clear" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20clear"></span><span id="index-81"></span><span id="index-80"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">clear</span></code><a class="headerlink" href="#dialog-clear" title="Link to this heading"></a></h3>
 <p>Deselect all choices in either selection mode. Use an empty draft to clear text.</p>
 <pre class="literal-block"><strong>dialog clear</strong></pre>
 <p class="rubric">Return value</p>
 <p>An empty list.</p>
 </section>
 <section id="dialog-draft">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20draft"></span><span id="index-77"></span><span id="index-76"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code><a class="headerlink" href="#dialog-draft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20draft"></span><span id="index-83"></span><span id="index-82"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">draft</span></code><a class="headerlink" href="#dialog-draft" title="Link to this heading"></a></h3>
 <p>Read or replace the entire draft without submitting it.</p>
 <pre class="literal-block"><strong>dialog draft</strong> <em>?value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1510,7 +1570,7 @@ defaults.</p>
 <p>The entry text or selected keys in display order.</p>
 </section>
 <section id="dialog-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20info"></span><span id="index-79"></span><span id="index-78"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code><a class="headerlink" href="#dialog-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20info"></span><span id="index-85"></span><span id="index-84"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">info</span></code><a class="headerlink" href="#dialog-info" title="Link to this heading"></a></h3>
 <p>Inspect the active application form without changing its grab or focus.</p>
 <pre class="literal-block"><strong>dialog info</strong></pre>
 <p class="rubric">Return value</p>
@@ -1518,7 +1578,7 @@ defaults.</p>
 oktext and canceltext. Selection forms also include multiple and choices.</p>
 </section>
 <section id="dialog-select">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20select"></span><span id="index-81"></span><span id="index-80"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code><a class="headerlink" href="#dialog-select" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20select"></span><span id="index-87"></span><span id="index-86"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">select</span></code><a class="headerlink" href="#dialog-select" title="Link to this heading"></a></h3>
 <p>Replace the selection with one choice.</p>
 <pre class="literal-block"><strong>dialog select</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -1530,14 +1590,14 @@ oktext and canceltext. Selection forms also include multiple and choices.</p>
 <p>A one-item list containing the selected key.</p>
 </section>
 <section id="dialog-selectall">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20selectall"></span><span id="index-83"></span><span id="index-82"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">selectall</span></code><a class="headerlink" href="#dialog-selectall" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20selectall"></span><span id="index-89"></span><span id="index-88"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">selectall</span></code><a class="headerlink" href="#dialog-selectall" title="Link to this heading"></a></h3>
 <p>Select every choice on a multiple-selection form.</p>
 <pre class="literal-block"><strong>dialog selectall</strong></pre>
 <p class="rubric">Return value</p>
 <p>All keys in display order.</p>
 </section>
 <section id="dialog-toggle">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20toggle"></span><span id="index-85"></span><span id="index-84"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">toggle</span></code><a class="headerlink" href="#dialog-toggle" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20toggle"></span><span id="index-91"></span><span id="index-90"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">toggle</span></code><a class="headerlink" href="#dialog-toggle" title="Link to this heading"></a></h3>
 <p>Toggle a choice. Adding a key in single-selection mode replaces the previous one.</p>
 <pre class="literal-block"><strong>dialog toggle</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -1549,7 +1609,7 @@ oktext and canceltext. Selection forms also include multiple and choices.</p>
 <p>Selected keys in display order.</p>
 </section>
 <section id="element">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement"></span><span id="index-87"></span><span id="index-86"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span></code><a class="headerlink" href="#element" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement"></span><span id="index-93"></span><span id="index-92"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span></code><a class="headerlink" href="#element" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -1587,7 +1647,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="element-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement202dhelp"></span><span id="index-89"></span><span id="index-88"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">-help</span></code><a class="headerlink" href="#element-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement202dhelp"></span><span id="index-95"></span><span id="index-94"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">-help</span></code><a class="headerlink" href="#element-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>element -help</strong></pre>
 <p class="rubric">Description</p>
@@ -1597,7 +1657,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="element-axis">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20axis"></span><span id="index-91"></span><span id="index-90"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">axis</span></code><a class="headerlink" href="#element-axis" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20axis"></span><span id="index-97"></span><span id="index-96"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">axis</span></code><a class="headerlink" href="#element-axis" title="Link to this heading"></a></h3>
 <p>Assign plotted waveforms to an existing Y axis in the same graph or track.</p>
 <pre class="literal-block"><strong>element axis</strong> <em>plot axis ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1616,7 +1676,7 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 <p>The requested element names, or an empty list when no mapping changed.</p>
 </section>
 <section id="element-clear">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20clear"></span><span id="index-93"></span><span id="index-92"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">clear</span></code><a class="headerlink" href="#element-clear" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20clear"></span><span id="index-99"></span><span id="index-98"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">clear</span></code><a class="headerlink" href="#element-clear" title="Link to this heading"></a></h3>
 <p>Clear the selection.</p>
 <pre class="literal-block"><strong>element clear</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -1630,7 +1690,7 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 <p>An empty string.</p>
 </section>
 <section id="element-configure">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"></span><span id="index-95"></span><span id="index-94"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code><a class="headerlink" href="#element-configure" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"></span><span id="index-101"></span><span id="index-100"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code><a class="headerlink" href="#element-configure" title="Link to this heading"></a></h3>
 <p>Read or edit a waveform. Polar plots support visibility edits only.</p>
 <pre class="literal-block"><strong>element configure</strong> <em>plot element ?option?</em>
 <strong>element configure</strong> <em>plot element option value ?option value ...?</em></pre>
@@ -1671,7 +1731,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <p>A dictionary with dash-prefixed keys, one value, or an empty string after editing.</p>
 </section>
 <section id="element-hidden">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20hidden"></span><span id="index-97"></span><span id="index-96"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">hidden</span></code><a class="headerlink" href="#element-hidden" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20hidden"></span><span id="index-103"></span><span id="index-102"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">hidden</span></code><a class="headerlink" href="#element-hidden" title="Link to this heading"></a></h3>
 <p>List hidden waveforms in graph enumeration order.</p>
 <pre class="literal-block"><strong>element hidden</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -1683,7 +1743,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <p>Element names whose curves are hidden but whose legend entries remain available.</p>
 </section>
 <section id="element-hide">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20hide"></span><span id="index-99"></span><span id="index-98"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">hide</span></code><a class="headerlink" href="#element-hide" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20hide"></span><span id="index-105"></span><span id="index-104"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">hide</span></code><a class="headerlink" href="#element-hide" title="Link to this heading"></a></h3>
 <p>Hide waveforms and remove them from the active selection.</p>
 <pre class="literal-block"><strong>element hide</strong> <em>plot ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1699,7 +1759,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <p>The element names that changed.</p>
 </section>
 <section id="element-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20info"></span><span id="index-101"></span><span id="index-100"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code><a class="headerlink" href="#element-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20info"></span><span id="index-107"></span><span id="index-106"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code><a class="headerlink" href="#element-info" title="Link to this heading"></a></h3>
 <p>Read element properties.</p>
 <pre class="literal-block"><strong>element info</strong> <em>plot element</em></pre>
 <p class="rubric">Parameters</p>
@@ -1718,7 +1778,7 @@ Track graphs also report track. Ordinary and track graphs include followlabel, c
 and the names of overridden pen options for automatic pens.</p>
 </section>
 <section id="element-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20list"></span><span id="index-103"></span><span id="index-102"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">list</span></code><a class="headerlink" href="#element-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20list"></span><span id="index-109"></span><span id="index-108"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">list</span></code><a class="headerlink" href="#element-list" title="Link to this heading"></a></h3>
 <p>List element names.</p>
 <pre class="literal-block"><strong>element list</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -1733,7 +1793,7 @@ independently.</p>
 <p>A list of element names in graph enumeration order.</p>
 </section>
 <section id="element-remove">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20remove"></span><span id="index-105"></span><span id="index-104"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">remove</span></code><a class="headerlink" href="#element-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20remove"></span><span id="index-111"></span><span id="index-110"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">remove</span></code><a class="headerlink" href="#element-remove" title="Link to this heading"></a></h3>
 <p>Remove elements, defaulting to the current selection.</p>
 <pre class="literal-block"><strong>element remove</strong> <em>plot ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1750,7 +1810,7 @@ are released and source data is preserved.</p>
 <p>An empty string.</p>
 </section>
 <section id="element-reset">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20reset"></span><span id="index-107"></span><span id="index-106"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">reset</span></code><a class="headerlink" href="#element-reset" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20reset"></span><span id="index-113"></span><span id="index-112"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">reset</span></code><a class="headerlink" href="#element-reset" title="Link to this heading"></a></h3>
 <p>Restore automatic labels, visibility and normal pen styles for a batch of waveforms.</p>
 <pre class="literal-block"><strong>element reset</strong> <em>plot ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1767,7 +1827,7 @@ pen. Selection, vectors, track and axis assignments are preserved.</p>
 <p>The unique element names reset, in sorted order.</p>
 </section>
 <section id="element-select">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20select"></span><span id="index-109"></span><span id="index-108"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">select</span></code><a class="headerlink" href="#element-select" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20select"></span><span id="index-115"></span><span id="index-114"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">select</span></code><a class="headerlink" href="#element-select" title="Link to this heading"></a></h3>
 <p>Replace, extend or toggle the selection.</p>
 <pre class="literal-block"><strong>element select</strong> <em>plot elements ?-mode mode?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1786,7 +1846,7 @@ Selecting a hidden waveform also restores its visibility.</p>
 <p>The resulting list of selected element names.</p>
 </section>
 <section id="element-selected">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20selected"></span><span id="index-111"></span><span id="index-110"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">selected</span></code><a class="headerlink" href="#element-selected" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20selected"></span><span id="index-117"></span><span id="index-116"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">selected</span></code><a class="headerlink" href="#element-selected" title="Link to this heading"></a></h3>
 <p>List selected elements.</p>
 <pre class="literal-block"><strong>element selected</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -1798,7 +1858,7 @@ Selecting a hidden waveform also restores its visibility.</p>
 <p>Selected element names in graph enumeration order.</p>
 </section>
 <section id="element-show">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20show"></span><span id="index-113"></span><span id="index-112"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">show</span></code><a class="headerlink" href="#element-show" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20show"></span><span id="index-119"></span><span id="index-118"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">show</span></code><a class="headerlink" href="#element-show" title="Link to this heading"></a></h3>
 <p>Restore hidden waveforms to the normal state without selecting them.</p>
 <pre class="literal-block"><strong>element show</strong> <em>plot ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1814,7 +1874,7 @@ Selecting a hidden waveform also restores its visibility.</p>
 <p>The element names that changed.</p>
 </section>
 <section id="panel">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel"></span><span id="index-115"></span><span id="index-114"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span></code><a class="headerlink" href="#panel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel"></span><span id="index-121"></span><span id="index-120"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span></code><a class="headerlink" href="#panel" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -1858,7 +1918,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="panel-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel202dhelp"></span><span id="index-117"></span><span id="index-116"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">-help</span></code><a class="headerlink" href="#panel-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel202dhelp"></span><span id="index-123"></span><span id="index-122"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">-help</span></code><a class="headerlink" href="#panel-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>panel -help</strong></pre>
 <p class="rubric">Description</p>
@@ -1868,7 +1928,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="panel-dock">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20dock"></span><span id="index-119"></span><span id="index-118"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">dock</span></code><a class="headerlink" href="#panel-dock" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20dock"></span><span id="index-125"></span><span id="index-124"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">dock</span></code><a class="headerlink" href="#panel-dock" title="Link to this heading"></a></h3>
 <p>Dock at the remembered location or beside another pane.</p>
 <pre class="literal-block"><strong>panel dock</strong> <em>pane ?-relative title? ?-side side? ?-level count?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1889,7 +1949,7 @@ reference pane in the same manager.</p>
 <p>An empty string.</p>
 </section>
 <section id="panel-focus">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20focus"></span><span id="index-121"></span><span id="index-120"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focus</span></code><a class="headerlink" href="#panel-focus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20focus"></span><span id="index-127"></span><span id="index-126"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focus</span></code><a class="headerlink" href="#panel-focus" title="Link to this heading"></a></h3>
 <p>Focus a visible pane.</p>
 <pre class="literal-block"><strong>panel focus</strong> <em>pane</em></pre>
 <p class="rubric">Parameters</p>
@@ -1904,7 +1964,7 @@ The Console panel focuses its text input. Other panes focus the content frame.</
 <p>An empty string.</p>
 </section>
 <section id="panel-focused">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20focused"></span><span id="index-123"></span><span id="index-122"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focused</span></code><a class="headerlink" href="#panel-focused" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20focused"></span><span id="index-129"></span><span id="index-128"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">focused</span></code><a class="headerlink" href="#panel-focused" title="Link to this heading"></a></h3>
 <p>Find the pane containing live keyboard focus, including its header and descendants.</p>
 <pre class="literal-block"><strong>panel focused</strong></pre>
 <p class="rubric">Description</p>
@@ -1914,7 +1974,7 @@ its own toplevel and does not give focus to its former host.</p>
 <p>The current title or an empty string when no pane in this layout has focus.</p>
 </section>
 <section id="panel-geometry">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20geometry"></span><span id="index-125"></span><span id="index-124"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">geometry</span></code><a class="headerlink" href="#panel-geometry" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20geometry"></span><span id="index-131"></span><span id="index-130"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">geometry</span></code><a class="headerlink" href="#panel-geometry" title="Link to this heading"></a></h3>
 <p>Read or request the geometry of a floating pane.</p>
 <pre class="literal-block"><strong>panel geometry</strong> <em>pane ?geometry?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1928,7 +1988,7 @@ its own toplevel and does not give focus to its former host.</p>
 <p>Current Tk geometry on a query or the requested geometry on a write.</p>
 </section>
 <section id="panel-hide">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20hide"></span><span id="index-127"></span><span id="index-126"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">hide</span></code><a class="headerlink" href="#panel-hide" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20hide"></span><span id="index-133"></span><span id="index-132"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">hide</span></code><a class="headerlink" href="#panel-hide" title="Link to this heading"></a></h3>
 <p>Hide a pane.</p>
 <pre class="literal-block"><strong>panel hide</strong> <em>pane</em></pre>
 <p class="rubric">Parameters</p>
@@ -1943,7 +2003,7 @@ no effect.</p>
 <p>An empty string.</p>
 </section>
 <section id="panel-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20info"></span><span id="index-129"></span><span id="index-128"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">info</span></code><a class="headerlink" href="#panel-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20info"></span><span id="index-135"></span><span id="index-134"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">info</span></code><a class="headerlink" href="#panel-info" title="Link to this heading"></a></h3>
 <p>Read the state and placement of a main panel.</p>
 <pre class="literal-block"><strong>panel info</strong> <em>panel</em></pre>
 <p class="rubric">Parameters</p>
@@ -1955,7 +2015,7 @@ no effect.</p>
 <p>A dictionary with title, state and locked. Floating panels also report geometry.</p>
 </section>
 <section id="panel-layout">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20layout"></span><span id="index-131"></span><span id="index-130"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">layout</span></code><a class="headerlink" href="#panel-layout" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20layout"></span><span id="index-137"></span><span id="index-136"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">layout</span></code><a class="headerlink" href="#panel-layout" title="Link to this heading"></a></h3>
 <p>Read the hierarchy and proportions of the main panels.</p>
 <pre class="literal-block"><strong>panel layout</strong></pre>
 <p class="rubric">Description</p>
@@ -1965,14 +2025,14 @@ no effect.</p>
 orient, proportions and an ordered list of children.</p>
 </section>
 <section id="panel-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20list"></span><span id="index-133"></span><span id="index-132"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">list</span></code><a class="headerlink" href="#panel-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20list"></span><span id="index-139"></span><span id="index-138"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">list</span></code><a class="headerlink" href="#panel-list" title="Link to this heading"></a></h3>
 <p>List main panel titles.</p>
 <pre class="literal-block"><strong>panel list</strong></pre>
 <p class="rubric">Return value</p>
 <p>A list of main panel titles including hidden and floating panels.</p>
 </section>
 <section id="panel-lock">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20lock"></span><span id="index-135"></span><span id="index-134"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">lock</span></code><a class="headerlink" href="#panel-lock" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20lock"></span><span id="index-141"></span><span id="index-140"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">lock</span></code><a class="headerlink" href="#panel-lock" title="Link to this heading"></a></h3>
 <p>Change pane locking.</p>
 <pre class="literal-block"><strong>panel lock</strong> <em>pane enabled</em></pre>
 <p class="rubric">Parameters</p>
@@ -1989,7 +2049,7 @@ policy.</p>
 <p>An empty string.</p>
 </section>
 <section id="panel-move">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20move"></span><span id="index-137"></span><span id="index-136"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">move</span></code><a class="headerlink" href="#panel-move" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20move"></span><span id="index-143"></span><span id="index-142"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">move</span></code><a class="headerlink" href="#panel-move" title="Link to this heading"></a></h3>
 <p>Move a docked pane.</p>
 <pre class="literal-block"><strong>panel move</strong> <em>pane target ?-side side? ?-level count?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2010,7 +2070,7 @@ a sibling within the existing parent.</p>
 <p>An empty string.</p>
 </section>
 <section id="panel-proportions">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20proportions"></span><span id="index-139"></span><span id="index-138"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">proportions</span></code><a class="headerlink" href="#panel-proportions" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20proportions"></span><span id="index-145"></span><span id="index-144"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">proportions</span></code><a class="headerlink" href="#panel-proportions" title="Link to this heading"></a></h3>
 <p>Read or set the enclosing split proportions.</p>
 <pre class="literal-block"><strong>panel proportions</strong> <em>pane ?-level count? ?-weights weights?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2029,7 +2089,7 @@ the share of the second.</p>
 <p>The normalized list of proportions in child order.</p>
 </section>
 <section id="panel-show">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20show"></span><span id="index-141"></span><span id="index-140"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">show</span></code><a class="headerlink" href="#panel-show" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20show"></span><span id="index-147"></span><span id="index-146"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">show</span></code><a class="headerlink" href="#panel-show" title="Link to this heading"></a></h3>
 <p>Restore a hidden pane.</p>
 <pre class="literal-block"><strong>panel show</strong> <em>pane</em></pre>
 <p class="rubric">Parameters</p>
@@ -2043,7 +2103,7 @@ the share of the second.</p>
 <p>An empty string.</p>
 </section>
 <section id="panel-state">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20state"></span><span id="index-143"></span><span id="index-142"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">state</span></code><a class="headerlink" href="#panel-state" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20state"></span><span id="index-149"></span><span id="index-148"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">state</span></code><a class="headerlink" href="#panel-state" title="Link to this heading"></a></h3>
 <p>Read or request the window state of a floating pane. Use <code class="docutils literal notranslate"><span class="pre">info</span></code> to query docking.</p>
 <pre class="literal-block"><strong>panel state</strong> <em>pane ?state?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2057,7 +2117,7 @@ the share of the second.</p>
 <p>Current state on a query or the requested state on a write.</p>
 </section>
 <section id="panel-swap">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20swap"></span><span id="index-145"></span><span id="index-144"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">swap</span></code><a class="headerlink" href="#panel-swap" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20swap"></span><span id="index-151"></span><span id="index-150"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">swap</span></code><a class="headerlink" href="#panel-swap" title="Link to this heading"></a></h3>
 <p>Exchange two docked panes.</p>
 <pre class="literal-block"><strong>panel swap</strong> <em>pane target</em></pre>
 <p class="rubric">Parameters</p>
@@ -2073,7 +2133,7 @@ the share of the second.</p>
 <p>An empty string.</p>
 </section>
 <section id="panel-undock">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20undock"></span><span id="index-147"></span><span id="index-146"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">undock</span></code><a class="headerlink" href="#panel-undock" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3apanel20undock"></span><span id="index-153"></span><span id="index-152"></span><h3><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">undock</span></code><a class="headerlink" href="#panel-undock" title="Link to this heading"></a></h3>
 <p>Float a pane in a separate window.</p>
 <pre class="literal-block"><strong>panel undock</strong> <em>pane ?-geometry geometry?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2089,7 +2149,7 @@ the share of the second.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot"></span><span id="index-149"></span><span id="index-148"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span></code><a class="headerlink" href="#plot" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot"></span><span id="index-155"></span><span id="index-154"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span></code><a class="headerlink" href="#plot" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -2149,7 +2209,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="plot-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot202dhelp"></span><span id="index-151"></span><span id="index-150"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">-help</span></code><a class="headerlink" href="#plot-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot202dhelp"></span><span id="index-157"></span><span id="index-156"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">-help</span></code><a class="headerlink" href="#plot-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>plot -help</strong></pre>
 <p class="rubric">Description</p>
@@ -2159,7 +2219,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-add">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20add"></span><span id="index-153"></span><span id="index-152"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span></code><a class="headerlink" href="#plot-add" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20add"></span><span id="index-159"></span><span id="index-158"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span></code><a class="headerlink" href="#plot-add" title="Link to this heading"></a></h3>
 <p>Create a plot beside a docked plot or an enclosing group.</p>
 <pre class="literal-block"><strong>plot add</strong> <em>?-type type? ?-relative title? ?-side side? ?-level count?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2183,7 +2243,7 @@ enclosing group.</p>
 <p>The generated plot title.</p>
 </section>
 <section id="plot-configure">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20configure"></span><span id="index-155"></span><span id="index-154"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code><a class="headerlink" href="#plot-configure" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20configure"></span><span id="index-161"></span><span id="index-160"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code><a class="headerlink" href="#plot-configure" title="Link to this heading"></a></h3>
 <p>Read local graph settings or edit them to disable inheritance.</p>
 <pre class="literal-block"><strong>plot configure</strong> <em>plot ?option?</em>
 <strong>plot configure</strong> <em>plot option value ?option value ...?</em></pre>
@@ -2210,7 +2270,7 @@ to compare configured settings with rendering and <code class="docutils literal 
 <p>A dictionary with dash-prefixed keys, one value, or an empty string after editing.</p>
 </section>
 <section id="plot-dock">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20dock"></span><span id="index-157"></span><span id="index-156"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">dock</span></code><a class="headerlink" href="#plot-dock" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20dock"></span><span id="index-163"></span><span id="index-162"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">dock</span></code><a class="headerlink" href="#plot-dock" title="Link to this heading"></a></h3>
 <p>Dock at the remembered location or beside another pane.</p>
 <pre class="literal-block"><strong>plot dock</strong> <em>pane ?-relative title? ?-side side? ?-level count?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2231,7 +2291,7 @@ reference pane in the same manager.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-editname">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20editname"></span><span id="index-159"></span><span id="index-158"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">editname</span></code><a class="headerlink" href="#plot-editname" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20editname"></span><span id="index-165"></span><span id="index-164"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">editname</span></code><a class="headerlink" href="#plot-editname" title="Link to this heading"></a></h3>
 <p>Open the plot name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code> recording path.</p>
 <pre class="literal-block"><strong>plot editname</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -2243,7 +2303,7 @@ reference pane in the same manager.</p>
 <p>An empty string without waiting for the edit.</p>
 </section>
 <section id="plot-export">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20export"></span><span id="index-161"></span><span id="index-160"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code><a class="headerlink" href="#plot-export" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20export"></span><span id="index-167"></span><span id="index-166"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code><a class="headerlink" href="#plot-export" title="Link to this heading"></a></h3>
 <p>Save the plot using its current export settings.</p>
 <pre class="literal-block"><strong>plot export</strong> <em>plot file ?-decorations boolean? ?-width value? ?-height value? ?-embedfonts boolean? ?-center boolean? ?-landscape boolean? ?-maxpect boolean? ?-padx value? ?-pady value? ?-paperwidth value? ?-paperheight value? ?-colormode value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2284,7 +2344,7 @@ export options. PDF and SVG support font embedding. PostScript settings apply on
 <p>The requested output path.</p>
 </section>
 <section id="plot-exportdialog">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20exportdialog"></span><span id="index-163"></span><span id="index-162"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportdialog</span></code><a class="headerlink" href="#plot-exportdialog" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20exportdialog"></span><span id="index-169"></span><span id="index-168"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">exportdialog</span></code><a class="headerlink" href="#plot-exportdialog" title="Link to this heading"></a></h3>
 <p>Open the corresponding plot export dialog and wait for it to close.</p>
 <pre class="literal-block"><strong>plot exportdialog</strong> <em>plot format</em></pre>
 <p class="rubric">Parameters</p>
@@ -2300,7 +2360,7 @@ export options. PDF and SVG support font embedding. PostScript settings apply on
 <p>An empty string.</p>
 </section>
 <section id="plot-focus">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20focus"></span><span id="index-165"></span><span id="index-164"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focus</span></code><a class="headerlink" href="#plot-focus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20focus"></span><span id="index-171"></span><span id="index-170"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focus</span></code><a class="headerlink" href="#plot-focus" title="Link to this heading"></a></h3>
 <p>Focus a visible pane.</p>
 <pre class="literal-block"><strong>plot focus</strong> <em>pane</em></pre>
 <p class="rubric">Parameters</p>
@@ -2315,7 +2375,7 @@ The Console panel focuses its text input. Other panes focus the content frame.</
 <p>An empty string.</p>
 </section>
 <section id="plot-focused">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20focused"></span><span id="index-167"></span><span id="index-166"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focused</span></code><a class="headerlink" href="#plot-focused" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20focused"></span><span id="index-173"></span><span id="index-172"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">focused</span></code><a class="headerlink" href="#plot-focused" title="Link to this heading"></a></h3>
 <p>Find the pane containing live keyboard focus, including its header and descendants.</p>
 <pre class="literal-block"><strong>plot focused</strong></pre>
 <p class="rubric">Description</p>
@@ -2325,7 +2385,7 @@ its own toplevel and does not give focus to its former host.</p>
 <p>The current title or an empty string when no pane in this layout has focus.</p>
 </section>
 <section id="plot-geometry">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20geometry"></span><span id="index-169"></span><span id="index-168"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">geometry</span></code><a class="headerlink" href="#plot-geometry" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20geometry"></span><span id="index-175"></span><span id="index-174"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">geometry</span></code><a class="headerlink" href="#plot-geometry" title="Link to this heading"></a></h3>
 <p>Read or request the geometry of a floating pane.</p>
 <pre class="literal-block"><strong>plot geometry</strong> <em>pane ?geometry?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2339,7 +2399,7 @@ its own toplevel and does not give focus to its former host.</p>
 <p>Current Tk geometry on a query or the requested geometry on a write.</p>
 </section>
 <section id="plot-hide">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20hide"></span><span id="index-171"></span><span id="index-170"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">hide</span></code><a class="headerlink" href="#plot-hide" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20hide"></span><span id="index-177"></span><span id="index-176"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">hide</span></code><a class="headerlink" href="#plot-hide" title="Link to this heading"></a></h3>
 <p>Hide a pane.</p>
 <pre class="literal-block"><strong>plot hide</strong> <em>pane</em></pre>
 <p class="rubric">Parameters</p>
@@ -2354,7 +2414,7 @@ no effect.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20info"></span><span id="index-173"></span><span id="index-172"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code><a class="headerlink" href="#plot-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20info"></span><span id="index-179"></span><span id="index-178"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code><a class="headerlink" href="#plot-info" title="Link to this heading"></a></h3>
 <p>Read placement, configured preferences and current RBC display values.</p>
 <pre class="literal-block"><strong>plot info</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -2372,7 +2432,7 @@ The crosshairs field contains the settings returned by <code class="docutils lit
 Floating panes also report geometry.</p>
 </section>
 <section id="plot-inherit">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20inherit"></span><span id="index-175"></span><span id="index-174"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code><a class="headerlink" href="#plot-inherit" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20inherit"></span><span id="index-181"></span><span id="index-180"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code><a class="headerlink" href="#plot-inherit" title="Link to this heading"></a></h3>
 <p>Enable or disable following session preferences.</p>
 <pre class="literal-block"><strong>plot inherit</strong> <em>plot enabled</em></pre>
 <p class="rubric">Parameters</p>
@@ -2389,7 +2449,7 @@ settings.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20list"></span><span id="index-177"></span><span id="index-176"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span></code><a class="headerlink" href="#plot-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20list"></span><span id="index-183"></span><span id="index-182"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span></code><a class="headerlink" href="#plot-list" title="Link to this heading"></a></h3>
 <p>List plots in tab order followed by floating and hidden plots.</p>
 <pre class="literal-block"><strong>plot list</strong> <em>?-tab title? ?-state state?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2406,7 +2466,7 @@ only plots docked on that tab.</p>
 <p>A list of matching plot titles.</p>
 </section>
 <section id="plot-lock">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20lock"></span><span id="index-179"></span><span id="index-178"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">lock</span></code><a class="headerlink" href="#plot-lock" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20lock"></span><span id="index-185"></span><span id="index-184"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">lock</span></code><a class="headerlink" href="#plot-lock" title="Link to this heading"></a></h3>
 <p>Change pane locking.</p>
 <pre class="literal-block"><strong>plot lock</strong> <em>pane enabled</em></pre>
 <p class="rubric">Parameters</p>
@@ -2423,7 +2483,7 @@ policy.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-move">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20move"></span><span id="index-181"></span><span id="index-180"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">move</span></code><a class="headerlink" href="#plot-move" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20move"></span><span id="index-187"></span><span id="index-186"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">move</span></code><a class="headerlink" href="#plot-move" title="Link to this heading"></a></h3>
 <p>Move a docked pane.</p>
 <pre class="literal-block"><strong>plot move</strong> <em>pane target ?-side side? ?-level count?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2444,7 +2504,7 @@ a sibling within the existing parent.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-proportions">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20proportions"></span><span id="index-183"></span><span id="index-182"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">proportions</span></code><a class="headerlink" href="#plot-proportions" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20proportions"></span><span id="index-189"></span><span id="index-188"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">proportions</span></code><a class="headerlink" href="#plot-proportions" title="Link to this heading"></a></h3>
 <p>Read or set the enclosing split proportions.</p>
 <pre class="literal-block"><strong>plot proportions</strong> <em>pane ?-level count? ?-weights weights?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2463,7 +2523,7 @@ the share of the second.</p>
 <p>The normalized list of proportions in child order.</p>
 </section>
 <section id="plot-remove">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20remove"></span><span id="index-185"></span><span id="index-184"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">remove</span></code><a class="headerlink" href="#plot-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20remove"></span><span id="index-191"></span><span id="index-190"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">remove</span></code><a class="headerlink" href="#plot-remove" title="Link to this heading"></a></h3>
 <p>Delete a plot and its waveforms.</p>
 <pre class="literal-block"><strong>plot remove</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -2478,7 +2538,7 @@ the last docked pane.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-rename">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20rename"></span><span id="index-187"></span><span id="index-186"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code><a class="headerlink" href="#plot-rename" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20rename"></span><span id="index-193"></span><span id="index-192"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code><a class="headerlink" href="#plot-rename" title="Link to this heading"></a></h3>
 <p>Rename a plot.</p>
 <pre class="literal-block"><strong>plot rename</strong> <em>plot name</em></pre>
 <p class="rubric">Parameters</p>
@@ -2494,7 +2554,7 @@ the last docked pane.</p>
 <p>The accepted plot title.</p>
 </section>
 <section id="plot-reset">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20reset"></span><span id="index-189"></span><span id="index-188"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code><a class="headerlink" href="#plot-reset" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20reset"></span><span id="index-195"></span><span id="index-194"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span></code><a class="headerlink" href="#plot-reset" title="Link to this heading"></a></h3>
 <p>Apply current defaults once.</p>
 <pre class="literal-block"><strong>plot reset</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -2509,7 +2569,7 @@ Preserves the inheritance flag, axes and waveforms.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-show">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20show"></span><span id="index-191"></span><span id="index-190"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">show</span></code><a class="headerlink" href="#plot-show" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20show"></span><span id="index-197"></span><span id="index-196"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">show</span></code><a class="headerlink" href="#plot-show" title="Link to this heading"></a></h3>
 <p>Restore a hidden pane.</p>
 <pre class="literal-block"><strong>plot show</strong> <em>pane</em></pre>
 <p class="rubric">Parameters</p>
@@ -2523,7 +2583,7 @@ Preserves the inheritance flag, axes and waveforms.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-state">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20state"></span><span id="index-193"></span><span id="index-192"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">state</span></code><a class="headerlink" href="#plot-state" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20state"></span><span id="index-199"></span><span id="index-198"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">state</span></code><a class="headerlink" href="#plot-state" title="Link to this heading"></a></h3>
 <p>Read or request the window state of a floating pane. Use <code class="docutils literal notranslate"><span class="pre">info</span></code> to query docking.</p>
 <pre class="literal-block"><strong>plot state</strong> <em>pane ?state?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2537,7 +2597,7 @@ Preserves the inheritance flag, axes and waveforms.</p>
 <p>Current state on a query or the requested state on a write.</p>
 </section>
 <section id="plot-swap">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20swap"></span><span id="index-195"></span><span id="index-194"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">swap</span></code><a class="headerlink" href="#plot-swap" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20swap"></span><span id="index-201"></span><span id="index-200"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">swap</span></code><a class="headerlink" href="#plot-swap" title="Link to this heading"></a></h3>
 <p>Exchange two docked panes.</p>
 <pre class="literal-block"><strong>plot swap</strong> <em>pane target</em></pre>
 <p class="rubric">Parameters</p>
@@ -2553,7 +2613,7 @@ Preserves the inheritance flag, axes and waveforms.</p>
 <p>An empty string.</p>
 </section>
 <section id="plot-undock">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20undock"></span><span id="index-197"></span><span id="index-196"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">undock</span></code><a class="headerlink" href="#plot-undock" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aplot20undock"></span><span id="index-203"></span><span id="index-202"></span><h3><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">undock</span></code><a class="headerlink" href="#plot-undock" title="Link to this heading"></a></h3>
 <p>Float a pane in a separate window.</p>
 <pre class="literal-block"><strong>plot undock</strong> <em>pane ?-geometry geometry?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2569,7 +2629,7 @@ Preserves the inheritance flag, axes and waveforms.</p>
 <p>An empty string.</p>
 </section>
 <section id="prefs">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs"></span><span id="index-199"></span><span id="index-198"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span></code><a class="headerlink" href="#prefs" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs"></span><span id="index-205"></span><span id="index-204"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span></code><a class="headerlink" href="#prefs" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -2607,7 +2667,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="prefs-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs202dhelp"></span><span id="index-201"></span><span id="index-200"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">-help</span></code><a class="headerlink" href="#prefs-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs202dhelp"></span><span id="index-207"></span><span id="index-206"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">-help</span></code><a class="headerlink" href="#prefs-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>prefs -help</strong></pre>
 <p class="rubric">Description</p>
@@ -2617,28 +2677,28 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="prefs-accept">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20accept"></span><span id="index-203"></span><span id="index-202"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">accept</span></code><a class="headerlink" href="#prefs-accept" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20accept"></span><span id="index-209"></span><span id="index-208"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">accept</span></code><a class="headerlink" href="#prefs-accept" title="Link to this heading"></a></h3>
 <p>Commit the open draft through <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> and close the window on success.</p>
 <pre class="literal-block"><strong>prefs accept</strong></pre>
 <p class="rubric">Return value</p>
 <p>The committed preferences.</p>
 </section>
 <section id="prefs-apply">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20apply"></span><span id="index-205"></span><span id="index-204"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">apply</span></code><a class="headerlink" href="#prefs-apply" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20apply"></span><span id="index-211"></span><span id="index-210"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">apply</span></code><a class="headerlink" href="#prefs-apply" title="Link to this heading"></a></h3>
 <p>Commit the open draft through <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> and keep the window open.</p>
 <pre class="literal-block"><strong>prefs apply</strong></pre>
 <p class="rubric">Return value</p>
 <p>The committed preferences. Validation errors leave the draft available for correction.</p>
 </section>
 <section id="prefs-defaults">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20defaults"></span><span id="index-207"></span><span id="index-206"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">defaults</span></code><a class="headerlink" href="#prefs-defaults" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20defaults"></span><span id="index-213"></span><span id="index-212"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">defaults</span></code><a class="headerlink" href="#prefs-defaults" title="Link to this heading"></a></h3>
 <p>Restore defaults in the open draft, leaving committed preferences unchanged.</p>
 <pre class="literal-block"><strong>prefs defaults</strong></pre>
 <p class="rubric">Return value</p>
 <p>The updated draft dictionary.</p>
 </section>
 <section id="prefs-draft">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20draft"></span><span id="index-209"></span><span id="index-208"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code><a class="headerlink" href="#prefs-draft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20draft"></span><span id="index-215"></span><span id="index-214"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code><a class="headerlink" href="#prefs-draft" title="Link to this heading"></a></h3>
 <p>Read or update the open dialog’s draft using the switches accepted by <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>.</p>
 <pre class="literal-block"><strong>prefs draft</strong> <em>?option ?value ?option value ...???</em></pre>
 <p class="rubric">Parameters</p>
@@ -2655,7 +2715,7 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 <p>One value for a single switch, otherwise the draft dictionary keyed like <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code>.</p>
 </section>
 <section id="prefs-get">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20get"></span><span id="index-211"></span><span id="index-210"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code><a class="headerlink" href="#prefs-get" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20get"></span><span id="index-217"></span><span id="index-216"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code><a class="headerlink" href="#prefs-get" title="Link to this heading"></a></h3>
 <p>Read all preferences or one key.</p>
 <pre class="literal-block"><strong>prefs get</strong> <em>?-key name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2669,14 +2729,14 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 <p>The current preference dictionary or the value of the requested key.</p>
 </section>
 <section id="prefs-hide">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20hide"></span><span id="index-213"></span><span id="index-212"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">hide</span></code><a class="headerlink" href="#prefs-hide" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20hide"></span><span id="index-219"></span><span id="index-218"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">hide</span></code><a class="headerlink" href="#prefs-hide" title="Link to this heading"></a></h3>
 <p>Cancel pending changes without reversing a previous Apply. Safe when already closed.</p>
 <pre class="literal-block"><strong>prefs hide</strong></pre>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
 <section id="prefs-page">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20page"></span><span id="index-215"></span><span id="index-214"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">page</span></code><a class="headerlink" href="#prefs-page" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20page"></span><span id="index-221"></span><span id="index-220"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">page</span></code><a class="headerlink" href="#prefs-page" title="Link to this heading"></a></h3>
 <p>Query or select a page in the open window.</p>
 <pre class="literal-block"><strong>prefs page</strong> <em>?name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2688,14 +2748,14 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 <p>The selected page name.</p>
 </section>
 <section id="prefs-pages">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20pages"></span><span id="index-217"></span><span id="index-216"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pages</span></code><a class="headerlink" href="#prefs-pages" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20pages"></span><span id="index-223"></span><span id="index-222"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">pages</span></code><a class="headerlink" href="#prefs-pages" title="Link to this heading"></a></h3>
 <p>List available preference pages without opening the window.</p>
 <pre class="literal-block"><strong>prefs pages</strong></pre>
 <p class="rubric">Return value</p>
 <p>Page names in notebook order.</p>
 </section>
 <section id="prefs-reset">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20reset"></span><span id="index-219"></span><span id="index-218"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">reset</span></code><a class="headerlink" href="#prefs-reset" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20reset"></span><span id="index-225"></span><span id="index-224"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">reset</span></code><a class="headerlink" href="#prefs-reset" title="Link to this heading"></a></h3>
 <p>Restore the application defaults.</p>
 <pre class="literal-block"><strong>prefs reset</strong></pre>
 <p class="rubric">Description</p>
@@ -2704,7 +2764,7 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 <p>The complete dictionary of default preferences.</p>
 </section>
 <section id="prefs-set">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20set"></span><span id="index-221"></span><span id="index-220"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code><a class="headerlink" href="#prefs-set" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20set"></span><span id="index-227"></span><span id="index-226"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code><a class="headerlink" href="#prefs-set" title="Link to this heading"></a></h3>
 <p>Apply one or more session preferences.</p>
 <pre class="literal-block"><strong>prefs set</strong> <em>option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2753,7 +2813,7 @@ that follow session preferences. The startup geometry options take effect when a
 <p>The complete preference dictionary after the update.</p>
 </section>
 <section id="prefs-show">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20show"></span><span id="index-223"></span><span id="index-222"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code><a class="headerlink" href="#prefs-show" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20show"></span><span id="index-229"></span><span id="index-228"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">show</span></code><a class="headerlink" href="#prefs-show" title="Link to this heading"></a></h3>
 <p>Open the preferences window.</p>
 <pre class="literal-block"><strong>prefs show</strong></pre>
 <p class="rubric">Description</p>
@@ -2762,14 +2822,14 @@ that follow session preferences. The startup geometry options take effect when a
 <p>An empty string.</p>
 </section>
 <section id="prefs-visible">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20visible"></span><span id="index-225"></span><span id="index-224"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">visible</span></code><a class="headerlink" href="#prefs-visible" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aprefs20visible"></span><span id="index-231"></span><span id="index-230"></span><h3><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">visible</span></code><a class="headerlink" href="#prefs-visible" title="Link to this heading"></a></h3>
 <p>Check whether the preferences window is open without creating it.</p>
 <pre class="literal-block"><strong>prefs visible</strong></pre>
 <p class="rubric">Return value</p>
 <p>1 while open or 0 when closed.</p>
 </section>
 <section id="rawplot">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arawplot"></span><span id="index-227"></span><span id="index-226"></span><h3><code class="docutils literal notranslate"><span class="pre">rawplot</span></code><a class="headerlink" href="#rawplot" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arawplot"></span><span id="index-233"></span><span id="index-232"></span><h3><code class="docutils literal notranslate"><span class="pre">rawplot</span></code><a class="headerlink" href="#rawplot" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -2787,7 +2847,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="rawplot-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arawplot202dhelp"></span><span id="index-229"></span><span id="index-228"></span><h3><code class="docutils literal notranslate"><span class="pre">rawplot</span> <span class="pre">-help</span></code><a class="headerlink" href="#rawplot-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arawplot202dhelp"></span><span id="index-235"></span><span id="index-234"></span><h3><code class="docutils literal notranslate"><span class="pre">rawplot</span> <span class="pre">-help</span></code><a class="headerlink" href="#rawplot-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>rawplot -help</strong></pre>
 <p class="rubric">Description</p>
@@ -2797,7 +2857,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="rawplot-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arawplot20info"></span><span id="index-231"></span><span id="index-230"></span><h3><code class="docutils literal notranslate"><span class="pre">rawplot</span> <span class="pre">info</span></code><a class="headerlink" href="#rawplot-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arawplot20info"></span><span id="index-237"></span><span id="index-236"></span><h3><code class="docutils literal notranslate"><span class="pre">rawplot</span> <span class="pre">info</span></code><a class="headerlink" href="#rawplot-info" title="Link to this heading"></a></h3>
 <p>Read RAW plot metadata.</p>
 <pre class="literal-block"><strong>rawplot info</strong> <em>source rawplot</em></pre>
 <p class="rubric">Parameters</p>
@@ -2811,7 +2871,7 @@ defaults.</p>
 <p>A dictionary with the local name, zero-based index and original plotname from the file.</p>
 </section>
 <section id="rawplot-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arawplot20list"></span><span id="index-233"></span><span id="index-232"></span><h3><code class="docutils literal notranslate"><span class="pre">rawplot</span> <span class="pre">list</span></code><a class="headerlink" href="#rawplot-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arawplot20list"></span><span id="index-239"></span><span id="index-238"></span><h3><code class="docutils literal notranslate"><span class="pre">rawplot</span> <span class="pre">list</span></code><a class="headerlink" href="#rawplot-list" title="Link to this heading"></a></h3>
 <p>List RAW plots in a source.</p>
 <pre class="literal-block"><strong>rawplot list</strong> <em>source</em></pre>
 <p class="rubric">Parameters</p>
@@ -2825,7 +2885,7 @@ defaults.</p>
 <p>A list of local RAW plot names, empty for sources without RAW plots.</p>
 </section>
 <section id="record">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord"></span><span id="index-235"></span><span id="index-234"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span></code><a class="headerlink" href="#record" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord"></span><span id="index-241"></span><span id="index-240"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span></code><a class="headerlink" href="#record" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -2853,7 +2913,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="record-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord202dhelp"></span><span id="index-237"></span><span id="index-236"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">-help</span></code><a class="headerlink" href="#record-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord202dhelp"></span><span id="index-243"></span><span id="index-242"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">-help</span></code><a class="headerlink" href="#record-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>record -help</strong></pre>
 <p class="rubric">Description</p>
@@ -2863,21 +2923,21 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="record-clear">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20clear"></span><span id="index-239"></span><span id="index-238"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code><a class="headerlink" href="#record-clear" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20clear"></span><span id="index-245"></span><span id="index-244"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">clear</span></code><a class="headerlink" href="#record-clear" title="Link to this heading"></a></h3>
 <p>Discard recorded commands without changing the recording state.</p>
 <pre class="literal-block"><strong>record clear</strong></pre>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
 <section id="record-commands">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20commands"></span><span id="index-241"></span><span id="index-240"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">commands</span></code><a class="headerlink" href="#record-commands" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20commands"></span><span id="index-247"></span><span id="index-246"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">commands</span></code><a class="headerlink" href="#record-commands" title="Link to this heading"></a></h3>
 <p>Inspect the recording without stopping it.</p>
 <pre class="literal-block"><strong>record commands</strong></pre>
 <p class="rubric">Return value</p>
 <p>A list of Tcl command lists using the short names available in the application console.</p>
 </section>
 <section id="record-save">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20save"></span><span id="index-243"></span><span id="index-242"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code><a class="headerlink" href="#record-save" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20save"></span><span id="index-249"></span><span id="index-248"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code><a class="headerlink" href="#record-save" title="Link to this heading"></a></h3>
 <p>Write a replay script using fully qualified application commands.</p>
 <pre class="literal-block"><strong>record save</strong> <em>file ?-force boolean?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2894,7 +2954,7 @@ Saving leaves the recording state unchanged.</p>
 <p>The supplied file path.</p>
 </section>
 <section id="record-saveas">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20saveas"></span><span id="index-245"></span><span id="index-244"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">saveas</span></code><a class="headerlink" href="#record-saveas" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20saveas"></span><span id="index-251"></span><span id="index-250"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">saveas</span></code><a class="headerlink" href="#record-saveas" title="Link to this heading"></a></h3>
 <p>Choose a replay script destination and submit it to <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">save</span></code>.</p>
 <pre class="literal-block"><strong>record saveas</strong></pre>
 <p class="rubric">Description</p>
@@ -2903,7 +2963,7 @@ Saving leaves the recording state unchanged.</p>
 <p>The chosen path, or an empty string on cancellation.</p>
 </section>
 <section id="record-start">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20start"></span><span id="index-247"></span><span id="index-246"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code><a class="headerlink" href="#record-start" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20start"></span><span id="index-253"></span><span id="index-252"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code><a class="headerlink" href="#record-start" title="Link to this heading"></a></h3>
 <p>Start a fresh recording from the current application state.</p>
 <pre class="literal-block"><strong>record start</strong></pre>
 <p class="rubric">Description</p>
@@ -2913,21 +2973,21 @@ Start in a new session to build a script for another fresh session.</p>
 <p>An empty string.</p>
 </section>
 <section id="record-status">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20status"></span><span id="index-249"></span><span id="index-248"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">status</span></code><a class="headerlink" href="#record-status" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20status"></span><span id="index-255"></span><span id="index-254"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">status</span></code><a class="headerlink" href="#record-status" title="Link to this heading"></a></h3>
 <p>Check whether the current session is recording.</p>
 <pre class="literal-block"><strong>record status</strong></pre>
 <p class="rubric">Return value</p>
 <p>One while recording, otherwise zero.</p>
 </section>
 <section id="record-stop">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20stop"></span><span id="index-251"></span><span id="index-250"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">stop</span></code><a class="headerlink" href="#record-stop" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3arecord20stop"></span><span id="index-257"></span><span id="index-256"></span><h3><code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">stop</span></code><a class="headerlink" href="#record-stop" title="Link to this heading"></a></h3>
 <p>Finish recording and retain the buffer for inspection or saving.</p>
 <pre class="literal-block"><strong>record stop</strong></pre>
 <p class="rubric">Return value</p>
 <p>A list of Tcl command lists in execution order.</p>
 </section>
 <section id="session">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession"></span><span id="index-253"></span><span id="index-252"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span></code><a class="headerlink" href="#session" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession"></span><span id="index-259"></span><span id="index-258"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span></code><a class="headerlink" href="#session" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -2981,7 +3041,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="session-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession202dhelp"></span><span id="index-255"></span><span id="index-254"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">-help</span></code><a class="headerlink" href="#session-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession202dhelp"></span><span id="index-261"></span><span id="index-260"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">-help</span></code><a class="headerlink" href="#session-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>session -help</strong></pre>
 <p class="rubric">Description</p>
@@ -2991,21 +3051,21 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="session-cancelname">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20cancelname"></span><span id="index-257"></span><span id="index-256"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelname</span></code><a class="headerlink" href="#session-cancelname" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20cancelname"></span><span id="index-263"></span><span id="index-262"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelname</span></code><a class="headerlink" href="#session-cancelname" title="Link to this heading"></a></h3>
 <p>Discard the current inline rename without changing the target.</p>
 <pre class="literal-block"><strong>session cancelname</strong></pre>
 <p class="rubric">Return value</p>
 <p>An empty string, including when idle.</p>
 </section>
 <section id="session-cancelproperty">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20cancelproperty"></span><span id="index-259"></span><span id="index-258"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelproperty</span></code><a class="headerlink" href="#session-cancelproperty" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20cancelproperty"></span><span id="index-265"></span><span id="index-264"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelproperty</span></code><a class="headerlink" href="#session-cancelproperty" title="Link to this heading"></a></h3>
 <p>Discard an unfinished property edit. Safe when no editor is open.</p>
 <pre class="literal-block"><strong>session cancelproperty</strong></pre>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
 <section id="session-close">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20close"></span><span id="index-261"></span><span id="index-260"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">close</span></code><a class="headerlink" href="#session-close" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20close"></span><span id="index-267"></span><span id="index-266"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">close</span></code><a class="headerlink" href="#session-close" title="Link to this heading"></a></h3>
 <p>Close the application.</p>
 <pre class="literal-block"><strong>session close</strong></pre>
 <p class="rubric">Description</p>
@@ -3014,7 +3074,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="session-commands">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20commands"></span><span id="index-263"></span><span id="index-262"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span></code><a class="headerlink" href="#session-commands" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20commands"></span><span id="index-269"></span><span id="index-268"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commands</span></code><a class="headerlink" href="#session-commands" title="Link to this heading"></a></h3>
 <p>Discover groups and operations in registration order.</p>
 <pre class="literal-block"><strong>session commands</strong> <em>?-group name? ?-kind kind?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3036,7 +3096,7 @@ whether the last call read or changed a setting. Help switches are omitted.</p>
 {group operation} pairs with -kind alone. An empty match returns an empty list.</p>
 </section>
 <section id="session-commitname">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20commitname"></span><span id="index-265"></span><span id="index-264"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitname</span></code><a class="headerlink" href="#session-commitname" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20commitname"></span><span id="index-271"></span><span id="index-270"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitname</span></code><a class="headerlink" href="#session-commitname" title="Link to this heading"></a></h3>
 <p>Submit an inline rename, leaving rejected input open for correction.</p>
 <pre class="literal-block"><strong>session commitname</strong> <em>?name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3048,7 +3108,7 @@ whether the last call read or changed a setting. Help switches are omitted.</p>
 <p>An empty string. Raises an error when idle or on validation failure.</p>
 </section>
 <section id="session-commitproperty">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20commitproperty"></span><span id="index-267"></span><span id="index-266"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitproperty</span></code><a class="headerlink" href="#session-commitproperty" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20commitproperty"></span><span id="index-273"></span><span id="index-272"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitproperty</span></code><a class="headerlink" href="#session-commitproperty" title="Link to this heading"></a></h3>
 <p>Submit the current editor text or an explicit replacement through the owning command.</p>
 <pre class="literal-block"><strong>session commitproperty</strong> <em>?value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3062,7 +3122,7 @@ whether the last call read or changed a setting. Help switches are omitted.</p>
 <p>An empty string.</p>
 </section>
 <section id="session-context">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20context"></span><span id="index-269"></span><span id="index-268"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">context</span></code><a class="headerlink" href="#session-context" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20context"></span><span id="index-275"></span><span id="index-274"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">context</span></code><a class="headerlink" href="#session-context" title="Link to this heading"></a></h3>
 <p>Query or switch the embedded console namespace.</p>
 <pre class="literal-block"><strong>session context</strong> <em>?target?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3076,7 +3136,7 @@ whether the last call read or changed a setting. Help switches are omitted.</p>
 <p>The current context name, or the target of a custom TkCon context.</p>
 </section>
 <section id="session-editproperty">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20editproperty"></span><span id="index-271"></span><span id="index-270"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">editproperty</span></code><a class="headerlink" href="#session-editproperty" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20editproperty"></span><span id="index-277"></span><span id="index-276"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">editproperty</span></code><a class="headerlink" href="#session-editproperty" title="Link to this heading"></a></h3>
 <p>Reveal the pinned sheet and start editing a writable field.</p>
 <pre class="literal-block"><strong>session editproperty</strong> <em>field</em></pre>
 <p class="rubric">Parameters</p>
@@ -3088,7 +3148,7 @@ whether the last call read or changed a setting. Help switches are omitted.</p>
 <p>An empty string.</p>
 </section>
 <section id="session-evaluate">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20evaluate"></span><span id="index-273"></span><span id="index-272"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">evaluate</span></code><a class="headerlink" href="#session-evaluate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20evaluate"></span><span id="index-279"></span><span id="index-278"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">evaluate</span></code><a class="headerlink" href="#session-evaluate" title="Link to this heading"></a></h3>
 <p>Run a synchronous calculation without changing the console context.</p>
 <pre class="literal-block"><strong>session evaluate</strong> <em>script</em></pre>
 <p class="rubric">Parameters</p>
@@ -3103,7 +3163,7 @@ publications survive errors. Use braces to defer command substitution to the eva
 <p>The script result.</p>
 </section>
 <section id="session-geometry">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20geometry"></span><span id="index-275"></span><span id="index-274"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">geometry</span></code><a class="headerlink" href="#session-geometry" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20geometry"></span><span id="index-281"></span><span id="index-280"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">geometry</span></code><a class="headerlink" href="#session-geometry" title="Link to this heading"></a></h3>
 <p>Read or request the main window geometry without changing startup preferences.</p>
 <pre class="literal-block"><strong>session geometry</strong> <em>?geometry?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3117,7 +3177,7 @@ publications survive errors. Use braces to defer command substitution to the eva
 <p>Current Tk geometry on a query or the requested geometry on a write.</p>
 </section>
 <section id="session-inspector">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20inspector"></span><span id="index-277"></span><span id="index-276"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">inspector</span></code><a class="headerlink" href="#session-inspector" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20inspector"></span><span id="index-283"></span><span id="index-282"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">inspector</span></code><a class="headerlink" href="#session-inspector" title="Link to this heading"></a></h3>
 <p>Query or reveal a fixed Inspector page without replacing the inspected object.</p>
 <pre class="literal-block"><strong>session inspector</strong> <em>?page?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3129,7 +3189,7 @@ publications survive errors. Use braces to defer command substitution to the eva
 <p>The selected page name, even when the pane is hidden.</p>
 </section>
 <section id="session-namedraft">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20namedraft"></span><span id="index-279"></span><span id="index-278"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">namedraft</span></code><a class="headerlink" href="#session-namedraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20namedraft"></span><span id="index-285"></span><span id="index-284"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">namedraft</span></code><a class="headerlink" href="#session-namedraft" title="Link to this heading"></a></h3>
 <p>Read or replace the active source, calculated trace, tab or plot name without submitting it.</p>
 <pre class="literal-block"><strong>session namedraft</strong> <em>?name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3141,7 +3201,7 @@ publications survive errors. Use braces to defer command substitution to the eva
 <p>Current entry text. Raises an error without an active inline name editor.</p>
 </section>
 <section id="session-nameedit">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20nameedit"></span><span id="index-281"></span><span id="index-280"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">nameedit</span></code><a class="headerlink" href="#session-nameedit" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20nameedit"></span><span id="index-287"></span><span id="index-286"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">nameedit</span></code><a class="headerlink" href="#session-nameedit" title="Link to this heading"></a></h3>
 <p>Inspect the inline name editor without moving focus.</p>
 <pre class="literal-block"><strong>session nameedit</strong></pre>
 <p class="rubric">Return value</p>
@@ -3149,7 +3209,7 @@ publications survive errors. Use braces to defer command substitution to the eva
 The target is a source name, calculated trace path, tab title or plot title.</p>
 </section>
 <section id="session-properties">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20properties"></span><span id="index-283"></span><span id="index-282"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code><a class="headerlink" href="#session-properties" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20properties"></span><span id="index-289"></span><span id="index-288"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code><a class="headerlink" href="#session-properties" title="Link to this heading"></a></h3>
 <p>Show an object in the fixed Properties page without changing the tree or waveform selection.</p>
 <pre class="literal-block"><strong>session properties</strong> <em>kind target ?member? ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3167,7 +3227,7 @@ The target is a source name, calculated trace path, tab title or plot title.</p>
 <p>An empty string.</p>
 </section>
 <section id="session-propertydraft">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20propertydraft"></span><span id="index-285"></span><span id="index-284"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertydraft</span></code><a class="headerlink" href="#session-propertydraft" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20propertydraft"></span><span id="index-291"></span><span id="index-290"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertydraft</span></code><a class="headerlink" href="#session-propertydraft" title="Link to this heading"></a></h3>
 <p>Read or replace the active property draft without applying it.</p>
 <pre class="literal-block"><strong>session propertydraft</strong> <em>?value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3181,7 +3241,7 @@ The target is a source name, calculated trace path, tab title or plot title.</p>
 <p>Entry text or a choice key. Raises an error without an active property editor.</p>
 </section>
 <section id="session-propertyinfo">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20propertyinfo"></span><span id="index-287"></span><span id="index-286"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code><a class="headerlink" href="#session-propertyinfo" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20propertyinfo"></span><span id="index-293"></span><span id="index-292"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code><a class="headerlink" href="#session-propertyinfo" title="Link to this heading"></a></h3>
 <p>Read a field without opening its editor.</p>
 <pre class="literal-block"><strong>session propertyinfo</strong> <em>field</em></pre>
 <p class="rubric">Parameters</p>
@@ -3194,28 +3254,28 @@ The target is a source name, calculated trace path, tab title or plot title.</p>
 editor also supplies draft. Choices are accepted command values in dropdown order.</p>
 </section>
 <section id="session-propertylist">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20propertylist"></span><span id="index-289"></span><span id="index-288"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertylist</span></code><a class="headerlink" href="#session-propertylist" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20propertylist"></span><span id="index-295"></span><span id="index-294"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertylist</span></code><a class="headerlink" href="#session-propertylist" title="Link to this heading"></a></h3>
 <p>List field keys on the pinned sheet, including read-only rows.</p>
 <pre class="literal-block"><strong>session propertylist</strong></pre>
 <p class="rubric">Return value</p>
 <p>Keys in display order or an empty list when nothing is pinned.</p>
 </section>
 <section id="session-propertytarget">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20propertytarget"></span><span id="index-291"></span><span id="index-290"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertytarget</span></code><a class="headerlink" href="#session-propertytarget" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20propertytarget"></span><span id="index-297"></span><span id="index-296"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertytarget</span></code><a class="headerlink" href="#session-propertytarget" title="Link to this heading"></a></h3>
 <p>Read the pinned object’s current public address without revealing the Inspector.</p>
 <pre class="literal-block"><strong>session propertytarget</strong></pre>
 <p class="rubric">Return value</p>
 <p>Arguments for <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span></code>, or an empty list if no live target remains.</p>
 </section>
 <section id="session-resetproperties">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20resetproperties"></span><span id="index-293"></span><span id="index-292"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">resetproperties</span></code><a class="headerlink" href="#session-resetproperties" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20resetproperties"></span><span id="index-299"></span><span id="index-298"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">resetproperties</span></code><a class="headerlink" href="#session-resetproperties" title="Link to this heading"></a></h3>
 <p>Discard any draft and reset the pinned plot, axis or supported waveform.</p>
 <pre class="literal-block"><strong>session resetproperties</strong></pre>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
 <section id="session-state">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20state"></span><span id="index-295"></span><span id="index-294"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">state</span></code><a class="headerlink" href="#session-state" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3asession20state"></span><span id="index-301"></span><span id="index-300"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">state</span></code><a class="headerlink" href="#session-state" title="Link to this heading"></a></h3>
 <p>Read or request the main window state without changing startup preferences.</p>
 <pre class="literal-block"><strong>session state</strong> <em>?state?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3227,7 +3287,7 @@ editor also supplies draft. Choices are accepted command values in dropdown orde
 <p>Current state on a query or the requested state on a write.</p>
 </section>
 <section id="tab">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab"></span><span id="index-297"></span><span id="index-296"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span></code><a class="headerlink" href="#tab" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab"></span><span id="index-303"></span><span id="index-302"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span></code><a class="headerlink" href="#tab" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -3261,7 +3321,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="tab-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab202dhelp"></span><span id="index-299"></span><span id="index-298"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">-help</span></code><a class="headerlink" href="#tab-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab202dhelp"></span><span id="index-305"></span><span id="index-304"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">-help</span></code><a class="headerlink" href="#tab-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>tab -help</strong></pre>
 <p class="rubric">Description</p>
@@ -3271,7 +3331,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="tab-add">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20add"></span><span id="index-301"></span><span id="index-300"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">add</span></code><a class="headerlink" href="#tab-add" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20add"></span><span id="index-307"></span><span id="index-306"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">add</span></code><a class="headerlink" href="#tab-add" title="Link to this heading"></a></h3>
 <p>Create and select a tab with an ordinary plot and return its title.</p>
 <pre class="literal-block"><strong>tab add</strong></pre>
 <p class="rubric">Description</p>
@@ -3280,14 +3340,14 @@ defaults.</p>
 <p>The generated title of the selected tab.</p>
 </section>
 <section id="tab-current">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20current"></span><span id="index-303"></span><span id="index-302"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">current</span></code><a class="headerlink" href="#tab-current" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20current"></span><span id="index-309"></span><span id="index-308"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">current</span></code><a class="headerlink" href="#tab-current" title="Link to this heading"></a></h3>
 <p>Return the selected tab title.</p>
 <pre class="literal-block"><strong>tab current</strong></pre>
 <p class="rubric">Return value</p>
 <p>The selected title or an empty string when no tab is selected.</p>
 </section>
 <section id="tab-editname">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20editname"></span><span id="index-305"></span><span id="index-304"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">editname</span></code><a class="headerlink" href="#tab-editname" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20editname"></span><span id="index-311"></span><span id="index-310"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">editname</span></code><a class="headerlink" href="#tab-editname" title="Link to this heading"></a></h3>
 <p>Open the tab name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code> recording path.</p>
 <pre class="literal-block"><strong>tab editname</strong> <em>tab</em></pre>
 <p class="rubric">Parameters</p>
@@ -3299,7 +3359,7 @@ defaults.</p>
 <p>An empty string without waiting for the edit.</p>
 </section>
 <section id="tab-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20info"></span><span id="index-307"></span><span id="index-306"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">info</span></code><a class="headerlink" href="#tab-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20info"></span><span id="index-313"></span><span id="index-312"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">info</span></code><a class="headerlink" href="#tab-info" title="Link to this heading"></a></h3>
 <p>Read tab properties.</p>
 <pre class="literal-block"><strong>tab info</strong> <em>tab</em></pre>
 <p class="rubric">Parameters</p>
@@ -3312,7 +3372,7 @@ defaults.</p>
 order.</p>
 </section>
 <section id="tab-layout">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20layout"></span><span id="index-309"></span><span id="index-308"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">layout</span></code><a class="headerlink" href="#tab-layout" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20layout"></span><span id="index-315"></span><span id="index-314"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">layout</span></code><a class="headerlink" href="#tab-layout" title="Link to this heading"></a></h3>
 <p>Read a tab hierarchy and split proportions.</p>
 <pre class="literal-block"><strong>tab layout</strong> <em>tab</em></pre>
 <p class="rubric">Parameters</p>
@@ -3327,14 +3387,14 @@ order.</p>
 orient, proportions and an ordered list of children.</p>
 </section>
 <section id="tab-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20list"></span><span id="index-311"></span><span id="index-310"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">list</span></code><a class="headerlink" href="#tab-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20list"></span><span id="index-317"></span><span id="index-316"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">list</span></code><a class="headerlink" href="#tab-list" title="Link to this heading"></a></h3>
 <p>List tab titles in display order.</p>
 <pre class="literal-block"><strong>tab list</strong></pre>
 <p class="rubric">Return value</p>
 <p>A list of tab titles in notebook order.</p>
 </section>
 <section id="tab-move">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20move"></span><span id="index-313"></span><span id="index-312"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">move</span></code><a class="headerlink" href="#tab-move" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20move"></span><span id="index-319"></span><span id="index-318"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">move</span></code><a class="headerlink" href="#tab-move" title="Link to this heading"></a></h3>
 <p>Reorder a tab.</p>
 <pre class="literal-block"><strong>tab move</strong> <em>tab target ?-side side?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3352,7 +3412,7 @@ orient, proportions and an ordered list of children.</p>
 <p>An empty string.</p>
 </section>
 <section id="tab-remove">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20remove"></span><span id="index-315"></span><span id="index-314"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">remove</span></code><a class="headerlink" href="#tab-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20remove"></span><span id="index-321"></span><span id="index-320"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">remove</span></code><a class="headerlink" href="#tab-remove" title="Link to this heading"></a></h3>
 <p>Delete a tab and its panes.</p>
 <pre class="literal-block"><strong>tab remove</strong> <em>tab</em></pre>
 <p class="rubric">Parameters</p>
@@ -3367,7 +3427,7 @@ tab. Source data remains available.</p>
 <p>An empty string.</p>
 </section>
 <section id="tab-rename">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20rename"></span><span id="index-317"></span><span id="index-316"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code><a class="headerlink" href="#tab-rename" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20rename"></span><span id="index-323"></span><span id="index-322"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code><a class="headerlink" href="#tab-rename" title="Link to this heading"></a></h3>
 <p>Rename a tab.</p>
 <pre class="literal-block"><strong>tab rename</strong> <em>tab name</em></pre>
 <p class="rubric">Parameters</p>
@@ -3383,7 +3443,7 @@ tab. Source data remains available.</p>
 <p>The accepted tab title.</p>
 </section>
 <section id="tab-select">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20select"></span><span id="index-319"></span><span id="index-318"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">select</span></code><a class="headerlink" href="#tab-select" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20select"></span><span id="index-325"></span><span id="index-324"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">select</span></code><a class="headerlink" href="#tab-select" title="Link to this heading"></a></h3>
 <p>Select a tab.</p>
 <pre class="literal-block"><strong>tab select</strong> <em>tab</em></pre>
 <p class="rubric">Parameters</p>
@@ -3395,7 +3455,7 @@ tab. Source data remains available.</p>
 <p>An empty string.</p>
 </section>
 <section id="trace">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace"></span><span id="index-321"></span><span id="index-320"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span></code><a class="headerlink" href="#trace" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace"></span><span id="index-327"></span><span id="index-326"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span></code><a class="headerlink" href="#trace" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -3425,7 +3485,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="trace-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace202dhelp"></span><span id="index-323"></span><span id="index-322"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">-help</span></code><a class="headerlink" href="#trace-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace202dhelp"></span><span id="index-329"></span><span id="index-328"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">-help</span></code><a class="headerlink" href="#trace-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>trace -help</strong></pre>
 <p class="rubric">Description</p>
@@ -3435,7 +3495,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="trace-add">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20add"></span><span id="index-325"></span><span id="index-324"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">add</span></code><a class="headerlink" href="#trace-add" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20add"></span><span id="index-331"></span><span id="index-330"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">add</span></code><a class="headerlink" href="#trace-add" title="Link to this heading"></a></h3>
 <p>Plot a trace and return its element name or the magnitude and phase pair.</p>
 <pre class="literal-block"><strong>trace add</strong> <em>plot path ?-track name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3463,7 +3523,7 @@ preference reveals a docked destination and leaves keyboard focus in the console
 returns two element names in magnitude and phase order. Phase is in degrees.</p>
 </section>
 <section id="trace-axis">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20axis"></span><span id="index-327"></span><span id="index-326"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code><a class="headerlink" href="#trace-axis" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20axis"></span><span id="index-333"></span><span id="index-332"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code><a class="headerlink" href="#trace-axis" title="Link to this heading"></a></h3>
 <p>Change a trace’s display axis and update its existing waveforms.</p>
 <pre class="literal-block"><strong>trace axis</strong> <em>path axis</em></pre>
 <p class="rubric">Parameters</p>
@@ -3484,7 +3544,7 @@ the file’s first vector or column, or the association set when publishing a re
 <p>Effective axis path or an empty list if unassigned.</p>
 </section>
 <section id="trace-editaxis">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20editaxis"></span><span id="index-329"></span><span id="index-328"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editaxis</span></code><a class="headerlink" href="#trace-editaxis" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20editaxis"></span><span id="index-335"></span><span id="index-334"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editaxis</span></code><a class="headerlink" href="#trace-editaxis" title="Link to this heading"></a></h3>
 <p>Open the trace axis chooser. Acceptance submits <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code>.</p>
 <pre class="literal-block"><strong>trace editaxis</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -3496,7 +3556,7 @@ the file’s first vector or column, or the association set when publishing a re
 <p>An empty string without waiting for the choice.</p>
 </section>
 <section id="trace-editname">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20editname"></span><span id="index-331"></span><span id="index-330"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editname</span></code><a class="headerlink" href="#trace-editname" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20editname"></span><span id="index-337"></span><span id="index-336"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editname</span></code><a class="headerlink" href="#trace-editname" title="Link to this heading"></a></h3>
 <p>Open the calculated trace name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code> recording path.</p>
 <pre class="literal-block"><strong>trace editname</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -3508,7 +3568,7 @@ the file’s first vector or column, or the association set when publishing a re
 <p>An empty string without waiting for the edit.</p>
 </section>
 <section id="trace-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20info"></span><span id="index-333"></span><span id="index-332"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code><a class="headerlink" href="#trace-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20info"></span><span id="index-339"></span><span id="index-338"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code><a class="headerlink" href="#trace-info" title="Link to this heading"></a></h3>
 <p>Read trace metadata without loading samples.</p>
 <pre class="literal-block"><strong>trace info</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -3524,7 +3584,7 @@ axisstatus field is valid, missing, stale, complex, lengthMismatch or unknown. T
 field contains the assigned path or an empty list when using the default.</p>
 </section>
 <section id="trace-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20list"></span><span id="index-335"></span><span id="index-334"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code><a class="headerlink" href="#trace-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20list"></span><span id="index-341"></span><span id="index-340"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code><a class="headerlink" href="#trace-list" title="Link to this heading"></a></h3>
 <p>List trace names in a source or RAW plot.</p>
 <pre class="literal-block"><strong>trace list</strong> <em>source ?-rawplot name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3540,7 +3600,7 @@ field contains the assigned path or an empty list when using the default.</p>
 <p>A list of trace names directly owned by the selected source or RAW plot.</p>
 </section>
 <section id="trace-remove">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20remove"></span><span id="index-337"></span><span id="index-336"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span></code><a class="headerlink" href="#trace-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20remove"></span><span id="index-343"></span><span id="index-342"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span></code><a class="headerlink" href="#trace-remove" title="Link to this heading"></a></h3>
 <p>Delete a calculation trace, its vector and its plotted waveforms.</p>
 <pre class="literal-block"><strong>trace remove</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -3558,7 +3618,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <p>An empty string.</p>
 </section>
 <section id="trace-rename">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20rename"></span><span id="index-339"></span><span id="index-338"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code><a class="headerlink" href="#trace-rename" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20rename"></span><span id="index-345"></span><span id="index-344"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code><a class="headerlink" href="#trace-rename" title="Link to this heading"></a></h3>
 <p>Rename a calculation trace in place and refresh plotted labels and axis paths.</p>
 <pre class="literal-block"><strong>trace rename</strong> <em>path name</em></pre>
 <p class="rubric">Parameters</p>
@@ -3576,7 +3636,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <p>The accepted local name.</p>
 </section>
 <section id="track">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack"></span><span id="index-341"></span><span id="index-340"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span></code><a class="headerlink" href="#track" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack"></span><span id="index-347"></span><span id="index-346"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span></code><a class="headerlink" href="#track" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -3598,7 +3658,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="track-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack202dhelp"></span><span id="index-343"></span><span id="index-342"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code><a class="headerlink" href="#track-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack202dhelp"></span><span id="index-349"></span><span id="index-348"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code><a class="headerlink" href="#track-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>track -help</strong></pre>
 <p class="rubric">Description</p>
@@ -3608,7 +3668,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="track-add">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20add"></span><span id="index-345"></span><span id="index-344"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code><a class="headerlink" href="#track-add" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20add"></span><span id="index-351"></span><span id="index-350"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code><a class="headerlink" href="#track-add" title="Link to this heading"></a></h3>
 <p>Add a track and return its name.</p>
 <pre class="literal-block"><strong>track add</strong> <em>plot ?-relative track? ?-side side?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3626,7 +3686,7 @@ defaults.</p>
 <p>The generated track name.</p>
 </section>
 <section id="track-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20info"></span><span id="index-347"></span><span id="index-346"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code><a class="headerlink" href="#track-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20info"></span><span id="index-353"></span><span id="index-352"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code><a class="headerlink" href="#track-info" title="Link to this heading"></a></h3>
 <p>Read track properties.</p>
 <pre class="literal-block"><strong>track info</strong> <em>plot track</em></pre>
 <p class="rubric">Parameters</p>
@@ -3640,7 +3700,7 @@ defaults.</p>
 <p>A dictionary with name, yaxes (left) and y2axes (right), including unused slots.</p>
 </section>
 <section id="track-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20list"></span><span id="index-349"></span><span id="index-348"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code><a class="headerlink" href="#track-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20list"></span><span id="index-355"></span><span id="index-354"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code><a class="headerlink" href="#track-list" title="Link to this heading"></a></h3>
 <p>List track names.</p>
 <pre class="literal-block"><strong>track list</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -3654,7 +3714,7 @@ defaults.</p>
 <p>Track names in display order.</p>
 </section>
 <section id="track-remove">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20remove"></span><span id="index-351"></span><span id="index-350"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">remove</span></code><a class="headerlink" href="#track-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20remove"></span><span id="index-357"></span><span id="index-356"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">remove</span></code><a class="headerlink" href="#track-remove" title="Link to this heading"></a></h3>
 <p>Remove a track and its plotted waveforms.</p>
 <pre class="literal-block"><strong>track remove</strong> <em>plot track</em></pre>
 <p class="rubric">Parameters</p>
@@ -3671,7 +3731,7 @@ or a protected track raises an error.</p>
 <p>An empty string.</p>
 </section>
 <section id="view">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview"></span><span id="index-353"></span><span id="index-352"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview"></span><span id="index-359"></span><span id="index-358"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -3705,7 +3765,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="view-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview202dhelp"></span><span id="index-355"></span><span id="index-354"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code><a class="headerlink" href="#view-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview202dhelp"></span><span id="index-361"></span><span id="index-360"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code><a class="headerlink" href="#view-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>view -help</strong></pre>
 <p class="rubric">Description</p>
@@ -3715,7 +3775,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="view-autoscale">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20autoscale"></span><span id="index-357"></span><span id="index-356"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code><a class="headerlink" href="#view-autoscale" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20autoscale"></span><span id="index-363"></span><span id="index-362"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code><a class="headerlink" href="#view-autoscale" title="Link to this heading"></a></h3>
 <p>Fit the displayed ranges to the data.</p>
 <pre class="literal-block"><strong>view autoscale</strong> <em>plot ?-axes axes? ?-track name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3733,7 +3793,7 @@ defaults.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-cancel">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cancel"></span><span id="index-359"></span><span id="index-358"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code><a class="headerlink" href="#view-cancel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cancel"></span><span id="index-365"></span><span id="index-364"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code><a class="headerlink" href="#view-cancel" title="Link to this heading"></a></h3>
 <p>Cancel the current gesture.</p>
 <pre class="literal-block"><strong>view cancel</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -3747,7 +3807,7 @@ defaults.</p>
 <p>True if a pan or rectangle zoom was cancelled, otherwise false.</p>
 </section>
 <section id="view-crosshairs">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20crosshairs"></span><span id="index-361"></span><span id="index-360"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code><a class="headerlink" href="#view-crosshairs" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20crosshairs"></span><span id="index-367"></span><span id="index-366"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code><a class="headerlink" href="#view-crosshairs" title="Link to this heading"></a></h3>
 <p>Read or edit the crosshair settings of one plot.</p>
 <pre class="literal-block"><strong>view crosshairs</strong> <em>plot ?option?</em>
 <strong>view crosshairs</strong> <em>plot option value ?option value ...?</em></pre>
@@ -3776,7 +3836,7 @@ Closest-point options can be set while another mode is active.</p>
 <p>One value for a single switch. Otherwise the settings dictionary with bare keys.</p>
 </section>
 <section id="view-get">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20get"></span><span id="index-363"></span><span id="index-362"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code><a class="headerlink" href="#view-get" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20get"></span><span id="index-369"></span><span id="index-368"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code><a class="headerlink" href="#view-get" title="Link to this heading"></a></h3>
 <p>Read axis ranges.</p>
 <pre class="literal-block"><strong>view get</strong> <em>plot ?-axes axes? ?-track name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3795,7 +3855,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-pan">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20pan"></span><span id="index-365"></span><span id="index-364"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">pan</span></code><a class="headerlink" href="#view-pan" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20pan"></span><span id="index-371"></span><span id="index-370"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">pan</span></code><a class="headerlink" href="#view-pan" title="Link to this heading"></a></h3>
 <p>Pan selected axes.</p>
 <pre class="literal-block"><strong>view pan</strong> <em>plot dx dy ?-axes axes? ?-track name? ?-units units?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3819,7 +3879,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-previous">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20previous"></span><span id="index-367"></span><span id="index-366"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span></code><a class="headerlink" href="#view-previous" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20previous"></span><span id="index-373"></span><span id="index-372"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span></code><a class="headerlink" href="#view-previous" title="Link to this heading"></a></h3>
 <p>Undo the previous view change.</p>
 <pre class="literal-block"><strong>view previous</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -3833,7 +3893,7 @@ automatically scaled axis.</p>
 <p>An empty string.</p>
 </section>
 <section id="view-reset">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20reset"></span><span id="index-369"></span><span id="index-368"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span></code><a class="headerlink" href="#view-reset" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20reset"></span><span id="index-375"></span><span id="index-374"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span></code><a class="headerlink" href="#view-reset" title="Link to this heading"></a></h3>
 <p>Restore the initial view.</p>
 <pre class="literal-block"><strong>view reset</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -3847,7 +3907,7 @@ automatically scaled axis.</p>
 <p>An empty string.</p>
 </section>
 <section id="view-scale">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20scale"></span><span id="index-371"></span><span id="index-370"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">scale</span></code><a class="headerlink" href="#view-scale" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20scale"></span><span id="index-377"></span><span id="index-376"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">scale</span></code><a class="headerlink" href="#view-scale" title="Link to this heading"></a></h3>
 <p>Change axis scale.</p>
 <pre class="literal-block"><strong>view scale</strong> <em>plot axis mode ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3867,7 +3927,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-set">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20set"></span><span id="index-373"></span><span id="index-372"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code><a class="headerlink" href="#view-set" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20set"></span><span id="index-379"></span><span id="index-378"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code><a class="headerlink" href="#view-set" title="Link to this heading"></a></h3>
 <p>Restore axis ranges.</p>
 <pre class="literal-block"><strong>view set</strong> <em>plot ranges ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3890,7 +3950,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-zoom">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20zoom"></span><span id="index-375"></span><span id="index-374"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">zoom</span></code><a class="headerlink" href="#view-zoom" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20zoom"></span><span id="index-381"></span><span id="index-380"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">zoom</span></code><a class="headerlink" href="#view-zoom" title="Link to this heading"></a></h3>
 <p>Zoom selected axes.</p>
 <pre class="literal-block"><strong>view zoom</strong> <em>plot factor ?-axes axes? ?-track name? ?-centers dict?</em></pre>
 <p class="rubric">Parameters</p>

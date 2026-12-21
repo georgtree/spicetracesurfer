@@ -2195,7 +2195,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
 } -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
-        {add rename reset remove} {info focused list} {{session geometry} {session state} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
+        {add rename reset remove} {info focused list} {{session geometry} {session state} {console configure} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
@@ -4259,6 +4259,96 @@ test evaluatorGui-1.5 {RAW input, result alias, explicit application commands an
                 [expr {[[trace -help plot0 v(vdd)] length] == [[trace results original] length]}]
     }
 } -cleanup ::app::cleanup -result {{scaled original} line1 1}
+
+test consoleConfig-1.1 {read, edit and replay all embedded preferences without touching application defaults} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set original [::app::console configure]
+    set prefs [::app::prefs get]
+} -body {
+    set result [::tkcon::EmbeddedEval {
+        record start
+        set settings [console configure]
+        console configure -bracehighlighting off -commandhighlighting no -historysubstitution false \
+                -hoterrors 0 -showmultiplematches off -showmenubar false -showstatusbar off -scrollbar left
+        set changed [console configure]
+        set side [console configure -scrollbar]
+        set script [record stop]
+        console configure {*}$settings
+        set restored [expr {[console configure] eq $settings}]
+        foreach action $script {
+            {*}$action
+        }
+        list [dict values $changed] $side [llength $script] [lrange [lindex $script 0] 0 1] $restored \
+                [expr {[console configure] eq $changed}]
+    }]
+    update
+    lappend result [winfo manager $::tkcon::PRIV(menustrip)] [winfo manager $::tkcon::PRIV(statusbar)] \
+            [dict get [grid info $::tkcon::PRIV(scrolly)] -column] [expr {$prefs eq [::app::prefs get]}]
+    ::app::console configure -showmenubar true -showstatusbar yes -scrollbar right
+    lappend result [winfo manager $::tkcon::PRIV(menustrip)] [winfo manager $::tkcon::PRIV(statusbar)] \
+            [dict get [grid info $::tkcon::PRIV(scrolly)] -column]
+} -cleanup {
+    ::app::console configure {*}$original
+    ::app::cleanup
+} -result {{0 0 0 0 0 0 0 left} left 1 {console configure} 1 1 {} {} 0 1 grid grid 2}
+
+test consoleConfig-1.2 {both Prefs menus submit absolute settings once and reflect command edits} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set original [::app::console configure]
+} -body {
+    set result {}
+    foreach root [list $::tkcon::PRIV(menubar) $::tkcon::PRIV(popup)] {
+        set menu $root.prefs
+        set expected {}
+        ::app::record start
+        foreach {label option} {
+            {Brace Highlighting} -bracehighlighting
+            {Command Highlighting} -commandhighlighting
+            {History Substitution} -historysubstitution
+            {Hot Errors} -hoterrors
+            {Show Multiple Matches} -showmultiplematches
+            {Show Statusbar} -showstatusbar
+            {Show Menubar} -showmenubar
+        } {
+            set value [expr {![::app::console configure $option]}]
+            $menu invoke $label
+            if {[::app::console configure $option] != $value} {
+                error "Unexpected value for $label"
+            }
+            lappend expected [list console configure $option $value]
+        }
+        $menu.scroll invoke Left
+        lappend expected {console configure -scrollbar left}
+        lappend result [expr {[::app::record stop] eq $expected}] [::app::console configure -scrollbar] \
+                [winfo manager $::tkcon::PRIV(menustrip)] [winfo manager $::tkcon::PRIV(statusbar)] \
+                [dict get [grid info $::tkcon::PRIV(scrolly)] -column]
+        ::app::console configure {*}$original
+    }
+    set result
+} -cleanup {
+    ::app::console configure {*}$original
+    ::app::cleanup
+} -result {1 left {} {} 0 1 left {} {} 0}
+
+test consoleConfig-1.3 {bad options are atomic and queries do not reveal a hidden console} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::panel hide Console
+    set original [::app::console configure]
+} -body {
+    ::app::record start
+    set result [list [catch {::app::console configure -hoterrors false -scrollbar bottom}] \
+            [catch {::app::console configure -showmenubar off -commandhighlighting invalid}] \
+            [catch {::app::console configure -show}] [expr {$original eq [::app::console configure]}] \
+            [::app::record stop]]
+    ::app::console configure -scrollbar left
+    lappend result [::app::console configure -scrollbar] [dict get [::app::panel info Console] state]
+} -cleanup {
+    ::app::console configure {*}$original
+    ::app::cleanup
+} -result {1 1 1 1 {} left hidden}
 
 test consoleMenus-1.1 {embedded menus omit close, calculator, font and help on both surfaces} \
         -constraints displayAvailable -setup {

@@ -559,6 +559,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ ConsoleHasFocus\fP
 .br
+\fBSESSIONOBJ ConsolePreference\fP \fIoption\fP
+.br
+\fBSESSIONOBJ ConsoleSettings\fP \fI?options?\fP
+.br
 \fBSESSIONOBJ CreateInspector\fP \fIparent options\fP
 .br
 \fBSESSIONOBJ CreateMenu\fP
@@ -616,6 +620,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ InspectorPage\fP \fIpage\fP
 .br
 \fBSESSIONOBJ InstallActions\fP
+.br
+\fBSESSIONOBJ InstallConsoleActions\fP
 .br
 \fBSESSIONOBJ LayoutChanged\fP \fIkind change\fP
 .br
@@ -1076,7 +1082,8 @@ class, route application gestures through the session and test both command disc
 recording in sessionIntegration\&.test\&.
 .SS "READING AND EDITING SETTINGS"
 .PP
-Use data column, plot configure, axis configure, element configure and view crosshairs in three forms\&.
+Use console configure, data column, plot configure, axis configure, element configure
+and view crosshairs in three forms\&.
 Supply the target alone for a dictionary, add one exact switch for its value, or provide
 option/value pairs to edit\&. An explicit empty value counts as a value\&. For example, on an
 ordinary plot with at least one waveform, the following commands read the current settings\&.
@@ -1629,6 +1636,54 @@ element info $p $e
 The inspector calls element configure through the session\&. The command resolves the plot
 and calls ConfigureElement\&. Only the successful command enters the recording\&. Automatic
 restyling and label refreshes add no commands and leave plot inheritance unchanged\&.
+.SS "EMBEDDED CONSOLE SETTINGS"
+.PP
+Use console configure in the application context to inspect or change the eight settings
+shared by the console's \fBPrefs\fP menu and its right-click menu\&. The session has one
+embedded console, so there is no target argument\&. Use ::app::console from another namespace\&.
+.PP
+.RS 4n
+.nf
+set saved [console configure]
+console configure -commandhighlighting
+console configure -scrollbar left -showstatusbar false
+console configure -showmenubar false
+console configure {*}$saved
+.fi
+.RE
+.PP
+.RS 4n
+.nf
+┌──────────────────────┬───────────────────────┬────────────┐
+│ Option               │ TkCon menu entry      │ Values     │
+├──────────────────────┼───────────────────────┼────────────┤
+│ -bracehighlighting   │ Brace Highlighting    │ Boolean    │
+│ -commandhighlighting │ Command Highlighting  │ Boolean    │
+│ -historysubstitution │ History Substitution  │ Boolean    │
+│ -hoterrors           │ Hot Errors            │ Boolean    │
+│ -showmultiplematches │ Show Multiple Matches │ Boolean    │
+│ -showmenubar         │ Show Menubar          │ Boolean    │
+│ -showstatusbar       │ Show Statusbar        │ Boolean    │
+│ -scrollbar           │ Scrollbar             │ left/right │
+└──────────────────────┴───────────────────────┴────────────┘
+.fi
+.RE
+.PP
+Boolean queries return 0 or 1\&. Hiding the console menubar leaves the right-click menu
+available\&. Layout changes take effect immediately and preserve the Console pane's state\&.
+Use panel show Console to reveal the pane, session context to switch namespaces and
+prefs set for application fonts and theme\&.
+.PP
+\fBImplementation\&.\fP TkCon owns the live values\&. The Session class maps public names to
+TkCon control variables in ConsoleOptions\&. After embedding, InstallConsoleActions
+connects both menus by their control variables\&. Tk sets the variable before invoking the
+callback, so ConsolePreference submits the selected value through GuiAction and
+Execute\&. Replaying the command sets that same value even if the initial state differs\&.
+.PP
+ConfigurationQuery treats this as a settings command with zero address words\&. Reads
+bypass the recorder\&. Argparse validates an entire edit before ConsoleSettings updates
+variables and layout\&. One successful command produces one recording entry, including
+when it changes several settings\&. The application preference dictionary stays unchanged\&.
 .SS "CONSOLE CALCULATIONS"
 .PP
 Each session starts with an empty calculation source\&. From the application prompt use
@@ -8044,6 +8099,12 @@ Select the TkCon namespace or inspect the active target\&.
 ConsoleHasFocus
 Check the current pane identity because docking can replace its leaf ID\&.
 .TP
+ConsolePreference
+Submit the absolute value already selected by a checkbutton or radiobutton\&.
+.TP
+ConsoleSettings
+Read live TkCon preferences or apply parsed changes without invoking menu entries\&.
+.TP
 CreateInspector
 Keep both tools independent of the native notebook pages during tab switches\&.
 .TP
@@ -8130,6 +8191,9 @@ Query or show a fixed page while retaining the current property target\&.
 .TP
 InstallActions
 Initialize the session recorder and connect the panels after their widgets exist\&.
+.TP
+InstallConsoleActions
+Connect both embedded Prefs menus by control variable, independent of labels and entry order\&.
 .TP
 LayoutChanged
 Translate a completed splitlayout edit using the previous layout index\&.
@@ -8729,6 +8793,44 @@ Check the current pane identity because docking can replace its leaf ID\&.
 True while the docked or floating console pane contains the keyboard focus\&.
 .PP
 .RS -4n
+\fBConsolePreference\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Submit the absolute value already selected by a checkbutton or radiobutton\&.
+.RS 4n
+\fBSESSIONOBJ ConsolePreference\fP \fIoption\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Public console setting without its leading dash\&.
+.RE
+.PP
+.RS -4n
+\fBConsoleSettings\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Read live TkCon preferences or apply parsed changes without invoking menu entries\&.
+.RS 4n
+\fBSESSIONOBJ ConsoleSettings\fP \fI?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Validated settings keyed by public option names without leading dashes\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current settings on a query\&.
+.PP
+.RS -4n
 \fBCreateInspector\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -9237,6 +9339,16 @@ Initialize the session recorder and connect the panels after their widgets exist
 .PP
 Install overrides for actions the session can execute directly\&. Observe completed layout edits
 and changes in both the initial plot windows and windows created later\&.
+.PP
+.RS -4n
+\fBInstallConsoleActions\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Connect both embedded Prefs menus by control variable, independent of labels and entry order\&.
+.RS 4n
+\fBSESSIONOBJ InstallConsoleActions\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBLayoutChanged\fR (::spicetracesurfer::gui::Session)

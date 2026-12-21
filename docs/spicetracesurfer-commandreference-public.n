@@ -27,6 +27,14 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBaxis reset\fP \fIplot axis ?-track name?\fP
 .br
+\fBconsole\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBconsole -help\fP
+.br
+\fBconsole configure\fP \fI?-option?\fP
+.br
+\fBconsole configure\fP \fI?-option value \&.\&.\&.?\fP
+.br
 \fBdata\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBdata -help\fP
@@ -757,6 +765,95 @@ their names again\&. Manual axes remain manual\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBconsole\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBconsole\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIconfigure\fP
+Query or edit the embedded console's Prefs menu settings\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBconsole -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBconsole -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBconsole configure\fR (::commandReference::public)
+.RE
+.PP
+Query or edit the embedded console's Prefs menu settings\&.
+.RS 4n
+\fBconsole configure\fP \fI?-option?\fP
+.br
+\fBconsole configure\fP \fI?-option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-bracehighlighting boolean
+Highlight matching delimiters while typing\&.
+.TP
+-commandhighlighting boolean
+Highlight recognised commands in console input\&.
+.TP
+-historysubstitution boolean
+Enable history substitution on submission\&.
+.TP
+-hoterrors boolean
+Make new errors with details clickable\&.
+.TP
+-scrollbar side
+Place the vertical scrollbar on the left or right\&.
+.TP
+-showmenubar boolean
+Show the local console menubar\&.
+.TP
+-showmultiplematches boolean
+List multiple completion matches\&.
+.TP
+-showstatusbar boolean
+Show the console status bar\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A settings dictionary, one value or an empty string after a change\&.
 .PP
 .RS -4n
 \fBdata\fR (::commandReference::public)
