@@ -1074,6 +1074,60 @@ namespace eval ::spicetracesurfer::gui {
         .axes show
         ```
 
+        #### Inspecting and operating a form
+
+        The `dialog` ensemble follows the current grab within the session. It handles application
+        forms opened by a menu or command, including forms on floating plots. When forms are
+        nested, closing the inner one restores the previous grab. Preferences use `prefs`.
+        Native file choosers, TkCon windows and Graphtoolbar export dialogs have their own APIs.
+
+        | Command                | Effect                                                     |
+        |------------------------|------------------------------------------------------------|
+        | `dialog info`          | Read the form, or an empty dictionary when idle            |
+        | `dialog choices`       | Read choice keys and labels in display order               |
+        | `dialog draft ?value?` | Read or replace text or the complete list of selected keys |
+        | `dialog select key`    | Replace the selection with one key                         |
+        | `dialog toggle key`    | Toggle one key, respecting the selection mode              |
+        | `dialog selectall`     | Select every key on a multiple-selection form              |
+        | `dialog clear`         | Deselect all keys in either selection mode                 |
+        | `dialog accept`        | Run the OK callback and close on success                   |
+        | `dialog cancel`        | Discard the form without applying it. Safe when idle       |
+
+        `dialog info` returns `type`, `title`, `label`, `draft`, `message`, `oktext` and `canceltext`.
+        A selection form also reports `multiple` and `choices`. Use the dictionary keys to select
+        rows, since labels may repeat. A selection draft is always a list of keys in display order,
+        even for one choice. Invalid keys and excess choices leave the previous selection intact.
+
+        With a compatible CSV source already loaded, choose a trace as follows.
+
+        ```tcl
+        trace editaxis {sample.csv signal}
+        set choices [dialog choices]
+        dialog select {sample.csv time}
+        dialog accept
+        ```
+
+        Use `dialog select default` to restore the default axis. The picker keeps its opening
+        paths as keys and resolves the original objects at submission. A rename therefore uses the
+        new path in the recording. Removing a candidate and reusing its name cannot redirect the edit.
+
+        For an existing Y axis, submit literal text instead.
+
+        ```tcl
+        axis editname {Plot 1} Power
+        dialog draft {Drain power}
+        if {[catch {dialog accept} reason]} {
+            puts [dict get [dialog info] message]
+            dialog cancel
+        }
+        ```
+
+        A failed callback leaves the draft and grab intact. The OK button reports the error to
+        TkCon. The command raises it to the caller. Both display the same inline message.
+        Only successful underlying operations such as `trace axis` and `axis rename` enter the
+        recording. For new selection forms, supply public keys and keep object references in
+        the callback. The dialog owns the live draft and the session needs no copy.
+
         ### Preference flow
 
         The session specification groups fields into pages. A field supplies a default and type, and can
@@ -1890,6 +1944,8 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 `choices` as an ordered dictionary of IDs to labels and `initial` as a list of IDs.
                 Labels may repeat. By default a click toggles a row. Set `multiple` to false for single
                 selection without bulk actions. An empty selection is valid unless the callback rejects it.
+                Use `describe` to inspect the form and `value` to read its draft. The `draft` method
+                replaces the input without submitting it. Use `choose` for selection gestures.
             }
         }
     }
@@ -2009,18 +2065,129 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             dict get $RowIds $row
         }]
     }
+    method describe {} {
+        # Return public form metadata and the current draft without changing focus.
+        # Returns: A dictionary of captions, draft, feedback and selection settings.
+        set label {}
+        if {[winfo exists $Window.form.label]} {
+            set label [$Window.form.label cget -text]
+        }
+        set result [dict create title [wm title $Window] label $label draft [my value] \
+                message [$Window.form.message cget -text] oktext [$Window.form.ok cget -text] \
+                canceltext [$Window.form.cancel cget -text]]
+        if {[info exists RowIds]} {
+            dict set result type selection
+            dict set result multiple [expr {[$Input cget -selectmode] eq {multiple}}]
+            dict set result choices [my choices]
+        } else {
+            dict set result type entry
+        }
+        return $result
+    }
+    method choices {} {
+        # Read the selection keys and their visible labels in display order.
+        # Returns: A dictionary. Entry dialogs have no choices.
+        if {![info exists RowIds]} {
+            error {The active dialog is not a selection form}
+        }
+        set choices {}
+        dict for {row id} $RowIds {
+            dict set choices $id [$Input set $row label]
+        }
+        return $choices
+    }
+    method draft {value} {
+        # Replace the live draft without invoking the application callback.
+        #  value - Literal text or a list of selection keys.
+        # Returns: The new text or selected keys in display order.
+        if {![info exists RowIds]} {
+            $Input delete 0 end
+            $Input insert 0 $value
+            $Input icursor end
+        } else {
+            set rows {}
+            dict for {row key} $RowIds {
+                dict set rows $key $row
+            }
+            set selected {}
+            foreach key $value {
+                if {![dict exists $rows $key]} {
+                    error "Unknown dialog choice '$key'"
+                }
+                dict set selected [dict get $rows $key] 1
+            }
+            if {[$Input cget -selectmode] ne {multiple} && [dict size $selected] > 1} {
+                error {Single selection accepts at most one choice}
+            }
+            $Input selection set [dict keys $selected]
+            if {[dict size $selected]} {
+                set first [lindex [dict keys $selected] 0]
+                $Input focus $first
+                $Input see $first
+            }
+        }
+        $Window.form.message configure -text {}
+        return [my value]
+    }
+    method choose {operation {key {}}} {
+        # Apply a selection gesture using the same keys as the callback.
+        #  operation - select, toggle, selectall or clear.
+        #  key - Literal choice key for select and toggle.
+        # Returns: Selected keys in display order.
+        if {![info exists RowIds]} {
+            error {The active dialog is not a selection form}
+        }
+        switch -- $operation {
+            select {
+                return [my draft [list $key]]
+            }
+            toggle {
+                set selected [my value]
+                set index [lsearch -exact $selected $key]
+                if {$index >= 0} {
+                    return [my draft [lreplace $selected $index $index]]
+                }
+                if {[$Input cget -selectmode] eq {multiple}} {
+                    return [my draft [linsert $selected end $key]]
+                }
+                return [my draft [list $key]]
+            }
+            selectall {
+                if {[$Input cget -selectmode] ne {multiple}} {
+                    error {Select all requires a multiple-selection dialog}
+                }
+                return [my draft [dict values $RowIds]]
+            }
+            clear {
+                return [my draft {}]
+            }
+            default {
+                error "Unknown selection operation '$operation'"
+            }
+        }
+    }
     method accept {} {
         # Apply the draft, preserving it and displaying an inline message on error.
         #
         # Returns: True if accepted or false if the callback rejected the draft.
+        return [my Submit true]
+    }
+    method Submit {report} {
+        # Run the form callback once and close only after successful validation.
+        #  report - Print a GUI error or propagate it to a command caller.
         try {
             uplevel #0 [list {*}$ApplyCommand [my value]]
         } on error {message options} {
             $Window.form.message configure -text $message
-            puts stderr $message
+            if {$report} {
+                puts stderr $message
+            }
             focus $Input
             if {![info exists RowIds]} {
                 $Input selection range 0 end
+            }
+            if {!$report} {
+                return -options $options $message
             }
             return false
         }
@@ -2059,10 +2226,8 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         if {$multiple} {
             set buttons [ttk::frame $pane.buttons]
             grid $buttons -row 0 -column 0 -sticky n -padx {0 12}
-            ttk::button $buttons.all -text {Select all} -command [namespace code {
-                $Input selection set [$Input children {}]
-            }]
-            ttk::button $buttons.none -text {Deselect all} -command [list $Input selection set {}]
+            ttk::button $buttons.all -text {Select all} -command [namespace code {my choose selectall}]
+            ttk::button $buttons.none -text {Deselect all} -command [namespace code {my choose clear}]
             pack $buttons.all $buttons.none -fill x -pady 4
         }
         set RowIds {}
@@ -3114,6 +3279,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set id [$manager locate $WidgetsPaths(console) -state {docked floating}]
         return [expr {$id ne {} && [$manager hasfocus $id]}]
     }
+    method ActiveDialog {} {
+        # Resolve only the innermost application form belonging to this session.
+        # Returns: The current ModalDialog or empty for unrelated grabs and other windows.
+        set owner $WidgetsPaths(topWinPath)
+        set dialog [grab current $owner]
+        if {$dialog eq {} || ![info object isa typeof ::$dialog ::spicetracesurfer::gui::ModalDialog]} {
+            return {}
+        }
+        for {set w $dialog} {$w ne {}} {set w [winfo parent $w]} {
+            if {$w eq $owner} {
+                return $dialog
+            }
+        }
+        return {}
+    }
     method OpenPreferencesWindow {} {
         # Return the currently open editor or empty without constructing or raising it.
         if {[info exists WidgetsPaths(preferences)] && [winfo exists $WidgetsPaths(preferences)] &&
@@ -3812,7 +3992,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return $choices
     }
     method EditAxis {trace} {
-        # Offer compatible traces from every source, using object IDs even when labels coincide.
+        # Offer public trace paths while retaining object identities for the callback.
         #  trace - Trace selected in the data tree.
         set panel $WidgetsPaths(dataPanel)
         set default [$trace defaultAxis]
@@ -3821,32 +4001,44 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set label "Default ([$default path])"
         }
         set choices [dict create default $label]
-        foreach candidate [my AxisCandidates $trace] {
-            dict set choices $candidate [$candidate path]
-        }
+        set targets {}
         set current [$trace configure -axisoverride]
-        if {$current eq {}} {
-            set current default
-        }
         set initial {}
-        if {[dict exists $choices $current]} {
-            set initial [list $current]
+        if {$current eq {}} {
+            set initial default
+        }
+        foreach candidate [my AxisCandidates $trace] {
+            set path [$candidate path]
+            dict set choices $path $path
+            dict set targets $path $candidate
+            if {$candidate eq $current} {
+                set initial [list $path]
+            }
         }
         set spec [dict create type selection title {Change axis} label [$trace path]\
                 multiple false choices $choices initial $initial]
-        set w [ModalDialog $panel.changeAxis -spec $spec -applycommand [namespace code [list my SelectAxis $trace]]]
+        set w [ModalDialog $panel.changeAxis -spec $spec \
+                -applycommand [namespace code [list my SelectAxis $trace $targets]]]
         $w show
     }
-    method SelectAxis {trace selected} {
-        # Resolve live paths only when the dialog is accepted.
+    method SelectAxis {trace targets selected} {
+        # Resolve the original objects at acceptance even after a source rename.
         #  trace - Trace being edited.
-        #  selected - Single selected object ID or the default entry.
+        #  targets - Public choice keys mapped to the objects offered at opening.
+        #  selected - Single trace path or the default entry.
         if {[llength $selected] != 1} {
             return -code error {Select an axis or the default.}
         }
         set axis [lindex $selected 0]
+        if {![info object isa object $trace]} {
+            error {The edited trace is no longer available}
+        }
         if {$axis ne {default}} {
-            set axis [::spicetracesurfer::gui::commands::TracePath $axis]
+            set candidate [dict get $targets $axis]
+            if {![info object isa object $candidate]} {
+                error {The selected axis is no longer available}
+            }
+            set axis [$candidate path]
         }
         my SetTraceAxis $trace $axis
     }

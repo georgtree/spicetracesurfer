@@ -758,6 +758,129 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     }
 }
 
+namespace eval ::spicetracesurfer::gui::commands::dialog {
+    namespace path [namespace parent]
+    Register {
+        info          Info          query
+        choices       Choices       query
+        draft         Draft         interface
+        select        Select        interface
+        toggle        Toggle        interface
+        selectall     SelectAll     interface
+        clear         Clear         interface
+        accept        Accept        interface
+        cancel        Cancel        interface
+    }
+
+    proc Active {session} {
+        # Require an active application form in the calling session.
+        #  session - Owning session.
+        set form [Call $session ActiveDialog]
+        if {$form eq {}} {
+            error {No application dialog is active}
+        }
+        return $form
+    }
+
+    proc Info {session args} {
+        # Inspect the active application form without changing its grab or focus.
+        #
+        # Returns: An empty dictionary when idle. Otherwise type, title, label, draft, message,
+        # oktext and canceltext. Selection forms also include multiple and choices.
+        Parse {dialog info} {Inspect the active application dialog} {} $args
+        set form [Call $session ActiveDialog]
+        if {$form eq {}} {
+            return {}
+        }
+        return [$form describe]
+    }
+
+    proc Choices {session args} {
+        # List available choices on the current selection form.
+        #
+        # Returns: A dictionary mapping literal keys to labels in display order.
+        Parse {dialog choices} {List choice keys and labels} {} $args
+        return [[Active $session] choices]
+    }
+
+    proc Draft {session args} {
+        # Read or replace the entire draft without submitting it.
+        #  value - Entry text or a list of choice keys. Omit to query.
+        #
+        # Synopsis: ?value?
+        # Returns: The entry text or selected keys in display order.
+        set opts [Parse {dialog draft} {Read or replace the dialog draft} {
+            {value -optional -help {Literal text or list of choice keys}}
+        } $args]
+        set form [Active $session]
+        if {[dict exists $opts value]} {
+            return [$form draft [dict get $opts value]]
+        }
+        return [$form value]
+    }
+
+    proc Select {session args} {
+        # Replace the selection with one choice.
+        #  key - Literal key from `dialog choices`, such as a trace path or default.
+        #
+        # Synopsis: key
+        # Returns: A one-item list containing the selected key.
+        set opts [Parse {dialog select} {Select a single choice by key} {
+            {key -help {Choice key}}
+        } $args]
+        return [[Active $session] choose select [dict get $opts key]]
+    }
+
+    proc Toggle {session args} {
+        # Toggle a choice. Adding a key in single-selection mode replaces the previous one.
+        #  key - Literal key from `dialog choices`.
+        #
+        # Synopsis: key
+        # Returns: Selected keys in display order.
+        set opts [Parse {dialog toggle} {Toggle a choice by key} {
+            {key -help {Choice key}}
+        } $args]
+        return [[Active $session] choose toggle [dict get $opts key]]
+    }
+
+    proc SelectAll {session args} {
+        # Select every choice on a multiple-selection form.
+        #
+        # Returns: All keys in display order.
+        Parse {dialog selectall} {Select all choices in a multiple-selection dialog} {} $args
+        return [[Active $session] choose selectall]
+    }
+
+    proc Clear {session args} {
+        # Deselect all choices in either selection mode. Use an empty draft to clear text.
+        #
+        # Returns: An empty list.
+        Parse {dialog clear} {Clear the selection} {} $args
+        return [[Active $session] choose clear]
+    }
+
+    proc Accept {session args} {
+        # Submit the current draft through the OK callback.
+        #
+        # Returns: An empty string on success. Validation errors leave the form open.
+        Parse {dialog accept} {Submit the active dialog} {} $args
+        Call [Active $session] Submit false
+        return
+    }
+
+    proc Cancel {session args} {
+        # Close the active application form without invoking the callback.
+        #
+        # Returns: An empty string, including when idle.
+        Parse {dialog cancel} {Discard the active dialog} {} $args
+        set form [Call $session ActiveDialog]
+        if {$form ne {}} {
+            $form destroy
+        }
+        return
+    }
+}
+
 namespace eval ::spicetracesurfer::gui::commands::prefs {
     namespace path [namespace parent]
     Register {

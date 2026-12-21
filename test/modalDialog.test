@@ -134,6 +134,18 @@ test modalDialog-1.7 {successive clicks toggle the same row and Escape discards 
     destroy .dialog
 } -result {{{a 1}} {} 0 {}}
 
+test modalDialog-1.8 {inspection and draft writes share the live tree and do not submit} \
+        -constraints displayAvailable -setup {
+    set tree [::modaltest::open initial c]
+} -body {
+    set result [list [dict get [.dialog describe] choices] [.dialog draft {c {a 1} c}] \
+            [catch {.dialog draft {c missing}}] [.dialog value]]
+    $tree selection set [lindex [$tree children {}] 1]
+    lappend result [dict get [.dialog describe] draft] $::modaltest::calls
+} -cleanup {
+    destroy .dialog
+} -result {{{a 1} Y {b[2]} Y c Z} {{a 1} c} 1 {{a 1} c} {{b[2]}} {}}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

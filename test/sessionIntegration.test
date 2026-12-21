@@ -1355,6 +1355,116 @@ test interactive-1.3 {trace picker cancellation and scoped axis dialog acceptanc
             [expr {{Watts} in [::app::axis list $p -track $track]}]
 } -cleanup ::app::cleanup -result {1 1 1 Power {} 1 1 1}
 
+test dialogCommands-1.1 {TkCon drives the trace picker and records only the accepted axis} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+} -body {
+    ::tkcon::EmbeddedEval {
+        record start
+        dialog cancel
+        set result [list [dialog info] [catch {dialog accept}] [catch {dialog draft}]]
+        trace editaxis {sample.csv signal}
+        set form [dialog info]
+        set key {sample.csv time}
+        lappend result [dict get $form type] [dict get $form label] [dict get $form multiple] \
+                [dict get $form draft] [dict get [dialog choices] $key] [catch {dialog selectall}] \
+                [catch {dialog draft [list default $key]}] [catch {dialog select missing}] [dialog draft]
+        dialog clear
+        lappend result [catch {dialog accept} reason] [expr {[dict get [dialog info] message] eq $reason}] \
+                [record commands] [dialog select $key] [dict get [dialog info] message]
+        dialog accept
+        lappend result [dialog info] [record stop]
+    }
+} -cleanup ::app::cleanup -result [list {} 1 1 selection {sample.csv signal} 0 default {sample.csv time} 1 1 1 \
+        default 1 1 {} {{sample.csv time}} {} {} {{trace axis {sample.csv signal} {sample.csv time}}}]
+
+test dialogCommands-1.2 {correct an entry after a failed scoped axis rename without duplicate reporting} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p [::app::plot add -type trackgraph]
+    set track [::app::track add $p]
+    ::app::axis add $p -name Power -track $track
+    ::app::record start
+    ::app::axis editname $p Power -track $track
+} -body {
+    set form [::app::dialog info]
+    set result [list [dict get $form type] [dict get $form title] [dict get $form label] [::app::dialog draft] \
+            [catch {::app::dialog choices}] [catch {::app::dialog clear}] [::app::dialog draft {}]]
+    lappend result [catch {::app::dialog accept} message] [expr {[dict get [::app::dialog info] message] eq $message}] \
+            [llength [$::tkcon::PRIV(console) search -all -exact -- $message 1.0 end]] [::app::record commands]
+    set name {Power [1] $x}
+    ::app::dialog draft $name
+    ::app::dialog accept
+    lappend result [::app::dialog info] [expr {[::app::record stop] eq [list [list axis rename $p Power $name -track $track]]}]
+} -cleanup ::app::cleanup -result {entry {Rename axis} {Axis name} Power 1 1 {} 1 1 0 {} {} 1}
+
+test dialogCommands-1.3 {multiple choice keys, atomic draft changes and nested grab restoration} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    ::app::trace editaxis {sample.csv signal}
+    set spec [dict create type selection title Test choices [dict create {a 1} Same {b[2]} Same c Other]]
+    ::spicetracesurfer::gui::ModalDialog .app.inner -spec $spec -applycommand list
+    .app.inner show
+} -body {
+    set result [list [dict get [::app::dialog info] multiple] [::app::dialog toggle {b[2]}] \
+            [::app::dialog toggle {a 1}] [::app::dialog toggle {b[2]}] [::app::dialog selectall] \
+            [catch {::app::dialog draft {c unknown}}] [::app::dialog draft] [::app::dialog draft {c {a 1}}]]
+    ::app::dialog cancel
+    lappend result [dict get [::app::dialog info] title] [::app::dialog draft]
+    ::app::dialog cancel
+    lappend result [::app::dialog info]
+} -cleanup ::app::cleanup -result {1 {{b[2]}} {{a 1} {b[2]}} {{a 1}} {{a 1} {b[2]} c} 1 {{a 1} {b[2]} c} {{a 1} c} {Change axis} default {}}
+
+test dialogCommands-1.4 {ignore preferences and application forms outside the session} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::prefs show
+    update
+} -body {
+    ::app::dialog cancel
+    set result [list [::app::dialog info] [::app::prefs visible]]
+    ::app::prefs hide
+    ::spicetracesurfer::gui::ModalDialog .foreign -spec {type entry title Foreign} -applycommand list
+    .foreign show
+    ::app::dialog cancel
+    lappend result [::app::dialog info] [catch {::app::dialog accept}] [winfo exists .foreign]
+} -cleanup {
+    destroy .foreign
+    ::app::cleanup
+} -result {{} 1 {} 1 1}
+
+test dialogCommands-1.5 {a path reused after removal cannot redirect an open axis picker} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::sample
+    set file [makeFile "t,z\n2,5\n4,6\n6,7" reference.csv]
+    ::app::loadFile $file csv
+    ::app::trace editaxis {sample.csv signal}
+    ::app::dialog select {reference.csv t}
+} -body {
+    ::app::data remove reference.csv
+    ::app::loadFile $file csv
+    ::app::record start
+    set result [list [catch {::app::dialog accept} message] $message [::app::dialog draft]]
+    ::app::dialog cancel
+    lappend result [::app::record stop]
+} -cleanup ::app::cleanup -result {1 {The selected axis is no longer available} {{reference.csv t}} {}}
+
+test dialogCommands-1.6 {a picker opened from the tree resolves renamed owners at submission} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set tr [::app::sample]
+    [::app::context $tr trace] invoke {Change axis...}
+} -body {
+    ::app::data rename sample.csv {new [1]}
+    ::app::record start
+    ::app::dialog select {sample.csv time}
+    ::app::dialog accept
+    ::app::record stop
+} -cleanup ::app::cleanup -result {{trace axis {{new [1]} signal} {{new [1]} time}}}
+
 test fileDialogs-1.1 {browse resolves the reader and records only the accepted open command} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1730,7 +1840,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session commitproperty} {session cancelproperty} {session resetproperties} {session commitname} {session cancelname} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session commitproperty} {session cancelproperty} {session resetproperties} {session commitname} {session cancelname} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {data browse} {data editname} {data select} {data clear} {data focus} {data see} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {axis editname} {view cancel} {record saveas}} \
         {add rename reset remove} {info list} {{session geometry} {session state} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus see} 1 1]
 
@@ -4155,9 +4265,8 @@ test traceAxis-1.5 {RAW picker and an unplotted override keep vectors lazy} \
 } -body {
     ::app::trace axis {tran.raw plot0 v(vdd)} {tran.raw plot0 v(vdd2)}
     [::app::context $tr trace] invoke {Change axis...}
-    set w [::app::widget dataPanel].changeAxis
-    set selected [expr {[$w value] eq [list $x]}]
-    $w.form.cancel invoke
+    set selected [expr {[::app::dialog draft] eq [list [$x path]]}]
+    ::app::dialog cancel
     ::app::data reload tran.raw
     list $selected [$tr getLoadedVector] [$x getLoadedVector] [[::app::tree] set $tr axis]
 } -cleanup ::app::cleanup -result {1 {} {} {tran.raw plot0 v(vdd2)}}

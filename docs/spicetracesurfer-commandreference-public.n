@@ -63,6 +63,28 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata selected\fP
 .br
+\fBdialog\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBdialog -help\fP
+.br
+\fBdialog accept\fP
+.br
+\fBdialog cancel\fP
+.br
+\fBdialog choices\fP
+.br
+\fBdialog clear\fP
+.br
+\fBdialog draft\fP \fI?value?\fP
+.br
+\fBdialog info\fP
+.br
+\fBdialog select\fP \fIkey\fP
+.br
+\fBdialog selectall\fP
+.br
+\fBdialog toggle\fP \fIkey\fP
+.br
 \fBelement\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBelement -help\fP
@@ -1168,6 +1190,223 @@ Inspect the data tree selection\&.
 \fBReturn value\fR
 .PP
 Selected paths in tree order\&.
+.PP
+.RS -4n
+\fBdialog\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBdialog\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIaccept\fP
+Submit the current draft through the OK callback\&.
+.TP
+\fIcancel\fP
+Close the active application form without invoking the callback\&.
+.TP
+\fIchoices\fP
+List available choices on the current selection form\&.
+.TP
+\fIclear\fP
+Deselect all choices in either selection mode\&. Use an empty draft to clear text\&.
+.TP
+\fIdraft\fP
+Read or replace the entire draft without submitting it\&.
+.TP
+\fIinfo\fP
+Inspect the active application form without changing its grab or focus\&.
+.TP
+\fIselect\fP
+Replace the selection with one choice\&.
+.TP
+\fIselectall\fP
+Select every choice on a multiple-selection form\&.
+.TP
+\fItoggle\fP
+Toggle a choice\&. Adding a key in single-selection mode replaces the previous one\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBdialog -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBdialog -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdialog accept\fR (::commandReference::public)
+.RE
+.PP
+Submit the current draft through the OK callback\&.
+.RS 4n
+\fBdialog accept\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string on success\&. Validation errors leave the form open\&.
+.PP
+.RS -4n
+\fBdialog cancel\fR (::commandReference::public)
+.RE
+.PP
+Close the active application form without invoking the callback\&.
+.RS 4n
+\fBdialog cancel\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string, including when idle\&.
+.PP
+.RS -4n
+\fBdialog choices\fR (::commandReference::public)
+.RE
+.PP
+List available choices on the current selection form\&.
+.RS 4n
+\fBdialog choices\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary mapping literal keys to labels in display order\&.
+.PP
+.RS -4n
+\fBdialog clear\fR (::commandReference::public)
+.RE
+.PP
+Deselect all choices in either selection mode\&. Use an empty draft to clear text\&.
+.RS 4n
+\fBdialog clear\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty list\&.
+.PP
+.RS -4n
+\fBdialog draft\fR (::commandReference::public)
+.RE
+.PP
+Read or replace the entire draft without submitting it\&.
+.RS 4n
+\fBdialog draft\fP \fI?value?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Entry text or a list of choice keys\&. Omit to query\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The entry text or selected keys in display order\&.
+.PP
+.RS -4n
+\fBdialog info\fR (::commandReference::public)
+.RE
+.PP
+Inspect the active application form without changing its grab or focus\&.
+.RS 4n
+\fBdialog info\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty dictionary when idle\&. Otherwise type, title, label, draft, message,
+oktext and canceltext\&. Selection forms also include multiple and choices\&.
+.PP
+.RS -4n
+\fBdialog select\fR (::commandReference::public)
+.RE
+.PP
+Replace the selection with one choice\&.
+.RS 4n
+\fBdialog select\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Literal key from dialog choices, such as a trace path or default\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A one-item list containing the selected key\&.
+.PP
+.RS -4n
+\fBdialog selectall\fR (::commandReference::public)
+.RE
+.PP
+Select every choice on a multiple-selection form\&.
+.RS 4n
+\fBdialog selectall\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+All keys in display order\&.
+.PP
+.RS -4n
+\fBdialog toggle\fR (::commandReference::public)
+.RE
+.PP
+Toggle a choice\&. Adding a key in single-selection mode replaces the previous one\&.
+.RS 4n
+\fBdialog toggle\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Literal key from dialog choices\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Selected keys in display order\&.
 .PP
 .RS -4n
 \fBelement\fR (::commandReference::public)

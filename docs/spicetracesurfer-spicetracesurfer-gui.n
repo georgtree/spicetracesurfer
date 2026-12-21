@@ -115,9 +115,19 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBMODALDIALOGOBJ accept\fP
 .br
+\fBMODALDIALOGOBJ choices\fP
+.br
+\fBMODALDIALOGOBJ choose\fP \fIoperation ?key?\fP
+.br
 \fBMODALDIALOGOBJ CreateSelection\fP \fIf choices initial multiple\fP
 .br
+\fBMODALDIALOGOBJ describe\fP
+.br
+\fBMODALDIALOGOBJ draft\fP \fIvalue\fP
+.br
 \fBMODALDIALOGOBJ show\fP
+.br
+\fBMODALDIALOGOBJ Submit\fP \fIreport\fP
 .br
 \fBMODALDIALOGOBJ value\fP
 .br
@@ -499,6 +509,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ ActivateTheme\fP
 .br
+\fBSESSIONOBJ ActiveDialog\fP
+.br
 \fBSESSIONOBJ AddConsoleContexts\fP \fImenu variableName\fP
 .br
 \fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace\fP
@@ -687,7 +699,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ SaveSnapshot\fP \fIwindow\fP
 .br
-\fBSESSIONOBJ SelectAxis\fP \fItrace selected\fP
+\fBSESSIONOBJ SelectAxis\fP \fItrace targets selected\fP
 .br
 \fBSESSIONOBJ setFonts\fP
 .br
@@ -1909,6 +1921,70 @@ ModalDialog \&.axes -spec $spec -applycommand [namespace code {my UseAxes}]
 \&.axes show
 .fi
 .RE
+.PP
+\fBInspecting and operating a form\fR
+.PP
+The dialog ensemble follows the current grab within the session\&. It handles application
+forms opened by a menu or command, including forms on floating plots\&. When forms are
+nested, closing the inner one restores the previous grab\&. Preferences use prefs\&.
+Native file choosers, TkCon windows and Graphtoolbar export dialogs have their own APIs\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────┬────────────────────────────────────────────────────────────┐
+│ Command              │ Effect                                                     │
+├──────────────────────┼────────────────────────────────────────────────────────────┤
+│ dialog info          │ Read the form, or an empty dictionary when idle            │
+│ dialog choices       │ Read choice keys and labels in display order               │
+│ dialog draft ?value? │ Read or replace text or the complete list of selected keys │
+│ dialog select key    │ Replace the selection with one key                         │
+│ dialog toggle key    │ Toggle one key, respecting the selection mode              │
+│ dialog selectall     │ Select every key on a multiple-selection form              │
+│ dialog clear         │ Deselect all keys in either selection mode                 │
+│ dialog accept        │ Run the OK callback and close on success                   │
+│ dialog cancel        │ Discard the form without applying it\&. Safe when idle       │
+└──────────────────────┴────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+dialog info returns type, title, label, draft, message, oktext and canceltext\&.
+A selection form also reports multiple and choices\&. Use the dictionary keys to select
+rows, since labels may repeat\&. A selection draft is always a list of keys in display order,
+even for one choice\&. Invalid keys and excess choices leave the previous selection intact\&.
+.PP
+With a compatible CSV source already loaded, choose a trace as follows\&.
+.PP
+.RS 4n
+.nf
+trace editaxis {sample\&.csv signal}
+set choices [dialog choices]
+dialog select {sample\&.csv time}
+dialog accept
+.fi
+.RE
+.PP
+Use dialog select default to restore the default axis\&. The picker keeps its opening
+paths as keys and resolves the original objects at submission\&. A rename therefore uses the
+new path in the recording\&. Removing a candidate and reusing its name cannot redirect the edit\&.
+.PP
+For an existing Y axis, submit literal text instead\&.
+.PP
+.RS 4n
+.nf
+axis editname {Plot 1} Power
+dialog draft {Drain power}
+if {[catch {dialog accept} reason]} {
+    puts [dict get [dialog info] message]
+    dialog cancel
+}
+.fi
+.RE
+.PP
+A failed callback leaves the draft and grab intact\&. The OK button reports the error to
+TkCon\&. The command raises it to the caller\&. Both display the same inline message\&.
+Only successful underlying operations such as trace axis and axis rename enter the
+recording\&. For new selection forms, supply public keys and keep object references in
+the callback\&. The dialog owns the live draft and the session needs no copy\&.
 .SS "PREFERENCE FLOW"
 .PP
 The session specification groups fields into pages\&. A field supplies a default and type, and can
@@ -3298,6 +3374,8 @@ canceltext\&. For entry, the initial value is literal text\&. For selection, sup
 choices as an ordered dictionary of IDs to labels and initial as a list of IDs\&.
 Labels may repeat\&. By default a click toggles a row\&. Set multiple to false for single
 selection without bulk actions\&. An empty selection is valid unless the callback rejects it\&.
+Use describe to inspect the form and value to read its draft\&. The draft method
+replaces the input without submitting it\&. Use choose for selection gestures\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -3314,11 +3392,26 @@ Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: htt
 accept
 Apply the draft, preserving it and displaying an inline message on error\&.
 .TP
+choices
+Read the selection keys and their visible labels in display order\&.
+.TP
+choose
+Apply a selection gesture using the same keys as the callback\&.
+.TP
 CreateSelection
 Build a scrollable list with private row IDs and optional bulk actions\&.
 .TP
+describe
+Return public form metadata and the current draft without changing focus\&.
+.TP
+draft
+Replace the live draft without invoking the application callback\&.
+.TP
 show
 Centre the window over its owner and take a local grab without waiting for a result\&.
+.TP
+Submit
+Run the form callback once and close only after successful validation\&.
 .TP
 value
 Read the current draft without applying it\&.
@@ -3371,6 +3464,44 @@ Apply the draft, preserving it and displaying an inline message on error\&.
 True if accepted or false if the callback rejected the draft\&.
 .PP
 .RS -4n
+\fBchoices\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Read the selection keys and their visible labels in display order\&.
+.RS 4n
+\fBMODALDIALOGOBJ choices\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary\&. Entry dialogs have no choices\&.
+.PP
+.RS -4n
+\fBchoose\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Apply a selection gesture using the same keys as the callback\&.
+.RS 4n
+\fBMODALDIALOGOBJ choose\fP \fIoperation ?key?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Select, toggle, selectall or clear\&.
+.TP
+key
+Literal choice key for select and toggle\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Selected keys in display order\&.
+.PP
+.RS -4n
 \fBCreateSelection\fR (::spicetracesurfer::gui::ModalDialog)
 .RE
 .PP
@@ -3397,6 +3528,41 @@ Allow independent toggling of several choices\&.
 .RE
 .PP
 .RS -4n
+\fBdescribe\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Return public form metadata and the current draft without changing focus\&.
+.RS 4n
+\fBMODALDIALOGOBJ describe\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary of captions, draft, feedback and selection settings\&.
+.PP
+.RS -4n
+\fBdraft\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Replace the live draft without invoking the application callback\&.
+.RS 4n
+\fBMODALDIALOGOBJ draft\fP \fIvalue\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Literal text or a list of selection keys\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The new text or selected keys in display order\&.
+.PP
+.RS -4n
 \fBshow\fR (::spicetracesurfer::gui::ModalDialog)
 .RE
 .PP
@@ -3404,6 +3570,23 @@ Centre the window over its owner and take a local grab without waiting for a res
 .RS 4n
 \fBMODALDIALOGOBJ show\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBSubmit\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Run the form callback once and close only after successful validation\&.
+.RS 4n
+\fBMODALDIALOGOBJ Submit\fP \fIreport\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+report
+Print a GUI error or propagate it to a command caller\&.
 .RE
 .PP
 .RS -4n
@@ -7563,6 +7746,9 @@ Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: htt
 ActivateTheme
 Select the session theme and match the classic Tk toplevel to the frame background\&. This step can run before any child widgets exist\&.
 .TP
+ActiveDialog
+Resolve only the innermost application form belonging to this session\&.
+.TP
 AddConsoleContexts
 Add the same context choices to the console menubar and right-click menus\&.
 .TP
@@ -7642,7 +7828,7 @@ destroy
 Keep the evaluator and its result source alive until the running script returns\&.
 .TP
 EditAxis
-Offer compatible traces from every source, using object IDs even when labels coincide\&.
+Offer public trace paths while retaining object identities for the callback\&.
 .TP
 EditName
 Check permission before revealing the tree and starting an inline edit\&.
@@ -7846,7 +8032,7 @@ SaveSnapshot
 Choose a PNG destination for the same plot even if it is renamed while the chooser is open\&.
 .TP
 SelectAxis
-Resolve live paths only when the dialog is accepted\&.
+Resolve the original objects at acceptance even after a source rename\&.
 .TP
 setFonts
 Apply the current interface and fixed-width font preferences to the named fonts and plots\&.
@@ -7941,6 +8127,20 @@ This step can run before any child widgets exist\&.
 \fBReturn value\fR
 .PP
 The active ttk theme name\&.
+.PP
+.RS -4n
+\fBActiveDialog\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve only the innermost application form belonging to this session\&.
+.RS 4n
+\fBSESSIONOBJ ActiveDialog\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The current ModalDialog or empty for unrelated grabs and other windows\&.
 .PP
 .RS -4n
 \fBAddConsoleContexts\fR (::spicetracesurfer::gui::Session)
@@ -8393,7 +8593,7 @@ Keep the evaluator and its result source alive until the running script returns\
 \fBEditAxis\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Offer compatible traces from every source, using object IDs even when labels coincide\&.
+Offer public trace paths while retaining object identities for the callback\&.
 .RS 4n
 \fBSESSIONOBJ EditAxis\fP \fItrace\fP
 .br
@@ -9713,9 +9913,9 @@ PlotWindow owning the graph\&.
 \fBSelectAxis\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Resolve live paths only when the dialog is accepted\&.
+Resolve the original objects at acceptance even after a source rename\&.
 .RS 4n
-\fBSESSIONOBJ SelectAxis\fP \fItrace selected\fP
+\fBSESSIONOBJ SelectAxis\fP \fItrace targets selected\fP
 .br
 .RE
 .PP
@@ -9725,8 +9925,11 @@ Resolve live paths only when the dialog is accepted\&.
 trace
 Trace being edited\&.
 .TP
+targets
+Public choice keys mapped to the objects offered at opening\&.
+.TP
 selected
-Single selected object ID or the default entry\&.
+Single trace path or the default entry\&.
 .RE
 .PP
 .RS -4n
