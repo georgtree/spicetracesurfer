@@ -20,6 +20,17 @@ namespace eval ::sheettest {
         update
         return $sheet.table
     }
+    proc editors {table} {
+        # The two permanent title cells are independent of temporary editing windows.
+        return [lsearch -all -inline -not -glob [$table window names] {0,*}]
+    }
+    proc drag {heading delta} {
+        set x [expr {[winfo width $heading] - 2}]
+        event generate $heading <ButtonPress-1> -x $x -y 8
+        event generate $heading <B1-Motion> -x [expr {$x + $delta}] -y 8
+        event generate $heading <ButtonRelease-1> -x [expr {$x + $delta}] -y 8
+        update
+    }
     proc submit {key value} {
         lappend ::submitted $key $value
         return [expr {$value ne {}}]
@@ -33,7 +44,7 @@ test propertyEditor-1.1 {the table protects metadata without a separate detail e
     event generate $t <F2>
     $t activate 1,1
     event generate $t <F2>
-    list [winfo class $t] [$t cget -state] [$t get 1,1] [winfo exists .sheet.detail] [$t window names] $::submitted
+    list [winfo class $t] [$t cget -state] [$t get 1,1] [winfo exists .sheet.detail] [::sheettest::editors $t] $::submitted
 } -cleanup {
     destroy .sheet
 } -result {Table disabled {a [b] $c} 0 {} {}}
@@ -42,15 +53,45 @@ test propertyEditor-1.1-scrollbar {the vertical scrollbar spans only the scrolli
         -constraints displayAvailable -setup {
     set t [::sheettest::setup]
 } -body {
-    set top [winfo y .sheet.viewport]
-    set first [lindex [$t bbox 1,0] 1]
+    set top [winfo y .sheet.edge]
+    set first [expr {1 + [lindex [$t bbox 1,0] 1]}]
     list [expr {[winfo y .sheet.y] == $top + $first}] [expr {[winfo height .sheet.corner] == $first}] \
             [expr {[winfo height .sheet.y] + $first == [winfo height .sheet.edge]}] \
             [expr {[winfo width .sheet.edge] - [winfo width .sheet.viewport]}] \
             [expr {[winfo height .sheet.edge] - [winfo height .sheet.viewport]}]
 } -cleanup {
     destroy .sheet
-} -result {1 1 1 1 1}
+} -result {1 1 1 1 2}
+
+test propertyEditor-1.1-headings {native heading styling and draggable widths follow the scrolling cells} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+    ttk::treeview .reference
+    set call ::spicetracesurfer::gui::commands::Call
+} -body {
+    set result [list [lsort [$t window names]] [$t.property cget -style] [$t.value cget -style] \
+            [expr {[winfo height $t.property] == [.reference cget -headingheight]}]]
+    set start [winfo width $t.property]
+    ::sheettest::drag $t.property 25
+    set value [winfo width $t.value]
+    ::sheettest::drag $t.value -30
+    .sheet refreshStyle
+    update
+    lappend result [expr {[$call .sheet SheetColumn {column property}] == $start + 25}] \
+            [expr {[$call .sheet SheetColumn {column value}] == $value - 30}] \
+            [expr {[winfo width $t.value] == $value - 30}]
+    $call .sheet SheetColumn {column property width 410}
+    update
+    .sheet.viewport xview moveto 0.6
+    update
+    lappend result [winfo width $t.property] [expr {[winfo x $t.value] == [lindex [$t bbox 1,1] 0]}] \
+            [expr {[lindex [.sheet.viewport xview] 0] > 0}]
+    .sheet display Other {id {Identifier one}} {}
+    update
+    lappend result [expr {[winfo width $t.property] < 410}]
+} -cleanup {
+    destroy .sheet .reference
+} -result {{0,0 0,1} Treeview.Heading Treeview.Heading 1 1 1 1 410 1 1 1}
 
 test propertyEditor-1.2 {keyboard editing, rejection and successful retry in the same embedded window} \
         -constraints displayAvailable -setup {
@@ -60,7 +101,7 @@ test propertyEditor-1.2 {keyboard editing, rejection and successful retry in the
     event generate $t <F2>
     update
     set input $t.input
-    set result [list [$t window names] [winfo ismapped $input]]
+    set result [list [::sheettest::editors $t] [winfo ismapped $input]]
     $input delete 0 end
     event generate $input <Return>
     update
@@ -68,7 +109,7 @@ test propertyEditor-1.2 {keyboard editing, rejection and successful retry in the
     $input insert 0 {new [1]}
     event generate $input <Return>
     update
-    lappend result [$t window names] [$t get 2,1] $::submitted
+    lappend result [::sheettest::editors $t] [$t get 2,1] $::submitted
 } -cleanup {
     destroy .sheet
 } -result {2,1 1 1 original {} {new [1]} {name {} name {new [1]}}}
@@ -87,11 +128,11 @@ test propertyEditor-1.3 {choice selection, Escape and replacing the target disca
     update
     event generate $input <Escape>
     update
-    lappend result [$t window names]
+    lappend result [::sheettest::editors $t]
     .sheet edit name
     .sheet display Other {} {}
     update
-    lappend result [$t get 1,1] [$t window names] $::submitted
+    lappend result [$t get 1,1] [::sheettest::editors $t] $::submitted
 } -cleanup {
     destroy .sheet
 } -result {{long name} {} {} {} {mode {long name}}}
@@ -107,7 +148,7 @@ test propertyEditor-1.4 {double clicking embeds an entry in the value cell} \
         }
     }
     update
-    list [$t window names] [expr {[focus] eq "$t.input"}] [winfo ismapped $t.input]
+    list [::sheettest::editors $t] [expr {[focus] eq "$t.input"}] [winfo ismapped $t.input]
 } -cleanup {
     destroy .sheet
 } -result {2,1 1 1}

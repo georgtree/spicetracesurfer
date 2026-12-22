@@ -881,8 +881,10 @@ namespace eval ::spicetracesurfer::gui {
 
         `session propertyactive` returns a field key. Use `session propertysee` to reveal a
         row without starting an edit. Explicit activation cancels the current draft like a click.
-        Read-only fields support both operations. Column widths are requested pixels. Value
-        stretches into spare space, and displaying a new sheet remeasures both columns.
+        Read-only fields support both operations. The fixed headings use the Data tree's theme
+        and height. Drag the right edge of either heading or use `session propertycolumn`
+        to set its width in pixels. Value fills spare space until explicitly sized. Manual
+        widths survive edits and theme changes. Displaying a new sheet remeasures both columns.
         Navigation and table sizing are transient and excluded from recordings.
 
         ```tcl
@@ -6856,6 +6858,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 
 oo::class create ::spicetracesurfer::gui::PropertyEditor {
     variable Frame Table Cells Rows Apply Reset Key Index Viewport NaturalWidth Initial ChoiceKeys ExplicitChoice
+    variable ColumnDrag ManualWidths
     self method unknown {w args} {
         # Construct an editor at a widget path.
         #  w - Frame pathname or class method.
@@ -6876,8 +6879,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set Apply {}
         set Reset {}
         set Index {}
-        set Cells(0,0) Property
-        set Cells(0,1) Value
+        set ColumnDrag {}
+        set ManualWidths {}
         # TkTable scrolls by column. Pan the table in pixels to expose the end of wide cells.
         # Leave the tree field's right and bottom edges visible next to the scrollbars.
         ttk::frame $w.edge -style InspectorProperties.TFrame
@@ -6886,10 +6889,20 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set Table [::table $w.table -variable [my varname Cells] -cols 2 -rows 2 -titlerows 1\
                 -width 2 -height 8 -colstretchmode last -selectmode browse -selecttype row\
                 -state disabled -relief flat -borderwidth 0 -highlightthickness 0 -anchor w\
-                -padx 0 -pady 0 -ipadx 4 -resizeborders col -multiline 0\
+                -padx 0 -pady 0 -ipadx 4 -resizeborders none -multiline 0\
                 -yscrollcommand [list $w.y set]]
         ttk::label $w.title -anchor w -padding 4 -text {Choose Properties... from a menu}
         $Viewport create window 0 0 -anchor nw -window $Table -tags sheet
+        # Let TkTable position the themed headings just like any other embedded cell.
+        foreach id {0 1} column {property value} label {Property Value} {
+            set Cells(0,$id) $label
+            set heading [ttk::label $Table.$column -style Treeview.Heading -text $label -anchor center]
+            $Table window configure 0,$id -window $heading -sticky nsew -padx 0 -pady 0
+            bind $heading <Motion> [namespace code {my HeadingCursor %W %x}]
+            bind $heading <ButtonPress-1> [namespace code {my BeginResize %W %x %X}]
+            bind $heading <B1-Motion> [namespace code {my ResizeColumn %X}]
+            bind $heading <ButtonRelease-1> [namespace code {set ColumnDrag {}; my HeadingCursor %W %x}]
+        }
         bind $Viewport <Configure> [namespace code {my FitTable}]
         ttk::frame $w.corner
         ttk::scrollbar $w.y -orient vertical -command [list $Table yview]
@@ -6897,7 +6910,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         ttk::button $w.reset -text {Reset to defaults} -command [namespace code {my ResetSheet}]
         grid $w.title -row 0 -column 0 -columnspan 2 -sticky ew
         grid $w.edge -row 1 -column 0 -sticky nsew
-        grid $Viewport -row 1 -column 0 -sticky nsew -padx {0 1} -pady {0 1}
+        grid $Viewport -row 1 -column 0 -sticky nsew -padx {0 1} -pady 1
         grid $w.corner -row 1 -column 1 -sticky new
         grid $w.y -row 1 -column 1 -sticky ns
         grid $w.x -row 2 -column 0 -sticky ew
@@ -6936,15 +6949,22 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Match the classic table and its selection tags to the current ttk palette and fonts.
         set bg [ttk::style lookup Treeview -background {} white]
         set fg [ttk::style lookup TLabel -foreground {} black]
-        set header [ttk::style lookup TFrame -background {} $bg]
         set accent [ttk::style lookup Treeview -background {selected focus} #356893]
         set selected [ttk::style lookup Treeview -foreground {selected focus} white]
         set height [expr {[font metrics TkDefaultFont -linespace] + 12}]
         $Table configure -font TkDefaultFont -background $bg -foreground $fg -rowheight -$height
         # Extend the fixed heading over the scrollbar and track changes in the row height.
-        $Frame.corner configure -height $height
-        grid configure $Frame.y -pady [list $height 0]
-        $Table tag configure title -font TkHeadingFont -background $header -foreground $fg -relief flat -anchor w
+        # Treeview adds two pixels to the heading layout unless the theme sets an explicit height.
+        set heading [ttk::style lookup Treeview -headingheight]
+        if {$heading eq {} || [winfo pixels $Table $heading] <= 0} {
+            set heading [expr {[winfo reqheight $Table.property] + 2}]
+        } else {
+            set heading [winfo pixels $Table $heading]
+        }
+        $Table height 0 -$heading
+        set offset [expr {$heading + 1}]
+        $Frame.corner configure -height $offset
+        grid configure $Frame.y -pady [list $offset 0]
         foreach tag {sel active} {
             $Table tag configure $tag -background $accent -foreground $selected -relief flat
         }
@@ -6961,16 +6981,54 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
         incr label 12
         incr value 16
+        set label [dict getdef $ManualWidths property $label]
+        set value [dict getdef $ManualWidths value $value]
         $Table width 0 -$label 1 -$value
         set NaturalWidth [expr {$label + $value}]
         my FitTable
     }
     method FitTable {} {
         # Fill the viewport when the two columns fit and scroll the excess otherwise.
-        set width [expr {max($NaturalWidth, [winfo width $Viewport])}]
+        set width $NaturalWidth
+        if {![dict exists $ManualWidths value]} {
+            set width [expr {max($width, [winfo width $Viewport])}]
+        }
         set height [winfo height $Viewport]
         $Viewport itemconfigure sheet -width $width -height $height
         $Viewport configure -scrollregion [list 0 0 $width $height]
+    }
+    method HeadingCursor {heading x} {
+        # Resolve either side of the shared separator and the outer edge of Value.
+        #  heading - Embedded heading label.
+        #  x - Local pointer coordinate.
+        set column {}
+        if {$x >= [winfo width $heading] - 5} {
+            set column [winfo name $heading]
+        } elseif {$heading eq "$Table.value" && $x < 5} {
+            set column property
+        }
+        $heading configure -cursor [expr {$column eq {} ? {} : {sb_h_double_arrow}}]
+        return $column
+    }
+    method BeginResize {heading x rootX} {
+        # Capture the displayed width, including any spare space occupied by Value.
+        #  heading - Embedded heading label.
+        #  x - Local pointer coordinate.
+        #  rootX - Screen coordinate at the start of the drag.
+        set ColumnDrag {}
+        set column [my HeadingCursor $heading $x]
+        if {$column ne {}} {
+            set ColumnDrag [list $column $rootX [winfo width $Table.$column]]
+        }
+    }
+    method ResizeColumn {rootX} {
+        # Use screen coordinates so scrolling the canvas cannot change the drag distance.
+        #  rootX - Current pointer position on screen.
+        if {$ColumnDrag ne {}} {
+            lassign $ColumnDrag column start width
+            set pixels [expr {max(24, min(32767, $width + $rootX - $start))}]
+            my SheetColumn [dict create column $column width $pixels]
+        }
     }
     method ResetSheet {} {
         # Discard any draft before restoring the inspected object.
@@ -7002,6 +7060,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         } else {
             grid $Frame.reset -row 3 -column 0 -columnspan 2 -sticky ew -padx 4 -pady 4
         }
+        set ColumnDrag {}
+        set ManualWidths {}
         set Rows $rows
         set Apply $command
         $Frame.title configure -text $title
@@ -7057,6 +7117,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             if {$width < 1 || $width > 32767} {
                 error {Expected width from 1 to 32767 pixels}
             }
+            dict set ManualWidths [dict get $opts column] $width
             $Table width $id -$width
             set NaturalWidth [expr {abs([$Table width 0]) + abs([$Table width 1])}]
             my FitTable
