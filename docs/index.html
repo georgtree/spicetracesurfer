@@ -507,11 +507,11 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-a-trace-axis">Changing a trace axis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reloading-a-source">Reloading a source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-source">Removing a source</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automatic-y-axes">Automatic Y axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automatic-x-and-y-axes">Automatic X and Y axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axis-names-titles-and-ids">Axis names, titles and IDs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#editing-axis-properties">Editing axis properties</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#adding-and-removing-y-axes">Adding and removing Y axes</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-the-y-axis">Changing the Y axis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#adding-and-removing-axes">Adding and removing axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-waveform-axes">Changing waveform axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#from-a-trace-to-a-plotted-element">From a trace to a plotted element</a></li>
 </ul>
 </li>
@@ -689,7 +689,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotwindow"><code class="docutils literal notranslate"><span class="pre">PlotWindow</span></code></a><ul>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-spicetracesurfer-gui-plotwindow-automatic-y-axes">Automatic Y axes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-spicetracesurfer-gui-plotwindow-automatic-x-and-y-axes">Automatic X and Y axes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#virtual-events">Virtual events</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
@@ -701,8 +701,10 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#allocateaxis"><code class="docutils literal notranslate"><span class="pre">AllocateAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#appendaxis"><code class="docutils literal notranslate"><span class="pre">AppendAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applyelementedits"><code class="docutils literal notranslate"><span class="pre">ApplyElementEdits</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applymappings"><code class="docutils literal notranslate"><span class="pre">ApplyMappings</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applyoptions"><code class="docutils literal notranslate"><span class="pre">ApplyOptions</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applypreferences"><code class="docutils literal notranslate"><span class="pre">applyPreferences</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automapping"><code class="docutils literal notranslate"><span class="pre">AutoMapping</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#autopenstyle"><code class="docutils literal notranslate"><span class="pre">AutoPenStyle</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisbasename"><code class="docutils literal notranslate"><span class="pre">AxisBaseName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisdisplayname"><code class="docutils literal notranslate"><span class="pre">AxisDisplayName</span></code></a></li>
@@ -711,11 +713,13 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#id31"><code class="docutils literal notranslate"><span class="pre">axisKey</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axislabel"><code class="docutils literal notranslate"><span class="pre">AxisLabel</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisname"><code class="docutils literal notranslate"><span class="pre">axisName</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisnames"><code class="docutils literal notranslate"><span class="pre">AxisNames</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisownership"><code class="docutils literal notranslate"><span class="pre">axisOwnership</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisreferences"><code class="docutils literal notranslate"><span class="pre">axisReferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisreserved"><code class="docutils literal notranslate"><span class="pre">AxisReserved</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisscope"><code class="docutils literal notranslate"><span class="pre">AxisScope</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisserial"><code class="docutils literal notranslate"><span class="pre">AxisSerial</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axissides"><code class="docutils literal notranslate"><span class="pre">AxisSides</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisunmodified"><code class="docutils literal notranslate"><span class="pre">AxisUnmodified</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisvacant"><code class="docutils literal notranslate"><span class="pre">AxisVacant</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#canremoveaxis"><code class="docutils literal notranslate"><span class="pre">CanRemoveAxis</span></code></a></li>
@@ -759,14 +763,14 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#namedview"><code class="docutils literal notranslate"><span class="pre">namedView</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#newaxis"><code class="docutils literal notranslate"><span class="pre">NewAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#notify"><code class="docutils literal notranslate"><span class="pre">Notify</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateaxes"><code class="docutils literal notranslate"><span class="pre">PopulateAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateaxismenu"><code class="docutils literal notranslate"><span class="pre">PopulateAxisMenu</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateaxisproperties"><code class="docutils literal notranslate"><span class="pre">PopulateAxisProperties</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populatehiddenmenu"><code class="docutils literal notranslate"><span class="pre">PopulateHiddenMenu</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateyaxes"><code class="docutils literal notranslate"><span class="pre">PopulateYAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#postelementmenu"><code class="docutils literal notranslate"><span class="pre">PostElementMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#postgraphpreferences"><code class="docutils literal notranslate"><span class="pre">PostGraphPreferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#posttrackmenu"><code class="docutils literal notranslate"><span class="pre">PostTrackMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#prepareelementedit"><code class="docutils literal notranslate"><span class="pre">PrepareElementEdit</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#propertyaxes"><code class="docutils literal notranslate"><span class="pre">PropertyAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshelement"><code class="docutils literal notranslate"><span class="pre">RefreshElement</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshsourceelements"><code class="docutils literal notranslate"><span class="pre">refreshSourceElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arefreshtracelabels"><code class="docutils literal notranslate"><span class="pre">refreshTraceLabels</span></code></a></li>
@@ -1492,11 +1496,11 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-a-trace-axis">Changing a trace axis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reloading-a-source">Reloading a source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-source">Removing a source</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automatic-y-axes">Automatic Y axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automatic-x-and-y-axes">Automatic X and Y axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axis-names-titles-and-ids">Axis names, titles and IDs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#editing-axis-properties">Editing axis properties</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#adding-and-removing-y-axes">Adding and removing Y axes</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-the-y-axis">Changing the Y axis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#adding-and-removing-axes">Adding and removing axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-waveform-axes">Changing waveform axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#from-a-trace-to-a-plotted-element">From a trace to a plotted element</a></li>
 </ul>
 </li>
@@ -1674,7 +1678,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotwindow"><code class="docutils literal notranslate"><span class="pre">PlotWindow</span></code></a><ul>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-spicetracesurfer-gui-plotwindow-automatic-y-axes">Automatic Y axes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-spicetracesurfer-gui-plotwindow-automatic-x-and-y-axes">Automatic X and Y axes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#virtual-events">Virtual events</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
@@ -1686,8 +1690,10 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#allocateaxis"><code class="docutils literal notranslate"><span class="pre">AllocateAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#appendaxis"><code class="docutils literal notranslate"><span class="pre">AppendAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applyelementedits"><code class="docutils literal notranslate"><span class="pre">ApplyElementEdits</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applymappings"><code class="docutils literal notranslate"><span class="pre">ApplyMappings</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applyoptions"><code class="docutils literal notranslate"><span class="pre">ApplyOptions</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applypreferences"><code class="docutils literal notranslate"><span class="pre">applyPreferences</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automapping"><code class="docutils literal notranslate"><span class="pre">AutoMapping</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#autopenstyle"><code class="docutils literal notranslate"><span class="pre">AutoPenStyle</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisbasename"><code class="docutils literal notranslate"><span class="pre">AxisBaseName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisdisplayname"><code class="docutils literal notranslate"><span class="pre">AxisDisplayName</span></code></a></li>
@@ -1696,11 +1702,13 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#id31"><code class="docutils literal notranslate"><span class="pre">axisKey</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axislabel"><code class="docutils literal notranslate"><span class="pre">AxisLabel</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisname"><code class="docutils literal notranslate"><span class="pre">axisName</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisnames"><code class="docutils literal notranslate"><span class="pre">AxisNames</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisownership"><code class="docutils literal notranslate"><span class="pre">axisOwnership</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisreferences"><code class="docutils literal notranslate"><span class="pre">axisReferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisreserved"><code class="docutils literal notranslate"><span class="pre">AxisReserved</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisscope"><code class="docutils literal notranslate"><span class="pre">AxisScope</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisserial"><code class="docutils literal notranslate"><span class="pre">AxisSerial</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axissides"><code class="docutils literal notranslate"><span class="pre">AxisSides</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisunmodified"><code class="docutils literal notranslate"><span class="pre">AxisUnmodified</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisvacant"><code class="docutils literal notranslate"><span class="pre">AxisVacant</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#canremoveaxis"><code class="docutils literal notranslate"><span class="pre">CanRemoveAxis</span></code></a></li>
@@ -1744,14 +1752,14 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#namedview"><code class="docutils literal notranslate"><span class="pre">namedView</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#newaxis"><code class="docutils literal notranslate"><span class="pre">NewAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#notify"><code class="docutils literal notranslate"><span class="pre">Notify</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateaxes"><code class="docutils literal notranslate"><span class="pre">PopulateAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateaxismenu"><code class="docutils literal notranslate"><span class="pre">PopulateAxisMenu</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateaxisproperties"><code class="docutils literal notranslate"><span class="pre">PopulateAxisProperties</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populatehiddenmenu"><code class="docutils literal notranslate"><span class="pre">PopulateHiddenMenu</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateyaxes"><code class="docutils literal notranslate"><span class="pre">PopulateYAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#postelementmenu"><code class="docutils literal notranslate"><span class="pre">PostElementMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#postgraphpreferences"><code class="docutils literal notranslate"><span class="pre">PostGraphPreferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#posttrackmenu"><code class="docutils literal notranslate"><span class="pre">PostTrackMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#prepareelementedit"><code class="docutils literal notranslate"><span class="pre">PrepareElementEdit</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#propertyaxes"><code class="docutils literal notranslate"><span class="pre">PropertyAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshelement"><code class="docutils literal notranslate"><span class="pre">RefreshElement</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshsourceelements"><code class="docutils literal notranslate"><span class="pre">refreshSourceElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arefreshtracelabels"><code class="docutils literal notranslate"><span class="pre">refreshTraceLabels</span></code></a></li>

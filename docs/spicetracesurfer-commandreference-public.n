@@ -19,7 +19,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBaxis info\fP \fIplot axis ?-track track?\fP
 .br
-\fBaxis list\fP \fIplot ?-track track?\fP
+\fBaxis list\fP \fIplot ?-track track? ?-dimension x|y?\fP
 .br
 \fBaxis remove\fP \fIplot axis ?-track track?\fP
 .br
@@ -177,7 +177,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBelement -help\fP
 .br
-\fBelement axis\fP \fIplot axis ?-elements names?\fP
+\fBelement axis\fP \fIplot ?-x axis? ?-y axis? ?-elements names?\fP
 .br
 \fBelement clear\fP \fIplot\fP
 .br
@@ -191,7 +191,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBelement identify\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
 .br
-\fBelement info\fP \fIplot element\fP
+\fBelement info\fP \fIplot element Cartesian elements also report automapx and automapy\&. A false flag pins that scale across trace coordinate changes without fixing the underlying data vector\&.\fP
 .br
 \fBelement list\fP \fIplot\fP
 .br
@@ -535,25 +535,25 @@ The ensemble supports the following subcommands:
 List the operations available in this command group\&.
 .TP
 \fIadd\fP
-Create a persistent manual Y axis on an ordinary graph or one track\&.
+Create a persistent manual axis on an ordinary graph or one track\&. X axes span all tracks\&.
 .TP
 \fIconfigure\fP
-Read or edit the appearance and scale of one shared X axis or managed Y axis\&.
+Read or edit the appearance and scale of one managed X or Y axis\&.
 .TP
 \fIeditname\fP
-Open the Y axis name editor\&. Acceptance uses the normal axis rename recording path\&.
+Open the axis name editor\&. Acceptance uses the normal axis rename recording path\&.
 .TP
 \fIinfo\fP
 Read axis properties\&.
 .TP
 \fIlist\fP
-List axis names\&.
+List axis names or inspect one Axis properties submenu\&.
 .TP
 \fIremove\fP
-Remove an unused manual or extra Y axis\&.
+Remove an unused manual or extra axis\&.
 .TP
 \fIrename\fP
-Rename a managed Y axis without changing its RBC ID or quantity mapping\&.
+Rename a managed axis without changing its RBC ID or quantity mapping\&.
 .TP
 \fIreset\fP
 Restore the appearance and automatic linear range of one axis\&.
@@ -584,7 +584,7 @@ An empty string\&.
 \fBaxis add\fR (::commandReference::public)
 .RE
 .PP
-Create a persistent manual Y axis on an ordinary graph or one track\&.
+Create a persistent manual axis on an ordinary graph or one track\&. X axes span all tracks\&.
 .RS 4n
 \fBaxis add\fP \fIplot ?-name name? ?-side side? ?-track track? ?-title text?\fP
 .br
@@ -600,13 +600,13 @@ Plot title\&.
 Unique local name\&. Defaults to the first free numbered Axis name\&.
 .TP
 -side side
-Margin, left (default) or right\&.
+X uses bottom or top\&. Y uses left (default) or right\&.
 .TP
 -title text
 Independent display title, including an explicit empty string\&. Omit to follow the name\&.
 .TP
 -track track
-Destination track, defaulting to the first track on a track graph\&.
+Y only\&. Defaults to the first track on a track graph\&.
 .RE
 .PP
 \fBDescription\fR
@@ -615,13 +615,13 @@ Use the returned name with element axis\&. Automatic allocation skips manual axe
 .PP
 \fBReturn value\fR
 .PP
-The new local Y axis name\&.
+The new local axis name\&.
 .PP
 .RS -4n
 \fBaxis configure\fR (::commandReference::public)
 .RE
 .PP
-Read or edit the appearance and scale of one shared X axis or managed Y axis\&.
+Read or edit the appearance and scale of one managed X or Y axis\&.
 .RS 4n
 \fBaxis configure\fP \fIplot axis ?-track track? ?option?\fP
 .br
@@ -642,7 +642,7 @@ Public name or RBC ID\&.
 Reverse the axis direction\&.
 .TP
 -followname boolean
-Follow the Y axis name or freeze the current title\&.
+Follow the axis name or freeze the current title\&.
 .TP
 -hide boolean
 Hide the axis without removing its waveforms\&.
@@ -703,7 +703,7 @@ A dictionary with dash-prefixed keys, one value, or an empty string after editin
 \fBaxis editname\fR (::commandReference::public)
 .RE
 .PP
-Open the Y axis name editor\&. Acceptance uses the normal axis rename recording path\&.
+Open the axis name editor\&. Acceptance uses the normal axis rename recording path\&.
 .RS 4n
 \fBaxis editname\fP \fIplot axis ?-track track?\fP
 .br
@@ -716,7 +716,7 @@ plot
 Plot title\&.
 .TP
 axis
-Managed Y axis name or ID\&.
+Managed axis name or ID\&.
 .TP
 -track track
 Track scope for repeated names\&.
@@ -758,16 +758,16 @@ limits\&.
 .PP
 A dictionary with name, id, limits, title, min, max, logscale, hide and key\&.
 Also includes kind (default, extra, manual or unmanaged), side and track\&. The key is the automatic
-Y mapping or an empty list for unassigned, manual and unmanaged axes\&. Includes the settings
-accepted by axis configure\&. Only managed Y axes have a followname setting\&.
+quantity mapping or an empty list for unassigned, manual and unmanaged axes\&. Includes the settings
+accepted by axis configure\&. Only managed axes have a followname setting\&.
 .PP
 .RS -4n
 \fBaxis list\fR (::commandReference::public)
 .RE
 .PP
-List axis names\&.
+List axis names or inspect one Axis properties submenu\&.
 .RS 4n
-\fBaxis list\fP \fIplot ?-track track?\fP
+\fBaxis list\fP \fIplot ?-track track? ?-dimension x|y?\fP
 .br
 .RE
 .PP
@@ -777,9 +777,17 @@ List axis names\&.
 plot
 Plot title\&.
 .TP
+-dimension dimension
+Select x or y on an ordinary graph or track graph\&.
+.TP
 -track track
 Restrict to the track and shared X axes\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+The filtered lists include hidden axes in margin order\&. Without a track, y spans all
+tracks in display order\&. Omit the dimension to list all axes in scope\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -789,7 +797,7 @@ Names in scope\&. Repeated names across tracks use their unique IDs\&.
 \fBaxis remove\fR (::commandReference::public)
 .RE
 .PP
-Remove an unused manual or extra Y axis\&.
+Remove an unused manual or extra axis\&.
 .RS 4n
 \fBaxis remove\fP \fIplot axis ?-track track?\fP
 .br
@@ -820,7 +828,7 @@ An empty string\&.
 \fBaxis rename\fR (::commandReference::public)
 .RE
 .PP
-Rename a managed Y axis without changing its RBC ID or quantity mapping\&.
+Rename a managed axis without changing its RBC ID or quantity mapping\&.
 .RS 4n
 \fBaxis rename\fP \fIplot axis name ?-track track?\fP
 .br
@@ -866,12 +874,12 @@ axis
 Local axis name or RBC ID\&.
 .TP
 -track name
-Scope of a track Y axis\&.
+Scope of a track axis\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
-Preserve the name, placement, quantity and waveform mappings\&. Managed Y titles follow
+Preserve the name, placement, quantity and waveform mappings\&. Managed titles follow
 their names again\&. Manual axes remain manual\&.
 .PP
 \fBReturn value\fR
@@ -2408,7 +2416,7 @@ The ensemble supports the following subcommands:
 List the operations available in this command group\&.
 .TP
 \fIaxis\fP
-Assign plotted waveforms to an existing Y axis in the same graph or track\&.
+Pin one or both Cartesian scales, or restore automatic allocation for each waveform\&.
 .TP
 \fIclear\fP
 Clear the selection\&.
@@ -2472,9 +2480,9 @@ An empty string\&.
 \fBelement axis\fR (::commandReference::public)
 .RE
 .PP
-Assign plotted waveforms to an existing Y axis in the same graph or track\&.
+Pin one or both Cartesian scales, or restore automatic allocation for each waveform\&.
 .RS 4n
-\fBelement axis\fP \fIplot axis ?-elements names?\fP
+\fBelement axis\fP \fIplot ?-x axis? ?-y axis? ?-elements names?\fP
 .br
 .RE
 .PP
@@ -2484,21 +2492,23 @@ Assign plotted waveforms to an existing Y axis in the same graph or track\&.
 plot
 Plot title\&.
 .TP
-axis
-Local Y axis name or ID from axis list or the yaxes and y2axes fields of track info\&.
-.TP
 -elements names
-List of element names\&. Defaults to the current selection\&.
+Waveforms to change\&. Omit for the current selection\&.
+.TP
+-x axis
+Shared X axis name, ID or auto\&.
+.TP
+-y axis
+Local Y axis name, ID or auto\&. Targets must share a track\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
-The entire batch is validated before editing\&. Use element info to read mapy afterwards\&.
-An explicit empty list changes nothing\&. The X vectors and source traces are unaffected\&.
+Supply at least one dimension\&. Data vectors and omitted mappings remain unchanged\&.
 .PP
 \fBReturn value\fR
 .PP
-The requested element names, or an empty list when no mapping changed\&.
+Target element names, or an empty list when nothing changed\&.
 .PP
 .RS -4n
 \fBelement clear\fR (::commandReference::public)
@@ -2593,7 +2603,7 @@ Smith reference impedance in positive finite ohms or auto to follow the chart\&.
 .PP
 Use auto for any pen option to restore that field\&. Supply -label and -followlabel separately\&.
 Queries read the normal pen even while selected\&. Unavailable pen fields are omitted\&.
-Use element axis to change the Y mapping\&. Hiding clears selection for this waveform\&.
+Use element axis to change X or Y mappings\&. Hiding clears selection for this waveform\&.
 Use element hide or element show for batch visibility changes\&.
 .PP
 Omit settings to read all available options\&. Give one switch to read its value\&.
@@ -2686,7 +2696,7 @@ Search between samples\&.
 .PP
 Read element properties\&.
 .RS 4n
-\fBelement info\fP \fIplot element\fP
+\fBelement info\fP \fIplot element Cartesian elements also report automapx and automapy\&. A false flag pins that scale across trace coordinate changes without fixing the underlying data vector\&.\fP
 .br
 .RE
 .PP
@@ -5420,7 +5430,7 @@ member
 RAW plot name for rawplot or an element or axis reference\&.
 .TP
 -track track
-Track scope for an axis name\&.
+Track scope for a local Y axis name\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -6064,7 +6074,7 @@ Destination track, defaults to the first\&.
 .PP
 \fBDescription\fR
 .PP
-Uses the associated trace for X and the selected trace for Y\&. The plot or selected track assigns Y axes
+Uses the associated trace for X and the selected trace for Y\&. The plot assigns shared X and local Y axes
 by quantity and representation\&. Complex RAW frequency axes share a real calculation\&.
 Use element info to query its path in xdata\&. A stale result, incompatible axis or invalid
 track raises an error\&. The followTrace

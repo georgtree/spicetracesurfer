@@ -683,7 +683,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         #  kind - One of source, rawplot, trace, plot, element or axis.
         #  target - Source name, trace path or plot title.
         #  member - RAW plot name for rawplot or an element or axis reference.
-        #  -track track - Track scope for an axis name.
+        #  -track track - Track scope for a local Y axis name.
         #
         # Synopsis: kind target ?member? ?-track track?
         # Returns: An empty string.
@@ -2492,7 +2492,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
         #  -track name - Destination track, defaults to the first.
         #
-        # Uses the associated trace for X and the selected trace for Y. The plot or selected track assigns Y axes
+        # Uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
         # by quantity and representation. Complex RAW frequency axes share a real calculation.
         # Use `element info` to query its path in xdata. A stale result, incompatible axis or invalid
         # track raises an error. The `followTrace`
@@ -3728,7 +3728,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         #
         # Use `auto` for any pen option to restore that field. Supply -label and -followlabel separately.
         # Queries read the normal pen even while selected. Unavailable pen fields are omitted.
-        # Use `element axis` to change the Y mapping. Hiding clears selection for this waveform.
+        # Use `element axis` to change X or Y mappings. Hiding clears selection for this waveform.
         # Use `element hide` or `element show` for batch visibility changes.
         #
         # Omit settings to read all available options. Give one switch to read its value.
@@ -3771,6 +3771,8 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         # owner. For complex polar or Smith elements xdata is the sweep parameter and ydata is the original waveform.
         #
         # Synopsis: plot element
+        # Cartesian elements also report automapx and automapy. A false flag pins that scale
+        # across trace coordinate changes without fixing the underlying data vector.
         # Returns: A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
         # Track graphs also report track. All three plot types include followlabel, normal pen values
         # and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.
@@ -3788,8 +3790,13 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             error "Unknown element '$name'"
         }
         set result [dict create name $name selected [expr {$name in [$w selectedElements]}]]
-        dict set result mapy [$w axisName [$w graph element cget $name -mapy]]
-        foreach key {label pen mapx hideplot} {
+        foreach dimension {x y} {
+            dict set result map$dimension [$w axisName [$w graph element cget $name -map$dimension]]
+            if {[$w configure -type] in {graph trackgraph}} {
+                dict set result automap$dimension [Call $w AutoMapping $name $dimension]
+            }
+        }
+        foreach key {label pen hideplot} {
             dict set result $key [$w graph element cget $name -$key]
         }
         if {[$w configure -type] eq {trackgraph}} {
@@ -3911,31 +3918,48 @@ namespace eval ::spicetracesurfer::gui::commands::element {
     }
 
     proc Axis {session args} {
-        # Assign plotted waveforms to an existing Y axis in the same graph or track.
+        # Pin one or both Cartesian scales, or restore automatic allocation for each waveform.
         #  plot - Plot title.
-        #  axis - Local Y axis name or ID from `axis list` or the yaxes and y2axes fields of `track info`.
-        #  -elements names - List of element names. Defaults to the current selection.
+        #  -x axis - Shared X axis name, ID or auto.
+        #  -y axis - Local Y axis name, ID or auto. Targets must share a track.
+        #  -elements names - Waveforms to change. Omit for the current selection.
         #
-        # The entire batch is validated before editing. Use `element info` to read mapy afterwards.
-        # An explicit empty list changes nothing. The X vectors and source traces are unaffected.
-        #
-        # Synopsis: plot axis ?-elements names?
-        # Returns: The requested element names, or an empty list when no mapping changed.
-        set opts [Parse {element axis} {Assign waveforms to a Y axis} {
+        # Supply at least one dimension. Data vectors and omitted mappings remain unchanged.
+        # Synopsis: plot ?-x axis? ?-y axis? ?-elements names?
+        # Returns: Target element names, or an empty list when nothing changed.
+        set opts [Parse {element axis} {Assign X or Y scales to Cartesian waveforms} {
             {plot -help {Plot title}}
-            {axis -help {Destination Y axis name in the same graph or track}}
+            {-x= -help {Shared X axis name, ID or auto}}
+            {-y= -help {Local Y axis name, ID or auto}}
             {-elements= -type list -help {Element names, defaulting to the current selection}}
         } $args]
+        if {![dict exists $opts x] && ![dict exists $opts y]} {
+            error {Supply -x or -y or both}
+        }
         set w [dict get [Graph $session $opts] window]
+        if {[$w configure -type] ni {graph trackgraph}} {
+            error {Axis mapping requires a Cartesian graph or trackgraph}
+        }
         set elements [Elements $w $opts]
         if {![llength $elements]} {
             return {}
         }
-        set track {}
-        if {[$w configure -type] eq {trackgraph}} {
-            set track [$w graph element cget [lindex $elements 0] -track]
+        set mapping {}
+        foreach dimension {x y} {
+            if {![dict exists $opts $dimension]} {
+                continue
+            }
+            set name [dict get $opts $dimension]
+            set track {}
+            if {$dimension eq {y} && [$w configure -type] eq {trackgraph}} {
+                set track [$w graph element cget [lindex $elements 0] -track]
+            }
+            if {$name ne {auto}} {
+                set name [$w resolveAxis $name $track]
+            }
+            dict set mapping $dimension $name
         }
-        return [Call $w ChangeElementsAxis $elements [$w resolveAxis [dict get $opts axis] $track]]
+        return [Call $w ChangeElementsAxis $elements $mapping]
     }
 
     proc Remove {session args} {
@@ -3972,20 +3996,20 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
     }
 
     proc Add {session args} {
-        # Create a persistent manual Y axis on an ordinary graph or one track.
+        # Create a persistent manual axis on an ordinary graph or one track. X axes span all tracks.
         #  plot - Plot title.
-        #  -side side - Margin, `left` (default) or `right`.
-        #  -track track - Destination track, defaulting to the first track on a track graph.
+        #  -side side - X uses `bottom` or `top`. Y uses `left` (default) or `right`.
+        #  -track track - Y only. Defaults to the first track on a track graph.
         #  -name name - Unique local name. Defaults to the first free numbered Axis name.
         #  -title text - Independent display title, including an explicit empty string. Omit to follow the name.
         #
         # Use the returned name with `element axis`. Automatic allocation skips manual axes.
         #
         # Synopsis: plot ?-name name? ?-side side? ?-track track? ?-title text?
-        # Returns: The new local Y axis name.
-        set opts [Parse {axis add} {Add a manual Y axis} {
+        # Returns: The new local axis name.
+        set opts [Parse {axis add} {Add a manual axis} {
             {plot -help {Plot title}}
-            {-side= -enum {left right} -default left -help {Y axis margin}}
+            {-side= -enum {left right bottom top} -default left -help {Bottom/top for shared X, left/right for Y}}
             {-track= -default {} -help {Destination track}}
             {-name= -help {Unique axis name within this graph or track}}
             {-title= -help {Independent display title}}
@@ -3996,16 +4020,16 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
     }
 
     proc EditName {session args} {
-        # Open the Y axis name editor. Acceptance uses the normal `axis rename` recording path.
+        # Open the axis name editor. Acceptance uses the normal `axis rename` recording path.
         #  plot - Plot title.
-        #  axis - Managed Y axis name or ID.
+        #  axis - Managed axis name or ID.
         #  -track track - Track scope for repeated names.
         #
         # Synopsis: plot axis ?-track track?
         # Returns: An empty string without waiting for the edit.
-        set opts [Parse {axis editname} {Open the Y axis name editor} {
+        set opts [Parse {axis editname} {Open the axis name editor} {
             {plot -help {Plot title}}
-            {axis -help {Managed Y axis name or ID}}
+            {axis -help {Managed axis name or ID}}
             {-track= -default {} -help {Track scope}}
         } $args]
         set window [dict get [Graph $session $opts] window]
@@ -4015,7 +4039,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
     }
 
     proc Rename {session args} {
-        # Rename a managed Y axis without changing its RBC ID or quantity mapping.
+        # Rename a managed axis without changing its RBC ID or quantity mapping.
         #  plot - Plot title.
         #  axis - Current name or RBC ID.
         #  name - New name, unique within the graph or track.
@@ -4023,7 +4047,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         #
         # Synopsis: plot axis name ?-track track?
         # Returns: The new name.
-        set opts [Parse {axis rename} {Rename a Y axis} {
+        set opts [Parse {axis rename} {Rename an axis} {
             {plot -help {Plot title}}
             {axis -help {Current axis name or ID}}
             {name -help {New axis name}}
@@ -4035,7 +4059,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
     }
 
     proc Remove {session args} {
-        # Remove an unused manual or extra Y axis.
+        # Remove an unused manual or extra axis.
         #  plot - Plot title.
         #  axis - Local name or RBC ID.
         #  -track track - Disambiguate names shared by several tracks.
@@ -4044,9 +4068,9 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         #
         # Synopsis: plot axis ?-track track?
         # Returns: An empty string.
-        set opts [Parse {axis remove} {Remove an unused Y axis} {
+        set opts [Parse {axis remove} {Remove an unused axis} {
             {plot -help {Plot title}}
-            {axis -help {Y axis name}}
+            {axis -help {axis name}}
             {-track= -default {} -help {Track scope}}
         } $args]
         set w [dict get [Graph $session $opts] window]
@@ -4054,27 +4078,32 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
     }
 
     proc List {session args} {
-        # List axis names.
+        # List axis names or inspect one Axis properties submenu.
         #  plot - Plot title.
         #  -track track - Restrict to the track and shared X axes.
+        #  -dimension dimension - Select x or y on an ordinary graph or track graph.
         #
-        # Synopsis: plot ?-track track?
+        # The filtered lists include hidden axes in margin order. Without a track, y spans all
+        # tracks in display order. Omit the dimension to list all axes in scope.
+        #
+        # Synopsis: plot ?-track track? ?-dimension x|y?
         # Returns: Names in scope. Repeated names across tracks use their unique IDs.
         set opts [Parse {axis list} {List axis names} {
             {plot -help {Plot title}}
             {-track= -default {} -help {Track scope}}
+            {-dimension= -enum {x y} -help {List X or Y axes from Axis properties}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        return [dict values [$w axisReferences [dict get $opts track]]]
+        return [dict values [$w axisReferences [dict get $opts track] [dict getdef $opts dimension {}]]]
     }
 
     proc Reset {session args} {
         # Restore the appearance and automatic linear range of one axis.
         #  plot - Plot title.
         #  axis - Local axis name or RBC ID.
-        #  -track name - Scope of a track Y axis.
+        #  -track name - Scope of a track axis.
         #
-        # Preserve the name, placement, quantity and waveform mappings. Managed Y titles follow
+        # Preserve the name, placement, quantity and waveform mappings. Managed titles follow
         # their names again. Manual axes remain manual.
         #
         # Synopsis: plot axis ?-track name?
@@ -4089,12 +4118,12 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
     }
 
     proc Configure {session args} {
-        # Read or edit the appearance and scale of one shared X axis or managed Y axis.
+        # Read or edit the appearance and scale of one managed X or Y axis.
         #  plot - Ordinary graph or track graph title.
         #  axis - Public name or RBC ID.
         #  -track track - Scope for a repeated Y name.
         #  -title text - Independent display title. An empty string clears the title.
-        #  -followname boolean - Follow the Y axis name or freeze the current title.
+        #  -followname boolean - Follow the axis name or freeze the current title.
         #  -min value - Lower bound. Empty restores automatic scaling.
         #  -max value - Upper bound. Empty restores automatic scaling.
         #  -logscale boolean - Enable logarithmic scaling. Fixed bounds must be positive.
@@ -4124,7 +4153,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
             {axis -help {Axis name or ID}}
             {-track= -help {Track scope}}
             {-title= -help {Independent title, empty to clear}}
-            {-followname= -type boolean -help {Follow the Y axis name}}
+            {-followname= -type boolean -help {Follow the axis name}}
             {-min= -help {Minimum or empty for automatic}}
             {-max= -help {Maximum or empty for automatic}}
             {-logscale= -type boolean -help {Logarithmic scale}}
@@ -4159,8 +4188,8 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         # Synopsis: plot axis ?-track track?
         # Returns: A dictionary with name, id, limits, title, min, max, logscale, hide and key.
         # Also includes kind (default, extra, manual or unmanaged), side and track. The key is the automatic
-        # Y mapping or an empty list for unassigned, manual and unmanaged axes. Includes the settings
-        # accepted by `axis configure`. Only managed Y axes have a followname setting.
+        # quantity mapping or an empty list for unassigned, manual and unmanaged axes. Includes the settings
+        # accepted by `axis configure`. Only managed axes have a followname setting.
         set opts [Parse {axis info} {Read axis properties} {
             {plot -help {Plot title}}
             {axis -help {axis name}}

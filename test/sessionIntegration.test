@@ -1064,7 +1064,7 @@ test commands-1.4 {preferences, selection, navigation, validation and GUI-create
         element remove $p
         lappend summary [element list $p] [expr {{v(vdd)} in [trace list $src -rawplot plot0]}]
     }
-} -cleanup ::app::cleanup -result {1 1 {} 1 1 v(vdd) 0 plot plot 1 x 1 line1 {} 1}
+} -cleanup ::app::cleanup -result {1 1 {} 1 1 v(vdd) 0 plot plot 1 Time 1 line1 {} 1}
 
 test commands-1.5 {source a script, handle a literal help name and preserve unrelated procedures} \
         -constraints displayAvailable -setup {
@@ -1586,6 +1586,7 @@ test interactive-1.3 {trace picker cancellation and scoped axis dialog acceptanc
     set result [list [winfo exists $picker]]
     $picker.form.cancel invoke
     lappend result [catch {::app::axis editname $p Power}] [catch {::app::axis editname {Plot 1} x}]
+    ::app::dialog cancel
     ::app::axis editname $p Power -track $track
     set dialog [grab current .app]
     lappend result [$dialog value] [::app::record commands]
@@ -1595,7 +1596,7 @@ test interactive-1.3 {trace picker cancellation and scoped axis dialog acceptanc
     lappend result [expr {[::app::record stop] eq [list [list axis rename $p Power Watts -track $track]]}] \
             [expr {{Power} in [::app::axis list $p -track track1]}] \
             [expr {{Watts} in [::app::axis list $p -track $track]}]
-} -cleanup ::app::cleanup -result {1 1 1 Power {} 1 1 1}
+} -cleanup ::app::cleanup -result {1 1 0 Power {} 1 1 1}
 
 test dialogCommands-1.1 {TkCon drives the trace picker and records only the accepted axis} \
         -constraints displayAvailable -setup {
@@ -1628,6 +1629,7 @@ test dialogCommands-1.2 {correct an entry after a failed scoped axis rename with
     set track [::app::track add $p]
     ::app::axis add $p -name Power -track $track
     ::app::record start
+    ::app::dialog cancel
     ::app::axis editname $p Power -track $track
 } -body {
     set form [::app::dialog info]
@@ -2119,7 +2121,7 @@ test inlineDraft-1.5 {static and dynamic lists change only the active combobox u
     lappend result [::app::session propertydraft] [::app::record commands]
     ::app::session commitproperty
     lappend result [dict get [::app::session propertyinfo mapy] value] [::app::record stop]
-} -cleanup ::app::cleanup -result [list on 1 on 1 Power {} Power {{element axis {Plot 1} Power -elements line1}}]
+} -cleanup ::app::cleanup -result [list on 1 on 1 Power {} Power {{element axis {Plot 1} -y Power -elements line1}}]
 
 test propertyCommands-1.1 {query without revealing, reject invalid edits, follow names and forget deletion} \
         -constraints displayAvailable -setup {
@@ -2741,7 +2743,7 @@ test axisNames-1.1 {name, title and stable ID are independent and rename is repl
     set p {Plot 1}
     set name {Output [W] $a; λ}
     set w [::app::plotWindow]
-    set menu [[$w subwidget contextMenu] entrycget {Y axes} -menu]
+    set menu [[[$w subwidget contextMenu] entrycget Axes -menu] entrycget {Y axes} -menu]
 } -body {
     ::app::record start
     ::app::axis add $p -name Power
@@ -2783,7 +2785,7 @@ test axisNames-1.2 {repeated track names require scope and remain lossless in vi
     set result [list [catch {::app::axis info $p Power}] [catch {::app::axis remove $p Power}] \
             [catch {::app::axis add $p -name Power -track $t}] [catch {::app::view scale $p Power log}] \
             [expr {{Power} in [::app::axis list $p -track $t]}]]
-    ::app::element axis $p Power -elements $line
+    ::app::element axis $p -y Power -elements $line
     set info [::app::axis info $p Power -track $t]
     lappend result [dict get $info id] [dict get [::app::element info $p $line] mapy]
     set state [::app::view get $p]
@@ -2832,17 +2834,17 @@ test manualAxis-2.1 {ordinary menu and console axes record once and replay with 
     ::app::openSample
     set p {Plot 1}
     set w [::app::plotWindow]
-    set menu [[$w subwidget contextMenu] entrycget {Y axes} -menu]
+    set menu [[[$w subwidget contextMenu] entrycget Axes -menu] entrycget {Y axes} -menu]
     ::app::trace add $p {sample.csv signal}
 } -body {
     ::app::record start
     uplevel #0 [$menu cget -postcommand]
     set a [$menu invoke {Add right axis}]
     set b [::app::axis add $p -title {Power [W]}]
-    ::app::element axis $p $a -elements line1
+    ::app::element axis $p -y $a -elements line1
     set result [list $a $b [dict get [::app::axis info $p $b] title] [catch {::app::axis remove $p $a}] \
-            [catch {::app::axis add $p -track track1}] [catch {::app::axis add $p -side top}]]
-    ::app::element axis $p y -elements line1
+            [catch {::app::axis add $p -track track1}] [catch {::app::axis add $p -side invalid}]]
+    ::app::element axis $p -y y -elements line1
     ::app::axis remove $p $b
     uplevel #0 [$menu cget -postcommand]
     $menu.remove invoke {Right · Axis 1}
@@ -2863,7 +2865,7 @@ test manualAxis-2.2 {track context targets the clicked track and records explici
     set g [$w subwidget graph]
     set track [::app::track add $p]
     update
-    set menu [[$w subwidget contextMenu] entrycget {Y axes} -menu]
+    set menu [[[$w subwidget contextMenu] entrycget Axes -menu] entrycget {Y axes} -menu]
 } -body {
     ::app::record start
     ::testPopup $g <ButtonPress-3> -x 0 -y 0
@@ -2907,16 +2909,16 @@ test elementAxis-1.1 {menu remaps in place and records a replayable batch withou
     update
     set commands [::app::record stop]
     set after [::app::element info $p line1]
-    lappend result [expr {[dict replace $before mapy y2] eq $after}] [dict get [::app::axis info $p y2] hide] \
-            [lsort [::app::element selected $p]] [llength $commands] [lrange [lindex $commands 0] 0 3] \
-            [lsort [lindex $commands 0 5]]
-    ::app::element axis $p y
+    lappend result [expr {[dict replace $before mapy y2 automapy 0] eq $after}] [dict get [::app::axis info $p y2] hide] \
+            [lsort [::app::element selected $p]] [llength $commands] [lrange [lindex $commands 0] 0 4] \
+            [lsort [lindex $commands 0 6]]
+    ::app::element axis $p -y y
     ::app::element clear $p
     namespace eval ::app [lindex $commands 0]
     lappend result [dict get [::app::element info $p line2] mapy] [::app::element selected $p]
     set line [::app::trace add $p {sample.csv signal}]
     lappend result [dict get [::app::element info $p $line] mapy]
-} -cleanup ::app::cleanup -result {normal disabled normal 1 0 {line1 line2} 1 {element axis {Plot 1} y2} {line1 line2} y2 {} y}
+} -cleanup ::app::cleanup -result {normal normal normal 1 0 {line1 line2} 1 {element axis {Plot 1} -y y2} {line1 line2} y2 {} y}
 
 test elementAxis-1.2 {track menu uses both local margins and rejects mixed tracks before modification} \
         -constraints displayAvailable -setup {
@@ -2933,9 +2935,9 @@ test elementAxis-1.2 {track menu uses both local margins and rejects mixed track
     uplevel #0 [$menu cget -postcommand]
     set result [list [$menu entrycget {Change Y axis} -state]]
     ::app::record start
-    lappend result [catch {::app::element axis $p yRight1}] [catch {::app::element axis $p x -elements $a}] \
-            [catch {::app::element axis $p yRight1 -elements [list $a missing]}] \
-            [::app::element axis $p yRight1 -elements {}] [::app::element axis $p yAuto1 -elements $a] \
+    lappend result [catch {::app::element axis $p -y yRight1}] [catch {::app::element axis $p -y x -elements $a}] \
+            [catch {::app::element axis $p -y yRight1 -elements [list $a missing]}] \
+            [::app::element axis $p -y yRight1 -elements {}] [::app::element axis $p -y yAuto1 -elements $a] \
             [::app::record stop] [dict get [::app::element info $p $a] mapy]
     ::app::element select $p $b
     uplevel #0 [$menu cget -postcommand]
@@ -2945,9 +2947,9 @@ test elementAxis-1.2 {track menu uses both local margins and rejects mixed track
     set info [::app::element info $p $b]
     lappend result [dict get $info track] [dict get $info mapy]
     ::app::record start
-    ::app::element axis $p yAuto2
-    lappend result [expr {[::app::record stop] eq [list [list element axis $p yAuto2 -elements line2]]}] [dict get [::app::axis info $p yRight2] hide]
-} -cleanup ::app::cleanup -result [list disabled 1 1 1 {} {} {} yAuto1 1 {Right · yRight2} track2 yRight2 \
+    ::app::element axis $p -y yAuto2
+    lappend result [expr {[::app::record stop] eq [list [list element axis $p -y yAuto2 -elements line2]]}] [dict get [::app::axis info $p yRight2] hide]
+} -cleanup ::app::cleanup -result [list disabled 1 1 1 {} line1 {{element axis {Plot 2} -y yAuto1 -elements line1}} yAuto1 3 {Right · yRight2} track2 yRight2 \
         1 1]
 
 test axisAuto-1.1 {one recorded complex insertion maps magnitude and phase on either graph type} \
@@ -3125,7 +3127,7 @@ test configuration-1.1 {TkCon reads configurable fields and leaves no replay or 
                 [dict exists $saved view halo] [axis configure $p x -min] [dict get [plot info $p] inheritpreferences]
     }]
     lappend result [namespace eval $ns {info exists PropertyAfter}] [::app::record stop]
-} -cleanup ::app::cleanup -result {{-plotgrid -showplotlegend -showplottitles -tracelabelformat -tracklegendmode} 1 0 0 1 {} 1 0 {}}
+} -cleanup ::app::cleanup -result {{-plotgrid -showplotlegend -showplottitles -tracelabelformat -tracklegendmode} 1 0 1 1 {} 1 0 {}}
 
 test configuration-1.2 {track is an address and repeated axis names resolve independently} \
         -constraints displayAvailable -setup {
@@ -3161,7 +3163,7 @@ test configuration-1.3 {literal and empty values are edits, unsupported keys and
     lappend result [::app::view crosshairs $p -halo]
     ::app::plot configure $p -plotgrid on
     lappend result [::app::plot configure $p -plotgrid]
-    foreach cmd {{plot configure {Plot 1} -title} {axis configure {Plot 1} x -followname}
+    foreach cmd {{plot configure {Plot 1} -title} {axis configure {Plot 1} x -unknown}
             {element configure {Plot 1} line1 -pen} {view crosshairs {Plot 1} -unknown}
             {element configure {Plot 1} line1 -label bad -color} {plot configure {Plot 1} -plotgr}} {
         lappend result [catch {namespace eval ::app $cmd}]
@@ -5222,7 +5224,7 @@ test axisOwnership-1.1 {inspector, queries and recorded removal use the new trac
     lappend result [::app::propertyValue track] [::app::propertyValue side]
     lassign [::app::center $g track2] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
-    set axes [[$w subwidget contextMenu] entrycget {Y axes} -menu]
+    set axes [[[$w subwidget contextMenu] entrycget Axes -menu] entrycget {Y axes} -menu]
     $axes.remove invoke {Right · Power (Watts)}
     update
     lappend result [::app::record stop] [::app::session propertytarget]
@@ -5274,7 +5276,7 @@ test reset-1.2 {selected waveforms menu resets across tracks, keeping selection,
     set originals {}
     foreach track [list track1 $t] {
         set e [::app::trace add $p {sample.csv signal} -track $track]
-        ::app::element axis $p [expr {$track eq $t ? {yRight2} : {yRight1}}] -elements $e
+        ::app::element axis $p -y [expr {$track eq $t ? {yRight2} : {yRight1}}] -elements $e
         dict set originals $e [::app::element info $p $e]
         ::app::element configure $p $e -color red -label Custom -hideplot true -symbol circle -pixels 9 \
                 -outline red -fill {} -linewidth 5 -dashes {5 3}
@@ -5384,18 +5386,47 @@ test reset-1.6 {a failed second write rolls back earlier labels, visibility, pen
     list $code $message [expr {$before eq $actual}] [::app::record stop]
 } -cleanup ::app::cleanup -result {1 {second waveform failed} 1 {}}
 
+test axisProperties-1.0 {dimension lists follow nested properties menus and preserve interface-only navigation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p [::app::plot add -type trackgraph]
+    set t [::app::track add $p]
+    ::app::axis add $p -side bottom -name Sweep
+    foreach track [list track1 $t] {
+        ::app::axis add $p -track $track -name Output
+    }
+    set menu [[::app::plotWindow $p] subwidget contextMenu]
+} -body {
+    ::app::record start
+    set result {}
+    foreach label {{X axes} {Y axes} {Axis properties}} {
+        lappend result [catch {$menu index $label}]
+    }
+    set axes [$menu entrycget Axes -menu]
+    set xmenu [$axes entrycget {X axes} -menu]
+    uplevel #0 [$xmenu cget -postcommand]
+    [$xmenu entrycget {Axis properties} -menu] invoke {Bottom · Sweep}
+    update
+    lappend result [::app::session propertytarget] [::app::axis list $p -dimension x -track $t] \
+            [::app::axis list $p -dimension y -track $t] [::app::axis list $p -dimension y]
+    ::app::session properties axis $p Output -track $t
+    lappend result [::app::session propertytarget] [catch {::app::axis list $p -dimension z}] \
+            [catch {::app::axis list $p -dimension x -track missing}] [::app::record stop]
+} -cleanup ::app::cleanup -result [list 1 1 1 {axis {Plot 2} Sweep} {x Sweep x2} {yAuto2 Output yRight2} \
+        {yAuto1 yManual1 yRight1 yAuto2 yManual2 yRight2} {axis {Plot 2} Output -track track2} 1 1 {}]
+
 test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and explicit recording} \
         -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}
     set w [::app::plotWindow]
-    set menu [[$w subwidget contextMenu] entrycget {Axis properties} -menu]
+    set menu [[[$w subwidget contextMenu] entrycget Axes -menu] entrycget {Y axes} -menu]
     set editor [::app::widget properties]
     ::app::axis add $p -name Power
 } -body {
     ::app::record start
     uplevel #0 [$menu cget -postcommand]
-    $menu invoke {Left · Power}
+    [$menu entrycget {Axis properties} -menu] invoke {Left · Power}
     update
     set result [list [::app::propertyValue name] [::app::readOnly id] [::app::readOnly limits] [::app::propertyValue followname]]
     foreach {key value} {name Watts title {Power [W]} name Output min 1 max 10} {
@@ -5438,12 +5469,12 @@ test axisProperties-1.2 {track menus pin the correct local name and follow exter
     foreach track [list track1 $t] {
         ::app::axis add $p -track $track -name Voltage -side right
     }
-    set menu [[$w subwidget contextMenu] entrycget {Axis properties} -menu]
+    set menu [[[$w subwidget contextMenu] entrycget Axes -menu] entrycget {Y axes} -menu]
     update
 } -body {
     lassign [::app::center $g $t] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
-    $menu invoke {Right · Voltage}
+    [$menu entrycget {Axis properties} -menu] invoke {Right · Voltage}
     update
     set result [list [::app::propertyValue track] [::app::propertyValue id] [catch {::app::session properties axis $p Voltage}]]
     ::app::record start
@@ -5486,7 +5517,7 @@ test axisProperties-1.3 {X settings, atomic rollback, history and restoring auto
     ::app::axis configure $p x -min {} -max {}
     update
     lappend result [::app::propertyValue min] [::app::propertyValue max]
-} -cleanup ::app::cleanup -result {1 1 Time false always 4 6 2 true 1 1 1 1 1 {} Time {} {} false {} {}}
+} -cleanup ::app::cleanup -result {0 0 Time false always 4 6 2 true 1 1 1 1 1 {} Time {} {} false {} {}}
 
 test properties-1.1 {fixed side tabs, explicit source editing, validation, live identity and recording} \
         -constraints displayAvailable -setup {
@@ -5619,7 +5650,7 @@ test elementEdit-1.1 {edit the selected waveform through the inspector on either
         ::app::session commitproperty $right
         update
         set expected [list [list element configure $p $e -label {ADC [1]}] \
-                [list element configure $p $e -symbol diamond] [list element axis $p $right -elements $e]]
+                [list element configure $p $e -symbol diamond] [list element axis $p -y $right -elements $e]]
         lappend result [expr {[::app::record stop] eq $expected}] [::app::propertyValue label] [::app::propertyValue followlabel] \
                 [::app::propertyValue symbol] [expr {[::app::propertyValue mapy] eq $right}] [::app::propertyValue selected] \
                 [dict get [::app::plot info $p] inheritpreferences]
@@ -6082,7 +6113,7 @@ foreach kind {automatic manual} {
             ::app::openSample
             ::app::trace add $p {sample.csv signal}
             set name [::app::axis add $p -side right -name {Right signal}]
-            ::app::element axis $p $name -elements line1
+            ::app::element axis $p -y $name -elements line1
         }
         ::app::session properties axis $p $name
         update
@@ -6478,6 +6509,8 @@ test coordinates-1.3 {cross-source coordinate refresh and fallback preserve plot
     ::app::trace add $p $path
     ::app::trace add $polar $path
     set g [[::app::plotWindow $polar] subwidget graph]
+    ::app::axis add $p -side top -name Sweep
+    ::app::element axis $p -x Sweep -elements line2
 } -body {
     set result {}
     foreach action {initial reload remove} {
@@ -6488,6 +6521,9 @@ test coordinates-1.3 {cross-source coordinate refresh and fallback preserve plot
             ::app::data remove sweep.csv
         }
         set x [$g element cget line1 -param]
+        set scale [dict get [::app::element info $p line1] mapx]
+        lappend result [lindex [dict get [::app::axis info $p $scale] key] 1] \
+                [dict get [::app::element info $p line2] mapx]
         lappend result [$x index 0] [expr {[[::app::graph] element cget line1 -xdata] eq $x}] \
                 [expr {[[::app::graph] element cget line2 -xdata] eq $x}]
     }
@@ -6496,7 +6532,7 @@ test coordinates-1.3 {cross-source coordinate refresh and fallback preserve plot
     ::app::cleanup
     removeFile waveform.csv
     removeFile sweep.csv
-} -result {2.0 1 1 5.0 1 1 1.0 1 1 {}}
+} -result {imag Sweep 2.0 1 1 imag Sweep 5.0 1 1 {} Sweep 1.0 1 1 {}}
 
 test filterAxis-1.1 {separate axis and projection drafts share one mutation path and replay} \
         -constraints displayAvailable -setup {
@@ -6929,6 +6965,116 @@ test phaseUnits-1.1 {unit changes preserve samples, coordinate bindings and unit
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove
 }
+
+test xyAxis-1.1 {effective real X projections share their base quantity and Y keeps the real component} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::evaluate {
+        foreach kind {default real mag imag db ph} {
+            derive $kind {[trace sample.csv signal] * 2} -type voltage -representation $kind
+        }
+    }
+    set p {Plot 1}
+} -body {
+    set result {}
+    foreach kind {default real mag imag db ph} {
+        set path [list calculation $kind]
+        ::app::trace axis $path [list calculation [expr {$kind eq {default} ? {real} : {default}}]]
+        set line [::app::trace add $p $path]
+        set info [::app::element info $p $line]
+        foreach field {mapx mapy} {
+            lappend result [dict get [::app::axis info $p [dict get $info $field]] key]
+        }
+    }
+    foreach kind {mag imag db ph} {
+        ::app::trace axis {sample.csv signal} [list calculation $kind]
+        if {![info exists testLine]} {
+            set testLine [::app::trace add $p {sample.csv signal}]
+        }
+        set info [::app::element info $p $testLine]
+        lappend result [dict get [::app::axis info $p [dict get $info mapx]] key]
+    }
+    set result
+} -cleanup {
+    ::app::cleanup
+    removeFile sample.csv
+} -result {voltage voltage voltage {voltage real} voltage voltage voltage {voltage imag} voltage {voltage db} voltage phase voltage {voltage imag} {voltage db} phase}
+
+test xyAxis-1.2 {shared track X menu and inspector preserve data binding and record a replayable batch} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory xyRecording]
+    ::app::record start
+    ::app::openSample
+    set p [::app::plot add -type trackgraph]
+    set other [::app::track add $p]
+    set a [::app::trace add $p {sample.csv signal} -track track1]
+    set b [::app::trace add $p {sample.csv signal} -track $other]
+    set w [::app::plotWindow $p]
+    set menu [$w subwidget contextMenu]
+} -body {
+    set xmenu [[$menu entrycget Axes -menu] entrycget {X axes} -menu]
+    uplevel #0 [$xmenu cget -postcommand]
+    set id [$xmenu invoke {Add top axis}]
+    ::app::axis rename $p $id Sweep
+    ::app::element select $p [list $a $b]
+    set selected [$menu entrycget {Selected waveforms} -menu]
+    uplevel #0 [$selected cget -postcommand]
+    set axes [$selected entrycget {Change X axis} -menu]
+    $axes invoke {Top · Sweep}
+    set result [list [$selected entrycget {Change Y axis} -state] [lindex [::app::record commands] end]]
+    foreach line [list $a $b] {
+        set info [::app::element info $p $line]
+        lappend result [dict get $info mapx] [dict get $info automapx] [dict get $info automapy]
+    }
+    lappend result [catch {::app::axis remove $p Sweep}] [catch {::app::axis add $p -side top -track track1}] \
+            [catch {::app::element axis $p -x auto -y yRight1}]
+    ::app::session properties element $p $a
+    ::app::session editproperty mapx
+    ::app::session commitproperty auto
+    update
+    lappend result [dict get [::app::element info $p $a] automapx] [dict get [::app::element info $p $b] mapx]
+    ::app::track remove $p track1
+    lappend result [dict get [::app::axis info $p Sweep] side] [dict get [::app::axis info $p Sweep] track] \
+            [::integration::replay [file join $dir commands.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory xyRecording
+    removeFile sample.csv
+} -result [list disabled {element axis {Plot 2} -x Sweep -elements {line1 line2}} Sweep 0 1 Sweep 0 1 1 1 1 1 Sweep top {} {}]
+
+test xyAxis-1.3 {pinning both scales survives coordinate replacement and auto resolves the live vectors} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::evaluate {derive power {[trace sample.csv signal] * 2} -type power}
+    set p {Plot 1}
+    set path {sample.csv signal}
+    set e [::app::trace add $p $path]
+    ::app::axis add $p -name Sweep -side bottom
+    ::app::axis add $p -name Output
+} -body {
+    ::app::record start
+    ::app::element axis $p -elements $e -x Sweep -y Output
+    ::app::trace axis $path {calculation power}
+    set info [::app::element info $p $e]
+    set result [list [dict get $info mapx] [dict get $info mapy] [dict get $info xdata] \
+            [catch {::app::element axis $p -x Output -elements $e}] \
+            [catch {::app::element axis $p -x auto -y Sweep -elements $e}] \
+            [expr {[::app::element info $p $e] eq $info}]]
+    ::app::element axis $p -x auto -y auto -elements $e
+    set info [::app::element info $p $e]
+    lappend result [dict get $info mapx] [dict get $info automapx] [dict get $info automapy] \
+            [lindex [::app::record stop] 0]
+    ::app::axis remove $p Sweep
+    ::app::axis remove $p Output
+    ::app::trace axis $path default
+    lappend result [expr {"Power" ni [::app::axis list $p]}]
+} -cleanup {
+    ::app::cleanup
+    removeFile sample.csv
+} -result [list Sweep Output {calculation power} 1 1 1 Power 1 1 {element axis {Plot 1} -x Sweep -y Output -elements line1} 1]
 
 test coverage-1.1 {every public operation succeeds at least once outside help} -constraints fullIntegration -body {
     set missing {}

@@ -465,7 +465,7 @@ test plotWindow-axes-1.4 {scale toggling follows automatic axes without enabling
     lappend result [lsort [$toolbar getAxisActiveScale]]
     namespace eval [info object namespace .plot] {my DeleteElements [$Graph element names]}
     lappend result [lsort [$toolbar getAxisActiveScale]]
-} -cleanup ::pwtest::cleanup -result {{x y y2} {x y y2 yExtra1 yExtra2} {x y y2}}
+} -cleanup ::pwtest::cleanup -result {{x x2 y y2} {x x2 xExtra1 xExtra2 y y2 yExtra1 yExtra2} {x x2 y y2}}
 
 test plotWindow-axes-1.5 {scale toggling covers both track margins and survives track removal} \
         -constraints displayAvailable -setup {
@@ -479,7 +479,7 @@ test plotWindow-axes-1.5 {scale toggling covers both track margins and survives 
     set result [list [lsort [$toolbar getAxisActiveScale]]]
     .plot removeTrack $track
     lappend result [lsort [$toolbar getAxisActiveScale]]
-} -cleanup ::pwtest::cleanup -result {{x y yAuto1 yAuto2 yExtra1 yExtra2 yRight1 yRight2} {x y yAuto1 yRight1}}
+} -cleanup ::pwtest::cleanup -result {{x x2 xExtra1 xExtra2 y yAuto1 yAuto2 yExtra1 yExtra2 yRight1 yRight2} {x x2 y yAuto1 yRight1}}
 
 test plotWindow-axes-2.1 {manual moves protect vacant slots and preserve occupied keys} \
         -constraints displayAvailable -setup {
@@ -488,9 +488,9 @@ test plotWindow-axes-2.1 {manual moves protect vacant slots and preserve occupie
 } -body {
     ::pwtest::add $g voltage
     ::pwtest::add $g voltage
-    namespace eval $ns {my ChangeElementsAxis line1 y2}
+    namespace eval $ns {my ChangeElementsAxis line1 {y y2}}
     set result [list [.plot axisKey y2] [::pwtest::add $g current] [::pwtest::add $g voltage]]
-    namespace eval $ns {my ChangeElementsAxis {line1 line3} y}
+    namespace eval $ns {my ChangeElementsAxis {line1 line3} {y y}}
     lappend result [.plot axisKey y] [$g axis cget y2 -hide] [$g axis names yExtra*] [::pwtest::add $g current]
 } -cleanup ::pwtest::cleanup -result {{} yExtra1 y voltage 1 {} y2}
 
@@ -506,11 +506,82 @@ test plotWindow-axes-2.2 {a failed second remap restores the first element and r
     }}}
 } -body {
     set code [catch {
-        namespace eval [info object namespace .plot] {my ChangeElementsAxis {line1 line2} y2}
+        namespace eval [info object namespace .plot] {my ChangeElementsAxis {line1 line2} {y y2}}
     } message]
     list $code $message [$g element cget line1 -mapy] [$g element cget line2 -mapy] \
             [$g axis cget y2 -hide] [.plot axisKey y]
 } -cleanup ::pwtest::cleanup -result {1 {remap failed} y y 1 voltage}
+
+test plotWindow-xy-1.1 {X defaults, balanced extra margins, active scales and retention on both plot types} \
+        -constraints displayAvailable -body {
+    set result {}
+    foreach type {graph trackgraph} {
+        set g [::pwtest::make -type $type]
+        foreach typeName {time frequency voltage current} {
+            ::pwtest::add $g $typeName
+        }
+        lappend result [$g xaxis use] [$g x2axis use] [.plot axisKey x] [.plot axisKey x2] \
+                [expr {{xExtra2} in [[.plot subwidget graphtoolbar] getAxisActiveScale]}]
+        .plot renameAxis xExtra1 Sweep
+        $g marker create text -name keep -mapx xExtra2 -text here -coords {1 1}
+        namespace eval [info object namespace .plot] {my DeleteElements [$Graph element names]}
+        lappend result [.plot axisKey x] [$g axis cget x2 -hide] [.plot axisKey xExtra1] \
+                [catch {.plot removeAxis xExtra2}]
+        $g marker delete keep
+        .plot removeAxis xExtra2
+        .plot removeAxis xExtra1
+        lappend result [$g xaxis use] [$g x2axis use]
+        ::pwtest::cleanup
+    }
+    set result
+} -cleanup ::pwtest::cleanup -result [concat {*}[lrepeat 2 {{x xExtra1} {x2 xExtra2} time frequency 1 {} 1 voltage 1 x x2}]]
+
+test plotWindow-xy-1.2 {a failed combined edit rolls back mappings, flags and hidden margins} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    ::pwtest::add $g voltage
+    ::pwtest::add $g voltage
+    ::trace add execution $g enter {apply {{command operation} {
+        if {[lrange $command 1 end] eq {element configure line2 -mapx x2 -mapy y2}} {
+            error {combined remap failed}
+        }
+    }}}
+} -body {
+    set ns [info object namespace .plot]
+    set failed [catch {namespace eval $ns {my ChangeElementsAxis {line1 line2} {x x2 y y2}}} message]
+    list $failed $message [$g element cget line1 -mapx] [$g element cget line1 -mapy] \
+            [$g axis cget x2 -hide] [$g axis cget y2 -hide] [namespace eval $ns {set ManualMappings}]
+} -cleanup ::pwtest::cleanup -result {1 {combined remap failed} x y 1 1 {}}
+
+test plotWindow-xy-1.3 {shared X names cannot shadow repeated local names or the automatic policy} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    .plot addTrack
+} -body {
+    foreach track {track1 track2} {
+        .plot addAxis left $track {} Output
+    }
+    set x [.plot addAxis top {} {} Shared]
+    list [catch {.plot renameAxis $x Output}] [catch {.plot addAxis bottom {} {} auto}] \
+            [catch {.plot addAxis left track1 {} Shared}] [catch {.plot addAxis top track1}] \
+            [catch {.plot addAxis right track1 {} xManual2}] [.plot resolveAxis Shared track2]
+} -cleanup ::pwtest::cleanup -result {1 1 1 1 1 xManual1}
+
+test plotWindow-xy-1.4 {a second track grid retains its shared X axis after waveform removal} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type trackgraph]
+    set track [.plot addTrack]
+    foreach quantity {time voltage current} {
+        ::pwtest::add $g $quantity
+    }
+} -body {
+    $g track grid $track configure -mapx xExtra1
+    namespace eval [info object namespace .plot] {my DeleteElements [$Graph element names]}
+    set result [list [.plot axisKey xExtra1] [catch {.plot removeAxis xExtra1}]]
+    $g track grid $track configure -mapx x
+    .plot removeAxis xExtra1
+    lappend result [$g xaxis use]
+} -cleanup ::pwtest::cleanup -result {current 1 x}
 
 test manualAxis-1.1 {manual slots keep styling, interactive scaling and ownership when emptied} \
         -constraints displayAvailable -setup {
@@ -523,7 +594,7 @@ test manualAxis-1.1 {manual slots keep styling, interactive scaling and ownershi
     foreach quantity {voltage current power} {
         lappend result [::pwtest::add $g $quantity]
     }
-    namespace eval [info object namespace .plot] [list my ChangeElementsAxis line1 $axis]
+    namespace eval [info object namespace .plot] [list my ChangeElementsAxis line1 [dict create y $axis]]
     lappend result [catch {.plot removeAxis $axis}]
     namespace eval [info object namespace .plot] {my DeleteElements {line1 line2 line3}}
     lappend result [$g yaxis use] [.plot axisKey $axis] [::pwtest::add $g current]
@@ -534,7 +605,7 @@ test manualAxis-1.1 {manual slots keep styling, interactive scaling and ownershi
 test manualAxis-1.2 {marker, grid, default and external axes are protected in menus and methods} \
         -constraints displayAvailable -setup {
     set g [::pwtest::make]
-    set menu [[.plot subwidget contextMenu] entrycget {Y axes} -menu]
+    set menu [[[.plot subwidget contextMenu] entrycget Axes -menu] entrycget {Y axes} -menu]
     set axis [.plot addAxis right]
     $g axis create external
     $g marker create text -name note -text Note -coords {1 1} -mapy $axis
@@ -593,19 +664,23 @@ test manualAxis-1.4 {a retained extra can be explicitly removed and a failed del
 test plotWindow-axisProperties-1.1 {context requests include shared X and clicked Y IDs, even hidden ones} \
         -constraints displayAvailable -setup {
     lassign [::tracktest::setup] g tracks
-    set menu [[.plot subwidget contextMenu] entrycget {Axis properties} -menu]
+    set menu [[[.plot subwidget contextMenu] entrycget Axes -menu] entrycget {Y axes} -menu]
     set ::pwtest::events {}
     bind .plot <<PlotWindowProperties>> {::pwtest::record %d}
     .plot addTrack
     update
 } -body {
     ::tracktest::post $g track2
-    $menu invoke {Right · yRight2}
-    set result [list [catch {$menu index {Left · yAuto1}}]]
+    [$menu entrycget {Axis properties} -menu] invoke {Right · yRight2}
+    set properties [$menu entrycget {Axis properties} -menu]
+    set result [list [catch {$properties index {Left · yAuto1}}] [catch {$properties index {Bottom · x}}]]
     ::testPopup $g <ButtonPress-3> -x 0 -y 0
-    $menu invoke {Bottom · x}
-    lappend result [catch {$menu index {Right · yRight2}}] [lmap data $::pwtest::events {dict get $data axis}]
-} -cleanup ::tracktest::cleanup -result {1 1 {yRight2 x}}
+    set xmenu [[[.plot subwidget contextMenu] entrycget Axes -menu] entrycget {X axes} -menu]
+    uplevel #0 [$xmenu cget -postcommand]
+    set horizontal [$xmenu entrycget {Axis properties} -menu]
+    $horizontal invoke {Bottom · x}
+    lappend result [catch {$horizontal index {Right · yRight2}}] [$menu entrycget 0 -label] [lmap data $::pwtest::events {dict get $data axis}]
+} -cleanup ::tracktest::cleanup -result {1 1 1 {No track at pointer} {yRight2 x}}
 
 test plotWindow-axisProperties-1.2 {an edited extra survives cleanup and retains its quantity key} \
         -constraints displayAvailable -setup {

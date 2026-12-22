@@ -329,15 +329,19 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ addTrack\fP \fI?anchor? ?side?\fP
 .br
-\fBPLOTWINDOWOBJ AllocateAxis\fP \fItrace track\fP
+\fBPLOTWINDOWOBJ AllocateAxis\fP \fItrace track dimension\fP
 .br
 \fBPLOTWINDOWOBJ AppendAxis\fP \fItrack side kind title\fP
 .br
 \fBPLOTWINDOWOBJ ApplyElementEdits\fP \fIelements options ?reset?\fP
 .br
+\fBPLOTWINDOWOBJ ApplyMappings\fP \fIelements mapping ?inputs? ?options?\fP
+.br
 \fBPLOTWINDOWOBJ ApplyOptions\fP \fIoptions reason ?args?\fP
 .br
 \fBPLOTWINDOWOBJ applyPreferences\fP \fIoptions ?args?\fP
+.br
+\fBPLOTWINDOWOBJ AutoMapping\fP \fIelement dimension\fP
 .br
 \fBPLOTWINDOWOBJ AutoPenStyle\fP \fIpen\fP
 .br
@@ -347,7 +351,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ AxisFollowsName\fP \fIaxis\fP
 .br
-\fBPLOTWINDOWOBJ AxisKey\fP \fItrace\fP
+\fBPLOTWINDOWOBJ AxisKey\fP \fItrace dimension\fP
 .br
 \fBPLOTWINDOWOBJ axisKey\fP \fIaxis\fP
 .br
@@ -355,15 +359,19 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ axisName\fP \fIaxis\fP
 .br
+\fBPLOTWINDOWOBJ AxisNames\fP \fItrack\fP
+.br
 \fBPLOTWINDOWOBJ axisOwnership\fP \fIaxis\fP
 .br
-\fBPLOTWINDOWOBJ axisReferences\fP \fI?track?\fP
+\fBPLOTWINDOWOBJ axisReferences\fP \fI?track? ?dimension?\fP
 .br
 \fBPLOTWINDOWOBJ AxisReserved\fP \fIname\fP
 .br
 \fBPLOTWINDOWOBJ AxisScope\fP \fItrack\fP
 .br
 \fBPLOTWINDOWOBJ AxisSerial\fP \fIaxis\fP
+.br
+\fBPLOTWINDOWOBJ AxisSides\fP \fIdimension\fP
 .br
 \fBPLOTWINDOWOBJ AxisUnmodified\fP \fIaxis\fP
 .br
@@ -373,7 +381,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ CanRemoveTrack\fP \fItrack\fP
 .br
-\fBPLOTWINDOWOBJ ChangeElementsAxis\fP \fIelements axis\fP
+\fBPLOTWINDOWOBJ ChangeElementsAxis\fP \fIelements mapping\fP
 .br
 \fBPLOTWINDOWOBJ ChangeElementsX\fP
 .br
@@ -415,7 +423,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ EditGraphPreference\fP \fIkey\fP
 .br
-\fBPLOTWINDOWOBJ ElementAxes\fP \fIelements\fP
+\fBPLOTWINDOWOBJ ElementAxes\fP \fIelements dimension\fP
 .br
 \fBPLOTWINDOWOBJ ElementProperties\fP \fIelement\fP
 .br
@@ -451,21 +459,21 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ Notify\fP \fIevent data\fP
 .br
-\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements\fP
+\fBPLOTWINDOWOBJ PopulateAxes\fP \fImenu track dimension\fP
 .br
-\fBPLOTWINDOWOBJ PopulateAxisProperties\fP \fImenu track\fP
+\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements dimension\fP
 .br
 \fBPLOTWINDOWOBJ PopulateHiddenMenu\fP \fImenu hidden\fP
-.br
-\fBPLOTWINDOWOBJ PopulateYAxes\fP \fImenu track\fP
 .br
 \fBPLOTWINDOWOBJ PostElementMenu\fP \fImenu titleIndex requirements\fP
 .br
 \fBPLOTWINDOWOBJ PostGraphPreferences\fP
 .br
-\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes properties menu X Y ?args?\fP
+\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes menu X Y ?args?\fP
 .br
 \fBPLOTWINDOWOBJ PrepareElementEdit\fP \fIelement options uses\fP
+.br
+\fBPLOTWINDOWOBJ PropertyAxes\fP \fIdimension track\fP
 .br
 \fBPLOTWINDOWOBJ RefreshElement\fP \fIelement x y follow\fP
 .br
@@ -705,7 +713,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ EditProperty\fP \fIfield\fP
 .br
-\fBSESSIONOBJ ElementAxisChoices\fP \fIwindow element\fP
+\fBSESSIONOBJ ElementAxisChoices\fP \fIwindow element dimension\fP
 .br
 \fBSESSIONOBJ EvaluateScript\fP \fIscript\fP
 .br
@@ -1233,7 +1241,7 @@ set halo [view crosshairs $p -halo]
 .RE
 .PP
 The three configure dictionaries use dash-prefixed keys\&. They omit unavailable fields,
-such as -followname on X axes\&. Asking for an unavailable or unknown switch raises an error\&.
+such as -followname on unmanaged axes\&. Asking for an unavailable or unknown switch raises an error\&.
 A selected waveform reports its normal pen\&. Use info for extra fields such as the pen name,
 pane placement and displayed axis limits\&. The view crosshairs dictionary keeps the bare
 keys used by plot info, so dict get [view crosshairs $p] halo gives the same value as
@@ -1274,7 +1282,7 @@ its widget key and label alongside Data and Properties\&.
 The GUI requires Tktable 2\&.12 or later in the 2\&.x series\&. Loading the data model and generating
 documentation do not require the extension\&. Open \fBProperties\&.\&.\&.\fP on a data tree row, in
 \fBGraph preferences\fP, or under \fBSelected waveforms\fP with one waveform selected\&.
-Use \fBAxis properties\fP to inspect an axis on an ordinary graph or track graph\&.
+Use \fBAxes → X axes → Axis properties\fP or \fBAxes → Y axes → Axis properties\fP on Cartesian plots\&.
 An explicit request reveals the pane and selects the Properties page\&. Tree selection, waveform
 selection and returning to Data leave the inspected target unchanged\&. Deleting the object clears
 the sheet\&. Opening a file returns to Data\&.
@@ -1423,7 +1431,7 @@ immediately\&. Use the last column in scripts that already know the intended val
 │ trace editaxis path                    │ Trace axis chooser                │ trace axis             │
 │ tab editname tab                       │ Visible tab                       │ tab rename             │
 │ plot editname plot                     │ Visible docked or floating header │ plot rename            │
-│ axis editname plot axis ?-track track? │ Managed Y axis                    │ axis rename            │
+│ axis editname plot axis ?-track track? │ Managed axis                      │ axis rename            │
 └────────────────────────────────────────┴───────────────────────────────────┴────────────────────────┘
 .fi
 .RE
@@ -1518,18 +1526,18 @@ containing spaces\&. Only graph labels use arrows as separators\&.
 .PP
 .RS 4n
 .nf
-┌──────────┬────────────────────────────────────────────────────────┬───────────────────────────────────────────┐
-│ Target   │ Editable fields                                        │ Command used for edits                    │
-├──────────┼────────────────────────────────────────────────────────┼───────────────────────────────────────────┤
-│ Source   │ Name when renaming is enabled                          │ data rename                               │
-│ RAW plot │ None                                                   │ Read-only metadata                        │
-│ Trace    │ Calculation name, axis and complex X representation    │ trace rename, trace axis                  │
-│ Plot     │ Title, inheritance, legend, grid and label settings    │ plot rename, plot inherit, plot configure │
-│ Plot     │ Crosshair mode, closest format and search options      │ view crosshairs                           │
-│ Element  │ Legend label, visibility, line and symbol style        │ element configure                         │
-│ Element  │ Selection and Y axis within the current graph or track │ element select, element axis              │
-│ Axis     │ Y name, title, scale, limits, visibility and ticks     │ axis rename, axis configure               │
-└──────────┴────────────────────────────────────────────────────────┴───────────────────────────────────────────┘
+┌──────────┬─────────────────────────────────────────────────────┬───────────────────────────────────────────┐
+│ Target   │ Editable fields                                     │ Command used for edits                    │
+├──────────┼─────────────────────────────────────────────────────┼───────────────────────────────────────────┤
+│ Source   │ Name when renaming is enabled                       │ data rename                               │
+│ RAW plot │ None                                                │ Read-only metadata                        │
+│ Trace    │ Calculation name, axis and complex X representation │ trace rename, trace axis                  │
+│ Plot     │ Title, inheritance, legend, grid and label settings │ plot rename, plot inherit, plot configure │
+│ Plot     │ Crosshair mode, closest format and search options   │ view crosshairs                           │
+│ Element  │ Legend label, visibility, line and symbol style     │ element configure                         │
+│ Element  │ Selection, shared X axis and graph or track Y axis  │ element select, element axis              │
+│ Axis     │ Name, title, scale, limits, visibility and ticks    │ axis rename, axis configure               │
+└──────────┴─────────────────────────────────────────────────────┴───────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -1652,7 +1660,7 @@ plot reset $p
 .RE
 .PP
 Axis reset is available in Properties and the console\&. Use -track for a local Y name\&.
-The axis returns to automatic limits and linear scale\&. Managed Y titles follow the current
+The axis returns to automatic limits and linear scale\&. Managed titles follow the current
 name again\&. Unused secondary default slots start hidden\&. Reset clears edit protection so
 automatic axes can be recycled on subsequent waveform removal\&. Manual axes remain manual\&.
 Reset never deletes or reallocates an axis\&.
@@ -1750,8 +1758,8 @@ waveforms even when the plot legend itself is switched off\&.
 \fBWaveform properties\fR
 .PP
 On any plot, select one waveform with Ctrl+click and open \fBSelected waveforms → Properties\&.\&.\&.\fP\&.
-Ordinary and track graphs also offer a Y axis list using the margins of that waveform's
-own graph or track\&. Changing it affects only the inspected waveform, even if the selection
+Ordinary and track graphs also offer shared X and local Y axis lists\&.
+Changing either one affects only the inspected waveform, even if the selection
 later changes\&. Hide waveform keeps its legend entry\&. Clear selection to see the normal pen
 without the active highlight\&.
 .PP
@@ -2471,7 +2479,7 @@ trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .IP [4]
 \fBResolve and validate\&.\fP The trace add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. For complex coordinates, Session PlotProjections requests each needed projection from the evaluator\&. The evaluator resolves the real sweep, then PlotWindow addElement selects the RBC vector options\&. All insertions belong to one recording operation\&.
 .IP [5]
-\fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addElement, which obtains the vectors, selects a local Y axis and creates the pen and RBC element\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
+\fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addElement, which obtains the vectors, selects both scales and creates the pen and RBC element\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
 .IP [6]
 \fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the element name or ordered pair\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. GuiAction reports the error once at the GUI boundary\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
 .PP
@@ -2644,7 +2652,7 @@ Use dialog select default to restore the default axis\&. The picker keeps its op
 paths as keys and resolves the original objects at submission\&. A rename therefore uses the
 new path in the recording\&. Removing a candidate and reusing its name cannot redirect the edit\&.
 .PP
-For an existing Y axis, submit literal text instead\&.
+For an existing axis, submit literal text instead\&.
 .PP
 .RS 4n
 .nf
@@ -2935,66 +2943,77 @@ elements whose Y vector belongs to the source\&. When only X disappears, an elem
 an override switches to a compatible default if available\&. Otherwise the element is removed\&.
 The plot retains tracks, default axes and unrelated elements\&. Recording captures one data remove
 command using the current name\&. Replay performs the same cleanup\&.
-.SS "AUTOMATIC Y AXES"
+.SS "AUTOMATIC X AND Y AXES"
 .PP
-Each ordinary graph and each individual track has its own set of vertical scales\&. The plot window
-chooses a scale when inserting an element\&. The trace's -axis still supplies X\&. Changing a legend
-label, renaming a source or plotting the same trace elsewhere does not change existing mappings\&.
+On Cartesian plots, choosing the X \fBsamples\fP and choosing their \fBscale\fP are separate
+operations\&. trace axis supplies the coordinate trace and projection\&. PlotWindow classifies
+the resulting real trace for X and the plotted trace for Y\&. It applies the same rules to
+file data, evaluator results and generated projections\&. Polar and Smith plots bypass allocation\&.
 .PP
-The first distinct quantity takes the left axis and the second reveals the right axis\&. For example,
-plotting current before voltage puts current on the left\&. A third quantity such as power gets an
-extra axis on the side with fewer axes, preferring the left on ties\&. A matching axis always takes
-precedence over an empty slot\&. Track graphs require RBC support for both -yaxes and -y2axes\&.
+A graph shares its X axes across all tracks\&. Each track owns its Y axes\&. On each dimension
+a matching key wins over a free slot\&. X starts at the bottom (x) and reveals the top
+(x2) for the next distinct key\&. Y starts on the left and reveals the right next\&. Further
+keys add axes on the less populated margin, preferring bottom or left on ties\&.
 .PP
-The lookup key uses the trimmed, lower-case trace type\&. An empty type becomes unknown\&.
-The same rules apply to file traces, evaluator results and automatic projections\&.
-.TP
-\(bu
-default and mag share the quantity key, for example voltage\&.
-.TP
-\(bu
-ph uses phase for degrees, including manually tagged results\&. Automatic radian results use phase radians so the two scales can coexist on one plot or track\&.
-.TP
-\(bu
-real, imag and db each append a separate component to the quantity, for example voltage imag\&.
+The quantity Q is the trimmed, lower-case trace type, or unknown for an empty type\&.
+Keys are Tcl lists\&. For example, a real voltage sweep and an unprojected voltage sweep
+share the X key voltage\&. On Y their keys are voltage real and voltage\&. This rule
+applies to every quantity\&. Phase groups different quantities by angular unit\&.
 .PP
-Inspect an element's actual axis, its assignment and both margins of a track from the app console\&.
+.RS 4n
+.nf
+┌────────────────┬───────────────┬───────────────┐
+│ Representation │ X key         │ Y key         │
+├────────────────┼───────────────┼───────────────┤
+│ default        │ Q             │ Q             │
+│ real           │ Q             │ Q real        │
+│ mag            │ Q             │ Q             │
+│ imag           │ Q imag        │ Q imag        │
+│ db             │ Q db          │ Q db          │
+│ ph degrees     │ phase         │ phase         │
+│ ph radians     │ phase radians │ phase radians │
+└────────────────┴───────────────┴───────────────┘
+.fi
+.RE
+.PP
+Inspect both keys after inserting a complex waveform\&.
 .PP
 .RS 4n
 .nf
 set p [plot add -type trackgraph]
 set lines [trace add $p {ac_multiplot\&.raw plot0 v(1)} -track track1]
 foreach line $lines {
-    set y [dict get [element info $p $line] mapy]
-    puts [list $line $y [dict get [axis info $p $y] key]]
+    set info [element info $p $line]
+    foreach field {mapx mapy} {
+        set name [dict get $info $field]
+        puts [list $line $field $name [dict get [axis info $p $name -track track1] key]]
+    }
 }
-track info $p track1
 .fi
 .RE
 .PP
-Recording stores the trace insertion\&. Replay selects axes in insertion order\&. Removing the last
-element on an unused scale clears a default slot or deletes an extra axis\&. An empty right slot
-is hidden\&. Markers retain their axes and a grid can retain an extra axis\&. A changed title, fixed
-bounds or logarithmic scale preserves the assignment even after the last element is removed\&.
-Axes created outside the plot window are excluded from allocation\&. Removing a track also removes
-its generated axes\&.
+Recording stores the insertion\&. Replay allocates scales in insertion order\&. After coordinate
+changes or reload, resolve automatic mappings from the live vectors\&. A manual choice pins
+just that dimension on that waveform\&. Store only these exceptions in ManualMappings\&.
+Read the actual IDs from RBC's -mapx and -mapy and the sides from the margin lists\&.
 .PP
-The graph supplies both Y margins through yaxis use and y2axis use\&. Each track supplies
-its own -yaxes and -y2axes lists\&. Resolve placement from those lists when needed\&. Before
-deleting a track, collect its remaining axes after waveform cleanup and release only registered
-axes once RBC has detached them\&. During track creation, keep the IDs allocated so far locally
-so rollback can also handle a failure before the track exists\&.
+Removing or moving the last waveform frees an unedited default slot and hides a vacant
+secondary slot\&. Unused extra axes are deleted\&. Markers retain their axes and a graph or
+track grid can retain an extra axis\&. Renaming, changing appearance, setting bounds or
+selecting log scale preserves the assignment\&. Manual axes survive until explicitly removed\&.
+Removing a track releases its waveforms before deleting its own Y axes\&. Other tracks keep
+their shared X mappings\&.
 .SS "AXIS NAMES, TITLES AND IDS"
 .PP
-A managed Y axis has a stable RBC ID, a public name and a title drawn beside the scale\&.
-The public name appears in the axis, waveform and autoscale menus\&. Use \fBY axes → Rename axis\fP
+A managed axis has a stable RBC ID, a public name and a title drawn beside the scale\&.
+The public name appears in the axis, waveform and autoscale menus\&. Use \fBRename axis\fP in either axis menu
 or axis rename to change it\&. The title follows the name unless supplied explicitly, including
-an empty title\&. Automatic phase axes initially display the unit in their title\&. Unnamed slots,
-X axes and unmanaged axes use their RBC IDs\&. The toolbar requires RBC's -axislabelcommand\&.
+an empty title\&. Automatic phase axes initially display the unit in their title\&. Unnamed slots
+and unmanaged axes use their RBC IDs\&. The toolbar requires RBC's -axislabelcommand\&.
 .PP
-Names are literal, case-sensitive and unique within an ordinary graph or one track\&. Empty
-names, native IDs and numbered IDs starting with yAuto, yRight, yExtra or yManual are
-reserved\&. If a quantity name is taken, allocation tries a numbered suffix such as Voltage 1\&.
+Names are literal, case-sensitive and unique within an ordinary graph or one track\&. A shared
+X name must be unique across all tracks\&. Empty names, auto, native IDs and generated
+ID families such as xExtra1 and yManual1 are reserved\&. If a quantity name is taken, allocation tries a numbered suffix such as Voltage 1\&.
 Renaming keeps the quantity key, existing elements and view history\&. A renamed axis remains
 reserved when emptied\&. Its immutable ID is available in the id field of axis info\&.
 .PP
@@ -3016,16 +3035,22 @@ a scoped request\&. Pass a snapshot to view set before renaming its axes or use 
 long-lived references\&. IDs are accepted alongside names throughout the command interface\&.
 .SS "EDITING AXIS PROPERTIES"
 .PP
-Right-click the plot and open \fBAxis properties\fP\&. The menu includes hidden axes so you can
+Right-click the plot, open \fBAxes\fP, choose \fBX axes\fP or \fBY axes\fP, then \fBAxis properties\fP\&.
+Each list includes hidden axes so you can
 show them again\&. A track graph lists the shared X axes and only the Y axes of the clicked
 track\&. Outside the tracks the shared X axes remain available\&. Editing a shared axis affects
-every track\&. Use session properties axis to open the same sheet from the console\&.
+every track\&. Use axis list -dimension x or axis list -dimension y with a plot title to
+inspect the corresponding lists in margin order\&. For Y, pass -track to match the clicked
+track or omit it to include all tracks in display order\&. Use session properties axis
+to open the same sheet from the console\&.
 .PP
 .RS 4n
 .nf
 set p [plot add -type trackgraph]
 set t [track add $p]
 axis add $p -track $t -name Power
+axis list $p -dimension x
+axis list $p -dimension y -track $t
 session properties axis $p Power -track $t
 axis configure $p Power -track $t -title {Power (W)} -min 1 -max 100 -logscale true
 axis configure $p x -title {Time (s)} -loose true
@@ -3033,7 +3058,7 @@ axis configure $p Power -track $t -min {} -max {} -followname true
 .fi
 .RE
 .PP
-The name is editable for managed Y axes\&. An explicit title, even an empty one, stops following
+The name is editable for managed axes\&. An explicit title, even an empty one, stops following
 the name\&. Enable \fBTitle follows name\fP to restore it\&. Disabling that setting freezes the
 current title\&. Identity, placement, quantity key and displayed limits are read-only\&.
 Minimum and Maximum set fixed bounds independently\&. Clear a field to restore automatic
@@ -3042,16 +3067,16 @@ spacing\&. The remaining controls adjust direction, visibility, rounding and tic
 .PP
 The inspector pins the plot window and the specific axis instance\&. Renaming either preserves
 the target\&. Deleting an axis or its track clears the sheet even if a new axis reuses the ID\&.
-Appearance edits preserve an automatic Y axis when its last waveform is removed\&.
+Appearance edits preserve an automatic axis when its last waveform is removed\&.
 Bounds and log scale share graphtoolbar navigation history\&. \fBPrevious view\fP leaves appearance
 edits intact\&. A failed combined edit restores the old settings\&. Recording captures each
 successful edit as one public command and omits opening the sheet\&.
-.SS "ADDING AND REMOVING Y AXES"
+.SS "ADDING AND REMOVING AXES"
 .PP
-Open \fBY axes\fP in the graph context menu and choose \fBAdd left axis\fP or \fBAdd right axis\fP\&.
-On a track graph, right-click inside the destination track\&. The menu shows its name\&.
+Use \fBAxes → X axes\fP to add a bottom or top scale\&. Use \fBAxes → Y axes\fP to add a left or right scale\&.
+Right-click inside the destination track for a local Y scale\&. X scales always span the graph\&.
 Each new axis gets a local name such as Axis 1\&. Assign waveforms with
-\fBSelected waveforms → Change Y axis\fP\&. Click the axis line to toggle logarithmic scaling\&.
+\fBSelected waveforms → Change X axis\fP or \fBChange Y axis\fP\&. Click the axis line to toggle logarithmic scaling\&.
 .PP
 The following example assumes that line1 starts on y in an ordinary graph\&.
 .PP
@@ -3059,14 +3084,14 @@ The following example assumes that line1 starts on y in an ordinary graph\&.
 .nf
 set p {Plot 1}
 set a [axis add $p -side right -name Power -title {Power (W)}]
-element axis $p $a -elements line1
+element axis $p -y $a -elements line1
 axis info $p $a
-element axis $p y -elements line1
+element axis $p -y y -elements line1
 axis remove $p $a
 .fi
 .RE
 .PP
-For a track graph, specify the track at creation and removal\&.
+For a track graph, supply a track only for Y axes\&.
 .PP
 .RS 4n
 .nf
@@ -3090,38 +3115,41 @@ extra denotes an automatically allocated axis\&. A retained extra axis can be re
 manual denotes an axis reserved for explicit assignment\&. Automatic allocation and cleanup skip it even when it has no title or waveforms\&. Removing the owning track also removes its axes\&.
 .TP
 \(bu
-unmanaged includes X axes and axes created directly through RBC\&. The menu cannot delete them\&.
+unmanaged includes axes created directly through RBC\&. The menu cannot delete them\&.
 .PP
 \fBRemove axis\fP disables protected axes and axes used by waveforms, markers or grids\&.
 Reassign or remove those references before deleting an axis\&. Recording captures explicit
 additions and removals\&. Automatic axis creation and cleanup remain part of the waveform operation\&.
-.SS "CHANGING THE Y AXIS"
+.SS "CHANGING WAVEFORM AXES"
 .PP
-Select one or more waveforms with Ctrl-click and open \fBSelected waveforms → Change Y axis\fP\&.
-Each entry shows the side, public name and any distinct title\&. A shared current axis is disabled\&.
-Select waveforms within one track at a time\&. The submenu is disabled for mixed tracks\&.
-Moving a waveform to a hidden axis reveals it\&. The waveform keeps its selection, pen, trace
-vectors and track\&. The trace's X coordinate and the source data are unchanged\&.
+Select waveforms with Ctrl-click and use \fBSelected waveforms → Change X axis\fP or
+\fBChange Y axis\fP\&. X accepts a selection spanning tracks\&. Y requires one track\&. Properties
+applies the same operation to the inspected waveform\&. A named choice pins the scale even
+when it already matches the automatic choice\&. Select automatic mapping to follow the
+effective trace again\&. Moving to a hidden axis reveals it\&.
 .PP
 .RS 4n
 .nf
-element axis {Plot 1} y2
-element axis {Plot 1} y -elements {line1 line2}
-set right [dict get [track info {Plot 2} track1] y2axes]
-element axis {Plot 2} [lindex $right 0] -elements {line1}
+set p {Plot 1}
+axis add $p -side top -name Sweep
+element axis $p -x Sweep -y y2 -elements {line1 line2}
+element axis $p -y auto -elements line1
+element info $p line1
+element axis $p -x auto -y auto -elements {line1 line2}
 .fi
 .RE
 .PP
-A manual move preserves the destination's automatic key\&. A vacant slot used manually remains
-unassigned and unavailable to automatic allocation while occupied\&. The old axis follows the
-usual cleanup rules\&. The recorder stores explicit element IDs even for selection-based changes\&.
-Replay resolves the axis in the recorded elements’ track and does not require an active selection\&.
+Supply either switch or both\&. Omitted dimensions keep their policy\&. Omitting -elements
+targets the selection\&. The recorder captures explicit element IDs so replay needs no selection\&.
+Inspect mapx and mapy for the scales and automapx and automapy for their policies\&.
+A move preserves the samples, track, selection, pen and destination key\&. A manually occupied
+unassigned slot stays unavailable to the allocator until vacant\&.
 .SS "FROM A TRACE TO A PLOTTED ELEMENT"
 .PP
 Tree item IDs are model object commands\&. Display names need not identify a trace uniquely\&.
 Both menu selection and dragging resolve a graph and, for a track graph, a track name\&. The
 plot window obtains the axis and waveform vectors at insertion time and maps the element to
-an automatically selected Y axis\&. With followTrace enabled, the panel selects the docked destination
+automatically selected X and Y axes\&. With followTrace enabled, the panel selects the docked destination
 tab after insertion\&. It also focuses the plot unless the docked or floating console currently
 holds keyboard focus\&. This depends on the focused pane, regardless of how the trace was added\&.
 Selection lives in each graph's legend state\&. Removing a plotted element leaves
@@ -6326,12 +6354,12 @@ Without a provider, reset restores the initial preferences and keeps the current
 Use \fIrendering\fP for current RBC values\&. The destinations provider supplies
 the graph groups for cross-plot operations\&. Both callbacks run at global scope without extra arguments\&.
 .PP
-\fBAutomatic Y axes\fR
+\fBAutomatic X and Y axes\fR
 .PP
 Both \fIaddTrace\fP and \fIaddElement\fP use the same local allocation rules\&. Ordinary graphs
-start with y and y2\&. Each track starts with a separate pair\&. Use \fIaxisKey\fP to query
-an assignment independently of its display title\&. RBC stores the chosen axis in -mapy\&.
-Click the line of any visible managed Y axis to toggle between linear and logarithmic
+share the same X layout as track graphs\&. Each track has its own Y pair\&. Use \fIaxisKey\fP to query
+an assignment independently of its display title\&. RBC stores -mapx and -mapy\&.
+Click the line of any visible managed axis to toggle between linear and logarithmic
 scales\&. This also works on extra axes and on either side of a newly added track\&.
 .PP
 Use \fIaddAxis\fP for a persistent manual axis and \fIremoveAxis\fP to release an unused
@@ -6370,7 +6398,7 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowAxisRemoved>> reports axis after explicit removal\&. Automatic cleanup does not emit a separate axis event\&.
 .TP
 \(bu
-<<PlotWindowElementsAxisChanged>> reports elements and their destination axis after a successful Y reassignment\&. An unchanged mapping emits no event\&.
+<<PlotWindowElementsAxisChanged>> reports elements and a mapping dictionary with the requested x and/or y IDs or auto\&. An unchanged mapping emits no event\&.
 .TP
 \(bu
 <<PlotWindowElementsReset>> reports elements after a successful nonempty batch reset\&.
@@ -6400,7 +6428,7 @@ Action
 Submit a gesture to the host, or perform it locally in a standalone plot\&.
 .TP
 addAxis
-Append a Y axis reserved for explicit waveform assignments\&.
+Append an axis reserved for explicit waveform assignments\&.
 .TP
 addElement
 Create an RBC element using a new automatic pen and two trace vectors\&.
@@ -6420,11 +6448,17 @@ Attach an extra or manual axis and discard the new resource if attachment fails\
 ApplyElementEdits
 Prepare a complete batch before writing to RBC and roll back a failed application\&.
 .TP
+ApplyMappings
+Apply both coordinates as one edit\&. Restore earlier elements on a rejected RBC change\&.
+.TP
 ApplyOptions
 Validate the batch, apply each affected visual once and report effective changes\&.
 .TP
 applyPreferences
 Apply a host title independently of preference inheritance\&.
+.TP
+AutoMapping
+Test the mapping policy without caching RBC axis IDs\&.
 .TP
 AutoPenStyle
 Translate an automatic pen name into a zero-based style index\&.
@@ -6436,10 +6470,10 @@ AxisDisplayName
 Resolve an autoscale menu label at post time\&.
 .TP
 AxisFollowsName
-Report whether a Y title follows subsequent public renames\&.
+Report whether a title follows subsequent public renames\&.
 .TP
 AxisKey
-Classify a Y trace independently of its name, origin and legend format\&.
+Classify an effective coordinate independently of its name, origin and legend format\&.
 .TP
 axisKey
 Query the automatic mapping for a single RBC axis without examining its title\&.
@@ -6449,6 +6483,9 @@ Build a common label for assignment and removal menus\&.
 .TP
 axisName
 Return the local public name, falling back to the RBC ID for an unnamed slot\&.
+.TP
+AxisNames
+Include repeated track-local names when reserving a graph-wide X name\&.
 .TP
 axisOwnership
 Combine the application lifetime policy with current RBC margin membership\&.
@@ -6465,6 +6502,9 @@ List candidate IDs in this plot or the requested track and its shared X margins\
 AxisSerial
 Distinguish successive managed axes with the same RBC name\&.
 .TP
+AxisSides
+Return the preferred and secondary margins for dimension x or y\&.
+.TP
 AxisUnmodified
 Protect appearance edits, a customized title, fixed bounds or log scale from automatic reuse\&.
 .TP
@@ -6478,7 +6518,7 @@ CanRemoveTrack
 Check whether the requested track can be removed safely\&.
 .TP
 ChangeElementsAxis
-Remap a batch in place after checking every element and the target margin\&.
+Validate all margins before remapping any element\&. X may span several tracks\&.
 .TP
 ChangeElementsX
 Reserve the action for replacing selected X vectors\&. This callback currently does nothing\&.
@@ -6541,7 +6581,7 @@ EditGraphPreference
 Route a menu edit through the same setters as a programmatic change\&.
 .TP
 ElementAxes
-Find the Y margins common to all requested elements\&.
+Find the margins common to all requested elements\&.
 .TP
 ElementProperties
 Read current rendering values from RBC and combine them with local editing policies\&.
@@ -6577,7 +6617,7 @@ legendState
 Read the two disjoint name lists from the live graph in one pass\&.
 .TP
 MarginAxes
-Read or replace one ordered Y margin without disturbing its opposite\&.
+Read or replace one ordered margin without disturbing its opposite\&.
 .TP
 MoveElementsToPlot
 Reserve the action for moving waveforms between plots\&. This callback currently does nothing\&.
@@ -6660,17 +6700,14 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.ValidatePreference
 Inherited from \fIPlotPreferences\fP\&.
 .TP
-PopulateAxisMenu
-Rebuild the Y axis submenu from the current graph or track margins\&.
+PopulateAxes
+Offer additions on either side and list the local axes with removal restrictions\&.
 .TP
-PopulateAxisProperties
-Offer shared horizontal axes and the vertical margins of the clicked track\&.
+PopulateAxisMenu
+Offer an automatic policy and the axes common to the selected elements\&.
 .TP
 PopulateHiddenMenu
 List hidden waveforms even when there is no selection\&. IDs distinguish duplicate labels\&.
-.TP
-PopulateYAxes
-Offer additions on either side and list the local axes with removal restrictions\&.
 .TP
 PostElementMenu
 Refresh the selection label and enable actions by graph type and selection count\&.
@@ -6683,6 +6720,9 @@ Resolve the clicked track before posting and rebuild the insertion and removal c
 .TP
 PrepareElementEdit
 Resolve one edit without changing the graph or override policy\&.
+.TP
+PropertyAxes
+List editable axes in menu order, including hidden slots\&.
 .TP
 RefreshElement
 Reconnect only coordinates whose vector command changed\&.
@@ -6700,7 +6740,7 @@ ReleaseAxes
 Recycle empty default slots and detach unused extra axes before deleting them\&.
 .TP
 removeAxis
-Delete an unused additional Y axis after rechecking its references\&.
+Delete an unused additional axis after rechecking its references\&.
 .TP
 RemoveElements
 Delete waveforms and notify observers after a successful command\&.
@@ -6715,7 +6755,7 @@ removeVectorElements
 Remove dependent elements as part of a source edit, without issuing another user action\&.
 .TP
 renameAxis
-Change a managed Y axis name, preserving explicit titles and automatic routing\&.
+Change a managed axis name, preserving explicit titles and automatic routing\&.
 .TP
 rendering
 Read current RBC display values independently of the configured preferences\&.
@@ -6897,7 +6937,7 @@ The operation result\&. A host owns the entire request, including rejection\&.
 \fBaddAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Append a Y axis reserved for explicit waveform assignments\&.
+Append an axis reserved for explicit waveform assignments\&.
 .RS 4n
 \fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?args?\fP
 .br
@@ -6907,10 +6947,10 @@ Append a Y axis reserved for explicit waveform assignments\&.
 .RS 4n
 .TP
 side
-Margin, either left or right\&.
+X uses bottom or top\&. Y uses left or right\&.
 .TP
 track
-Track name\&. Defaults to the first track for a track graph\&. Optional, default ""\&.
+Y track name\&. Defaults to the first track for a track graph\&. Optional, default ""\&.
 .TP
 args
 Optional display title and public name, in that order\&.
@@ -6948,7 +6988,7 @@ Destination track\&. Omission selects the first track\&. Optional, default ""\&.
 .PP
 \fBDescription\fR
 .PP
-Resolve the local Y axis after loading both vectors\&. A failed insertion releases the new
+Resolve both axes after loading both vectors\&. A failed insertion releases the new
 pen and any unused automatic axis\&.
 .PP
 \fBReturn value\fR
@@ -7014,7 +7054,7 @@ The new track name or an empty string for a stale anchor\&.
 .PP
 Reuse the matching default, claim a vacant slot or extend the less populated margin\&.
 .RS 4n
-\fBPLOTWINDOWOBJ AllocateAxis\fP \fItrace track\fP
+\fBPLOTWINDOWOBJ AllocateAxis\fP \fItrace track dimension\fP
 .br
 .RE
 .PP
@@ -7026,11 +7066,14 @@ Waveform supplying the quantity and representation\&.
 .TP
 track
 Target track or empty for an ordinary graph\&.
+.TP
+dimension
+Coordinate x or y\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-The RBC axis name for -mapy\&.
+A graph-local axis ID\&.
 .PP
 .RS -4n
 \fBAppendAxis\fR (::spicetracesurfer::gui::PlotWindow)
@@ -7049,7 +7092,7 @@ track
 Local track or empty for an ordinary graph\&.
 .TP
 side
-Left or right margin\&.
+Bottom, top, left or right margin\&.
 .TP
 kind
 Extra or manual ownership\&.
@@ -7079,6 +7122,32 @@ Shared edit fields without leading dashes\&.
 .TP
 reset
 Also clear coordinate overrides on eligible elements in a mixed batch\&. Optional, default false\&.
+.RE
+.PP
+.RS -4n
+\fBApplyMappings\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Apply both coordinates as one edit\&. Restore earlier elements on a rejected RBC change\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ApplyMappings\fP \fIelements mapping ?inputs? ?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+elements
+Validated waveform names\&.
+.TP
+mapping
+Dimensions to change, each with an axis ID or auto\&.
+.TP
+inputs
+Effective traces supplied when refreshing one element after a source change\&. Optional, default ""\&.
+.TP
+options
+Coordinate vector updates for that same element\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -7128,6 +7197,26 @@ Optional shared vector ownership snapshot for label updates\&.
 .PP
 Use configure for local edits\&. A host update preserves inheritance and accepts only
 the shared properties and the current title\&.
+.PP
+.RS -4n
+\fBAutoMapping\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Test the mapping policy without caching RBC axis IDs\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AutoMapping\fP \fIelement dimension\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+element
+Existing waveform name\&.
+.TP
+dimension
+X or y\&.
+.RE
 .PP
 .RS -4n
 \fBAutoPenStyle\fR (::spicetracesurfer::gui::PlotWindow)
@@ -7191,7 +7280,7 @@ RBC axis ID\&.
 \fBAxisFollowsName\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Report whether a Y title follows subsequent public renames\&.
+Report whether a title follows subsequent public renames\&.
 .RS 4n
 \fBPLOTWINDOWOBJ AxisFollowsName\fP \fIaxis\fP
 .br
@@ -7201,16 +7290,16 @@ Report whether a Y title follows subsequent public renames\&.
 .RS 4n
 .TP
 axis
-Managed Y axis ID\&.
+Managed axis ID\&.
 .RE
 .PP
 .RS -4n
 \fBAxisKey\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Classify a Y trace independently of its name, origin and legend format\&.
+Classify an effective coordinate independently of its name, origin and legend format\&.
 .RS 4n
-\fBPLOTWINDOWOBJ AxisKey\fP \fItrace\fP
+\fBPLOTWINDOWOBJ AxisKey\fP \fItrace dimension\fP
 .br
 .RE
 .PP
@@ -7218,7 +7307,10 @@ Classify a Y trace independently of its name, origin and legend format\&.
 .RS 4n
 .TP
 trace
-Trace supplying the vertical samples\&.
+Trace supplying the samples after projection\&.
+.TP
+dimension
+X shares real with the base quantity\&. Y distinguishes real\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -7263,7 +7355,7 @@ axis
 RBC axis name\&.
 .TP
 side
-Left or right margin\&.
+Bottom, top, left or right margin\&.
 .RE
 .PP
 .RS -4n
@@ -7281,6 +7373,23 @@ Return the local public name, falling back to the RBC ID for an unnamed slot\&.
 .TP
 axis
 RBC axis ID\&.
+.RE
+.PP
+.RS -4n
+\fBAxisNames\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Include repeated track-local names when reserving a graph-wide X name\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AxisNames\fP \fItrack\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Empty for a graph-wide lookup or the owning Y track\&.
 .RE
 .PP
 .RS -4n
@@ -7311,7 +7420,7 @@ empty placement fields\&. Ordinary graphs have an empty track\&.
 .PP
 Build a lossless mapping from RBC IDs to public references\&.
 .RS 4n
-\fBPLOTWINDOWOBJ axisReferences\fP \fI?track?\fP
+\fBPLOTWINDOWOBJ axisReferences\fP \fI?track? ?dimension?\fP
 .br
 .RE
 .PP
@@ -7320,6 +7429,9 @@ Build a lossless mapping from RBC IDs to public references\&.
 .TP
 track
 Optional track scope\&. Across tracks, repeated names fall back to IDs\&. Optional, default ""\&.
+.TP
+dimension
+Optional x or y filter for the Axis properties lists\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -7370,7 +7482,24 @@ Distinguish successive managed axes with the same RBC name\&.
 .RS 4n
 .TP
 axis
-Resolved RBC ID\&. Shared X axes live as long as their graph\&.
+Resolved RBC ID\&.
+.RE
+.PP
+.RS -4n
+\fBAxisSides\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Return the preferred and secondary margins for dimension x or y\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AxisSides\fP \fIdimension\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+dimension
+Coordinate being mapped\&.
 .RE
 .PP
 .RS -4n
@@ -7452,9 +7581,9 @@ True for an existing track with no attached markers when another track would rem
 \fBChangeElementsAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Remap a batch in place after checking every element and the target margin\&.
+Validate all margins before remapping any element\&. X may span several tracks\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ChangeElementsAxis\fP \fIelements axis\fP
+\fBPLOTWINDOWOBJ ChangeElementsAxis\fP \fIelements mapping\fP
 .br
 .RE
 .PP
@@ -7462,15 +7591,11 @@ Remap a batch in place after checking every element and the target margin\&.
 .RS 4n
 .TP
 elements
-Element IDs in one graph or one track\&.
+Waveform names in the current graph\&.
 .TP
-axis
-Existing left or right Y axis name\&.
+mapping
+Dictionary from x and/or y to a resolved ID or auto\&.
 .RE
-.PP
-\fBReturn value\fR
-.PP
-The requested element IDs, or an empty list if nothing changed\&.
 .PP
 .RS -4n
 \fBChangeElementsX\fR (::spicetracesurfer::gui::PlotWindow)
@@ -7627,7 +7752,7 @@ Validate ownership and distinguish an omitted title from an explicitly blank one
 .RS 4n
 .TP
 side
-Left or right margin\&.
+Bottom, top, left or right margin\&.
 .TP
 track
 Track name or empty for the default destination\&.
@@ -7728,7 +7853,7 @@ track
 Current track or empty for an ordinary graph\&.
 .TP
 side
-Current Y margin\&.
+Current margin\&.
 .RE
 .PP
 .RS -4n
@@ -7773,7 +7898,7 @@ Present the current name for validation and commit through the same method as th
 .RS 4n
 .TP
 axis
-ID selected in the Y axes menu\&.
+ID selected in either axes menu\&.
 .RE
 .PP
 .RS -4n
@@ -7807,9 +7932,9 @@ Selected menu variable\&.
 \fBElementAxes\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Find the Y margins common to all requested elements\&.
+Find the margins common to all requested elements\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ElementAxes\fP \fIelements\fP
+\fBPLOTWINDOWOBJ ElementAxes\fP \fIelements dimension\fP
 .br
 .RE
 .PP
@@ -7818,11 +7943,14 @@ Find the Y margins common to all requested elements\&.
 .TP
 elements
 Nonempty list of element IDs in this graph\&.
+.TP
+dimension
+Shared x or local y\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-Axis names mapped to sides, empty for an unsupported plot or a mixed selection\&.
+Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections\&.
 .PP
 .RS -4n
 \fBElementProperties\fR (::spicetracesurfer::gui::PlotWindow)
@@ -7938,7 +8066,7 @@ Check the grid mapping even when the grid is hidden\&.
 .RS 4n
 .TP
 axis
-RBC Y axis name\&.
+RBC axis name\&.
 .TP
 track
 Owning track or empty for an ordinary graph\&.
@@ -8002,7 +8130,7 @@ Selection and hidden waveforms in graph enumeration order\&.
 \fBMarginAxes\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Read or replace one ordered Y margin without disturbing its opposite\&.
+Read or replace one ordered margin without disturbing its opposite\&.
 .RS 4n
 \fBPLOTWINDOWOBJ MarginAxes\fP \fItrack side ?args?\fP
 .br
@@ -8015,7 +8143,7 @@ track
 Local track or empty for an ordinary graph\&.
 .TP
 side
-Left or right margin\&.
+Bottom, top, left or right margin\&.
 .TP
 args
 Optional replacement list of axis IDs\&.
@@ -8102,12 +8230,35 @@ Event-specific dictionary\&.
 .RE
 .PP
 .RS -4n
+\fBPopulateAxes\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Offer additions on either side and list the local axes with removal restrictions\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PopulateAxes\fP \fImenu track dimension\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Graph toolbar submenu\&.
+.TP
+track
+Clicked track, empty for an ordinary graph or a click outside any track\&.
+.TP
+dimension
+Shared X or local Y margins\&.
+.RE
+.PP
+.RS -4n
 \fBPopulateAxisMenu\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Rebuild the Y axis submenu from the current graph or track margins\&.
+Offer an automatic policy and the axes common to the selected elements\&.
 .RS 4n
-\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements\fP
+\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements dimension\fP
 .br
 .RE
 .PP
@@ -8115,34 +8266,13 @@ Rebuild the Y axis submenu from the current graph or track margins\&.
 .RS 4n
 .TP
 menu
-Submenu pathname\&.
+Destination submenu\&.
 .TP
 elements
-Element IDs selected when posting the parent menu\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-True if there is a destination that would change at least one element\&.
-.PP
-.RS -4n
-\fBPopulateAxisProperties\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Offer shared horizontal axes and the vertical margins of the clicked track\&.
-.RS 4n
-\fBPLOTWINDOWOBJ PopulateAxisProperties\fP \fImenu track\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
+Selected waveform names\&.
 .TP
-menu
-Axis properties submenu\&.
-.TP
-track
-Clicked track, empty for an ordinary graph or outside all tracks\&.
+dimension
+X or y\&.
 .RE
 .PP
 .RS -4n
@@ -8168,26 +8298,6 @@ Hidden names at posting time\&.
 \fBReturn value\fR
 .PP
 True when at least one waveform can be restored\&.
-.PP
-.RS -4n
-\fBPopulateYAxes\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Offer additions on either side and list the local axes with removal restrictions\&.
-.RS 4n
-\fBPLOTWINDOWOBJ PopulateYAxes\fP \fImenu track\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-menu
-Graph toolbar submenu\&.
-.TP
-track
-Clicked track, empty for an ordinary graph or a click outside any track\&.
-.RE
 .PP
 .RS -4n
 \fBPostElementMenu\fR (::spicetracesurfer::gui::PlotWindow)
@@ -8228,7 +8338,7 @@ Refresh this window's menu variables before posting\&.
 .PP
 Resolve the clicked track before posting and rebuild the insertion and removal choices\&.
 .RS 4n
-\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes properties menu X Y ?args?\fP
+\fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes menu X Y ?args?\fP
 .br
 .RE
 .PP
@@ -8240,9 +8350,6 @@ Tracks submenu pathname\&.
 .TP
 axes
 Y axes submenu pathname\&.
-.TP
-properties
-Axis inspection submenu pathname\&.
 .TP
 menu
 Parent menu pathname\&.
@@ -8283,6 +8390,30 @@ Current number of elements per normal pen for style edits\&.
 \fBReturn value\fR
 .PP
 Pen name, pen changes, element changes and new override names\&.
+.PP
+.RS -4n
+\fBPropertyAxes\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+List editable axes in menu order, including hidden slots\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PropertyAxes\fP \fIdimension track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+dimension
+Shared x or local y\&.
+.TP
+track
+Y track on a track graph, otherwise empty\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary mapping RBC IDs to margins\&.
 .PP
 .RS -4n
 \fBRefreshElement\fR (::spicetracesurfer::gui::PlotWindow)
@@ -8397,7 +8528,7 @@ Dictionary keyed by axes affected by element deletion or failed insertion\&.
 \fBremoveAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Delete an unused additional Y axis after rechecking its references\&.
+Delete an unused additional axis after rechecking its references\&.
 .RS 4n
 \fBPLOTWINDOWOBJ removeAxis\fP \fIaxis\fP
 .br
@@ -8479,7 +8610,7 @@ Dictionary keyed by the vector commands that will be released\&.
 \fBrenameAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Change a managed Y axis name, preserving explicit titles and automatic routing\&.
+Change a managed axis name, preserving explicit titles and automatic routing\&.
 .RS 4n
 \fBPLOTWINDOWOBJ renameAxis\fP \fIaxis name\fP
 .br
@@ -9936,7 +10067,7 @@ EditProperty
 Validate the field before revealing the sheet or replacing a draft\&.
 .TP
 ElementAxisChoices
-Resolve current public Y names when the inspector opens the axis picker\&.
+Resolve public axis names when the inspector opens the picker\&.
 .TP
 EvaluateScript
 Evaluate synchronously, keeping the current TkCon prompt and namespace\&.
@@ -10815,9 +10946,9 @@ Property key on the current sheet\&.
 \fBElementAxisChoices\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Resolve current public Y names when the inspector opens the axis picker\&.
+Resolve public axis names when the inspector opens the picker\&.
 .RS 4n
-\fBSESSIONOBJ ElementAxisChoices\fP \fIwindow element\fP
+\fBSESSIONOBJ ElementAxisChoices\fP \fIwindow element dimension\fP
 .br
 .RE
 .PP
@@ -10828,7 +10959,10 @@ window
 Inspected plot window\&.
 .TP
 element
-Waveform whose track determines the available margins\&.
+Waveform whose track determines the Y margins\&.
+.TP
+dimension
+Shared x or local y\&.
 .RE
 .PP
 .RS -4n

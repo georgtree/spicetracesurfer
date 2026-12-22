@@ -508,11 +508,11 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-a-trace-axis">Changing a trace axis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reloading-a-source">Reloading a source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-source">Removing a source</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automatic-y-axes">Automatic Y axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automatic-x-and-y-axes">Automatic X and Y axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axis-names-titles-and-ids">Axis names, titles and IDs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#editing-axis-properties">Editing axis properties</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#adding-and-removing-y-axes">Adding and removing Y axes</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-the-y-axis">Changing the Y axis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#adding-and-removing-axes">Adding and removing axes</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-waveform-axes">Changing waveform axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#from-a-trace-to-a-plotted-element">From a trace to a plotted element</a></li>
 </ul>
 </li>
@@ -690,7 +690,7 @@
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotwindow"><code class="docutils literal notranslate"><span class="pre">PlotWindow</span></code></a><ul>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-spicetracesurfer-gui-plotwindow-automatic-y-axes">Automatic Y axes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-spicetracesurfer-gui-plotwindow-automatic-x-and-y-axes">Automatic X and Y axes</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#virtual-events">Virtual events</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
@@ -702,8 +702,10 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#allocateaxis"><code class="docutils literal notranslate"><span class="pre">AllocateAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#appendaxis"><code class="docutils literal notranslate"><span class="pre">AppendAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applyelementedits"><code class="docutils literal notranslate"><span class="pre">ApplyElementEdits</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applymappings"><code class="docutils literal notranslate"><span class="pre">ApplyMappings</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applyoptions"><code class="docutils literal notranslate"><span class="pre">ApplyOptions</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applypreferences"><code class="docutils literal notranslate"><span class="pre">applyPreferences</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automapping"><code class="docutils literal notranslate"><span class="pre">AutoMapping</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#autopenstyle"><code class="docutils literal notranslate"><span class="pre">AutoPenStyle</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisbasename"><code class="docutils literal notranslate"><span class="pre">AxisBaseName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisdisplayname"><code class="docutils literal notranslate"><span class="pre">AxisDisplayName</span></code></a></li>
@@ -712,11 +714,13 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#id31"><code class="docutils literal notranslate"><span class="pre">axisKey</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axislabel"><code class="docutils literal notranslate"><span class="pre">AxisLabel</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisname"><code class="docutils literal notranslate"><span class="pre">axisName</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisnames"><code class="docutils literal notranslate"><span class="pre">AxisNames</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisownership"><code class="docutils literal notranslate"><span class="pre">axisOwnership</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisreferences"><code class="docutils literal notranslate"><span class="pre">axisReferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisreserved"><code class="docutils literal notranslate"><span class="pre">AxisReserved</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisscope"><code class="docutils literal notranslate"><span class="pre">AxisScope</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisserial"><code class="docutils literal notranslate"><span class="pre">AxisSerial</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axissides"><code class="docutils literal notranslate"><span class="pre">AxisSides</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisunmodified"><code class="docutils literal notranslate"><span class="pre">AxisUnmodified</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisvacant"><code class="docutils literal notranslate"><span class="pre">AxisVacant</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#canremoveaxis"><code class="docutils literal notranslate"><span class="pre">CanRemoveAxis</span></code></a></li>
@@ -760,14 +764,14 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#namedview"><code class="docutils literal notranslate"><span class="pre">namedView</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#newaxis"><code class="docutils literal notranslate"><span class="pre">NewAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#notify"><code class="docutils literal notranslate"><span class="pre">Notify</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateaxes"><code class="docutils literal notranslate"><span class="pre">PopulateAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateaxismenu"><code class="docutils literal notranslate"><span class="pre">PopulateAxisMenu</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateaxisproperties"><code class="docutils literal notranslate"><span class="pre">PopulateAxisProperties</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populatehiddenmenu"><code class="docutils literal notranslate"><span class="pre">PopulateHiddenMenu</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#populateyaxes"><code class="docutils literal notranslate"><span class="pre">PopulateYAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#postelementmenu"><code class="docutils literal notranslate"><span class="pre">PostElementMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#postgraphpreferences"><code class="docutils literal notranslate"><span class="pre">PostGraphPreferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#posttrackmenu"><code class="docutils literal notranslate"><span class="pre">PostTrackMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#prepareelementedit"><code class="docutils literal notranslate"><span class="pre">PrepareElementEdit</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#propertyaxes"><code class="docutils literal notranslate"><span class="pre">PropertyAxes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshelement"><code class="docutils literal notranslate"><span class="pre">RefreshElement</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#refreshsourceelements"><code class="docutils literal notranslate"><span class="pre">refreshSourceElements</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3arefreshtracelabels"><code class="docutils literal notranslate"><span class="pre">refreshTraceLabels</span></code></a></li>
@@ -1040,19 +1044,19 @@ ensemble.</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a persistent manual Y axis on an ordinary graph or one track.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a persistent manual axis on an ordinary graph or one track. X axes span all tracks.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit the appearance and scale of one shared X axis or managed Y axis.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit the appearance and scale of one managed X or Y axis.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20editname"><span class="std std-ref">editname</span></a></dt><dd><p>Open the Y axis name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code> recording path.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20editname"><span class="std std-ref">editname</span></a></dt><dd><p>Open the axis name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code> recording path.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20info"><span class="std std-ref">info</span></a></dt><dd><p>Read axis properties.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20list"><span class="std std-ref">list</span></a></dt><dd><p>List axis names.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20list"><span class="std std-ref">list</span></a></dt><dd><p>List axis names or inspect one Axis properties submenu.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Remove an unused manual or extra Y axis.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Remove an unused manual or extra axis.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Rename a managed Y axis without changing its RBC ID or quantity mapping.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Rename a managed axis without changing its RBC ID or quantity mapping.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20reset"><span class="std std-ref">reset</span></a></dt><dd><p>Restore the appearance and automatic linear range of one axis.</p>
 </dd>
@@ -1071,7 +1075,7 @@ defaults.</p>
 </section>
 <section id="axis-add">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aaxis20add"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">add</span></code><a class="headerlink" href="#axis-add" title="Link to this heading"></a></h3>
-<p>Create a persistent manual Y axis on an ordinary graph or one track.</p>
+<p>Create a persistent manual axis on an ordinary graph or one track. X axes span all tracks.</p>
 <pre class="literal-block"><strong>axis add</strong> <em>plot ?-name name? ?-side side? ?-track track? ?-title text?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -1079,21 +1083,21 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-name</span> <span class="pre">name</span></code></dt><dd><p>Unique local name. Defaults to the first free numbered Axis name.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Margin, <code class="docutils literal notranslate"><span class="pre">left</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">right</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>X uses <code class="docutils literal notranslate"><span class="pre">bottom</span></code> or <code class="docutils literal notranslate"><span class="pre">top</span></code>. Y uses <code class="docutils literal notranslate"><span class="pre">left</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">right</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-title</span> <span class="pre">text</span></code></dt><dd><p>Independent display title, including an explicit empty string. Omit to follow the name.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Destination track, defaulting to the first track on a track graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Y only. Defaults to the first track on a track graph.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
 <p>Use the returned name with <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">axis</span></code>. Automatic allocation skips manual axes.</p>
 <p class="rubric">Return value</p>
-<p>The new local Y axis name.</p>
+<p>The new local axis name.</p>
 </section>
 <section id="axis-configure">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aaxis20configure"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code><a class="headerlink" href="#axis-configure" title="Link to this heading"></a></h3>
-<p>Read or edit the appearance and scale of one shared X axis or managed Y axis.</p>
+<p>Read or edit the appearance and scale of one managed X or Y axis.</p>
 <pre class="literal-block"><strong>axis configure</strong> <em>plot axis ?-track track? ?option?</em>
 <strong>axis configure</strong> <em>plot axis ?-track track? option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1104,7 +1108,7 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-descending</span> <span class="pre">boolean</span></code></dt><dd><p>Reverse the axis direction.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-followname</span> <span class="pre">boolean</span></code></dt><dd><p>Follow the Y axis name or freeze the current title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-followname</span> <span class="pre">boolean</span></code></dt><dd><p>Follow the axis name or freeze the current title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-hide</span> <span class="pre">boolean</span></code></dt><dd><p>Hide the axis without removing its waveforms.</p>
 </dd>
@@ -1145,13 +1149,13 @@ edits. Automatic bounds return empty values. Use <code class="docutils literal n
 </section>
 <section id="axis-editname">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aaxis20editname"></span><span id="index-9"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">editname</span></code><a class="headerlink" href="#axis-editname" title="Link to this heading"></a></h3>
-<p>Open the Y axis name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code> recording path.</p>
+<p>Open the axis name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code> recording path.</p>
 <pre class="literal-block"><strong>axis editname</strong> <em>plot axis ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Managed Y axis name or ID.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Managed axis name or ID.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Track scope for repeated names.</p>
 </dd>
@@ -1178,26 +1182,31 @@ limits.</p>
 <p class="rubric">Return value</p>
 <p>A dictionary with name, id, limits, title, min, max, logscale, hide and key.
 Also includes kind (default, extra, manual or unmanaged), side and track. The key is the automatic
-Y mapping or an empty list for unassigned, manual and unmanaged axes. Includes the settings
-accepted by <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code>. Only managed Y axes have a followname setting.</p>
+quantity mapping or an empty list for unassigned, manual and unmanaged axes. Includes the settings
+accepted by <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code>. Only managed axes have a followname setting.</p>
 </section>
 <section id="axis-list">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aaxis20list"></span><span id="index-13"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">list</span></code><a class="headerlink" href="#axis-list" title="Link to this heading"></a></h3>
-<p>List axis names.</p>
-<pre class="literal-block"><strong>axis list</strong> <em>plot ?-track track?</em></pre>
+<p>List axis names or inspect one Axis properties submenu.</p>
+<pre class="literal-block"><strong>axis list</strong> <em>plot ?-track track? ?-dimension x|y?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-dimension</span> <span class="pre">dimension</span></code></dt><dd><p>Select x or y on an ordinary graph or track graph.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Restrict to the track and shared X axes.</p>
 </dd>
 </dl>
+<p class="rubric">Description</p>
+<p>The filtered lists include hidden axes in margin order. Without a track, y spans all
+tracks in display order. Omit the dimension to list all axes in scope.</p>
 <p class="rubric">Return value</p>
 <p>Names in scope. Repeated names across tracks use their unique IDs.</p>
 </section>
 <section id="axis-remove">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aaxis20remove"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">remove</span></code><a class="headerlink" href="#axis-remove" title="Link to this heading"></a></h3>
-<p>Remove an unused manual or extra Y axis.</p>
+<p>Remove an unused manual or extra axis.</p>
 <pre class="literal-block"><strong>axis remove</strong> <em>plot axis ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -1215,7 +1224,7 @@ accepted by <code class="docutils literal notranslate"><span class="pre">axis</s
 </section>
 <section id="axis-rename">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aaxis20rename"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code><a class="headerlink" href="#axis-rename" title="Link to this heading"></a></h3>
-<p>Rename a managed Y axis without changing its RBC ID or quantity mapping.</p>
+<p>Rename a managed axis without changing its RBC ID or quantity mapping.</p>
 <pre class="literal-block"><strong>axis rename</strong> <em>plot axis name ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -1241,11 +1250,11 @@ accepted by <code class="docutils literal notranslate"><span class="pre">axis</s
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Local axis name or RBC ID.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Scope of a track Y axis.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Scope of a track axis.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Preserve the name, placement, quantity and waveform mappings. Managed Y titles follow
+<p>Preserve the name, placement, quantity and waveform mappings. Managed titles follow
 their names again. Manual axes remain manual.</p>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
@@ -2136,7 +2145,7 @@ ensemble.</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20axis"><span class="std std-ref">axis</span></a></dt><dd><p>Assign plotted waveforms to an existing Y axis in the same graph or track.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20axis"><span class="std std-ref">axis</span></a></dt><dd><p>Pin one or both Cartesian scales, or restore automatic allocation for each waveform.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20clear"><span class="std std-ref">clear</span></a></dt><dd><p>Clear the selection.</p>
 </dd>
@@ -2177,22 +2186,23 @@ defaults.</p>
 </section>
 <section id="element-axis">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20axis"></span><span id="index-167"></span><span id="index-166"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">axis</span></code><a class="headerlink" href="#element-axis" title="Link to this heading"></a></h3>
-<p>Assign plotted waveforms to an existing Y axis in the same graph or track.</p>
-<pre class="literal-block"><strong>element axis</strong> <em>plot axis ?-elements names?</em></pre>
+<p>Pin one or both Cartesian scales, or restore automatic allocation for each waveform.</p>
+<pre class="literal-block"><strong>element axis</strong> <em>plot ?-x axis? ?-y axis? ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Local Y axis name or ID from <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">list</span></code> or the yaxes and y2axes fields of <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-elements</span> <span class="pre">names</span></code></dt><dd><p>Waveforms to change. Omit for the current selection.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-elements</span> <span class="pre">names</span></code></dt><dd><p>List of element names. Defaults to the current selection.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-x</span> <span class="pre">axis</span></code></dt><dd><p>Shared X axis name, ID or auto.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-y</span> <span class="pre">axis</span></code></dt><dd><p>Local Y axis name, ID or auto. Targets must share a track.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>The entire batch is validated before editing. Use <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code> to read mapy afterwards.
-An explicit empty list changes nothing. The X vectors and source traces are unaffected.</p>
+<p>Supply at least one dimension. Data vectors and omitted mappings remain unchanged.</p>
 <p class="rubric">Return value</p>
-<p>The requested element names, or an empty list when no mapping changed.</p>
+<p>Target element names, or an empty list when nothing changed.</p>
 </section>
 <section id="element-clear">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20clear"></span><span id="index-169"></span><span id="index-168"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">clear</span></code><a class="headerlink" href="#element-clear" title="Link to this heading"></a></h3>
@@ -2251,7 +2261,7 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 <p class="rubric">Description</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">auto</span></code> for any pen option to restore that field. Supply -label and -followlabel separately.
 Queries read the normal pen even while selected. Unavailable pen fields are omitted.
-Use <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">axis</span></code> to change the Y mapping. Hiding clears selection for this waveform.
+Use <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">axis</span></code> to change X or Y mappings. Hiding clears selection for this waveform.
 Use <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">hide</span></code> or <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">show</span></code> for batch visibility changes.</p>
 <p>Omit settings to read all available options. Give one switch to read its value.</p>
 <p class="rubric">Return value</p>
@@ -2306,7 +2316,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <section id="element-info">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20info"></span><span id="index-179"></span><span id="index-178"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code><a class="headerlink" href="#element-info" title="Link to this heading"></a></h3>
 <p>Read element properties.</p>
-<pre class="literal-block"><strong>element info</strong> <em>plot element</em></pre>
+<pre class="literal-block"><strong>element info</strong> <em>plot element Cartesian elements also report automapx and automapy. A false flag pins that scale across trace coordinate changes without fixing the underlying data vector.</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
@@ -3904,7 +3914,7 @@ The target is a source name, calculated trace path, tab title or plot title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">member</span></code></dt><dd><p>RAW plot name for rawplot or an element or axis reference.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Track scope for an axis name.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Track scope for a local Y axis name.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
@@ -4273,7 +4283,7 @@ defaults.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Uses the associated trace for X and the selected trace for Y. The plot or selected track assigns Y axes
+<p>Uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
 by quantity and representation. Complex RAW frequency axes share a real calculation.
 Use <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code> to query its path in xdata. A stale result, incompatible axis or invalid
 track raises an error. The <code class="docutils literal notranslate"><span class="pre">followTrace</span></code>
