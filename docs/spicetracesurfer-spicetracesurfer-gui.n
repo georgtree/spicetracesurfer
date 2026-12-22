@@ -976,8 +976,12 @@ needed for deletion, rollback or transfer local to that operation\&.
 .fi
 .RE
 .PP
-The graphtoolbar owns the immutable graph type\&. Read it through the plot window's -type
-property\&. Splitlayout owns the pane name\&. \fIPlotsPanel\fP forwards each rename to the plot
+Read the application plot type through the plot window's immutable -type property\&.
+The public types are graph, polar and smith\&. PlotWindow maps graph to RBC's
+trackgraph and maps both other types to RBC's polar widget with the appropriate
+representation\&. Commands, menu actions and recordings use the public names\&.
+.PP
+Splitlayout owns the pane name\&. \fIPlotsPanel\fP forwards each rename to the plot
 window's -title, even when the graph title is hidden\&. A standalone window also has this
 logical name\&. RBC owns the title currently drawn on the graph\&.
 .PP
@@ -1021,7 +1025,7 @@ set raw [data open test/tran\&.raw]
 set csv [data open test/IGBT\&.txt]
 set first [lindex [plot list -tab [tab current]] 0]
 trace add $first [list $csv V(n001)]
-set scope [plot add -relative $first -type trackgraph -side bottom]
+set scope [plot add -relative $first -type graph -side bottom]
 set second [track add $scope]
 set waveform [trace add $scope [list $raw plot0 v(vdd)] -track $second]
 element select $scope [list $waveform]
@@ -1036,7 +1040,7 @@ data, rawplot and trace inspect the live data tree\&. Use trace list $raw -rawpl
 panel layout and tab layout [tab current] describe docked panes as nested dictionaries\&. A leaf contains its title\&. A split contains its orientation, proportions and ordered children\&. Use plot list -state floating or plot list -state hidden for detached plots\&. Their plot info reports the remembered home tab\&. Relative placements use the target itself at level zero and walk up one split per additional level\&.
 .TP
 \(bu
-tab add creates an ordinary plot like the plus button\&. plot add returns the new plot title\&. Capture generated names and use tab rename and plot rename to give them application-specific titles\&.
+tab add creates a Cartesian plot like the plus button\&. plot add returns the new plot title\&. Capture generated names and use tab rename and plot rename to give them application-specific titles\&.
 .TP
 \(bu
 prefs set -plotGrid on updates following plots\&. plot configure $scope -plotgrid off makes a local edit\&. Use plot reset $scope to copy the current defaults once or plot inherit $scope true to follow future changes\&. prefs get returns all settings, including startup-only options\&.
@@ -1224,8 +1228,8 @@ recording in sessionIntegration\&.test\&.
 Use console configure, data column, plot configure, axis configure, element configure
 and view crosshairs in three forms\&.
 Supply the target alone for a dictionary, add one exact switch for its value, or provide
-option/value pairs to edit\&. An explicit empty value counts as a value\&. For example, on an
-ordinary plot with at least one waveform, the following commands read the current settings\&.
+option/value pairs to edit\&. An explicit empty value counts as a value\&. For example, on a
+Cartesian plot with at least one waveform, the following commands read the current settings\&.
 .PP
 .RS 4n
 .nf
@@ -1247,7 +1251,7 @@ pane placement and displayed axis limits\&. The view crosshairs dictionary keeps
 keys used by plot info, so dict get [view crosshairs $p] halo gives the same value as
 view crosshairs $p -halo\&.
 .PP
-On a track graph, -track identifies the target\&. For example, if two tracks have a Y axis
+On a Cartesian graph, -track identifies the target\&. For example, if two tracks have a Y axis
 named Power, these commands read the settings and title of the second one, then clear its title\&.
 .PP
 .RS 4n
@@ -1496,7 +1500,7 @@ session properties trace {tran\&.raw plot0 v(vdd)}
 session properties plot {Plot 1}
 set line [trace add {Plot 1} {tran\&.raw plot0 v(vdd)}]
 session properties element {Plot 1} $line
-session properties axis {Plot 1} y
+session properties axis {Plot 1} [dict get [element info {Plot 1} $line] mapy]
 .fi
 .RE
 .PP
@@ -1535,7 +1539,7 @@ containing spaces\&. Only graph labels use arrows as separators\&.
 │ Plot     │ Title, inheritance, legend, grid and label settings │ plot rename, plot inherit, plot configure │
 │ Plot     │ Crosshair mode, closest format and search options   │ view crosshairs                           │
 │ Element  │ Legend label, visibility, line and symbol style     │ element configure                         │
-│ Element  │ Selection, shared X axis and graph or track Y axis  │ element select, element axis              │
+│ Element  │ Selection, shared X axis and track Y axis           │ element select, element axis              │
 │ Axis     │ Name, title, scale, limits, visibility and ticks    │ axis rename, axis configure               │
 └──────────┴─────────────────────────────────────────────────────┴───────────────────────────────────────────┘
 .fi
@@ -1693,7 +1697,7 @@ updates the other\&. Closest search settings can be prepared while another mode 
 .RE
 .PP
 The graphtoolbar owns these settings\&. The inspector queries crosshairs formats for the
-available choices\&. Ordinary and track graphs use axis\&. Polar plots also offer complex,
+available choices\&. Cartesian graphs use axis\&. Polar plots also offer complex,
 polar and polardegrees\&. Smith charts offer gamma, impedance, admittance,
 normalizedimpedance and normalizedadmittance in addition to axis\&. The default search interpolates within 10 pixels, shows one
 result and hides the ordinary lines\&. It is independent of Ctrl-click selection\&.
@@ -1715,7 +1719,7 @@ local defaults\&. Navigation history is independent of crosshair settings\&.
 .PP
 \fBWaveform visibility\fR
 .PP
-Ordinary graphs, track graphs, polar plots and Smith charts share the same visibility commands\&.
+Cartesian graphs, polar plots and Smith charts share the same visibility commands\&.
 \fBSelected waveforms → Hide\fP hides all active curves\&. Their legend entries remain
 available\&. Open \fBSelected waveforms → Show hidden\fP to restore one curve or choose
 \fBShow all\fP\&. The submenu works with an empty selection\&. Each entry includes the
@@ -1758,7 +1762,7 @@ waveforms even when the plot legend itself is switched off\&.
 \fBWaveform properties\fR
 .PP
 On any plot, select one waveform with Ctrl+click and open \fBSelected waveforms → Properties\&.\&.\&.\fP\&.
-Ordinary and track graphs also offer shared X and local Y axis lists\&.
+Cartesian graphs also offer shared X and local Y axis lists\&.
 Changing either one affects only the inspected waveform, even if the selection
 later changes\&. Hide waveform keeps its legend entry\&. Clear selection to see the normal pen
 without the active highlight\&.
@@ -2171,8 +2175,8 @@ select degrees even if new calculations now use radians\&. Neither option rewrit
 .PP
 \fBPlotting complex traces\fR
 .PP
-Dropping a complex waveform, choosing \fBAdd to graph\fP or running trace add on a graph or
-track graph plots linear magnitude and principal phase on the requested track\&.
+Dropping a complex waveform, choosing \fBAdd to graph\fP or running trace add on a Cartesian
+graph plots linear magnitude and principal phase on the requested track\&.
 The returned list contains the two element names in that order\&. Real input still returns one
 name\&. Polar and Smith plots take the original complex waveform as one element\&.
 Recording keeps the original single command\&.
@@ -2331,7 +2335,7 @@ record start in TkCon\&. Use Stop before saving\&. Replay the script in an equiv
 .nf
 record start
 set source [data open test/tran\&.raw]
-set scope [plot add -type trackgraph]
+set scope [plot add -type graph]
 trace add $scope [list $source plot0 v(vdd)]
 record stop
 record save session\&.tcl
@@ -2772,7 +2776,7 @@ inheritance\&. Theme changes, automatic pen colours and named fonts remain indep
 .PP
 The grid setting default restores the visibility recorded at graph creation\&. Tracks use the
 graph grid until explicitly configured in RBC\&. Changing the graph grid leaves such overrides
-intact\&. For track graphs, trackLegendMode selects a shared legend (global), local legends
+intact\&. For Cartesian graphs, trackLegendMode selects a shared legend (global), local legends
 (perTrack) or both\&. Hiding legends preserves this choice\&. A new track uses the graph's
 current settings, including local edits made while inheritance is disabled\&.
 .PP
@@ -2803,7 +2807,7 @@ directly from RBC\&. These diagnostic fields are omitted from the inspector\&.
 .fi
 .RE
 .PP
-Only track graphs include the two track lists\&. The track graph menu uses the master legend
+Only Cartesian graphs include the two track lists\&. The Cartesian graph menu uses the master legend
 switch because the global legend can be hidden while every local legend is visible\&.
 A displayed label cannot recover tracelabelformat\&. Use the configured format for future traces\&.
 .PP
@@ -2943,6 +2947,44 @@ elements whose Y vector belongs to the source\&. When only X disappears, an elem
 an override switches to a compatible default if available\&. Otherwise the element is removed\&.
 The plot retains tracks, default axes and unrelated elements\&. Recording captures one data remove
 command using the current name\&. Replay performs the same cleanup\&.
+.SS "CARTESIAN PLOTS AND TRACKS"
+.PP
+A new Cartesian plot starts with track1\&. Adding a second track keeps the same widget,
+elements, pens, axis mappings and selection\&. The last track is protected\&. A sole track
+can have any generated name\&. Read the current order from RBC instead of assuming that
+track1 survived\&. Do not store a separate single-track flag\&.
+.PP
+With one track the data tree offers the plot directly, the full widget accepts drops
+including the margins, and Autoscale lists axes directly\&. With several tracks the tree
+lists destinations in display order and the release point selects the row or inverted
+column\&. A drop in a gap or margin is rejected\&. The Tracks menu remains available to add
+another track\&. Y axis actions use the sole track or the track at the pointer\&.
+.PP
+GUI additions record the resolved track\&. In the console, omitting -track selects the
+first track in the current order\&. For example, open a transient source and compare two tracks\&.
+.PP
+.RS 4n
+.nf
+data open test/tran\&.raw
+set p [plot add]
+set line [trace add $p {tran\&.raw plot0 v(vdd)}]
+set second [track add $p]
+trace add $p {tran\&.raw plot0 v(vdd)} -track $second
+track remove $p $second
+element info $p $line
+.fi
+.RE
+.PP
+PlotWindow creates every Cartesian line with RBC's -decimate auto, including magnitude
+and phase projections\&. RBC selects the display geometry according to sample density\&.
+Closest-point searches still use the original samples and exports retain full geometry\&.
+This rendering choice has no preference, editor field or command switch and needs no
+recording\&. Polar and Smith elements use their native coordinate rendering\&.
+.PP
+When migrating scripts, replace plot add -type trackgraph with plot add\&. Use
+element info or track info to find a local Y axis instead of assuming the native
+graph-wide IDs y and y2\&. For pixel conversions use the RBC track transform with
+the owning track and the element's axis IDs\&.
 .SS "AUTOMATIC X AND Y AXES"
 .PP
 On Cartesian plots, choosing the X \fBsamples\fP and choosing their \fBscale\fP are separate
@@ -2980,7 +3022,7 @@ Inspect both keys after inserting a complex waveform\&.
 .PP
 .RS 4n
 .nf
-set p [plot add -type trackgraph]
+set p [plot add -type graph]
 set lines [trace add $p {ac_multiplot\&.raw plot0 v(1)} -track track1]
 foreach line $lines {
     set info [element info $p $line]
@@ -3011,7 +3053,7 @@ or axis rename to change it\&. The title follows the name unless supplied explic
 an empty title\&. Automatic phase axes initially display the unit in their title\&. Unnamed slots
 and unmanaged axes use their RBC IDs\&. The toolbar requires RBC's -axislabelcommand\&.
 .PP
-Names are literal, case-sensitive and unique within an ordinary graph or one track\&. A shared
+Names are literal, case-sensitive and unique within one track\&. A shared
 X name must be unique across all tracks\&. Empty names, auto, native IDs and generated
 ID families such as xExtra1 and yManual1 are reserved\&. If a quantity name is taken, allocation tries a numbered suffix such as Voltage 1\&.
 Renaming keeps the quantity key, existing elements and view history\&. A renamed axis remains
@@ -3019,7 +3061,7 @@ reserved when emptied\&. Its immutable ID is available in the id field of axis i
 .PP
 .RS 4n
 .nf
-set p [plot add -type trackgraph]
+set p [plot add -type graph]
 set t [track add $p]
 axis add $p -name Power -track track1
 axis add $p -name Power -track $t -title {Power (W)}
@@ -3037,8 +3079,8 @@ long-lived references\&. IDs are accepted alongside names throughout the command
 .PP
 Right-click the plot, open \fBAxes\fP, choose \fBX axes\fP or \fBY axes\fP, then \fBAxis properties\fP\&.
 Each list includes hidden axes so you can
-show them again\&. A track graph lists the shared X axes and only the Y axes of the clicked
-track\&. Outside the tracks the shared X axes remain available\&. Editing a shared axis affects
+show them again\&. A Cartesian graph lists shared X axes and the Y axes of the targeted track\&.
+Between tracks the shared X axes remain available\&. Editing a shared axis affects
 every track\&. Use axis list -dimension x or axis list -dimension y with a plot title to
 inspect the corresponding lists in margin order\&. For Y, pass -track to match the clicked
 track or omit it to include all tracks in display order\&. Use session properties axis
@@ -3046,7 +3088,7 @@ to open the same sheet from the console\&.
 .PP
 .RS 4n
 .nf
-set p [plot add -type trackgraph]
+set p [plot add -type graph]
 set t [track add $p]
 axis add $p -track $t -name Power
 axis list $p -dimension x
@@ -3078,7 +3120,7 @@ Right-click inside the destination track for a local Y scale\&. X scales always 
 Each new axis gets a local name such as Axis 1\&. Assign waveforms with
 \fBSelected waveforms → Change X axis\fP or \fBChange Y axis\fP\&. Click the axis line to toggle logarithmic scaling\&.
 .PP
-The following example assumes that line1 starts on y in an ordinary graph\&.
+The following example temporarily pins the Y scale of line1 and restores automatic mapping\&.
 .PP
 .RS 4n
 .nf
@@ -3086,16 +3128,16 @@ set p {Plot 1}
 set a [axis add $p -side right -name Power -title {Power (W)}]
 element axis $p -y $a -elements line1
 axis info $p $a
-element axis $p -y y -elements line1
+element axis $p -y auto -elements line1
 axis remove $p $a
 .fi
 .RE
 .PP
-For a track graph, supply a track only for Y axes\&.
+For a Cartesian graph, supply a track only for Y axes\&.
 .PP
 .RS 4n
 .nf
-set p [plot add -type trackgraph]
+set p [plot add -type graph]
 set t [track add $p]
 set a [axis add $p -track $t -side left]
 track info $p $t
@@ -3132,7 +3174,8 @@ effective trace again\&. Moving to a hidden axis reveals it\&.
 .nf
 set p {Plot 1}
 axis add $p -side top -name Sweep
-element axis $p -x Sweep -y y2 -elements {line1 line2}
+set output [axis add $p -side right -name Output]
+element axis $p -x Sweep -y $output -elements {line1 line2}
 element axis $p -y auto -elements line1
 element info $p line1
 element axis $p -x auto -y auto -elements {line1 line2}
@@ -3147,7 +3190,7 @@ unassigned slot stays unavailable to the allocator until vacant\&.
 .SS "FROM A TRACE TO A PLOTTED ELEMENT"
 .PP
 Tree item IDs are model object commands\&. Display names need not identify a trace uniquely\&.
-Both menu selection and dragging resolve a graph and, for a track graph, a track name\&. The
+Both menu selection and dragging resolve a graph and, for a Cartesian graph, a track name\&. The
 plot window obtains the axis and waveform vectors at insertion time and maps the element to
 automatically selected X and Y axes\&. With followTrace enabled, the panel selects the docked destination
 tab after insertion\&. It also focuses the plot unless the docked or floating console currently
@@ -5388,7 +5431,7 @@ Readable, writable\&. Smith grid family, impedance, admittance or both\&.
 Readable, writable\&. Choose short, plot or full for new traces and existing following graphs\&.
 .TP
 -tracklegendmode
-Readable, writable\&. Choose global, perTrack or both for track graph legends\&.
+Readable, writable\&. Choose global, perTrack or both for track legends\&.
 .TP
 -z0
 Readable, writable\&. Smith reference impedance in ohms\&. Must be positive and finite\&.
@@ -5458,7 +5501,7 @@ AddGraph
 Create a plot window and connect the panel callbacks\&.
 .TP
 AddTabButton
-Create and select a uniquely named tab containing an ordinary graph\&.
+Create and select a uniquely named tab containing a Cartesian graph\&.
 .TP
 addTrace
 Plot a trace against its associated axis and optionally follow its docked destination\&.
@@ -5668,7 +5711,7 @@ Readable, writable\&. Inherited\&.
 \fBconstructor\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Construct the nested layout and create the first ordinary plot using the supplied preferences\&.
+Construct the nested layout and create the first Cartesian plot using the supplied preferences\&.
 .RS 4n
 \fBPlotsPanel create OBJNAME\fP \fIframeName ?args?\fP
 .br
@@ -5764,7 +5807,7 @@ Pane content frame\&.
 \fBAddTabButton\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Create and select a uniquely named tab containing an ordinary graph\&.
+Create and select a uniquely named tab containing a Cartesian graph\&.
 .RS 4n
 \fBPLOTSPANELOBJ AddTabButton\fP \fI?args?\fP
 .br
@@ -5801,7 +5844,7 @@ target
 RBC graph inside a managed plot window\&.
 .TP
 track
-Destination track name for a track graph, otherwise empty\&. Optional, default ""\&.
+Destination track name for a Cartesian graph, otherwise empty\&. Optional, default ""\&.
 .RE
 .PP
 \fBDescription\fR
@@ -5944,7 +5987,7 @@ Group graph records by pane state, omitting empty groups\&.
 .PP
 Docked records are grouped by unique tab title in notebook order\&. Floating and hidden groups contain
 lists in registration order\&. The path key remains the graphtoolbar\&. Managed records add window\&. Docked
-records include the tab pathname in tab\&. Track graphs include tracks in display order\&.
+records include the tab pathname in tab\&. Cartesian graphs include tracks in display order\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -6126,7 +6169,7 @@ Placement relative to the target node\&.
 .PP
 \fBReturn value\fR
 .PP
-Menu records for ordinary, track, polar and Smith plots\&.
+Menu records for Cartesian, polar and Smith plots\&.
 .PP
 .RS -4n
 \fBPlotFor\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -6341,7 +6384,7 @@ Load Tk, rbc::graphtoolbar and ttkmenu before construction\&.
 .PP
 .RS 4n
 .nf
-::spicetracesurfer::gui::PlotWindow \&.plot -type trackgraph -title Output -showplottitles true
+::spicetracesurfer::gui::PlotWindow \&.plot -type graph -title Output -showplottitles true
 pack \&.plot -fill both -expand yes
 set second [\&.plot addTrack]
 set graph [\&.plot subwidget graph]
@@ -6356,8 +6399,8 @@ the graph groups for cross-plot operations\&. Both callbacks run at global scope
 .PP
 \fBAutomatic X and Y axes\fR
 .PP
-Both \fIaddTrace\fP and \fIaddElement\fP use the same local allocation rules\&. Ordinary graphs
-share the same X layout as track graphs\&. Each track has its own Y pair\&. Use \fIaxisKey\fP to query
+Both \fIaddTrace\fP and \fIaddElement\fP use the same allocation rules\&. All tracks share X axes\&.
+Each track has its own Y pair\&. Use \fIaxisKey\fP to query
 an assignment independently of its display title\&. RBC stores -mapx and -mapy\&.
 Click the line of any visible managed axis to toggle between linear and logarithmic
 scales\&. This also works on extra axes and on either side of a newly added track\&.
@@ -6377,7 +6420,7 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowProperties>> requests graph inspection by default\&. The optional element field selects a waveform\&. The optional axis field selects an RBC axis ID instead\&. The session resolves that ID to a name and track when editing\&.
 .TP
 \(bu
-<<PlotWindowTraceAdded>> fires synchronously after successful insertion by addTrace or addElement\&. Additional keys are element, trace (Y), axis (X) and track (empty for ordinary plots)\&. The panel uses this event for focus and tab selection\&.
+<<PlotWindowTraceAdded>> fires synchronously after successful insertion by addTrace or addElement\&. Additional keys are element, trace (Y), axis (X) and track (empty for polar and Smith plots)\&. The panel uses this event for focus and tab selection\&.
 .TP
 \(bu
 <<PlotWindowSelectionChanged>> reports elements, the complete active selection\&. Queued legend notifications are reconciled against the live selection, so several changes in one event loop iteration can produce a single notification\&. Clearing or removing selected waveforms can produce an empty list\&.
@@ -6392,7 +6435,7 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowAxisRenamed>> reports the stable axis ID, track, old and new name\&.
 .TP
 \(bu
-<<PlotWindowAxisAdded>> reports axis, name, side, track, follow and title for a manual addition\&. The track field is empty on an ordinary graph\&.
+<<PlotWindowAxisAdded>> reports axis, name, side, track, follow and title for a manual addition\&. The track field is empty for shared X axes\&.
 .TP
 \(bu
 <<PlotWindowAxisRemoved>> reports axis after explicit removal\&. Automatic cleanup does not emit a separate axis event\&.
@@ -6867,7 +6910,7 @@ Readable, writable\&. Inherited\&.
 Readable, writable\&. Inherited\&.
 .TP
 -type
-Readable\&. Read-only graph type selected at construction\&. Defaults to graph\&.
+Readable\&. Read-only plot type, graph (default), polar or smith\&.
 .TP
 -z0
 Readable, writable\&. Inherited\&.
@@ -6950,7 +6993,7 @@ side
 X uses bottom or top\&. Y uses left or right\&.
 .TP
 track
-Y track name\&. Defaults to the first track for a track graph\&. Optional, default ""\&.
+Y track name\&. Defaults to the first track for a Cartesian graph\&. Optional, default ""\&.
 .TP
 args
 Optional display title and public name, in that order\&.
@@ -6988,6 +7031,7 @@ Destination track\&. Omission selects the first track\&. Optional, default ""\&.
 .PP
 \fBDescription\fR
 .PP
+Cartesian lines always use automatic decimation\&.
 Resolve both axes after loading both vectors\&. A failed insertion releases the new
 pen and any unused automatic axis\&.
 .PP
@@ -7012,7 +7056,7 @@ trace
 Waveform trace\&.
 .TP
 track
-Destination track for a track graph\&. Optional, default ""\&.
+Destination track for a Cartesian graph\&. Optional, default ""\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -7065,7 +7109,7 @@ trace
 Waveform supplying the quantity and representation\&.
 .TP
 track
-Target track or empty for an ordinary graph\&.
+Target track or empty for shared X axes\&.
 .TP
 dimension
 Coordinate x or y\&.
@@ -7089,7 +7133,7 @@ Attach an extra or manual axis and discard the new resource if attachment fails\
 .RS 4n
 .TP
 track
-Local track or empty for an ordinary graph\&.
+Local track or empty for shared X axes\&.
 .TP
 side
 Bottom, top, left or right margin\&.
@@ -7412,7 +7456,7 @@ Graph-local RBC ID\&.
 \fBReturn value\fR
 .PP
 A dictionary with kind, side and track\&. Unmanaged and detached axes have
-empty placement fields\&. Ordinary graphs have an empty track\&.
+empty placement fields\&. Shared X axes have an empty track\&.
 .PP
 .RS -4n
 \fBaxisReferences\fR (::spicetracesurfer::gui::PlotWindow)
@@ -7553,7 +7597,7 @@ axis
 Candidate axis name\&.
 .TP
 track
-Current track or empty for an ordinary graph\&.
+Current track or empty for shared X axes\&.
 .RE
 .PP
 .RS -4n
@@ -7624,7 +7668,7 @@ name
 Proposed public name\&.
 .TP
 track
-Destination track or empty for an ordinary plot\&.
+Destination track or empty for a shared X axis\&.
 .RE
 .PP
 .RS -4n
@@ -7850,7 +7894,7 @@ axis
 Registered axis name\&.
 .TP
 track
-Current track or empty for an ordinary graph\&.
+Current track or empty for shared X axes\&.
 .TP
 side
 Current margin\&.
@@ -7882,7 +7926,7 @@ A valid result can be expanded as the optional track argument to addTrace\&.
 .PP
 \fBReturn value\fR
 .PP
-A one-item list (empty track for ordinary graphs), or an empty list for a rejected drop\&.
+A one-item list (empty track for polar and Smith plots), or an empty list for a rejected drop\&.
 .PP
 .RS -4n
 \fBEditAxisName\fR (::spicetracesurfer::gui::PlotWindow)
@@ -8069,7 +8113,7 @@ axis
 RBC axis name\&.
 .TP
 track
-Owning track or empty for an ordinary graph\&.
+Owning track or empty for shared X axes\&.
 .RE
 .PP
 .RS -4n
@@ -8140,7 +8184,7 @@ Read or replace one ordered margin without disturbing its opposite\&.
 .RS 4n
 .TP
 track
-Local track or empty for an ordinary graph\&.
+Local track or empty for shared X axes\&.
 .TP
 side
 Bottom, top, left or right margin\&.
@@ -8246,7 +8290,7 @@ menu
 Graph toolbar submenu\&.
 .TP
 track
-Clicked track, empty for an ordinary graph or a click outside any track\&.
+Clicked track, empty for X or outside multiple tracks\&.
 .TP
 dimension
 Shared X or local Y margins\&.
@@ -8408,7 +8452,7 @@ dimension
 Shared x or local y\&.
 .TP
 track
-Y track on a track graph, otherwise empty\&.
+Y track on a Cartesian graph, otherwise empty\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -8643,7 +8687,7 @@ Read current RBC display values independently of the configured preferences\&.
 \fBReturn value\fR
 .PP
 Displayed title, title, grid and global legend visibility, plus the ordered
-lists of tracks with visible grids and legends for a track graph\&.
+lists of tracks with visible grids and legends for a Cartesian graph\&.
 .PP
 .RS -4n
 \fBResetAxis\fR (::spicetracesurfer::gui::PlotWindow)
@@ -8889,7 +8933,7 @@ Generate a unique local name without claiming an existing manual name\&.
 .RS 4n
 .TP
 track
-Destination track or empty for an ordinary plot\&.
+Destination track or empty for a shared X axis\&.
 .TP
 base
 Quantity label or empty for a numbered manual axis\&.
@@ -8934,7 +8978,7 @@ Vertical screen coordinate\&.
 .PP
 \fBReturn value\fR
 .PP
-The track name or an empty string outside a track\&.
+The sole track anywhere on the widget, or the track under the pointer\&.
 .PP
 .RS -4n
 \fBUpdateTraceLabels\fR (::spicetracesurfer::gui::PlotWindow)
@@ -9974,7 +10018,7 @@ AddConsoleContexts
 Add the same context choices to the console menubar and right-click menus\&.
 .TP
 AddGraphSubmenu
-Append one destination group with a nested choice for each track graph\&.
+Append one destination group with a nested choice only for multiple tracks\&.
 .TP
 ApplyProperty
 Route an edit through the normal command, validation and recording machinery\&.
@@ -10417,7 +10461,7 @@ TkCon prompt label shared by all context indicators\&.
 \fBAddGraphSubmenu\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Append one destination group with a nested choice for each track graph\&.
+Append one destination group with a nested choice only for multiple tracks\&.
 .RS 4n
 \fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace\fP
 .br
@@ -11546,7 +11590,7 @@ window
 Destination PlotWindow\&.
 .TP
 track
-Selected track, or empty for an ordinary graph\&.
+Selected track, or empty for polar and Smith plots\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -11590,7 +11634,7 @@ graph
 Destination RBC widget in a docked, floating or hidden plot\&.
 .TP
 track
-Destination track name\&. An empty value leaves the choice to the command\&. Optional, default ""\&.
+Destination track name for Cartesian plots, empty for polar and Smith plots\&. Optional, default ""\&.
 .RE
 .PP
 \fBDescription\fR

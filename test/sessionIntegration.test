@@ -695,7 +695,7 @@ test session-2.1 {add, rename, reorder and delete tabs and add a polar pane thro
 test session-2.2 {session preferences propagate to opted-in graphs and new tracks} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set track [::app::plot add -type trackgraph]
+    set track [::app::plot add -type graph]
 } -body {
     ::app::plot inherit {Plot 1} false
     [::app::graph] configure -title Custom
@@ -819,11 +819,49 @@ proc ::app::drop {trace g x y} {
     update
 }
 
+test graph-single-1.1 {one Cartesian type expands and collapses in place, retaining the surviving track} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set trace [::app::sampleTrace]
+    set p {Plot 1}
+    set w [::app::plotWindow $p]
+    set g [$w subwidget graph]
+    update
+} -body {
+    set result [list [dict get [::app::plot info $p] type] [::app::track list $p] \
+            [catch {::app::plot add -type trackgraph}] [catch {::app::plot configure $p -decimate none}]]
+    ::app::record start
+    foreach action {initial expand collapse} {
+        if {$action eq {expand}} {
+            set second [::app::track add $p -relative track1 -side before]
+        } elseif {$action eq {collapse}} {
+            ::app::track remove $p track1
+        }
+        update
+        set menu [::app::context $trace trace]
+        set tab [$menu.addTo entrycget {Tab 1} -menu]
+        lappend result [$tab type $p] [$w dropTarget [winfo rootx $g] [winfo rooty $g]]
+        if {$action eq {initial}} {
+            set a [$tab invoke $p]
+            lappend result [$g element cget $a -decimate]
+        } elseif {$action eq {expand}} {
+            set b [::app::trace add $p {sample.csv signal}]
+            lappend result [dict get [::app::element info $p $a] track] [dict get [::app::element info $p $b] track]
+        } else {
+            set c [$tab invoke $p]
+            lappend result [dict get [::app::element info $p $c] track] [$g element cget $b -decimate] \
+                    [catch {::app::element configure $p $c -decimate none}] [expr {$g eq [::app::graph]}]
+        }
+    }
+    set commands [::app::record stop]
+    lappend result [llength $commands] [expr {[string first decimate $commands] < 0}] [lindex $commands end]
+} -cleanup ::app::cleanup -result {graph track1 1 1 command track1 auto cascade {} track1 track2 command track2 track2 auto 1 1 5 1 {trace add {Plot 1} {sample.csv signal} -track track2}}
+
 test trackGraph-1.2 {tree menu follows track order and chooses the first local axis} \
         -constraints displayAvailable -setup {
     ::app::setup
     set trace [::app::sampleTrace]
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set plot [::app::plotWindow $p]
     update
     set g [$plot subwidget graph]
@@ -852,7 +890,7 @@ test trackGraph-1.3 {drop by release coordinates, reject track gaps and handle i
         -constraints displayAvailable -setup {
     ::app::setup
     set trace [::app::sampleTrace]
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set plot [::app::plotWindow $p]
     set g [$plot subwidget graph]
     ::app::track add $p
@@ -889,7 +927,7 @@ test session-3.1 {cancel a drag, drop a trace, select, clear and remove without 
     event generate $tree <ButtonRelease-1>
     lappend result [expr {[$tree cget -cursor] eq $cursor}] [::app::element list {Plot 1}]
     ::app::drop $trace $g [expr {[winfo width $g]/2}] [expr {[winfo height $g]/2}]
-    lassign [$g transform 2 2] x y
+    lassign [$g track transform track1 2 2] x y
     foreach action {{Clear selection} Remove} {
         foreach event {<Control-ButtonPress-1> <Control-ButtonRelease-1>} {
             event generate $g $event -x [expr {round($x)}] -y [expr {round($y)}]
@@ -977,7 +1015,7 @@ test commands-1.2 {replay a script in two sessions with RAW and CSV waveforms} \
                 set csv [data open [file join $dir IGBT.txt]]
                 set first [lindex [plot list] 0]
                 set ordinary [trace add $first [list $csv V(n001)]]
-                set dest [plot add -relative $first -type trackgraph -side bottom]
+                set dest [plot add -relative $first -type graph -side bottom]
                 set trackName [track add $dest]
                 set path [list $raw plot0 v(vdd)]
                 set signal [trace add $dest $path -track $trackName]
@@ -1573,7 +1611,7 @@ test interactive-1.3 {trace picker cancellation and scoped axis dialog acceptanc
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set track [::app::track add $p]
     foreach t [list track1 $track] {
         ::app::axis add $p -name Power -track $t
@@ -1625,7 +1663,7 @@ test dialogCommands-1.1 {TkCon drives the trace picker and records only the acce
 test dialogCommands-1.2 {correct an entry after a failed scoped axis rename without duplicate reporting} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set track [::app::track add $p]
     ::app::axis add $p -name Power -track $track
     ::app::record start
@@ -2194,7 +2232,7 @@ test propertyCommands-1.4 {track axis addresses round trip and a removed wavefor
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set track [::app::track add $p]
     ::app::axis add $p -name Power -track $track
     ::app::session properties axis $p Power -track $track
@@ -2331,7 +2369,7 @@ test recording-1.2 {replay real file, rename, Add pane, track menu, selection an
     $form insert 0 $name
     event generate $form <Return>
     set trace [[$source getRawPlot plot0] getTrace v(vdd)]
-    set w [::app::addPane {Track graph}]
+    set w [::app::addPane Graph]
     set g [$w subwidget graph]
     lassign [::app::center $g track1] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
@@ -2371,7 +2409,7 @@ test recording-1.3 {layout events resolve old titles and final placements withou
     set m [::app::layout]
 } -body {
     ::app::record start
-    set w [::app::addPane {Track graph}]
+    set w [::app::addPane Graph]
     set id [$m locate $w]
     $m header $id -title {Current [A]}
     $m proportions [$m parent $id] {2 1}
@@ -2401,7 +2439,7 @@ test recording-1.4 {record folding, preferences, local settings, track removal a
     set source [::app::openFromMenu $::app::fixture]
     set fold [[::app::widget dataPanel] subwidget collapseButton]
     set m [::app::layout]
-    set w [::app::addPane {Track graph}]
+    set w [::app::addPane Graph]
     set leaf [$m locate $w]
 } -body {
     ::app::record start
@@ -2486,7 +2524,7 @@ test routing-1.1 {tree, plot menus and property commits enter Execute once with 
 test routing-1.2 {a rejected plot request never reaches the widget or the recording} \
         -constraints displayAvailable -setup {
     set session [::app::setup]
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set w [::app::plotWindow $p]
     update
     set g [$w subwidget graph]
@@ -2605,7 +2643,7 @@ test commands-2.4 {duplicate traces on separate tracks have independent selectio
     ::app::openSample
 } -body {
     ::tkcon::EmbeddedEval {
-        set p [plot add -type trackgraph]
+        set p [plot add -type graph]
         set second [track add $p]
         set path [list [lindex [data list] 1] signal]
         set a [trace add $p $path]
@@ -2704,7 +2742,7 @@ test projections-1.1 {tree menu, recording, label preferences, names and reuse o
     }
     ::app::trace rename [dict get $info ydata] gain
     ::app::data rename ac_multiplot.raw device
-    set t [::app::plot add -type trackgraph]
+    set t [::app::plot add -type graph]
     set track [::app::track add $t]
     lappend result [::app::trace add $t {device plot0 v(1)} -track $track] [::app::trace list calculation]
     foreach line {line1 line2} {
@@ -2713,7 +2751,7 @@ test projections-1.1 {tree menu, recording, label preferences, names and reuse o
                 [expr {[dict get $item label] eq [dict get [::app::element info {Plot 1} $line] label]}]
     }
     set result
-} -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {ac_multiplot.raw plot0 v(1)}}} 1 \
+} -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {ac_multiplot.raw plot0 v(1)} -track track1}} 1 \
         {} {calculation {real(ac_multiplot.raw plot0 frequency)}} {calculation {real(ac_multiplot.raw plot0 frequency)}} \
         {calculation {real(ac_multiplot.raw plot0 frequency)}} {calculation {mag(ac_multiplot.raw plot0 v(1))}} \
         {calculation → mag(ac_multiplot.raw → plot0 → v(1))} real 10000.0 complex \
@@ -2752,7 +2790,7 @@ test axisNames-1.1 {name, title and stable ID are independent and rename is repl
     foreach invalid {x y y2 yAuto8 yRight3 yManual9 yExtra3 {} { } Current} {
         lappend result [catch {::app::axis rename $p Power $invalid}]
     }
-    uplevel #0 [$menu cget -postcommand]
+    ::testPopup [$w subwidget graph] <ButtonPress-3> -x 0 -y 0
     $menu.rename invoke {Left · Power}
     set dialog $w.renameAxis
     $dialog.form.name delete 0 end
@@ -2761,7 +2799,7 @@ test axisNames-1.1 {name, title and stable ID are independent and rename is repl
     ::app::axis rename $p Current Id
     set commands [::app::record stop]
     set info [::app::axis info $p $name]
-    lappend result [llength $commands] [expr {[lindex $commands 2] eq [list axis rename $p Power $name]}] \
+    lappend result [llength $commands] [expr {[lindex $commands 2] eq [list axis rename $p Power $name -track track1]}] \
             [dict get $info id] [expr {[dict get $info title] eq $name}] [dict get [::app::axis info $p Id] title]
     ::app::axis remove $p $name
     ::app::axis remove $p Id
@@ -2775,7 +2813,7 @@ test axisNames-1.2 {repeated track names require scope and remain lossless in vi
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set t [::app::track add $p]
     set line [::app::trace add $p {sample.csv signal} -track $t]
 } -body {
@@ -2819,16 +2857,16 @@ test axisNames-1.3 {automatic collisions, rename and navigation preserve the map
     ::app::view autoscale $p -axes [list $name]
     ::app::view set $p $state
     lappend result [dict keys $state] [dict get [::app::element info $p line3] mapy] \
-            [dict get [::app::axis info $p y] key] [$g element cget line3 -mapy] \
-            [catch {::app::view set $p [dict create y {-min 1} $name {-min 2}]}]
+            [dict get [::app::axis info $p yAuto1] key] [$g element cget line3 -mapy] \
+            [catch {::app::view set $p [dict create yAuto1 {-min 1} $name {-min 2}]}]
     set w [::app::plotWindow]
     set menu [[$w subwidget contextMenu] entrycget Autoscale -menu]
     uplevel #0 [$menu cget -postcommand]
     set choices [$menu entrycget {Autoscale Y} -menu]
     lappend result [expr {[$choices index $name] ne {none}}]
-} -cleanup ::app::cleanup -result {y {{Drain voltage}} {Drain voltage} voltage y 1 1}
+} -cleanup ::app::cleanup -result {yAuto1 {{Drain voltage}} {Drain voltage} voltage yAuto1 1 1}
 
-test manualAxis-2.1 {ordinary menu and console axes record once and replay with waveform assignments} \
+test manualAxis-2.1 {single-track menu and console axes record once and replay with waveform assignments} \
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
@@ -2838,15 +2876,15 @@ test manualAxis-2.1 {ordinary menu and console axes record once and replay with 
     ::app::trace add $p {sample.csv signal}
 } -body {
     ::app::record start
-    uplevel #0 [$menu cget -postcommand]
+    ::testPopup [$w subwidget graph] <ButtonPress-3> -x 0 -y 0
     set a [$menu invoke {Add right axis}]
     set b [::app::axis add $p -title {Power [W]}]
     ::app::element axis $p -y $a -elements line1
     set result [list $a $b [dict get [::app::axis info $p $b] title] [catch {::app::axis remove $p $a}] \
-            [catch {::app::axis add $p -track track1}] [catch {::app::axis add $p -side invalid}]]
-    ::app::element axis $p -y y -elements line1
+            [catch {::app::axis add $p -track missing}] [catch {::app::axis add $p -side invalid}]]
+    ::app::element axis $p -y yAuto1 -elements line1
     ::app::axis remove $p $b
-    uplevel #0 [$menu cget -postcommand]
+    ::testPopup [$w subwidget graph] <ButtonPress-3> -x 0 -y 0
     $menu.remove invoke {Right · Axis 1}
     update
     set script [::app::record stop]
@@ -2855,12 +2893,12 @@ test manualAxis-2.1 {ordinary menu and console axes record once and replay with 
         namespace eval ::app $command
     }
     lappend result [lsearch -all -inline [::app::axis list $p] yManual*] [dict get [::app::element info $p line1] mapy]
-} -cleanup ::app::cleanup -result {yManual1 {Axis 2} {Power [W]} 1 1 1 6 {axis add {Plot 1} -side right -name {Axis 1}} {axis remove {Plot 1} {Axis 1}} {} y}
+} -cleanup ::app::cleanup -result {yManual1 {Axis 2} {Power [W]} 1 1 1 6 {axis add {Plot 1} -side right -name {Axis 1} -track track1} {axis remove {Plot 1} {Axis 1} -track track1} {} yAuto1}
 
 test manualAxis-2.2 {track context targets the clicked track and records explicit ownership} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set w [::app::plotWindow $p]
     set g [$w subwidget graph]
     set track [::app::track add $p]
@@ -2909,22 +2947,22 @@ test elementAxis-1.1 {menu remaps in place and records a replayable batch withou
     update
     set commands [::app::record stop]
     set after [::app::element info $p line1]
-    lappend result [expr {[dict replace $before mapy y2 automapy 0] eq $after}] [dict get [::app::axis info $p y2] hide] \
+    lappend result [expr {[dict replace $before mapy yRight1 automapy 0] eq $after}] [dict get [::app::axis info $p yRight1] hide] \
             [lsort [::app::element selected $p]] [llength $commands] [lrange [lindex $commands 0] 0 4] \
             [lsort [lindex $commands 0 6]]
-    ::app::element axis $p -y y
+    ::app::element axis $p -y yAuto1
     ::app::element clear $p
     namespace eval ::app [lindex $commands 0]
     lappend result [dict get [::app::element info $p line2] mapy] [::app::element selected $p]
     set line [::app::trace add $p {sample.csv signal}]
     lappend result [dict get [::app::element info $p $line] mapy]
-} -cleanup ::app::cleanup -result {normal normal normal 1 0 {line1 line2} 1 {element axis {Plot 1} -y y2} {line1 line2} y2 {} y}
+} -cleanup ::app::cleanup -result {normal normal normal 1 0 {line1 line2} 1 {element axis {Plot 1} -y yRight1} {line1 line2} yRight1 {} yAuto1}
 
 test elementAxis-1.2 {track menu uses both local margins and rejects mixed tracks before modification} \
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set other [::app::track add $p]
     set a [::app::trace add $p {sample.csv signal} -track track1]
     set b [::app::trace add $p {sample.csv signal} -track $other]
@@ -2956,7 +2994,7 @@ test axisAuto-1.1 {one recorded complex insertion maps magnitude and phase on ei
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::data open $::app::fixture
-    set tracks [::app::plot add -type trackgraph]
+    set tracks [::app::plot add -type graph]
 } -body {
     set result {}
     foreach p [list {Plot 1} $tracks] {
@@ -2986,7 +3024,7 @@ test projections-1.3 {failure of the second insertion leaves no partial pair, pe
     set code [catch {::app::trace add {Plot 1} {ac_multiplot.raw plot0 v(1)}} message]
     list $code $message [::app::trace list calculation] [::app::element list {Plot 1}] \
             [[::app::graph] pen names auto*] [::app::record stop] \
-            [dict get [::app::axis info {Plot 1} y] key] [dict get [::app::axis info {Plot 1} y2] hide]
+            [dict get [::app::axis info {Plot 1} yAuto1] key] [dict get [::app::axis info {Plot 1} yRight1] hide]
 } -cleanup ::app::cleanup -result {1 {phase insertion failed} {} {} {} {} {} 1}
 
 test projections-1.4 {real Y retains the original axis, follows changes and reuses a renamed X calculation} \
@@ -3035,7 +3073,7 @@ test commands-3.1 {pan units, scale modes, cancellation and automatic limits} \
     set first [::app::view pan $p 0.1 0 -axes x -units fraction]
     set next [::app::view pan $p 12 0 -axes x -units pixels]
     lappend result [expr {[dict get $first x -min] ne {} && [dict get $next x -min] != [dict get $first x -min]}] \
-            [expr {[dict get $initial y] eq [dict get [::app::view get $p] y]}]
+            [expr {[dict get $initial yAuto1] eq [dict get [::app::view get $p] yAuto1]}]
     foreach mode {log toggle linear} {
         ::app::view scale $p x $mode
         lappend result [expr {!![dict get [::app::axis info $p x] logscale]}]
@@ -3055,7 +3093,7 @@ test commands-3.2 {track navigation changes the shared X and only the chosen loc
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set other [::app::track add $p]
     foreach name [::app::track list $p] {
         ::app::trace add $p {sample.csv signal} -track $name
@@ -3132,7 +3170,7 @@ test configuration-1.1 {TkCon reads configurable fields and leaves no replay or 
 test configuration-1.2 {track is an address and repeated axis names resolve independently} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     ::app::track add $p
     foreach track {track1 track2} {
         ::app::axis add $p -name Power -track $track -title "Watts $track"
@@ -3243,7 +3281,7 @@ test crosshairs-1.2 {polar menus refresh the open inspector, record changes once
 test crosshairs-1.3 {track graph command batches, direct toolbar changes, plot reset and preference isolation} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set w [::app::plotWindow $p]
     set bar [$w subwidget graphtoolbar]
     set editor [::app::widget properties]
@@ -3376,7 +3414,7 @@ namespace eval ::integration {
         foreach p [::app::plot list] {
             set info [::app::plot info $p]
             dict set state [list plot $p] [paneState $info]
-            if {[dict get $info type] eq {trackgraph}} {
+            if {[dict get $info type] eq {graph}} {
                 dict set state [list tracks $p] [::app::track list $p]
                 foreach track [dict get $state [list tracks $p]] {
                     dict set state [list track $p $track] [::app::track info $p $track]
@@ -3425,7 +3463,7 @@ namespace eval ::integration {
 
 ### Waveform visibility and native legend recording
 
-foreach type {graph trackgraph polar smith} {
+foreach type {graph polar smith} {
     test visibility-1.1-$type {batch visibility, selection, validation and exact recording} \
             -constraints displayAvailable -setup {
         ::app::setup
@@ -3433,7 +3471,7 @@ foreach type {graph trackgraph polar smith} {
         set p [::app::plot add -type $type]
         set a [::app::trace add $p {sample.csv signal}]
         set extra {}
-        if {$type eq {trackgraph}} {
+        if {$type eq {graph}} {
             set extra [list -track [::app::track add $p]]
         }
         set b [::app::trace add $p {sample.csv signal} {*}$extra]
@@ -3604,7 +3642,7 @@ test recording-2.1 {replay a mixed session after graph edits, repeated renames a
         element configure $p $b -label {Gate [V]} -linewidth 4
         data rename $raw First
         data rename First {Run $2}
-        set t [plot add -type trackgraph -relative $p -side bottom]
+        set t [plot add -type graph -relative $p -side bottom]
         set second [track add $t]
         set line [trace add $t [list $csv V(n001)] -track $second]
         element select $t [list $line]
@@ -3646,7 +3684,7 @@ test recording-2.2 {replay panel changes, tab and pane deletion and independent 
     update
     $panel dock $token
     .app.mainMenu.view invoke Console
-    set w [::app::addPane {Track graph}]
+    set w [::app::addPane Graph]
     $m remove [$m locate $w]
     $m.tabAdd invoke
     $m deletetab [$m selecttab]
@@ -3724,7 +3762,7 @@ test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden a
     ::tkcon::EmbeddedEval {
         set path {sample.csv signal}
         set p {Plot 1}
-        set tracks [plot add -type trackgraph]
+        set tracks [plot add -type graph]
         set second [track add $tracks]
         trace add $tracks $path
         trace add $tracks $path -track $second
@@ -3948,7 +3986,7 @@ test sourceReload-1.3 {prune incompatible elements in detached plots and inactiv
     set path [makeFile "x,a,b,c\n1,1,2,3\n2,4,5,6" changed.csv]
     ::app::data open $path
     set ordinary {Plot 1}
-    set tracks [::app::plot add -type trackgraph]
+    set tracks [::app::plot add -type graph]
     set second [::app::track add $tracks]
     set floating [::app::plot add]
     set hidden [::app::plot add]
@@ -4109,12 +4147,12 @@ test sourceReload-1.9 {automatic limits follow new samples while a manual range 
     ::app::view zoom $p 0.75 -axes x
     update
     set x [::app::view get $p -axes x]
-    set old [dict get [::app::axis info $p y] limits]
+    set old [dict get [::app::axis info $p yAuto1] limits]
 } -body {
     ::integration::rewrite $path "time,signal\n1,100\n2,200\n3,300"
     ::app::data reload sample.csv
     update
-    set limits [dict get [::app::axis info $p y] limits]
+    set limits [dict get [::app::axis info $p yAuto1] limits]
     list [expr {[lindex $old 1] < 100 && [lindex $limits 1] >= 300}] \
             [expr {$x eq [::app::view get $p -axes x]}]
 } -cleanup ::app::cleanup -result {1 1}
@@ -4584,7 +4622,7 @@ test parity-7.1 {coordinate inspection, selection and transient crosshairs on a 
     ::app::trace add $p {sample.csv signal}
     ::app::view crosshairs $p -mode closest
     update
-    lassign [[::app::graph] transform 2 2] x y
+    lassign [[::app::graph] track transform track1 2 2] x y
     set x [expr {round($x)}]
     set y [expr {round($y)}]
 } -body {
@@ -4599,13 +4637,13 @@ test parity-7.1 {coordinate inspection, selection and transient crosshairs on a 
     lappend result [dict get [::app::view cursorinfo $p] closest name]
     ::app::view clearcursor $p
     lappend result [::app::view cursorinfo $p] [::app::element identify $p -1 -1] [::app::record stop]
-} -cleanup ::app::cleanup -result {{} line1 line1 {} line1 {} {} {{element select {Plot 1} line1}}}
+} -cleanup ::app::cleanup -result {track1 line1 line1 {} line1 {} {} {{element select {Plot 1} line1}}}
 
 test parity-7.2 {track and polar coordinates use the live graph mappings} -constraints displayAvailable -setup {
     ::app::setup
 } -body {
     set result {}
-    foreach type {trackgraph polar} {
+    foreach type {graph polar} {
         set p [::app::plot add -type $type]
         set w [::app::plotWindow $p]
         set g [$w subwidget graph]
@@ -4782,7 +4820,7 @@ test evaluatorGui-1.10 {failed reload preserves plots, successful reload invalid
     set row [$calc getTrace scaled]
     set p {Plot 1}
     set g [::app::graph]
-    set other [::app::plot add -type trackgraph]
+    set other [::app::plot add -type graph]
     ::app::trace add $p {calculation scaled}
     ::app::trace add $p {calculation constant}
     ::app::trace add $other {calculation chained}
@@ -4930,7 +4968,7 @@ test traceAxis-1.2 {in-place updates across tracks and hidden and floating panes
     set pen [$g element cget $line -pen]
     ::app::element select $p [list $line]
     set independent [[::app::widget plotsPanel] addElement Manual [$ref getTrace z] $tr $g]
-    set tracks [::app::plot add -type trackgraph]
+    set tracks [::app::plot add -type graph]
     set second [::app::track add $tracks]
     ::app::trace add $tracks $path
     ::app::trace add $tracks $path -track $second
@@ -5106,7 +5144,7 @@ test traceRemoval-1.1 {menu removes only the clicked result across tracks, hidde
     set vector [$row getVector]
     set p {Plot 1}
     set g [::app::graph]
-    set t [::app::plot add -type trackgraph]
+    set t [::app::plot add -type graph]
     set second [::app::track add $t]
     set h [::app::plot add]
     foreach plot [list $p $t $h] {
@@ -5204,7 +5242,7 @@ test traceRemoval-1.4 {stale result, literal name reuse, obsolete menu and recor
 test axisOwnership-1.1 {inspector, queries and recorded removal use the new track and margin} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set w [::app::plotWindow $p]
     set g [$w subwidget graph]
     ::app::track add $p
@@ -5269,7 +5307,7 @@ test reset-1.2 {selected waveforms menu resets across tracks, keeping selection,
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set w [::app::plotWindow $p]
     set t [::app::track add $p]
     set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
@@ -5322,7 +5360,7 @@ test reset-1.3 {batch checks names and pen ownership before writes and records e
 test reset-1.4 {axis reset restores X defaults and one scoped manual Y axis without touching its namesake} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set t [::app::track add $p]
     set editor [::app::widget properties]
     foreach track [list track1 $t] {
@@ -5358,10 +5396,10 @@ test reset-1.5 {an edited automatic axis resumes recycling after reset and subse
     set result [list [dict get $state title] [dict get $state key] [dict get $state linewidth] \
             [dict get [::app::element info $p $e] mapy]]
     ::app::element remove $p -elements $e
-    lappend result [dict get [::app::axis info $p y] key]
-    ::app::axis configure $p y2 -hide false
-    ::app::axis reset $p y2
-    lappend result [dict get [::app::axis info $p y2] hide]
+    lappend result [dict get [::app::axis info $p yAuto1] key]
+    ::app::axis configure $p yRight1 -hide false
+    ::app::axis reset $p yRight1
+    lappend result [dict get [::app::axis info $p yRight1] hide]
 } -cleanup ::app::cleanup -result {Supply voltage 1 Supply {} 1}
 
 test reset-1.6 {a failed second write rolls back earlier labels, visibility, pens and override policy} \
@@ -5389,7 +5427,7 @@ test reset-1.6 {a failed second write rolls back earlier labels, visibility, pen
 test axisProperties-1.0 {dimension lists follow nested properties menus and preserve interface-only navigation} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set t [::app::track add $p]
     ::app::axis add $p -side bottom -name Sweep
     foreach track [list track1 $t] {
@@ -5415,7 +5453,7 @@ test axisProperties-1.0 {dimension lists follow nested properties menus and pres
 } -cleanup ::app::cleanup -result [list 1 1 1 {axis {Plot 2} Sweep} {x Sweep x2} {yAuto2 Output yRight2} \
         {yAuto1 yManual1 yRight1 yAuto2 yManual2 yRight2} {axis {Plot 2} Output -track track2} 1 1 {}]
 
-test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and explicit recording} \
+test axisProperties-1.1 {single-track menu edits, invalid bounds, title policy and explicit recording} \
         -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}
@@ -5425,7 +5463,7 @@ test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and e
     ::app::axis add $p -name Power
 } -body {
     ::app::record start
-    uplevel #0 [$menu cget -postcommand]
+    ::testPopup [$w subwidget graph] <ButtonPress-3> -x 0 -y 0
     [$menu entrycget {Axis properties} -menu] invoke {Left · Power}
     update
     set result [list [::app::propertyValue name] [::app::readOnly id] [::app::readOnly limits] [::app::propertyValue followname]]
@@ -5457,12 +5495,12 @@ test axisProperties-1.1 {ordinary menu edits, invalid bounds, title policy and e
     update
     set info [::app::axis info $p Output]
     lappend result [dict get $info title] [dict get $info logscale] [::app::session propertytarget]
-} -cleanup ::app::cleanup -result {Power 1 1 true {Power [W]} false 1 1 Output true 7 {axis configure {Plot 1} Output -logscale true} Output 1 {}}
+} -cleanup ::app::cleanup -result {Power 1 1 true {Power [W]} false 1 1 Output true 7 {axis configure {Plot 1} Output -track track1 -logscale true} Output 1 {}}
 
 test axisProperties-1.2 {track menus pin the correct local name and follow external changes} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set w [::app::plotWindow $p]
     set g [$w subwidget graph]
     set t [::app::track add $p]
@@ -5618,7 +5656,7 @@ test elementEdit-1.1 {edit the selected waveform through the inspector on either
     ::app::setup
     ::app::openSample
     set first [::app::plotWindow]
-    set second [::app::plotWindow [::app::plot add -type trackgraph]]
+    set second [::app::plotWindow [::app::plot add -type graph]]
 } -body {
     set result {}
     foreach w [list $first $second] p {{Plot 1} {Plot 2}} {
@@ -5770,7 +5808,7 @@ test plotSettings-live-1.2 {a local plot keeps its policy and records only the r
 test plotSettings-live-1.3 {track graph inspector keeps legend mode and omits all rendering diagnostics} \
         -constraints displayAvailable -setup {
     ::app::setup
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     ::app::track add $p
 } -body {
     ::app::plot configure $p -tracklegendmode perTrack -plotgrid on
@@ -5789,7 +5827,7 @@ test plotSettings-live-1.3 {track graph inspector keeps legend mode and omits al
 test properties-1.5 {track settings, plot rename and removal follow the same window} \
         -constraints displayAvailable -setup {
     ::app::setup
-    ::app::plot add -type trackgraph
+    ::app::plot add -type graph
 } -body {
     ::app::session properties plot {Plot 2}
     update
@@ -6025,7 +6063,7 @@ test gestureGraph-1.1 {Ctrl selection consumes the press before rectangle zoom c
     ::app::trace add $p {sample.csv signal}
     update
     set g [::app::graph]
-    lassign [$g transform 2 2] x y
+    lassign [$g track transform track1 2 2] x y
     set x [expr {round($x)}]
     set y [expr {round($y)}]
     set before [::app::view get $p]
@@ -6191,7 +6229,8 @@ foreach type {graph polar smith} {
         update
         lappend result [::app::element list {Plot 1}] [::app::element list $p] \
                 [dict get [::app::plot info $p] state] [::app::record stop]
-    } -cleanup ::app::cleanup -result {plus {} line1 floating {{trace add {Plot 2} {sample.csv signal}}}}
+    } -cleanup ::app::cleanup -result [list plus {} line1 floating [list [list trace add {Plot 2} {sample.csv signal} \
+            {*}[expr {$type eq {graph} ? {-track track1} : {}}]]]]
 }
 
 test gestureDrop-2.3 {one complex drop records the source path and creates both projected waveforms} \
@@ -6207,12 +6246,12 @@ test gestureDrop-2.3 {one complex drop records the source path and creates both 
     set result [list [::app::record stop]]
     foreach line [::app::element list {Plot 1}] {
         set info [::app::element info {Plot 1} $line]
-        lappend result [dict get $info ydata] [dict get $info xdata]
+        lappend result [$g element cget $line -decimate] [dict get $info ydata] [dict get $info xdata]
     }
     set result
-} -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {ac_multiplot.raw plot0 v(1)}}} \
-        {calculation {mag(ac_multiplot.raw plot0 v(1))}} {calculation {real(ac_multiplot.raw plot0 frequency)}} \
-        {calculation {ph(ac_multiplot.raw plot0 v(1))}} {calculation {real(ac_multiplot.raw plot0 frequency)}}]
+} -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {ac_multiplot.raw plot0 v(1)} -track track1}} \
+        auto {calculation {mag(ac_multiplot.raw plot0 v(1))}} {calculation {real(ac_multiplot.raw plot0 frequency)}} \
+        auto {calculation {ph(ac_multiplot.raw plot0 v(1))}} {calculation {real(ac_multiplot.raw plot0 frequency)}}]
 
 test gestureDrop-2.4 {stale samples and a live result with a stale axis cannot start a drag} \
         -constraints displayAvailable -setup {
@@ -6467,7 +6506,7 @@ test coordinates-1.2 {axis edits propagate across plots and tracks, preserve ove
     set x {ac_multiplot.raw plot0 v(2)}
     set p {Plot 1}
     set polar [::app::plot add -type polar]
-    set track [::app::plot add -type trackgraph]
+    set track [::app::plot add -type graph]
 } -body {
     set line [::app::trace add $polar $path]
     set origin [dict get [::app::element info $polar $line] xdata]
@@ -7007,7 +7046,7 @@ test xyAxis-1.2 {shared track X menu and inspector preserve data binding and rec
     set dir [makeDirectory xyRecording]
     ::app::record start
     ::app::openSample
-    set p [::app::plot add -type trackgraph]
+    set p [::app::plot add -type graph]
     set other [::app::track add $p]
     set a [::app::trace add $p {sample.csv signal} -track track1]
     set b [::app::trace add $p {sample.csv signal} -track $other]

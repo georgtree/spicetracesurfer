@@ -1200,7 +1200,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -polarAngleUnits units - Polar angle input and closest results, radians (default) or degrees.
         #  -phaseUnits units - Degrees or radians for new automatic phase results. Existing samples are preserved.
         #  -traceLabelFormat format - Use `short`, `plot` or `full` waveform labels.
-        #  -trackLegendMode mode - Use `global`, `perTrack` or `both` for track graph legends.
+        #  -trackLegendMode mode - Use `global`, `perTrack` or `both` for track legends.
         #  -plotGrid mode - Set grid visibility to `default`, `on` or `off`.
         #  -followTrace boolean - Reveal the destination and focus it unless the console has focus.
         #  -plotTooltips boolean - Show plot pane tooltips.
@@ -2493,19 +2493,20 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         #  -track name - Destination track, defaults to the first.
         #
         # Uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
-        # by quantity and representation. Complex RAW frequency axes share a real calculation.
+        # by quantity and representation. Omitting -track selects the first track in display order.
+        # All Cartesian waveforms use automatic display decimation. The original samples remain available.
         # Use `element info` to query its path in xdata. A stale result, incompatible axis or invalid
         # track raises an error. The `followTrace`
         # preference reveals a docked destination and leaves keyboard focus in the console when typing there.
         #
         # ```tcl
         # set source [data open test/tran.raw]
-        # set scope [plot add -type trackgraph]
+        # set scope [plot add -type graph]
         # trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
         # ```
         #
         # Synopsis: plot path ?-track name?
-        # Returns: One local element name for real data or a polar or Smith plot. For complex data on graph and trackgraph,
+        # Returns: One local element name for real data or a polar or Smith plot. For complex data on Cartesian plots,
         # returns two element names in magnitude and phase order. Phase uses phaseUnits.
         set opts [Parse {trace add} {Plot a trace and return its element name or the magnitude and phase pair} {
             {plot -help {Plot title}}
@@ -2571,12 +2572,12 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
     }
 
     proc Add {session args} {
-        # Create and select a tab with an ordinary plot and return its title.
+        # Create and select a tab with a Cartesian plot and return its title.
         #
-        # The new tab contains one ordinary graph. Use `plot list -tab $title` to find its name.
+        # The new tab contains one Cartesian graph with a single track. Use `plot list -tab $title` to find its name.
         #
         # Returns: The generated title of the selected tab.
-        Parse {tab add} {Create and select a tab with an ordinary plot and return its title} {} $args
+        Parse {tab add} {Create and select a tab with a Cartesian plot and return its title} {} $args
         set page [Call [Widget $session plotsPanel] AddTabButton]
         return [[PlotLayout $session] tabtitle $page]
     }
@@ -3178,7 +3179,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         # Synopsis: plot
         # Returns: A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings.
         # The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
-        # Track graphs include visibletrackgrids and visibletracklegends in track order.
+        # Cartesian graphs include visibletrackgrids and visibletracklegends in track order.
         # The crosshairs field contains the settings returned by `view crosshairs`.
         # Floating panes also report geometry.
         set opts [Parse {plot info} {Read pane properties} {
@@ -3255,22 +3256,23 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
     proc Add {session args} {
         # Create a plot beside a docked plot or an enclosing group.
-        #  -type type - Graph type. Choose from `graph`, `trackgraph`, `polar`, `smith`. Defaults to `graph`.
+        #  -type type - Graph type. Choose from `graph`, `polar`, `smith`. Defaults to `graph`.
         #  -relative title - Docked plot title, defaults to the first on the selected tab.
         #  -side side - Placement edge. Choose from `left`, `right`, `top`, `bottom`. Defaults to `right`.
         #  -level count - Number of ancestors above the reference plot. Defaults to zero.
         #
         # Uses the same placement constraints as the Add pane menu. A positive level places the new plot beside an
-        # enclosing group.
+        # enclosing group. A Cartesian graph starts with one track. Use `track add` to
+        # split the same plot into additional tracks without recreating its waveforms.
         #
         # ```tcl
-        # plot add -type trackgraph -relative {Plot 1} -side bottom
+        # plot add -type graph -relative {Plot 1} -side bottom
         # ```
         #
         # Synopsis: ?-type type? ?-relative title? ?-side side? ?-level count?
         # Returns: The generated plot title.
         set opts [Parse {plot add} {Add a pane and return its title} {
-            {-type= -enum {graph trackgraph polar smith} -default graph -help {Graph type}}
+            {-type= -enum {graph polar smith} -default graph -help {Graph type}}
             {-relative= -help {Docked plot title, defaults to the first on the selected tab}}
             {-side= -enum {left right top bottom} -default right -help {Placement edge}}
             {-level= -type integer -default 0 -help {Number of ancestors above the reference plot}}
@@ -3521,9 +3523,9 @@ namespace eval ::spicetracesurfer::gui::commands::track {
     }
 
     proc Order {w} {
-        # Require a track graph before using any track operations.
-        if {[$w configure -type] ne {trackgraph}} {
-            error {Tracks require a trackgraph}
+        # Require a Cartesian graph before using any track operations.
+        if {[$w configure -type] ne {graph}} {
+            error {Tracks require a graph}
         }
         return [$w graph track order]
     }
@@ -3532,7 +3534,7 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         # List track names.
         #  plot - Plot title.
         #
-        # Requires a track graph. Track names are local to the plot.
+        # Every Cartesian graph starts with one track. Names are local to the plot.
         #
         # Synopsis: plot
         # Returns: Track names in display order.
@@ -3565,7 +3567,7 @@ namespace eval ::spicetracesurfer::gui::commands::track {
 
     proc Add {session args} {
         # Add a track and return its name.
-        #  plot - Track graph title.
+        #  plot - Cartesian graph title.
         #  -relative track - Reference track, omit to append.
         #  -side side - Placement relative to the reference. Choose from `before`, `after`. Defaults to `after`.
         #
@@ -3574,7 +3576,7 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         # Synopsis: plot ?-relative track? ?-side side?
         # Returns: The generated track name.
         set opts [Parse {track add} {Add a track and return its name} {
-            {plot -help {Track graph title}}
+            {plot -help {Cartesian graph title}}
             {-relative= -default {} -help {Reference track, omit to append}}
             {-side= -enum {before after} -default after -help {Placement relative to the reference}}
         } $args]
@@ -3589,7 +3591,7 @@ namespace eval ::spicetracesurfer::gui::commands::track {
 
     proc Remove {session args} {
         # Remove a track and its plotted waveforms.
-        #  plot - Track graph title.
+        #  plot - Cartesian graph title.
         #  track - Track name.
         #
         # Removes the plotted elements and all generated Y axes. Source vectors survive. Removing the last
@@ -3598,7 +3600,7 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         # Synopsis: plot track
         # Returns: An empty string.
         set opts [Parse {track remove} {Remove a track and its plotted waveforms} {
-            {plot -help {Track graph title}}
+            {plot -help {Cartesian graph title}}
             {track -help {Track name}}
         } $args]
         set w [dict get [Graph $session $opts] window]
@@ -3708,7 +3710,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
     }
 
     proc Configure {session args} {
-        # Read or edit a waveform on an ordinary, track, polar or Smith plot.
+        # Read or edit a waveform on a Cartesian, polar or Smith plot.
         #  plot - Plot title.
         #  element - Local element name.
         #  -label text - Use a fixed legend label.
@@ -3774,7 +3776,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         # Cartesian elements also report automapx and automapy. A false flag pins that scale
         # across trace coordinate changes without fixing the underlying data vector.
         # Returns: A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
-        # Track graphs also report track. All three plot types include followlabel, normal pen values
+        # Cartesian graphs also report track. All three plot types include followlabel, normal pen values
         # and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.
         # Polar and Smith elements report effective angleunits and the separate angleunitpolicy.
         # Smith elements report z0 and z0policy. Complex Smith inputs also report cdataformat
@@ -3792,28 +3794,25 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         set result [dict create name $name selected [expr {$name in [$w selectedElements]}]]
         foreach dimension {x y} {
             dict set result map$dimension [$w axisName [$w graph element cget $name -map$dimension]]
-            if {[$w configure -type] in {graph trackgraph}} {
+            if {[$w configure -type] eq {graph}} {
                 dict set result automap$dimension [Call $w AutoMapping $name $dimension]
             }
         }
         foreach key {label pen hideplot} {
             dict set result $key [$w graph element cget $name -$key]
         }
-        if {[$w configure -type] eq {trackgraph}} {
+        if {[$w configure -type] eq {graph}} {
             dict set result track [$w graph element cget $name -track]
         }
         foreach key {xdata ydata} vector [$w elementVectors $name] {
             dict set result $key [TracePath [::spicetracesurfer::Trace findByVector $vector]]
         }
-        if {[$w configure -type] in {graph trackgraph polar smith}} {
-            set result [dict merge $result [Call $w ElementProperties $name]]
-        }
-        return $result
+        return [dict merge $result [Call $w ElementProperties $name]]
     }
 
     proc Hidden {session args} {
         # List hidden waveforms in graph enumeration order.
-        #  plot - Ordinary, track, polar or Smith plot title.
+        #  plot - Cartesian, polar or Smith plot title.
         #
         # Synopsis: plot
         # Returns: Element names whose curves are hidden but whose legend entries remain available.
@@ -3825,7 +3824,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Hide {session args} {
         # Hide waveforms and remove them from the active selection.
-        #  plot - Ordinary, track, polar or Smith plot title.
+        #  plot - Cartesian, polar or Smith plot title.
         #  -elements names - List of element names. Defaults to the selection.
         #
         # The legend, data bindings, axes and styles remain available. An empty list changes nothing.
@@ -3842,7 +3841,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Show {session args} {
         # Restore hidden waveforms to the normal state without selecting them.
-        #  plot - Ordinary, track, polar or Smith plot title.
+        #  plot - Cartesian, polar or Smith plot title.
         #  -elements names - List of element names. Defaults to all hidden waveforms.
         #
         # Visible elements keep their selection state. An explicit empty list changes nothing.
@@ -3937,8 +3936,8 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             error {Supply -x or -y or both}
         }
         set w [dict get [Graph $session $opts] window]
-        if {[$w configure -type] ni {graph trackgraph}} {
-            error {Axis mapping requires a Cartesian graph or trackgraph}
+        if {[$w configure -type] ne {graph}} {
+            error {Axis mapping requires a Cartesian graph}
         }
         set elements [Elements $w $opts]
         if {![llength $elements]} {
@@ -3951,7 +3950,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             }
             set name [dict get $opts $dimension]
             set track {}
-            if {$dimension eq {y} && [$w configure -type] eq {trackgraph}} {
+            if {$dimension eq {y}} {
                 set track [$w graph element cget [lindex $elements 0] -track]
             }
             if {$name ne {auto}} {
@@ -3996,10 +3995,10 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
     }
 
     proc Add {session args} {
-        # Create a persistent manual axis on an ordinary graph or one track. X axes span all tracks.
+        # Create a persistent manual axis on a shared X margin or a local Y margin. X axes span all tracks.
         #  plot - Plot title.
         #  -side side - X uses `bottom` or `top`. Y uses `left` (default) or `right`.
-        #  -track track - Y only. Defaults to the first track on a track graph.
+        #  -track track - Y only. Defaults to the first track on a Cartesian graph.
         #  -name name - Unique local name. Defaults to the first free numbered Axis name.
         #  -title text - Independent display title, including an explicit empty string. Omit to follow the name.
         #
@@ -4081,7 +4080,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         # List axis names or inspect one Axis properties submenu.
         #  plot - Plot title.
         #  -track track - Restrict to the track and shared X axes.
-        #  -dimension dimension - Select x or y on an ordinary graph or track graph.
+        #  -dimension dimension - Select x or y on a Cartesian graph.
         #
         # The filtered lists include hidden axes in margin order. Without a track, y spans all
         # tracks in display order. Omit the dimension to list all axes in scope.
@@ -4119,7 +4118,7 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
 
     proc Configure {session args} {
         # Read or edit the appearance and scale of one managed X or Y axis.
-        #  plot - Ordinary graph or track graph title.
+        #  plot - Cartesian graph title.
         #  axis - Public name or RBC ID.
         #  -track track - Scope for a repeated Y name.
         #  -title text - Independent display title. An empty string clears the title.

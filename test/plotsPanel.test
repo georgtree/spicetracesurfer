@@ -44,7 +44,7 @@ namespace eval ::graphprefs {
 test graphPreferences-1.1 {panel changes skip opted-out graphs and initialize new graphs} \
         -constraints displayAvailable -setup {
     set a [::graphprefs::setup]
-    set b [.plots add trackgraph]
+    set b [.plots add graph]
 } -body {
     .plots inheritPreferences $a false
     $a graph configure -title Custom
@@ -81,7 +81,7 @@ test graphPreferences-1.2 {local edits opt out, reset copies once and following 
 test graphPreferences-managed-1.1 {managed plots use live panel defaults and still report added tracks} \
         -constraints displayAvailable -setup {
     ::graphprefs::setup
-    set w [.plots add trackgraph]
+    set w [.plots add graph]
     set ::added {}
     bind $w <<PlotWindowTrackAdded>> {lappend ::added [dict get %d track]}
 } -body {
@@ -160,10 +160,10 @@ proc ::graphprefs::legends {w} {
     return $visible
 }
 
-test graphPreferences-1.6 {track legend modes, visibility and ordinary graphs} \
+test graphPreferences-1.6 {track legend modes, visibility and single-track plots} \
         -constraints displayAvailable -setup {
     set a [::graphprefs::setup]
-    set b [.plots add trackgraph]
+    set b [.plots add graph]
 } -body {
     set result [list [::graphprefs::legends $b]]
     .plots configure -tracklegendmode perTrack
@@ -175,12 +175,12 @@ test graphPreferences-1.6 {track legend modes, visibility and ordinary graphs} \
     lappend result [::graphprefs::legends $b] [catch {.plots configure -tracklegendmode unknown}]
 } -cleanup {
     destroy .plots
-} -result {{1 0} {0 1 1} {1 {} 1 0} {0 0 0} {1 1 1} 1}
+} -result {{1 0} {0 1 1} {1 {} 0 0} {0 0 0} {1 1 1} 1}
 
 test graphPreferences-1.7 {local placement survives hiding, track creation and preference changes} \
         -constraints displayAvailable -setup {
     ::graphprefs::setup
-    set b [.plots add trackgraph]
+    set b [.plots add graph]
 } -body {
     set menu [[$b subwidget contextMenu] entrycget {Graph preferences} -menu]
     uplevel #0 [$menu cget -postcommand]
@@ -201,7 +201,7 @@ test graphPreferences-1.7 {local placement survives hiding, track creation and p
 test graphPreferences-1.8 {native grid inheritance preserves explicit local grids} \
         -constraints displayAvailable -setup {
     ::graphprefs::setup -tracklegendmode perTrack
-    set b [.plots add trackgraph]
+    set b [.plots add graph]
     set g [$b subwidget graph]
 } -body {
     set first [lindex [$g track order] 0]
@@ -239,7 +239,7 @@ test graphPreferences-2.1 {label formats use Y ownership, omit absent plots and 
     $y configure -axis $x
     .plots addTrace $y $g
     .plots addElement custom $y $x $g
-    $g element create other -label Manual -x {1 2 3} -y {1 2 3}
+    $g element create other -track track1 -mapy yAuto1 -label Manual -x {1 2 3} -y {1 2 3}
 } -body {
     set pen [$g element cget line1 -pen]
     set result [list [.plots configure -tracelabelformat] [::graphprefs::labels $g]]
@@ -259,7 +259,7 @@ test graphPreferences-2.1 {label formats use Y ownership, omit absent plots and 
 test graphPreferences-2.2 {local track labels survive global updates and refresh after source rename} \
         -constraints displayAvailable -setup {
     set a [::graphprefs::setup]
-    set b [.plots add trackgraph]
+    set b [.plots add graph]
     set g [$b subwidget graph]
     set track [lindex [$g track order] 0]
     set ds [::spicetracesurfer::DataSource new old calculation]
@@ -427,7 +427,7 @@ namespace eval ::graphtest {
     }
     proc plot {m id title type} {
         $m header $id -title $title
-        set w [::rbc::graphtoolbar::graphtoolbar [$m frame $id].plot -type $type -controlmode context]
+        set w [::spicetracesurfer::gui::PlotWindow [$m frame $id].plot -type $type]
         pack $w -fill both -expand 1
         return $w
     }
@@ -440,7 +440,7 @@ test graphMenu-1.1 {mixed graph types retain tab paths and follow tab reordering
     set a [$m addtab Alpha]
     lassign [$m split [$m root $a]] left right
     ::graphtest::plot $m $left First graph
-    set plot [::graphtest::plot $m $right Second trackgraph]
+    set plot [::graphtest::plot $m $right Second polar]
     set b [$m addtab Bravo]
     ::graphtest::plot $m [$m root $b] Third graph
 } -body {
@@ -450,12 +450,12 @@ test graphMenu-1.1 {mixed graph types retain tab paths and follow tab reordering
     set records [dict get $groups docked {A [1]}]
     set second [lindex $records 1]
     list [dict keys $groups] [dict keys [dict get $groups docked]] \
-            [lmap record $records {dict get $record type}] [dict get $second title] \
-            [expr {[dict get $second tab] eq $a && [dict get $second path] eq $plot && [dict get $second id] eq $right}]
+            [lmap record $records {dict get $record type}] [dict get [lindex $records 0] tracks] [dict get $second title] \
+            [expr {[dict get $second tab] eq $a && [dict get $second path] eq [$plot subwidget graphtoolbar] && [dict get $second id] eq $right}]
 } -cleanup {
     $panel destroy
     destroy .layout
-} -result {docked {Bravo {A [1]}} {graph trackgraph} Second 1}
+} -result {docked {Bravo {A [1]}} {graph polar} track1 Second 1}
 
 test plotsPanel-1.1 {invalid options leave no partial widget} -constraints displayAvailable -body {
     set result {}

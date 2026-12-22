@@ -535,7 +535,7 @@ The ensemble supports the following subcommands:
 List the operations available in this command group\&.
 .TP
 \fIadd\fP
-Create a persistent manual axis on an ordinary graph or one track\&. X axes span all tracks\&.
+Create a persistent manual axis on a shared X margin or a local Y margin\&. X axes span all tracks\&.
 .TP
 \fIconfigure\fP
 Read or edit the appearance and scale of one managed X or Y axis\&.
@@ -584,7 +584,7 @@ An empty string\&.
 \fBaxis add\fR (::commandReference::public)
 .RE
 .PP
-Create a persistent manual axis on an ordinary graph or one track\&. X axes span all tracks\&.
+Create a persistent manual axis on a shared X margin or a local Y margin\&. X axes span all tracks\&.
 .RS 4n
 \fBaxis add\fP \fIplot ?-name name? ?-side side? ?-track track? ?-title text?\fP
 .br
@@ -606,7 +606,7 @@ X uses bottom or top\&. Y uses left (default) or right\&.
 Independent display title, including an explicit empty string\&. Omit to follow the name\&.
 .TP
 -track track
-Y only\&. Defaults to the first track on a track graph\&.
+Y only\&. Defaults to the first track on a Cartesian graph\&.
 .RE
 .PP
 \fBDescription\fR
@@ -633,7 +633,7 @@ Read or edit the appearance and scale of one managed X or Y axis\&.
 .RS 4n
 .TP
 plot
-Ordinary graph or track graph title\&.
+Cartesian graph title\&.
 .TP
 axis
 Public name or RBC ID\&.
@@ -778,7 +778,7 @@ plot
 Plot title\&.
 .TP
 -dimension dimension
-Select x or y on an ordinary graph or track graph\&.
+Select x or y on a Cartesian graph\&.
 .TP
 -track track
 Restrict to the track and shared X axes\&.
@@ -2422,7 +2422,7 @@ Pin one or both Cartesian scales, or restore automatic allocation for each wavef
 Clear the selection\&.
 .TP
 \fIconfigure\fP
-Read or edit a waveform on an ordinary, track, polar or Smith plot\&.
+Read or edit a waveform on a Cartesian, polar or Smith plot\&.
 .TP
 \fIhidden\fP
 List hidden waveforms in graph enumeration order\&.
@@ -2539,7 +2539,7 @@ An empty string\&.
 \fBelement configure\fR (::commandReference::public)
 .RE
 .PP
-Read or edit a waveform on an ordinary, track, polar or Smith plot\&.
+Read or edit a waveform on a Cartesian, polar or Smith plot\&.
 .RS 4n
 \fBelement configure\fP \fIplot element ?option?\fP
 .br
@@ -2626,7 +2626,7 @@ List hidden waveforms in graph enumeration order\&.
 .RS 4n
 .TP
 plot
-Ordinary, track, polar or Smith plot title\&.
+Cartesian, polar or Smith plot title\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -2647,7 +2647,7 @@ Hide waveforms and remove them from the active selection\&.
 .RS 4n
 .TP
 plot
-Ordinary, track, polar or Smith plot title\&.
+Cartesian, polar or Smith plot title\&.
 .TP
 -elements names
 List of element names\&. Defaults to the selection\&.
@@ -2718,7 +2718,7 @@ owner\&. For complex polar or Smith elements xdata is the sweep parameter and yd
 \fBReturn value\fR
 .PP
 A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata\&.
-Track graphs also report track\&. All three plot types include followlabel, normal pen values
+Cartesian graphs also report track\&. All three plot types include followlabel, normal pen values
 and explicit overrides\&. Real polar pairs report effective datacoordinates and coordinatepolicy\&.
 Polar and Smith elements report effective angleunits and the separate angleunitpolicy\&.
 Smith elements report z0 and z0policy\&. Complex Smith inputs also report cdataformat
@@ -2875,7 +2875,7 @@ Restore hidden waveforms to the normal state without selecting them\&.
 .RS 4n
 .TP
 plot
-Ordinary, track, polar or Smith plot title\&.
+Cartesian, polar or Smith plot title\&.
 .TP
 -elements names
 List of element names\&. Defaults to all hidden waveforms\&.
@@ -3510,17 +3510,18 @@ Docked plot title, defaults to the first on the selected tab\&.
 Placement edge\&. Choose from left, right, top, bottom\&. Defaults to right\&.
 .TP
 -type type
-Graph type\&. Choose from graph, trackgraph, polar, smith\&. Defaults to graph\&.
+Graph type\&. Choose from graph, polar, smith\&. Defaults to graph\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
 Uses the same placement constraints as the Add pane menu\&. A positive level places the new plot beside an
-enclosing group\&.
+enclosing group\&. A Cartesian graph starts with one track\&. Use track add to
+split the same plot into additional tracks without recreating its waveforms\&.
 .PP
 .RS 4n
 .nf
-plot add -type trackgraph -relative {Plot 1} -side bottom
+plot add -type graph -relative {Plot 1} -side bottom
 .fi
 .RE
 .PP
@@ -3948,7 +3949,7 @@ For a detached pane, tab identifies its remembered home\&.
 .PP
 A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings\&.
 The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend)\&.
-Track graphs include visibletrackgrids and visibletracklegends in track order\&.
+Cartesian graphs include visibletrackgrids and visibletracklegends in track order\&.
 The crosshairs field contains the settings returned by view crosshairs\&.
 Floating panes also report geometry\&.
 .PP
@@ -4663,7 +4664,7 @@ Use light or dark\&.
 Use short, plot or full waveform labels\&.
 .TP
 -trackLegendMode mode
-Use global, perTrack or both for track graph legends\&.
+Use global, perTrack or both for track legends\&.
 .TP
 -winHeight pixels
 Initial window height, at least 480 pixels\&.
@@ -5711,7 +5712,7 @@ The ensemble supports the following subcommands:
 List the operations available in this command group\&.
 .TP
 \fIadd\fP
-Create and select a tab with an ordinary plot and return its title\&.
+Create and select a tab with a Cartesian plot and return its title\&.
 .TP
 \fIcurrent\fP
 Return the selected tab title\&.
@@ -5766,7 +5767,7 @@ An empty string\&.
 \fBtab add\fR (::commandReference::public)
 .RE
 .PP
-Create and select a tab with an ordinary plot and return its title\&.
+Create and select a tab with a Cartesian plot and return its title\&.
 .RS 4n
 \fBtab add\fP
 .br
@@ -5774,7 +5775,7 @@ Create and select a tab with an ordinary plot and return its title\&.
 .PP
 \fBDescription\fR
 .PP
-The new tab contains one ordinary graph\&. Use plot list -tab $title to find its name\&.
+The new tab contains one Cartesian graph with a single track\&. Use plot list -tab $title to find its name\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -6075,7 +6076,8 @@ Destination track, defaults to the first\&.
 \fBDescription\fR
 .PP
 Uses the associated trace for X and the selected trace for Y\&. The plot assigns shared X and local Y axes
-by quantity and representation\&. Complex RAW frequency axes share a real calculation\&.
+by quantity and representation\&. Omitting -track selects the first track in display order\&.
+All Cartesian waveforms use automatic display decimation\&. The original samples remain available\&.
 Use element info to query its path in xdata\&. A stale result, incompatible axis or invalid
 track raises an error\&. The followTrace
 preference reveals a docked destination and leaves keyboard focus in the console when typing there\&.
@@ -6083,14 +6085,14 @@ preference reveals a docked destination and leaves keyboard focus in the console
 .RS 4n
 .nf
 set source [data open test/tran\&.raw]
-set scope [plot add -type trackgraph]
+set scope [plot add -type graph]
 trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 .fi
 .RE
 .PP
 \fBReturn value\fR
 .PP
-One local element name for real data or a polar or Smith plot\&. For complex data on graph and trackgraph,
+One local element name for real data or a polar or Smith plot\&. For complex data on Cartesian plots,
 returns two element names in magnitude and phase order\&. Phase uses phaseUnits\&.
 .PP
 .RS -4n
@@ -6362,7 +6364,7 @@ Add a track and return its name\&.
 .RS 4n
 .TP
 plot
-Track graph title\&.
+Cartesian graph title\&.
 .TP
 -relative track
 Reference track, omit to append\&.
@@ -6422,7 +6424,7 @@ Plot title\&.
 .PP
 \fBDescription\fR
 .PP
-Requires a track graph\&. Track names are local to the plot\&.
+Every Cartesian graph starts with one track\&. Names are local to the plot\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -6442,7 +6444,7 @@ Remove a track and its plotted waveforms\&.
 .RS 4n
 .TP
 plot
-Track graph title\&.
+Cartesian graph title\&.
 .TP
 track
 Track name\&.

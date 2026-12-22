@@ -507,6 +507,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#changing-a-trace-axis">Changing a trace axis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#reloading-a-source">Reloading a source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#removing-a-source">Removing a source</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cartesian-plots-and-tracks">Cartesian plots and tracks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#automatic-x-and-y-axes">Automatic X and Y axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#axis-names-titles-and-ids">Axis names, titles and IDs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#editing-axis-properties">Editing axis properties</a></li>
@@ -1107,8 +1108,11 @@ needed for deletion, rollback or transfer local to that operation.</p>
 </tr>
 </tbody>
 </table>
-<p>The graphtoolbar owns the immutable graph type. Read it through the plot window’s <code class="docutils literal notranslate"><span class="pre">-type</span></code>
-property. Splitlayout owns the pane name. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a> forwards each rename to the plot
+<p>Read the application plot type through the plot window’s immutable <code class="docutils literal notranslate"><span class="pre">-type</span></code> property.
+The public types are <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code> and <code class="docutils literal notranslate"><span class="pre">smith</span></code>. PlotWindow maps <code class="docutils literal notranslate"><span class="pre">graph</span></code> to RBC’s
+<code class="docutils literal notranslate"><span class="pre">trackgraph</span></code> and maps both other types to RBC’s polar widget with the appropriate
+representation. Commands, menu actions and recordings use the public names.</p>
+<p>Splitlayout owns the pane name. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a> forwards each rename to the plot
 window’s <code class="docutils literal notranslate"><span class="pre">-title</span></code>, even when the graph title is hidden. A standalone window also has this
 logical name. RBC owns the title currently drawn on the graph.</p>
 <p>For example, <code class="docutils literal notranslate"><span class="pre">AxisSettings</span></code> is keyed by RBC axis ID. Its <code class="docutils literal notranslate"><span class="pre">kind</span></code>, <code class="docutils literal notranslate"><span class="pre">key</span></code>, optional <code class="docutils literal notranslate"><span class="pre">name</span></code>,
@@ -1147,7 +1151,7 @@ A query returns Tcl values suitable for another command. No script needs to pars
 <span class="k">set</span><span class="w"> </span>csv<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>IGBT.txt<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>first<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>list<span class="w"> </span><span class="o">-</span>tab<span class="w"> </span><span class="k">[</span><span class="nv">tab</span><span class="w"> </span>current<span class="k">]]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
 <span class="k">trace</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$first</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$csv</span><span class="w"> </span>V<span class="k">(</span><span class="nv">n001</span><span class="k">)]</span>
-<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>relative<span class="w"> </span><span class="nv">$first</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="w"> </span><span class="o">-</span>side<span class="w"> </span>bottom<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>relative<span class="w"> </span><span class="nv">$first</span><span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="w"> </span><span class="o">-</span>side<span class="w"> </span>bottom<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>second<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>waveform<span class="w"> </span><span class="k">[trace</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="nv">$second</span><span class="k">]</span>
 <span class="nv">element</span><span class="w"> </span>select<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$waveform</span><span class="k">]</span>
@@ -1157,7 +1161,7 @@ A query returns Tcl values suitable for another command. No script needs to pars
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">data</span></code>, <code class="docutils literal notranslate"><span class="pre">rawplot</span></code> and <code class="docutils literal notranslate"><span class="pre">trace</span></code> inspect the live data tree. Use <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span> <span class="pre">$raw</span> <span class="pre">-rawplot</span> <span class="pre">plot0</span></code> for RAW data and <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span> <span class="pre">$csv</span></code> for columns. File opening uses the same duplicate-file handling as the menu. Removing elements or tracks leaves source data available.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">panel</span> <span class="pre">layout</span></code> and <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">layout</span> <span class="pre">[tab</span> <span class="pre">current]</span></code> describe docked panes as nested dictionaries. A leaf contains its title. A split contains its orientation, proportions and ordered children. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span> <span class="pre">-state</span> <span class="pre">floating</span></code> or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span> <span class="pre">-state</span> <span class="pre">hidden</span></code> for detached plots. Their <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code> reports the remembered home tab. Relative placements use the target itself at level zero and walk up one split per additional level.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">add</span></code> creates an ordinary plot like the plus button. <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span></code> returns the new plot title. Capture generated names and use <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code> and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code> to give them application-specific titles.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">add</span></code> creates a Cartesian plot like the plus button. <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span></code> returns the new plot title. Capture generated names and use <code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">rename</span></code> and <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">rename</span></code> to give them application-specific titles.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-plotGrid</span> <span class="pre">on</span></code> updates following plots. <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span> <span class="pre">$scope</span> <span class="pre">-plotgrid</span> <span class="pre">off</span></code> makes a local edit. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">reset</span> <span class="pre">$scope</span></code> to copy the current defaults once or <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span> <span class="pre">$scope</span> <span class="pre">true</span></code> to follow future changes. <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code> returns all settings, including startup-only options.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">list</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code> and <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">list</span></code> take a plot title. Supply a local name as the next argument to the corresponding <code class="docutils literal notranslate"><span class="pre">info</span></code> operation. <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code> returns a dictionary accepted by <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code>. Navigation shares history with the toolbar. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">export</span></code> for file output.</p></li>
 </ul>
@@ -1384,8 +1388,8 @@ recording in <code class="docutils literal notranslate"><span class="pre">sessio
 <p>Use <code class="docutils literal notranslate"><span class="pre">console</span> <span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">column</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code>, <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code>
 and <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code> in three forms.
 Supply the target alone for a dictionary, add one exact switch for its value, or provide
-option/value pairs to edit. An explicit empty value counts as a value. For example, on an
-ordinary plot with at least one waveform, the following commands read the current settings.</p>
+option/value pairs to edit. An explicit empty value counts as a value. For example, on a
+Cartesian plot with at least one waveform, the following commands read the current settings.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>list<span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>e<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="k">[</span><span class="nv">element</span><span class="w"> </span>list<span class="w"> </span><span class="nv">$p</span><span class="k">]</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>settings<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
@@ -1402,7 +1406,7 @@ A selected waveform reports its normal pen. Use <code class="docutils literal no
 pane placement and displayed axis limits. The <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code> dictionary keeps the bare
 keys used by <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code>, so <code class="docutils literal notranslate"><span class="pre">dict</span> <span class="pre">get</span> <span class="pre">[view</span> <span class="pre">crosshairs</span> <span class="pre">$p]</span> <span class="pre">halo</span></code> gives the same value as
 <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span> <span class="pre">$p</span> <span class="pre">-halo</span></code>.</p>
-<p>On a track graph, <code class="docutils literal notranslate"><span class="pre">-track</span></code> identifies the target. For example, if two tracks have a Y axis
+<p>On a Cartesian graph, <code class="docutils literal notranslate"><span class="pre">-track</span></code> identifies the target. For example, if two tracks have a Y axis
 named Power, these commands read the settings and title of the second one, then clear its title.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">axis</span><span class="w"> </span>configure<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">2</span><span class="k">}</span><span class="w"> </span>Power<span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track2
 <span class="nv">axis</span><span class="w"> </span>configure<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">2</span><span class="k">}</span><span class="w"> </span>Power<span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track2<span class="w"> </span><span class="o">-</span>title
@@ -1688,7 +1692,7 @@ accepted name is recorded. Use the corresponding <code class="docutils literal n
 <span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>plot<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span>
 <span class="k">set</span><span class="w"> </span>line<span class="w"> </span><span class="k">[trace</span><span class="w"> </span>add<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span><span class="k">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)}]</span>
 <span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>element<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span><span class="nv">$line</span>
-<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>axis<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span>y
+<span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>axis<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="k">[</span><span class="nv">element</span><span class="w"> </span>info<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span><span class="nv">$line</span><span class="k">]</span><span class="w"> </span>mapy<span class="k">]</span>
 </pre></div>
 </div>
 <p>Scroll horizontally to read long values. Edit Axis to choose a compatible trace or select
@@ -1749,7 +1753,7 @@ containing spaces. Only graph labels use arrows as separators.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>Element</p></td>
-<td><p>Selection, shared X axis and graph or track Y axis</p></td>
+<td><p>Selection, shared X axis and track Y axis</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">select</span></code>, <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">axis</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Axis</p></td>
@@ -1959,7 +1963,7 @@ updates the other. Closest search settings can be prepared while another mode is
 </tbody>
 </table>
 <p>The graphtoolbar owns these settings. The inspector queries <code class="docutils literal notranslate"><span class="pre">crosshairs</span> <span class="pre">formats</span></code> for the
-available choices. Ordinary and track graphs use <code class="docutils literal notranslate"><span class="pre">axis</span></code>. Polar plots also offer <code class="docutils literal notranslate"><span class="pre">complex</span></code>,
+available choices. Cartesian graphs use <code class="docutils literal notranslate"><span class="pre">axis</span></code>. Polar plots also offer <code class="docutils literal notranslate"><span class="pre">complex</span></code>,
 <code class="docutils literal notranslate"><span class="pre">polar</span></code> and <code class="docutils literal notranslate"><span class="pre">polardegrees</span></code>. Smith charts offer <code class="docutils literal notranslate"><span class="pre">gamma</span></code>, <code class="docutils literal notranslate"><span class="pre">impedance</span></code>, <code class="docutils literal notranslate"><span class="pre">admittance</span></code>,
 <code class="docutils literal notranslate"><span class="pre">normalizedimpedance</span></code> and <code class="docutils literal notranslate"><span class="pre">normalizedadmittance</span></code> in addition to <code class="docutils literal notranslate"><span class="pre">axis</span></code>. The default search interpolates within 10 pixels, shows one
 result and hides the ordinary lines. It is independent of Ctrl-click selection.</p>
@@ -1977,7 +1981,7 @@ local defaults. Navigation history is independent of crosshair settings.</p>
 </section>
 <section id="waveform-visibility">
 <span id="r-spicetracesurfer-gui-waveform-visibility"></span><span id="r-3a3aspicetracesurfer3a3aguiqzwaveform20visibility"></span><h4>Waveform visibility<a class="headerlink" href="#waveform-visibility" title="Link to this heading"></a></h4>
-<p>Ordinary graphs, track graphs, polar plots and Smith charts share the same visibility commands.
+<p>Cartesian graphs, polar plots and Smith charts share the same visibility commands.
 <strong>Selected waveforms → Hide</strong> hides all active curves. Their legend entries remain
 available. Open <strong>Selected waveforms → Show hidden</strong> to restore one curve or choose
 <strong>Show all</strong>. The submenu works with an empty selection. Each entry includes the
@@ -2030,7 +2034,7 @@ waveforms even when the plot legend itself is switched off.</p>
 <section id="waveform-properties">
 <span id="r-spicetracesurfer-gui-waveform-properties"></span><span id="r-3a3aspicetracesurfer3a3aguiqzwaveform20properties"></span><h4>Waveform properties<a class="headerlink" href="#waveform-properties" title="Link to this heading"></a></h4>
 <p>On any plot, select one waveform with Ctrl+click and open <strong>Selected waveforms → Properties…</strong>.
-Ordinary and track graphs also offer shared X and local Y axis lists.
+Cartesian graphs also offer shared X and local Y axis lists.
 Changing either one affects only the inspected waveform, even if the selection
 later changes. Hide waveform keeps its legend entry. Clear selection to see the normal pen
 without the active highlight.</p>
@@ -2445,8 +2449,8 @@ select <code class="docutils literal notranslate"><span class="pre">degrees</spa
 </section>
 <section id="plotting-complex-traces">
 <span id="r-spicetracesurfer-gui-plotting-complex-traces"></span><span id="r-3a3aspicetracesurfer3a3aguiqzplotting20complex20traces"></span><h4>Plotting complex traces<a class="headerlink" href="#plotting-complex-traces" title="Link to this heading"></a></h4>
-<p>Dropping a complex waveform, choosing <strong>Add to graph</strong> or running <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">add</span></code> on a graph or
-track graph plots linear magnitude and principal phase on the requested track.
+<p>Dropping a complex waveform, choosing <strong>Add to graph</strong> or running <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">add</span></code> on a Cartesian
+graph plots linear magnitude and principal phase on the requested track.
 The returned list contains the two element names in that order. Real input still returns one
 name. Polar and Smith plots take the original complex waveform as one element.
 Recording keeps the original single command.</p>
@@ -2578,7 +2582,7 @@ calculations before replaying plot commands that reference them.</p>
 <code class="docutils literal notranslate"><span class="pre">record</span> <span class="pre">start</span></code> in TkCon. Use Stop before saving. Replay the script in an equivalent starting session.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">record</span><span class="w"> </span>start
 <span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
-<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
 <span class="k">trace</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span>
 <span class="nv">record</span><span class="w"> </span>stop
 <span class="nv">record</span><span class="w"> </span>save<span class="w"> </span>session.tcl
@@ -3085,7 +3089,7 @@ RBC calls bypass this policy. Use the plot window properties for edits that shou
 inheritance. Theme changes, automatic pen colours and named fonts remain independent of this flag.</p>
 <p>The grid setting <code class="docutils literal notranslate"><span class="pre">default</span></code> restores the visibility recorded at graph creation. Tracks use the
 graph grid until explicitly configured in RBC. Changing the graph grid leaves such overrides
-intact. For track graphs, <code class="docutils literal notranslate"><span class="pre">trackLegendMode</span></code> selects a shared legend (<code class="docutils literal notranslate"><span class="pre">global</span></code>), local legends
+intact. For Cartesian graphs, <code class="docutils literal notranslate"><span class="pre">trackLegendMode</span></code> selects a shared legend (<code class="docutils literal notranslate"><span class="pre">global</span></code>), local legends
 (<code class="docutils literal notranslate"><span class="pre">perTrack</span></code>) or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Hiding legends preserves this choice. A new track uses the graph’s
 current settings, including local edits made while inheritance is disabled.</p>
 <p>PlotsPanel resolves the separate Smith and polar defaults through <code class="docutils literal notranslate"><span class="pre">GraphPreferenceOption</span></code>
@@ -3133,7 +3137,7 @@ directly from RBC. These diagnostic fields are omitted from the inspector.</p>
 </tr>
 </tbody>
 </table>
-<p>Only track graphs include the two track lists. The track graph menu uses the master legend
+<p>Only Cartesian graphs include the two track lists. The Cartesian graph menu uses the master legend
 switch because the global legend can be hidden while every local legend is visible.
 A displayed label cannot recover <code class="docutils literal notranslate"><span class="pre">tracelabelformat</span></code>. Use the configured format for future traces.</p>
 <p>For example, inspect the grid without losing the distinction between <code class="docutils literal notranslate"><span class="pre">default</span></code> and <code class="docutils literal notranslate"><span class="pre">on</span></code>.</p>
@@ -3257,6 +3261,38 @@ an override switches to a compatible default if available. Otherwise the element
 The plot retains tracks, default axes and unrelated elements. Recording captures one <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">remove</span></code>
 command using the current name. Replay performs the same cleanup.</p>
 </section>
+<section id="cartesian-plots-and-tracks">
+<span id="r-spicetracesurfer-gui-cartesian-plots-and-tracks"></span><span id="r-3a3aspicetracesurfer3a3aguiqzcartesian20plots20and20tracks"></span><h3>Cartesian plots and tracks<a class="headerlink" href="#cartesian-plots-and-tracks" title="Link to this heading"></a></h3>
+<p>A new Cartesian plot starts with <code class="docutils literal notranslate"><span class="pre">track1</span></code>. Adding a second track keeps the same widget,
+elements, pens, axis mappings and selection. The last track is protected. A sole track
+can have any generated name. Read the current order from RBC instead of assuming that
+<code class="docutils literal notranslate"><span class="pre">track1</span></code> survived. Do not store a separate single-track flag.</p>
+<p>With one track the data tree offers the plot directly, the full widget accepts drops
+including the margins, and Autoscale lists axes directly. With several tracks the tree
+lists destinations in display order and the release point selects the row or inverted
+column. A drop in a gap or margin is rejected. The Tracks menu remains available to add
+another track. Y axis actions use the sole track or the track at the pointer.</p>
+<p>GUI additions record the resolved track. In the console, omitting <code class="docutils literal notranslate"><span class="pre">-track</span></code> selects the
+first track in the current order. For example, open a transient source and compare two tracks.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw
+<span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>line<span class="w"> </span><span class="k">[trace</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="k">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)}]</span>
+<span class="k">set</span><span class="w"> </span>second<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
+<span class="k">trace</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="k">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)}</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="nv">$second</span>
+<span class="nv">track</span><span class="w"> </span>remove<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$second</span>
+<span class="nv">element</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$line</span>
+</pre></div>
+</div>
+<p>PlotWindow creates every Cartesian line with RBC’s <code class="docutils literal notranslate"><span class="pre">-decimate</span> <span class="pre">auto</span></code>, including magnitude
+and phase projections. RBC selects the display geometry according to sample density.
+Closest-point searches still use the original samples and exports retain full geometry.
+This rendering choice has no preference, editor field or command switch and needs no
+recording. Polar and Smith elements use their native coordinate rendering.</p>
+<p>When migrating scripts, replace <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span> <span class="pre">-type</span> <span class="pre">trackgraph</span></code> with <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span></code>. Use
+<code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code> or <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code> to find a local Y axis instead of assuming the native
+graph-wide IDs <code class="docutils literal notranslate"><span class="pre">y</span></code> and <code class="docutils literal notranslate"><span class="pre">y2</span></code>. For pixel conversions use the RBC track transform with
+the owning track and the element’s axis IDs.</p>
+</section>
 <section id="automatic-x-and-y-axes">
 <span id="r-spicetracesurfer-gui-automatic-x-and-y-axes"></span><span id="r-3a3aspicetracesurfer3a3aguiqzautomatic20x20and20y20axes"></span><h3>Automatic X and Y axes<a class="headerlink" href="#automatic-x-and-y-axes" title="Link to this heading"></a></h3>
 <p>On Cartesian plots, choosing the X <strong>samples</strong> and choosing their <strong>scale</strong> are separate
@@ -3315,7 +3351,7 @@ applies to every quantity. Phase groups different quantities by angular unit.</p
 </tbody>
 </table>
 <p>Inspect both keys after inserting a complex waveform.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="k">]</span>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>lines<span class="w"> </span><span class="k">[trace</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="k">{</span><span class="nv">ac_multiplot.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">1</span><span class="k">)}</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track1<span class="k">]</span>
 <span class="k">foreach</span><span class="w"> </span>line<span class="w"> </span><span class="nv">$lines</span><span class="w"> </span><span class="k">{</span>
 <span class="w">    </span><span class="k">set</span><span class="w"> </span>info<span class="w"> </span><span class="k">[</span><span class="nv">element</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$line</span><span class="k">]</span>
@@ -3344,12 +3380,12 @@ The public name appears in the axis, waveform and autoscale menus. Use <strong>R
 or <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code> to change it. The title follows the name unless supplied explicitly, including
 an empty title. Automatic phase axes initially display the unit in their title. Unnamed slots
 and unmanaged axes use their RBC IDs. The toolbar requires RBC’s <code class="docutils literal notranslate"><span class="pre">-axislabelcommand</span></code>.</p>
-<p>Names are literal, case-sensitive and unique within an ordinary graph or one track. A shared
+<p>Names are literal, case-sensitive and unique within one track. A shared
 X name must be unique across all tracks. Empty names, <code class="docutils literal notranslate"><span class="pre">auto</span></code>, native IDs and generated
 ID families such as <code class="docutils literal notranslate"><span class="pre">xExtra1</span></code> and <code class="docutils literal notranslate"><span class="pre">yManual1</span></code> are reserved. If a quantity name is taken, allocation tries a numbered suffix such as <code class="docutils literal notranslate"><span class="pre">Voltage</span> <span class="pre">1</span></code>.
 Renaming keeps the quantity key, existing elements and view history. A renamed axis remains
 reserved when emptied. Its immutable ID is available in the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">info</span></code>.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="k">]</span>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>t<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
 <span class="nv">axis</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Power<span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track1
 <span class="nv">axis</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Power<span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="nv">$t</span><span class="w"> </span><span class="o">-</span>title<span class="w"> </span><span class="k">{</span><span class="nv">Power</span><span class="w"> </span><span class="k">(</span><span class="nv">W</span><span class="k">)}</span>
@@ -3367,13 +3403,13 @@ long-lived references. IDs are accepted alongside names throughout the command i
 <span id="r-spicetracesurfer-gui-editing-axis-properties"></span><span id="r-3a3aspicetracesurfer3a3aguiqzediting20axis20properties"></span><h3>Editing axis properties<a class="headerlink" href="#editing-axis-properties" title="Link to this heading"></a></h3>
 <p>Right-click the plot, open <strong>Axes</strong>, choose <strong>X axes</strong> or <strong>Y axes</strong>, then <strong>Axis properties</strong>.
 Each list includes hidden axes so you can
-show them again. A track graph lists the shared X axes and only the Y axes of the clicked
-track. Outside the tracks the shared X axes remain available. Editing a shared axis affects
+show them again. A Cartesian graph lists shared X axes and the Y axes of the targeted track.
+Between tracks the shared X axes remain available. Editing a shared axis affects
 every track. Use <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">list</span> <span class="pre">-dimension</span> <span class="pre">x</span></code> or <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">list</span> <span class="pre">-dimension</span> <span class="pre">y</span></code> with a plot title to
 inspect the corresponding lists in margin order. For Y, pass <code class="docutils literal notranslate"><span class="pre">-track</span></code> to match the clicked
 track or omit it to include all tracks in display order. Use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">properties</span> <span class="pre">axis</span></code>
 to open the same sheet from the console.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="k">]</span>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>t<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
 <span class="nv">axis</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="nv">$t</span><span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Power
 <span class="nv">axis</span><span class="w"> </span>list<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>dimension<span class="w"> </span>x
@@ -3403,17 +3439,17 @@ successful edit as one public command and omits opening the sheet.</p>
 Right-click inside the destination track for a local Y scale. X scales always span the graph.
 Each new axis gets a local name such as <code class="docutils literal notranslate"><span class="pre">Axis</span> <span class="pre">1</span></code>. Assign waveforms with
 <strong>Selected waveforms → Change X axis</strong> or <strong>Change Y axis</strong>. Click the axis line to toggle logarithmic scaling.</p>
-<p>The following example assumes that <code class="docutils literal notranslate"><span class="pre">line1</span></code> starts on <code class="docutils literal notranslate"><span class="pre">y</span></code> in an ordinary graph.</p>
+<p>The following example temporarily pins the Y scale of <code class="docutils literal notranslate"><span class="pre">line1</span></code> and restores automatic mapping.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span>
 <span class="k">set</span><span class="w"> </span>a<span class="w"> </span><span class="k">[</span><span class="nv">axis</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>right<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Power<span class="w"> </span><span class="o">-</span>title<span class="w"> </span><span class="k">{</span><span class="nv">Power</span><span class="w"> </span><span class="k">(</span><span class="nv">W</span><span class="k">)}]</span>
 <span class="nv">element</span><span class="w"> </span>axis<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>y<span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="o">-</span>elements<span class="w"> </span>line1
 <span class="nv">axis</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span>
-<span class="nv">element</span><span class="w"> </span>axis<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>y<span class="w"> </span>y<span class="w"> </span><span class="o">-</span>elements<span class="w"> </span>line1
+<span class="nv">element</span><span class="w"> </span>axis<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>y<span class="w"> </span>auto<span class="w"> </span><span class="o">-</span>elements<span class="w"> </span>line1
 <span class="nv">axis</span><span class="w"> </span>remove<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span>
 </pre></div>
 </div>
-<p>For a track graph, supply a track only for Y axes.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="k">]</span>
+<p>For a Cartesian graph, supply a track only for Y axes.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>t<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>a<span class="w"> </span><span class="k">[</span><span class="nv">axis</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="nv">$t</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>left<span class="k">]</span>
 <span class="nv">track</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$t</span>
@@ -3440,7 +3476,8 @@ when it already matches the automatic choice. Select automatic mapping to follow
 effective trace again. Moving to a hidden axis reveals it.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span>
 <span class="nv">axis</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>top<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Sweep
-<span class="nv">element</span><span class="w"> </span>axis<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span>Sweep<span class="w"> </span><span class="o">-</span>y<span class="w"> </span>y2<span class="w"> </span><span class="o">-</span>elements<span class="w"> </span><span class="k">{</span><span class="nv">line1</span><span class="w"> </span>line2<span class="k">}</span>
+<span class="k">set</span><span class="w"> </span>output<span class="w"> </span><span class="k">[</span><span class="nv">axis</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>right<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Output<span class="k">]</span>
+<span class="nv">element</span><span class="w"> </span>axis<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span>Sweep<span class="w"> </span><span class="o">-</span>y<span class="w"> </span><span class="nv">$output</span><span class="w"> </span><span class="o">-</span>elements<span class="w"> </span><span class="k">{</span><span class="nv">line1</span><span class="w"> </span>line2<span class="k">}</span>
 <span class="nv">element</span><span class="w"> </span>axis<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>y<span class="w"> </span>auto<span class="w"> </span><span class="o">-</span>elements<span class="w"> </span>line1
 <span class="nv">element</span><span class="w"> </span>info<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>line1
 <span class="nv">element</span><span class="w"> </span>axis<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span>auto<span class="w"> </span><span class="o">-</span>y<span class="w"> </span>auto<span class="w"> </span><span class="o">-</span>elements<span class="w"> </span><span class="k">{</span><span class="nv">line1</span><span class="w"> </span>line2<span class="k">}</span>
@@ -3455,7 +3492,7 @@ unassigned slot stays unavailable to the allocator until vacant.</p>
 <section id="from-a-trace-to-a-plotted-element">
 <span id="r-spicetracesurfer-gui-from-a-trace-to-a-plotted-element"></span><span id="r-3a3aspicetracesurfer3a3aguiqzfrom20a20trace20to20a20plotted20element"></span><h3>From a trace to a plotted element<a class="headerlink" href="#from-a-trace-to-a-plotted-element" title="Link to this heading"></a></h3>
 <p>Tree item IDs are model object commands. Display names need not identify a trace uniquely.
-Both menu selection and dragging resolve a graph and, for a track graph, a track name. The
+Both menu selection and dragging resolve a graph and, for a Cartesian graph, a track name. The
 plot window obtains the axis and waveform vectors at insertion time and maps the element to
 automatically selected X and Y axes. With <code class="docutils literal notranslate"><span class="pre">followTrace</span></code> enabled, the panel selects the docked destination
 tab after insertion. It also focuses the plot unless the docked or floating console currently
@@ -4801,7 +4838,7 @@ following the panel. Each object has its own values.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-tracelabelformat</span></code></dt><dd><p>Readable, writable. Choose <code class="docutils literal notranslate"><span class="pre">short</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span></code> or <code class="docutils literal notranslate"><span class="pre">full</span></code> for new traces and existing following graphs.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span></code></dt><dd><p>Readable, writable. Choose <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> for track graph legends.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span></code></dt><dd><p>Readable, writable. Choose <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> for track legends.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-z0</span></code></dt><dd><p>Readable, writable. Smith reference impedance in ohms. Must be positive and finite.</p>
 </dd>
@@ -4844,7 +4881,7 @@ so that changes reach inactive, hidden and floating plots without maintaining a 
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aaddgraph"><span class="std std-ref">AddGraph</span></a></dt><dd><p>Create a plot window and connect the panel callbacks.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aaddtabbutton"><span class="std std-ref">AddTabButton</span></a></dt><dd><p>Create and select a uniquely named tab containing an ordinary graph.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aaddtabbutton"><span class="std std-ref">AddTabButton</span></a></dt><dd><p>Create and select a uniquely named tab containing a Cartesian graph.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aaddtrace"><span class="std std-ref">addTrace</span></a></dt><dd><p>Plot a trace against its associated axis and optionally follow its docked destination.</p>
 </dd>
@@ -4984,7 +5021,7 @@ so that changes reach inactive, hidden and floating plots without maintaining a 
 <p><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"><span class="std std-ref">PlotPreferences</span></a></p>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aconstructor">
 <span id="index-207"></span><span id="id21"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aconstructor" title="Link to this heading"></a></h4>
-<p>Construct the nested layout and create the first ordinary plot using the supplied preferences.</p>
+<p>Construct the nested layout and create the first Cartesian plot using the supplied preferences.</p>
 <pre class="literal-block"><strong>PlotsPanel create OBJNAME</strong> <em>frameName ?args?</em>
 <strong>PlotsPanel new</strong> <em>frameName ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -5041,7 +5078,7 @@ trace. The destination tab is still selected. By default the destination pane re
 </section>
 <section id="addtabbutton">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aaddtabbutton"></span><span id="index-213"></span><span id="index-212"></span><h4><code class="docutils literal notranslate"><span class="pre">AddTabButton</span></code><a class="headerlink" href="#addtabbutton" title="Link to this heading"></a></h4>
-<p>Create and select a uniquely named tab containing an ordinary graph.</p>
+<p>Create and select a uniquely named tab containing a Cartesian graph.</p>
 <pre class="literal-block"><strong>PLOTSPANELOBJ AddTabButton</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -5061,7 +5098,7 @@ trace. The destination tab is still selected. By default the destination pane re
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>RBC graph inside a managed plot window.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track name for a track graph, otherwise empty. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track name for a Cartesian graph, otherwise empty. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
@@ -5145,7 +5182,7 @@ Another panel or a standalone plot can share the traceDropTarget bindtag.</p>
 <p class="rubric">Description</p>
 <p>Docked records are grouped by unique tab title in notebook order. Floating and hidden groups contain
 lists in registration order. The <code class="docutils literal notranslate"><span class="pre">path</span></code> key remains the graphtoolbar. Managed records add <code class="docutils literal notranslate"><span class="pre">window</span></code>. Docked
-records include the tab pathname in <code class="docutils literal notranslate"><span class="pre">tab</span></code>. Track graphs include <code class="docutils literal notranslate"><span class="pre">tracks</span></code> in display order.</p>
+records include the tab pathname in <code class="docutils literal notranslate"><span class="pre">tab</span></code>. Cartesian graphs include <code class="docutils literal notranslate"><span class="pre">tracks</span></code> in display order.</p>
 <p class="rubric">Return value</p>
 <p>A dictionary keyed by the available states <code class="docutils literal notranslate"><span class="pre">docked</span></code>, <code class="docutils literal notranslate"><span class="pre">floating</span></code> and <code class="docutils literal notranslate"><span class="pre">hidden</span></code>.</p>
 </section>
@@ -5249,7 +5286,7 @@ records include the tab pathname in <code class="docutils literal notranslate"><
 </dd>
 </dl>
 <p class="rubric">Return value</p>
-<p>Menu records for ordinary, track, polar and Smith plots.</p>
+<p>Menu records for Cartesian, polar and Smith plots.</p>
 </section>
 <section id="plotfor">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel3a3aplotfor"></span><span id="index-246"></span><span id="index-245"></span><h4><code class="docutils literal notranslate"><span class="pre">PlotFor</span></code><a class="headerlink" href="#plotfor" title="Link to this heading"></a></h4>
@@ -5374,7 +5411,7 @@ Both owners are needed when only the X coordinate belongs to the reloaded source
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"></span><span id="index-263"></span><span id="index-262"></span><h3><code class="docutils literal notranslate"><span class="pre">PlotWindow</span></code><a class="headerlink" href="#plotwindow" title="Link to this heading"></a></h3>
 <p>One graph, its graphtoolbar and local preferences. This widget has no layout dependency.
 Load Tk, rbc::graphtoolbar and ttkmenu before construction.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>gui::PlotWindow<span class="w"> </span>.plot<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="w"> </span><span class="o">-</span>title<span class="w"> </span>Output<span class="w"> </span><span class="o">-</span>showplottitles<span class="w"> </span>true
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="o">::</span><span class="nv">spicetracesurfer</span><span class="o">::</span>gui::PlotWindow<span class="w"> </span>.plot<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="w"> </span><span class="o">-</span>title<span class="w"> </span>Output<span class="w"> </span><span class="o">-</span>showplottitles<span class="w"> </span>true
 <span class="nv">pack</span><span class="w"> </span>.plot<span class="w"> </span><span class="o">-</span>fill<span class="w"> </span>both<span class="w"> </span><span class="o">-</span>expand<span class="w"> </span>yes
 <span class="k">set</span><span class="w"> </span>second<span class="w"> </span><span class="k">[</span><span class="nv">.plot</span><span class="w"> </span>addTrack<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>graph<span class="w"> </span><span class="k">[</span><span class="nv">.plot</span><span class="w"> </span>subwidget<span class="w"> </span>graph<span class="k">]</span>
@@ -5387,8 +5424,8 @@ Use <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a
 the graph groups for cross-plot operations. Both callbacks run at global scope without extra arguments.</p>
 <section id="r-spicetracesurfer-gui-plotwindow-automatic-x-and-y-axes">
 <span id="r-3a3aspicetracesurfer3a3agui3a3aplotwindowqzautomatic20x20and20y20axes"></span><span id="id24"></span><h4>Automatic X and Y axes<a class="headerlink" href="#r-spicetracesurfer-gui-plotwindow-automatic-x-and-y-axes" title="Link to this heading"></a></h4>
-<p>Both <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaddtrace"><span class="std std-ref">addTrace</span></a> and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaddelement"><span class="std std-ref">addElement</span></a> use the same local allocation rules. Ordinary graphs
-share the same X layout as track graphs. Each track has its own Y pair. Use <span class="xref std std-ref">axisKey</span> to query
+<p>Both <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaddtrace"><span class="std std-ref">addTrace</span></a> and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaddelement"><span class="std std-ref">addElement</span></a> use the same allocation rules. All tracks share X axes.
+Each track has its own Y pair. Use <span class="xref std std-ref">axisKey</span> to query
 an assignment independently of its display title. RBC stores <code class="docutils literal notranslate"><span class="pre">-mapx</span></code> and <code class="docutils literal notranslate"><span class="pre">-mapy</span></code>.
 Click the line of any visible managed axis to toggle between linear and logarithmic
 scales. This also works on extra axes and on either side of a newly added track.</p>
@@ -5404,12 +5441,12 @@ lookup. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3ag
 pathnames. Use a list-safe binding such as <code class="docutils literal notranslate"><span class="pre">bind</span> <span class="pre">.plot</span> <span class="pre">&lt;&lt;PlotWindowTraceAdded&gt;&gt;</span> <span class="pre">{report</span> <span class="pre">%d}</span></code>.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowProperties&gt;&gt;</span></code> requests graph inspection by default. The optional <code class="docutils literal notranslate"><span class="pre">element</span></code> field selects a waveform. The optional <code class="docutils literal notranslate"><span class="pre">axis</span></code> field selects an RBC axis ID instead. The session resolves that ID to a name and track when editing.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowTraceAdded&gt;&gt;</span></code> fires synchronously after successful insertion by addTrace or addElement. Additional keys are <code class="docutils literal notranslate"><span class="pre">element</span></code>, <code class="docutils literal notranslate"><span class="pre">trace</span></code> (Y), <code class="docutils literal notranslate"><span class="pre">axis</span></code> (X) and <code class="docutils literal notranslate"><span class="pre">track</span></code> (empty for ordinary plots). The panel uses this event for focus and tab selection.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowTraceAdded&gt;&gt;</span></code> fires synchronously after successful insertion by addTrace or addElement. Additional keys are <code class="docutils literal notranslate"><span class="pre">element</span></code>, <code class="docutils literal notranslate"><span class="pre">trace</span></code> (Y), <code class="docutils literal notranslate"><span class="pre">axis</span></code> (X) and <code class="docutils literal notranslate"><span class="pre">track</span></code> (empty for polar and Smith plots). The panel uses this event for focus and tab selection.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowSelectionChanged&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">elements</span></code>, the complete active selection. Queued legend notifications are reconciled against the live selection, so several changes in one event loop iteration can produce a single notification. Clearing or removing selected waveforms can produce an empty list.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowTrackAdded&gt;&gt;</span></code> reports track, anchor and side after adding a track.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowTrackRemoved&gt;&gt;</span></code> reports the removed track after its elements are gone.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowAxisRenamed&gt;&gt;</span></code> reports the stable <code class="docutils literal notranslate"><span class="pre">axis</span></code> ID, <code class="docutils literal notranslate"><span class="pre">track</span></code>, <code class="docutils literal notranslate"><span class="pre">old</span></code> and new <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowAxisAdded&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">side</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span></code>, <code class="docutils literal notranslate"><span class="pre">follow</span></code> and <code class="docutils literal notranslate"><span class="pre">title</span></code> for a manual addition. The track field is empty on an ordinary graph.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowAxisAdded&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">side</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span></code>, <code class="docutils literal notranslate"><span class="pre">follow</span></code> and <code class="docutils literal notranslate"><span class="pre">title</span></code> for a manual addition. The track field is empty for shared X axes.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowAxisRemoved&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">axis</span></code> after explicit removal. Automatic cleanup does not emit a separate axis event.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowElementsAxisChanged&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">elements</span></code> and a <code class="docutils literal notranslate"><span class="pre">mapping</span></code> dictionary with the requested <code class="docutils literal notranslate"><span class="pre">x</span></code> and/or <code class="docutils literal notranslate"><span class="pre">y</span></code> IDs or <code class="docutils literal notranslate"><span class="pre">auto</span></code>. An unchanged mapping emits no event.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowElementsReset&gt;&gt;</span></code> reports <code class="docutils literal notranslate"><span class="pre">elements</span></code> after a successful nonempty batch reset.</p></li>
@@ -5721,7 +5758,7 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span></code></dt><dd><p>Readable, writable. Inherited.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-type</span></code></dt><dd><p>Readable. Read-only graph type selected at construction. Defaults to <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-type</span></code></dt><dd><p>Readable. Read-only plot type, <code class="docutils literal notranslate"><span class="pre">graph</span></code> (default), <code class="docutils literal notranslate"><span class="pre">polar</span></code> or <code class="docutils literal notranslate"><span class="pre">smith</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-z0</span></code></dt><dd><p>Readable, writable. Inherited.</p>
 </dd>
@@ -5769,7 +5806,7 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">side</span></code></dt><dd><p>X uses bottom or top. Y uses left or right.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Y track name. Defaults to the first track for a track graph. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Y track name. Defaults to the first track for a Cartesian graph. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Optional display title and public name, in that order.</p>
 </dd>
@@ -5793,7 +5830,8 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Resolve both axes after loading both vectors. A failed insertion releases the new
+<p>Cartesian lines always use automatic decimation.
+Resolve both axes after loading both vectors. A failed insertion releases the new
 pen and any unused automatic axis.</p>
 <p class="rubric">Return value</p>
 <p>The result of the RBC element creation command.</p>
@@ -5806,7 +5844,7 @@ pen and any unused automatic axis.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Waveform trace.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track for a track graph. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track for a Cartesian graph. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
@@ -5837,7 +5875,7 @@ settings.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Waveform supplying the quantity and representation.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Target track or empty for an ordinary graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Target track or empty for shared X axes.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">dimension</span></code></dt><dd><p>Coordinate x or y.</p>
 </dd>
@@ -5851,7 +5889,7 @@ settings.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ AppendAxis</strong> <em>track side kind title</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Local track or empty for an ordinary graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Local track or empty for shared X axes.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">side</span></code></dt><dd><p>Bottom, top, left or right margin.</p>
 </dd>
@@ -6045,7 +6083,7 @@ the shared properties and the current title.</p>
 </dl>
 <p class="rubric">Return value</p>
 <p>A dictionary with kind, side and track. Unmanaged and detached axes have
-empty placement fields. Ordinary graphs have an empty track.</p>
+empty placement fields. Shared X axes have an empty track.</p>
 </section>
 <section id="axisreferences">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisreferences"></span><span id="index-309"></span><span id="index-308"></span><h4><code class="docutils literal notranslate"><span class="pre">axisReferences</span></code><a class="headerlink" href="#axisreferences" title="Link to this heading"></a></h4>
@@ -6127,7 +6165,7 @@ empty placement fields. Ordinary graphs have an empty track.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Candidate axis name.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Current track or empty for an ordinary graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Current track or empty for shared X axes.</p>
 </dd>
 </dl>
 </section>
@@ -6168,7 +6206,7 @@ empty placement fields. Ordinary graphs have an empty track.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Proposed public name.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track or empty for an ordinary plot.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track or empty for a shared X axis.</p>
 </dd>
 </dl>
 </section>
@@ -6296,7 +6334,7 @@ empty placement fields. Ordinary graphs have an empty track.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Registered axis name.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Current track or empty for an ordinary graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Current track or empty for shared X axes.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">side</span></code></dt><dd><p>Current margin.</p>
 </dd>
@@ -6316,7 +6354,7 @@ empty placement fields. Ordinary graphs have an empty track.</p>
 <p class="rubric">Description</p>
 <p>A valid result can be expanded as the optional track argument to addTrace.</p>
 <p class="rubric">Return value</p>
-<p>A one-item list (empty track for ordinary graphs), or an empty list for a rejected drop.</p>
+<p>A one-item list (empty track for polar and Smith plots), or an empty list for a rejected drop.</p>
 </section>
 <section id="editaxisname">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aeditaxisname"></span><span id="index-362"></span><span id="index-361"></span><h4><code class="docutils literal notranslate"><span class="pre">EditAxisName</span></code><a class="headerlink" href="#editaxisname" title="Link to this heading"></a></h4>
@@ -6421,7 +6459,7 @@ empty placement fields. Ordinary graphs have an empty track.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>RBC axis name.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Owning track or empty for an ordinary graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Owning track or empty for shared X axes.</p>
 </dd>
 </dl>
 </section>
@@ -6460,7 +6498,7 @@ empty placement fields. Ordinary graphs have an empty track.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ MarginAxes</strong> <em>track side ?args?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Local track or empty for an ordinary graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Local track or empty for shared X axes.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">side</span></code></dt><dd><p>Bottom, top, left or right margin.</p>
 </dd>
@@ -6522,7 +6560,7 @@ empty placement fields. Ordinary graphs have an empty track.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">menu</span></code></dt><dd><p>Graph toolbar submenu.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Clicked track, empty for an ordinary graph or a click outside any track.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Clicked track, empty for X or outside multiple tracks.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">dimension</span></code></dt><dd><p>Shared X or local Y margins.</p>
 </dd>
@@ -6619,7 +6657,7 @@ empty placement fields. Ordinary graphs have an empty track.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">dimension</span></code></dt><dd><p>Shared x or local y.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Y track on a track graph, otherwise empty.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Y track on a Cartesian graph, otherwise empty.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
@@ -6756,7 +6794,7 @@ empty placement fields. Ordinary graphs have an empty track.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ rendering</strong></pre>
 <p class="rubric">Return value</p>
 <p>Displayed title, title, grid and global legend visibility, plus the ordered
-lists of tracks with visible grids and legends for a track graph.</p>
+lists of tracks with visible grids and legends for a Cartesian graph.</p>
 </section>
 <section id="resetaxis">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aresetaxis"></span><span id="index-443"></span><span id="index-442"></span><h4><code class="docutils literal notranslate"><span class="pre">ResetAxis</span></code><a class="headerlink" href="#resetaxis" title="Link to this heading"></a></h4>
@@ -6893,7 +6931,7 @@ lists of tracks with visible grids and legends for a track graph.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ SuggestedAxisName</strong> <em>track base</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track or empty for an ordinary plot.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track or empty for a shared X axis.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">base</span></code></dt><dd><p>Quantity label or empty for a numbered manual axis.</p>
 </dd>
@@ -6921,7 +6959,7 @@ lists of tracks with visible grids and legends for a track graph.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
-<p>The track name or an empty string outside a track.</p>
+<p>The sole track anywhere on the widget, or the track under the pointer.</p>
 </section>
 <section id="updatetracelabels">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aupdatetracelabels"></span><span id="index-476"></span><span id="index-475"></span><h4><code class="docutils literal notranslate"><span class="pre">UpdateTraceLabels</span></code><a class="headerlink" href="#updatetracelabels" title="Link to this heading"></a></h4>
@@ -7539,7 +7577,7 @@ callbacks and supplies their initial options.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aaddconsolecontexts"><span class="std std-ref">AddConsoleContexts</span></a></dt><dd><p>Add the same context choices to the console menubar and right-click menus.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aaddgraphsubmenu"><span class="std std-ref">AddGraphSubmenu</span></a></dt><dd><p>Append one destination group with a nested choice for each track graph.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aaddgraphsubmenu"><span class="std std-ref">AddGraphSubmenu</span></a></dt><dd><p>Append one destination group with a nested choice only for multiple tracks.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aapplyproperty"><span class="std std-ref">ApplyProperty</span></a></dt><dd><p>Route an edit through the normal command, validation and recording machinery.</p>
 </dd>
@@ -7826,7 +7864,7 @@ This step can run before any child widgets exist.</p>
 </section>
 <section id="addgraphsubmenu">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aaddgraphsubmenu"></span><span id="index-576"></span><span id="index-575"></span><h4><code class="docutils literal notranslate"><span class="pre">AddGraphSubmenu</span></code><a class="headerlink" href="#addgraphsubmenu" title="Link to this heading"></a></h4>
-<p>Append one destination group with a nested choice for each track graph.</p>
+<p>Append one destination group with a nested choice only for multiple tracks.</p>
 <pre class="literal-block"><strong>SESSIONOBJ AddGraphSubmenu</strong> <em>menu label records trace</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -8473,7 +8511,7 @@ The rename dialog handles validation errors itself and stays open for correction
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">window</span></code></dt><dd><p>Destination PlotWindow.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Selected track, or empty for an ordinary graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Selected track, or empty for polar and Smith plots.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
@@ -8499,7 +8537,7 @@ The rename dialog handles validation errors itself and stays open for correction
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">graph</span></code></dt><dd><p>Destination RBC widget in a docked, floating or hidden plot.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track name. An empty value leaves the choice to the command. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track name for Cartesian plots, empty for polar and Smith plots. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>

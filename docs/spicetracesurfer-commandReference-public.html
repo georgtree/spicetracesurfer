@@ -508,6 +508,7 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-a-trace-axis">Changing a trace axis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reloading-a-source">Reloading a source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-source">Removing a source</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#cartesian-plots-and-tracks">Cartesian plots and tracks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automatic-x-and-y-axes">Automatic X and Y axes</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axis-names-titles-and-ids">Axis names, titles and IDs</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#editing-axis-properties">Editing axis properties</a></li>
@@ -1044,7 +1045,7 @@ ensemble.</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a persistent manual axis on an ordinary graph or one track. X axes span all tracks.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a persistent manual axis on a shared X margin or a local Y margin. X axes span all tracks.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aaxis20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit the appearance and scale of one managed X or Y axis.</p>
 </dd>
@@ -1075,7 +1076,7 @@ defaults.</p>
 </section>
 <section id="axis-add">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aaxis20add"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">add</span></code><a class="headerlink" href="#axis-add" title="Link to this heading"></a></h3>
-<p>Create a persistent manual axis on an ordinary graph or one track. X axes span all tracks.</p>
+<p>Create a persistent manual axis on a shared X margin or a local Y margin. X axes span all tracks.</p>
 <pre class="literal-block"><strong>axis add</strong> <em>plot ?-name name? ?-side side? ?-track track? ?-title text?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -1087,7 +1088,7 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-title</span> <span class="pre">text</span></code></dt><dd><p>Independent display title, including an explicit empty string. Omit to follow the name.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Y only. Defaults to the first track on a track graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Y only. Defaults to the first track on a Cartesian graph.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
@@ -1102,7 +1103,7 @@ defaults.</p>
 <strong>axis configure</strong> <em>plot axis ?-track track? option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary graph or track graph title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Public name or RBC ID.</p>
 </dd>
@@ -1193,7 +1194,7 @@ accepted by <code class="docutils literal notranslate"><span class="pre">axis</s
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-dimension</span> <span class="pre">dimension</span></code></dt><dd><p>Select x or y on an ordinary graph or track graph.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-dimension</span> <span class="pre">dimension</span></code></dt><dd><p>Select x or y on a Cartesian graph.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Restrict to the track and shared X axes.</p>
 </dd>
@@ -2149,7 +2150,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20clear"><span class="std std-ref">clear</span></a></dt><dd><p>Clear the selection.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit a waveform on an ordinary, track, polar or Smith plot.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit a waveform on a Cartesian, polar or Smith plot.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20hidden"><span class="std std-ref">hidden</span></a></dt><dd><p>List hidden waveforms in graph enumeration order.</p>
 </dd>
@@ -2220,7 +2221,7 @@ defaults.</p>
 </section>
 <section id="element-configure">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"></span><span id="index-171"></span><span id="index-170"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code><a class="headerlink" href="#element-configure" title="Link to this heading"></a></h3>
-<p>Read or edit a waveform on an ordinary, track, polar or Smith plot.</p>
+<p>Read or edit a waveform on a Cartesian, polar or Smith plot.</p>
 <pre class="literal-block"><strong>element configure</strong> <em>plot element ?option?</em>
 <strong>element configure</strong> <em>plot element option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2273,7 +2274,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <pre class="literal-block"><strong>element hidden</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary, track, polar or Smith plot title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian, polar or Smith plot title.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
@@ -2285,7 +2286,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <pre class="literal-block"><strong>element hide</strong> <em>plot ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary, track, polar or Smith plot title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian, polar or Smith plot title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-elements</span> <span class="pre">names</span></code></dt><dd><p>List of element names. Defaults to the selection.</p>
 </dd>
@@ -2329,7 +2330,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 owner. For complex polar or Smith elements xdata is the sweep parameter and ydata is the original waveform.</p>
 <p class="rubric">Return value</p>
 <p>A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
-Track graphs also report track. All three plot types include followlabel, normal pen values
+Cartesian graphs also report track. All three plot types include followlabel, normal pen values
 and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.
 Polar and Smith elements report effective angleunits and the separate angleunitpolicy.
 Smith elements report z0 and z0policy. Complex Smith inputs also report cdataformat
@@ -2421,7 +2422,7 @@ Selecting a hidden waveform also restores its visibility.</p>
 <pre class="literal-block"><strong>element show</strong> <em>plot ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary, track, polar or Smith plot title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian, polar or Smith plot title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-elements</span> <span class="pre">names</span></code></dt><dd><p>List of element names. Defaults to all hidden waveforms.</p>
 </dd>
@@ -2798,13 +2799,14 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Placement edge. Choose from <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">right</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">type</span></code></dt><dd><p>Graph type. Choose from <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, <code class="docutils literal notranslate"><span class="pre">smith</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">type</span></code></dt><dd><p>Graph type. Choose from <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, <code class="docutils literal notranslate"><span class="pre">smith</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
 <p>Uses the same placement constraints as the Add pane menu. A positive level places the new plot beside an
-enclosing group.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="w"> </span><span class="o">-</span>relative<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>bottom
+enclosing group. A Cartesian graph starts with one track. Use <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code> to
+split the same plot into additional tracks without recreating its waveforms.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="w"> </span><span class="o">-</span>relative<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>bottom
 </pre></div>
 </div>
 <p class="rubric">Return value</p>
@@ -3059,7 +3061,7 @@ no effect.</p>
 <p class="rubric">Return value</p>
 <p>A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings.
 The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
-Track graphs include visibletrackgrids and visibletracklegends in track order.
+Cartesian graphs include visibletrackgrids and visibletracklegends in track order.
 The crosshairs field contains the settings returned by <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code>.
 Floating panes also report geometry.</p>
 </section>
@@ -3475,7 +3477,7 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-traceLabelFormat</span> <span class="pre">format</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">short</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span></code> or <code class="docutils literal notranslate"><span class="pre">full</span></code> waveform labels.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-trackLegendMode</span> <span class="pre">mode</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> for track graph legends.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackLegendMode</span> <span class="pre">mode</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> for track legends.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-winHeight</span> <span class="pre">pixels</span></code></dt><dd><p>Initial window height, at least 480 pixels.</p>
 </dd>
@@ -4072,7 +4074,7 @@ ensemble.</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atab202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atab20add"><span class="std std-ref">add</span></a></dt><dd><p>Create and select a tab with an ordinary plot and return its title.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atab20add"><span class="std std-ref">add</span></a></dt><dd><p>Create and select a tab with a Cartesian plot and return its title.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atab20current"><span class="std std-ref">current</span></a></dt><dd><p>Return the selected tab title.</p>
 </dd>
@@ -4107,10 +4109,10 @@ defaults.</p>
 </section>
 <section id="tab-add">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3atab20add"></span><span id="index-409"></span><span id="index-408"></span><h3><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">add</span></code><a class="headerlink" href="#tab-add" title="Link to this heading"></a></h3>
-<p>Create and select a tab with an ordinary plot and return its title.</p>
+<p>Create and select a tab with a Cartesian plot and return its title.</p>
 <pre class="literal-block"><strong>tab add</strong></pre>
 <p class="rubric">Description</p>
-<p>The new tab contains one ordinary graph. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span> <span class="pre">-tab</span> <span class="pre">$title</span></code> to find its name.</p>
+<p>The new tab contains one Cartesian graph with a single track. Use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">list</span> <span class="pre">-tab</span> <span class="pre">$title</span></code> to find its name.</p>
 <p class="rubric">Return value</p>
 <p>The generated title of the selected tab.</p>
 </section>
@@ -4284,17 +4286,18 @@ defaults.</p>
 </dl>
 <p class="rubric">Description</p>
 <p>Uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
-by quantity and representation. Complex RAW frequency axes share a real calculation.
+by quantity and representation. Omitting -track selects the first track in display order.
+All Cartesian waveforms use automatic display decimation. The original samples remain available.
 Use <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code> to query its path in xdata. A stale result, incompatible axis or invalid
 track raises an error. The <code class="docutils literal notranslate"><span class="pre">followTrace</span></code>
 preference reveals a docked destination and leaves keyboard focus in the console when typing there.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
-<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>trackgraph<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
 <span class="k">trace</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="k">]</span>
 </pre></div>
 </div>
 <p class="rubric">Return value</p>
-<p>One local element name for real data or a polar or Smith plot. For complex data on graph and trackgraph,
+<p>One local element name for real data or a polar or Smith plot. For complex data on Cartesian plots,
 returns two element names in magnitude and phase order. Phase uses phaseUnits.</p>
 </section>
 <section id="trace-axis">
@@ -4453,7 +4456,7 @@ defaults.</p>
 <pre class="literal-block"><strong>track add</strong> <em>plot ?-relative track? ?-side side?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Track graph title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-relative</span> <span class="pre">track</span></code></dt><dd><p>Reference track, omit to append.</p>
 </dd>
@@ -4489,7 +4492,7 @@ defaults.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Requires a track graph. Track names are local to the plot.</p>
+<p>Every Cartesian graph starts with one track. Names are local to the plot.</p>
 <p class="rubric">Return value</p>
 <p>Track names in display order.</p>
 </section>
@@ -4499,7 +4502,7 @@ defaults.</p>
 <pre class="literal-block"><strong>track remove</strong> <em>plot track</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Track graph title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Cartesian graph title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Track name.</p>
 </dd>
