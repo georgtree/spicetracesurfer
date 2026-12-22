@@ -2263,8 +2263,8 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
-        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
+        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
@@ -3165,7 +3165,7 @@ test configuration-1.1 {TkCon reads configurable fields and leaves no replay or 
                 [dict exists $saved view halo] [axis configure $p x -min] [dict get [plot info $p] inheritpreferences]
     }]
     lappend result [namespace eval $ns {info exists PropertyAfter}] [::app::record stop]
-} -cleanup ::app::cleanup -result {{-plotgrid -showplotlegend -showplottitles -tracelabelformat -tracklegendmode} 1 0 1 1 {} 1 0 {}}
+} -cleanup ::app::cleanup -result {{-plotgrid -showplotlegend -showplottitles -tracelabelformat -tracklegendmode -trackresize -trackscroll} 1 0 1 1 {} 1 0 {}}
 
 test configuration-1.2 {track is an address and repeated axis names resolve independently} \
         -constraints displayAvailable -setup {
@@ -7001,10 +7001,6 @@ test phaseUnits-1.1 {unit changes preserve samples, coordinate bindings and unit
     removeFile units.csv
 } -result [list -90.0000 -1.5708 degrees Phase radians {Phase (rad)} 1 1 3 {calculation → phRad(ac → z)} {}]
 
-if {[testConstraint fullIntegration]} {
-    ::integration::monitor remove
-}
-
 test xyAxis-1.1 {effective real X projections share their base quantity and Y keeps the real component} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -7114,6 +7110,147 @@ test xyAxis-1.3 {pinning both scales survives coordinate replacement and auto re
     ::app::cleanup
     removeFile sample.csv
 } -result [list Sweep Output {calculation power} 1 1 1 Power 1 1 {element axis {Plot 1} -x Sweep -y Output -elements line1} 1]
+
+test trackLayout-1.1 {global defaults, local overrides, property edits and reset update live Cartesian plots only} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set q [::app::plot add]
+    set polar [::app::plot add -type polar]
+    set w [::app::plotWindow $p]
+    set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+    update
+} -body {
+    set result [list [::app::prefs get -key trackResize] [::app::prefs get -key trackScroll] \
+            [::app::plot configure $p -trackresize] [::app::plot configure $p -trackscroll]]
+    ::app::record start
+    uplevel #0 [$menu cget -postcommand]
+    $menu invoke {Resize tracks by dragging}
+    $menu invoke {Scroll tracks}
+    lappend result [::app::record stop] [$w graph cget -trackresize] [$w graph cget -tracklayout]
+    ::app::prefs set -trackResize false -trackScroll true
+    ::app::prefs set -trackResize true -trackScroll false
+    lappend result [::app::plot configure $q -trackresize] [::app::plot configure $p -trackresize] \
+            [dict get [::app::plot info $p] trackscroll] [catch {::app::plot configure $polar -trackscroll true}] \
+            [catch {::app::plot configure $polar -trackresize}]
+    ::app::plot reset $p
+    lappend result [$w graph cget -trackresize] [$w graph cget -tracklayout]
+    ::app::plot inherit $p true
+    ::app::prefs set -trackResize false -trackScroll true
+    ::app::session properties plot $p
+    update
+    lappend result [::app::propertyValue trackresize] [::app::propertyValue trackscroll]
+    ::app::session editproperty trackscroll
+    ::app::session commitproperty false
+    update
+    lappend result [::app::plot configure $p -trackscroll] [dict get [::app::plot info $p] inheritpreferences]
+} -cleanup ::app::cleanup -result {true false 1 0 {{plot configure {Plot 1} -trackresize 0} {plot configure {Plot 1} -trackscroll 1}} 0 scroll 1 0 1 1 1 1 fit false true 0 0}
+
+test trackLayout-1.2 {fit to scroll captures unequal live heights, scrolls the stack and restores weights} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set t [::app::track add $p]
+    set w [::app::plotWindow $p]
+    set measuredHeights {}
+    set bar [$w subwidget trackScrollbar]
+    ::app::track configure $p $t -weight 2 -minheight 30
+    update
+} -body {
+    set result {}
+    foreach id [::app::track list $p] {
+        lassign [::app::track bbox $p $id] x top right bottom
+        dict set measuredHeights $id [expr {$bottom-$top}]
+    }
+    set limits [::app::view get $p]
+    ::app::plot configure $p -trackscroll true
+    update
+    foreach id [::app::track list $p] {
+        lappend result [expr {[::app::track configure $p $id -height] == [dict get $measuredHeights $id]}]
+    }
+    ::app::track configure $p track1 -height 1800
+    ::app::plot configure $p -trackscroll true
+    update
+    ::app::record start
+    set initial [::app::track view $p]
+    set moved [::app::track view $p scroll 1 pages]
+    # A thumb dragged outside the trough can report either overshoot.
+    set callback [$bar cget -command]
+    uplevel #0 [list {*}$callback moveto -0.4]
+    lappend result [expr {[lindex [::app::track view $p] 0] == 0}]
+    foreach fraction {-0.4 1.5} {
+        lappend result [catch {::app::track view $p moveto $fraction}]
+    }
+    uplevel #0 [list {*}$callback scroll 1 units]
+    lappend result [expr {[lindex [::app::track view $p] 0] > 0}]
+    uplevel #0 [list {*}$callback moveto 1.5]
+    update
+    lappend result [winfo ismapped $bar] [expr {[lindex $initial 1] < 1 && [lindex $moved 0] > 0}] \
+            [expr {[lindex [::app::track view $p] 1] == 1}] [expr {[$bar get] eq [::app::track view $p]}] \
+            [expr {$limits eq [::app::view get $p]}] [catch {::app::track view $p scroll 2}] \
+            [catch {::app::track configure $p $t -weight -1}] [::app::record stop]
+    ::app::plot configure $p -trackscroll false
+    update
+    lappend result [winfo ismapped $bar] [::app::track view $p] [dict get [::app::track configure $p $t] -weight] \
+            [dict get [::app::track info $p $t] minheight]
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 1 1 1 1 1 {} 0 {0.0 1.0} 2.0 30}
+
+test trackLayout-1.3 {real drag, disabled resize, interface movement and replay use final sizing values} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [::app::graph]
+    set dir [makeDirectory trackLayout]
+    ::app::record start
+    set t [::app::track add $p]
+    update
+} -body {
+    set x [expr {[winfo width $g]/2}]
+    set result {}
+    foreach enabled {false true} {
+        ::app::plot configure $p -trackresize $enabled
+        set y [::app::track sashpos $p track1]
+        event generate $g <ButtonPress-1> -x $x -y $y
+        event generate $g <B1-Motion> -x $x -y [expr {$y+20}]
+        event generate $g <ButtonRelease-1> -x $x -y [expr {$y+20}]
+        update
+        lappend result [expr {[::app::track sashpos $p track1] > $y}]
+    }
+    set edits [lsearch -all -inline -glob [::app::record commands] {track configure *}]
+    lappend result [llength $edits]
+    ::app::plot configure $p -trackscroll true
+    update
+    set y [::app::track sashpos $p track1]
+    ::app::track sashpos $p track1 [expr {$y+35}]
+    ::app::track configure $p $t -height 950
+    ::app::track view $p moveto 0.5
+    lappend result [llength [lsearch -all -inline -glob [::app::record commands] {track configure *}]] \
+            [::integration::replay [file join $dir tracks.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory trackLayout
+} -result {0 1 2 4 {}}
+
+test trackLayout-1.4 {a new scrolling plot preserves explicit heights and records only the first sash edit} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::prefs set -trackScroll true
+    ::app::record start
+    set p [::app::plot add]
+    set t [::app::track add $p]
+    ::app::track configure $p $t -height 337
+    update
+} -body {
+    set pos [::app::track sashpos $p track1]
+    ::app::track sashpos $p track1 [expr {$pos+15}]
+    set edits [lsearch -all -inline -glob [::app::record stop] {track configure *}]
+    list [::app::track configure $p $t -height] [llength $edits] [lrange [lindex $edits end] 3 4] \
+            [expr {[lindex $edits end end] == [::app::track configure $p track1 -height]}]
+} -cleanup ::app::cleanup -result {337 2 {track1 -height} 1}
+
+if {[testConstraint fullIntegration]} {
+    ::integration::monitor remove
+}
 
 test coverage-1.1 {every public operation succeeds at least once outside help} -constraints fullIntegration -body {
     set missing {}

@@ -397,6 +397,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ ConfigureElement\fP \fIelement options\fP
 .br
+\fBPLOTWINDOWOBJ ConfigureTrack\fP \fItrack options\fP
+.br
 \fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement field\fP
 .br
 \fBPLOTWINDOWOBJ CreateElementMenu\fP
@@ -444,6 +446,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ HideElements\fP
 .br
 \fBPLOTWINDOWOBJ IdentifyElement\fP \fIx y\fP
+.br
+\fBPLOTWINDOWOBJ InitializeHeights\fP
 .br
 \fBPLOTWINDOWOBJ legendState\fP
 .br
@@ -509,6 +513,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ resolveAxis\fP \fIname ?track?\fP
 .br
+\fBPLOTWINDOWOBJ ScheduleHeights\fP
+.br
+\fBPLOTWINDOWOBJ ScrollTracks\fP \fIoperation amount ?args?\fP
+.br
 \fBPLOTWINDOWOBJ selectedElements\fP
 .br
 \fBPLOTWINDOWOBJ SelectionChanged\fP
@@ -523,6 +531,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ SetTheme\fP
 .br
+\fBPLOTWINDOWOBJ SetTrackScroll\fP \fIenabled\fP
+.br
 \fBPLOTWINDOWOBJ SetVisibility\fP \fIelements hidden\fP
 .br
 \fBPLOTWINDOWOBJ StyleTrackLegend\fP \fItrack\fP
@@ -534,6 +544,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ ToggleElementSelection\fP \fIelement\fP
 .br
 \fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
+.br
+\fBPLOTWINDOWOBJ trackSizes\fP
+.br
+\fBPLOTWINDOWOBJ TrackView\fP \fI?args?\fP
 .br
 \fBPLOTWINDOWOBJ UpdateTraceLabels\fP \fIformat ?args?\fP
 .br
@@ -1225,8 +1239,8 @@ class, route application gestures through the session and test both command disc
 recording in sessionIntegration\&.test\&.
 .SS "READING AND EDITING SETTINGS"
 .PP
-Use console configure, data column, plot configure, axis configure, element configure
-and view crosshairs in three forms\&.
+Use console configure, data column, plot configure, track configure, axis configure,
+element configure and view crosshairs in three forms\&.
 Supply the target alone for a dictionary, add one exact switch for its value, or provide
 option/value pairs to edit\&. An explicit empty value counts as a value\&. For example, on a
 Cartesian plot with at least one waveform, the following commands read the current settings\&.
@@ -2414,6 +2428,8 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 │ Gesture                         │ Submission route                      │ Recorded operation                       │
 ├─────────────────────────────────┼───────────────────────────────────────┼──────────────────────────────────────────┤
 │ Graph preferences and reset     │ PlotAction or inspector               │ plot configure, inherit or reset         │
+│ Track separator drag            │ SampleWindow compares native sizes    │ track configure                          │
+│ Track scrollbar                 │ PlotAction submits track view         │ None, viewport only                      │
 │ Track and manual axis menus     │ PlotAction with live names            │ track add/remove, axis add/remove/rename │
 │ Ctrl+click and clear selection  │ PlotAction with hit test result       │ element select or clear                  │
 │ Selected waveforms menu         │ PlotAction with explicit elements     │ element axis, reset, hide, show, remove  │
@@ -2985,6 +3001,46 @@ When migrating scripts, replace plot add -type trackgraph with plot add\&. Use
 element info or track info to find a local Y axis instead of assuming the native
 graph-wide IDs y and y2\&. For pixel conversions use the RBC track transform with
 the owning track and the element's axis IDs\&.
+.SS "TRACK SIZES AND SCROLLING"
+.PP
+Cartesian plots start with draggable separators and fit all tracks into the plot\&.
+Change trackResize and trackScroll in Preferences for new and following plots\&.
+Use \fBGraph preferences\fP in the context menu or the plot properties in the Inspector
+for a local edit\&. Either edit suspends preference inheritance for the whole plot\&.
+Use plot reset to copy the defaults once or plot inherit to resume propagation\&.
+Polar and Smith charts have no track controls\&.
+.PP
+In fit mode RBC distributes space above the minimum heights by weight\&. Dragging
+redistributes the two adjoining weights\&. If the minima use all available space,
+the separator cannot move\&. In scroll mode dragging changes the preceding track's
+pixel height\&. The scrollbar moves the whole stack independently of data zoom and pan\&.
+The graph keeps its existing wheel bindings\&.
+.PP
+On each transition to scrolling, PlotWindow measures all fitted tracks before
+setting any heights\&. RBC still enforces each minimum\&. For a new plot the first
+layout supplies the fitted bounds unless a script has already set a height\&.
+Tracks added while scrolling use RBC's default height of 160 pixels\&.
+Returning to fit restores the fitted weights\&. Reapplying the same mode leaves sizes alone\&.
+.PP
+.RS 4n
+.nf
+prefs set -trackResize true -trackScroll false
+set p [plot add]
+set second [track add $p]
+track configure $p $second -weight 2
+plot configure $p -trackscroll true
+track configure $p $second -height 480 -minheight 60
+track view $p moveto 1\&.0
+track bbox $p $second
+.fi
+.RE
+.PP
+track info reports requested sizes\&. track bbox gives the visible rectangle in
+widget pixels\&. track sashpos reads or moves the separator after a named track\&.
+Disabling dragging leaves scripted sizing available\&. Individual size edits preserve
+graph preference inheritance\&. The recorder samples native separator changes and
+writes the resulting track configure commands so replay needs no pointer coordinates\&.
+The viewport fractions returned by track view are transient interface state\&.
 .SS "AUTOMATIC X AND Y AXES"
 .PP
 On Cartesian plots, choosing the X \fBsamples\fP and choosing their \fBscale\fP are separate
@@ -5433,6 +5489,12 @@ Readable, writable\&. Choose short, plot or full for new traces and existing fol
 -tracklegendmode
 Readable, writable\&. Choose global, perTrack or both for track legends\&.
 .TP
+-trackresize
+Readable, writable\&. Enable native separator dragging on Cartesian graphs\&. Defaults to true\&.
+.TP
+-trackscroll
+Readable, writable\&. Scroll fixed-height tracks instead of fitting them by weight\&. Defaults to false\&.
+.TP
 -z0
 Readable, writable\&. Smith reference impedance in ohms\&. Must be positive and finite\&.
 .RE
@@ -5584,6 +5646,12 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<ReadProp-tracklegendmode>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-trackresize>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-trackscroll>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-z0>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -5612,6 +5680,12 @@ PlotPreferences\&.<WriteProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-trackresize>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-trackscroll>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-z0>
@@ -5697,6 +5771,12 @@ Readable, writable\&. Enable the nested layout tooltips\&.
 Readable, writable\&. Inherited\&.
 .TP
 -tracklegendmode
+Readable, writable\&. Inherited\&.
+.TP
+-trackresize
+Readable, writable\&. Inherited\&.
+.TP
+-trackscroll
 Readable, writable\&. Inherited\&.
 .TP
 -z0
@@ -6426,6 +6506,9 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowSelectionChanged>> reports elements, the complete active selection\&. Queued legend notifications are reconciled against the live selection, so several changes in one event loop iteration can produce a single notification\&. Clearing or removing selected waveforms can produce an empty list\&.
 .TP
 \(bu
+<<PlotWindowHeightsInitialized>> signals that deferred scroll sizes are ready\&. The recorder can now compare the first separator drag with the measured heights\&.
+.TP
+\(bu
 <<PlotWindowTrackAdded>> reports track, anchor and side after adding a track\&.
 .TP
 \(bu
@@ -6584,6 +6667,9 @@ Apply appearance options and a single undoable range change as one command\&.
 ConfigureElement
 Edit the waveform and normal pen, retaining only names of explicit overrides\&.
 .TP
+ConfigureTrack
+Apply a validated track sizing batch without changing plot inheritance\&.
+.TP
 CoordinatePolicy
 Read one polar or Smith override without duplicating RBC settings\&.
 .TP
@@ -6656,6 +6742,9 @@ Capture the targets before hiding clears their active state\&.
 IdentifyElement
 Toggle the closest waveform within ten pixels or clear the selection when no waveform is nearby\&.
 .TP
+InitializeHeights
+Snapshot every fitted extent before changing any height\&. A new plot may only have usable track rectangles on first layout\&. Preserve explicit edits made before then\&.
+.TP
 legendState
 Read the two disjoint name lists from the live graph in one pass\&.
 .TP
@@ -6704,6 +6793,12 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<ReadProp-tracklegendmode>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-trackresize>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-trackscroll>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-z0>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -6732,6 +6827,12 @@ PlotPreferences\&.<WriteProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-trackresize>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-trackscroll>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-z0>
@@ -6818,6 +6919,12 @@ Reset the live selection from the waveform context menu\&.
 resolveAxis
 Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
 .TP
+ScheduleHeights
+Wait for RBC to process the graph's initial layout, coalescing geometry changes\&.
+.TP
+ScrollTracks
+Clamp the thumb position before submitting the gesture\&. Tk reports fractions outside the trough when the pointer moves past either end during a drag\&.
+.TP
 selectedElements
 Return the active waveforms in graph enumeration order\&.
 .TP
@@ -6839,6 +6946,9 @@ Refresh automatic pens for the current theme and leave other named pens untouche
 SetTheme
 Refresh graph colours and then restyle automatic pens\&.
 .TP
+SetTrackScroll
+Switch the layout without touching data limits or the fitted weights\&.
+.TP
 SetVisibility
 Coordinate curve visibility, legend relief and activation through graphtoolbar\&.
 .TP
@@ -6856,6 +6966,12 @@ Switch one legend entry between active and normal states\&.
 .TP
 TrackAt
 Identify the track under a screen position, accounting for inverted axes\&.
+.TP
+trackSizes
+Read the sizes used for native separator recording from the owning graph\&.
+.TP
+TrackView
+Move the entire track viewport independently of axis navigation\&.
 .TP
 UpdateTraceLabels
 Relabel recognised elements that still follow their Y trace\&.
@@ -6907,6 +7023,12 @@ Readable, writable\&. Logical name used when title display is enabled\&. Changin
 Readable, writable\&. Inherited\&.
 .TP
 -tracklegendmode
+Readable, writable\&. Inherited\&.
+.TP
+-trackresize
+Readable, writable\&. Inherited\&.
+.TP
+-trackscroll
 Readable, writable\&. Inherited\&.
 .TP
 -type
@@ -7749,6 +7871,26 @@ Parsed fields without leading dashes\&.
 .RE
 .PP
 .RS -4n
+\fBConfigureTrack\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Apply a validated track sizing batch without changing plot inheritance\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ConfigureTrack\fP \fItrack options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Existing track name\&.
+.TP
+options
+Validated option and value pairs\&.
+.RE
+.PP
+.RS -4n
 \fBCoordinatePolicy\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -8154,6 +8296,17 @@ Horizontal coordinate relative to the event widget\&.
 .TP
 y
 Vertical coordinate relative to the event widget\&.
+.RE
+.PP
+.RS -4n
+\fBInitializeHeights\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Snapshot every fitted extent before changing any height\&. A new plot may only
+have usable track rectangles on first layout\&. Preserve explicit edits made before then\&.
+.RS 4n
+\fBPLOTWINDOWOBJ InitializeHeights\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -8768,6 +8921,40 @@ Optional track scope\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
+\fBScheduleHeights\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Wait for RBC to process the graph's initial layout, coalescing geometry changes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ScheduleHeights\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBScrollTracks\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Clamp the thumb position before submitting the gesture\&. Tk reports fractions
+outside the trough when the pointer moves past either end during a drag\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ScrollTracks\fP \fIoperation amount ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Scrollbar request, moveto or scroll\&.
+.TP
+amount
+Absolute fraction or signed relative count\&.
+.TP
+args
+Units or pages for a relative request\&.
+.RE
+.PP
+.RS -4n
 \fBselectedElements\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -8858,6 +9045,23 @@ Refresh graph colours and then restyle automatic pens\&.
 .RE
 .PP
 .RS -4n
+\fBSetTrackScroll\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Switch the layout without touching data limits or the fitted weights\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SetTrackScroll\fP \fIenabled\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+enabled
+True to capture the current track extents and enable scrolling\&.
+.RE
+.PP
+.RS -4n
 \fBSetVisibility\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -8912,7 +9116,7 @@ Resolve a child by role\&.
 .RS 4n
 .TP
 name
-graph, graphtoolbar or another subwidget known to the graphtoolbar\&.
+graph, graphtoolbar, trackScrollbar (Cartesian only) or a graphtoolbar child\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -8979,6 +9183,37 @@ Vertical screen coordinate\&.
 \fBReturn value\fR
 .PP
 The sole track anywhere on the widget, or the track under the pointer\&.
+.PP
+.RS -4n
+\fBtrackSizes\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read the sizes used for native separator recording from the owning graph\&.
+.RS 4n
+\fBPLOTWINDOWOBJ trackSizes\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Track names mapped to their fit weights and scroll heights\&.
+.PP
+.RS -4n
+\fBTrackView\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Move the entire track viewport independently of axis navigation\&.
+.RS 4n
+\fBPLOTWINDOWOBJ TrackView\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Optional moveto fraction or scroll count units/pages\&.
+.RE
 .PP
 .RS -4n
 \fBUpdateTraceLabels\fR (::spicetracesurfer::gui::PlotWindow)
@@ -10318,7 +10553,7 @@ SampleGraphs
 Synchronize all plot windows at a command or recording boundary\&.
 .TP
 SampleWindow
-Compare a plot's selection, visibility, axis ranges and crosshair settings\&.
+Compare a plot's selection, visibility, track sizes, axis ranges and crosshair settings\&.
 .TP
 SaveRecording
 Ask for a script path and submit the save command after the user confirms replacement\&.
@@ -12330,7 +12565,7 @@ True to record differences during recording, false to rebuild the graph baseline
 \fBSampleWindow\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Compare a plot's selection, visibility, axis ranges and crosshair settings\&.
+Compare a plot's selection, visibility, track sizes, axis ranges and crosshair settings\&.
 .RS 4n
 \fBSESSIONOBJ SampleWindow\fP \fIw emit\fP
 .br

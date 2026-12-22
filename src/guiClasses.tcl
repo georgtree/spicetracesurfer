@@ -289,8 +289,8 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Reading and editing settings
 
-        Use `console configure`, `data column`, `plot configure`, `axis configure`, `element configure`
-        and `view crosshairs` in three forms.
+        Use `console configure`, `data column`, `plot configure`, `track configure`, `axis configure`,
+        `element configure` and `view crosshairs` in three forms.
         Supply the target alone for a dictionary, add one exact switch for its value, or provide
         option/value pairs to edit. An explicit empty value counts as a value. For example, on a
         Cartesian plot with at least one waveform, the following commands read the current settings.
@@ -1351,6 +1351,8 @@ namespace eval ::spicetracesurfer::gui {
         | Gesture                         | Submission route                       | Recorded operation                       |
         |---------------------------------|----------------------------------------|------------------------------------------|
         | Graph preferences and reset     | PlotAction or inspector                | plot configure, inherit or reset         |
+        | Track separator drag            | SampleWindow compares native sizes     | track configure                          |
+        | Track scrollbar                 | PlotAction submits track view          | None, viewport only                      |
         | Track and manual axis menus     | PlotAction with live names             | track add/remove, axis add/remove/rename |
         | Ctrl+click and clear selection  | PlotAction with hit test result        | element select or clear                  |
         | Selected waveforms menu         | PlotAction with explicit elements      | element axis, reset, hide, show, remove  |
@@ -1903,6 +1905,45 @@ namespace eval ::spicetracesurfer::gui {
         `element info` or `track info` to find a local Y axis instead of assuming the native
         graph-wide IDs `y` and `y2`. For pixel conversions use the RBC track transform with
         the owning track and the element's axis IDs.
+
+        ### Track sizes and scrolling
+
+        Cartesian plots start with draggable separators and fit all tracks into the plot.
+        Change `trackResize` and `trackScroll` in Preferences for new and following plots.
+        Use **Graph preferences** in the context menu or the plot properties in the Inspector
+        for a local edit. Either edit suspends preference inheritance for the whole plot.
+        Use `plot reset` to copy the defaults once or `plot inherit` to resume propagation.
+        Polar and Smith charts have no track controls.
+
+        In fit mode RBC distributes space above the minimum heights by weight. Dragging
+        redistributes the two adjoining weights. If the minima use all available space,
+        the separator cannot move. In scroll mode dragging changes the preceding track's
+        pixel height. The scrollbar moves the whole stack independently of data zoom and pan.
+        The graph keeps its existing wheel bindings.
+
+        On each transition to scrolling, PlotWindow measures all fitted tracks before
+        setting any heights. RBC still enforces each minimum. For a new plot the first
+        layout supplies the fitted bounds unless a script has already set a height.
+        Tracks added while scrolling use RBC's default height of 160 pixels.
+        Returning to fit restores the fitted weights. Reapplying the same mode leaves sizes alone.
+
+        ```tcl
+        prefs set -trackResize true -trackScroll false
+        set p [plot add]
+        set second [track add $p]
+        track configure $p $second -weight 2
+        plot configure $p -trackscroll true
+        track configure $p $second -height 480 -minheight 60
+        track view $p moveto 1.0
+        track bbox $p $second
+        ```
+
+        `track info` reports requested sizes. `track bbox` gives the visible rectangle in
+        widget pixels. `track sashpos` reads or moves the separator after a named track.
+        Disabling dragging leaves scripted sizing available. Individual size edits preserve
+        graph preference inheritance. The recorder samples native separator changes and
+        writes the resulting `track configure` commands so replay needs no pointer coordinates.
+        The viewport fractions returned by `track view` are transient interface state.
 
         ### Automatic X and Y axes
 
@@ -4114,6 +4155,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                    validate {$arg > 0 && $arg < Inf} targets {plotsPanel -z0}}
                 traceLabelFormat  {label {Trace label format} type enum default full values {short plot full}
                                    targets {plotsPanel -tracelabelformat}}
+                trackResize       {label {Resize tracks by dragging} type boolean default true
+                                   targets {plotsPanel -trackresize}}
+                trackScroll       {label {Scroll tracks} type boolean default false targets {plotsPanel -trackscroll}}
                 trackLegendMode   {label {Track legends} type enum default global values {global perTrack both}
                                    targets {plotsPanel -tracklegendmode}}
                 plotGrid          {label {Graph grid} type enum default default values {default on off}
@@ -5050,6 +5094,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 dict set editors tracelabelformat {choice short plot full}
                 if {[dict get $values type] eq {graph}} {
+                    dict set editors trackresize {choice false true}
+                    dict set editors trackscroll {choice false true}
                     dict set editors tracklegendmode {choice global perTrack both}
                 } else {
                     dict unset values tracklegendmode
@@ -5128,6 +5174,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             inheritpreferences Inherit showplottitles {Show title} showplotlegend {Show legends} plotgrid {Grid mode}
             smithgrid {Smith grid} cdataformat {Complex input} z0 {Reference impedance (Ω)}
             angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
+            trackresize {Resize tracks by dragging} trackscroll {Scroll tracks}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
             color {Line colour} pixels {Symbol size} outline {Symbol outline} fill {Symbol fill}
@@ -5144,8 +5191,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set rows {}
         dict for {key value} $values {
-            if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend selected
-                    followlabel hideplot followname logscale descending hide showticks titlealternate interpolate single}} {
+            if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend
+                    trackresize trackscroll selected followlabel hideplot followname logscale descending hide showticks titlealternate interpolate single}} {
                 set value [expr {$value ? {true} : {false}}]
             }
             set label [dict getdef $labels $key [string totitle $key]]
@@ -5228,6 +5275,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
                 plot.smithgrid - plot.cdataformat - plot.z0 -
+                plot.trackresize - plot.trackscroll -
                 plot.angleunits - plot.datacoordinates - plot.tracklegendmode {
                     my Execute plot configure {*}$path -$key $value
                 }
@@ -6713,6 +6761,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 resetPreferences {
                     return [my Execute plot reset {*}$path]
                 }
+                TrackView {
+                    return [my Execute track view $title {*}$args]
+                }
                 addTrack {
                     lassign $args anchor side
                     return [my Execute track add $title -relative $anchor -side $side]
@@ -6811,6 +6862,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  w - PlotWindow widget to observe for the rest of its lifetime.
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement %d}]
+        bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my SampleWindow $w 1]]
         foreach event {SelectionChanged TrackAdded TrackRemoved ElementsRemoved ElementsReset ElementsAxisChanged
                 AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
             bind $w <<PlotWindow$event>> +[namespace code {my QueueProperties}]
@@ -6898,7 +6950,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
 
     method SampleWindow {w emit} {
-        # Compare a plot's selection, visibility, axis ranges and crosshair settings.
+        # Compare a plot's selection, visibility, track sizes, axis ranges and crosshair settings.
         #  w - PlotWindow whose graph and graphtoolbar supply the current values.
         #  emit - True to append changes since the last sample, false to remember the values silently.
         #
@@ -6910,6 +6962,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set toolbar [$w subwidget graphtoolbar]
         set state [dict create legend [$w legendState] view [$toolbar view get] \
                 crosshairs [$toolbar crosshairs get]]
+        if {[$w configure -type] eq {graph}} {
+            dict set state sizes [$w trackSizes]
+        }
         set previous [dict getdef $GraphState $w {}]
         dict set GraphState $w $state
         if {!$emit || $previous eq {} || $state eq $previous} {
@@ -6923,6 +6978,25 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 continue
             }
             switch -- $key {
+                sizes {
+                    # Native sash gestures change weights in fit mode or a height in scroll mode.
+                    # Record the resulting values so replay is independent of pointer coordinates.
+                    dict for {track fields} $value {
+                        if {![dict exists $previous sizes $track]} {
+                            continue
+                        }
+                        set changes {}
+                        dict for {field setting} $fields {
+                            if {[dict exists $previous sizes $track $field] &&
+                                    $setting ne [dict get $previous sizes $track $field]} {
+                                lappend changes -$field $setting
+                            }
+                        }
+                        if {[llength $changes]} {
+                            lappend Recorded [list track configure $title $track {*}$changes]
+                        }
+                    }
+                }
                 legend {
                     my RecordLegend $title [dict get $previous legend] $value
                 }
@@ -8228,6 +8302,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                 -tracelabelformat {
                     Choose `short`, `plot` or `full` for new traces and existing following graphs.
                 }
+                -trackresize {
+                    Enable native separator dragging on Cartesian graphs. Defaults to true.
+                }
+                -trackscroll {
+                    Scroll fixed-height tracks instead of fitting them by weight. Defaults to false.
+                }
                 -tracklegendmode {
                     Choose `global`, `perTrack` or `both` for track legends.
                 }
@@ -8240,7 +8320,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
     variable GraphPreferences
     method InitializeGraphPreferences {} {
         # Initialise the shared preferences before a panel or window applies its options.
-        set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -tracklegendmode global\
+        set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -trackresize 1 -trackscroll 0\
+                                      -tracklegendmode global\
                                       -plotgrid default -tracelabelformat full -datacoordinates cartesian -angleunits radians\
                                       -smithgrid impedance -cdataformat gamma -z0 50.0]
     }
@@ -8283,6 +8364,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         return [dict get $GraphPreferences -tracelabelformat]
     } -set {
         my SetGraphPreference -tracelabelformat $value
+    }
+    property trackresize -get {
+        return [dict get $GraphPreferences -trackresize]
+    } -set {
+        my SetGraphPreference -trackresize $value
+    }
+    property trackscroll -get {
+        return [dict get $GraphPreferences -trackscroll]
+    } -set {
+        my SetGraphPreference -trackscroll $value
     }
     property tracklegendmode -get {
         return [dict get $GraphPreferences -tracklegendmode]
@@ -8342,7 +8433,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                     return -code error {Expected global, perTrack or both for -tracklegendmode}
                 }
             }
-            -showplottitles - -showplotlegend - -inheritpreferences {
+            -showplottitles - -showplotlegend - -trackresize - -trackscroll - -inheritpreferences {
                 if {![string is boolean -strict $value]} {
                     return -code error "Expected boolean for $key"
                 }
@@ -8717,6 +8808,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #
         # Returns: PlotWindow switch or an empty string for an unrelated plot type.
         switch -- $key {
+            -trackresize - -trackscroll {
+                if {$type ne {graph}} {
+                    return {}
+                }
+            }
             -smithangleunits - -smithdatacoordinates - -smithgrid - -cdataformat - -z0 {
                 if {$type ne {smith}} {
                     return {}
@@ -9058,6 +9154,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                   legend notifications are reconciled against the live selection, so several changes in one
                   event loop iteration can produce a single notification. Clearing or removing selected
                   waveforms can produce an empty list.
+                * `<<PlotWindowHeightsInitialized>>` signals that deferred scroll sizes are ready.
+                  The recorder can now compare the first separator drag with the measured heights.
                 * `<<PlotWindowTrackAdded>>` reports track, anchor and side after adding a track.
                 * `<<PlotWindowTrackRemoved>>` reports the removed track after its elements are gone.
                 * `<<PlotWindowAxisRenamed>>` reports the stable `axis` ID, `track`, `old` and new `name`.
@@ -9121,7 +9219,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid InitialPreferences Selection
-    variable ElementOverrides ManualMappings
+    variable ElementOverrides ManualMappings TrackScrollbar PendingHeights
     variable Title Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
     property type -kind readable -get {
         if {[$Graphtoolbar configure -type] eq {trackgraph}} {
@@ -9195,6 +9293,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set Initialized 0
         dict set GraphPreferences -inheritpreferences 1
         if {$type eq {graph}} {
+            set PendingHeights {}
+            set TrackScrollbar [ttk::scrollbar $Path.tracks -command [namespace code {my ScrollTracks}]]
+            foreach event {<Map> <Configure>} {
+                bind $Graph $event +[namespace code {my ScheduleHeights}]
+            }
             $Graphtoolbar setAxisActiveScale y -disabled
             my RegisterAxis x default
             my RegisterAxis x2 default
@@ -9217,12 +9320,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         my CreateElementMenu
         my SetTheme
+        pack $Graphtoolbar -fill both -expand yes
         my ApplyOptions [dict merge $GraphPreferences $options] initial
         if {$preferencescommand eq {}} {
             set InitialPreferences [dict remove $GraphPreferences -inheritpreferences]
         }
         my CreatePreferencesMenu
-        pack $Graphtoolbar -fill both -expand yes
         rename ::$Path ::$Path.fr
         rename [self] ::$Path
         bind $Path <Destroy> +[list [self] destroy]
@@ -9239,6 +9342,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     destructor {
         # Release the private selection binding and dispose of the frame after either destruction path.
+        after cancel [namespace code {my InitializeHeights}]
         bind [namespace current]::traceSelect <Control-ButtonPress-1> {}
         if {[info exists Path] && [winfo exists $Path]} {
             bind $Path <Destroy> {}
@@ -9247,9 +9351,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method subwidget {name} {
         # Resolve a child by role.
-        #  name - `graph`, `graphtoolbar` or another subwidget known to the graphtoolbar.
+        #  name - `graph`, `graphtoolbar`, `trackScrollbar` (Cartesian only) or a graphtoolbar child.
         #
         # Returns: The Tk pathname.
+        if {$name eq {trackScrollbar} && [info exists TrackScrollbar]} {
+            return $TrackScrollbar
+        }
         if {$name eq {graphtoolbar}} {
             return $Graphtoolbar
         }
@@ -9331,6 +9438,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set title $name
             }
             $Graph configure -title $title
+        }
+        if {[my configure -type] eq {graph}} {
+            if {[dict exists $options -trackresize]} {
+                $Graph configure -trackresize [dict get $settings -trackresize]
+            }
+            if {[dict exists $changes -trackscroll]} {
+                my SetTrackScroll [dict get $settings -trackscroll]
+            }
         }
         if {[dict exists $options -plotgrid]} {
             set grid [dict get $settings -plotgrid]
@@ -9438,6 +9553,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
         if {[my configure -type] eq {graph}} {
+            foreach {key label} {trackresize {Resize tracks by dragging} trackscroll {Scroll tracks}} {
+                $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
+                        -command [namespace code [list my EditGraphPreference $key]]
+            }
             menu $menu.mode -tearoff 0
             $menu add cascade -label {Track legends} -menu $menu.mode
             foreach {mode label} {global Global perTrack {Per track} both Both} {
@@ -9485,6 +9604,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set GraphMenu(labels) [my configure -tracelabelformat]
         set GraphMenu(mode) [my configure -tracklegendmode]
         if {[my configure -type] eq {graph}} {
+            set GraphMenu(trackresize) [my configure -trackresize]
+            set GraphMenu(trackscroll) [my configure -trackscroll]
             set GraphMenu(legend) [my configure -showplotlegend]
         } else {
             set GraphMenu(legend) [dict get $display legendvisible]
@@ -9505,6 +9626,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Route a menu edit through the same setters as a programmatic change.
         #  key - Selected menu variable.
         set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
+                                      trackresize -trackresize trackscroll -trackscroll\
                                       grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
                                       coordinates -datacoordinates units -angleunits\
                                       smithgrid -smithgrid cdataformat -cdataformat} $key]
@@ -9648,6 +9770,108 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
 
     ### Tracks and drop targets
+    method trackSizes {} {
+        # Read the sizes used for native separator recording from the owning graph.
+        #
+        # Returns: Track names mapped to their fit weights and scroll heights.
+        set sizes {}
+        foreach track [$Graph track order] {
+            dict set sizes $track weight [$Graph track cget $track -weight]
+            # The initial measurement is layout work, independent of user gestures.
+            if {![dict exists $PendingHeights $track]} {
+                dict set sizes $track height [$Graph track cget $track -height]
+            }
+        }
+        return $sizes
+    }
+    method SetTrackScroll {enabled} {
+        # Switch the layout without touching data limits or the fitted weights.
+        #  enabled - True to capture the current track extents and enable scrolling.
+        set PendingHeights {}
+        if {!$enabled} {
+            $Graph configure -tracklayout fit -trackscrollcommand {}
+            pack forget $TrackScrollbar
+            return
+        }
+        set inverted [$Graph cget -invertxy]
+        $TrackScrollbar configure -orient [expr {$inverted ? {horizontal} : {vertical}}]
+        foreach track [$Graph track order] {
+            dict set PendingHeights $track 1
+        }
+        my InitializeHeights
+        $Graph configure -tracklayout scroll -trackscrollcommand [list $TrackScrollbar set]
+        pack $TrackScrollbar -before $Graphtoolbar -side [expr {$inverted ? {bottom} : {right}}]\
+                -fill [expr {$inverted ? {x} : {y}}]
+    }
+    method ScheduleHeights {} {
+        # Wait for RBC to process the graph's initial layout, coalescing geometry changes.
+        if {[dict size $PendingHeights]} {
+            set callback [namespace code {my InitializeHeights}]
+            after cancel $callback
+            after idle $callback
+        }
+    }
+    method InitializeHeights {} {
+        # Snapshot every fitted extent before changing any height. A new plot may only
+        # have usable track rectangles on first layout. Preserve explicit edits made before then.
+        if {![dict size $PendingHeights] || [winfo width $Graph] <= 1 || [winfo height $Graph] <= 1} {
+            return
+        }
+        set layout [$Graph cget -tracklayout]
+        if {$layout eq {scroll}} {
+            $Graph configure -tracklayout fit
+        }
+        try {
+            set heights {}
+            foreach track [dict keys $PendingHeights] {
+                lassign [$Graph track bbox $track] left top right bottom
+                set extent [expr {[$Graph cget -invertxy] ? $right - $left : $bottom - $top}]
+                if {$extent <= 0} {
+                    return
+                }
+                dict set heights $track $extent
+            }
+            dict for {track height} $heights {
+                $Graph track configure $track -height $height
+            }
+            set PendingHeights {}
+        } finally {
+            if {$layout eq {scroll}} {
+                $Graph configure -tracklayout scroll
+            }
+        }
+        if {$layout eq {scroll}} {
+            my Notify <<PlotWindowHeightsInitialized>> {}
+        }
+    }
+    method ConfigureTrack {track options} {
+        # Apply a validated track sizing batch without changing plot inheritance.
+        #  track - Existing track name.
+        #  options - Validated option and value pairs.
+        $Graph track configure $track {*}$options
+        if {[dict exists $options -height]} {
+            dict unset PendingHeights $track
+        }
+    }
+    method ScrollTracks {operation amount args} {
+        # Clamp the thumb position before submitting the gesture. Tk reports fractions
+        # outside the trough when the pointer moves past either end during a drag.
+        #  operation - Scrollbar request, moveto or scroll.
+        #  amount - Absolute fraction or signed relative count.
+        #  args - Units or pages for a relative request.
+        if {$operation eq {moveto}} {
+            set amount [expr {max(0.0, min(1.0, $amount))}]
+        }
+        return [my Action TrackView $operation $amount {*}$args]
+    }
+    method TrackView {args} {
+        # Move the entire track viewport independently of axis navigation.
+        #  args - Optional moveto fraction or scroll count units/pages.
+        if {[llength $args]} {
+            $Graph track view {*}$args
+        }
+        return [$Graph track view]
+    }
     method TrackAt {X Y} {
         # Identify the track under a screen position, accounting for inverted axes.
         #  X - Horizontal screen coordinate.
@@ -10522,6 +10746,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my DeleteElements $elements
         set axes [concat [my MarginAxes $track left] [my MarginAxes $track right]]
         $Graph track delete $track
+        dict unset PendingHeights $track
         my DeleteOwnedAxes $axes
         my Notify <<PlotWindowTrackRemoved>> [dict create track $track]
     }

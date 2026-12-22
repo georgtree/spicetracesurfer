@@ -469,11 +469,21 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtrack add\fP \fIplot ?-relative track? ?-side side?\fP
 .br
+\fBtrack bbox\fP \fIplot track\fP
+.br
+\fBtrack configure\fP \fIplot track ?option?\fP
+.br
+\fBtrack configure\fP \fIplot track option value ?option value \&.\&.\&.?\fP
+.br
 \fBtrack info\fP \fIplot track\fP
 .br
 \fBtrack list\fP \fIplot\fP
 .br
 \fBtrack remove\fP \fIplot track\fP
+.br
+\fBtrack sashpos\fP \fIplot track ?position?\fP
+.br
+\fBtrack view\fP \fIplot ?moveto fraction|scroll count units|pages?\fP
 .br
 \fBview\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -3574,6 +3584,12 @@ Label depth\&. Use short for the trace, plot to include its RAW plot, or full to
 -tracklegendmode mode
 Track legend placement\&. Choose from global, perTrack, both\&.
 .TP
+-trackresize boolean
+Enable separator dragging on a Cartesian plot\&.
+.TP
+-trackscroll boolean
+Capture current track heights and scroll the stack\&. False restores fit\&.
+.TP
 -z0 ohms
 Positive finite reference impedance for Smith conversions and closest readings\&.
 .RE
@@ -4665,6 +4681,12 @@ Use short, plot or full waveform labels\&.
 .TP
 -trackLegendMode mode
 Use global, perTrack or both for track legends\&.
+.TP
+-trackResize boolean
+Allow interactive Cartesian track resizing\&. Defaults to true\&.
+.TP
+-trackScroll boolean
+Scroll fixed-height tracks\&. Defaults to false\&.
 .TP
 -winHeight pixels
 Initial window height, at least 480 pixels\&.
@@ -6319,6 +6341,12 @@ List the operations available in this command group\&.
 \fIadd\fP
 Add a track and return its name\&.
 .TP
+\fIbbox\fP
+Read the visible part of a track in widget coordinates\&.
+.TP
+\fIconfigure\fP
+Read or edit the sizing of one track without changing graph preference inheritance\&.
+.TP
 \fIinfo\fP
 Read track properties\&.
 .TP
@@ -6327,6 +6355,12 @@ List track names\&.
 .TP
 \fIremove\fP
 Remove a track and its plotted waveforms\&.
+.TP
+\fIsashpos\fP
+Read or move the separator following a track\&. Recording captures the resulting sizes\&.
+.TP
+\fIview\fP
+Inspect or scroll the track stack without changing data ranges or navigation history\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -6382,6 +6416,65 @@ Creates a track with independent left and right Y axes\&. Without a reference tr
 The generated track name\&.
 .PP
 .RS -4n
+\fBtrack bbox\fR (::commandReference::public)
+.RE
+.PP
+Read the visible part of a track in widget coordinates\&.
+.RS 4n
+\fBtrack bbox\fP \fIplot track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+track
+Local track name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Left, top, right and bottom in pixels\&. Offscreen tracks have zero visible extent\&.
+.PP
+.RS -4n
+\fBtrack configure\fR (::commandReference::public)
+.RE
+.PP
+Read or edit the sizing of one track without changing graph preference inheritance\&.
+.RS 4n
+\fBtrack configure\fP \fIplot track ?option?\fP
+.br
+\fBtrack configure\fP \fIplot track option value ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+track
+Local track name\&.
+.TP
+-height pixels
+Requested extent in scroll mode\&. Entering scroll mode captures the fitted extent\&.
+.TP
+-minheight pixels
+Minimum extent in either layout, subject to available space in fit mode\&.
+.TP
+-weight number
+Relative share of spare space in fit mode\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A dictionary of settings, one setting or an empty string after an edit\&.
+.PP
+.RS -4n
 \fBtrack info\fR (::commandReference::public)
 .RE
 .PP
@@ -6403,7 +6496,8 @@ Track name\&.
 .PP
 \fBReturn value\fR
 .PP
-A dictionary with name, yaxes (left) and y2axes (right), including unused slots\&.
+A dictionary with name, yaxes (left), y2axes (right), weight, height and minheight\&.
+Use track bbox for the visible rectangle, which can be shorter than the requested height\&.
 .PP
 .RS -4n
 \fBtrack list\fR (::commandReference::public)
@@ -6458,6 +6552,63 @@ or a protected track raises an error\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBtrack sashpos\fR (::commandReference::public)
+.RE
+.PP
+Read or move the separator following a track\&. Recording captures the resulting sizes\&.
+.RS 4n
+\fBtrack sashpos\fP \fIplot track ?position?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+track
+Name of the preceding track, which must have a neighbour\&.
+.TP
+position
+Optional widget coordinate in pixels along the stacking direction\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The actual separator position after clamping\&.
+.PP
+.RS -4n
+\fBtrack view\fR (::commandReference::public)
+.RE
+.PP
+Inspect or scroll the track stack without changing data ranges or navigation history\&.
+.RS 4n
+\fBtrack view\fP \fIplot ?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian graph title\&.
+.TP
+operation
+Optional moveto or scroll\&.
+.TP
+amount
+Fraction or signed scroll count\&.
+.TP
+units
+Units or pages for relative movement\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+First and last visible fractions\&. A fitted stack returns 0\&.0 1\&.0\&.
 .PP
 .RS -4n
 \fBview\fR (::commandReference::public)

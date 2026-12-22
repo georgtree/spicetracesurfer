@@ -794,6 +794,23 @@ test plotWindow-settings-1.2 {live track rendering follows RBC order and individ
             [.plot configure -showplotlegend] [.plot configure -tracklegendmode] [.plot configure -plotgrid]
 } -cleanup ::pwtest::cleanup -result {0 track1 track2 1 perTrack on}
 
+test plotWindow-trackScroll-1.1 {first mapping captures fitted height and later mappings preserve edits} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type graph -trackscroll true]
+} -body {
+    set height [$g track cget track1 -height]
+    $g configure -tracklayout fit
+    lassign [$g track bbox track1] left top right bottom
+    $g configure -tracklayout scroll
+    $g track configure track1 -height 333
+    pack forget .plot
+    update
+    pack .plot -fill both -expand 1
+    update
+    list [expr {$height > 1 && $height == $bottom - $top}] [$g track cget track1 -height] \
+            [winfo ismapped [.plot subwidget trackScrollbar]]
+} -cleanup ::pwtest::cleanup -result {1 333 1}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

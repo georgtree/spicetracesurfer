@@ -177,7 +177,7 @@ namespace eval ::spicetracesurfer::gui::commands {
             {data column} - {plot configure} - {view crosshairs} {
                 set count 1
             }
-            {element configure} - {axis configure} {
+            {element configure} - {axis configure} - {track configure} {
                 set count 2
             }
             default {
@@ -1200,6 +1200,8 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -polarAngleUnits units - Polar angle input and closest results, radians (default) or degrees.
         #  -phaseUnits units - Degrees or radians for new automatic phase results. Existing samples are preserved.
         #  -traceLabelFormat format - Use `short`, `plot` or `full` waveform labels.
+        #  -trackResize boolean - Allow interactive Cartesian track resizing. Defaults to true.
+        #  -trackScroll boolean - Scroll fixed-height tracks. Defaults to false.
         #  -trackLegendMode mode - Use `global`, `perTrack` or `both` for track legends.
         #  -plotGrid mode - Set grid visibility to `default`, `on` or `off`.
         #  -followTrace boolean - Reveal the destination and focus it unless the console has focus.
@@ -3200,6 +3202,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         if {[$w configure -type] eq {smith}} {
             set result [dict merge $result [Properties $w {smithgrid cdataformat z0}]]
         }
+        if {[$w configure -type] eq {graph}} {
+            set result [dict merge $result [Properties $w {trackresize trackscroll}]]
+        }
         return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
                                                   plotgrid tracklegendmode tracelabelformat}] [$w rendering]]
     }
@@ -3331,6 +3336,8 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #  -showplottitles boolean - Display plot title.
         #  -showplotlegend boolean - Display legend.
         #  -plotgrid mode - Grid visibility. Choose from `on`, `off`, `default`.
+        #  -trackresize boolean - Enable separator dragging on a Cartesian plot.
+        #  -trackscroll boolean - Capture current track heights and scroll the stack. False restores fit.
         #  -tracklegendmode mode - Track legend placement. Choose from `global`, `perTrack`, `both`.
         #  -smithgrid mode - Smith grid family, impedance, admittance or both. Preserves input quantities.
         #  -cdataformat quantity - Complex Smith input, gamma, impedance (ohms) or admittance (siemens).
@@ -3354,6 +3361,8 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {-showplottitles= -type boolean -help {Display plot title}}
             {-showplotlegend= -type boolean -help {Display legend}}
             {-plotgrid= -enum {on off default} -help {Grid visibility}}
+            {-trackresize= -type boolean -help {Resize tracks by dragging separators}}
+            {-trackscroll= -type boolean -help {Scroll tracks instead of fitting them}}
             {-tracklegendmode= -enum {global perTrack both} -help {Track legend placement}}
             {-smithgrid= -enum {impedance admittance both} -help {Smith grid family}}
             {-cdataformat= -enum {gamma impedance admittance} -help {Smith complex input quantity}}
@@ -3367,6 +3376,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         }
         set w [dict get [Graph $session $opts] window]
         dict unset opts plot
+        if {[$w configure -type] ne {graph} && ([dict exists $opts trackresize] || [dict exists $opts trackscroll])} {
+            error {Track resizing and scrolling require a Cartesian graph}
+        }
         if {[$w configure -type] ne {smith} && ([dict exists $opts smithgrid] ||
                 [dict exists $opts cdataformat] || [dict exists $opts z0])} {
             error {Smith grid, complex input and reference impedance require a Smith chart}
@@ -3520,6 +3532,10 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         info          Info          query
         add           Add           mutation
         remove        Remove        mutation
+        configure     Configure     configuration
+        bbox          Bbox          query
+        sashpos       Sashpos       interface
+        view          View          interface
     }
 
     proc Order {w} {
@@ -3550,7 +3566,8 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         #  track - Track name.
         #
         # Synopsis: plot track
-        # Returns: A dictionary with name, yaxes (left) and y2axes (right), including unused slots.
+        # Returns: A dictionary with name, yaxes (left), y2axes (right), weight, height and minheight.
+        # Use `track bbox` for the visible rectangle, which can be shorter than the requested height.
         set opts [Parse {track info} {Read track properties} {
             {plot -help {Plot title}}
             {track -help {track name}}
@@ -3561,8 +3578,90 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         if {$track ni $order} {
             error "Unknown track '$track'"
         }
-        return [dict create name $track yaxes [lmap id [$w graph track cget $track -yaxes] {$w axisName $id}]\
+        return [dict create name $track weight [$w graph track cget $track -weight]\
+                height [$w graph track cget $track -height] minheight [$w graph track cget $track -minheight]\
+                yaxes [lmap id [$w graph track cget $track -yaxes] {$w axisName $id}]\
                 y2axes [lmap id [$w graph track cget $track -y2axes] {$w axisName $id}]]
+    }
+
+    proc Configure {session args} {
+        # Read or edit the sizing of one track without changing graph preference inheritance.
+        #  plot - Cartesian graph title.
+        #  track - Local track name.
+        #  -weight number - Relative share of spare space in fit mode.
+        #  -height pixels - Requested extent in scroll mode. Entering scroll mode captures the fitted extent.
+        #  -minheight pixels - Minimum extent in either layout, subject to available space in fit mode.
+        #
+        # Synopsis: plot track ?option?
+        # Synopsis: plot track option value ?option value ...?
+        # Returns: A dictionary of settings, one setting or an empty string after an edit.
+        lassign [ParseConfiguration $session {track configure} {Read or edit track sizing} {
+            {plot -help {Cartesian graph title}}
+            {track -help {Track name}}
+            {-weight= -type double -help {Positive fit weight}}
+            {-height= -type integer -help {Scroll height in pixels}}
+            {-minheight= -type integer -help {Minimum height in pixels}}
+        } $args] query opts
+        if {$query} {
+            return $opts
+        }
+        set w [dict get [Graph $session $opts] window]
+        Order $w
+        Call $w ConfigureTrack [dict get $opts track] [Switches [dict remove $opts plot track]]
+        return
+    }
+
+    proc Bbox {session args} {
+        # Read the visible part of a track in widget coordinates.
+        #  plot - Cartesian graph title.
+        #  track - Local track name.
+        #
+        # Returns: Left, top, right and bottom in pixels. Offscreen tracks have zero visible extent.
+        set opts [Parse {track bbox} {Read the visible track rectangle} {
+            {plot -help {Cartesian graph title}}
+            {track -help {Track name}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        Order $w
+        return [$w graph track bbox [dict get $opts track]]
+    }
+
+    proc Sashpos {session args} {
+        # Read or move the separator following a track. Recording captures the resulting sizes.
+        #  plot - Cartesian graph title.
+        #  track - Name of the preceding track, which must have a neighbour.
+        #  position - Optional widget coordinate in pixels along the stacking direction.
+        #
+        # Synopsis: plot track ?position?
+        # Returns: The actual separator position after clamping.
+        set opts [Parse {track sashpos} {Read or move a track separator} {
+            {plot -help {Cartesian graph title}}
+            {track -help {Track preceding the separator}}
+            {position -optional -type integer -help {New pixel coordinate}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        Order $w
+        return [$w graph track sashpos [dict get $opts track] {*}[dict getdef $opts position {}]]
+    }
+
+    proc View {session args} {
+        # Inspect or scroll the track stack without changing data ranges or navigation history.
+        #  plot - Cartesian graph title.
+        #  operation - Optional moveto or scroll.
+        #  amount - Fraction or signed scroll count.
+        #  units - Units or pages for relative movement.
+        #
+        # Synopsis: plot ?moveto fraction|scroll count units|pages?
+        # Returns: First and last visible fractions. A fitted stack returns 0.0 1.0.
+        set opts [Parse {track view} {Read or scroll the track viewport} {
+            {plot -help {Cartesian graph title}}
+            {operation -optional -enum {moveto scroll} -help {Viewport operation}}
+            {amount -optional -type double -help {Fraction or signed scroll count}}
+            {units -optional -enum {units pages} -help {Scroll distance unit}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        Order $w
+        return [Call $w TrackView {*}[ScrollArguments $opts]]
     }
 
     proc Add {session args} {
