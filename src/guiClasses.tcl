@@ -2616,6 +2616,9 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
                 during a search, while `draft` reads the last accepted label. Typing, filtering
                 and dismissing the popup never publish the pattern.
 
+                Only the focused field selects its draft for replacement. Moving focus away
+                clears the text selection without changing the draft or filter.
+
                 Return accepts a highlighted match after typing or navigating. Escape and Tab
                 dismiss the popup and restore any previous grab. A user selection emits
                 `<<ComboboxSelected>>`. The host decides when to commit it.
@@ -2687,6 +2690,8 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         foreach event {<ButtonPress-1> <F4>} {
             bind $w $event [namespace code {my post; break}]
         }
+        bind $w <FocusIn> [namespace code {my SelectDraft}]
+        bind $w <FocusOut> [list $w selection clear]
         bind $w <Down> [namespace code {my Step 1; break}]
         bind $w <Up> [namespace code {my Step -1; break}]
         bind $w <Tab> [namespace code {my unpost}]
@@ -2829,6 +2834,12 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         #  value - Property display text.
         my Stage set $value true
     }
+    method SelectDraft {} {
+        # Select the displayed draft for typing only in the active field.
+        if {!$Searching && [focus -displayof $Input] eq $Input} {
+            $Input selection range 0 end
+        }
+    }
     method Stage {operation value {publish false}} {
         # Update the actual draft without treating widget writes as search input.
         #  operation - Native set or current command.
@@ -2851,7 +2862,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
             if {[$List filter] ne {}} {
                 $List filter {}
             }
-            $Input selection range 0 end
+            my SelectDraft
             $Input icursor end
         } finally {
             set Updating false
@@ -2925,7 +2936,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
                     set Text $pattern
                 } else {
                     set Text $Draft
-                    $Input selection range 0 end
+                    my SelectDraft
                 }
                 $Input icursor end
                 my Highlight
@@ -2993,7 +3004,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         grab set $Popup
         focus $Input
         if {!$Searching} {
-            $Input selection range 0 end
+            my SelectDraft
             $Input icursor end
         }
     }

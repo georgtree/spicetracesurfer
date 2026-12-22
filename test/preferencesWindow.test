@@ -441,6 +441,42 @@ test preferenceSpec-3.3 {commands share live dropdown filters and preserve origi
     destroy .prefs
 } -result [list *LY? {} *LY?1 {{Family 1}} {family default mode light} 1 {} 1 {Family 1}]
 
+test preferenceSpec-3.4 {only the focused choice highlights its draft across refresh and focus changes} \
+        -constraints displayAvailable -setup {
+    $windowClass .prefs -applycommand ::preftest::commit -spec {
+        sample Settings {
+            units {label Units type enum default degrees values {degrees radians}}
+            mode  {label Mode type enum default light values {light dark}}
+        }
+    }
+    .prefs show {}
+    set a $nb.sample.units
+    set b $nb.sample.mode
+    focus -force $buttons.apply
+    update
+} -body {
+    set result [list [$a selection present] [$b selection present]]
+    focus -force $a
+    update
+    $b current 1
+    $b filter da
+    $b filter {}
+    lappend result [$a selection present] [$b selection present]
+    focus -force $b
+    update
+    lappend result [$a selection present] [$b selection present]
+    $b post
+    event generate $b <Key-l>
+    update
+    lappend result [$b filter] [$b draft]
+    $b unpost
+    focus -force $buttons.apply
+    update
+    lappend result [$b selection present] [$b get]
+} -cleanup {
+    destroy .prefs
+} -result {0 0 1 0 0 1 l dark 0 dark}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .
