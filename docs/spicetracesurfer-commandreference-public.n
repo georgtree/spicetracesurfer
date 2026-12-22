@@ -91,7 +91,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata autofit\fP \fI?columns?\fP
 .br
-\fBdata browse\fP \fI?-type type?\fP
+\fBdata browse\fP \fI?-type type? ?-dialect name?\fP
 .br
 \fBdata clear\fP
 .br
@@ -121,7 +121,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata list\fP
 .br
-\fBdata open\fP \fIpath ?-type type?\fP
+\fBdata open\fP \fIpath ?-type type? ?-dialect name?\fP
 .br
 \fBdata reload\fP \fIsource\fP
 .br
@@ -158,6 +158,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBdialog filter\fP \fI?pattern?\fP
 .br
 \fBdialog info\fP
+.br
+\fBdialog remember\fP \fI?value?\fP
 .br
 \fBdialog representation\fP \fI?value?\fP
 .br
@@ -1571,12 +1573,15 @@ Final pixel widths keyed by logical name\&.
 .PP
 Choose a file and submit the selected path to data open\&.
 .RS 4n
-\fBdata browse\fP \fI?-type type?\fP
+\fBdata browse\fP \fI?-type type? ?-dialect name?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+-dialect name
+Specify generic or ltspice to bypass the RAW prompt\&.
 .TP
 -type type
 Reader and chooser filter, raw (default) or csv\&.
@@ -1584,7 +1589,8 @@ Reader and chooser filter, raw (default) or csv\&.
 .PP
 \fBReturn value\fR
 .PP
-The source name, or an empty string on cancellation\&.
+The source name, or empty on cancellation or while a dialect choice is pending\&.
+Use dialog select, dialog remember and dialog accept to finish a pending choice\&.
 .PP
 .RS -4n
 \fBdata clear\fR (::commandReference::public)
@@ -1861,7 +1867,7 @@ A list of source names in tree order\&.
 .PP
 Open a file or select its existing source and return the source name\&.
 .RS 4n
-\fBdata open\fP \fIpath ?-type type?\fP
+\fBdata open\fP \fIpath ?-type type? ?-dialect name?\fP
 .br
 .RE
 .PP
@@ -1870,6 +1876,9 @@ Open a file or select its existing source and return the source name\&.
 .TP
 path
 File to read\&.
+.TP
+-dialect name
+RAW only, generic or ltspice\&. Defaults to the rawDialect preference\&. The ask preference resolves to generic here\&. This command never opens a chooser\&.
 .TP
 -type type
 Reader, either raw or csv\&. Defaults to raw for \&.raw files and csv otherwise\&.
@@ -2123,6 +2132,9 @@ Change the selection filter without discarding hidden selections\&.
 \fIinfo\fP
 Inspect the active application form without changing its grab or focus\&.
 .TP
+\fIremember\fP
+Read or change the active form's Remember this choice checkbox\&.
+.TP
 \fIrepresentation\fP
 Read or set the secondary choice on a single-selection form\&.
 .TP
@@ -2236,12 +2248,12 @@ Read or replace the entire draft without submitting it\&.
 .RS 4n
 .TP
 value
-Entry text or a list of choice keys\&. Omit to query\&.
+Entry text, one combobox value or a list of choice keys\&. Omit to query\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-The entry text or selected keys in display order\&.
+Entry text, a combobox value or selected keys in display order\&.
 .PP
 .RS -4n
 \fBdialog filter\fR (::commandReference::public)
@@ -2277,7 +2289,28 @@ Inspect the active application form without changing its grab or focus\&.
 \fBReturn value\fR
 .PP
 An empty dictionary when idle\&. Otherwise type, title, label, draft, message,
-oktext and canceltext\&. Selection forms also include multiple and choices\&.
+oktext and canceltext\&. Choice forms expose choices and an optional remember flag\&. List forms include multiple and choices\&.
+.PP
+.RS -4n
+\fBdialog remember\fR (::commandReference::public)
+.RE
+.PP
+Read or change the active form's Remember this choice checkbox\&.
+.RS 4n
+\fBdialog remember\fP \fI?value?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Optional boolean\&. Changes take effect only after successful acceptance\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current boolean setting\&.
 .PP
 .RS -4n
 \fBdialog representation\fR (::commandReference::public)
@@ -2354,7 +2387,7 @@ Literal key from dialog choices, such as a trace path or default\&.
 .PP
 \fBReturn value\fR
 .PP
-A one-item list containing the selected key\&.
+A combobox value or a one-item list containing the selected key\&.
 .PP
 .RS -4n
 \fBdialog selectall\fR (::commandReference::public)
@@ -4651,6 +4684,9 @@ Polar angle input and closest results, radians (default) or degrees\&.
 .TP
 -polarDataCoordinates mode
 Default real polar input, cartesian or polar (angle, radius)\&.
+.TP
+-rawDialect mode
+RAW reader default, ask (default), generic or ltspice\&.
 .TP
 -showPlotLegend boolean
 Display graph legends\&.

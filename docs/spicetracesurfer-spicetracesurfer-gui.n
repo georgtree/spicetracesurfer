@@ -199,6 +199,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBMODALDIALOGOBJ accept\fP
 .br
+\fBMODALDIALOGOBJ ChoiceLabels\fP \fIvalues\fP
+.br
 \fBMODALDIALOGOBJ choices\fP
 .br
 \fBMODALDIALOGOBJ choose\fP \fIoperation ?key?\fP
@@ -212,6 +214,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBMODALDIALOGOBJ draft\fP \fIvalue\fP
 .br
 \fBMODALDIALOGOBJ filter\fP \fI?args?\fP
+.br
+\fBMODALDIALOGOBJ remember\fP \fI?args?\fP
 .br
 \fBMODALDIALOGOBJ representation\fP \fI?args?\fP
 .br
@@ -735,6 +739,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ ExpandSubtree\fP
 .br
+\fBSESSIONOBJ FilePathKey\fP \fIpath\fP
+.br
 \fBSESSIONOBJ FileSourceKey\fP \fIsource\fP
 .br
 \fBSESSIONOBJ FileSourceName\fP \fIpath\fP
@@ -781,11 +787,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ NewTab\fP \fIbook\fP
 .br
-\fBSESSIONOBJ OpenFileDialog\fP \fIfiletype\fP
+\fBSESSIONOBJ OpenFileDialog\fP \fIfiletype ?dialect?\fP
 .br
-\fBSESSIONOBJ OpenFileSource\fP \fIpath fileType\fP
+\fBSESSIONOBJ OpenFileSource\fP \fIpath fileType ?dialect?\fP
 .br
 \fBSESSIONOBJ OpenPreferencesWindow\fP
+.br
+\fBSESSIONOBJ OpenRawChoice\fP \fIpath dialect remember\fP
 .br
 \fBSESSIONOBJ PlotAction\fP \fIwindow method ?args?\fP
 .br
@@ -1108,25 +1116,25 @@ Queries and native window manager moves, resizes and state changes produce no co
 An undock gesture still records its initial geometry\&.
 .SS "FILE AND EXPORT DIALOGS"
 .PP
-These interface commands wait for the dialog to close\&. Cancelling returns an empty string
-and leaves the recording unchanged\&. For unattended replay, pass a path directly\&.
+The native file chooser returns a path before any RAW dialect form opens\&. Cancelling the chooser
+returns an empty string and leaves the recording unchanged\&. For unattended replay, pass a path directly\&.
 .PP
 .RS 4n
 .nf
-┌───────────────────────────────┬────────────────┬───────────────────────────────────┐
-│ Interactive command           │ Direct command │ Result of the interactive command │
-├───────────────────────────────┼────────────────┼───────────────────────────────────┤
-│ data browse -type raw         │ data open      │ Source name                       │
-│ data browse -type csv         │ data open      │ Source name                       │
-│ record saveas                 │ record save    │ Destination path                  │
-│ plot exportdialog plot format │ plot export    │ Empty string                      │
-└───────────────────────────────┴────────────────┴───────────────────────────────────┘
+┌───────────────────────────────┬────────────────┬────────────────────────────────────┐
+│ Interactive command           │ Direct command │ Result of the interactive command  │
+├───────────────────────────────┼────────────────┼────────────────────────────────────┤
+│ data browse -type raw         │ data open      │ Source name or empty while pending │
+│ data browse -type csv         │ data open      │ Source name                        │
+│ record saveas                 │ record save    │ Destination path                   │
+│ plot exportdialog plot format │ plot export    │ Empty string                       │
+└───────────────────────────────┴────────────────┴────────────────────────────────────┘
 .fi
 .RE
 .PP
 data browse defaults to RAW\&. The chosen reader also applies to files selected through
-the All files filter\&. Only a successful data open enters the recording, with the absolute
-path and reader\&. The save chooser confirms replacement before submitting record save\&.
+the All files filter\&. A successful data open records the absolute path, reader type and
+resolved RAW dialect\&. The save chooser confirms replacement before submitting record save\&.
 Saving and exporting leave the recorder running if it was active\&.
 .PP
 PNG uses the application's snapshot writer\&. SVG, PDF and PostScript invoke the existing
@@ -1144,6 +1152,56 @@ record stop
 plot exportdialog {Plot 1} svg
 .fi
 .RE
+.PP
+\fBRAW reader dialect\fR
+.PP
+Set \fBRAW dialect\fP on the Data page of Preferences\&. A filename alone cannot reliably
+identify the binary layout\&. The following rules apply to a new RAW source when the
+command omits -dialect\&.
+.PP
+.RS 4n
+.nf
+┌───────────────┬────────────────────────────────┬─────────────┐
+│ rawDialect    │ File menu or data browse       │ data open   │
+├───────────────┼────────────────────────────────┼─────────────┤
+│ ask (default) │ Prompt after choosing the file │ Use generic │
+│ generic       │ Use generic                    │ Use generic │
+│ ltspice       │ Use LTspice                    │ Use LTspice │
+└───────────────┴────────────────────────────────┴─────────────┘
+.fi
+.RE
+.PP
+An explicit -dialect generic or -dialect ltspice takes precedence on either command\&.
+Both commands reject a dialect for CSV\&. Reopening a registered path selects the existing
+source with its original reader\&. data reload keeps that dialect even after a preference
+change\&. Inspect it with data info or the read-only Dialect row in source properties\&.
+.PP
+.RS 4n
+.nf
+set source [data open sweep\&.raw -dialect ltspice]
+puts [dict get [data info $source] dialect]
+prefs set -rawDialect generic
+data reload $source
+.fi
+.RE
+.PP
+The native chooser closes before Session opens the modal choice form\&. While that form
+is pending, data browse returns an empty string\&. The form holds the grab and leaves
+the interpreter available for interface commands\&. To drive a pending RAW form, use
+.PP
+.RS 4n
+.nf
+dialog select ltspice
+dialog remember true
+dialog accept
+.fi
+.RE
+.PP
+\fBRemember this choice\fP starts unchecked\&. Acceptance submits data open through
+Execute\&. Only after a successful open does a checked box submit prefs set -rawDialect
+for this session\&. Both changes are replayable\&. Cancel discards the draft\&. A reader
+error leaves the form open for another attempt and preserves the previous preference\&.
+Set prefs set -rawDialect ask to resume prompting\&.
 .SS "COMMAND REGISTRATION AND RESPONSIBILITIES"
 .PP
 Each public group in guiCommands\&.tcl declares its operations once\&. A row in Register
@@ -2624,6 +2682,7 @@ Native file choosers, TkCon windows and Graphtoolbar export dialogs have their o
 │ dialog representationfilter ?pattern? │ Read or set the secondary filter                           │
 │ dialog representationchoices          │ List matching representations in display order             │
 │ dialog choices                        │ Read choice keys and labels in display order               │
+│ dialog remember ?boolean?             │ Read or set the optional Remember this choice checkbox     │
 │ dialog draft ?value?                  │ Read or replace text or the complete list of selected keys │
 │ dialog select key                     │ Replace the selection with one key                         │
 │ dialog toggle key                     │ Toggle one key, respecting the selection mode              │
@@ -2636,7 +2695,9 @@ Native file choosers, TkCon windows and Graphtoolbar export dialogs have their o
 .RE
 .PP
 dialog info returns type, title, label, draft, message, oktext and canceltext\&.
-A selection form also reports multiple, choices, filter and visible\&. Forms with
+A choice form reports a single value, choices, filter, visible and, when enabled,
+remember\&. Use dialog select or dialog draft for its value\&. Toggle and bulk operations
+apply only to list forms\&. A selection form also reports multiple, choices, filter and visible\&. Forms with
 a secondary selector report representations and the current representation\&.
 Use the dictionary keys to select rows, since labels may repeat\&. A selection draft is always a list of keys in display order,
 even for one choice\&. Invalid keys and excess choices leave the previous selection intact\&.
@@ -5001,13 +5062,20 @@ Linear intensity in the range zero to one\&.
 .RE
 .PP
 Construct a one-shot dialog with a widget pathname, -spec dictionary and -applycommand
-command prefix\&. Call show to open it\&. The first callback argument is either the entry
-text or a list of selected IDs in display order\&. Return normally to accept\&. Raise a Tcl error
+command prefix\&. Call show to open it\&. The first callback argument is the entry text,
+a single choice value or a list of selected IDs in display order\&. Return normally to accept\&. Raise a Tcl error
 to display its message and keep the draft open\&. Cancel, Escape and the window close button
 discard the draft without calling the prefix\&. Closing destroys the dialog\&.
 .PP
-Both types require type and title\&. Optional keys are label, initial, oktext and
-canceltext\&. For entry, the initial value is literal text\&. For selection, supply
+All forms require type and title\&. Optional keys are label, initial, oktext and
+canceltext\&. For entry, the initial value is literal text\&.
+.PP
+For choice, supply a nonempty list of values for \fIFilterCombobox\fP\&. The optional
+caption labels the field\&. The initial value defaults to the first item\&. Set
+remember true to show an unchecked checkbox and pass its boolean value as a
+second callback argument\&. The caller decides how to store the choice\&.
+.PP
+For selection, supply
 choices as an ordered dictionary of IDs to labels and initial as a list of IDs\&.
 Labels may repeat\&. By default a click toggles a row\&. Set multiple to false for single
 selection without bulk actions\&. An empty selection is valid unless the callback rejects it\&.
@@ -5033,6 +5101,9 @@ Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: htt
 accept
 Apply the draft, preserving it and displaying an inline message on error\&.
 .TP
+ChoiceLabels
+Map each combobox value to its own display label\&.
+.TP
 choices
 Read the selection keys and their visible labels in display order\&.
 .TP
@@ -5053,6 +5124,9 @@ Replace the live draft without invoking the application callback\&.
 .TP
 filter
 Read or change a selection filter without changing the draft\&.
+.TP
+remember
+Inspect or toggle the optional checkbox independently of the selected value\&.
 .TP
 representation
 Read or set the secondary draft\&. An ineligible choice reads as empty\&.
@@ -5127,6 +5201,23 @@ Apply the draft, preserving it and displaying an inline message on error\&.
 \fBReturn value\fR
 .PP
 True if accepted or false if the callback rejected the draft\&.
+.PP
+.RS -4n
+\fBChoiceLabels\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Map each combobox value to its own display label\&.
+.RS 4n
+\fBMODALDIALOGOBJ ChoiceLabels\fP \fIvalues\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+values
+All or filtered values\&.
+.RE
 .PP
 .RS -4n
 \fBchoices\fR (::spicetracesurfer::gui::ModalDialog)
@@ -5243,7 +5334,7 @@ Replace the live draft without invoking the application callback\&.
 .RS 4n
 .TP
 value
-Literal text or a list of selection keys\&.
+Literal text, one choice value or a list of selection keys\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -5265,6 +5356,23 @@ Read or change a selection filter without changing the draft\&.
 .TP
 args
 Optional pattern\&.
+.RE
+.PP
+.RS -4n
+\fBremember\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Inspect or toggle the optional checkbox independently of the selected value\&.
+.RS 4n
+\fBMODALDIALOGOBJ remember\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Optional boolean\&.
 .RE
 .PP
 .RS -4n
@@ -5370,7 +5478,7 @@ Read the current draft without applying it\&.
 .PP
 \fBReturn value\fR
 .PP
-Entry text or a list of selected IDs in tree order\&.
+Entry text, one choice value or a list of selected IDs in tree order\&.
 .PP
 .RS -4n
 \fBvisible\fR (::spicetracesurfer::gui::ModalDialog)
@@ -10357,6 +10465,9 @@ Run the same public operation for a GUI callback, a console command or a replay 
 ExpandSubtree
 Expand the focused branch and record its descendants in a single operation\&.
 .TP
+FilePathKey
+Return the session lookup key for a normalized file path\&.
+.TP
 FileSourceKey
 Check ownership and availability before an operation can change the tree or plots\&.
 .TP
@@ -10434,6 +10545,9 @@ Open a file once per session and select its row, restoring a hidden data panel i
 .TP
 OpenPreferencesWindow
 Return the currently open editor or empty without constructing or raising it\&.
+.TP
+OpenRawChoice
+Submit the selected reader first\&. A failed open leaves the preference unchanged\&.
 .TP
 PlotAction
 Translate a plot gesture before the widget changes state\&.
@@ -11306,6 +11420,23 @@ Expand the focused branch and record its descendants in a single operation\&.
 .RE
 .PP
 .RS -4n
+\fBFilePathKey\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Return the session lookup key for a normalized file path\&.
+.RS 4n
+\fBSESSIONOBJ FilePathKey\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Absolute normalized path\&.
+.RE
+.PP
+.RS -4n
 \fBFileSourceKey\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -11732,7 +11863,7 @@ The selected page path required by the add button callback\&.
 .PP
 Prompt for a file and populate the data panel unless the chooser is cancelled\&.
 .RS 4n
-\fBSESSIONOBJ OpenFileDialog\fP \fIfiletype\fP
+\fBSESSIONOBJ OpenFileDialog\fP \fIfiletype ?dialect?\fP
 .br
 .RE
 .PP
@@ -11741,7 +11872,14 @@ Prompt for a file and populate the data panel unless the chooser is cancelled\&.
 .TP
 filetype
 Reader selected by the menu, raw or csv\&.
+.TP
+dialect
+Optional explicit RAW reader dialect, bypassing the preference\&. Optional, default ""\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+Source name, or empty on cancellation or while a choice is pending\&.
 .PP
 .RS -4n
 \fBOpenFileSource\fR (::spicetracesurfer::gui::Session)
@@ -11749,7 +11887,7 @@ Reader selected by the menu, raw or csv\&.
 .PP
 Open a file once per session and select its row, restoring a hidden data panel if necessary\&.
 .RS 4n
-\fBSESSIONOBJ OpenFileSource\fP \fIpath fileType\fP
+\fBSESSIONOBJ OpenFileSource\fP \fIpath fileType ?dialect?\fP
 .br
 .RE
 .PP
@@ -11761,6 +11899,9 @@ File selected by the user\&.
 .TP
 fileType
 Reader to use for a new source, either raw or csv\&.
+.TP
+dialect
+Explicit RAW dialect\&. An omitted value follows the preference without prompting\&. Optional, default ""\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -11775,6 +11916,29 @@ Return the currently open editor or empty without constructing or raising it\&.
 .RS 4n
 \fBSESSIONOBJ OpenPreferencesWindow\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBOpenRawChoice\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Submit the selected reader first\&. A failed open leaves the preference unchanged\&.
+.RS 4n
+\fBSESSIONOBJ OpenRawChoice\fP \fIpath dialect remember\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Normalized path selected in the native chooser\&.
+.TP
+dialect
+Selected RAW dialect\&.
+.TP
+remember
+Save the selection for later opens in this session\&.
 .RE
 .PP
 .RS -4n

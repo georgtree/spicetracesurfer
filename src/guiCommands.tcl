@@ -938,6 +938,7 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         representation        Representation        interface
         representationfilter  RepresentationFilter  interface
         representationchoices RepresentationChoices query
+        remember              Remember              interface
         draft                 Draft                 interface
         select                Select                interface
         toggle                Toggle                interface
@@ -961,7 +962,7 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         # Inspect the active application form without changing its grab or focus.
         #
         # Returns: An empty dictionary when idle. Otherwise type, title, label, draft, message,
-        # oktext and canceltext. Selection forms also include multiple and choices.
+        # oktext and canceltext. Choice forms expose choices and an optional remember flag. List forms include multiple and choices.
         Parse {dialog info} {Inspect the active application dialog} {} $args
         set form [Call $session ActiveDialog]
         if {$form eq {}} {
@@ -1042,12 +1043,28 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         return [[Active $session] representationchoices]
     }
 
-    proc Draft {session args} {
-        # Read or replace the entire draft without submitting it.
-        #  value - Entry text or a list of choice keys. Omit to query.
+    proc Remember {session args} {
+        # Read or change the active form's Remember this choice checkbox.
+        #  value - Optional boolean. Changes take effect only after successful acceptance.
         #
         # Synopsis: ?value?
-        # Returns: The entry text or selected keys in display order.
+        # Returns: Current boolean setting.
+        set opts [Parse {dialog remember} {Read or set Remember this choice} {
+            {value -optional -type boolean -help {Remember the choice after acceptance}}
+        } $args]
+        set form [Active $session]
+        if {[dict exists $opts value]} {
+            return [$form remember [dict get $opts value]]
+        }
+        return [$form remember]
+    }
+
+    proc Draft {session args} {
+        # Read or replace the entire draft without submitting it.
+        #  value - Entry text, one combobox value or a list of choice keys. Omit to query.
+        #
+        # Synopsis: ?value?
+        # Returns: Entry text, a combobox value or selected keys in display order.
         set opts [Parse {dialog draft} {Read or replace the dialog draft} {
             {value -optional -help {Literal text or list of choice keys}}
         } $args]
@@ -1063,7 +1080,7 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         #  key - Literal key from `dialog choices`, such as a trace path or default.
         #
         # Synopsis: key
-        # Returns: A one-item list containing the selected key.
+        # Returns: A combobox value or a one-item list containing the selected key.
         set opts [Parse {dialog select} {Select a single choice by key} {
             {key -help {Choice key}}
         } $args]
@@ -1188,6 +1205,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -fontSize points - Interface font size from 6 to 40 points.
         #  -fixedFontFamily family - Fixed-width font family or `default`.
         #  -fixedFontSize points - Fixed-width font size from 6 to 40 points.
+        #  -rawDialect mode - RAW reader default, ask (default), generic or ltspice.
         #  -dataShowHeadings boolean - Show column headings in the data tree.
         #  -showPlotTitles boolean - Display pane titles on graphs.
         #  -showPlotLegend boolean - Display graph legends.
@@ -2026,32 +2044,50 @@ namespace eval ::spicetracesurfer::gui::commands::data {
     proc Browse {session args} {
         # Choose a file and submit the selected path to `data open`.
         #  -type type - Reader and chooser filter, raw (default) or csv.
+        #  -dialect name - Specify generic or ltspice to bypass the RAW prompt.
         #
-        # Synopsis: ?-type type?
-        # Returns: The source name, or an empty string on cancellation.
+        # Synopsis: ?-type type? ?-dialect name?
+        # Returns: The source name, or empty on cancellation or while a dialect choice is pending.
+        # Use `dialog select`, `dialog remember` and `dialog accept` to finish a pending choice.
         set opts [Parse {data browse} {Choose a file to open} {
             {-type= -enum {raw csv} -default raw -help {Reader and file filter}}
+            {-dialect= -enum {generic ltspice} -help {RAW dialect, bypasses the choice dialog}}
         } $args]
-        return [Call $session OpenFileDialog [dict get $opts type]]
+        set type [dict get $opts type]
+        return [Call $session OpenFileDialog $type [Dialect $type $opts]]
+    }
+
+    proc Dialect {type opts} {
+        # Validate an explicit dialect against the effective reader before opening a picker or file.
+        #  type - Resolved reader.
+        #  opts - Parsed options.
+        if {$type ne {raw} && [dict exists $opts dialect]} {
+            error {-dialect is only valid for RAW files}
+        }
+        return [dict getdef $opts dialect {}]
     }
 
     proc Open {session args} {
         # Open a file or select its existing source and return the source name.
         #  path - File to read.
         #  -type type - Reader, either `raw` or `csv`. Defaults to `raw` for .raw files and `csv` otherwise.
+        #  -dialect name - RAW only, generic or ltspice. Defaults to the rawDialect preference.
+        #    The ask preference resolves to generic here. This command never opens a chooser.
         #
         # Opening a registered file selects its existing row without reloading the samples. If two files have the
         # same name, the new source name includes enough of its path to distinguish it.
         #
-        # Synopsis: path ?-type type?
+        # Synopsis: path ?-type type? ?-dialect name?
         # Returns: The display name assigned to the source.
         set opts [Parse {data open} {Open a file or select its existing source and return the source name} {
             {path -help {File to read}}
             {-type= -enum {raw csv} -help {Defaults to raw for .raw and csv otherwise}}
+            {-dialect= -enum {generic ltspice} -help {RAW dialect, defaults to rawDialect or generic for ask}}
         } $args]
         set file [dict get $opts path]
         set type [expr {[string tolower [file extension $file]] eq {.raw} ? {raw} : {csv}}]
-        set source [Call $session OpenFileSource $file [dict getdef $opts type $type]]
+        set type [dict getdef $opts type $type]
+        set source [Call $session OpenFileSource $file $type [Dialect $type $opts]]
         return [$source configure -name]
     }
 

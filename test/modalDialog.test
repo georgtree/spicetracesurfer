@@ -256,6 +256,26 @@ test modalDialog-2.5 {representation searches require an enabled selector and le
     destroy .dialog
 } -result [list 1 1 *AG {imag mag} ph c Z .dialog {} {} {real imag mag ph} 1 1]
 
+test modalDialog-choice-1.1 {filtering preserves the staged choice and Remember follows the checkbutton} \
+        -constraints displayAvailable -setup {
+    set ::modaltest::calls {}
+    set spec [dict create type choice title Reader values {generic ltspice} remember true]
+    ::spicetracesurfer::gui::ModalDialog .dialog -spec $spec -applycommand {lappend ::modaltest::calls}
+    .dialog show
+    update
+} -body {
+    set result [list [.dialog value] [.dialog remember] [.dialog filter lt*] [.dialog value] [.dialog visible]]
+    .dialog.form.remember invoke
+    .dialog choose select ltspice
+    focus -force .dialog.form.choice
+    update
+    event generate .dialog.form.choice <Return>
+    update
+    lappend result $::modaltest::calls [winfo exists .dialog]
+} -cleanup {
+    destroy .dialog
+} -result {generic 0 lt* generic {ltspice ltspice} {ltspice 1} 0}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

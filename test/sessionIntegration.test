@@ -84,6 +84,10 @@ namespace eval ::app {
         set picker $path
         set label [dict get {raw {Open raw...} csv {Open CSV...}} $type]
         set name [.app.mainMenu.file invoke $label]
+        if {$type eq {raw} && [dict getdef [dialog info] type {}] eq {choice}} {
+            dialog accept
+            set name [lindex [data list] end]
+        }
         if {$name ne {}} {
             return [sourceObject $name]
         }
@@ -1747,6 +1751,105 @@ test dialogCommands-1.6 {a picker opened from the tree resolves renamed owners a
     ::app::record stop
 } -cleanup ::app::cleanup -result {{trace axis {{new [1]} signal} {{new [1]} time}}}
 
+proc ::app::ltspiceFile {path} {
+    # Minimal LTspice binary DC sweep. A double X and a single Y form each point.
+    set header "Title: Sweep\nPlotname: DC transfer characteristic\nFlags: real forward linear\n"
+    append header "No. Variables: 2\nNo. Points: 2\nVariables:\n\t0\tV1\tvoltage\n\t1\tV(out)\tvoltage\nBinary:\n"
+    set fd [open $path wb]
+    try {
+        puts -nonewline $fd [encoding convertto utf-16le $header]
+        puts -nonewline $fd [binary format qrqr 0.0 1.0 2.0 3.0]
+    } finally {
+        close $fd
+    }
+    return [file normalize $path]
+}
+
+test rawDialect-1.1 {filtering, cancellation and failed opens leave the preference and recording untouched} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set ::app::picker $::app::fixture
+    ::app::record start
+} -body {
+    .app.mainMenu.file invoke {Open raw...}
+    set form [::app::dialog info]
+    set result [list [dict get $form label] [dict get $form type] [::app::dialog draft] [::app::dialog remember]]
+    ::app::dialog filter lt*
+    lappend result [dict keys [::app::dialog visible]] [catch {::app::dialog select unknown}]
+    ::app::dialog select ltspice
+    ::app::dialog remember true
+    ::app::dialog cancel
+    lappend result [::app::data list] [::app::prefs get -key rawDialect] [::app::record commands]
+    set ::app::picker [file join [temporaryDirectory] missing-dialect.raw]
+    ::app::data browse
+    ::app::dialog remember true
+    lappend result [catch {::app::dialog accept}] [expr {[dict get [::app::dialog info] message] ne {}}] \
+            [::app::prefs get -key rawDialect] [::app::record stop]
+    ::app::dialog cancel
+    set result
+} -cleanup ::app::cleanup -result {ac_multiplot.raw choice generic 0 ltspice 1 calculation ask {} 1 1 ask {}}
+
+test rawDialect-1.2 {remember after success, reload and reselect by path, replay with a different preference} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory dialect]
+    set ::app::picker [::app::ltspiceFile [file join $dir sweep.raw]]
+    ::app::record start
+} -body {
+    ::app::data browse
+    ::app::dialog select ltspice
+    ::app::dialog remember true
+    ::app::dialog accept
+    set recorded [::app::record stop]
+    set open [list data open $::app::picker -type raw -dialect ltspice]
+    set result [list [expr {$recorded eq [list $open {prefs set -rawDialect ltspice}]}] \
+            [::app::prefs get -key rawDialect] [dict get [::app::data info sweep.raw] dialect]]
+    ::app::prefs set -rawDialect ask
+    ::app::record start
+    lappend result [::app::data browse] [::app::dialog info] [expr {[::app::record stop] eq [list $open]}]
+    ::app::session properties source sweep.raw
+    update
+    lappend result [::app::propertyValue dialect] [catch {::app::session editproperty dialect}]
+    set raw [lindex [::app::rawplot list sweep.raw] 0]
+    set traceName [lindex [::app::trace list sweep.raw -rawplot $raw] 1]
+    set line [::app::trace add {Plot 1} [list sweep.raw $raw $traceName]]
+    ::app::data reload sweep.raw
+    lappend result [dict get [::app::data info sweep.raw] dialect] [expr {$line in [::app::element list {Plot 1}]}]
+    ::app::data remove sweep.raw
+    ::app::prefs set -rawDialect generic
+    namespace eval ::app [lindex $recorded 0]
+    lappend result [dict get [::app::data info sweep.raw] dialect] [::app::prefs get -key rawDialect]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory dialect
+} -result {1 ltspice ltspice sweep.raw {} 1 ltspice 1 ltspice 1 ltspice generic}
+
+test rawDialect-1.3 {noninteractive fallback, preference, explicit override and CSV validation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory dialect]
+    set ::app::picker [::app::ltspiceFile [file join $dir sweep.raw]]
+} -body {
+    set name [::app::data open $::app::fixture]
+    set result [list [dict get [::app::data info $name] dialect] [::app::dialog info]]
+    ::app::prefs set -rawDialect ltspice
+    set name [::app::data browse]
+    lappend result [dict get [::app::data info $name] dialect]
+    ::app::data remove $name
+    set name [::app::data open $::app::picker]
+    lappend result [dict get [::app::data info $name] dialect]
+    ::app::data remove $name
+    ::app::prefs set -rawDialect generic
+    set name [::app::data browse -dialect ltspice]
+    lappend result [dict get [::app::data info $name] dialect] [::app::prefs get -key rawDialect] \
+            [catch {::app::data open sample.csv -dialect generic}] \
+            [catch {::app::data browse -type csv -dialect ltspice}] \
+            [catch {::app::data open $::app::fixture -dialect ask}] [catch {::app::prefs set -rawDialect bad}]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory dialect
+} -result {generic {} ltspice ltspice ltspice generic 1 1 1 1}
+
 test fileDialogs-1.1 {browse resolves the reader and records only the accepted open command} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -1760,8 +1863,8 @@ test fileDialogs-1.1 {browse resolves the reader and records only the accepted o
     lappend result [::tkcon::EmbeddedEval {data browse -type csv}]
     set expected [list [list data open [file normalize $::app::picker] -type csv]]
     set ::app::picker $::app::fixture
-    lappend result [::app::data browse] [expr {[::app::record stop] eq \
-            [linsert $expected end [list data open $::app::fixture -type raw]]}]
+    lappend result [::app::data browse -dialect generic] [expr {[::app::record stop] eq \
+            [linsert $expected end [list data open $::app::fixture -type raw -dialect generic]]}]
 } -cleanup {
     removeFile {sample [1].raw}
     ::app::cleanup
@@ -2263,7 +2366,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy} 1 1]
 

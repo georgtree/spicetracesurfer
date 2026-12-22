@@ -174,19 +174,19 @@ namespace eval ::spicetracesurfer::gui {
 
         ### File and export dialogs
 
-        These interface commands wait for the dialog to close. Cancelling returns an empty string
-        and leaves the recording unchanged. For unattended replay, pass a path directly.
+        The native file chooser returns a path before any RAW dialect form opens. Cancelling the chooser
+        returns an empty string and leaves the recording unchanged. For unattended replay, pass a path directly.
 
         | Interactive command             | Direct command      | Result of the interactive command    |
         |---------------------------------|---------------------|--------------------------------------|
-        | `data browse -type raw`         | `data open`         | Source name                          |
+        | `data browse -type raw`         | `data open`         | Source name or empty while pending   |
         | `data browse -type csv`         | `data open`         | Source name                          |
         | `record saveas`                 | `record save`       | Destination path                     |
         | `plot exportdialog plot format` | `plot export`       | Empty string                         |
 
         `data browse` defaults to RAW. The chosen reader also applies to files selected through
-        the All files filter. Only a successful `data open` enters the recording, with the absolute
-        path and reader. The save chooser confirms replacement before submitting `record save`.
+        the All files filter. A successful `data open` records the absolute path, reader type and
+        resolved RAW dialect. The save chooser confirms replacement before submitting `record save`.
         Saving and exporting leave the recorder running if it was active.
 
         PNG uses the application's snapshot writer. SVG, PDF and PostScript invoke the existing
@@ -202,6 +202,46 @@ namespace eval ::spicetracesurfer::gui {
         record stop
         plot exportdialog {Plot 1} svg
         ```
+
+        #### RAW reader dialect
+
+        Set **RAW dialect** on the Data page of Preferences. A filename alone cannot reliably
+        identify the binary layout. The following rules apply to a new RAW source when the
+        command omits `-dialect`.
+
+        | rawDialect      | File menu or data browse           | data open          |
+        |-----------------|------------------------------------|--------------------|
+        | ask (default)   | Prompt after choosing the file     | Use generic        |
+        | generic         | Use generic                        | Use generic        |
+        | ltspice         | Use LTspice                        | Use LTspice        |
+
+        An explicit `-dialect generic` or `-dialect ltspice` takes precedence on either command.
+        Both commands reject a dialect for CSV. Reopening a registered path selects the existing
+        source with its original reader. `data reload` keeps that dialect even after a preference
+        change. Inspect it with `data info` or the read-only Dialect row in source properties.
+
+        ```tcl
+        set source [data open sweep.raw -dialect ltspice]
+        puts [dict get [data info $source] dialect]
+        prefs set -rawDialect generic
+        data reload $source
+        ```
+
+        The native chooser closes before Session opens the modal choice form. While that form
+        is pending, `data browse` returns an empty string. The form holds the grab and leaves
+        the interpreter available for interface commands. To drive a pending RAW form, use
+
+        ```tcl
+        dialog select ltspice
+        dialog remember true
+        dialog accept
+        ```
+
+        **Remember this choice** starts unchecked. Acceptance submits `data open` through
+        `Execute`. Only after a successful open does a checked box submit `prefs set -rawDialect`
+        for this session. Both changes are replayable. Cancel discards the draft. A reader
+        error leaves the form open for another attempt and preserves the previous preference.
+        Set `prefs set -rawDialect ask` to resume prompting.
 
         ### Command registration and responsibilities
 
@@ -1551,6 +1591,7 @@ namespace eval ::spicetracesurfer::gui {
         | `dialog representationfilter ?pattern?` | Read or set the secondary filter                           |
         | `dialog representationchoices`          | List matching representations in display order             |
         | `dialog choices`                        | Read choice keys and labels in display order               |
+        | `dialog remember ?boolean?`             | Read or set the optional Remember this choice checkbox     |
         | `dialog draft ?value?`                  | Read or replace text or the complete list of selected keys |
         | `dialog select key`                     | Replace the selection with one key                         |
         | `dialog toggle key`                     | Toggle one key, respecting the selection mode              |
@@ -1560,7 +1601,9 @@ namespace eval ::spicetracesurfer::gui {
         | `dialog cancel`                         | Discard the form without applying it. Safe when idle       |
 
         `dialog info` returns `type`, `title`, `label`, `draft`, `message`, `oktext` and `canceltext`.
-        A selection form also reports `multiple`, `choices`, `filter` and `visible`. Forms with
+        A choice form reports a single value, `choices`, `filter`, `visible` and, when enabled,
+        `remember`. Use `dialog select` or `dialog draft` for its value. Toggle and bulk operations
+        apply only to list forms. A selection form also reports `multiple`, `choices`, `filter` and `visible`. Forms with
         a secondary selector report `representations` and the current `representation`.
         Use the dictionary keys to select rows, since labels may repeat. A selection draft is always a list of keys in display order,
         even for one choice. Invalid keys and excess choices leave the previous selection intact.
@@ -3182,13 +3225,20 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         return {
             preamble {
                 Construct a one-shot dialog with a widget pathname, `-spec` dictionary and `-applycommand`
-                command prefix. Call `show` to open it. The first callback argument is either the entry
-                text or a list of selected IDs in display order. Return normally to accept. Raise a Tcl error
+                command prefix. Call `show` to open it. The first callback argument is the entry text,
+                a single choice value or a list of selected IDs in display order. Return normally to accept. Raise a Tcl error
                 to display its message and keep the draft open. Cancel, Escape and the window close button
                 discard the draft without calling the prefix. Closing destroys the dialog.
 
-                Both types require `type` and `title`. Optional keys are `label`, `initial`, `oktext` and
-                `canceltext`. For `entry`, the initial value is literal text. For `selection`, supply
+                All forms require `type` and `title`. Optional keys are `label`, `initial`, `oktext` and
+                `canceltext`. For `entry`, the initial value is literal text.
+
+                For `choice`, supply a nonempty list of `values` for [FilterCombobox]. The optional
+                `caption` labels the field. The initial value defaults to the first item. Set
+                `remember true` to show an unchecked checkbox and pass its boolean value as a
+                second callback argument. The caller decides how to store the choice.
+
+                For `selection`, supply
                 `choices` as an ordered dictionary of IDs to labels and `initial` as a list of IDs.
                 Labels may repeat. By default a click toggles a row. Set `multiple` to false for single
                 selection without bulk actions. An empty selection is valid unless the callback rejects it.
@@ -3214,7 +3264,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         next $w {*}$args
     }
     variable Window Input ApplyCommand RowIds PreviousFocus PreviousGrab GrabStatus
-    variable Representation Enabled LastChoice
+    variable Representation Enabled LastChoice Choice Remember
     constructor {args} {
         # Build a withdrawn dialog and prepare the initial draft.
         #  args - Window pathname followed by required -spec and -applycommand options.
@@ -3232,8 +3282,10 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         set keys {type title label initial oktext canceltext}
         if {$type eq {selection}} {
             lappend keys choices multiple filter representation
+        } elseif {$type eq {choice}} {
+            lappend keys values caption remember
         } elseif {$type ne {entry}} {
-            return -code error {Expected dialog type entry or selection}
+            return -code error {Expected dialog type entry, choice or selection}
         }
         foreach key [dict keys $spec] {
             if {$key ni $keys} {
@@ -3262,6 +3314,24 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             $Input insert 0 $initial
             $Input selection range 0 end
             grid $Input -row 1 -columnspan 3 -sticky ew
+        } elseif {$type eq {choice}} {
+            wm resizable $Window false false
+            set values [dict get $spec values]
+            set initial [dict getdef $spec initial [lindex $values 0]]
+            if {$initial ni $values} {
+                error {Invalid initial choice}
+            }
+            set Choice [::spicetracesurfer::gui::FilterCombobox $f.choice -values $values]
+            set Input $Choice
+            $Input set $initial
+            ttk::label $f.caption -text [dict getdef $spec caption Choice]
+            grid $f.caption -row 1 -column 0 -sticky w -padx {0 12}
+            grid $Input -row 1 -column 1 -columnspan 2 -sticky ew
+            if {[dict getdef $spec remember false]} {
+                set Remember 0
+                ttk::checkbutton $f.remember -text {Remember this choice} -variable [my varname Remember]
+                grid $f.remember -row 2 -columnspan 3 -sticky w -pady {6 0}
+            }
         } else {
             my CreateSelection $f [dict get $spec choices] $initial [dict getdef $spec multiple true]\
                     [dict getdef $spec filter true]
@@ -3270,15 +3340,16 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
         }
         ttk::label $f.message -style DialogError.TLabel -wraplength 320
-        grid $f.message -row 2 -columnspan 3 -sticky ew -pady 4
+        grid $f.message -row 3 -columnspan 3 -sticky ew -pady 4
         ttk::button $f.ok -text [dict getdef $spec oktext OK] -command [namespace code {my accept}]
         ttk::button $f.cancel -text [dict getdef $spec canceltext Cancel] -command [namespace code {my destroy}]
-        grid x $f.ok $f.cancel -row 3 -padx 3
+        grid x $f.ok $f.cancel -row 4 -padx 3
         grid columnconfigure $f 0 -weight 1
         rename ::$Window ::$Window.top
         rename [self] ::$Window
-        bind $Input <Return> [namespace code {my accept; break}]
-        bind $Input <KP_Enter> [namespace code {my accept; break}]
+        foreach event {<Return> <KP_Enter>} {
+            bind $Input $event +[namespace code {my accept; break}]
+        }
         bind $Window <Escape> [namespace code {my destroy}]
         wm protocol $Window WM_DELETE_WINDOW [namespace code {my destroy}]
         bind $Window <Destroy> [namespace code {my WindowDestroyed %W}]
@@ -3317,7 +3388,10 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     method value {} {
         # Read the current draft without applying it.
         #
-        # Returns: Entry text or a list of selected IDs in tree order.
+        # Returns: Entry text, one choice value or a list of selected IDs in tree order.
+        if {[info exists Choice]} {
+            return [$Choice draft]
+        }
         if {![info exists RowIds]} {
             return [$Input get]
         }
@@ -3335,7 +3409,15 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         set result [dict create title [wm title $Window] label $label draft [my value] \
                 message [$Window.form.message cget -text] oktext [$Window.form.ok cget -text] \
                 canceltext [$Window.form.cancel cget -text]]
-        if {[info exists RowIds]} {
+        if {[info exists Choice]} {
+            dict set result type choice
+            dict set result choices [my choices]
+            dict set result filter [my filter]
+            dict set result visible [my visible]
+            if {[info exists Remember]} {
+                dict set result remember $Remember
+            }
+        } elseif {[info exists RowIds]} {
             dict set result type selection
             dict set result multiple [expr {[$Input cget -selectmode] eq {multiple}}]
             dict set result choices [my choices]
@@ -3353,6 +3435,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     method choices {} {
         # Read the selection keys and their visible labels in display order.
         # Returns: A dictionary. Entry dialogs have no choices.
+        if {[info exists Choice]} {
+            return [my ChoiceLabels [$Choice cget -values]]
+        }
         if {![info exists RowIds]} {
             error {The active dialog is not a selection form}
         }
@@ -3362,9 +3447,32 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         }
         return $choices
     }
+    method ChoiceLabels {values} {
+        # Map each combobox value to its own display label.
+        #  values - All or filtered values.
+        set labels {}
+        foreach value $values {
+            dict set labels $value $value
+        }
+        return $labels
+    }
+    method remember {args} {
+        # Inspect or toggle the optional checkbox independently of the selected value.
+        #  args - Optional boolean.
+        if {![info exists Remember]} {
+            error {This dialog has no remember checkbox}
+        }
+        if {[llength $args]} {
+            set Remember [expr {!![lindex $args 0]}]
+        }
+        return $Remember
+    }
     method filter {args} {
         # Read or change a selection filter without changing the draft.
         #  args - Optional pattern.
+        if {[info exists Choice]} {
+            return [$Choice filter {*}$args]
+        }
         if {![info exists RowIds]} {
             error {The active dialog is not a selection form}
         }
@@ -3372,6 +3480,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     }
     method visible {} {
         # Return matching IDs and labels in display order.
+        if {[info exists Choice]} {
+            return [my ChoiceLabels [$Choice matches]]
+        }
         set choices [my choices]
         set result {}
         foreach id [$Window.form.list visible] {
@@ -3466,9 +3577,14 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     }
     method draft {value} {
         # Replace the live draft without invoking the application callback.
-        #  value - Literal text or a list of selection keys.
+        #  value - Literal text, one choice value or a list of selection keys.
         # Returns: The new text or selected keys in display order.
-        if {![info exists RowIds]} {
+        if {[info exists Choice]} {
+            if {$value ni [$Choice cget -values]} {
+                error "Unknown dialog choice '$value'"
+            }
+            $Choice set $value
+        } elseif {![info exists RowIds]} {
             $Input delete 0 end
             $Input insert 0 $value
             $Input icursor end
@@ -3505,6 +3621,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         #  operation - select, toggle, selectall or clear.
         #  key - Literal choice key for select and toggle.
         # Returns: Selected keys in display order.
+        if {[info exists Choice] && $operation eq {select}} {
+            return [my draft $key]
+        }
         if {![info exists RowIds]} {
             error {The active dialog is not a selection form}
         }
@@ -3559,6 +3678,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             set command [list {*}$ApplyCommand [my value]]
             if {[info exists Representation]} {
                 lappend command [my representation]
+            }
+            if {[info exists Remember]} {
+                lappend command $Remember
             }
             uplevel #0 $command
         } on error {message options} {
@@ -4130,6 +4252,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 fixedFontSize   {label {Fixed-width font size} type integer default 10 min 6 max 40 actions {setFonts}}
             }
             data Data {
+                rawDialect       {label {RAW dialect} type enum default ask values {ask generic ltspice}}
                 dataShowHeadings {label {Show column headings} type boolean default true
                                   targets {dataPanel -showheadings}}
             }
@@ -5757,24 +5880,40 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return [NameGenerator nextName $names "[file tail $path] #"]
     }
-    method OpenFileSource {path fileType} {
+    method FilePathKey {path} {
+        # Return the session lookup key for a normalized file path.
+        #  path - Absolute normalized path.
+        if {$::tcl_platform(platform) eq {windows}} {
+            return [string tolower $path]
+        }
+        return $path
+    }
+    method OpenFileSource {path fileType {dialect {}}} {
         # Open a file once per session and select its row, restoring a hidden data panel if necessary.
         #  path - File selected by the user.
         #  fileType - Reader to use for a new source, either raw or csv.
+        #  dialect - Explicit RAW dialect. An omitted value follows the preference without prompting.
         #
         # Returns: The new or previously registered DataSource object.
         set path [file normalize $path]
-        set key $path
-        if {$::tcl_platform(platform) eq {windows}} {
-            set key [string tolower $path]
-        }
+        set key [my FilePathKey $path]
         set panel $WidgetsPaths(dataPanel)
         set tree [$panel subwidget treeview]
         if {[dict exists $FileDataSources $key]} {
             set source [dict get $FileDataSources $key]
         } else {
+            set options {}
+            if {$fileType eq {raw}} {
+                if {$dialect eq {}} {
+                    set dialect [dict get $Preferences rawDialect]
+                }
+                if {$dialect eq {ask}} {
+                    set dialect generic
+                }
+                lappend options -dialect $dialect
+            }
             set source [::spicetracesurfer::DataSource new [my FileSourceName $path] file -filepath $path\
-                                -filetype $fileType]
+                                -filetype $fileType {*}$options]
             try {
                 $panel addDataSource $source
                 ::tooltip::tooltip $tree -item [list $source] $path
@@ -6133,19 +6272,47 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set Evaluating 0
         }
     }
-    method OpenFileDialog {filetype} {
+    method OpenFileDialog {filetype {dialect {}}} {
         # Prompt for a file and populate the data panel unless the chooser is cancelled.
         #  filetype - Reader selected by the menu, raw or csv.
+        #  dialect - Optional explicit RAW reader dialect, bypassing the preference.
+        #
+        # Returns: Source name, or empty on cancellation or while a choice is pending.
         if {$filetype eq {raw}} {
             set types {{{RAW-file} {raw}} {{All files} *}}
         } else {
             set types {{{CSV file} {csv txt}} {{All files} *}}
         }
         set path [tk_getOpenFile -parent $WidgetsPaths(topWinPath) -filetypes $types]
-        if {$path ne {}} {
+        if {$path eq {}} {
+            return
+        }
+        set path [file normalize $path]
+        if {$filetype eq {csv} || [dict exists $FileDataSources [my FilePathKey $path]]} {
             return [my Execute data open $path -type $filetype]
         }
+        if {$dialect eq {}} {
+            set dialect [dict get $Preferences rawDialect]
+        }
+        if {$dialect ne {ask}} {
+            return [my Execute data open $path -type raw -dialect $dialect]
+        }
+        set w $WidgetsPaths(dataPanel).rawDialect
+        set spec [dict create type choice title {Open RAW file} label [file tail $path] caption Dialect \
+                values {generic ltspice} initial generic remember true oktext Open]
+        ModalDialog $w -spec $spec -applycommand [namespace code [list my OpenRawChoice $path]]
+        $w show
         return
+    }
+    method OpenRawChoice {path dialect remember} {
+        # Submit the selected reader first. A failed open leaves the preference unchanged.
+        #  path - Normalized path selected in the native chooser.
+        #  dialect - Selected RAW dialect.
+        #  remember - Save the selection for later opens in this session.
+        my Execute data open $path -type raw -dialect $dialect
+        if {$remember} {
+            my Execute prefs set -rawDialect $dialect
+        }
     }
     method SaveSnapshot {window} {
         # Choose a PNG destination for the same plot even if it is renamed while the chooser is open.
@@ -6369,6 +6536,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {$group eq {data} && $operation eq {open}} {
                 set source [dict get [::spicetracesurfer::gui::commands::Sources [self]] $result]
                 set args [list [$source configure -filepath] -type [$source configure -filetype]]
+                if {[$source configure -filetype] eq {raw}} {
+                    lappend args -dialect [$source configure -dialect]
+                }
             }
             if {$group eq {prefs} && $operation eq {set}} {
                 # Apply submits the whole dialog. Leave unrelated settings out of the script.
