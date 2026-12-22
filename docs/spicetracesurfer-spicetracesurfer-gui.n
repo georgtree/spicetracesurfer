@@ -93,6 +93,62 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ treeview\fP \fI?args?\fP
 .br
+\fBFilterCombobox create OBJNAME\fP \fIw ?args?\fP
+.br
+\fBFilterCombobox new\fP \fIw ?args?\fP
+.br
+\fBFILTERCOMBOBOXOBJ destroy\fP
+.br
+\fBFILTERCOMBOBOXOBJ accept\fP
+.br
+\fBFILTERCOMBOBOXOBJ current\fP \fI?index?\fP
+.br
+\fBFILTERCOMBOBOXOBJ draft\fP
+.br
+\fBFILTERCOMBOBOXOBJ filter\fP \fI?args?\fP
+.br
+\fBFILTERCOMBOBOXOBJ hasCandidate\fP
+.br
+\fBFILTERCOMBOBOXOBJ Highlight\fP
+.br
+\fBFILTERCOMBOBOXOBJ Outside\fP \fIx y\fP
+.br
+\fBFILTERCOMBOBOXOBJ Pick\fP \fI?x? ?y?\fP
+.br
+\fBFILTERCOMBOBOXOBJ post\fP
+.br
+\fBFILTERCOMBOBOXOBJ posted\fP
+.br
+\fBFILTERCOMBOBOXOBJ Search\fP \fI?args?\fP
+.br
+\fBFILTERCOMBOBOXOBJ set\fP \fIvalue\fP
+.br
+\fBFILTERCOMBOBOXOBJ Stage\fP \fIoperation value\fP
+.br
+\fBFILTERCOMBOBOXOBJ Step\fP \fIdirection\fP
+.br
+\fBFILTERCOMBOBOXOBJ unknown\fP \fImethod ?args?\fP
+.br
+\fBFILTERCOMBOBOXOBJ unpost\fP
+.br
+\fBFILTERCOMBOBOXOBJ visible\fP
+.br
+\fBFilteredList create OBJNAME\fP \fIw ?args?\fP
+.br
+\fBFilteredList new\fP \fIw ?args?\fP
+.br
+\fBFILTEREDLISTOBJ destroy\fP
+.br
+\fBFILTEREDLISTOBJ EnterList\fP
+.br
+\fBFILTEREDLISTOBJ filter\fP \fI?args?\fP
+.br
+\fBFILTEREDLISTOBJ Match\fP \fI?args?\fP
+.br
+\fBFILTEREDLISTOBJ rows\fP
+.br
+\fBFILTEREDLISTOBJ visible\fP
+.br
 \fBIcons create OBJNAME\fP
 .br
 \fBIcons new\fP
@@ -127,17 +183,27 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBMODALDIALOGOBJ choose\fP \fIoperation ?key?\fP
 .br
-\fBMODALDIALOGOBJ CreateSelection\fP \fIf choices initial multiple\fP
+\fBMODALDIALOGOBJ CreateRepresentation\fP \fIpane spec\fP
+.br
+\fBMODALDIALOGOBJ CreateSelection\fP \fIf choices initial multiple filter\fP
 .br
 \fBMODALDIALOGOBJ describe\fP
 .br
 \fBMODALDIALOGOBJ draft\fP \fIvalue\fP
 .br
+\fBMODALDIALOGOBJ filter\fP \fI?args?\fP
+.br
+\fBMODALDIALOGOBJ representation\fP \fI?args?\fP
+.br
 \fBMODALDIALOGOBJ show\fP
 .br
 \fBMODALDIALOGOBJ Submit\fP \fIreport\fP
 .br
+\fBMODALDIALOGOBJ SyncRepresentation\fP
+.br
 \fBMODALDIALOGOBJ value\fP
+.br
+\fBMODALDIALOGOBJ visible\fP
 .br
 \fBMODALDIALOGOBJ WindowDestroyed\fP \fIw\fP
 .br
@@ -503,7 +569,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ Fields\fP
 .br
+\fBPROPERTYEDITOROBJ FilterChoices\fP \fIopts\fP
+.br
 \fBPROPERTYEDITOROBJ FitTable\fP
+.br
+\fBPROPERTYEDITOROBJ InputValue\fP
 .br
 \fBPROPERTYEDITOROBJ MeasureTable\fP
 .br
@@ -516,8 +586,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPROPERTYEDITOROBJ SheetColumn\fP \fIopts\fP
 .br
 \fBPROPERTYEDITOROBJ SheetView\fP \fIaxis request\fP
-.br
-\fBPROPERTYEDITOROBJ SizeDropdown\fP \fIinput\fP
 .br
 \fBPROPERTYEDITOROBJ Submit\fP \fIselected callback\fP
 .br
@@ -544,10 +612,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ AxisCandidates\fP \fItrace\fP
 .br
 \fBSESSIONOBJ AxisChoices\fP \fItrace\fP
-.br
-\fBSESSIONOBJ AxisKey\fP \fIaxis operation\fP
-.br
-\fBSESSIONOBJ AxisLabel\fP \fIkey\fP
 .br
 \fBSESSIONOBJ BackgroundError\fP \fImessage options\fP
 .br
@@ -747,7 +811,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ SaveSnapshot\fP \fIwindow\fP
 .br
-\fBSESSIONOBJ SelectAxis\fP \fItrace targets selected\fP
+\fBSESSIONOBJ SelectAxis\fP \fItrace targets selected ?operation?\fP
 .br
 \fBSESSIONOBJ setFonts\fP
 .br
@@ -755,7 +819,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ setTheme\fP
 .br
-\fBSESSIONOBJ SetTraceAxis\fP \fItrace axis\fP
+\fBSESSIONOBJ SetTraceAxis\fP \fItrace axis operation\fP
 .br
 \fBSESSIONOBJ SetWindowGeometry\fP
 .br
@@ -1402,6 +1466,14 @@ choosing a value commits a list selection, and Escape cancels the edit\&. A reje
 open for correction and the diagnostic goes to the console\&. Boolean fields and choices use
 true and false\&. Numeric fields such as the RAW plot index retain their original values\&.
 .PP
+Every choice editor uses \fIFilterCombobox\fP\&. Opening a choice from the table selects
+the current text\&. Type directly in that field to filter the popup, even for two choices\&.
+Use a substring or wildcard pattern as in selection dialogs\&. Up and Down move through
+matches\&. Return after typing or navigating accepts the highlighted match\&. Opening
+and pressing Return alone preserves inheritance\&. With no matches, Return leaves the
+search open\&. Click outside or press Escape to restore the draft, then Escape to cancel
+editing\&. Search text never becomes a property value\&.
+.PP
 The Axis row, its dropdown and the X and Y trace rows show the same Tcl list paths
 as commands and recordings, for example tran\&.raw plot0 v(vdd)\&. Braces preserve names
 containing spaces\&. Only graph labels use arrows as separators\&.
@@ -1413,7 +1485,7 @@ containing spaces\&. Only graph labels use arrows as separators\&.
 ├──────────┼────────────────────────────────────────────────────────┼───────────────────────────────────────────┤
 │ Source   │ Name when renaming is enabled                          │ data rename                               │
 │ RAW plot │ None                                                   │ Read-only metadata                        │
-│ Trace    │ Calculation name and display axis override             │ trace rename, trace axis                  │
+│ Trace    │ Calculation name, axis and complex X representation    │ trace rename, trace axis                  │
 │ Plot     │ Title, inheritance, legend, grid and label settings    │ plot rename, plot inherit, plot configure │
 │ Plot     │ Crosshair mode, closest format and search options      │ view crosshairs                           │
 │ Element  │ Legend label, visibility, line and symbol style        │ element configure                         │
@@ -1438,24 +1510,28 @@ live target, both the address and the field list are empty\&.
 .PP
 .RS 4n
 .nf
-┌────────────────────────────────┬─────────────────────────────────────────────────────────────────┐
-│ Command                        │ Result or action                                                │
-├────────────────────────────────┼─────────────────────────────────────────────────────────────────┤
-│ session propertytarget         │ Current arguments for session properties, including any track   │
-│ session propertylist           │ Field keys in display order, including read-only rows           │
-│ session propertyinfo field     │ Row label, committed value, editability, choices and edit state │
-│ session editproperty field     │ Reveal the sheet and open a writable field                      │
-│ session propertydraft ?value?  │ Read or replace the active text or choice key                   │
-│ session commitproperty ?value? │ Submit the current draft or supply text or a choice key         │
-│ session cancelproperty         │ Discard the draft if present                                    │
-│ session resetproperties        │ Use the sheet's Reset action where available                    │
-└────────────────────────────────┴─────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────┬─────────────────────────────────────────────────────────────────┐
+│ Command                          │ Result or action                                                │
+├──────────────────────────────────┼─────────────────────────────────────────────────────────────────┤
+│ session propertytarget           │ Current arguments for session properties, including any track   │
+│ session propertylist             │ Field keys in display order, including read-only rows           │
+│ session propertyinfo field       │ Row label, committed value, editability, choices and edit state │
+│ session editproperty field       │ Reveal the sheet and open a writable field                      │
+│ session propertyfilter ?pattern? │ Read or set the filter of the active choice editor              │
+│ session propertychoices          │ Matching public keys in their original order                    │
+│ session propertydraft ?value?    │ Read or replace the active text or choice key                   │
+│ session commitproperty ?value?   │ Submit the current draft or supply text or a choice key         │
+│ session cancelproperty           │ Discard the draft if present                                    │
+│ session resetproperties          │ Use the sheet's Reset action where available                    │
+└──────────────────────────────────┴─────────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
 session propertyinfo returns a dictionary with label, value, editable, choices and
 editing\&. While editing, draft holds the pending input\&. Use keys from choices to make
 explicit selections\&. An unknown choice raises an error without changing the draft\&.
+session propertyinfo always includes the full choice list\&. Filtering changes only
+the visible subset\&. Clearing the pattern with session propertyfilter {} restores it\&.
 Reading an inherited trace axis and committing it unchanged preserves inheritance\&.
 Setting the draft to the effective trace path counts as an explicit choice, even if the
 label stays the same\&. Committing that choice pins the axis\&. Use default to restore
@@ -2446,6 +2522,14 @@ ModalDialog \&.axes -spec $spec -applycommand [namespace code {my UseAxes}]
 .fi
 .RE
 .PP
+Selection forms use \fIFilteredList\fP\&. Set filter false in the specification to omit
+the search box\&. Matching ignores case\&. Plain text matches anywhere in a label\&. With
+* (zero or more characters) or ? (one character), the pattern matches the whole
+label\&. Brackets and backslashes are literal, so bus[3] finds that exact bus index\&.
+An empty pattern restores all choices\&. Filtering preserves selections outside the
+visible set\&. The bulk buttons affect visible rows only\&. Use dialog draft {} to clear
+the entire selection\&. The Inspector uses the same matching rules\&.
+.PP
 \fBInspecting and operating a form\fR
 .PP
 The dialog ensemble follows the current grab within the session\&. It handles application
@@ -2455,25 +2539,29 @@ Native file choosers, TkCon windows and Graphtoolbar export dialogs have their o
 .PP
 .RS 4n
 .nf
-┌──────────────────────┬────────────────────────────────────────────────────────────┐
-│ Command              │ Effect                                                     │
-├──────────────────────┼────────────────────────────────────────────────────────────┤
-│ dialog info          │ Read the form, or an empty dictionary when idle            │
-│ dialog choices       │ Read choice keys and labels in display order               │
-│ dialog draft ?value? │ Read or replace text or the complete list of selected keys │
-│ dialog select key    │ Replace the selection with one key                         │
-│ dialog toggle key    │ Toggle one key, respecting the selection mode              │
-│ dialog selectall     │ Select every key on a multiple-selection form              │
-│ dialog clear         │ Deselect all keys in either selection mode                 │
-│ dialog accept        │ Run the OK callback and close on success                   │
-│ dialog cancel        │ Discard the form without applying it\&. Safe when idle       │
-└──────────────────────┴────────────────────────────────────────────────────────────┘
+┌───────────────────────────────┬────────────────────────────────────────────────────────────┐
+│ Command                       │ Effect                                                     │
+├───────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ dialog info                   │ Read the form, or an empty dictionary when idle            │
+│ dialog filter ?pattern?       │ Read or set the label filter                               │
+│ dialog visible                │ Read matching keys and labels in display order             │
+│ dialog representation ?value? │ Read or set the secondary choice when available            │
+│ dialog choices                │ Read choice keys and labels in display order               │
+│ dialog draft ?value?          │ Read or replace text or the complete list of selected keys │
+│ dialog select key             │ Replace the selection with one key                         │
+│ dialog toggle key             │ Toggle one key, respecting the selection mode              │
+│ dialog selectall              │ Select all visible keys in multiple mode                   │
+│ dialog clear                  │ Clear visible keys in multiple mode or the single choice   │
+│ dialog accept                 │ Run the OK callback and close on success                   │
+│ dialog cancel                 │ Discard the form without applying it\&. Safe when idle       │
+└───────────────────────────────┴────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
 dialog info returns type, title, label, draft, message, oktext and canceltext\&.
-A selection form also reports multiple and choices\&. Use the dictionary keys to select
-rows, since labels may repeat\&. A selection draft is always a list of keys in display order,
+A selection form also reports multiple, choices, filter and visible\&. Forms with
+a secondary selector report representations and the current representation\&.
+Use the dictionary keys to select rows, since labels may repeat\&. A selection draft is always a list of keys in display order,
 even for one choice\&. Invalid keys and excess choices leave the previous selection intact\&.
 .PP
 With a compatible CSV source already loaded, choose a trace as follows\&.
@@ -2663,7 +2751,34 @@ X vectors, element names and pen assignments do not participate in the lookup\&.
 .PP
 Right-click a trace and choose \fBChange axis\&.\&.\&.\fP\&. The single-selection dialog lists current
 compatible traces of the same length across RAW plots, CSV files and calculations\&. Each choice shows
-the full path\&. Opening the dialog reads metadata only\&. Choose \fBDefault\fP to clear the override\&.
+the full path once\&. Opening the dialog reads metadata only\&. Choose \fBDefault\fP to clear the override\&.
+Selecting an explicit complex trace enables \fBRepresentation\fP\&. New selections start at
+real\&. Reopening an existing override restores its projection\&. Real and default choices
+need no projection\&. The dialog submits both parts in one trace axis operation\&.
+.PP
+The Inspector uses a plain \fBAxis\fP row and a separate \fBX representation\fP row\&.
+Choosing a new complex axis commits real immediately\&. The second row is editable
+only for explicit complex axes\&. Each accepted edit records one complete command\&.
+Filter changes and navigation stay out of the recording\&.
+.PP
+.RS 4n
+.nf
+trace editaxis {ac\&.raw plot0 v(1)}
+dialog filter {*v(?)}
+set matches [dialog visible]
+dialog select {ac\&.raw plot0 v(2)}
+dialog representation mag
+dialog accept
+
+session properties trace {ac\&.raw plot0 v(1)}
+session editproperty axis
+session propertyfilter frequency
+set matchingKeys [session propertychoices]
+session cancelproperty
+session editproperty axisrepresentation
+session commitproperty ph
+.fi
+.RE
 .PP
 Use the same operation in the application console\&. Both arguments are literal Tcl lists\&.
 The second argument can also be the word default\&. Use -representation real|imag|mag|ph
@@ -3778,6 +3893,483 @@ Treeview subcommand and its arguments\&.
 The result of the treeview command\&.
 .PP
 .RS -4n
+\fBFilterCombobox\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Supply -values at construction\&. The field doubles as a search entry and
+\fIFilteredList\fP keeps the original indices\&. Opening, filtering and dismissing
+the popup preserve the draft\&. Accepting an item sets current and emits
+<<ComboboxSelected>>\&. The host decides how to commit that value\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+accept
+Accept the highlighted match, if any\&.
+.TP
+current
+Get or stage an original choice index, independent of any typed label\&.
+.TP
+draft
+Return the staged label even while the field displays a pattern\&.
+.TP
+filter
+Read or change the filter independently of the current index\&.
+.TP
+hasCandidate
+Opening the list alone must not pin an inherited property on Return\&.
+.TP
+Highlight
+Highlight a visible match without selecting a new property value\&.
+.TP
+Outside
+Close on a press outside the popup\&.
+.TP
+Pick
+Accept a visible item using its original index\&.
+.TP
+post
+Fit the widest label inside the work area, opening above when needed\&.
+.TP
+posted
+Return whether the live choice list is open\&.
+.TP
+Search
+Filter live edits including paste and deletion\&.
+.TP
+\fIset\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Stage the initial display label, which may be outside the list\&.
+.TP
+Stage
+Update the actual draft without treating widget writes as search input\&.
+.TP
+Step
+Navigate visible matches with keyboard focus in the input\&.
+.TP
+\fIunknown\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Forward ordinary ttk operations to the readonly face\&.
+.TP
+unpost
+Dismiss the popup without changing the draft\&.
+.TP
+visible
+Return matching original indices\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Keep a stable draft while filtering from the inline field\&.
+.RS 4n
+\fBFilterCombobox create OBJNAME\fP \fIw ?args?\fP
+.br
+\fBFilterCombobox new\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Inline editor pathname\&.
+.TP
+args
+Ordered display labels supplied through -values\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Release a posted grab even when the table removes its editor\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBaccept\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Accept the highlighted match, if any\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ accept\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBcurrent\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Get or stage an original choice index, independent of any typed label\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ current\fP \fI?index?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Optional zero-based index into the original values\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBdraft\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Return the staged label even while the field displays a pattern\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ draft\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBfilter\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Read or change the filter independently of the current index\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ filter\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Optional pattern\&.
+.RE
+.PP
+.RS -4n
+\fBhasCandidate\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Opening the list alone must not pin an inherited property on Return\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ hasCandidate\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBHighlight\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Highlight a visible match without selecting a new property value\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ Highlight\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBOutside\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Close on a press outside the popup\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ Outside\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Screen X\&.
+.TP
+y
+Screen Y\&.
+.RE
+.PP
+.RS -4n
+\fBPick\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Accept a visible item using its original index\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ Pick\fP \fI?x? ?y?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Optional pointer X\&. Optional, default ""\&.
+.TP
+y
+Optional pointer Y\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBpost\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Fit the widest label inside the work area, opening above when needed\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ post\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBposted\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Return whether the live choice list is open\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ posted\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBSearch\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Filter live edits including paste and deletion\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ Search\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Text variable trace arguments\&.
+.RE
+.PP
+.RS -4n
+\fBset\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Stage the initial display label, which may be outside the list\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ set\fP \fIvalue\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Property display text\&.
+.RE
+.PP
+.RS -4n
+\fBStage\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Update the actual draft without treating widget writes as search input\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ Stage\fP \fIoperation value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Native set or current command\&.
+.TP
+value
+Display text or original index\&.
+.RE
+.PP
+.RS -4n
+\fBStep\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Navigate visible matches with keyboard focus in the input\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ Step\fP \fIdirection\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+direction
+One for Down or negative one for Up\&.
+.RE
+.PP
+.RS -4n
+\fBunknown\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Forward ordinary ttk operations to the readonly face\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ unknown\fP \fImethod ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+method
+Widget operation such as current, get or configure\&.
+.TP
+args
+Arguments to the operation\&.
+.RE
+.PP
+.RS -4n
+\fBunpost\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Dismiss the popup without changing the draft\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ unpost\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBvisible\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Return matching original indices\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ visible\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBFilteredList\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Supply an ordered -choices dictionary of IDs to labels\&. The tree keeps one
+stable row per ID, including when labels repeat\&. filter changes row visibility
+and visible returns matching IDs\&. Set -multiple true for toggle selection
+or -filter false for a compact list without a search entry\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+EnterList
+Move from the search entry to the focused match\&.
+.TP
+filter
+Read or replace the search pattern\&. An empty string restores the full list\&.
+.TP
+Match
+Hide unmatched rows without changing the selection or its order\&.
+.TP
+rows
+Return the complete mapping of tree rows to caller IDs\&.
+.TP
+visible
+Return matching IDs in display order, including duplicate labels\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::FilteredList)
+.RE
+.PP
+Build a searchable tree with stable private row IDs\&.
+.RS 4n
+\fBFilteredList create OBJNAME\fP \fIw ?args?\fP
+.br
+\fBFilteredList new\fP \fIw ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+w
+Frame pathname\&.
+.TP
+args
+Ordered -choices dictionary, -filter, -multiple and -height\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::FilteredList)
+.RE
+.PP
+Remove the filter trace before releasing the tree\&.
+.RS 4n
+\fBFILTEREDLISTOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBEnterList\fR (::spicetracesurfer::gui::FilteredList)
+.RE
+.PP
+Move from the search entry to the focused match\&.
+.RS 4n
+\fBFILTEREDLISTOBJ EnterList\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBfilter\fR (::spicetracesurfer::gui::FilteredList)
+.RE
+.PP
+Read or replace the search pattern\&. An empty string restores the full list\&.
+.RS 4n
+\fBFILTEREDLISTOBJ filter\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Optional case-insensitive substring or wildcard expression\&.
+.RE
+.PP
+.RS -4n
+\fBMatch\fR (::spicetracesurfer::gui::FilteredList)
+.RE
+.PP
+Hide unmatched rows without changing the selection or its order\&.
+.RS 4n
+\fBFILTEREDLISTOBJ Match\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Tk variable trace arguments\&.
+.RE
+.PP
+.RS -4n
+\fBrows\fR (::spicetracesurfer::gui::FilteredList)
+.RE
+.PP
+Return the complete mapping of tree rows to caller IDs\&.
+.RS 4n
+\fBFILTEREDLISTOBJ rows\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBvisible\fR (::spicetracesurfer::gui::FilteredList)
+.RE
+.PP
+Return matching IDs in display order, including duplicate labels\&.
+.RS 4n
+\fBFILTEREDLISTOBJ visible\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBIcons\fR (::spicetracesurfer::gui)
 .RE
 .PP
@@ -3994,7 +4586,7 @@ Linear intensity in the range zero to one\&.
 .RE
 .PP
 Construct a one-shot dialog with a widget pathname, -spec dictionary and -applycommand
-command prefix\&. Call show to open it\&. The prefix receives one argument, either the entry
+command prefix\&. Call show to open it\&. The first callback argument is either the entry
 text or a list of selected IDs in display order\&. Return normally to accept\&. Raise a Tcl error
 to display its message and keep the draft open\&. Cancel, Escape and the window close button
 discard the draft without calling the prefix\&. Closing destroys the dialog\&.
@@ -4006,6 +4598,10 @@ Labels may repeat\&. By default a click toggles a row\&. Set multiple to false f
 selection without bulk actions\&. An empty selection is valid unless the callback rejects it\&.
 Use describe to inspect the form and value to read its draft\&. The draft method
 replaces the input without submitting it\&. Use choose for selection gestures\&.
+filter defaults to true for selection forms\&. Optional representation on a
+single-selection form takes a dictionary with values, enabled (eligible IDs)
+and optional initial\&. This adds a second callback argument, the current option
+or an empty string for an ineligible ID\&. A new eligible ID selects the first value\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -4028,6 +4624,9 @@ Read the selection keys and their visible labels in display order\&.
 choose
 Apply a selection gesture using the same keys as the callback\&.
 .TP
+CreateRepresentation
+Attach a secondary choice to eligible IDs on single-selection forms\&.
+.TP
 CreateSelection
 Build a scrollable list with private row IDs and optional bulk actions\&.
 .TP
@@ -4037,14 +4636,26 @@ Return public form metadata and the current draft without changing focus\&.
 draft
 Replace the live draft without invoking the application callback\&.
 .TP
+filter
+Read or change a selection filter without changing the draft\&.
+.TP
+representation
+Read or set the secondary draft\&. An ineligible choice reads as empty\&.
+.TP
 show
 Centre the window over its owner and take a local grab without waiting for a result\&.
 .TP
 Submit
 Run the form callback once and close only after successful validation\&.
 .TP
+SyncRepresentation
+Preserve a staged choice across queued selection events for the same ID\&.
+.TP
 value
 Read the current draft without applying it\&.
+.TP
+visible
+Return matching IDs and labels in display order\&.
 .TP
 WindowDestroyed
 Release the dialog object if the window was destroyed externally\&.
@@ -4132,12 +4743,32 @@ Literal choice key for select and toggle\&. Optional, default ""\&.
 Selected keys in display order\&.
 .PP
 .RS -4n
+\fBCreateRepresentation\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Attach a secondary choice to eligible IDs on single-selection forms\&.
+.RS 4n
+\fBMODALDIALOGOBJ CreateRepresentation\fP \fIpane spec\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pane
+Filtered list pathname\&.
+.TP
+spec
+Values, enabled IDs and optional initial value\&.
+.RE
+.PP
+.RS -4n
 \fBCreateSelection\fR (::spicetracesurfer::gui::ModalDialog)
 .RE
 .PP
 Build a scrollable list with private row IDs and optional bulk actions\&.
 .RS 4n
-\fBMODALDIALOGOBJ CreateSelection\fP \fIf choices initial multiple\fP
+\fBMODALDIALOGOBJ CreateSelection\fP \fIf choices initial multiple filter\fP
 .br
 .RE
 .PP
@@ -4155,6 +4786,9 @@ List of initially selected IDs\&.
 .TP
 multiple
 Allow independent toggling of several choices\&.
+.TP
+filter
+Show the search entry above the choices\&.
 .RE
 .PP
 .RS -4n
@@ -4193,6 +4827,40 @@ Literal text or a list of selection keys\&.
 The new text or selected keys in display order\&.
 .PP
 .RS -4n
+\fBfilter\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Read or change a selection filter without changing the draft\&.
+.RS 4n
+\fBMODALDIALOGOBJ filter\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Optional pattern\&.
+.RE
+.PP
+.RS -4n
+\fBrepresentation\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Read or set the secondary draft\&. An ineligible choice reads as empty\&.
+.RS 4n
+\fBMODALDIALOGOBJ representation\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Optional value from the supplied list\&.
+.RE
+.PP
+.RS -4n
 \fBshow\fR (::spicetracesurfer::gui::ModalDialog)
 .RE
 .PP
@@ -4220,6 +4888,16 @@ Print a GUI error or propagate it to a command caller\&.
 .RE
 .PP
 .RS -4n
+\fBSyncRepresentation\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Preserve a staged choice across queued selection events for the same ID\&.
+.RS 4n
+\fBMODALDIALOGOBJ SyncRepresentation\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBvalue\fR (::spicetracesurfer::gui::ModalDialog)
 .RE
 .PP
@@ -4232,6 +4910,16 @@ Read the current draft without applying it\&.
 \fBReturn value\fR
 .PP
 Entry text or a list of selected IDs in tree order\&.
+.PP
+.RS -4n
+\fBvisible\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Return matching IDs and labels in display order\&.
+.RS 4n
+\fBMODALDIALOGOBJ visible\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBWindowDestroyed\fR (::spicetracesurfer::gui::ModalDialog)
@@ -8199,8 +8887,14 @@ Describe one row without exposing callbacks, widget names or model objects\&.
 Fields
 Return public row keys in display order\&.
 .TP
+FilterChoices
+Query or set the filter for the active dropdown\&.
+.TP
 FitTable
 Fill the viewport when the two columns fit and scroll the excess otherwise\&.
+.TP
+InputValue
+Keep transient filter text out of inspection, validation and recording\&.
 .TP
 MeasureTable
 Size each column for its widest literal value, including padding and the heading\&.
@@ -8219,9 +8913,6 @@ Read or set a TkTable pixel width and keep the canvas scroll region in sync\&.
 .TP
 SheetView
 Return viewport fractions after an optional movement\&.
-.TP
-SizeDropdown
-Widen the list at posting time without changing the embedded editor or table geometry\&.
 .TP
 Submit
 Compare against the stored or displayed value and close only after acceptance\&.
@@ -8474,12 +9165,39 @@ Return public row keys in display order\&.
 .RE
 .PP
 .RS -4n
+\fBFilterChoices\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Query or set the filter for the active dropdown\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ FilterChoices\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Optional pattern or a visible flag requesting the matching public keys\&.
+.RE
+.PP
+.RS -4n
 \fBFitTable\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
 Fill the viewport when the two columns fit and scroll the excess otherwise\&.
 .RS 4n
 \fBPROPERTYEDITOROBJ FitTable\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBInputValue\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Keep transient filter text out of inspection, validation and recording\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ InputValue\fP
 .br
 .RE
 .PP
@@ -8569,28 +9287,6 @@ X for the canvas or y for TkTable\&.
 request
 Validated Tk scrolling arguments\&.
 .RE
-.PP
-.RS -4n
-\fBSizeDropdown\fR (::spicetracesurfer::gui::PropertyEditor)
-.RE
-.PP
-Widen the list at posting time without changing the embedded editor or table geometry\&.
-.RS 4n
-\fBPROPERTYEDITOROBJ SizeDropdown\fP \fIinput\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-input
-Read-only combobox containing the current choices\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Tk uses the combobox style's postoffset when placing the X11 and Windows popdown\&.
-Measure with the listbox font since the entry can use a different font\&.
 .PP
 .RS -4n
 \fBSubmit\fR (::spicetracesurfer::gui::PropertyEditor)
@@ -8684,16 +9380,10 @@ ApplyProperty
 Route an edit through the normal command, validation and recording machinery\&.
 .TP
 AxisCandidates
-Enumerate compatible trace and representation pairs without reading samples\&.
+Enumerate each compatible path once without reading vector samples\&.
 .TP
 AxisChoices
-Map picker keys to labels in tree order\&.
-.TP
-AxisKey
-Keep plain paths for real axes and implicit RAW frequency projections\&.
-.TP
-AxisLabel
-Format a picker key without parsing user-supplied names\&.
+Map plain path keys to labels in tree order\&.
 .TP
 BackgroundError
 Handle uncaught binding and asynchronous errors for the lifetime of this session\&.
@@ -8768,7 +9458,7 @@ destroy
 Keep the evaluator and its result source alive until the running script returns\&.
 .TP
 EditAxis
-Offer public trace paths while retaining object identities for the callback\&.
+Offer plain paths and a separate projection selector for complex candidates\&.
 .TP
 EditName
 Check permission before revealing the tree and starting an inline edit\&.
@@ -9005,7 +9695,7 @@ setTheme
 Apply the selected theme to the existing menus, tooltips and embedded console\&.
 .TP
 SetTraceAxis
-Submit an axis edit from the inspector or the tree dialog\&.
+Submit one axis command from the inspector or dialog\&.
 .TP
 SetWindowGeometry
 Set the normal and minimum sizes while the window is still withdrawn\&.
@@ -9180,7 +9870,7 @@ True when accepted\&. Report a rejection once and leave the editor open\&.
 \fBAxisCandidates\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Enumerate compatible trace and representation pairs without reading samples\&.
+Enumerate each compatible path once without reading vector samples\&.
 .RS 4n
 \fBSESSIONOBJ AxisCandidates\fP \fItrace\fP
 .br
@@ -9197,7 +9887,7 @@ Waveform being edited\&.
 \fBAxisChoices\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Map picker keys to labels in tree order\&.
+Map plain path keys to labels in tree order\&.
 .RS 4n
 \fBSESSIONOBJ AxisChoices\fP \fItrace\fP
 .br
@@ -9208,43 +9898,6 @@ Map picker keys to labels in tree order\&.
 .TP
 trace
 Inspected trace\&.
-.RE
-.PP
-.RS -4n
-\fBAxisKey\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Keep plain paths for real axes and implicit RAW frequency projections\&.
-.RS 4n
-\fBSESSIONOBJ AxisKey\fP \fIaxis operation\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-axis
-Candidate trace, possibly empty\&.
-.TP
-operation
-Effective projection or empty\&.
-.RE
-.PP
-.RS -4n
-\fBAxisLabel\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Format a picker key without parsing user-supplied names\&.
-.RS 4n
-\fBSESSIONOBJ AxisLabel\fP \fIkey\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-key
-Plain path or qualified projection\&.
 .RE
 .PP
 .RS -4n
@@ -9642,7 +10295,7 @@ Keep the evaluator and its result source alive until the running script returns\
 \fBEditAxis\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Offer public trace paths while retaining object identities for the callback\&.
+Offer plain paths and a separate projection selector for complex candidates\&.
 .RS 4n
 \fBSESSIONOBJ EditAxis\fP \fItrace\fP
 .br
@@ -11088,7 +11741,7 @@ PlotWindow owning the graph\&.
 .PP
 Resolve the original objects at acceptance even after a source rename\&.
 .RS 4n
-\fBSESSIONOBJ SelectAxis\fP \fItrace targets selected\fP
+\fBSESSIONOBJ SelectAxis\fP \fItrace targets selected ?operation?\fP
 .br
 .RE
 .PP
@@ -11099,10 +11752,13 @@ trace
 Trace being edited\&.
 .TP
 targets
-Public choice keys mapped to the objects offered at opening\&.
+Public keys mapped to the objects offered at opening\&.
 .TP
 selected
-Single trace path or the default entry\&.
+Single key or default\&.
+.TP
+operation
+Projection for an explicit complex trace\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -11146,9 +11802,9 @@ Apply the selected theme to the existing menus, tooltips and embedded console\&.
 \fBSetTraceAxis\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Submit an axis edit from the inspector or the tree dialog\&.
+Submit one axis command from the inspector or dialog\&.
 .RS 4n
-\fBSESSIONOBJ SetTraceAxis\fP \fItrace axis\fP
+\fBSESSIONOBJ SetTraceAxis\fP \fItrace axis operation\fP
 .br
 .RE
 .PP
@@ -11159,7 +11815,10 @@ trace
 Trace object resolved at commit time\&.
 .TP
 axis
-Picker key, including the optional representation\&.
+Literal path or default\&.
+.TP
+operation
+Optional projection for complex data\&.
 .RE
 .PP
 .RS -4n

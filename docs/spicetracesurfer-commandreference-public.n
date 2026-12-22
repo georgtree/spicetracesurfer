@@ -155,13 +155,19 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdialog draft\fP \fI?value?\fP
 .br
+\fBdialog filter\fP \fI?pattern?\fP
+.br
 \fBdialog info\fP
+.br
+\fBdialog representation\fP \fI?value?\fP
 .br
 \fBdialog select\fP \fIkey\fP
 .br
 \fBdialog selectall\fP
 .br
 \fBdialog toggle\fP \fIkey\fP
+.br
+\fBdialog visible\fP
 .br
 \fBelement\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -381,9 +387,13 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession propertyactive\fP
 .br
+\fBsession propertychoices\fP
+.br
 \fBsession propertycolumn\fP \fIcolumn ?-width pixels?\fP
 .br
 \fBsession propertydraft\fP \fI?value?\fP
+.br
+\fBsession propertyfilter\fP \fI?pattern?\fP
 .br
 \fBsession propertyinfo\fP \fIfield\fP
 .br
@@ -2074,22 +2084,31 @@ Close the active application form without invoking the callback\&.
 List available choices on the current selection form\&.
 .TP
 \fIclear\fP
-Deselect all choices in either selection mode\&. Use an empty draft to clear text\&.
+Clear visible choices in multiple mode or clear a single selection\&.
 .TP
 \fIdraft\fP
 Read or replace the entire draft without submitting it\&.
 .TP
+\fIfilter\fP
+Change the selection filter without discarding hidden selections\&.
+.TP
 \fIinfo\fP
 Inspect the active application form without changing its grab or focus\&.
+.TP
+\fIrepresentation\fP
+Read or set the secondary choice on a single-selection form\&.
 .TP
 \fIselect\fP
 Replace the selection with one choice\&.
 .TP
 \fIselectall\fP
-Select every choice on a multiple-selection form\&.
+Select all visible choices on a multiple-selection form\&.
 .TP
 \fItoggle\fP
 Toggle a choice\&. Adding a key in single-selection mode replaces the previous one\&.
+.TP
+\fIvisible\fP
+Read the filtered subset of dialog choices\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -2159,7 +2178,7 @@ A dictionary mapping literal keys to labels in display order\&.
 \fBdialog clear\fR (::commandReference::public)
 .RE
 .PP
-Deselect all choices in either selection mode\&. Use an empty draft to clear text\&.
+Clear visible choices in multiple mode or clear a single selection\&.
 .RS 4n
 \fBdialog clear\fP
 .br
@@ -2167,7 +2186,7 @@ Deselect all choices in either selection mode\&. Use an empty draft to clear tex
 .PP
 \fBReturn value\fR
 .PP
-An empty list\&.
+Remaining selection\&. Use an empty draft to clear every key\&.
 .PP
 .RS -4n
 \fBdialog draft\fR (::commandReference::public)
@@ -2191,6 +2210,27 @@ Entry text or a list of choice keys\&. Omit to query\&.
 The entry text or selected keys in display order\&.
 .PP
 .RS -4n
+\fBdialog filter\fR (::commandReference::public)
+.RE
+.PP
+Change the selection filter without discarding hidden selections\&.
+.RS 4n
+\fBdialog filter\fP \fI?pattern?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pattern
+Optional substring or wildcard expression\&. Empty restores all choices\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The current filter\&.
+.PP
+.RS -4n
 \fBdialog info\fR (::commandReference::public)
 .RE
 .PP
@@ -2204,6 +2244,27 @@ Inspect the active application form without changing its grab or focus\&.
 .PP
 An empty dictionary when idle\&. Otherwise type, title, label, draft, message,
 oktext and canceltext\&. Selection forms also include multiple and choices\&.
+.PP
+.RS -4n
+\fBdialog representation\fR (::commandReference::public)
+.RE
+.PP
+Read or set the secondary choice on a single-selection form\&.
+.RS 4n
+\fBdialog representation\fP \fI?value?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Optional representation, e\&.g\&. real, imag, mag or ph for complex X\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current value or empty if disabled\&.
 .PP
 .RS -4n
 \fBdialog select\fR (::commandReference::public)
@@ -2230,7 +2291,7 @@ A one-item list containing the selected key\&.
 \fBdialog selectall\fR (::commandReference::public)
 .RE
 .PP
-Select every choice on a multiple-selection form\&.
+Select all visible choices on a multiple-selection form\&.
 .RS 4n
 \fBdialog selectall\fP
 .br
@@ -2238,7 +2299,7 @@ Select every choice on a multiple-selection form\&.
 .PP
 \fBReturn value\fR
 .PP
-All keys in display order\&.
+Selected keys in display order, including hidden selections\&.
 .PP
 .RS -4n
 \fBdialog toggle\fR (::commandReference::public)
@@ -2260,6 +2321,20 @@ Literal key from dialog choices\&.
 \fBReturn value\fR
 .PP
 Selected keys in display order\&.
+.PP
+.RS -4n
+\fBdialog visible\fR (::commandReference::public)
+.RE
+.PP
+Read the filtered subset of dialog choices\&.
+.RS 4n
+\fBdialog visible\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Ordered dictionary of matching keys and labels\&.
 .PP
 .RS -4n
 \fBelement\fR (::commandReference::public)
@@ -4879,11 +4954,17 @@ Reveal and activate a property without opening an editor\&.
 \fIpropertyactive\fP
 Return the active row key or an empty string\&.
 .TP
+\fIpropertychoices\fP
+Read the matching public keys of the active property dropdown\&.
+.TP
 \fIpropertycolumn\fP
 Read or adjust the requested column width on this sheet\&.
 .TP
 \fIpropertydraft\fP
 Read or replace the active property draft without applying it\&.
+.TP
+\fIpropertyfilter\fP
+Read or change the filter without changing the draft or committing a value\&.
 .TP
 \fIpropertyinfo\fP
 Read a field without opening its editor\&.
@@ -5269,6 +5350,20 @@ Return the active row key or an empty string\&.
 .RE
 .PP
 .RS -4n
+\fBsession propertychoices\fR (::commandReference::public)
+.RE
+.PP
+Read the matching public keys of the active property dropdown\&.
+.RS 4n
+\fBsession propertychoices\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Choice keys in display order\&. Use propertyinfo for the complete list\&.
+.PP
+.RS -4n
 \fBsession propertycolumn\fR (::commandReference::public)
 .RE
 .PP
@@ -5312,6 +5407,27 @@ Invalid choices leave the current draft unchanged\&. Text validation runs on sub
 \fBReturn value\fR
 .PP
 Entry text or a choice key\&. Raises an error without an active property editor\&.
+.PP
+.RS -4n
+\fBsession propertyfilter\fR (::commandReference::public)
+.RE
+.PP
+Read or change the filter without changing the draft or committing a value\&.
+.RS 4n
+\fBsession propertyfilter\fP \fI?pattern?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pattern
+Optional substring or wildcard expression\&. Empty restores all choices\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current pattern for the active choice editor\&.
 .PP
 .RS -4n
 \fBsession propertyinfo\fR (::commandReference::public)

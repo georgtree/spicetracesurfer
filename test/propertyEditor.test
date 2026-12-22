@@ -174,6 +174,147 @@ test propertyEditor-reset-1.1 {reset is optional, cancels drafts and follows cal
 } -cleanup {
     destroy .sheet
 } -result {{} grid 0 original {} current}
+test propertyEditor-2.1 {filter typing, no match and Escape preserve the draft, Return uses the original index} \
+        -constraints displayAvailable -setup {
+    ::sheettest::setup
+    set spec [list mapped [list dict create a One b Two c Three d Four e Five f {bus[2]}] b b]
+    .sheet display Example [dict create axis [list Axis Two $spec]] ::sheettest::submit
+    update
+    set input [.sheet edit axis]
+    update
+    event generate $input <ButtonPress-1>
+    event generate $input <ButtonRelease-1>
+    update
+    set entry $input
+} -body {
+    $entry delete 0 end
+    $entry insert end missing
+    event generate $entry <Return>
+    update
+    set result [list [$input visible] [$input draft] $::submitted]
+    event generate $entry <Escape>
+    update
+    lappend result [grab current .] [$input current] $::submitted
+    event generate $input <Down>
+    update
+    $entry delete 0 end
+    $entry insert end {[2]}
+    lappend result [$input visible]
+    event generate $entry <Return>
+    update
+    lappend result $::submitted [winfo exists $input] [grab current .]
+} -cleanup {
+    destroy .sheet
+} -result {{} Two {} {} 1 {} 5 {axis f} 0 {}}
+
+test propertyEditor-2.2 {compact choice popup uses the mouse without a search entry} \
+        -constraints displayAvailable -setup {
+    ::sheettest::setup
+    set input [.sheet edit mode]
+    update
+    $input post
+    update
+    set tree $input.popdown.list.choices
+} -body {
+    set result [list [winfo exists $input.popdown.list.filter]]
+    lassign [$tree bbox [lindex [$tree children {}] 1]] x y w h
+    foreach event {<ButtonPress-1> <ButtonRelease-1>} {
+        event generate $tree $event -x [expr {$x + 5}] -y [expr {$y + $h/2}]
+    }
+    update
+    lappend result $::submitted [winfo exists $input] [grab current .]
+} -cleanup {
+    destroy .sheet
+} -result {0 {mode {long name}} 0 {}}
+
+
+test propertyEditor-2.3 {inline typing on short lists keeps the original draft on dismissal} \
+        -constraints displayAvailable -setup {
+    ::sheettest::setup
+    set input [.sheet edit mode]
+    update
+    focus -force $input
+    update
+} -body {
+    event generate $input <Key-l>
+    update
+    set info [namespace eval [info object namespace .sheet] {my FieldInfo mode}]
+    set result [list [$input get] [$input filter] [$input visible] [$input posted] [dict get $info draft]]
+    event generate $input.popdown <ButtonPress-1> -rootx 0 -rooty 0
+    update
+    lappend result [$input get] [$input filter] [$input posted] [grab current .] $::submitted
+    focus -force $input
+    update
+    event generate $input <Key-l>
+    update
+    event generate $input <Return>
+    update
+    lappend result $::submitted
+} -cleanup {
+    destroy .sheet
+} -result {l l 1 true short short {} false {} {} {mode {long name}}}
+
+test propertyEditor-2.4 {opening from the table and navigating matches preserves duplicate label keys} \
+        -constraints displayAvailable -setup {
+    set table [::sheettest::setup]
+    set spec [list mapped [list dict create a Same b Other c Same] a a]
+    .sheet display Example [dict create axis [list Axis Same $spec]] ::sheettest::submit
+    update
+    $table activate 1,1
+    focus -force $table
+    update
+    event generate $table <F2>
+    update
+    set input $table.input
+} -body {
+    set result [list [$input posted] [$input selection present] [expr {[focus] eq $input}]]
+    event generate $input <Key-s>
+    event generate $input <Down>
+    update
+    lappend result [$input visible] [$input current] [$input get]
+    event generate $input <Return>
+    update
+    lappend result $::submitted
+} -cleanup {
+    destroy .sheet
+} -result {true 1 1 {0 2} 0 s {axis c}}
+
+test propertyEditor-2.5 {an exact filter match is never submitted as a choice by a command} \
+        -constraints displayAvailable -setup {
+    ::sheettest::setup
+    set input [.sheet edit mode]
+    update
+} -body {
+    $input filter {long name}
+    set result [list [$input get] [$input current] [$input draft]]
+    .sheet commit
+    lappend result $::submitted [.sheet value mode]
+} -cleanup {
+    destroy .sheet
+} -result {{long name} 0 short {} short}
+
+
+test propertyEditor-2.6 {Return on opening an inherited choice does not pin the visible value} \
+        -constraints displayAvailable -setup {
+    set table [::sheettest::setup]
+    set spec [list mapped [list dict create default Default t Time] t default]
+    .sheet display Example [dict create axis [list Axis Time $spec]] ::sheettest::submit
+    update
+    $table activate 1,1
+    focus -force $table
+    update
+    event generate $table <F2>
+    update
+} -body {
+    set input $table.input
+    set result [list [$input posted] [$input get]]
+    event generate $input <Return>
+    update
+    lappend result $::submitted [winfo exists $input] [grab current .]
+} -cleanup {
+    destroy .sheet
+} -result {true Time {} 0 {}}
+
 
 cleanupTests
 if {[testConstraint displayAvailable]} {

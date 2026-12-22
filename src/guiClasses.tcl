@@ -543,6 +543,14 @@ namespace eval ::spicetracesurfer::gui {
         open for correction and the diagnostic goes to the console. Boolean fields and choices use
         `true` and `false`. Numeric fields such as the RAW plot index retain their original values.
 
+        Every choice editor uses [FilterCombobox]. Opening a choice from the table selects
+        the current text. Type directly in that field to filter the popup, even for two choices.
+        Use a substring or wildcard pattern as in selection dialogs. Up and Down move through
+        matches. Return after typing or navigating accepts the highlighted match. Opening
+        and pressing Return alone preserves inheritance. With no matches, Return leaves the
+        search open. Click outside or press Escape to restore the draft, then Escape to cancel
+        editing. Search text never becomes a property value.
+
         The Axis row, its dropdown and the X and Y trace rows show the same Tcl list paths
         as commands and recordings, for example `tran.raw plot0 v(vdd)`. Braces preserve names
         containing spaces. Only graph labels use arrows as separators.
@@ -551,7 +559,7 @@ namespace eval ::spicetracesurfer::gui {
         |------------|--------------------------------------------------------|-------------------------------------------------|
         | Source     | Name when renaming is enabled                          | `data rename`                                   |
         | RAW plot   | None                                                   | Read-only metadata                              |
-        | Trace      | Calculation name and display axis override             | `trace rename`, `trace axis`                    |
+        | Trace      | Calculation name, axis and complex X representation    | `trace rename`, `trace axis`                    |
         | Plot       | Title, inheritance, legend, grid and label settings    | `plot rename`, `plot inherit`, `plot configure` |
         | Plot       | Crosshair mode, closest format and search options      | `view crosshairs`                               |
         | Element    | Legend label, visibility, line and symbol style        | `element configure`                             |
@@ -571,20 +579,24 @@ namespace eval ::spicetracesurfer::gui {
         pending changes without switching pages. A rename updates the address immediately. With no
         live target, both the address and the field list are empty.
 
-        | Command                           | Result or action                                                |
-        |-----------------------------------|-----------------------------------------------------------------|
-        | `session propertytarget`          | Current arguments for `session properties`, including any track |
-        | `session propertylist`            | Field keys in display order, including read-only rows           |
-        | `session propertyinfo field`      | Row label, committed value, editability, choices and edit state |
-        | `session editproperty field`      | Reveal the sheet and open a writable field                      |
-        | `session propertydraft ?value?`   | Read or replace the active text or choice key                   |
-        | `session commitproperty ?value?`  | Submit the current draft or supply text or a choice key         |
-        | `session cancelproperty`          | Discard the draft if present                                    |
-        | `session resetproperties`         | Use the sheet's Reset action where available                    |
+        | Command                            | Result or action                                                |
+        |------------------------------------|-----------------------------------------------------------------|
+        | `session propertytarget`           | Current arguments for `session properties`, including any track |
+        | `session propertylist`             | Field keys in display order, including read-only rows           |
+        | `session propertyinfo field`       | Row label, committed value, editability, choices and edit state |
+        | `session editproperty field`       | Reveal the sheet and open a writable field                      |
+        | `session propertyfilter ?pattern?` | Read or set the filter of the active choice editor              |
+        | `session propertychoices`          | Matching public keys in their original order                    |
+        | `session propertydraft ?value?`    | Read or replace the active text or choice key                   |
+        | `session commitproperty ?value?`   | Submit the current draft or supply text or a choice key         |
+        | `session cancelproperty`           | Discard the draft if present                                    |
+        | `session resetproperties`          | Use the sheet's Reset action where available                    |
 
         `session propertyinfo` returns a dictionary with `label`, `value`, `editable`, `choices` and
         `editing`. While editing, `draft` holds the pending input. Use keys from `choices` to make
         explicit selections. An unknown choice raises an error without changing the draft.
+        `session propertyinfo` always includes the full choice list. Filtering changes only
+        the visible subset. Clearing the pattern with `session propertyfilter {}` restores it.
         Reading an inherited trace axis and committing it unchanged preserves inheritance.
         Setting the draft to the effective trace path counts as an explicit choice, even if the
         label stays the same. Committing that choice pins the axis. Use `default` to restore
@@ -1500,6 +1512,14 @@ namespace eval ::spicetracesurfer::gui {
         .axes show
         ```
 
+        Selection forms use [FilteredList]. Set `filter false` in the specification to omit
+        the search box. Matching ignores case. Plain text matches anywhere in a label. With
+        `*` (zero or more characters) or `?` (one character), the pattern matches the whole
+        label. Brackets and backslashes are literal, so `bus[3]` finds that exact bus index.
+        An empty pattern restores all choices. Filtering preserves selections outside the
+        visible set. The bulk buttons affect visible rows only. Use `dialog draft {}` to clear
+        the entire selection. The Inspector uses the same matching rules.
+
         #### Inspecting and operating a form
 
         The `dialog` ensemble follows the current grab within the session. It handles application
@@ -1507,21 +1527,25 @@ namespace eval ::spicetracesurfer::gui {
         nested, closing the inner one restores the previous grab. Preferences use `prefs`.
         Native file choosers, TkCon windows and Graphtoolbar export dialogs have their own APIs.
 
-        | Command                | Effect                                                     |
-        |------------------------|------------------------------------------------------------|
-        | `dialog info`          | Read the form, or an empty dictionary when idle            |
-        | `dialog choices`       | Read choice keys and labels in display order               |
-        | `dialog draft ?value?` | Read or replace text or the complete list of selected keys |
-        | `dialog select key`    | Replace the selection with one key                         |
-        | `dialog toggle key`    | Toggle one key, respecting the selection mode              |
-        | `dialog selectall`     | Select every key on a multiple-selection form              |
-        | `dialog clear`         | Deselect all keys in either selection mode                 |
-        | `dialog accept`        | Run the OK callback and close on success                   |
-        | `dialog cancel`        | Discard the form without applying it. Safe when idle       |
+        | Command                         | Effect                                                     |
+        |---------------------------------|------------------------------------------------------------|
+        | `dialog info`                   | Read the form, or an empty dictionary when idle            |
+        | `dialog filter ?pattern?`       | Read or set the label filter                               |
+        | `dialog visible`                | Read matching keys and labels in display order             |
+        | `dialog representation ?value?` | Read or set the secondary choice when available            |
+        | `dialog choices`                | Read choice keys and labels in display order               |
+        | `dialog draft ?value?`          | Read or replace text or the complete list of selected keys |
+        | `dialog select key`             | Replace the selection with one key                         |
+        | `dialog toggle key`             | Toggle one key, respecting the selection mode              |
+        | `dialog selectall`              | Select all visible keys in multiple mode                   |
+        | `dialog clear`                  | Clear visible keys in multiple mode or the single choice   |
+        | `dialog accept`                 | Run the OK callback and close on success                   |
+        | `dialog cancel`                 | Discard the form without applying it. Safe when idle       |
 
         `dialog info` returns `type`, `title`, `label`, `draft`, `message`, `oktext` and `canceltext`.
-        A selection form also reports `multiple` and `choices`. Use the dictionary keys to select
-        rows, since labels may repeat. A selection draft is always a list of keys in display order,
+        A selection form also reports `multiple`, `choices`, `filter` and `visible`. Forms with
+        a secondary selector report `representations` and the current `representation`.
+        Use the dictionary keys to select rows, since labels may repeat. A selection draft is always a list of keys in display order,
         even for one choice. Invalid keys and excess choices leave the previous selection intact.
 
         With a compatible CSV source already loaded, choose a trace as follows.
@@ -1696,7 +1720,32 @@ namespace eval ::spicetracesurfer::gui {
 
         Right-click a trace and choose **Change axis...**. The single-selection dialog lists current
         compatible traces of the same length across RAW plots, CSV files and calculations. Each choice shows
-        the full path. Opening the dialog reads metadata only. Choose **Default** to clear the override.
+        the full path once. Opening the dialog reads metadata only. Choose **Default** to clear the override.
+        Selecting an explicit complex trace enables **Representation**. New selections start at
+        `real`. Reopening an existing override restores its projection. Real and default choices
+        need no projection. The dialog submits both parts in one `trace axis` operation.
+
+        The Inspector uses a plain **Axis** row and a separate **X representation** row.
+        Choosing a new complex axis commits `real` immediately. The second row is editable
+        only for explicit complex axes. Each accepted edit records one complete command.
+        Filter changes and navigation stay out of the recording.
+
+        ```tcl
+        trace editaxis {ac.raw plot0 v(1)}
+        dialog filter {*v(?)}
+        set matches [dialog visible]
+        dialog select {ac.raw plot0 v(2)}
+        dialog representation mag
+        dialog accept
+
+        session properties trace {ac.raw plot0 v(1)}
+        session editproperty axis
+        session propertyfilter frequency
+        set matchingKeys [session propertychoices]
+        session cancelproperty
+        session editproperty axisrepresentation
+        session commitproperty ph
+        ```
 
         Use the same operation in the application console. Both arguments are literal Tcl lists.
         The second argument can also be the word `default`. Use `-representation real|imag|mag|ph`
@@ -2368,6 +2417,447 @@ oo::class create ::spicetracesurfer::gui::WindowReveal {
     }
 }
 
+oo::class create ::spicetracesurfer::gui::FilteredList {
+    classmethod _ruffClassHook {} {
+        # Describe the shared selection model.
+        return {
+            preamble {
+                Supply an ordered `-choices` dictionary of IDs to labels. The tree keeps one
+                stable row per ID, including when labels repeat. `filter` changes row visibility
+                and `visible` returns matching IDs. Set `-multiple true` for toggle selection
+                or `-filter false` for a compact list without a search entry.
+            }
+        }
+    }
+    variable Frame Tree Pattern Rows Visible
+    self method unknown {w args} {
+        # Construct a list at a Tk pathname.
+        #  w - Frame pathname or class method.
+        #  args - List options.
+        if {[string match .* $w]} {
+            [self] new $w {*}$args
+            return $w
+        }
+        next $w {*}$args
+    }
+    constructor {w args} {
+        # Build a searchable tree with stable private row IDs.
+        #  w - Frame pathname.
+        #  args - Ordered -choices dictionary, -filter, -multiple and -height.
+        argparse {
+            {-choices= -required}
+            {-filter= -type boolean -default true}
+            {-multiple= -type boolean -default false}
+            {-height= -type integer -default 7}
+        }
+        set Frame [ttk::frame $w]
+        set Pattern {}
+        set Rows {}
+        set Visible {}
+        set Tree [ttk::treeview $w.choices -columns label -show {} -height $height\
+                -selectmode [expr {$multiple ? {multiple} : {browse}}]\
+                -yscrollcommand [list $w.vertical set] -xscrollcommand [list $w.horizontal set]]
+        ttk::scrollbar $w.vertical -orient vertical -command [list $Tree yview]
+        ttk::scrollbar $w.horizontal -orient horizontal -command [list $Tree xview]
+        grid columnconfigure $w 1 -weight 1
+        grid rowconfigure $w 1 -weight 1
+        if {$filter} {
+            ttk::entry $w.filter -placeholder {Filter (* and ?)} -textvariable [my varname Pattern]
+            grid $w.filter -row 0 -column 1 -columnspan 2 -sticky ew -pady {0 3}
+            bind $w.filter <Down> [namespace code {my EnterList; break}]
+            bind $w.filter <Return> [namespace code {my EnterList; break}]
+            bind $w.filter <KP_Enter> [namespace code {my EnterList; break}]
+        }
+        grid $Tree -row 1 -column 1 -sticky nsew
+        grid $w.vertical -row 1 -column 2 -sticky ns
+        grid $w.horizontal -row 2 -column 1 -sticky ew
+        set width 1
+        set font [ttk::style lookup Treeview -font {} TkDefaultFont]
+        dict for {id label} $choices {
+            set row [$Tree insert {} end -values [list $label]]
+            dict set Rows $row $id
+            set width [expr {max($width, [font measure $font $label] + 16)}]
+        }
+        set Visible $Rows
+        trace add variable [my varname Pattern] write [namespace code {my Match}]
+        $Tree column label -width 240 -minwidth $width
+        rename ::$w ::$w.fr
+        rename [self] ::$w
+        bind $w <Destroy> [list [self] destroy]
+    }
+    destructor {
+        # Remove the filter trace before releasing the tree.
+        if {[info exists Frame] && [winfo exists $Frame]} {
+            trace remove variable [my varname Pattern] write [namespace code {my Match}]
+            bind $Frame <Destroy> {}
+            destroy $Frame
+        }
+    }
+    method rows {} {
+        # Return the complete mapping of tree rows to caller IDs.
+        return $Rows
+    }
+    method visible {} {
+        # Return matching IDs in display order, including duplicate labels.
+        return [dict values $Visible]
+    }
+    method filter {args} {
+        # Read or replace the search pattern. An empty string restores the full list.
+        #  args - Optional case-insensitive substring or wildcard expression.
+        if {[llength $args] > 1} {
+            error {Expected at most one pattern}
+        }
+        if {[llength $args]} {
+            set Pattern [lindex $args 0]
+        }
+        return $Pattern
+    }
+    method Match {args} {
+        # Hide unmatched rows without changing the selection or its order.
+        #  args - Tk variable trace arguments.
+        set glob [string map [list \\ \\\\ \[ \\\[ \] \\\]] $Pattern]
+        if {[string first * $glob] < 0 && [string first ? $glob] < 0} {
+            set glob *$glob*
+        }
+        set next {}
+        dict for {row id} $Rows {
+            set match [string match -nocase $glob [$Tree set $row label]]
+            if {$match != [dict exists $Visible $row]} {
+                $Tree item $row -hidden [expr {!$match}]
+            }
+            if {$match} {
+                dict set next $row $id
+            }
+        }
+        set Visible $next
+        if {![dict exists $Visible [$Tree focus]]} {
+            $Tree focus [lindex [dict keys $Visible] 0]
+        }
+        if {[dict size $Visible]} {
+            $Tree see [$Tree focus]
+        }
+    }
+    method EnterList {} {
+        # Move from the search entry to the focused match.
+        if {[dict size $Visible]} {
+            focus $Tree
+            if {[$Tree cget -selectmode] eq {browse}} {
+                $Tree selection set [$Tree focus]
+            }
+        }
+    }
+}
+
+oo::class create ::spicetracesurfer::gui::FilterCombobox {
+    classmethod _ruffClassHook {} {
+        # Describe the embedded editor contract.
+        return {
+            preamble {
+                Supply `-values` at construction. The field doubles as a search entry and
+                [FilteredList] keeps the original indices. Opening, filtering and dismissing
+                the popup preserve the draft. Accepting an item sets `current` and emits
+                `<<ComboboxSelected>>`. The host decides how to commit that value.
+            }
+        }
+    }
+    variable Input Popup List Tree Posted PreviousGrab GrabStatus
+    variable Text Updating Draft Index Searching Navigated
+    self method unknown {w args} {
+        # Construct a choice editor at a widget path.
+        #  w - Widget pathname or class method.
+        #  args - Constructor arguments.
+        if {[string match .* $w]} {
+            [self] new $w {*}$args
+            return $w
+        }
+        next $w {*}$args
+    }
+    constructor {w args} {
+        # Keep a stable draft while filtering from the inline field.
+        #  w - Inline editor pathname.
+        #  args - Ordered display labels supplied through -values.
+        argparse {{-values= -required}}
+        set Posted false
+        set Updating false
+        set Searching false
+        set Navigated false
+        set Text {}
+        set Draft {}
+        set Index -1
+        set Input [ttk::combobox $w -textvariable [my varname Text] -exportselection false -values $values -height 10]
+        # Use the entry editing bindings without posting Tk's native dropdown.
+        set tags [bindtags $w]
+        lset tags [lsearch -exact $tags TCombobox] TEntry
+        bindtags $w $tags
+        set Popup [toplevel $w.popdown -borderwidth 1 -background [ttk::style lookup TFrame -background]]
+        wm withdraw $Popup
+        wm overrideredirect $Popup true
+        wm transient $Popup [winfo toplevel $w]
+        ::spicetracesurfer::gui::WindowReveal prepare $Popup
+        set choices {}
+        foreach label $values {
+            dict set choices [dict size $choices] $label
+        }
+        set List [::spicetracesurfer::gui::FilteredList $Popup.list -choices $choices -filter false]
+        set Tree $List.choices
+        pack $List -fill both -expand true
+        foreach event {<ButtonPress-1> <F4>} {
+            bind $w $event [namespace code {my post; break}]
+        }
+        bind $w <Down> [namespace code {my Step 1; break}]
+        bind $w <Up> [namespace code {my Step -1; break}]
+        bind $w <Tab> [namespace code {my unpost}]
+        trace add variable [my varname Text] write [namespace code {my Search}]
+        bind $w <Unmap> [namespace code {my unpost}]
+        bind $Tree <ButtonRelease-1> [namespace code {my Pick %x %y; break}]
+        foreach event {<Return> <KP_Enter>} {
+            bind $Tree $event [namespace code {my Pick; break}]
+        }
+        bind $Popup <Escape> [namespace code {my unpost; break}]
+        bind $Popup <Tab> [namespace code {my unpost; break}]
+        bind $Popup <ButtonPress-1> [namespace code {my Outside %X %Y}]
+        rename ::$w ::$w.combo
+        rename [self] ::$w
+        bind $w <Destroy> [list [self] destroy]
+    }
+    destructor {
+        # Release a posted grab even when the table removes its editor.
+        if {[info exists Input] && [winfo exists $Input]} {
+            my unpost
+            bind $Input <Destroy> {}
+            destroy $Input
+        }
+    }
+    method unknown {method args} {
+        # Forward ordinary ttk operations to the readonly face.
+        #  method - Widget operation such as current, get or configure.
+        #  args - Arguments to the operation.
+        return [$Input.combo $method {*}$args]
+    }
+    method current {{index {}}} {
+        # Get or stage an original choice index, independent of any typed label.
+        #  index - Optional zero-based index into the original values.
+        if {$index eq {}} {
+            return $Index
+        }
+        my Stage current $index
+    }
+    method set {value} {
+        # Stage the initial display label, which may be outside the list.
+        #  value - Property display text.
+        my Stage set $value
+    }
+    method Stage {operation value} {
+        # Update the actual draft without treating widget writes as search input.
+        #  operation - Native set or current command.
+        #  value - Display text or original index.
+        set Updating true
+        try {
+            $Input.combo $operation $value
+            set Draft [$Input.combo get]
+            set Index [$Input.combo current]
+            set Searching false
+            set Navigated false
+            if {[$List filter] ne {}} {
+                $List filter {}
+            }
+            $Input selection range 0 end
+            $Input icursor end
+        } finally {
+            set Updating false
+        }
+    }
+    method draft {} {
+        # Return the staged label even while the field displays a pattern.
+        return $Draft
+    }
+    method Search {args} {
+        # Filter live edits including paste and deletion.
+        #  args - Text variable trace arguments.
+        if {$Updating} {
+            return
+        }
+        set Searching true
+        $List filter $Text
+        if {!$Posted} {
+            my post
+        }
+        my Highlight
+    }
+    method Highlight {} {
+        # Highlight a visible match without selecting a new property value.
+        set row [$Tree focus]
+        if {$row eq {} || [$Tree item $row -hidden]} {
+            $Tree selection set {}
+            return
+        }
+        $Tree selection set $row
+        $Tree see $row
+    }
+    method Step {direction} {
+        # Navigate visible matches with keyboard focus in the input.
+        #  direction - One for Down or negative one for Up.
+        if {!$Posted} {
+            my post
+            return
+        }
+        set visible [$List visible]
+        if {![llength $visible]} {
+            return
+        }
+        set Navigated true
+        set index [dict getdef [$List rows] [$Tree focus] -1]
+        set pos [expr {max(0, min([llength $visible] - 1, [lsearch -exact $visible $index] + $direction))}]
+        $Tree focus [lindex [dict keys [$List rows]] [lindex $visible $pos]]
+        my Highlight
+    }
+    method posted {} {
+        # Return whether the live choice list is open.
+        return $Posted
+    }
+    method hasCandidate {} {
+        # Opening the list alone must not pin an inherited property on Return.
+        return [expr {$Posted && ($Searching || $Navigated)}]
+    }
+    method accept {} {
+        # Accept the highlighted match, if any.
+        my Pick
+    }
+    method filter {args} {
+        # Read or change the filter independently of the current index.
+        #  args - Optional pattern.
+        set pattern [$List filter {*}$args]
+        if {[llength $args]} {
+            set Updating true
+            try {
+                set Searching [expr {$pattern ne {}}]
+                if {$Searching} {
+                    set Text $pattern
+                } else {
+                    set Text $Draft
+                    $Input selection range 0 end
+                }
+                $Input icursor end
+                my Highlight
+            } finally {
+                set Updating false
+            }
+        }
+        return $pattern
+    }
+    method visible {} {
+        # Return matching original indices.
+        return [$List visible]
+    }
+    method post {} {
+        # Fit the widest label inside the work area, opening above when needed.
+        if {$Posted || ![winfo ismapped $Input]} {
+            return
+        }
+        set x [winfo rootx $Input]
+        set y [winfo rooty $Input]
+        set left [winfo vrootx $Input]
+        set top [winfo vrooty $Input]
+        set width [winfo vrootwidth $Input]
+        set height [winfo vrootheight $Input]
+        if {[llength [info commands ::ttkmenu::private::WorkArea]]} {
+            lassign [::ttkmenu::private::WorkArea $Input $x $y {}] left top width height
+        }
+        set count [llength [$Input cget -values]]
+        $Tree configure -height [expr {max(1, min($count, [$Input cget -height]))}]
+        update idletasks
+        if {![winfo exists $Input] || ![winfo ismapped $Input]} {
+            return
+        }
+        set w [expr {min($width, max([winfo width $Input], [$Tree column label -minwidth] +
+                [winfo reqwidth $List.vertical] + 10))}]
+        set below [expr {$y + [winfo height $Input]}]
+        set space [expr {$top + $height - $below}]
+        set h [expr {min([winfo reqheight $Popup], max($space, $y - $top))}]
+        set x [expr {max($left, min($x, $left + $width - $w))}]
+        set y [expr {$space >= $h ? $below : $y - $h}]
+        wm geometry $Popup [format "%dx%d+%d+%d" $w $h $x $y]
+        set index [$Input current]
+        if {$index ni [$List visible]} {
+            set index [lindex [$List visible] 0]
+        }
+        if {$index ne {}} {
+            set row [lindex [dict keys [$List rows]] $index]
+            $Tree selection set $row
+            $Tree focus $row
+            $Tree see $row
+        }
+        set PreviousGrab [grab current $Input]
+        if {$PreviousGrab ne {}} {
+            set GrabStatus [grab status $PreviousGrab]
+        }
+        wm deiconify $Popup
+        raise $Popup
+        set Posted true
+        set Navigated false
+        grab set $Popup
+        focus $Input
+        if {!$Searching} {
+            $Input selection range 0 end
+            $Input icursor end
+        }
+    }
+    method unpost {} {
+        # Dismiss the popup without changing the draft.
+        if {!$Posted} {
+            return
+        }
+        set Posted false
+        if {$Searching && [winfo exists $Tree]} {
+            if {$Index < 0} {
+                my set $Draft
+            } else {
+                my current $Index
+            }
+        }
+        if {[winfo exists $Popup] && [grab current $Input] eq $Popup} {
+            grab release $Popup
+            if {$PreviousGrab ne {} && [winfo exists $PreviousGrab]} {
+                if {$GrabStatus eq {global}} {
+                    grab set -global $PreviousGrab
+                } else {
+                    grab set $PreviousGrab
+                }
+            }
+        }
+        if {[winfo exists $Popup]} {
+            wm withdraw $Popup
+        }
+        if {[winfo ismapped $Input]} {
+            focus $Input
+        }
+    }
+    method Outside {x y} {
+        # Close on a press outside the popup.
+        #  x - Screen X.
+        #  y - Screen Y.
+        if {$x < [winfo rootx $Popup] || $x >= [winfo rootx $Popup] + [winfo width $Popup] ||
+                $y < [winfo rooty $Popup] || $y >= [winfo rooty $Popup] + [winfo height $Popup]} {
+            my unpost
+        }
+    }
+    method Pick {{x {}} {y {}}} {
+        # Accept a visible item using its original index.
+        #  x - Optional pointer X.
+        #  y - Optional pointer Y.
+        set row [$Tree focus]
+        if {$x ne {}} {
+            set row [$Tree identify row $x $y]
+        }
+        if {$row eq {} || [$Tree item $row -hidden]} {
+            return
+        }
+        $Input current [dict get [$List rows] $row]
+        my unpost
+        event generate $Input <<ComboboxSelected>>
+    }
+}
+
 oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     classmethod _ruffClassHook {} {
         # Supply the dialog specification and callback contract to Ruff.
@@ -2376,7 +2866,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         return {
             preamble {
                 Construct a one-shot dialog with a widget pathname, `-spec` dictionary and `-applycommand`
-                command prefix. Call `show` to open it. The prefix receives one argument, either the entry
+                command prefix. Call `show` to open it. The first callback argument is either the entry
                 text or a list of selected IDs in display order. Return normally to accept. Raise a Tcl error
                 to display its message and keep the draft open. Cancel, Escape and the window close button
                 discard the draft without calling the prefix. Closing destroys the dialog.
@@ -2388,6 +2878,10 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 selection without bulk actions. An empty selection is valid unless the callback rejects it.
                 Use `describe` to inspect the form and `value` to read its draft. The `draft` method
                 replaces the input without submitting it. Use `choose` for selection gestures.
+                `filter` defaults to true for selection forms. Optional `representation` on a
+                single-selection form takes a dictionary with `values`, `enabled` (eligible IDs)
+                and optional `initial`. This adds a second callback argument, the current option
+                or an empty string for an ineligible ID. A new eligible ID selects the first value.
             }
         }
     }
@@ -2404,6 +2898,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         next $w {*}$args
     }
     variable Window Input ApplyCommand RowIds PreviousFocus PreviousGrab GrabStatus
+    variable Representation Enabled LastChoice
     constructor {args} {
         # Build a withdrawn dialog and prepare the initial draft.
         #  args - Window pathname followed by required -spec and -applycommand options.
@@ -2420,7 +2915,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         set type [dict get $spec type]
         set keys {type title label initial oktext canceltext}
         if {$type eq {selection}} {
-            lappend keys choices multiple
+            lappend keys choices multiple filter representation
         } elseif {$type ne {entry}} {
             return -code error {Expected dialog type entry or selection}
         }
@@ -2439,7 +2934,10 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         pack $f -fill both -expand true
         if {[dict exists $spec label]} {
             ttk::label $f.label -text [dict get $spec label]
-            grid $f.label -row 0 -columnspan 3 -sticky w -pady {0 4}
+            grid $f.label -row 0 -columnspan 3 -pady {0 4}
+            if {$type eq {entry}} {
+                grid configure $f.label -sticky w
+            }
         }
         set initial [dict getdef $spec initial {}]
         if {$type eq {entry}} {
@@ -2449,7 +2947,11 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             $Input selection range 0 end
             grid $Input -row 1 -columnspan 3 -sticky ew
         } else {
-            my CreateSelection $f [dict get $spec choices] $initial [dict getdef $spec multiple true]
+            my CreateSelection $f [dict get $spec choices] $initial [dict getdef $spec multiple true]\
+                    [dict getdef $spec filter true]
+            if {[dict exists $spec representation]} {
+                my CreateRepresentation $f.list [dict get $spec representation]
+            }
         }
         ttk::label $f.message -style DialogError.TLabel -wraplength 320
         grid $f.message -row 2 -columnspan 3 -sticky ew -pady 4
@@ -2521,6 +3023,12 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             dict set result type selection
             dict set result multiple [expr {[$Input cget -selectmode] eq {multiple}}]
             dict set result choices [my choices]
+            dict set result filter [my filter]
+            dict set result visible [my visible]
+            if {[info exists Representation]} {
+                dict set result representations [$Representation cget -values]
+                dict set result representation [my representation]
+            }
         } else {
             dict set result type entry
         }
@@ -2537,6 +3045,90 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             dict set choices $id [$Input set $row label]
         }
         return $choices
+    }
+    method filter {args} {
+        # Read or change a selection filter without changing the draft.
+        #  args - Optional pattern.
+        if {![info exists RowIds]} {
+            error {The active dialog is not a selection form}
+        }
+        return [$Window.form.list filter {*}$args]
+    }
+    method visible {} {
+        # Return matching IDs and labels in display order.
+        set choices [my choices]
+        set result {}
+        foreach id [$Window.form.list visible] {
+            dict set result $id [dict get $choices $id]
+        }
+        return $result
+    }
+    method CreateRepresentation {pane spec} {
+        # Attach a secondary choice to eligible IDs on single-selection forms.
+        #  pane - Filtered list pathname.
+        #  spec - Values, enabled IDs and optional initial value.
+        if {[$Input cget -selectmode] eq {multiple}} {
+            error {Representation requires single selection}
+        }
+        set values [dict get $spec values]
+        set Enabled [dict get $spec enabled]
+        set choices [my choices]
+        foreach id $Enabled {
+            if {![dict exists $choices $id]} {
+                error "Unknown representation choice '$id'"
+            }
+        }
+        set initial [dict getdef $spec initial [lindex $values 0]]
+        if {![llength $values] || $initial ni $values} {
+            error {Invalid initial representation}
+        }
+        # Keep the caption out of the list grid so it cannot reserve a blank left column.
+        set bar [ttk::frame $pane.options]
+        grid $bar -row 3 -column 1 -columnspan 2 -sticky e -pady {6 0}
+        set Representation [ttk::combobox $pane.representation -values $values -state readonly -width 12]
+        ttk::label $pane.caption -text Representation
+        pack $pane.caption -in $bar -side left -padx {0 8}
+        pack $Representation -in $bar -side left
+        bind $Input <<TreeviewSelect>> [namespace code {my SyncRepresentation}]
+        my SyncRepresentation
+        if {![$Representation instate disabled]} {
+            $Representation set $initial
+        }
+    }
+    method SyncRepresentation {} {
+        # Preserve a staged choice across queued selection events for the same ID.
+        if {![info exists Representation]} {
+            return
+        }
+        set choice [my value]
+        if {[info exists LastChoice] && $choice eq $LastChoice} {
+            return
+        }
+        set LastChoice $choice
+        if {[llength $choice] && [lindex $choice 0] in $Enabled} {
+            $Representation state !disabled
+            $Representation current 0
+        } else {
+            $Representation set {}
+            $Representation state disabled
+        }
+    }
+    method representation {args} {
+        # Read or set the secondary draft. An ineligible choice reads as empty.
+        #  args - Optional value from the supplied list.
+        if {![info exists Representation]} {
+            error {This dialog has no representation selector}
+        }
+        my SyncRepresentation
+        if {[llength $args]} {
+            set value [lindex $args 0]
+            if {[llength $args] != 1 || [$Representation instate disabled] ||
+                    $value ni [$Representation cget -values]} {
+                error {Invalid or unavailable representation}
+            }
+            $Representation set $value
+        }
+        return [$Representation get]
     }
     method draft {value} {
         # Replace the live draft without invoking the application callback.
@@ -2562,11 +3154,14 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 error {Single selection accepts at most one choice}
             }
             $Input selection set [dict keys $selected]
-            if {[dict size $selected]} {
-                set first [lindex [dict keys $selected] 0]
-                $Input focus $first
-                $Input see $first
+            foreach first [dict keys $selected] {
+                if {![$Input item $first -hidden]} {
+                    $Input focus $first
+                    $Input see $first
+                    break
+                }
             }
+            my SyncRepresentation
         }
         $Window.form.message configure -text {}
         return [my value]
@@ -2598,10 +3193,19 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 if {[$Input cget -selectmode] ne {multiple}} {
                     error {Select all requires a multiple-selection dialog}
                 }
-                return [my draft [dict values $RowIds]]
+                return [my draft [concat [my value] [$Window.form.list visible]]]
             }
             clear {
-                return [my draft {}]
+                if {[$Input cget -selectmode] ne {multiple}} {
+                    return [my draft {}]
+                }
+                set visible [my visible]
+                return [my draft [lmap id [my value] {
+                    if {[dict exists $visible $id]} {
+                        continue
+                    }
+                    set id
+                }]]
             }
             default {
                 error "Unknown selection operation '$operation'"
@@ -2618,7 +3222,11 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Run the form callback once and close only after successful validation.
         #  report - Print a GUI error or propagate it to a command caller.
         try {
-            uplevel #0 [list {*}$ApplyCommand [my value]]
+            set command [list {*}$ApplyCommand [my value]]
+            if {[info exists Representation]} {
+                lappend command [my representation]
+            }
+            uplevel #0 $command
         } on error {message options} {
             $Window.form.message configure -text $message
             if {$report} {
@@ -2636,12 +3244,13 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         my destroy
         return true
     }
-    method CreateSelection {f choices initial multiple} {
+    method CreateSelection {f choices initial multiple filter} {
         # Build a scrollable list with private row IDs and optional bulk actions.
         #  f - Dialog form.
         #  choices - Dictionary mapping caller IDs to display labels.
         #  initial - List of initially selected IDs.
         #  multiple - Allow independent toggling of several choices.
+        #  filter - Show the search entry above the choices.
         if {!$multiple && [llength $initial] > 1} {
             return -code error {Single selection accepts at most one initial ID}
         }
@@ -2652,41 +3261,29 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
             dict set selected $id 1
         }
-        set pane [ttk::frame $f.list]
+        set pane [::spicetracesurfer::gui::FilteredList $f.list -choices $choices -multiple $multiple -filter $filter]
         grid $pane -row 1 -columnspan 3 -sticky nsew
         grid rowconfigure $f 1 -weight 1
-        grid columnconfigure $pane 1 -weight 1
-        grid rowconfigure $pane 0 -weight 1
-        set Input [ttk::treeview $pane.choices -columns label -show {} -height 7 \
-                -selectmode [expr {$multiple ? {multiple} : {browse}}] \
-                -yscrollcommand [list $pane.vertical set] -xscrollcommand [list $pane.horizontal set]]
-        ttk::scrollbar $pane.vertical -orient vertical -command [list $Input yview]
-        ttk::scrollbar $pane.horizontal -orient horizontal -command [list $Input xview]
-        grid $Input -row 0 -column 1 -sticky nsew
-        grid $pane.vertical -row 0 -column 2 -sticky ns
-        grid $pane.horizontal -row 1 -column 1 -sticky ew
+        set Input $pane.choices
         if {$multiple} {
             set buttons [ttk::frame $pane.buttons]
-            grid $buttons -row 0 -column 0 -sticky n -padx {0 12}
+            grid $buttons -row 1 -column 0 -sticky n -padx {0 12}
             ttk::button $buttons.all -text {Select all} -command [namespace code {my choose selectall}]
             ttk::button $buttons.none -text {Deselect all} -command [namespace code {my choose clear}]
             pack $buttons.all $buttons.none -fill x -pady 4
         }
-        set RowIds {}
-        set width 240
-        set font [ttk::style lookup Treeview -font {} TkDefaultFont]
-        dict for {id label} $choices {
-            set row [$Input insert {} end -values [list $label]]
-            dict set RowIds $row $id
-            set width [expr {max($width, [font measure $font $label] + 16)}]
+        set RowIds [$pane rows]
+        set rows {}
+        dict for {row id} $RowIds {
             if {[dict exists $selected $id]} {
-                $Input selection add $row
+                lappend rows $row
             }
         }
-        # Keep the requested width bounded and scroll the excess inside the viewport.
-        $Input column label -width 240 -minwidth $width
+        if {[llength $rows]} {
+            $Input selection set $rows
+        }
         if {[dict size $RowIds]} {
-            set row [lindex [$Input selection] 0]
+            set row [lindex $rows 0]
             if {$row eq {}} {
                 set row [lindex [dict keys $RowIds] 0]
             }
@@ -4090,15 +4687,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 set override [dict get $values axisoverride]
                 dict set values axisoverride [expr {$override eq {} ? {Default} : {Explicit}}]
-                set operation [$object configure -axisrepresentation]
-                set axis [my AxisKey [$object configure -axis] $operation]
-                if {[llength $axis] >= 4} {
-                    dict set values axis [my AxisLabel $axis]
-                }
+                set axis [dict get $values axis]
+                set operation [dict get $values axisrepresentation]
+                dict unset values axisrepresentation
+                dict set values axisrepresentation $operation
                 if {$override eq {}} {
                     set override default
-                } else {
-                    set override $axis
+                } elseif {$operation ne {}} {
+                    dict set editors axisrepresentation {choice real imag mag ph}
                 }
                 dict set editors axis [list mapped [namespace code [list my AxisChoices $object]]\
                         $axis $override]
@@ -4273,7 +4869,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my RenameItem $object $value
                 }
                 trace.axis {
-                    my SetTraceAxis $object $value
+                    set operation {}
+                    if {$value ne {default}} {
+                        set candidate [::spicetracesurfer::gui::commands::ResolveTrace [self] $value]
+                        if {[$candidate configure -numtype] eq {complex}} {
+                            set operation real
+                        }
+                    }
+                    my SetTraceAxis $object $value $operation
+                }
+                trace.axisrepresentation {
+                    set axis [$object configure -axisoverride]
+                    my SetTraceAxis $object [$axis path] $value
                 }
                 plot.mode - plot.format - plot.interpolate - plot.halo - plot.single - plot.hide {
                     my Execute view crosshairs {*}$path -$key $value
@@ -4560,55 +5167,32 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             $window axisName $axis
         }]
     }
-    method AxisKey {axis operation} {
-        # Keep plain paths for real axes and implicit RAW frequency projections.
-        #  axis - Candidate trace, possibly empty.
-        #  operation - Effective projection or empty.
-        if {$axis eq {}} {
-            return {}
-        }
-        if {$operation eq {} || ($operation eq {real} && [$axis complexFrequency])} {
-            return [$axis path]
-        }
-        return [list -representation $operation {*}[$axis path]]
-    }
-    method AxisLabel {key} {
-        # Format a picker key without parsing user-supplied names.
-        #  key - Plain path or qualified projection.
-        if {[llength $key] >= 4} {
-            return "[lindex $key 1]([lrange $key 2 end])"
-        }
-        return $key
-    }
     method AxisCandidates {trace} {
-        # Enumerate compatible trace and representation pairs without reading samples.
+        # Enumerate each compatible path once without reading vector samples.
         #  trace - Waveform being edited.
         set targets {}
         foreach candidate [$WidgetsPaths(dataPanel) treeview tag has trace] {
+            set operation {}
             if {[$candidate configure -numtype] eq {complex}} {
-                set operations {real imag mag ph}
-            } else {
-                set operations [list {}]
+                set operation real
             }
-            foreach operation $operations {
-                if {[$trace axisStatus $candidate $operation] eq {valid}} {
-                    dict set targets [my AxisKey $candidate $operation] [list $candidate $operation]
-                }
+            if {[$trace axisStatus $candidate $operation] eq {valid}} {
+                dict set targets [$candidate path] $candidate
             }
         }
         return $targets
     }
     method AxisChoices {trace} {
-        # Map picker keys to labels in tree order.
+        # Map plain path keys to labels in tree order.
         #  trace - Inspected trace.
         set choices [dict create default default]
         foreach key [dict keys [my AxisCandidates $trace]] {
-            dict set choices $key [my AxisLabel $key]
+            dict set choices $key $key
         }
         return $choices
     }
     method EditAxis {trace} {
-        # Offer public trace paths while retaining object identities for the callback.
+        # Offer plain paths and a separate projection selector for complex candidates.
         #  trace - Trace selected in the data tree.
         set panel $WidgetsPaths(dataPanel)
         set default [$trace defaultAxis]
@@ -4618,25 +5202,37 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set choices [dict create default $label]
         set targets [my AxisCandidates $trace]
-        set current [my AxisKey [$trace configure -axisoverride] [$trace configure -axisrepresentation]]
+        set current [$trace configure -axisoverride]
         set initial default
-        foreach key [dict keys $targets] {
-            dict set choices $key [my AxisLabel $key]
-            if {$key eq $current} {
+        set enabled {}
+        set operation real
+        dict for {key candidate} $targets {
+            dict set choices $key $key
+            if {[$candidate configure -numtype] eq {complex}} {
+                lappend enabled $key
+                if {$candidate eq $current} {
+                    set operation [$trace configure -axisrepresentation]
+                }
+            }
+            if {$candidate eq $current} {
                 set initial [list $key]
             }
         }
         set spec [dict create type selection title {Change axis} label [$trace path]\
-                multiple false choices $choices initial $initial]
+                multiple false choices $choices initial $initial filter true]
+        if {[llength $enabled]} {
+            dict set spec representation [dict create values {real imag mag ph} enabled $enabled initial $operation]
+        }
         set w [ModalDialog $panel.changeAxis -spec $spec \
                 -applycommand [namespace code [list my SelectAxis $trace $targets]]]
         $w show
     }
-    method SelectAxis {trace targets selected} {
+    method SelectAxis {trace targets selected {operation {}}} {
         # Resolve the original objects at acceptance even after a source rename.
         #  trace - Trace being edited.
-        #  targets - Public choice keys mapped to the objects offered at opening.
-        #  selected - Single trace path or the default entry.
+        #  targets - Public keys mapped to the objects offered at opening.
+        #  selected - Single key or default.
+        #  operation - Projection for an explicit complex trace.
         if {[llength $selected] != 1} {
             return -code error {Select an axis or the default.}
         }
@@ -4645,22 +5241,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             error {The edited trace is no longer available}
         }
         if {$axis ne {default}} {
-            lassign [dict get $targets $axis] candidate operation
+            set candidate [dict get $targets $axis]
             if {![info object isa object $candidate]} {
                 error {The selected axis is no longer available}
             }
-            set axis [my AxisKey $candidate $operation]
+            set axis [$candidate path]
         }
-        my SetTraceAxis $trace $axis
+        my SetTraceAxis $trace $axis $operation
     }
-    method SetTraceAxis {trace axis} {
-        # Submit an axis edit from the inspector or the tree dialog.
+    method SetTraceAxis {trace axis operation} {
+        # Submit one axis command from the inspector or dialog.
         #  trace - Trace object resolved at commit time.
-        #  axis - Picker key, including the optional representation.
+        #  axis - Literal path or default.
+        #  operation - Optional projection for complex data.
         set options {}
-        if {[llength $axis] >= 4} {
-            set options [lrange $axis 0 1]
-            set axis [lrange $axis 2 end]
+        if {$operation ne {}} {
+            set options [list -representation $operation]
         }
         my Execute trace axis [$trace path] $axis {*}$options
     }
@@ -6246,6 +6842,13 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             }
         }
     }
+    method InputValue {} {
+        # Keep transient filter text out of inspection, validation and recording.
+        if {[lindex [dict get $Rows $Key] 2] eq {text}} {
+            return [$Table.input get]
+        }
+        return [$Table.input draft]
+    }
     method FieldInfo {key} {
         # Describe one row without exposing callbacks, widget names or model objects.
         #  key - Property key.
@@ -6253,7 +6856,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set editing [expr {$key eq $Key}]
         set choices {}
         if {$editing} {
-            set draft [$Table.input get]
+            set draft [my InputValue]
             if {[llength $ChoiceKeys]} {
                 set choices $ChoiceKeys
                 set index [$Table.input current]
@@ -6285,42 +6888,11 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Translate a mouse or keyboard request into a property key.
         #  row - Numeric table row below the title.
         if {$row > 0 && $row <= [dict size $Rows]} {
-            my edit [lindex [dict keys $Rows] $row-1]
+            set input [my edit [lindex [dict keys $Rows] $row-1]]
+            if {$input ne {} && [winfo class $input] eq {TCombobox}} {
+                bind $input <Map> {%W post}
+            }
         }
-    }
-    method SizeDropdown {input} {
-        # Widen the list at posting time without changing the embedded editor or table geometry.
-        #  input - Read-only combobox containing the current choices.
-        #
-        # Tk uses the combobox style's postoffset when placing the X11 and Windows popdown.
-        # Measure with the listbox font since the entry can use a different font.
-        set popup [::ttk::combobox::PopdownWindow $input]
-        set listbox $popup.f.l
-        if {![winfo exists $listbox]} {
-            return
-        }
-        set font [$listbox cget -font]
-        set values [$input cget -values]
-        set longest 0
-        foreach value $values {
-            set longest [expr {max($longest, [font measure $font -displayof $input $value])}]
-        }
-        # Leave space for the frame, listbox insets and any vertical scrollbar.
-        set width [expr {$longest + 2 * [font measure $font 0]}]
-        if {[llength $values] > [$input cget -height]} {
-            incr width [winfo reqwidth $popup.f.sb]
-        }
-        set x [winfo rootx $input]
-        set left [winfo vrootx $input]
-        set available [winfo vrootwidth $input]
-        if {[llength [info commands ::ttkmenu::private::WorkArea]]} {
-            lassign [::ttkmenu::private::WorkArea $input $x [winfo rooty $input] {}] left top available
-        }
-        set field [winfo width $input]
-        set width [expr {min($available, max($field, $width))}]
-        set origin [expr {max($left, min($x, $left + $available - $width))}]
-        ttk::style configure PropertyChoice.TCombobox -postoffset\
-                [list [expr {$origin - $x}] 0 [expr {$width - $field}] 0]
     }
     method edit {key} {
         # Embed the appropriate ttk editor in a writable value cell.
@@ -6360,11 +6932,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             } elseif {$type eq {dynamic} && [llength $editor] > 2} {
                 set Initial [lindex $editor 2]
             }
-            ttk::combobox $input -state readonly -values $choices
-            if {$type in {dynamic mapped} && [tk windowingsystem] in {win32 x11}} {
-                $input configure -style PropertyChoice.TCombobox\
-                        -postcommand [namespace code [list my SizeDropdown $input]]
-            }
+            ::spicetracesurfer::gui::FilterCombobox $input -values $choices
             if {$type eq {mapped} && [set index [lsearch -exact $ChoiceKeys $effective]] >= 0} {
                 $input current $index
             } else {
@@ -6374,11 +6942,19 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
         foreach keysym {Return KP_Enter} {
             bind $input <$keysym> [namespace code {
-                my commit
+                if {[winfo class %W] eq {TCombobox} && [%W hasCandidate]} {
+                    %W accept
+                } else {
+                    my commit
+                }
                 break
             }]
         }
         bind $input <Escape> [namespace code {
+            if {[winfo class %W] eq {TCombobox} && [%W posted]} {
+                %W unpost
+                break
+            }
             my cancel
             focus $Table
             break
@@ -6394,6 +6970,21 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         $Table window configure $cell -window $input -sticky $sticky -padx 0 -pady 0
         focus $input
         return $input
+    }
+    method FilterChoices {opts} {
+        # Query or set the filter for the active dropdown.
+        #  opts - Optional pattern or a visible flag requesting the matching public keys.
+        if {$Key eq {} || [lindex [dict get $Rows $Key] 2] eq {text}} {
+            error {No choice property is being edited}
+        }
+        if {[dict exists $opts visible]} {
+            set keys [dict get [my FieldInfo $Key] choices]
+            return [lmap index [$Table.input visible] {lindex $keys $index}]
+        }
+        if {[dict exists $opts pattern]} {
+            return [$Table.input filter [dict get $opts pattern]]
+        }
+        return [$Table.input filter]
     }
     method Draft {opts} {
         # Read or replace the active editor without submitting a change.
@@ -6441,7 +7032,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         if {$Key eq {}} {
             return
         }
-        set label [$Table.input get]
+        set label [my InputValue]
         set value $label
         set previous [my value $Key]
         if {$selected || $ExplicitChoice || ([llength $ChoiceKeys] && $label ne $previous)} {

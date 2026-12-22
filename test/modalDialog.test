@@ -145,6 +145,62 @@ test modalDialog-1.8 {inspection and draft writes share the live tree and do not
 } -cleanup {
     destroy .dialog
 } -result {{{a 1} Y {b[2]} Y c Z} {{a 1} c} 1 {{a 1} c} {{b[2]}} {}}
+test modalDialog-2.1 {literal brackets, wildcard filtering and bulk operations retain hidden IDs} \
+        -constraints displayAvailable -setup {
+    set tree [::modaltest::open choices [dict create a {V(bus[3])} b {V(bus[3])} c {V(bus3)} d {I(V1)}] initial d]
+} -body {
+    set entry .dialog.form.list.filter
+    $entry insert end {BUS[3]}
+    set result [list [dict keys [.dialog visible]] [.dialog choose selectall]]
+    .dialog filter {v(bus?)}
+    lappend result [dict keys [.dialog visible]] [.dialog choose selectall]
+    .dialog filter {*[3]*}
+    lappend result [.dialog choose clear] [.dialog filter none] [.dialog visible] [.dialog value]
+    .dialog filter {}
+    lappend result [dict keys [.dialog visible]] [.dialog value]
+} -cleanup {
+    destroy .dialog
+} -result {{a b} {a b d} c {a b c d} {c d} none {} {c d} {a b c d} {c d}}
+
+test modalDialog-2.2 {secondary selection follows eligible IDs and submits separately} \
+        -constraints displayAvailable -setup {
+    set ::submitted {}
+    set spec [dict create type selection title Axis multiple false choices {a One b Two} initial a \
+            representation {values {real imag} enabled a initial imag}]
+    ::spicetracesurfer::gui::ModalDialog .dialog -spec $spec -applycommand {lappend ::submitted}
+    .dialog show
+    update
+} -body {
+    set result [list [.dialog representation] [catch {.dialog representation other}]]
+    ::modaltest::click .dialog.form.list.choices 1
+    lappend result [.dialog representation] [catch {.dialog representation imag}]
+    .dialog choose select a
+    lappend result [.dialog representation] [.dialog representation imag]
+    update
+    .dialog accept
+    lappend result $::submitted
+} -cleanup {
+    destroy .dialog
+} -result {imag 1 {} 1 real imag {a imag}}
+
+
+test modalDialog-2.3 {representation caption leaves the entire list width available to the filter and rows} \
+        -constraints displayAvailable -setup {
+    set tree [::modaltest::open label {ac.raw plot0 i(v4)} multiple false initial c \
+            representation {values {real imag mag ph} enabled c}]
+    set pane .dialog.form.list
+    wm geometry .dialog 520x390
+    update
+} -body {
+    set label .dialog.form.label
+    list [expr {[winfo x $pane.filter] == 0 && [winfo x $tree] == 0}] \
+            [expr {[winfo width $pane.filter] == [winfo width $pane]}] \
+            [expr {[winfo x $pane.caption] > 0 && [winfo y $pane.caption] > [winfo y $tree]}] \
+            [expr {abs(2 * ([winfo rootx $label] - [winfo rootx $pane]) + [winfo width $label] - [winfo width $pane]) <= 1}]
+} -cleanup {
+    destroy .dialog
+} -result {1 1 1 1}
+
 
 cleanupTests
 if {[testConstraint displayAvailable]} {

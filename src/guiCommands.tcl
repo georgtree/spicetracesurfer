@@ -515,6 +515,8 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         propertyinfo      PropertyInfo      query
         editproperty      EditProperty      interface
         propertydraft     PropertyDraft     interface
+        propertyfilter    PropertyFilter    interface
+        propertychoices   PropertyChoices   query
         commitproperty    CommitProperty    interface
         cancelproperty    CancelProperty    interface
         resetproperties   ResetProperties   interface
@@ -759,6 +761,28 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         return
     }
 
+    proc PropertyFilter {session args} {
+        # Read or change the filter without changing the draft or committing a value.
+        #  pattern - Optional substring or wildcard expression. Empty restores all choices.
+        #
+        # Synopsis: ?pattern?
+        # Returns: Current pattern for the active choice editor.
+        set opts [Parse {session propertyfilter} {Filter property choices} {
+            {pattern -optional -help {Case-insensitive substring or pattern with * and ?}}
+        } $args]
+        Call $session PropertyAddress
+        return [Call [Widget $session properties] FilterChoices $opts]
+    }
+
+    proc PropertyChoices {session args} {
+        # Read the matching public keys of the active property dropdown.
+        #
+        # Returns: Choice keys in display order. Use propertyinfo for the complete list.
+        Parse {session propertychoices} {List filtered property keys} {} $args
+        Call $session PropertyAddress
+        return [Call [Widget $session properties] FilterChoices {visible true}]
+    }
+
     proc PropertyDraft {session args} {
         # Read or replace the active property draft without applying it.
         #  value - Optional literal text or a key from `session propertyinfo` choices.
@@ -898,6 +922,9 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
     Register {
         info          Info          query
         choices       Choices       query
+        visible       Visible       query
+        filter        Filter        interface
+        representation Representation interface
         draft         Draft         interface
         select        Select        interface
         toggle        Toggle        interface
@@ -936,6 +963,46 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         # Returns: A dictionary mapping literal keys to labels in display order.
         Parse {dialog choices} {List choice keys and labels} {} $args
         return [[Active $session] choices]
+    }
+
+    proc Visible {session args} {
+        # Read the filtered subset of dialog choices.
+        #
+        # Returns: Ordered dictionary of matching keys and labels.
+        Parse {dialog visible} {List filtered dialog choices} {} $args
+        return [[Active $session] visible]
+    }
+
+    proc Filter {session args} {
+        # Change the selection filter without discarding hidden selections.
+        #  pattern - Optional substring or wildcard expression. Empty restores all choices.
+        #
+        # Synopsis: ?pattern?
+        # Returns: The current filter.
+        set opts [Parse {dialog filter} {Filter a selection dialog} {
+            {pattern -optional -help {Case-insensitive substring or pattern with * and ?}}
+        } $args]
+        set form [Active $session]
+        if {[dict exists $opts pattern]} {
+            return [$form filter [dict get $opts pattern]]
+        }
+        return [$form filter]
+    }
+
+    proc Representation {session args} {
+        # Read or set the secondary choice on a single-selection form.
+        #  value - Optional representation, e.g. real, imag, mag or ph for complex X.
+        #
+        # Synopsis: ?value?
+        # Returns: Current value or empty if disabled.
+        set opts [Parse {dialog representation} {Read or stage a representation} {
+            {value -optional -help {Representation for the selected choice}}
+        } $args]
+        set form [Active $session]
+        if {[dict exists $opts value]} {
+            return [$form representation [dict get $opts value]]
+        }
+        return [$form representation]
     }
 
     proc Draft {session args} {
@@ -979,17 +1046,17 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
     }
 
     proc SelectAll {session args} {
-        # Select every choice on a multiple-selection form.
+        # Select all visible choices on a multiple-selection form.
         #
-        # Returns: All keys in display order.
-        Parse {dialog selectall} {Select all choices in a multiple-selection dialog} {} $args
+        # Returns: Selected keys in display order, including hidden selections.
+        Parse {dialog selectall} {Select all visible choices in a multiple-selection dialog} {} $args
         return [[Active $session] choose selectall]
     }
 
     proc Clear {session args} {
-        # Deselect all choices in either selection mode. Use an empty draft to clear text.
+        # Clear visible choices in multiple mode or clear a single selection.
         #
-        # Returns: An empty list.
+        # Returns: Remaining selection. Use an empty draft to clear every key.
         Parse {dialog clear} {Clear the selection} {} $args
         return [[Active $session] choose clear]
     }

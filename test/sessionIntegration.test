@@ -2195,7 +2195,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyview} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyview} {dialog filter} {dialog representation} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy} 1 1]
 
@@ -5820,18 +5820,18 @@ test properties-1.9 {axis dropdown fits the widest path without widening the inl
 } -body {
     set field [winfo width $input]
     set before [$input get]
-    ::ttk::combobox::Post $input
+    $input post
     update
-    set lb $input.popdown.f.l
+    set lb $input.popdown.list.choices
     set longest 0
     foreach value [$input cget -values] {
-        set longest [expr {max($longest, [font measure [$lb cget -font] $value])}]
+        set longest [expr {max($longest, [font measure [ttk::style lookup Treeview -font {} TkDefaultFont] $value])}]
     }
     list [winfo ismapped $lb] [expr {[winfo width $lb] >= $longest}] \
             [expr {[winfo width $input] == $field && $field < $longest}] [expr {[$input get] eq $before}]
 } -cleanup {
     if {[info exists input] && [winfo exists $input]} {
-        ::ttk::combobox::Unpost $input
+        $input unpost
     }
     ::app::cleanup
 } -result {1 1 1 1}
@@ -6462,6 +6462,56 @@ test coordinates-1.3 {cross-source coordinate refresh and fallback preserve plot
     removeFile sweep.csv
 } -result {2.0 1 1 5.0 1 1 1.0 1 1 {}}
 
+test filterAxis-1.1 {separate axis and projection drafts share one mutation path and replay} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory filteredReplay]
+    ::app::record start
+    ::app::openSample
+    ::app::data open [makeFile "t,z,q\n1,3 4,2 3\n2,0 -2,0 1\n3,-1 0,3 4\n" ref.csv]
+    set path {sample.csv signal}
+    set axis {ref.csv z}
+    set start [llength [::app::record commands]]
+} -body {
+    ::app::trace editaxis $path
+    ::app::dialog filter {REF.CSV ?}
+    set result [list [dict keys [::app::dialog visible]] [::app::dialog representation] \
+            [catch {::app::dialog representation ph}]]
+    ::app::dialog select $axis
+    lappend result [::app::dialog representation] [::app::dialog representation imag] \
+            [expr {[llength [::app::record commands]] == $start}]
+    ::app::dialog accept
+    ::app::trace editaxis $path
+    lappend result [::app::dialog representation] [::app::dialog draft]
+    ::app::dialog cancel
+    ::app::session properties trace $path
+    update
+    ::app::session editproperty axis
+    ::app::session propertyfilter {*csv q}
+    lappend result [::app::session propertychoices] [::app::session propertydraft]
+    ::app::session commitproperty {ref.csv q}
+    update
+    lappend result [::app::propertyValue axisrepresentation]
+    ::app::session editproperty axisrepresentation
+    ::app::session propertyfilter M
+    lappend result [::app::session propertychoices] [::app::session propertydraft]
+    ::app::session commitproperty ph
+    update
+    lappend result [::app::propertyValue axis] [::app::propertyValue axisrepresentation] \
+            [lrange [::app::record commands] $start end]
+    ::app::session editproperty axis
+    ::app::session commitproperty default
+    update
+    lappend result [dict get [::app::session propertyinfo axisrepresentation] editable] \
+            [::integration::replay [file join $dir commands.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory filteredReplay
+    removeFile ref.csv
+} -result [list {{ref.csv t} {ref.csv z} {ref.csv q}} {} 1 real imag 1 imag {{ref.csv z}} \
+        {{ref.csv q}} {ref.csv z} real {imag mag} real {ref.csv q} ph \
+        {{trace axis {sample.csv signal} {ref.csv z} -representation imag} {trace axis {sample.csv signal} {ref.csv q} -representation real} {trace axis {sample.csv signal} {ref.csv q} -representation ph}} 0 {}]
+
 test coordinates-1.4 {axis dialog and inspector submit the same qualified trace command} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -6474,22 +6524,23 @@ test coordinates-1.4 {axis dialog and inspector submit the same qualified trace 
 } -body {
     ::app::record start
     ::app::trace editaxis $path
-    ::app::dialog select {-representation mag ref.csv z}
+    ::app::dialog select {ref.csv z}
+    ::app::dialog representation mag
     ::app::dialog accept
     update
     set result [list [[::app::tree] set $tr axis] [::app::propertyValue axis]]
-    set input [[::app::widget properties] edit axis]
+    set input [[::app::widget properties] edit axisrepresentation]
     update
     lappend result [$input get]
-    $input current [lsearch -exact [$input cget -values] {ph(ref.csv z)}]
+    $input current [lsearch -exact [$input cget -values] ph]
     event generate $input <<ComboboxSelected>>
     update
-    lappend result [::app::propertyValue axis] [::app::record stop] \
+    lappend result [::app::propertyValue axisrepresentation] [::app::record stop] \
             [dict get [::app::element info {Plot 1} line1] xdata]
 } -cleanup {
     ::app::cleanup
     removeFile ref.csv
-} -result [list {mag(ref.csv z)} {mag(ref.csv z)} {mag(ref.csv z)} {ph(ref.csv z)} \
+} -result [list {mag(ref.csv z)} {ref.csv z} mag ph \
         {{trace axis {sample.csv signal} {ref.csv z} -representation mag} {trace axis {sample.csv signal} {ref.csv z} -representation ph}} \
         {calculation {ph(ref.csv z)}}]
 
