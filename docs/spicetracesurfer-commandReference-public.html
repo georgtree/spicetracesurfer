@@ -469,7 +469,9 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inspecting-graph-points">Inspecting graph points</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#vector-export-forms">Vector export forms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#console-calculations">Console calculations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#polar-coordinates-for-real-pairs">Polar coordinates for real pairs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotting-complex-traces">Plotting complex traces</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#units-of-automatic-phase-projections">Units of automatic phase projections</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#stale-calculations">Stale calculations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#renaming-a-calculation">Renaming a calculation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-calculation">Removing a calculation</a></li>
@@ -664,6 +666,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#clearselection"><code class="docutils literal notranslate"><span class="pre">clearSelection</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#configureaxis"><code class="docutils literal notranslate"><span class="pre">ConfigureAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#configureelement"><code class="docutils literal notranslate"><span class="pre">ConfigureElement</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#coordinatepolicy"><code class="docutils literal notranslate"><span class="pre">CoordinatePolicy</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createelementmenu"><code class="docutils literal notranslate"><span class="pre">CreateElementMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createmanualaxis"><code class="docutils literal notranslate"><span class="pre">CreateManualAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createpreferencesmenu"><code class="docutils literal notranslate"><span class="pre">CreatePreferencesMenu</span></code></a></li>
@@ -2009,7 +2012,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20clear"><span class="std std-ref">clear</span></a></dt><dd><p>Clear the selection.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit a waveform. Polar plots support visibility edits only.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit a waveform on an ordinary, track or polar plot.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20hidden"><span class="std std-ref">hidden</span></a></dt><dd><p>List hidden waveforms in graph enumeration order.</p>
 </dd>
@@ -2023,7 +2026,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Remove elements, defaulting to the current selection.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20reset"><span class="std std-ref">reset</span></a></dt><dd><p>Restore automatic labels, visibility and normal pen styles for a batch of waveforms.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20reset"><span class="std std-ref">reset</span></a></dt><dd><p>Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20select"><span class="std std-ref">select</span></a></dt><dd><p>Replace, extend or toggle the selection.</p>
 </dd>
@@ -2079,7 +2082,7 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 </section>
 <section id="element-configure">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"></span><span id="index-161"></span><span id="index-160"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code><a class="headerlink" href="#element-configure" title="Link to this heading"></a></h3>
-<p>Read or edit a waveform. Polar plots support visibility edits only.</p>
+<p>Read or edit a waveform on an ordinary, track or polar plot.</p>
 <pre class="literal-block"><strong>element configure</strong> <em>plot element ?option?</em>
 <strong>element configure</strong> <em>plot element option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2091,6 +2094,8 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 <dt><code class="docutils literal notranslate"><span class="pre">-color</span> <span class="pre">color</span></code></dt><dd><p>Line colour.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-dashes</span> <span class="pre">pattern</span></code></dt><dd><p>Up to ten integer lengths from 1 to 255 or an empty list for a solid line.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">mode</span></code></dt><dd><p>For real polar pairs, auto follows the plot, cartesian or polar pins the mode.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-fill</span> <span class="pre">color</span></code></dt><dd><p>Symbol fill colour or an empty string for hollow symbols.</p>
 </dd>
@@ -2180,8 +2185,8 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 owner. For complex polar elements xdata is the sweep parameter and ydata is the original waveform.</p>
 <p class="rubric">Return value</p>
 <p>A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
-Track graphs also report track. Ordinary and track graphs include followlabel, current line pen values
-and the names of overridden pen options for automatic pens.</p>
+Track graphs also report track. All three plot types include followlabel, normal pen values
+and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.</p>
 </section>
 <section id="element-list">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20list"></span><span id="index-171"></span><span id="index-170"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">list</span></code><a class="headerlink" href="#element-list" title="Link to this heading"></a></h3>
@@ -2217,7 +2222,7 @@ are released and source data is preserved.</p>
 </section>
 <section id="element-reset">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20reset"></span><span id="index-175"></span><span id="index-174"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">reset</span></code><a class="headerlink" href="#element-reset" title="Link to this heading"></a></h3>
-<p>Restore automatic labels, visibility and normal pen styles for a batch of waveforms.</p>
+<p>Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms.</p>
 <pre class="literal-block"><strong>element reset</strong> <em>plot ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -2666,6 +2671,8 @@ enclosing group.</p>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Polar plots only. Use cartesian or polar (angle in radians, radius).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotgrid</span> <span class="pre">mode</span></code></dt><dd><p>Grid visibility. Choose from <code class="docutils literal notranslate"><span class="pre">on</span></code>, <code class="docutils literal notranslate"><span class="pre">off</span></code>, <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
 </dd>
@@ -3253,11 +3260,15 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-opaqueResize</span> <span class="pre">boolean</span></code></dt><dd><p>Resize pane contents continuously while dragging a sash.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-phaseUnits</span> <span class="pre">units</span></code></dt><dd><p>Degrees or radians for new automatic phase results. Existing samples are preserved.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotGrid</span> <span class="pre">mode</span></code></dt><dd><p>Set grid visibility to <code class="docutils literal notranslate"><span class="pre">default</span></code>, <code class="docutils literal notranslate"><span class="pre">on</span></code> or <code class="docutils literal notranslate"><span class="pre">off</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotShowStructure</span> <span class="pre">boolean</span></code></dt><dd><p>Outline plot split regions.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotTooltips</span> <span class="pre">boolean</span></code></dt><dd><p>Show plot pane tooltips.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-polarDataCoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Default real polar input, cartesian or polar (angle in radians, radius).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-showPlotLegend</span> <span class="pre">boolean</span></code></dt><dd><p>Display graph legends.</p>
 </dd>
@@ -4053,7 +4064,7 @@ preference reveals a docked destination and leaves keyboard focus in the console
 </div>
 <p class="rubric">Return value</p>
 <p>One local element name for real data or a polar plot. For complex data on graph and trackgraph,
-returns two element names in magnitude and phase order. Phase is in degrees.</p>
+returns two element names in magnitude and phase order. Phase uses phaseUnits.</p>
 </section>
 <section id="trace-axis">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20axis"></span><span id="index-415"></span><span id="index-414"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code><a class="headerlink" href="#trace-axis" title="Link to this heading"></a></h3>
@@ -4065,7 +4076,7 @@ returns two element names in magnitude and phase order. Phase is in degrees.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Trace path for the X coordinates or the literal word default.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-representation</span></code></dt><dd><p>Project a complex axis using real, imag, mag or ph (degrees).</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-representation</span></code></dt><dd><p>Project a complex axis using real, imag, mag or ph (current phaseUnits).</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
@@ -4118,7 +4129,8 @@ The axis is a trace path or an empty list if no axis is associated.
 The stale flag reports changes to expression inputs. The independent
 axisstatus field is valid, missing, stale, complex, representation, lengthMismatch or unknown.
 axisrepresentation gives the effective X projection or an empty value. The axisoverride
-field contains the assigned path or an empty list when using the default.</p>
+field contains the assigned path or an empty list when using the default.
+Automatic phase results report phaseunits. Phase axes report axisphaseunits.</p>
 </section>
 <section id="trace-list">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20list"></span><span id="index-423"></span><span id="index-422"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code><a class="headerlink" href="#trace-list" title="Link to this heading"></a></h3>

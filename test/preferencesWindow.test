@@ -39,9 +39,10 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
         lappend options -$key $value
     }
     set parsed [::preftest::parse {*}$options]
-    list [dict size $parsed] [dict get $parsed theme] [dict get $parsed winWidth] \
+    list [dict size $parsed] [dict get $parsed phaseUnits] [dict get $parsed polarDataCoordinates] \
+            [dict get $parsed theme] [dict get $parsed winWidth] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {18 dark 1200 {fontFamily {Segoe UI}}}
+} -result {20 degrees cartesian dark 1200 {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}

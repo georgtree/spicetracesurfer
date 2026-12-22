@@ -2288,7 +2288,7 @@ Assign plotted waveforms to an existing Y axis in the same graph or track\&.
 Clear the selection\&.
 .TP
 \fIconfigure\fP
-Read or edit a waveform\&. Polar plots support visibility edits only\&.
+Read or edit a waveform on an ordinary, track or polar plot\&.
 .TP
 \fIhidden\fP
 List hidden waveforms in graph enumeration order\&.
@@ -2309,7 +2309,7 @@ List element names\&.
 Remove elements, defaulting to the current selection\&.
 .TP
 \fIreset\fP
-Restore automatic labels, visibility and normal pen styles for a batch of waveforms\&.
+Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms\&.
 .TP
 \fIselect\fP
 Replace, extend or toggle the selection\&.
@@ -2403,7 +2403,7 @@ An empty string\&.
 \fBelement configure\fR (::commandReference::public)
 .RE
 .PP
-Read or edit a waveform\&. Polar plots support visibility edits only\&.
+Read or edit a waveform on an ordinary, track or polar plot\&.
 .RS 4n
 \fBelement configure\fP \fIplot element ?option?\fP
 .br
@@ -2425,6 +2425,9 @@ Line colour\&.
 .TP
 -dashes pattern
 Up to ten integer lengths from 1 to 255 or an empty list for a solid line\&.
+.TP
+-datacoordinates mode
+For real polar pairs, auto follows the plot, cartesian or polar pins the mode\&.
 .TP
 -fill color
 Symbol fill colour or an empty string for hollow symbols\&.
@@ -2570,8 +2573,8 @@ owner\&. For complex polar elements xdata is the sweep parameter and ydata is th
 \fBReturn value\fR
 .PP
 A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata\&.
-Track graphs also report track\&. Ordinary and track graphs include followlabel, current line pen values
-and the names of overridden pen options for automatic pens\&.
+Track graphs also report track\&. All three plot types include followlabel, normal pen values
+and explicit overrides\&. Real polar pairs report effective datacoordinates and coordinatepolicy\&.
 .PP
 .RS -4n
 \fBelement list\fR (::commandReference::public)
@@ -2632,7 +2635,7 @@ An empty string\&.
 \fBelement reset\fR (::commandReference::public)
 .RE
 .PP
-Restore automatic labels, visibility and normal pen styles for a batch of waveforms\&.
+Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms\&.
 .RS 4n
 \fBelement reset\fP \fIplot ?-elements names?\fP
 .br
@@ -3394,6 +3397,9 @@ Read local graph settings or edit them to disable inheritance\&.
 .TP
 plot
 Plot title\&.
+.TP
+-datacoordinates mode
+Polar plots only\&. Use cartesian or polar (angle in radians, radius)\&.
 .TP
 -plotgrid mode
 Grid visibility\&. Choose from on, off, default\&.
@@ -4400,6 +4406,9 @@ Interface font size from 6 to 40 points\&.
 -opaqueResize boolean
 Resize pane contents continuously while dragging a sash\&.
 .TP
+-phaseUnits units
+Degrees or radians for new automatic phase results\&. Existing samples are preserved\&.
+.TP
 -plotGrid mode
 Set grid visibility to default, on or off\&.
 .TP
@@ -4408,6 +4417,9 @@ Outline plot split regions\&.
 .TP
 -plotTooltips boolean
 Show plot pane tooltips\&.
+.TP
+-polarDataCoordinates mode
+Default real polar input, cartesian or polar (angle in radians, radius)\&.
 .TP
 -showPlotLegend boolean
 Display graph legends\&.
@@ -5788,7 +5800,7 @@ trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 \fBReturn value\fR
 .PP
 One local element name for real data or a polar plot\&. For complex data on graph and trackgraph,
-returns two element names in magnitude and phase order\&. Phase is in degrees\&.
+returns two element names in magnitude and phase order\&. Phase uses phaseUnits\&.
 .PP
 .RS -4n
 \fBtrace axis\fR (::commandReference::public)
@@ -5810,7 +5822,7 @@ axis
 Trace path for the X coordinates or the literal word default\&.
 .TP
 -representation
-Project a complex axis using real, imag, mag or ph (degrees)\&.
+Project a complex axis using real, imag, mag or ph (current phaseUnits)\&.
 .RE
 .PP
 \fBDescription\fR
@@ -5897,6 +5909,7 @@ The stale flag reports changes to expression inputs\&. The independent
 axisstatus field is valid, missing, stale, complex, representation, lengthMismatch or unknown\&.
 axisrepresentation gives the effective X projection or an empty value\&. The axisoverride
 field contains the assigned path or an empty list when using the default\&.
+Automatic phase results report phaseunits\&. Phase axes report axisphaseunits\&.
 .PP
 .RS -4n
 \fBtrace list\fR (::commandReference::public)

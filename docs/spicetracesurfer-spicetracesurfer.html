@@ -469,7 +469,9 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inspecting-graph-points">Inspecting graph points</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#vector-export-forms">Vector export forms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#console-calculations">Console calculations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#polar-coordinates-for-real-pairs">Polar coordinates for real pairs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotting-complex-traces">Plotting complex traces</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#units-of-automatic-phase-projections">Units of automatic phase projections</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#stale-calculations">Stale calculations</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#renaming-a-calculation">Renaming a calculation</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-calculation">Removing a calculation</a></li>
@@ -664,6 +666,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#clearselection"><code class="docutils literal notranslate"><span class="pre">clearSelection</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#configureaxis"><code class="docutils literal notranslate"><span class="pre">ConfigureAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#configureelement"><code class="docutils literal notranslate"><span class="pre">ConfigureElement</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#coordinatepolicy"><code class="docutils literal notranslate"><span class="pre">CoordinatePolicy</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createelementmenu"><code class="docutils literal notranslate"><span class="pre">CreateElementMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createmanualaxis"><code class="docutils literal notranslate"><span class="pre">CreateManualAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#createpreferencesmenu"><code class="docutils literal notranslate"><span class="pre">CreatePreferencesMenu</span></code></a></li>
@@ -1743,10 +1746,11 @@ applies the indicated operation. A manually labelled result has no projection me
 <span id="r-spicetracesurfer-evaluator-automatic-projections"></span><span id="r-3a3aspicetracesurfer3a3aevaluatorqzautomatic20projections"></span><h4>Automatic projections<a class="headerlink" href="#automatic-projections" title="Link to this heading"></a></h4>
 <p>The evaluator registers results through <code class="docutils literal notranslate"><span class="pre">derive</span></code>, <code class="docutils literal notranslate"><span class="pre">publish</span></code> and the <code class="docutils literal notranslate"><span class="pre">projection</span></code> method.
 Use <code class="docutils literal notranslate"><span class="pre">$evaluator</span> <span class="pre">projection</span> <span class="pre">$input</span> <span class="pre">$operation</span></code> with <code class="docutils literal notranslate"><span class="pre">real</span></code>, <code class="docutils literal notranslate"><span class="pre">imag</span></code>, <code class="docutils literal notranslate"><span class="pre">mag</span></code> or <code class="docutils literal notranslate"><span class="pre">ph</span></code> to
-obtain one real result. Magnitude is linear and phase is in degrees.
+obtain one real result. Magnitude is linear. Phase defaults to degrees.
+Use <code class="docutils literal notranslate"><span class="pre">$evaluator</span> <span class="pre">projection</span> <span class="pre">$input</span> <span class="pre">ph</span> <span class="pre">radians</span></code> for an independent radian result.
 Each calculation captures its input file versions. Use <code class="docutils literal notranslate"><span class="pre">$evaluator</span> <span class="pre">coordinate</span> <span class="pre">$trace</span></code>
 to obtain the real coordinate for a waveform. The evaluator shares projections by
-operation and input identity. Changing the coordinate leaves the sample vector intact.</p>
+operation, input identity and phase units. Changing the coordinate leaves the sample vector intact.</p>
 <p>Temporary user vectors remain unregistered. Publication moves the vector into the calculation source’s
 namespace without copying samples, and removes any mapped array association. The old command name
 becomes invalid; retrieve the new command through the returned trace’s getVector method.</p>
@@ -2181,16 +2185,18 @@ vector registries. It does not create or reserve the vector.</p>
 <section id="projection">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aprojection"></span><span id="index-107"></span><span id="index-106"></span><h4><code class="docutils literal notranslate"><span class="pre">projection</span></code><a class="headerlink" href="#projection" title="Link to this heading"></a></h4>
 <p>Create or reuse a real calculation for a complex trace.</p>
-<pre class="literal-block"><strong>EVALUATOROBJ projection</strong> <em>input operation</em></pre>
+<pre class="literal-block"><strong>EVALUATOROBJ projection</strong> <em>input operation ?units?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">input</span></code></dt><dd><p>Current complex Trace object.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Real, imag, mag (linear) or ph (degrees).</p>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Real, imag, mag (linear) or ph.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">units</span></code></dt><dd><p>Degrees or radians for ph. Ignored for other operations. Optional, default <code class="docutils literal notranslate"><span class="pre">degrees</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Results are keyed by input identity and operation, independently of their names.
+<p>Results are keyed by input identity, operation and phase units, independently of their names.
 Resolve the coordinate independently of the cached sample vector.</p>
 <p class="rubric">Return value</p>
 <p>The calculation Trace object.</p>
@@ -2198,7 +2204,7 @@ Resolve the coordinate independently of the cached sample vector.</p>
 <section id="projectionsamples">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aprojectionsamples"></span><span id="index-109"></span><span id="index-108"></span><h4><code class="docutils literal notranslate"><span class="pre">ProjectionSamples</span></code><a class="headerlink" href="#projectionsamples" title="Link to this heading"></a></h4>
 <p>Reuse a live sample vector or publish a new calculated trace.</p>
-<pre class="literal-block"><strong>EVALUATOROBJ ProjectionSamples</strong> <em>input operation id axis</em></pre>
+<pre class="literal-block"><strong>EVALUATOROBJ ProjectionSamples</strong> <em>input operation id units axis</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">input</span></code></dt><dd><p>Complex source trace.</p>
@@ -2206,6 +2212,8 @@ Resolve the coordinate independently of the cached sample vector.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Projection name.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Input creation identity.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">units</span></code></dt><dd><p>Phase units or empty.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">axis</span></code></dt><dd><p>Initial display coordinate.</p>
 </dd>
@@ -2719,6 +2727,8 @@ target survives. Losing the override restores the current file default.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-axisoverride</span></code></dt><dd><p>Readable, writable. Optional display axis. Assign a compatible Trace or clear with an empty value. A file reload retains the override while the same object survives, even after reordering. Losing that object restores the underlying axis. Overrides do not affect stale status.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-axisphaseunits</span></code></dt><dd><p>Readable. Units captured by a phase axis override. Empty for other axis selections.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-axisrepresentation</span></code></dt><dd><p>Readable. Read-only effective projection of the X samples. Complex RAW frequency defaults to <code class="docutils literal notranslate"><span class="pre">real</span></code>. Other complex coordinates require an explicit operation through <code class="docutils literal notranslate"><span class="pre">setAxisOverride</span></code>. Real axes use an empty value. This is independent of the waveform’s <code class="docutils literal notranslate"><span class="pre">-representation</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-axisstatus</span></code></dt><dd><p>Readable. Live compatibility of the associated axis for real-valued plotting. Returns <code class="docutils literal notranslate"><span class="pre">valid</span></code>, <code class="docutils literal notranslate"><span class="pre">missing</span></code>, <code class="docutils literal notranslate"><span class="pre">stale</span></code>, <code class="docutils literal notranslate"><span class="pre">complex</span></code>, <code class="docutils literal notranslate"><span class="pre">lengthMismatch</span></code> or <code class="docutils literal notranslate"><span class="pre">unknown</span></code> for unavailable metadata. A representation incompatible with a reloaded axis reports <code class="docutils literal notranslate"><span class="pre">representation</span></code>. This checks the X trace independently of the result’s own freshness and numeric type.</p>
@@ -2728,6 +2738,8 @@ target survives. Losing the override restores the current file default.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">-name</span></code></dt><dd><p>Readable, writable. Local trace name. Direct assignment does not rekey the owner dictionary. Use <code class="docutils literal notranslate"><span class="pre">renameResult</span></code> on the evaluator to rename a registered calculation.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-numtype</span></code></dt><dd><p>Readable, writable. Numeric type. When a vector exists, getter and setter use its actual type; assignment does not convert the vector. Otherwise stores supplied metadata.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-phaseunits</span></code></dt><dd><p>Readable. Read-only degrees or radians for automatic phase results. Empty for other traces.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-projection</span></code></dt><dd><p>Readable. Read-only origin of an automatic calculation, or an empty dictionary. The operation, input trace and creation ID identify a projection even after manual renaming. The path records the input names used for the generated name. The autoname flag controls display.</p>
 </dd>
@@ -2906,12 +2918,14 @@ The RBC vector command name.</p>
 <section id="projectionname">
 <span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3aprojectionname"></span><span id="index-184"></span><span id="index-183"></span><h4><code class="docutils literal notranslate"><span class="pre">projectionName</span></code><a class="headerlink" href="#projectionname" title="Link to this heading"></a></h4>
 <p>Allocate a literal calculation name without interpreting hierarchy components.</p>
-<pre class="literal-block"><strong>TRACEOBJ projectionName</strong> <em>operation results</em></pre>
+<pre class="literal-block"><strong>TRACEOBJ projectionName</strong> <em>operation results ?units?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Real, imag, mag or ph.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">results</span></code></dt><dd><p>Existing calculation name to trace dictionary.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">units</span></code></dt><dd><p>Phase units when generating a phase name. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
@@ -2949,12 +2963,14 @@ should use attachTo or owner addTrace, which also maintain the collection dictio
 <section id="setaxisoverride">
 <span id="r-symbolqz3a3aspicetracesurfer3a3atrace3a3asetaxisoverride"></span><span id="index-191"></span><span id="index-190"></span><h4><code class="docutils literal notranslate"><span class="pre">setAxisOverride</span></code><a class="headerlink" href="#setaxisoverride" title="Link to this heading"></a></h4>
 <p>Validate and install the association and representation together.</p>
-<pre class="literal-block"><strong>TRACEOBJ setAxisOverride</strong> <em>value ?operation?</em></pre>
+<pre class="literal-block"><strong>TRACEOBJ setAxisOverride</strong> <em>value ?operation? ?units?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Candidate trace or empty to restore inheritance.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Optional real, imag, mag or ph projection. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">units</span></code></dt><dd><p>Capture the phase unit when the axis is chosen. Optional, default <code class="docutils literal notranslate"><span class="pre">degrees</span></code>.</p>
 </dd>
 </dl>
 </section>

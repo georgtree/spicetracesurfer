@@ -1254,6 +1254,12 @@ oo::configurable create ::spicetracesurfer::Trace {
                     A representation incompatible with a reloaded axis reports `representation`.
                     This checks the X trace independently of the result's own freshness and numeric type.
                 }
+                -phaseunits {
+                    Read-only degrees or radians for automatic phase results. Empty for other traces.
+                }
+                -axisphaseunits {
+                    Units captured by a phase axis override. Empty for other axis selections.
+                }
                 -axisrepresentation {
                     Read-only effective projection of the X samples. Complex RAW frequency defaults to
                     `real`. Other complex coordinates require an explicit operation through `setAxisOverride`.
@@ -1284,11 +1290,15 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
         return [linsert $path end $name]
     }
-    method projectionName {operation results} {
+    method projectionName {operation results {units {}}} {
         # Allocate a literal calculation name without interpreting hierarchy components.
         #  operation - real, imag, mag or ph.
         #  results - Existing calculation name to trace dictionary.
+        #  units - Phase units when generating a phase name.
         # Returns: The unique name and its optional collision suffix.
+        if {$operation eq {ph} && $units eq {radians}} {
+            set operation phRad
+        }
         set base "${operation}([my path])"
         set suffix {}
         set number 1
@@ -1316,7 +1326,8 @@ oo::configurable create ::spicetracesurfer::Trace {
         if {$input eq {} || [$input path] eq [dict get $Projection path]} {
             return false
         }
-        lassign [$input projectionName [dict get $Projection operation] [$source getTraces]] new suffix
+        lassign [$input projectionName [dict get $Projection operation] [$source getTraces]\
+                         [my configure -phaseunits]] new suffix
         $source renameTrace $name $new
         dict set Projection suffix $suffix
         dict set Projection path [$input path]
@@ -1457,7 +1468,16 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
         return valid
     }
-    variable Override OverrideId OverrideOperation
+    variable Override OverrideId OverrideOperation OverrideUnits
+    property phaseunits -kind readable -get {
+        return [dict getdef $Projection phaseunits {}]
+    }
+    property axisphaseunits -kind readable -get {
+        if {[my configure -axisrepresentation] eq {ph}} {
+            return $OverrideUnits
+        }
+        return {}
+    }
     property axisrepresentation -kind readable -get {
         if {[my configure -axisoverride] ne {} && $OverrideOperation ne {}} {
             return $OverrideOperation
@@ -1477,21 +1497,26 @@ oo::configurable create ::spicetracesurfer::Trace {
     } -set {
         my setAxisOverride $value
     }
-    method setAxisOverride {value {operation {}}} {
+    method setAxisOverride {value {operation {}} {units degrees}} {
         # Validate and install the association and representation together.
         #  value - Candidate trace or empty to restore inheritance.
         #  operation - Optional real, imag, mag or ph projection.
+        #  units - Capture the phase unit when the axis is chosen.
+        if {$operation eq {ph} && $units ni {degrees radians}} {
+            error {Expected degrees or radians for phase units}
+        }
         if {$value eq {}} {
             if {$operation ne {}} {
                 error {A representation requires an explicit complex axis}
             }
-            unset -nocomplain Override OverrideId OverrideOperation
+            unset -nocomplain Override OverrideId OverrideOperation OverrideUnits
         } else {
             set status [my axisStatus $value $operation]
             if {$status ne {valid}} {
                 return -code error -errorcode [list SPICETRACESURFER AXIS $status]\
                         "Cannot use this axis for '$name' (status: $status)"
             }
+            set OverrideUnits $units
             set OverrideOperation $operation
             set Override $value
             set OverrideId [info object creationid $value]
@@ -1517,7 +1542,7 @@ oo::configurable create ::spicetracesurfer::Trace {
         }
         return [my defaultAxis]
     } -set {
-        unset -nocomplain Override OverrideId OverrideOperation
+        unset -nocomplain Override OverrideId OverrideOperation OverrideUnits
         my SetDefaultAxis $value
     }
     method setProjectionAxis {value} {
@@ -1976,10 +2001,11 @@ oo::configurable create ::spicetracesurfer::Evaluator {
 
                 The evaluator registers results through `derive`, `publish` and the `projection` method.
                 Use `$evaluator projection $input $operation` with `real`, `imag`, `mag` or `ph` to
-                obtain one real result. Magnitude is linear and phase is in degrees.
+                obtain one real result. Magnitude is linear. Phase defaults to degrees.
+                Use `$evaluator projection $input ph radians` for an independent radian result.
                 Each calculation captures its input file versions. Use `$evaluator coordinate $trace`
                 to obtain the real coordinate for a waveform. The evaluator shares projections by
-                operation and input identity. Changing the coordinate leaves the sample vector intact.
+                operation, input identity and phase units. Changing the coordinate leaves the sample vector intact.
 
                 Temporary user vectors remain unregistered. Publication moves the vector into the calculation source's
                 namespace without copying samples, and removes any mapped array association. The old command name
@@ -2537,17 +2563,18 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         }
         set x [$trace configure -axis]
         if {[$x configure -numtype] eq {complex}} {
-            return [my projection $x [$trace configure -axisrepresentation]]
+            return [my projection $x [$trace configure -axisrepresentation] [$trace configure -axisphaseunits]]
         }
         return $x
     }
     variable Resolving
-    method projection {input operation} {
+    method projection {input operation {units degrees}} {
         # Create or reuse a real calculation for a complex trace.
         #  input - Current complex Trace object.
-        #  operation - real, imag, mag (linear) or ph (degrees).
+        #  operation - real, imag, mag (linear) or ph.
+        #  units - degrees or radians for ph. Ignored for other operations.
         #
-        # Results are keyed by input identity and operation, independently of their names.
+        # Results are keyed by input identity, operation and phase units, independently of their names.
         # Resolve the coordinate independently of the cached sample vector.
         # Returns: The calculation Trace object.
         my CheckResultEdit project
@@ -2560,31 +2587,37 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         set id [info object creationid $input]
         # Axis choices can reference the same trace or form cycles. Only the outer
         # request needs to connect the inherited coordinate.
-        set key [list $id $operation]
+        if {$operation ne {ph}} {
+            set units {}
+        } elseif {$units ni {degrees radians}} {
+            error {Expected degrees or radians for phase units}
+        }
+        set key [list $id $operation $units]
         if {[info exists Resolving($key)]} {
-            return [my ProjectionSamples $input $operation $id {}]
+            return [my ProjectionSamples $input $operation $id $units {}]
         }
         set Resolving($key) 1
         try {
             set axis [my coordinate $input]
-            set result [my ProjectionSamples $input $operation $id $axis]
+            set result [my ProjectionSamples $input $operation $id $units $axis]
             $result setProjectionAxis $axis
             return $result
         } finally {
             unset Resolving($key)
         }
     }
-    method ProjectionSamples {input operation id axis} {
+    method ProjectionSamples {input operation id units axis} {
         # Reuse a live sample vector or publish a new calculated trace.
         #  input - Complex source trace.
         #  operation - Projection name.
         #  id - Input creation identity.
+        #  units - Phase units or empty.
         #  axis - Initial display coordinate.
         set results [$ResultSource getTraces]
         dict for {name result} $results {
             set meta [$result configure -projection]
             if {$meta ne {} && [dict get $meta id] == $id && [dict get $meta operation] eq $operation &&
-                    ![$result configure -stale]} {
+                    [$result configure -phaseunits] eq $units && ![$result configure -stale]} {
                 return $result
             }
         }
@@ -2601,14 +2634,19 @@ oo::configurable create ::spicetracesurfer::Evaluator {
                 set expression {abs($samples)}
             }
             ph {
-                set degrees [expr {180.0 / acos(-1.0)}]
-                set expression {arg($samples) * $degrees}
+                dict set metadata phaseunits $units
+                if {$units eq {radians}} {
+                    set expression {arg($samples)}
+                } else {
+                    set degrees [expr {180.0 / acos(-1.0)}]
+                    set expression {arg($samples) * $degrees}
+                }
             }
         }
         set samples [$input getVector]
         set vector [rbc::vector expr -name [my NewVectorName] $expression]
         try {
-            lassign [$input projectionName $operation [$ResultSource getTraces]] name suffix
+            lassign [$input projectionName $operation [$ResultSource getTraces] $units] name suffix
             dict set metadata suffix $suffix
             set inputs [dict create traces [dict create $input 1] resolvedAxis $axis]
             set arguments [dict create name $name type $type representation $operation]

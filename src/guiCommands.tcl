@@ -242,6 +242,9 @@ namespace eval ::spicetracesurfer::gui::commands {
             set values [Call [Widget $session dataPanel] ColumnSettings [dict get $opts column]]
         } else {
             set values [${group}::Info $session {*}$address]
+            if {$group eq {element} && [dict exists $values coordinatepolicy]} {
+                dict set values datacoordinates [dict get $values coordinatepolicy]
+            }
         }
         set result {}
         foreach field $spec {
@@ -1078,6 +1081,8 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -dataShowHeadings boolean - Show column headings in the data tree.
         #  -showPlotTitles boolean - Display pane titles on graphs.
         #  -showPlotLegend boolean - Display graph legends.
+        #  -polarDataCoordinates mode - Default real polar input, cartesian or polar (angle in radians, radius).
+        #  -phaseUnits units - Degrees or radians for new automatic phase results. Existing samples are preserved.
         #  -traceLabelFormat format - Use `short`, `plot` or `full` waveform labels.
         #  -trackLegendMode mode - Use `global`, `perTrack` or `both` for track graph legends.
         #  -plotGrid mode - Set grid visibility to `default`, `on` or `off`.
@@ -2224,11 +2229,18 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # axisstatus field is valid, missing, stale, complex, representation, lengthMismatch or unknown.
         # axisrepresentation gives the effective X projection or an empty value. The axisoverride
         # field contains the assigned path or an empty list when using the default.
+        # Automatic phase results report phaseunits. Phase axes report axisphaseunits.
         set opts [Parse {trace info} {Read trace metadata without loading samples} {
             {path -type list -help {List of source, optional RAW plot and trace}}
         } $args]
         set trace [ResolveTrace $session [dict get $opts path]]
         set result [Properties $trace {name type numtype representation length stale axisstatus axisrepresentation}]
+        foreach key {phaseunits axisphaseunits} {
+            set units [$trace configure -$key]
+            if {$units ne {}} {
+                dict set result $key $units
+            }
+        }
         dict set result axis [TracePath [$trace configure -axis]]
         dict set result axisoverride [TracePath [$trace configure -axisoverride]]
         return $result
@@ -2302,7 +2314,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # Change a trace's display axis and update its existing waveforms.
         #  path - Tcl list of source, optional RAW plot and trace name.
         #  axis - Trace path for the X coordinates or the literal word default.
-        #  -representation - Project a complex axis using real, imag, mag or ph (degrees).
+        #  -representation - Project a complex axis using real, imag, mag or ph (current phaseUnits).
         #
         # Complex RAW frequency defaults to real. Other complex axes require a projection.
         # Choose a current trace with the same number of samples. Use default to restore
@@ -2318,7 +2330,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         set opts [Parse {trace axis} {Change or reset a trace display axis} {
             {path -type list -help {Source, optional RAW plot and trace name}}
             {axis -type list -help {Axis trace path or default}}
-            {-representation= -enum {real imag mag ph} -help {Complex X projection (ph in degrees)}}
+            {-representation= -enum {real imag mag ph} -help {Complex X projection (ph captures phaseUnits)}}
         } $args]
         set trace [ResolveTrace $session [dict get $opts path]]
         set axis [dict get $opts axis]
@@ -2351,7 +2363,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         #
         # Synopsis: plot path ?-track name?
         # Returns: One local element name for real data or a polar plot. For complex data on graph and trackgraph,
-        # returns two element names in magnitude and phase order. Phase is in degrees.
+        # returns two element names in magnitude and phase order. Phase uses phaseUnits.
         set opts [Parse {trace add} {Plot a trace and return its element name or the magnitude and phase pair} {
             {plot -help {Plot title}}
             {path -type list -help {List of source, optional RAW plot and trace}}
@@ -3037,6 +3049,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set result [PaneInfo $manager $title $record]
         dict set result tab [$manager tabtitle [$manager tab $id]]
         dict set result crosshairs [[dict get $record path] crosshairs get]
+        if {[$w configure -type] eq {polar}} {
+            dict set result datacoordinates [$w configure -datacoordinates]
+        }
         return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
                                                   plotgrid tracklegendmode tracelabelformat}] [$w rendering]]
     }
@@ -3168,6 +3183,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #  -showplotlegend boolean - Display legend.
         #  -plotgrid mode - Grid visibility. Choose from `on`, `off`, `default`.
         #  -tracklegendmode mode - Track legend placement. Choose from `global`, `perTrack`, `both`.
+        #  -datacoordinates mode - Polar plots only. Use cartesian or polar (angle in radians, radius).
         #  -tracelabelformat format - Label depth. Use `short` for the trace, `plot` to include its RAW plot, or
         #    `full` to include the source.
         #
@@ -3186,6 +3202,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {-showplotlegend= -type boolean -help {Display legend}}
             {-plotgrid= -enum {on off default} -help {Grid visibility}}
             {-tracklegendmode= -enum {global perTrack both} -help {Track legend placement}}
+            {-datacoordinates= -enum {cartesian polar} -help {Polar plot default for real pairs}}
             {-tracelabelformat= -enum {short plot full} -help {Waveform label format}}
         } $args] query opts
         if {$query} {
@@ -3193,6 +3210,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         }
         set w [dict get [Graph $session $opts] window]
         dict unset opts plot
+        if {[dict exists $opts datacoordinates] && [$w configure -type] ne {polar}} {
+            error {Data coordinates require a polar plot}
+        }
         if {![dict size $opts]} {
             error {Supply at least one plot option}
         }
@@ -3511,7 +3531,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
     }
 
     proc Reset {session args} {
-        # Restore automatic labels, visibility and normal pen styles for a batch of waveforms.
+        # Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms.
         #  plot - Plot title.
         #  -elements names - Local element names. Omit to reset the selection.
         #
@@ -3529,10 +3549,11 @@ namespace eval ::spicetracesurfer::gui::commands::element {
     }
 
     proc Configure {session args} {
-        # Read or edit a waveform. Polar plots support visibility edits only.
+        # Read or edit a waveform on an ordinary, track or polar plot.
         #  plot - Plot title.
         #  element - Local element name.
         #  -label text - Use a fixed legend label.
+        #  -datacoordinates mode - For real polar pairs, auto follows the plot, cartesian or polar pins the mode.
         #  -followlabel boolean - Regenerate the label from the Y trace or freeze the current label.
         #  -hideplot boolean - Hide the waveform while retaining its legend entry.
         #  -color color - Line colour.
@@ -3558,6 +3579,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             {plot -help {Plot title}}
             {element -help {Element name}}
             {-label= -help {Fixed legend label}}
+            {-datacoordinates= -enum {auto cartesian polar} -help {Inherit or override real polar coordinates}}
             {-followlabel= -type boolean -help {Follow the Y trace label}}
             {-hideplot= -type boolean -help {Hide waveform but keep legend entry}}
             {-color= -help {Line colour}}
@@ -3585,8 +3607,8 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         #
         # Synopsis: plot element
         # Returns: A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
-        # Track graphs also report track. Ordinary and track graphs include followlabel, current line pen values
-        # and the names of overridden pen options for automatic pens.
+        # Track graphs also report track. All three plot types include followlabel, normal pen values
+        # and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.
         set opts [Parse {element info} {Read element properties} {
             {plot -help {Plot title}}
             {element -help {element name}}
@@ -3608,7 +3630,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         foreach key {xdata ydata} vector [$w elementVectors $name] {
             dict set result $key [TracePath [::spicetracesurfer::Trace findByVector $vector]]
         }
-        if {[$w configure -type] in {graph trackgraph}} {
+        if {[$w configure -type] in {graph trackgraph polar}} {
             set result [dict merge $result [Call $w ElementProperties $name]]
         }
         return $result

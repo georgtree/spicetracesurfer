@@ -73,7 +73,9 @@ namespace eval ::spicetracesurfer::gui {
         directly through RBC from being overwritten during a rename or automatic cleanup.
 
         `ElementOverrides` maps a local element name to the fields explicitly set by the user.
-        A missing entry means that the label and all pen fields follow their defaults. The normal
+        A missing entry means that the label, pen and coordinate mode follow their defaults.
+        For a real polar pair the presence of `datacoordinates` pins the mode, even if its value
+        matches the plot setting. RBC owns the effective value. The normal
         pen name `autoN` already encodes the palette slot. Read the pen from the element and the
         values from that pen, including during selection. A user may deliberately choose the current
         automatic colour, so comparing colours cannot recover that intent. Theme changes skip pinned
@@ -617,18 +619,18 @@ namespace eval ::spicetracesurfer::gui {
         #### Resetting properties
 
         **Reset to defaults** below the table discards any uncommitted edit and resets the inspected
-        target. The button appears for plots, editable axes and waveforms on ordinary and track graphs.
+        target. The button appears for plots, editable axes and waveforms on all three plot types.
         The inspector stays on the same target even if the selection changes.
 
         | Target   | Command         | Restored settings                               | Preserved state                            |
         |----------|-----------------|-------------------------------------------------|--------------------------------------------|
         | Plot     | `plot reset`    | Session plot preferences and crosshair defaults | Name, inheritance flag, axes and waveforms |
-        | Element  | `element reset` | Automatic label, normal pen and visibility      | Selection, vectors, axes and track         |
+        | Element  | `element reset` | Label, pen, visibility and coordinate policy   | Selection, vectors, axes and track         |
         | Axis     | `axis reset`    | Title, tick appearance, direction, linear range | Name, placement, kind and quantity key     |
 
         **Graph preferences → Reset to global preferences** still applies the current defaults once.
         Use **Follow global preferences** to resume inheritance. Plot reset leaves explicit waveform
-        styles and custom labels intact.
+        styles, custom labels and coordinate overrides intact.
 
         **Selected waveforms → Reset to defaults** acts on the whole selection, including waveforms
         on different tracks. The inspector resets just its pinned waveform. Both routes restore
@@ -733,8 +735,8 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Waveform properties
 
-        On an ordinary graph or track graph, select one waveform with Ctrl+click and open
-        **Selected waveforms → Properties...**. The Y axis list uses the margins of that waveform's
+        On any plot, select one waveform with Ctrl+click and open **Selected waveforms → Properties...**.
+        Ordinary and track graphs also offer a Y axis list using the margins of that waveform's
         own graph or track. Changing it affects only the inspected waveform, even if the selection
         later changes. Hide waveform keeps its legend entry. Clear selection to see the normal pen
         without the active highlight.
@@ -998,10 +1000,44 @@ namespace eval ::spicetracesurfer::gui {
         This does not convert the data or enable automatic naming. Inspect the representation through
         `trace info` or the Properties page.
 
+        #### Polar coordinates for real pairs
+
+        Set **Polar data coordinates** under Preferences → Plots to choose the default for new and
+        following polar plots. Use **Graph preferences → Data coordinates** or the plot inspector
+        to make a local change. As with other local plot settings, this disables preference inheritance
+        for the whole plot. Each waveform can still follow its plot or use an explicit override.
+
+        | Element setting | X vector              | Y vector               |
+        |-----------------|-----------------------|------------------------|
+        | `auto`          | Follow the plot mode  | Follow the plot mode   |
+        | `cartesian`     | Real component        | Imaginary component    |
+        | `polar`         | Angle in radians      | Radius                 |
+
+        The initial plot mode is `cartesian`. The element inspector displays the policy. A single
+        switch query returns that same policy. Use `element info` to inspect the current RBC mode.
+        An explicit value remains pinned even if the plot currently uses the same mode.
+
+        ```tcl
+        prefs set -polarDataCoordinates cartesian
+        set p [plot add -type polar]
+        set raw [data open test/tran.raw]
+        set e [trace add $p [list $raw plot0 v(vdd)]]
+        element configure $p $e -datacoordinates cartesian
+        plot configure $p -datacoordinates polar
+        element configure $p $e -datacoordinates auto
+        dict get [element info $p $e] datacoordinates
+        plot inherit $p true
+        ```
+
+        Switching modes reinterprets the same samples without converting units. Use an angle
+        vector in radians when selecting `polar`. Complex waveforms always use their original
+        complex samples and sweep. They support labels, pen edits, hiding and reset, with no
+        coordinate selector. A mixed selection can be reset in one operation.
+
         #### Plotting complex traces
 
         Dropping a complex waveform, choosing **Add to graph** or running `trace add` on a graph or
-        track graph plots linear magnitude and principal phase in degrees on the requested track.
+        track graph plots linear magnitude and principal phase on the requested track.
         The returned list contains the two element names in that order. Real input still returns one
         name. A polar plot takes the original complex waveform as one element. Recording keeps the original single command.
 
@@ -1025,7 +1061,7 @@ namespace eval ::spicetracesurfer::gui {
         just one element. The input retains its original axis. Inspect `element info` to see the
         actual plotted coordinates. Evaluator reads of the original frequency retain both components.
         Real axes require no conversion. For another complex axis, choose its real part, imaginary
-        part, linear magnitude or phase in degrees in **Change axis...** or the Properties editor.
+        part, linear magnitude or phase in **Change axis...** or the Properties editor.
 
         A complex polar element uses the real and imaginary parts of each sample as its Cartesian
         coordinates. Its sweep is the associated real axis or the chosen projection of a complex
@@ -1042,18 +1078,40 @@ namespace eval ::spicetracesurfer::gui {
         trace axis $path default
         ```
 
+        #### Units of automatic phase projections
+
+        **New phase projections** in Preferences → Plots controls the units of automatic phase
+        results. The default `degrees` produces `ph(...)`. Choosing `radians` produces `phRad(...)`.
+        Both use representation `ph`. The names are generated calculation names, not evaluator
+        functions. The projection cache includes the units, so returning to an earlier preference
+        reuses the corresponding current result, even after a rename.
+
+        ```tcl
+        prefs set -phaseUnits radians
+        lassign [trace add {Plot 1} $path] magnitude phase
+        set result [dict get [element info {Plot 1} $phase] ydata]
+        dict get [trace info $result] phaseunits
+        prefs set -phaseUnits degrees
+        ```
+
+        Changing the preference leaves existing vectors, plots and dependent calculations intact.
+        A complex X axis chosen with `-representation ph` captures the units at selection time,
+        even before plotting. Read `axisphaseunits` in `trace info` and reselect the axis to adopt
+        another unit. The preference never converts real angle input to RBC, changes a complex
+        polar binding or modifies expressions passed to `derive` or `publish`.
+
         Automatic results retain the physical type of their input. For example, the phase of a
         voltage has type `voltage`, number type `real` and representation `ph`. Magnitude uses
         `mag` and the frequency coordinate uses `real`. Imported traces use `default`.
 
         All generated calculations support ordinary renaming, deletion and subsequent expressions.
         The data tree shows the stored name used in evaluator scripts.
-        Stored names wrap the full Tcl list path in `real(...)`, `imag(...)`, `mag(...)` or `ph(...)`. The full
+        Stored names wrap the full Tcl list path in `real(...)`, `imag(...)`, `mag(...)`, `ph(...)` or `phRad(...)`. The full
         legend shows `calculation → mag(ac_multiplot.raw → plot0 → v(1))`. Plot and short labels
         show `mag(plot0 → v(1))` and `mag(v(1))`. Occupied names get a suffix starting at `#2`.
         Use the element's `xdata` and `ydata` paths for scripts when names collide.
 
-        Repeated additions reuse current results by input identity and operation. Renaming an input
+        Repeated additions reuse current results by input identity, operation and phase units. Renaming an input
         updates automatic names. A manual rename keeps its chosen name and ordinary label formatting.
         Removing one result allows the next addition to recreate just that component. Reload invalidates
         results like other calculations. A subsequent addition creates fresh results alongside stale ones.
@@ -1503,7 +1561,7 @@ namespace eval ::spicetracesurfer::gui {
         (`perTrack`) or `both`. Hiding legends preserves this choice. A new track uses the graph's
         current settings, including local edits made while inheritance is disabled.
 
-        Keep the five configured preferences in `GraphPreferences` alongside the inheritance flag.
+        Keep the configured preferences in `GraphPreferences` alongside the inheritance flag.
         An independent plot saves the initial preferences for reset. A managed plot asks its provider
         for the current defaults. Both keep the original grid visibility to resolve `default`.
         The construction guard suppresses the initial track event independently of the reset policy.
@@ -1646,7 +1704,8 @@ namespace eval ::spicetracesurfer::gui {
         The same rules apply to file traces, evaluator results and automatic projections.
 
         * `default` and `mag` share the quantity key, for example `voltage`.
-        * `ph` uses `phase` across quantities. Phase values are in degrees.
+        * `ph` uses `phase` for degrees, including manually tagged results. Automatic radian results
+          use `phase radians` so the two scales can coexist on one plot or track.
         * `real`, `imag` and `db` each append a separate component to the quantity, for example `voltage imag`.
 
         Inspect an element's actual axis, its assignment and both margins of a track from the app console.
@@ -1851,7 +1910,11 @@ proc ::spicetracesurfer::gui::TraceDisplayName {trace format} {
         }
     }
     set suffix [dict get $meta suffix]
-    return "[dict get $meta operation]([TracePathLabel $path])$suffix"
+    set operation [dict get $meta operation]
+    if {[$trace configure -phaseunits] eq {radians}} {
+        set operation phRad
+    }
+    return "${operation}([TracePathLabel $path])$suffix"
 }
 
 proc ::spicetracesurfer::gui::TracePathLabel {path} {
@@ -3042,6 +3105,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                    targets {plotsPanel -showplottitles}}
                 showPlotLegend    {label {Show graph legends} type boolean default true
                                    targets {plotsPanel -showplotlegend}}
+                phaseUnits        {label {New phase projections} type enum default degrees values {degrees radians}}
+                polarDataCoordinates {label {Polar data coordinates} type enum default cartesian
+                                   values {cartesian polar} targets {plotsPanel -datacoordinates}}
                 traceLabelFormat  {label {Trace label format} type enum default full values {short plot full}
                                    targets {plotsPanel -tracelabelformat}}
                 trackLegendMode   {label {Track graph legends} type enum default global values {global perTrack both}
@@ -3964,6 +4030,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict set editors $key {choice false true}
                 }
                 dict set editors plotgrid {choice default on off}
+                if {[dict exists $values datacoordinates]} {
+                    dict set editors datacoordinates {choice cartesian polar}
+                }
                 dict set editors tracelabelformat {choice short plot full}
                 if {[dict get $values type] eq {trackgraph}} {
                     dict set editors tracklegendmode {choice global perTrack both}
@@ -3994,7 +4063,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 if {[dict exists $values followlabel]} {
                     dict set editors label text
                     dict set editors followlabel {choice false true}
-                    dict set editors mapy [list dynamic [namespace code [list my ElementAxisChoices $object $element]]]
+                    if {[$object configure -type] ne {polar}} {
+                        dict set editors mapy [list dynamic [namespace code [list my ElementAxisChoices $object $element]]]
+                    }
+                }
+                if {[dict exists $values datacoordinates]} {
+                    dict set values datacoordinates [dict get $values coordinatepolicy]
+                    dict unset values coordinatepolicy
+                    dict set editors datacoordinates {choice auto cartesian polar}
                 }
                 set values [dict remove $values pen overrides]
                 if {[dict exists $values color]} {
@@ -4012,6 +4088,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             plotname Analysis numtype {Number type} axisstatus {Axis status} axisoverride {Axis mode}
             axisrepresentation {X representation}
             inheritpreferences Inherit showplottitles {Show title} showplotlegend {Show legends} plotgrid {Grid mode}
+            datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
             color {Line colour} pixels {Symbol size} outline {Symbol outline} fill {Symbol fill}
@@ -4100,7 +4177,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my Execute plot inherit {*}$path $value
                 }
                 plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
-                plot.tracklegendmode {
+                plot.datacoordinates - plot.tracklegendmode {
                     my Execute plot configure {*}$path -$key $value
                 }
                 axis.name {
@@ -4115,7 +4192,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my Execute element axis [lindex $path 0] $value -elements [list $element]
                 }
                 element.label - element.followlabel - element.hideplot - element.color - element.linewidth -
-                element.dashes - element.symbol - element.pixels - element.outline - element.fill {
+                element.datacoordinates - element.dashes - element.symbol - element.pixels - element.outline - element.fill {
                     my Execute element configure {*}$path -$key $value
                 }
                 element.selected {
@@ -4500,7 +4577,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
         }
-        $trace setAxisOverride $axis $operation
+        set previousUnits [$trace configure -axisphaseunits]
+        $trace setAxisOverride $axis $operation [dict get $Preferences phaseUnits]
         if {[dict size $bindings] || [llength $followers]} {
             try {
                 set coordinate [$Evaluator coordinate $trace]
@@ -4508,7 +4586,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     $coordinate getVector
                 }
             } on error {message options} {
-                $trace setAxisOverride $old $previous
+                $trace setAxisOverride $old $previous $previousUnits
                 return -options $options $message
             }
             foreach result $followers {
@@ -4713,7 +4791,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set graph [$window subwidget graph]
         try {
             if {[$trace configure -numtype] eq {complex} && [$window configure -type] ne {polar}} {
-                set traces [list [$Evaluator projection $trace mag] [$Evaluator projection $trace ph]]
+                set traces [list [$Evaluator projection $trace mag]\
+                                    [$Evaluator projection $trace ph [dict get $Preferences phaseUnits]]]
             } else {
                 set traces [list $trace]
             }
@@ -6966,7 +7045,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         # Returns: Class documentation dictionary.
         return {
             preamble {
-                TclOO mixin for the five shared plot properties, their defaults and validation.
+                TclOO mixin for the shared plot properties, their defaults and validation.
                 Each host calls `my InitializeGraphPreferences` in its constructor and implements
                 `SetGraphPreference` to handle writes. [PlotsPanel] propagates changed defaults to
                 following windows. [PlotWindow] applies local changes to a single graph and stops
@@ -6978,6 +7057,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                 }
                 -showplotlegend {
                     Control the visibility of shared and local legends.
+                }
+                -datacoordinates {
+                    Default interpretation of real pairs on Polar plots, cartesian or polar.
                 }
                 -tracelabelformat {
                     Choose `short`, `plot` or `full` for new traces and existing following graphs.
@@ -6993,9 +7075,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
     }
     variable GraphPreferences
     method InitializeGraphPreferences {} {
-        # Initialise the five shared preferences before a panel or window applies its options.
+        # Initialise the shared preferences before a panel or window applies its options.
         set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -tracklegendmode global\
-                                      -plotgrid default -tracelabelformat full]
+                                      -plotgrid default -tracelabelformat full -datacoordinates cartesian]
     }
     property showplottitles -get {
         return [dict get $GraphPreferences -showplottitles]
@@ -7006,6 +7088,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         return [dict get $GraphPreferences -showplotlegend]
     } -set {
         my SetGraphPreference -showplotlegend $value
+    }
+    property datacoordinates -get {
+        return [dict get $GraphPreferences -datacoordinates]
+    } -set {
+        my SetGraphPreference -datacoordinates $value
     }
     property tracelabelformat -get {
         return [dict get $GraphPreferences -tracelabelformat]
@@ -7032,6 +7119,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
             -plotgrid {
                 if {$value ni {default on off}} {
                     return -code error {Expected default, on or off for -plotgrid}
+                }
+            }
+            -datacoordinates {
+                if {$value ni {cartesian polar}} {
+                    error {Expected cartesian or polar for -datacoordinates}
                 }
             }
             -tracelabelformat {
@@ -7380,6 +7472,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         dict set GraphPreferences $key $value
         foreach w [my plotWindows] {
+            if {$key eq {-datacoordinates} && [$w configure -type] ne {polar}} {
+                continue
+            }
             if {![$w configure -inheritpreferences]} {
                 continue
             }
@@ -7675,9 +7770,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set graph [.plot subwidget graph]
                 ```
 
-                The constructor accepts the five [PlotPreferences] settings and two optional command prefixes.
+                The constructor accepts the [PlotPreferences] settings and two optional command prefixes.
                 The preferences provider returns a dictionary of option/value pairs for reset and resynchronisation.
-                Without a provider, reset restores the five initial preferences and keeps the current name.
+                Without a provider, reset restores the initial preferences and keeps the current name.
                 Use [rendering] for current RBC values. The destinations provider supplies
                 the graph groups for cross-plot operations. Both callbacks run at global scope without extra arguments.
 
@@ -7757,7 +7852,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         variable ElementActions
         const ElementActions {
             {Properties... EditElement 1 {graph barchart stripchart polar trackgraph}}
-            {{Reset to defaults} ResetSelectedElements 1+ {graph trackgraph}}
+            {{Reset to defaults} ResetSelectedElements 1+ {graph trackgraph polar}}
             {{Change X vector...} ChangeElementsX 1 {graph barchart stripchart}}
             {{Change Y axis} ChangeElementsAxis 1+ {graph trackgraph}}
             {separator}
@@ -7935,7 +8030,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  args - Optional shared vector ownership snapshot for label updates.
         #
         # Use configure for local edits. A host update preserves inheritance and accepts only
-        # the five shared properties and the current title.
+        # the shared properties and the current title.
         if {[my configure -inheritpreferences]} {
             my ApplyOptions [dict remove $options -inheritpreferences] inherited {*}$args
         } elseif {[dict exists $options -title]} {
@@ -7981,6 +8076,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         if {[dict exists $options -tracelabelformat] && [llength [$Graph element names]]} {
             my UpdateTraceLabels [dict get $settings -tracelabelformat] {*}$args
+        }
+        if {[dict exists $options -datacoordinates] && [my configure -type] eq {polar}} {
+            set mode [dict get $settings -datacoordinates]
+            foreach element [$Graph element names] {
+                if {[my CoordinatePolicy $element] eq {auto} &&
+                        [$Graph element cget $element -datacoordinates] ne $mode} {
+                    $Graph element configure $element -datacoordinates $mode
+                }
+            }
         }
         set Title $name
         set GraphPreferences $settings
@@ -8029,6 +8133,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     -variable [my varname GraphMenu](labels)\
                     -command [namespace code [list my EditGraphPreference labels]]
         }
+        if {[my configure -type] eq {polar}} {
+            menu $menu.coordinates -tearoff 0
+            $menu add cascade -label {Data coordinates} -menu $menu.coordinates
+            foreach {mode label} {cartesian {Cartesian (X, Y)} polar {Polar (angle in radians, radius)}} {
+                $menu.coordinates add radiobutton -label $label -value $mode -variable [my varname GraphMenu](coordinates)\
+                        -command [namespace code [list my EditGraphPreference coordinates]]
+            }
+        }
         if {[my configure -type] eq {trackgraph}} {
             menu $menu.mode -tearoff 0
             $menu add cascade -label {Track legends} -menu $menu.mode
@@ -8070,6 +8182,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set display [my GraphRendering]
         set GraphMenu(title) [dict get $display titlevisible]
         set GraphMenu(grid) [dict get $display gridvisible]
+        set GraphMenu(coordinates) [my configure -datacoordinates]
         set GraphMenu(labels) [my configure -tracelabelformat]
         set GraphMenu(mode) [my configure -tracklegendmode]
         if {[my configure -type] eq {trackgraph}} {
@@ -8093,7 +8206,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Route a menu edit through the same setters as a programmatic change.
         #  key - Selected menu variable.
         set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
-                                      grid -plotgrid mode -tracklegendmode labels -tracelabelformat} $key]
+                                      grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
+                                      coordinates -datacoordinates} $key]
         set value $GraphMenu($key)
         if {$key eq {grid}} {
             set value [expr {$value ? {on} : {off}}]
@@ -8762,6 +8876,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set representation [$trace configure -representation]
         switch -- $representation {
             ph {
+                if {[$trace configure -phaseunits] eq {radians}} {
+                    return {phase radians}
+                }
                 return phase
             }
             real - imag - db {
@@ -8778,7 +8895,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         lassign $key quantity component
         set title [string totitle $quantity]
         if {$component ne {}} {
-            set suffix [dict get {real Real imag Imaginary db dB} $component]
+            set suffix [dict get {real Real imag Imaginary db dB radians rad} $component]
             return "$title ($suffix)"
         }
         if {$quantity eq {unknown}} {
@@ -9115,6 +9232,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $menu entryconfigure $index -state [expr {$enabled ? {normal} : {disabled}}]
         }
     }
+    method CoordinatePolicy {element} {
+        # Read the inheritance policy, leaving the effective value in RBC.
+        #  element - Graph-local waveform name.
+        # Returns: Empty for unsupported inputs, auto or the explicit mode.
+        if {[my configure -type] ne {polar} || [$Graph element cget $element -cdata] ne {}} {
+            return {}
+        }
+        if {{datacoordinates} in [dict getdef $ElementOverrides $element {}]} {
+            return [$Graph element cget $element -datacoordinates]
+        }
+        return auto
+    }
     method ElementProperties {element} {
         # Read current rendering values from RBC and combine them with local editing policies.
         #  element - Existing waveform name.
@@ -9122,6 +9251,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Returns: Inspector fields for this element and its normal automatic pen.
         set fields [dict getdef $ElementOverrides $element {}]
         set result [dict create followlabel [expr {{label} ni $fields}]]
+        set policy [my CoordinatePolicy $element]
+        if {$policy ne {}} {
+            dict set result coordinatepolicy $policy
+            dict set result datacoordinates [$Graph element cget $element -datacoordinates]
+        }
         set pen [$Graph element cget $element -pen]
         if {[regexp {^auto[1-9][0-9]*$} $pen]} {
             foreach key {color linewidth dashes symbol pixels outline fill} {
@@ -9160,7 +9294,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     method ConfigureElement {element options} {
-        # Edit the normal pen in place and remember only the names of explicit overrides.
+        # Edit the waveform and normal pen, retaining only names of explicit overrides.
         #  element - Local waveform name.
         #  options - Parsed fields without leading dashes.
         if {[dict keys $options] eq {hideplot}} {
@@ -9174,7 +9308,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my Action ResetElements [lsort -unique [my selectedElements]]
     }
     method ResetElements {elements} {
-        # Restore automatic styling, visibility and trace labels without changing selection.
+        # Restore styling, visibility, coordinates and labels without changing selection.
         #  elements - Unique local waveform names, possibly on different tracks.
         #
         # Returns: The reset names. An empty batch emits no notification.
@@ -9182,16 +9316,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             return {}
         }
         my ApplyElementEdits $elements {followlabel true hideplot false color auto linewidth auto dashes auto
-                symbol auto pixels auto outline auto fill auto}
+                symbol auto pixels auto outline auto fill auto} true
         my Notify <<PlotWindowElementsReset>> [dict create elements $elements]
         return $elements
     }
-    method ApplyElementEdits {elements options} {
+    method ApplyElementEdits {elements options {reset false}} {
         # Prepare a complete batch before writing to RBC and roll back a failed application.
         #  elements - Unique local element names.
         #  options - Shared edit fields without leading dashes.
-        if {[my configure -type] ni {graph trackgraph}} {
-            error {Element editing requires an ordinary graph or track graph}
+        #  reset - Also clear coordinate overrides on eligible elements in a mixed batch.
+        if {[my configure -type] ni {graph trackgraph polar}} {
+            error {Unsupported plot type for waveform editing}
         }
         if {![dict size $options]} {
             error {Supply at least one element option}
@@ -9200,14 +9335,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             error {Supply -label and -followlabel separately}
         }
         set uses {}
-        if {[dict size [dict remove $options label followlabel hideplot]]} {
+        if {[dict size [dict remove $options label followlabel hideplot datacoordinates]]} {
             foreach name [$Graph element names] {
                 dict incr uses [$Graph element cget $name -pen]
             }
         }
         set plans {}
         foreach element $elements {
-            dict set plans $element [my PrepareElementEdit $element $options $uses]
+            set edits $options
+            if {$reset && [my CoordinatePolicy $element] ne {}} {
+                dict set edits datacoordinates auto
+            }
+            dict set plans $element [my PrepareElementEdit $element $edits $uses]
         }
         set undo {}
         try {
@@ -9275,7 +9414,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
             }
         }
-        set edits [dict remove $options label followlabel hideplot]
+        if {[dict exists $options datacoordinates]} {
+            if {[my CoordinatePolicy $element] eq {}} {
+                error {Data coordinates require a real X/Y pair on a polar plot}
+            }
+            set fields [lsearch -all -inline -not -exact $fields datacoordinates]
+            set mode [dict get $options datacoordinates]
+            if {$mode eq {auto}} {
+                set mode [my configure -datacoordinates]
+            } else {
+                my ValidatePreference -datacoordinates $mode
+                lappend fields datacoordinates
+            }
+            dict set changes -datacoordinates $mode
+        }
+        set edits [dict remove $options label followlabel hideplot datacoordinates]
         if {[dict size $edits]} {
             set pen [$Graph element cget $element -pen]
             set defaults [my AutoPenStyle $pen]
@@ -9524,7 +9677,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 if {$x ne {} && $y ne {}} {
                     set axis [$y configure -axis]
                     set follow [expr {$axis eq $x || ($axis ne {} && [$x projectionInput] eq $axis &&
-                            [dict get [$x configure -projection] operation] eq [$y configure -axisrepresentation])}]
+                            [dict get [$x configure -projection] operation] eq [$y configure -axisrepresentation] &&
+                            [$x configure -phaseunits] eq [$y configure -axisphaseunits])}]
                 }
                 dict set elements $element [list $x $y $follow]
             }
@@ -9714,6 +9868,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set coordinates [list -cdata $yVec -param $xVec]
             } else {
                 set coordinates [list -x $xVec -y $yVec]
+                if {[my configure -type] eq {polar}} {
+                    lappend coordinates -datacoordinates [my configure -datacoordinates]
+                }
             }
             $Graph element create $element -label $label {*}$coordinates -pen $pen {*}$mapping
         } on error {message options} {

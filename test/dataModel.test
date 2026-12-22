@@ -1648,6 +1648,20 @@ test evaluator-projections-1.5 {circular coordinate choices resolve once per inp
             [expr {[$imaginary configure -axis] eq $magnitude}] [dict size [$results getTraces]]
 } -cleanup ::evtest::cleanup -result {1 1 4}
 
+test evaluator-projections-1.6 {phase units partition only phase samples and survive custom names} -body {
+    lassign [::evtest::setup] results e
+    set z [$e derive z {{0 1}}]
+    set degrees [$e projection $z ph]
+    set dependent [$e derive copy {[trace results {ph(derived z)}] * 2}]
+    set radians [$e projection $z ph radians]
+    $e renameResult [$radians configure -name] angle
+    list [$degrees configure -phaseunits] [$radians configure -phaseunits] \
+            [format %.3f [[$radians getVector] index 0]] [[$dependent getVector] index 0] \
+            [expr {[$e projection $z ph degrees] eq $degrees && [$e projection $z ph radians] eq $radians}] \
+            [expr {[$e projection $z mag radians] eq [$e projection $z mag degrees]}] \
+            [catch {$e projection $z ph invalid}]
+} -cleanup ::evtest::cleanup -result {degrees radians 1.571 180.0 1 1 1}
+
 test evaluator-auto-3.1 {complex result type is automatic} -body {
     lassign [::evtest::setup] result e
     set tr [$e derive z {{1 2} * 2}]

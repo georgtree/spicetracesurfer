@@ -127,9 +127,9 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBEVALUATOROBJ NewVectorName\fP
 .br
-\fBEVALUATOROBJ projection\fP \fIinput operation\fP
+\fBEVALUATOROBJ projection\fP \fIinput operation ?units?\fP
 .br
-\fBEVALUATOROBJ ProjectionSamples\fP \fIinput operation id axis\fP
+\fBEVALUATOROBJ ProjectionSamples\fP \fIinput operation id units axis\fP
 .br
 \fBEVALUATOROBJ publish\fP \fIname vector ?-type physicalType? ?-representation kind? ?-axis tracePath?\fP
 .br
@@ -225,7 +225,7 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBTRACEOBJ projectionInput\fP
 .br
-\fBTRACEOBJ projectionName\fP \fIoperation results\fP
+\fBTRACEOBJ projectionName\fP \fIoperation results ?units?\fP
 .br
 \fBTRACEOBJ refreshProjectionName\fP
 .br
@@ -233,7 +233,7 @@ spicetracesurfer - Commands in namespace spicetracesurfer
 .br
 \fBTRACEOBJ sealFileData\fP
 .br
-\fBTRACEOBJ setAxisOverride\fP \fIvalue ?operation?\fP
+\fBTRACEOBJ setAxisOverride\fP \fIvalue ?operation? ?units?\fP
 .br
 \fBTRACEOBJ SetDefaultAxis\fP \fIvalue\fP
 .br
@@ -1460,10 +1460,11 @@ $evaluator evaluate {
 .PP
 The evaluator registers results through derive, publish and the projection method\&.
 Use $evaluator projection $input $operation with real, imag, mag or ph to
-obtain one real result\&. Magnitude is linear and phase is in degrees\&.
+obtain one real result\&. Magnitude is linear\&. Phase defaults to degrees\&.
+Use $evaluator projection $input ph radians for an independent radian result\&.
 Each calculation captures its input file versions\&. Use $evaluator coordinate $trace
 to obtain the real coordinate for a waveform\&. The evaluator shares projections by
-operation and input identity\&. Changing the coordinate leaves the sample vector intact\&.
+operation, input identity and phase units\&. Changing the coordinate leaves the sample vector intact\&.
 .PP
 Temporary user vectors remain unregistered\&. Publication moves the vector into the calculation source's
 namespace without copying samples, and removes any mapped array association\&. The old command name
@@ -2192,7 +2193,7 @@ A fully qualified candidate vector name\&.
 .PP
 Create or reuse a real calculation for a complex trace\&.
 .RS 4n
-\fBEVALUATOROBJ projection\fP \fIinput operation\fP
+\fBEVALUATOROBJ projection\fP \fIinput operation ?units?\fP
 .br
 .RE
 .PP
@@ -2203,12 +2204,15 @@ input
 Current complex Trace object\&.
 .TP
 operation
-Real, imag, mag (linear) or ph (degrees)\&.
+Real, imag, mag (linear) or ph\&.
+.TP
+units
+Degrees or radians for ph\&. Ignored for other operations\&. Optional, default degrees\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
-Results are keyed by input identity and operation, independently of their names\&.
+Results are keyed by input identity, operation and phase units, independently of their names\&.
 Resolve the coordinate independently of the cached sample vector\&.
 .PP
 \fBReturn value\fR
@@ -2221,7 +2225,7 @@ The calculation Trace object\&.
 .PP
 Reuse a live sample vector or publish a new calculated trace\&.
 .RS 4n
-\fBEVALUATOROBJ ProjectionSamples\fP \fIinput operation id axis\fP
+\fBEVALUATOROBJ ProjectionSamples\fP \fIinput operation id units axis\fP
 .br
 .RE
 .PP
@@ -2236,6 +2240,9 @@ Projection name\&.
 .TP
 id
 Input creation identity\&.
+.TP
+units
+Phase units or empty\&.
 .TP
 axis
 Initial display coordinate\&.
@@ -3084,6 +3091,9 @@ Readable, writable\&. Effective X trace object or empty for no axis\&. Direct as
 -axisoverride
 Readable, writable\&. Optional display axis\&. Assign a compatible Trace or clear with an empty value\&. A file reload retains the override while the same object survives, even after reordering\&. Losing that object restores the underlying axis\&. Overrides do not affect stale status\&.
 .TP
+-axisphaseunits
+Readable\&. Units captured by a phase axis override\&. Empty for other axis selections\&.
+.TP
 -axisrepresentation
 Readable\&. Read-only effective projection of the X samples\&. Complex RAW frequency defaults to real\&. Other complex coordinates require an explicit operation through setAxisOverride\&. Real axes use an empty value\&. This is independent of the waveform's -representation\&.
 .TP
@@ -3098,6 +3108,9 @@ Readable, writable\&. Local trace name\&. Direct assignment does not rekey the o
 .TP
 -numtype
 Readable, writable\&. Numeric type\&. When a vector exists, getter and setter use its actual type; assignment does not convert the vector\&. Otherwise stores supplied metadata\&.
+.TP
+-phaseunits
+Readable\&. Read-only degrees or radians for automatic phase results\&. Empty for other traces\&.
 .TP
 -projection
 Readable\&. Read-only origin of an automatic calculation, or an empty dictionary\&. The operation, input trace and creation ID identify a projection even after manual renaming\&. The path records the input names used for the generated name\&. The autoname flag controls display\&.
@@ -3418,7 +3431,7 @@ Live input object or empty for a missing input or ordinary trace\&.
 .PP
 Allocate a literal calculation name without interpreting hierarchy components\&.
 .RS 4n
-\fBTRACEOBJ projectionName\fP \fIoperation results\fP
+\fBTRACEOBJ projectionName\fP \fIoperation results ?units?\fP
 .br
 .RE
 .PP
@@ -3430,6 +3443,9 @@ Real, imag, mag or ph\&.
 .TP
 results
 Existing calculation name to trace dictionary\&.
+.TP
+units
+Phase units when generating a phase name\&. Optional, default ""\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -3496,7 +3512,7 @@ Nothing\&.
 .PP
 Validate and install the association and representation together\&.
 .RS 4n
-\fBTRACEOBJ setAxisOverride\fP \fIvalue ?operation?\fP
+\fBTRACEOBJ setAxisOverride\fP \fIvalue ?operation? ?units?\fP
 .br
 .RE
 .PP
@@ -3508,6 +3524,9 @@ Candidate trace or empty to restore inheritance\&.
 .TP
 operation
 Optional real, imag, mag or ph projection\&. Optional, default ""\&.
+.TP
+units
+Capture the phase unit when the axis is chosen\&. Optional, default degrees\&.
 .RE
 .PP
 .RS -4n

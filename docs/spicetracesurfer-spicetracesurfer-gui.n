@@ -239,7 +239,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ AppendAxis\fP \fItrack side kind title\fP
 .br
-\fBPLOTWINDOWOBJ ApplyElementEdits\fP \fIelements options\fP
+\fBPLOTWINDOWOBJ ApplyElementEdits\fP \fIelements options ?reset?\fP
 .br
 \fBPLOTWINDOWOBJ ApplyOptions\fP \fIoptions reason ?args?\fP
 .br
@@ -294,6 +294,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ ConfigureAxis\fP \fIaxis options\fP
 .br
 \fBPLOTWINDOWOBJ ConfigureElement\fP \fIelement options\fP
+.br
+\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement\fP
 .br
 \fBPLOTWINDOWOBJ CreateElementMenu\fP
 .br
@@ -874,7 +876,9 @@ Read the displayed title from RBC\&. Comparing it with that snapshot protects a 
 directly through RBC from being overwritten during a rename or automatic cleanup\&.
 .PP
 ElementOverrides maps a local element name to the fields explicitly set by the user\&.
-A missing entry means that the label and all pen fields follow their defaults\&. The normal
+A missing entry means that the label, pen and coordinate mode follow their defaults\&.
+For a real polar pair the presence of datacoordinates pins the mode, even if its value
+matches the plot setting\&. RBC owns the effective value\&. The normal
 pen name autoN already encodes the palette slot\&. Read the pen from the element and the
 values from that pen, including during selection\&. A user may deliberately choose the current
 automatic colour, so comparing colours cannot recover that intent\&. Theme changes skip pinned
@@ -1486,7 +1490,7 @@ them in ApplyProperty\&. Additional fields from the info command are read-only b
 \fBResetting properties\fR
 .PP
 \fBReset to defaults\fP below the table discards any uncommitted edit and resets the inspected
-target\&. The button appears for plots, editable axes and waveforms on ordinary and track graphs\&.
+target\&. The button appears for plots, editable axes and waveforms on all three plot types\&.
 The inspector stays on the same target even if the selection changes\&.
 .PP
 .RS 4n
@@ -1496,7 +1500,7 @@ The inspector stays on the same target even if the selection changes\&.
 ├─────────┼───────────────┼────────────────────────────────────────────────┼───────────────────────────────────────────┤
 │ Plot    │ plot reset    │ Session plot preferences and crosshair         │ Name, inheritance flag, axes and          │
 │         │               │ defaults                                       │ waveforms                                 │
-│ Element │ element reset │ Automatic label, normal pen and visibility     │ Selection, vectors, axes and track        │
+│ Element │ element reset │ Label, pen, visibility and coordinate policy   │ Selection, vectors, axes and track        │
 │ Axis    │ axis reset    │ Title, tick appearance, direction, linear      │ Name, placement, kind and quantity key    │
 │         │               │ range                                          │                                           │
 └─────────┴───────────────┴────────────────────────────────────────────────┴───────────────────────────────────────────┘
@@ -1505,7 +1509,7 @@ The inspector stays on the same target even if the selection changes\&.
 .PP
 \fBGraph preferences → Reset to global preferences\fP still applies the current defaults once\&.
 Use \fBFollow global preferences\fP to resume inheritance\&. Plot reset leaves explicit waveform
-styles and custom labels intact\&.
+styles, custom labels and coordinate overrides intact\&.
 .PP
 \fBSelected waveforms → Reset to defaults\fP acts on the whole selection, including waveforms
 on different tracks\&. The inspector resets just its pinned waveform\&. Both routes restore
@@ -1627,8 +1631,8 @@ waveforms even when the plot legend itself is switched off\&.
 .PP
 \fBWaveform properties\fR
 .PP
-On an ordinary graph or track graph, select one waveform with Ctrl+click and open
-\fBSelected waveforms → Properties\&.\&.\&.\fP\&. The Y axis list uses the margins of that waveform's
+On any plot, select one waveform with Ctrl+click and open \fBSelected waveforms → Properties\&.\&.\&.\fP\&.
+Ordinary and track graphs also offer a Y axis list using the margins of that waveform's
 own graph or track\&. Changing it affects only the inspected waveform, even if the selection
 later changes\&. Hide waveform keeps its legend entry\&. Clear selection to see the normal pen
 without the active highlight\&.
@@ -1911,10 +1915,52 @@ Use -representation with derive or publish to describe a result you computed you
 This does not convert the data or enable automatic naming\&. Inspect the representation through
 trace info or the Properties page\&.
 .PP
+\fBPolar coordinates for real pairs\fR
+.PP
+Set \fBPolar data coordinates\fP under Preferences → Plots to choose the default for new and
+following polar plots\&. Use \fBGraph preferences → Data coordinates\fP or the plot inspector
+to make a local change\&. As with other local plot settings, this disables preference inheritance
+for the whole plot\&. Each waveform can still follow its plot or use an explicit override\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────┬──────────────────────┬──────────────────────┐
+│ Element setting │ X vector             │ Y vector             │
+├─────────────────┼──────────────────────┼──────────────────────┤
+│ auto            │ Follow the plot mode │ Follow the plot mode │
+│ cartesian       │ Real component       │ Imaginary component  │
+│ polar           │ Angle in radians     │ Radius               │
+└─────────────────┴──────────────────────┴──────────────────────┘
+.fi
+.RE
+.PP
+The initial plot mode is cartesian\&. The element inspector displays the policy\&. A single
+switch query returns that same policy\&. Use element info to inspect the current RBC mode\&.
+An explicit value remains pinned even if the plot currently uses the same mode\&.
+.PP
+.RS 4n
+.nf
+prefs set -polarDataCoordinates cartesian
+set p [plot add -type polar]
+set raw [data open test/tran\&.raw]
+set e [trace add $p [list $raw plot0 v(vdd)]]
+element configure $p $e -datacoordinates cartesian
+plot configure $p -datacoordinates polar
+element configure $p $e -datacoordinates auto
+dict get [element info $p $e] datacoordinates
+plot inherit $p true
+.fi
+.RE
+.PP
+Switching modes reinterprets the same samples without converting units\&. Use an angle
+vector in radians when selecting polar\&. Complex waveforms always use their original
+complex samples and sweep\&. They support labels, pen edits, hiding and reset, with no
+coordinate selector\&. A mixed selection can be reset in one operation\&.
+.PP
 \fBPlotting complex traces\fR
 .PP
 Dropping a complex waveform, choosing \fBAdd to graph\fP or running trace add on a graph or
-track graph plots linear magnitude and principal phase in degrees on the requested track\&.
+track graph plots linear magnitude and principal phase on the requested track\&.
 The returned list contains the two element names in that order\&. Real input still returns one
 name\&. A polar plot takes the original complex waveform as one element\&. Recording keeps the original single command\&.
 .PP
@@ -1940,7 +1986,7 @@ Real Y data with a complex RAW frequency axis uses the same calculation for X an
 just one element\&. The input retains its original axis\&. Inspect element info to see the
 actual plotted coordinates\&. Evaluator reads of the original frequency retain both components\&.
 Real axes require no conversion\&. For another complex axis, choose its real part, imaginary
-part, linear magnitude or phase in degrees in \fBChange axis\&.\&.\&.\fP or the Properties editor\&.
+part, linear magnitude or phase in \fBChange axis\&.\&.\&.\fP or the Properties editor\&.
 .PP
 A complex polar element uses the real and imaginary parts of each sample as its Cartesian
 coordinates\&. Its sweep is the associated real axis or the chosen projection of a complex
@@ -1959,18 +2005,42 @@ trace axis $path default
 .fi
 .RE
 .PP
+\fBUnits of automatic phase projections\fR
+.PP
+\fBNew phase projections\fP in Preferences → Plots controls the units of automatic phase
+results\&. The default degrees produces ph(\&.\&.\&.)\&. Choosing radians produces phRad(\&.\&.\&.)\&.
+Both use representation ph\&. The names are generated calculation names, not evaluator
+functions\&. The projection cache includes the units, so returning to an earlier preference
+reuses the corresponding current result, even after a rename\&.
+.PP
+.RS 4n
+.nf
+prefs set -phaseUnits radians
+lassign [trace add {Plot 1} $path] magnitude phase
+set result [dict get [element info {Plot 1} $phase] ydata]
+dict get [trace info $result] phaseunits
+prefs set -phaseUnits degrees
+.fi
+.RE
+.PP
+Changing the preference leaves existing vectors, plots and dependent calculations intact\&.
+A complex X axis chosen with -representation ph captures the units at selection time,
+even before plotting\&. Read axisphaseunits in trace info and reselect the axis to adopt
+another unit\&. The preference never converts real angle input to RBC, changes a complex
+polar binding or modifies expressions passed to derive or publish\&.
+.PP
 Automatic results retain the physical type of their input\&. For example, the phase of a
 voltage has type voltage, number type real and representation ph\&. Magnitude uses
 mag and the frequency coordinate uses real\&. Imported traces use default\&.
 .PP
 All generated calculations support ordinary renaming, deletion and subsequent expressions\&.
 The data tree shows the stored name used in evaluator scripts\&.
-Stored names wrap the full Tcl list path in real(\&.\&.\&.), imag(\&.\&.\&.), mag(\&.\&.\&.) or ph(\&.\&.\&.)\&. The full
+Stored names wrap the full Tcl list path in real(\&.\&.\&.), imag(\&.\&.\&.), mag(\&.\&.\&.), ph(\&.\&.\&.) or phRad(\&.\&.\&.)\&. The full
 legend shows calculation → mag(ac_multiplot\&.raw → plot0 → v(1))\&. Plot and short labels
 show mag(plot0 → v(1)) and mag(v(1))\&. Occupied names get a suffix starting at #2\&.
 Use the element's xdata and ydata paths for scripts when names collide\&.
 .PP
-Repeated additions reuse current results by input identity and operation\&. Renaming an input
+Repeated additions reuse current results by input identity, operation and phase units\&. Renaming an input
 updates automatic names\&. A manual rename keeps its chosen name and ordinary label formatting\&.
 Removing one result allows the next addition to recreate just that component\&. Reload invalidates
 results like other calculations\&. A subsequent addition creates fresh results alongside stale ones\&.
@@ -2440,7 +2510,7 @@ intact\&. For track graphs, trackLegendMode selects a shared legend (global), lo
 (perTrack) or both\&. Hiding legends preserves this choice\&. A new track uses the graph's
 current settings, including local edits made while inheritance is disabled\&.
 .PP
-Keep the five configured preferences in GraphPreferences alongside the inheritance flag\&.
+Keep the configured preferences in GraphPreferences alongside the inheritance flag\&.
 An independent plot saves the initial preferences for reset\&. A managed plot asks its provider
 for the current defaults\&. Both keep the original grid visibility to resolve default\&.
 The construction guard suppresses the initial track event independently of the reset policy\&.
@@ -2591,7 +2661,7 @@ The same rules apply to file traces, evaluator results and automatic projections
 default and mag share the quantity key, for example voltage\&.
 .TP
 \(bu
-ph uses phase across quantities\&. Phase values are in degrees\&.
+ph uses phase for degrees, including manually tagged results\&. Automatic radian results use phase radians so the two scales can coexist on one plot or track\&.
 .TP
 \(bu
 real, imag and db each append a separate component to the quantity, for example voltage imag\&.
@@ -4135,7 +4205,7 @@ The prefix followed by the first available integer, starting at one\&.
 \fBPlotPreferences\fR (::spicetracesurfer::gui)
 .RE
 .PP
-TclOO mixin for the five shared plot properties, their defaults and validation\&.
+TclOO mixin for the shared plot properties, their defaults and validation\&.
 Each host calls my InitializeGraphPreferences in its constructor and implements
 SetGraphPreference to handle writes\&. \fIPlotsPanel\fP propagates changed defaults to
 following windows\&. \fIPlotWindow\fP applies local changes to a single graph and stops
@@ -4148,7 +4218,7 @@ following the panel\&. Each object has its own values\&.
 Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
 .TP
 InitializeGraphPreferences
-Initialise the five shared preferences before a panel or window applies its options\&.
+Initialise the shared preferences before a panel or window applies its options\&.
 .TP
 ValidatePreference
 Check a graph option before changing any widget state\&.
@@ -4156,6 +4226,9 @@ Check a graph option before changing any widget state\&.
 .PP
 \fBProperties\fR
 .RS 4n
+.TP
+-datacoordinates
+Readable, writable\&. Default interpretation of real pairs on Polar plots, cartesian or polar\&.
 .TP
 -plotgrid
 Readable, writable\&. Use default, on or off for graph grid visibility\&.
@@ -4181,7 +4254,7 @@ Readable, writable\&. Choose global, perTrack or both for track graph legends\&.
 \fBInitializeGraphPreferences\fR (::spicetracesurfer::gui::PlotPreferences)
 .RE
 .PP
-Initialise the five shared preferences before a panel or window applies its options\&.
+Initialise the shared preferences before a panel or window applies its options\&.
 .RS 4n
 \fBPLOTPREFERENCESOBJ InitializeGraphPreferences\fP
 .br
@@ -4290,6 +4363,9 @@ Supply graph creation callbacks for a proposed pane placement\&.
 PlotFor
 Resolve a plot window, graphtoolbar or graph within this panel\&.
 .TP
+PlotPreferences\&.<ReadProp-datacoordinates>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-plotgrid>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -4303,6 +4379,9 @@ PlotPreferences\&.<ReadProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-datacoordinates>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-plotgrid>
@@ -4356,6 +4435,9 @@ Translate a rejected inline edit into the boolean expected by splitlayout\&.
 .PP
 \fBProperties\fR
 .RS 4n
+.TP
+-datacoordinates
+Readable, writable\&. Inherited\&.
 .TP
 -followtrace
 Readable, writable\&. Select the docked destination tab and focus the plot unless the host requests that keyboard focus stay in the current pane\&.
@@ -5038,9 +5120,9 @@ set graph [\&.plot subwidget graph]
 .fi
 .RE
 .PP
-The constructor accepts the five \fIPlotPreferences\fP settings and two optional command prefixes\&.
+The constructor accepts the \fIPlotPreferences\fP settings and two optional command prefixes\&.
 The preferences provider returns a dictionary of option/value pairs for reset and resynchronisation\&.
-Without a provider, reset restores the five initial preferences and keeps the current name\&.
+Without a provider, reset restores the initial preferences and keeps the current name\&.
 Use \fIrendering\fP for current RBC values\&. The destinations provider supplies
 the graph groups for cross-plot operations\&. Both callbacks run at global scope without extra arguments\&.
 .PP
@@ -5217,7 +5299,10 @@ ConfigureAxis
 Apply appearance options and a single undoable range change as one command\&.
 .TP
 ConfigureElement
-Edit the normal pen in place and remember only the names of explicit overrides\&.
+Edit the waveform and normal pen, retaining only names of explicit overrides\&.
+.TP
+CoordinatePolicy
+Read the inheritance policy, leaving the effective value in RBC\&.
 .TP
 CreateElementMenu
 Build the waveform context menu and record the requirements for each action\&.
@@ -5309,6 +5394,9 @@ Create a themed axis before attaching it to a margin or track\&.
 Notify
 Send a virtual event on this widget after a successful operation\&.
 .TP
+PlotPreferences\&.<ReadProp-datacoordinates>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-plotgrid>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -5322,6 +5410,9 @@ PlotPreferences\&.<ReadProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-datacoordinates>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-plotgrid>
@@ -5409,7 +5500,7 @@ ResetAxis
 Restore the editable RBC defaults and release appearance protection on automatic axes\&.
 .TP
 ResetElements
-Restore automatic styling, visibility and trace labels without changing selection\&.
+Restore styling, visibility, coordinates and labels without changing selection\&.
 .TP
 resetPreferences
 Restore the latest plot defaults and built-in crosshair settings, preserving inheritance\&.
@@ -5471,6 +5562,9 @@ Capture dependencies before RBC loses any vector commands\&.
 .PP
 \fBProperties\fR
 .RS 4n
+.TP
+-datacoordinates
+Readable, writable\&. Inherited\&.
 .TP
 -destinationscommand
 Readable\&. Read-only command prefix supplying graph destinations\&.
@@ -5734,7 +5828,7 @@ Initial display title\&.
 .PP
 Prepare a complete batch before writing to RBC and roll back a failed application\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ApplyElementEdits\fP \fIelements options\fP
+\fBPLOTWINDOWOBJ ApplyElementEdits\fP \fIelements options ?reset?\fP
 .br
 .RE
 .PP
@@ -5746,6 +5840,9 @@ Unique local element names\&.
 .TP
 options
 Shared edit fields without leading dashes\&.
+.TP
+reset
+Also clear coordinate overrides on eligible elements in a mixed batch\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -5794,7 +5891,7 @@ Optional shared vector ownership snapshot for label updates\&.
 \fBDescription\fR
 .PP
 Use configure for local edits\&. A host update preserves inheritance and accepts only
-the five shared properties and the current title\&.
+the shared properties and the current title\&.
 .PP
 .RS -4n
 \fBAutoPenStyle\fR (::spicetracesurfer::gui::PlotWindow)
@@ -6230,7 +6327,7 @@ Parsed editable fields without leading dashes\&.
 \fBConfigureElement\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Edit the normal pen in place and remember only the names of explicit overrides\&.
+Edit the waveform and normal pen, retaining only names of explicit overrides\&.
 .RS 4n
 \fBPLOTWINDOWOBJ ConfigureElement\fP \fIelement options\fP
 .br
@@ -6245,6 +6342,27 @@ Local waveform name\&.
 options
 Parsed fields without leading dashes\&.
 .RE
+.PP
+.RS -4n
+\fBCoordinatePolicy\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read the inheritance policy, leaving the effective value in RBC\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+element
+Graph-local waveform name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Empty for unsupported inputs, auto or the explicit mode\&.
 .PP
 .RS -4n
 \fBCreateElementMenu\fR (::spicetracesurfer::gui::PlotWindow)
@@ -7178,7 +7296,7 @@ Resolved RBC ID\&. Placement determines the visibility of unused secondary slots
 \fBResetElements\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Restore automatic styling, visibility and trace labels without changing selection\&.
+Restore styling, visibility, coordinates and labels without changing selection\&.
 .RS 4n
 \fBPLOTWINDOWOBJ ResetElements\fP \fIelements\fP
 .br

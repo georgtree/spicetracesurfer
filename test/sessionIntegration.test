@@ -6493,6 +6493,133 @@ test coordinates-1.4 {axis dialog and inspector submit the same qualified trace 
         {{trace axis {sample.csv signal} {ref.csv z} -representation mag} {trace axis {sample.csv signal} {ref.csv z} -representation ph}} \
         {calculation {ph(ref.csv z)}}]
 
+test polarPolicy-1.1 {menu, inspector, pinned and inherited real coordinates, recording and replay} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory polarReplay]
+    ::app::record start
+    ::app::openSample
+    ::app::prefs set -polarDataCoordinates polar
+    set p [::app::plot add -type polar]
+    set w [::app::plotWindow $p]
+    foreach e {line1 line2} {
+        ::app::trace add $p {sample.csv signal}
+    }
+    set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+} -body {
+    set result [list [::app::plot configure $p -datacoordinates] [::app::element configure $p line1 -datacoordinates] \
+            [dict get [::app::element info $p line1] datacoordinates]]
+    ::app::session properties element $p line1
+    update
+    lappend result [dict get [::app::session propertyinfo datacoordinates] choices]
+    ::app::session editproperty datacoordinates
+    ::app::session commitproperty polar
+    update
+    uplevel #0 [$menu cget -postcommand]
+    [$menu entrycget {Data coordinates} -menu] invoke 0
+    update
+    lappend result [::app::propertyValue datacoordinates] [dict get [::app::plot info $p] inheritpreferences] \
+            [dict get [::app::element info $p line2] datacoordinates] [lrange [::app::record commands] end-1 end]
+    ::app::prefs set -polarDataCoordinates cartesian
+    ::app::prefs set -polarDataCoordinates polar
+    lappend result [::app::plot configure $p -datacoordinates]
+    ::app::plot reset $p
+    lappend result [::app::plot configure $p -datacoordinates] [dict get [::app::plot info $p] inheritpreferences]
+    ::app::plot inherit $p true
+    ::app::prefs set -polarDataCoordinates cartesian
+    foreach e {line1 line2} {
+        lappend result [dict get [::app::element info $p $e] datacoordinates]
+    }
+    ::app::element configure $p line1 -datacoordinates auto
+    lappend result [dict get [::app::element info $p line1] datacoordinates] \
+            [::integration::replay [file join $dir run.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory polarReplay
+} -result [list polar auto polar {auto cartesian polar} polar 0 cartesian \
+        {{element configure {Plot 2} line1 -datacoordinates polar} {plot configure {Plot 2} -datacoordinates cartesian}} \
+        cartesian polar 0 polar cartesian cartesian {}]
+
+test polarPolicy-1.2 {mixed polar selection supports common properties and reset without rebinding complex data} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "t,z,y\n1,3 4,1\n2,0 -2,2\n3,-1 0,3" mixedPolar.csv]
+    set p [::app::plot add -type polar]
+    set w [::app::plotWindow $p]
+    set g [$w subwidget graph]
+    set complex [::app::trace add $p {mixedPolar.csv z}]
+    set real [::app::trace add $p {mixedPolar.csv y}]
+    set vectors [$w elementVectors $complex]
+    set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
+} -body {
+    ::app::element select $p $complex
+    uplevel #0 [$menu cget -postcommand]
+    $menu invoke Properties...
+    update
+    set result [list [catch {::app::session propertyinfo datacoordinates}]]
+    ::app::session editproperty label
+    ::app::session commitproperty Custom
+    update
+    ::app::element configure $p $complex -color red -symbol diamond -linewidth 4 -dashes {4 2}
+    ::app::element configure $p $real -label Real -datacoordinates cartesian
+    ::app::session properties plot $p
+    update
+    ::app::session editproperty datacoordinates
+    ::app::session commitproperty polar
+    update
+    ::app::record start
+    lappend result [catch {::app::element configure $p $complex -label Wrong -datacoordinates polar}] \
+            [catch {::app::plot configure {Plot 1} -datacoordinates polar}] \
+            [catch {::app::element configure $p $complex -datacoordinates}] \
+            [::app::element configure $p $complex -label] [::app::element configure $p $complex -symbol] \
+            [::app::record stop]
+    ::app::element select $p [list $complex $real]
+    uplevel #0 [$menu cget -postcommand]
+    ::app::record start
+    $menu invoke {Reset to defaults}
+    update
+    lappend result [::app::record stop] [::app::element configure $p $complex -followlabel] \
+            [::app::element configure $p $real -datacoordinates] [$g element cget $real -datacoordinates] \
+            [$g element cget $complex -datacoordinates] [expr {[$w elementVectors $complex] eq $vectors}]
+} -cleanup {
+    ::app::cleanup
+    removeFile mixedPolar.csv
+} -result [list 1 1 1 1 Custom diamond {} {{element reset {Plot 2} -elements {line1 line2}}} 1 auto polar cartesian 1]
+
+test phaseUnits-1.1 {unit changes preserve samples, coordinate bindings and unit-specific phase axes} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory phaseReplay]
+    ::app::record start
+    ::app::data open [makeFile "t,z,y\n1,3 4,1\n2,0 -2,2\n3,-1 0,3" units.csv]
+    set path {units.csv z}
+    set p {Plot 1}
+    set g [::app::graph]
+} -body {
+    ::app::trace add $p $path
+    set degrees [$g element cget line2 -ydata]
+    ::app::prefs set -phaseUnits radians
+    ::app::trace add $p $path
+    set radians [$g element cget line4 -ydata]
+    set result [list [format %.4f [$degrees index 1]] [format %.4f [$radians index 1]]]
+    foreach line {line2 line4} {
+        set info [::app::element info $p $line]
+        lappend result [dict get [::app::trace info [dict get $info ydata]] phaseunits] [dict get $info mapy]
+    }
+    ::app::trace axis {units.csv y} $path -representation ph
+    ::app::prefs set -phaseUnits degrees
+    set y [::app::trace add $p {units.csv y}]
+    ::app::trace add $p $path
+    lappend result [expr {[$g element cget $y -xdata] eq $radians}] \
+            [expr {[$g element cget line7 -ydata] eq $degrees}] [llength [::app::trace list calculation]]
+    ::app::data rename units.csv ac
+    lappend result [dict get [::app::element info $p line4] label] [::integration::replay [file join $dir run.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory phaseReplay
+    removeFile units.csv
+} -result [list -90.0000 -1.5708 degrees Phase radians {Phase (rad)} 1 1 3 {calculation → phRad(ac → z)} {}]
+
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove
 }
