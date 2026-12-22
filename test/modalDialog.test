@@ -221,6 +221,7 @@ test modalDialog-2.4 {representation filtering respects disabled choices and kee
     event generate $w <Key-p>
     update
     lappend result [$w visible] [.dialog representation] [::spicetracesurfer::gui::FilterCombobox postedIn .dialog]
+    lappend result [.dialog representationfilter] [.dialog representationchoices]
     event generate $w <Escape>
     update
     lappend result [grab current .] [.dialog representation]
@@ -235,7 +236,25 @@ test modalDialog-2.4 {representation filtering respects disabled choices and kee
     lappend result $::submitted [grab current .]
 } -cleanup {
     destroy .dialog
-} -result {false .dialog 3 real .dialog.form.list.representation .dialog real .dialog ph {} {a ph} {}}
+} -result {false .dialog 3 real .dialog.form.list.representation p ph .dialog real .dialog ph {} {a ph} {}}
+
+test modalDialog-2.5 {representation searches require an enabled selector and leave both drafts intact} \
+        -constraints displayAvailable -setup {
+    ::modaltest::open
+} -body {
+    set result [list [catch {.dialog representationfilter}] [catch {.dialog representationchoices}]]
+    destroy .dialog
+    ::modaltest::open multiple false initial c representation {values {real imag mag ph} enabled c initial ph}
+    .dialog filter Z
+    lappend result [.dialog representationfilter *AG] [.dialog representationchoices] \
+            [.dialog representation] [.dialog value] [.dialog filter] [grab current .]
+    .dialog representationfilter absent
+    lappend result [.dialog representationchoices] [.dialog representationfilter {}] [.dialog representationchoices]
+    .dialog choose select {a 1}
+    lappend result [catch {.dialog representationfilter x}] [catch {.dialog representationchoices}]
+} -cleanup {
+    destroy .dialog
+} -result [list 1 1 *AG {imag mag} ph c Z .dialog {} {} {real imag mag ph} 1 1]
 
 cleanupTests
 if {[testConstraint displayAvailable]} {

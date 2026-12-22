@@ -920,18 +920,20 @@ namespace eval ::spicetracesurfer::gui::commands::session {
 namespace eval ::spicetracesurfer::gui::commands::dialog {
     namespace path [namespace parent]
     Register {
-        info          Info          query
-        choices       Choices       query
-        visible       Visible       query
-        filter        Filter        interface
-        representation Representation interface
-        draft         Draft         interface
-        select        Select        interface
-        toggle        Toggle        interface
-        selectall     SelectAll     interface
-        clear         Clear         interface
-        accept        Accept        interface
-        cancel        Cancel        interface
+        info                  Info                  query
+        choices               Choices               query
+        visible               Visible               query
+        filter                Filter                interface
+        representation        Representation        interface
+        representationfilter  RepresentationFilter  interface
+        representationchoices RepresentationChoices query
+        draft                 Draft                 interface
+        select                Select                interface
+        toggle                Toggle                interface
+        selectall             SelectAll             interface
+        clear                 Clear                 interface
+        accept                Accept                interface
+        cancel                Cancel                interface
     }
 
     proc Active {session} {
@@ -1003,6 +1005,30 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
             return [$form representation [dict get $opts value]]
         }
         return [$form representation]
+    }
+
+    proc RepresentationFilter {session args} {
+        # Read or change the enabled representation filter without staging a choice.
+        #  pattern - Optional case-insensitive substring or wildcard pattern. Empty restores all values.
+        #
+        # Synopsis: ?pattern?
+        # Returns: The current pattern, independent of the main selection filter.
+        set opts [Parse {dialog representationfilter} {Filter the representation dropdown} {
+            {pattern -optional -help {Case-insensitive substring or pattern with * and ?}}
+        } $args]
+        set form [Active $session]
+        if {[dict exists $opts pattern]} {
+            return [$form representationfilter [dict get $opts pattern]]
+        }
+        return [$form representationfilter]
+    }
+
+    proc RepresentationChoices {session args} {
+        # List matches in the enabled representation dropdown without opening it.
+        #
+        # Returns: Representation values in display order, or an empty list if none match.
+        Parse {dialog representationchoices} {List matching representations} {} $args
+        return [[Active $session] representationchoices]
     }
 
     proc Draft {session args} {

@@ -2223,7 +2223,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyview} {dialog filter} {dialog representation} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy} 1 1]
 
@@ -6504,8 +6504,11 @@ test filterAxis-1.1 {separate axis and projection drafts share one mutation path
     ::app::trace editaxis $path
     ::app::dialog filter {REF.CSV ?}
     set result [list [dict keys [::app::dialog visible]] [::app::dialog representation] \
-            [catch {::app::dialog representation ph}]]
+            [catch {::app::dialog representation ph}] [catch {::app::dialog representationfilter mag}] \
+            [catch {::app::dialog representationchoices}]]
     ::app::dialog select $axis
+    lappend result [::app::dialog representationfilter *ag] [::app::dialog representationchoices] \
+            [::app::dialog representationfilter] [::app::dialog filter] [::app::dialog draft]
     lappend result [::app::dialog representation] [::app::dialog representation imag] \
             [expr {[llength [::app::record commands]] == $start}]
     ::app::dialog accept
@@ -6536,7 +6539,8 @@ test filterAxis-1.1 {separate axis and projection drafts share one mutation path
     ::app::cleanup
     removeDirectory filteredReplay
     removeFile ref.csv
-} -result [list {{ref.csv t} {ref.csv z} {ref.csv q}} {} 1 real imag 1 imag {{ref.csv z}} \
+} -result [list {{ref.csv t} {ref.csv z} {ref.csv q}} {} 1 1 1 *ag {imag mag} *ag {REF.CSV ?} \
+        {{ref.csv z}} real imag 1 imag {{ref.csv z}} \
         {{ref.csv q}} {ref.csv z} real {imag mag} real {ref.csv q} ph \
         {{trace axis {sample.csv signal} {ref.csv z} -representation imag} {trace axis {sample.csv signal} {ref.csv q} -representation real} {trace axis {sample.csv signal} {ref.csv q} -representation ph}} 0 {}]
 

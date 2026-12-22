@@ -119,6 +119,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBFILTERCOMBOBOXOBJ Link\fP \fIname\fP
 .br
+\fBFILTERCOMBOBOXOBJ matches\fP
+.br
 \fBFILTERCOMBOBOXOBJ Outside\fP \fIx y\fP
 .br
 \fBFILTERCOMBOBOXOBJ Pick\fP \fI?x? ?y?\fP
@@ -208,6 +210,12 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBMODALDIALOGOBJ filter\fP \fI?args?\fP
 .br
 \fBMODALDIALOGOBJ representation\fP \fI?args?\fP
+.br
+\fBMODALDIALOGOBJ representationchoices\fP
+.br
+\fBMODALDIALOGOBJ representationfilter\fP \fI?args?\fP
+.br
+\fBMODALDIALOGOBJ RepresentationInput\fP
 .br
 \fBMODALDIALOGOBJ show\fP
 .br
@@ -2555,22 +2563,24 @@ Native file choosers, TkCon windows and Graphtoolbar export dialogs have their o
 .PP
 .RS 4n
 .nf
-┌───────────────────────────────┬────────────────────────────────────────────────────────────┐
-│ Command                       │ Effect                                                     │
-├───────────────────────────────┼────────────────────────────────────────────────────────────┤
-│ dialog info                   │ Read the form, or an empty dictionary when idle            │
-│ dialog filter ?pattern?       │ Read or set the label filter                               │
-│ dialog visible                │ Read matching keys and labels in display order             │
-│ dialog representation ?value? │ Read or set the secondary choice when available            │
-│ dialog choices                │ Read choice keys and labels in display order               │
-│ dialog draft ?value?          │ Read or replace text or the complete list of selected keys │
-│ dialog select key             │ Replace the selection with one key                         │
-│ dialog toggle key             │ Toggle one key, respecting the selection mode              │
-│ dialog selectall              │ Select all visible keys in multiple mode                   │
-│ dialog clear                  │ Clear visible keys in multiple mode or the single choice   │
-│ dialog accept                 │ Run the OK callback and close on success                   │
-│ dialog cancel                 │ Discard the form without applying it\&. Safe when idle       │
-└───────────────────────────────┴────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────┬────────────────────────────────────────────────────────────┐
+│ Command                               │ Effect                                                     │
+├───────────────────────────────────────┼────────────────────────────────────────────────────────────┤
+│ dialog info                           │ Read the form, or an empty dictionary when idle            │
+│ dialog filter ?pattern?               │ Read or set the label filter                               │
+│ dialog visible                        │ Read matching keys and labels in display order             │
+│ dialog representation ?value?         │ Read or set the secondary choice when available            │
+│ dialog representationfilter ?pattern? │ Read or set the secondary filter                           │
+│ dialog representationchoices          │ List matching representations in display order             │
+│ dialog choices                        │ Read choice keys and labels in display order               │
+│ dialog draft ?value?                  │ Read or replace text or the complete list of selected keys │
+│ dialog select key                     │ Replace the selection with one key                         │
+│ dialog toggle key                     │ Toggle one key, respecting the selection mode              │
+│ dialog selectall                      │ Select all visible keys in multiple mode                   │
+│ dialog clear                          │ Clear visible keys in multiple mode or the single choice   │
+│ dialog accept                         │ Run the OK callback and close on success                   │
+│ dialog cancel                         │ Discard the form without applying it\&. Safe when idle       │
+└───────────────────────────────────────┴────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -2579,6 +2589,22 @@ A selection form also reports multiple, choices, filter and visible\&. Forms wit
 a secondary selector report representations and the current representation\&.
 Use the dictionary keys to select rows, since labels may repeat\&. A selection draft is always a list of keys in display order,
 even for one choice\&. Invalid keys and excess choices leave the previous selection intact\&.
+.PP
+The two representation search commands require an enabled selector\&. They work even
+with the dropdown closed\&. Searches ignore case and match substrings, or the whole value
+when the pattern contains * or ?\&. Filtering leaves the selected vector, its staged
+representation and the main list filter unchanged\&. Searches never enter the recording\&.
+For example, after selecting a complex axis with the default representations,
+.PP
+.RS 4n
+.nf
+dialog representationfilter *ag
+dialog representationchoices
+# Returns imag mag
+dialog representationfilter {}
+dialog representation imag
+.fi
+.RE
 .PP
 With a compatible CSV source already loaded, choose a trace as follows\&.
 .PP
@@ -4001,6 +4027,9 @@ Highlight a visible match without selecting a new property value\&.
 Link
 Link only accepted values to the caller's variable\&.
 .TP
+matches
+Return the matching values in their original order, including duplicates\&.
+.TP
 Outside
 Close on a press outside the popup\&.
 .TP
@@ -4213,6 +4242,16 @@ Link only accepted values to the caller's variable\&.
 .TP
 name
 Global or namespace-qualified variable, or empty to disconnect\&.
+.RE
+.PP
+.RS -4n
+\fBmatches\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Return the matching values in their original order, including duplicates\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ matches\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -4839,6 +4878,15 @@ Read or change a selection filter without changing the draft\&.
 representation
 Read or set the secondary draft\&. An ineligible choice reads as empty\&.
 .TP
+representationchoices
+Return matching representation values in display order\&.
+.TP
+representationfilter
+Read or change the search independently of the primary list and both drafts\&.
+.TP
+RepresentationInput
+Resolve the enabled selector after synchronising any pending row change\&.
+.TP
 show
 Centre the window over its owner and take a local grab without waiting for a result\&.
 .TP
@@ -5055,6 +5103,43 @@ Read or set the secondary draft\&. An ineligible choice reads as empty\&.
 .TP
 args
 Optional value from the supplied list\&.
+.RE
+.PP
+.RS -4n
+\fBrepresentationchoices\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Return matching representation values in display order\&.
+.RS 4n
+\fBMODALDIALOGOBJ representationchoices\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBrepresentationfilter\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Read or change the search independently of the primary list and both drafts\&.
+.RS 4n
+\fBMODALDIALOGOBJ representationfilter\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Optional search pattern\&. An empty pattern clears the search\&.
+.RE
+.PP
+.RS -4n
+\fBRepresentationInput\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Resolve the enabled selector after synchronising any pending row change\&.
+.RS 4n
+\fBMODALDIALOGOBJ RepresentationInput\fP
+.br
 .RE
 .PP
 .RS -4n

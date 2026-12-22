@@ -161,6 +161,10 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdialog representation\fP \fI?value?\fP
 .br
+\fBdialog representationchoices\fP
+.br
+\fBdialog representationfilter\fP \fI?pattern?\fP
+.br
 \fBdialog select\fP \fIkey\fP
 .br
 \fBdialog selectall\fP
@@ -2102,6 +2106,12 @@ Inspect the active application form without changing its grab or focus\&.
 \fIrepresentation\fP
 Read or set the secondary choice on a single-selection form\&.
 .TP
+\fIrepresentationchoices\fP
+List matches in the enabled representation dropdown without opening it\&.
+.TP
+\fIrepresentationfilter\fP
+Read or change the enabled representation filter without staging a choice\&.
+.TP
 \fIselect\fP
 Replace the selection with one choice\&.
 .TP
@@ -2269,6 +2279,41 @@ Optional representation, e\&.g\&. real, imag, mag or ph for complex X\&.
 \fBReturn value\fR
 .PP
 Current value or empty if disabled\&.
+.PP
+.RS -4n
+\fBdialog representationchoices\fR (::commandReference::public)
+.RE
+.PP
+List matches in the enabled representation dropdown without opening it\&.
+.RS 4n
+\fBdialog representationchoices\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Representation values in display order, or an empty list if none match\&.
+.PP
+.RS -4n
+\fBdialog representationfilter\fR (::commandReference::public)
+.RE
+.PP
+Read or change the enabled representation filter without staging a choice\&.
+.RS 4n
+\fBdialog representationfilter\fP \fI?pattern?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pattern
+Optional case-insensitive substring or wildcard pattern\&. Empty restores all values\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The current pattern, independent of the main selection filter\&.
 .PP
 .RS -4n
 \fBdialog select\fR (::commandReference::public)

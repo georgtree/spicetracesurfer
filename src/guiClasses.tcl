@@ -1527,26 +1527,42 @@ namespace eval ::spicetracesurfer::gui {
         nested, closing the inner one restores the previous grab. Preferences use `prefs`.
         Native file choosers, TkCon windows and Graphtoolbar export dialogs have their own APIs.
 
-        | Command                         | Effect                                                     |
-        |---------------------------------|------------------------------------------------------------|
-        | `dialog info`                   | Read the form, or an empty dictionary when idle            |
-        | `dialog filter ?pattern?`       | Read or set the label filter                               |
-        | `dialog visible`                | Read matching keys and labels in display order             |
-        | `dialog representation ?value?` | Read or set the secondary choice when available            |
-        | `dialog choices`                | Read choice keys and labels in display order               |
-        | `dialog draft ?value?`          | Read or replace text or the complete list of selected keys |
-        | `dialog select key`             | Replace the selection with one key                         |
-        | `dialog toggle key`             | Toggle one key, respecting the selection mode              |
-        | `dialog selectall`              | Select all visible keys in multiple mode                   |
-        | `dialog clear`                  | Clear visible keys in multiple mode or the single choice   |
-        | `dialog accept`                 | Run the OK callback and close on success                   |
-        | `dialog cancel`                 | Discard the form without applying it. Safe when idle       |
+        | Command                                 | Effect                                                     |
+        |-----------------------------------------|------------------------------------------------------------|
+        | `dialog info`                           | Read the form, or an empty dictionary when idle            |
+        | `dialog filter ?pattern?`               | Read or set the label filter                               |
+        | `dialog visible`                        | Read matching keys and labels in display order             |
+        | `dialog representation ?value?`         | Read or set the secondary choice when available            |
+        | `dialog representationfilter ?pattern?` | Read or set the secondary filter                           |
+        | `dialog representationchoices`          | List matching representations in display order             |
+        | `dialog choices`                        | Read choice keys and labels in display order               |
+        | `dialog draft ?value?`                  | Read or replace text or the complete list of selected keys |
+        | `dialog select key`                     | Replace the selection with one key                         |
+        | `dialog toggle key`                     | Toggle one key, respecting the selection mode              |
+        | `dialog selectall`                      | Select all visible keys in multiple mode                   |
+        | `dialog clear`                          | Clear visible keys in multiple mode or the single choice   |
+        | `dialog accept`                         | Run the OK callback and close on success                   |
+        | `dialog cancel`                         | Discard the form without applying it. Safe when idle       |
 
         `dialog info` returns `type`, `title`, `label`, `draft`, `message`, `oktext` and `canceltext`.
         A selection form also reports `multiple`, `choices`, `filter` and `visible`. Forms with
         a secondary selector report `representations` and the current `representation`.
         Use the dictionary keys to select rows, since labels may repeat. A selection draft is always a list of keys in display order,
         even for one choice. Invalid keys and excess choices leave the previous selection intact.
+
+        The two representation search commands require an enabled selector. They work even
+        with the dropdown closed. Searches ignore case and match substrings, or the whole value
+        when the pattern contains `*` or `?`. Filtering leaves the selected vector, its staged
+        representation and the main list filter unchanged. Searches never enter the recording.
+        For example, after selecting a complex axis with the default representations,
+
+        ```tcl
+        dialog representationfilter *ag
+        dialog representationchoices
+        # Returns imag mag
+        dialog representationfilter {}
+        dialog representation imag
+        ```
 
         With a compatible CSV source already loaded, choose a trace as follows.
 
@@ -2923,6 +2939,11 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         # Return matching original indices.
         return [$List visible]
     }
+    method matches {} {
+        # Return the matching values in their original order, including duplicates.
+        set values [my cget -values]
+        return [lmap index [my visible] {lindex $values $index}]
+    }
     method post {} {
         # Fit the widest label inside the work area, opening above when needed.
         if {$Posted || [$Input instate disabled] || ![winfo ismapped $Input]} {
@@ -3305,6 +3326,23 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         }
         return [$Representation draft]
     }
+    method RepresentationInput {} {
+        # Resolve the enabled selector after synchronising any pending row change.
+        my representation
+        if {[$Representation instate disabled]} {
+            error {The representation selector is disabled}
+        }
+        return $Representation
+    }
+    method representationfilter {args} {
+        # Read or change the search independently of the primary list and both drafts.
+        #  args - Optional search pattern. An empty pattern clears the search.
+        return [[my RepresentationInput] filter {*}$args]
+    }
+    method representationchoices {} {
+        # Return matching representation values in display order.
+        return [[my RepresentationInput] matches]
+    }
     method draft {value} {
         # Replace the live draft without invoking the application callback.
         #  value - Literal text or a list of selection keys.
@@ -3600,8 +3638,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
         set input $Subwidgets(choice,$key)
         if {[dict exists $opts visible]} {
-            set values [$input cget -values]
-            return [lmap index [$input visible] {lindex $values $index}]
+            return [$input matches]
         }
         if {[dict exists $opts pattern]} {
             return [$input filter [dict get $opts pattern]]
