@@ -511,7 +511,11 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preference-flow">Preference flow</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preferences-window-commands">Preferences window commands</a></li>
-<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graph-preference-inheritance">Graph preference inheritance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graph-preference-inheritance">Graph preference inheritance</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#screen-renderer">Screen renderer</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graph-visibility-and-diagnostics">Graph visibility and diagnostics</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#trace-labels">Trace labels</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#changing-a-trace-axis">Changing a trace axis</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reloading-a-source">Reloading a source</a></li>
@@ -2868,6 +2872,8 @@ split the same plot into additional tracks without recreating its waveforms.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotgrid</span> <span class="pre">mode</span></code></dt><dd><p>Grid visibility. Choose from <code class="docutils literal notranslate"><span class="pre">on</span></code>, <code class="docutils literal notranslate"><span class="pre">off</span></code>, <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-renderer</span> <span class="pre">preset</span></code></dt><dd><p>Use default, native, cairo-default, cairo-none, cairo-gray, cairo-fast, cairo-good or cairo-best. Cairo presets require a Cairo-enabled RBC build.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-showplotlegend</span> <span class="pre">boolean</span></code></dt><dd><p>Display legend.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-showplottitles</span> <span class="pre">boolean</span></code></dt><dd><p>Display plot title.</p>
@@ -3103,7 +3109,9 @@ no effect.</p>
 <p>For a detached pane, tab identifies its remembered home.</p>
 <p class="rubric">Return value</p>
 <p>A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings.
-The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
+The renderer setting is the requested preset. The screenrenderer and antialias fields
+report the actual RBC options, including the resolution of default.
+Other live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
 Cartesian graphs include visibletrackgrids and visibletracklegends in track order.
 The crosshairs field contains the settings returned by <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code>.
 Floating panes also report geometry.</p>
@@ -3493,6 +3501,8 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">-phaseUnits</span> <span class="pre">units</span></code></dt><dd><p>Degrees or radians for new automatic phase results. Existing samples are preserved.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotGrid</span> <span class="pre">mode</span></code></dt><dd><p>Set grid visibility to <code class="docutils literal notranslate"><span class="pre">default</span></code>, <code class="docutils literal notranslate"><span class="pre">on</span></code> or <code class="docutils literal notranslate"><span class="pre">off</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-plotRenderer</span> <span class="pre">preset</span></code></dt><dd><p>Screen renderer for following plots. Starts at cairo-fast when available. Use default to restore the original RBC and Tk settings.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotShowStructure</span> <span class="pre">boolean</span></code></dt><dd><p>Outline plot split regions.</p>
 </dd>

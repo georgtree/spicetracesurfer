@@ -1162,7 +1162,11 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         set fields [$class preferenceFields [$class preferenceSpec]]
         set options {}
         foreach option [$class preferenceArguments $fields] key [dict keys $fields] {
-            lappend options [linsert $option end -help [dict get $fields $key label]]
+            set help [dict get $fields $key label]
+            if {$key eq {plotRenderer}} {
+                append help " ([join [::spicetracesurfer::gui::PlotPreferences renderers] {, }])"
+            }
+            lappend options [linsert $option end -help $help]
         }
         return $options
     }
@@ -1221,6 +1225,8 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -trackResize boolean - Allow interactive Cartesian track resizing. Defaults to true.
         #  -trackScroll boolean - Scroll fixed-height tracks. Defaults to false.
         #  -trackLegendMode mode - Use `global`, `perTrack` or `both` for track legends.
+        #  -plotRenderer preset - Screen renderer for following plots. Starts at cairo-fast when available.
+        #    Use default to restore the original RBC and Tk settings.
         #  -plotGrid mode - Set grid visibility to `default`, `on` or `off`.
         #  -followTrace boolean - Reveal the destination and focus it unless the console has focus.
         #  -plotTooltips boolean - Show plot pane tooltips.
@@ -3216,7 +3222,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #
         # Synopsis: plot
         # Returns: A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings.
-        # The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
+        # The renderer setting is the requested preset. The screenrenderer and antialias fields
+        # report the actual RBC options, including the resolution of default.
+        # Other live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend).
         # Cartesian graphs include visibletrackgrids and visibletracklegends in track order.
         # The crosshairs field contains the settings returned by `view crosshairs`.
         # Floating panes also report geometry.
@@ -3242,7 +3250,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             set result [dict merge $result [Properties $w {trackresize trackscroll}]]
         }
         return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
-                                                  plotgrid tracklegendmode tracelabelformat}] [$w rendering]]
+                                                  renderer plotgrid tracklegendmode tracelabelformat}] [$w rendering]]
     }
 
     proc Remove {session args} {
@@ -3371,6 +3379,8 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #  plot - Plot title.
         #  -showplottitles boolean - Display plot title.
         #  -showplotlegend boolean - Display legend.
+        #  -renderer preset - Use default, native, cairo-default, cairo-none, cairo-gray, cairo-fast, cairo-good
+        #    or cairo-best. Cairo presets require a Cairo-enabled RBC build.
         #  -plotgrid mode - Grid visibility. Choose from `on`, `off`, `default`.
         #  -trackresize boolean - Enable separator dragging on a Cartesian plot.
         #  -trackscroll boolean - Capture current track heights and scroll the stack. False restores fit.
@@ -3391,8 +3401,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         # Synopsis: plot ?option?
         # Synopsis: plot option value ?option value ...?
         # Returns: A dictionary with dash-prefixed keys, one value, or an empty string after editing.
-        lassign [ParseConfiguration $session {plot configure}\
-                {Read or edit local graph settings. Editing disables inheritance} {
+        set spec {
             {plot -help {Plot title}}
             {-showplottitles= -type boolean -help {Display plot title}}
             {-showplotlegend= -type boolean -help {Display legend}}
@@ -3406,7 +3415,10 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {-angleunits= -enum {radians degrees} -help {Polar angle input and closest units}}
             {-datacoordinates= -enum {cartesian polar} -help {Polar or Smith default for real pairs}}
             {-tracelabelformat= -enum {short plot full} -help {Waveform label format}}
-        } $args] query opts
+        }
+        lappend spec [list -renderer= -enum [::spicetracesurfer::gui::PlotPreferences renderers] -help {Screen renderer}]
+        lassign [ParseConfiguration $session {plot configure}\
+                {Read or edit local graph settings. Editing disables inheritance} $spec $args] query opts
         if {$query} {
             return $opts
         }

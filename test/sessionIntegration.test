@@ -3268,7 +3268,7 @@ test configuration-1.1 {TkCon reads configurable fields and leaves no replay or 
                 [dict exists $saved view halo] [axis configure $p x -min] [dict get [plot info $p] inheritpreferences]
     }]
     lappend result [namespace eval $ns {info exists PropertyAfter}] [::app::record stop]
-} -cleanup ::app::cleanup -result {{-plotgrid -showplotlegend -showplottitles -tracelabelformat -tracklegendmode -trackresize -trackscroll} 1 0 1 1 {} 1 0 {}}
+} -cleanup ::app::cleanup -result {{-plotgrid -renderer -showplotlegend -showplottitles -tracelabelformat -tracklegendmode -trackresize -trackscroll} 1 0 1 1 {} 1 0 {}}
 
 test configuration-1.2 {track is an address and repeated axis names resolve independently} \
         -constraints displayAvailable -setup {
@@ -7214,6 +7214,146 @@ test xyAxis-1.3 {pinning both scales survives coordinate replacement and auto re
     removeFile sample.csv
 } -result [list Sweep Output {calculation power} 1 1 1 Power 1 1 {element axis {Plot 1} -x Sweep -y Output -elements line1} 1]
 
+test renderer-1.0 {startup and both reset paths prefer fast Cairo and interaction guides share the theme colour} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set w [::app::plotWindow $p]
+    set toolbar [$w subwidget graphtoolbar]
+    set cairo [expr {[lindex [$w graph configure -renderer] 3] eq {cairo}}]
+    set preset [expr {$cairo ? {cairo-fast} : {default}}]
+} -body {
+    set result [list [expr {[$w graph cget -antialias] eq ($cairo ? {fast} : {default})}]]
+    ::app::prefs set -plotRenderer native
+    ::app::prefs show
+    ::app::prefs defaults
+    lappend result [expr {[::app::prefs draft -plotRenderer] eq $preset}]
+    ::app::prefs hide
+    ::app::prefs reset
+    lappend result [expr {[::app::plot configure $p -renderer] eq $preset}]
+    foreach theme {light dark} {
+        ::app::prefs set -theme $theme
+        update
+        set colours [list [dict get [$toolbar configure -zoomboxopts] -outline] \
+                [dict get [$toolbar configure -crosshairsmarkopts] -foreground] \
+                [dict get [$toolbar configure -crosshairsmarkboxopts] -outline] \
+                [dict get [$toolbar configure -pointeropts] -outline] \
+                [dict get [$toolbar configure -crosshairsbarlineopts] -outline] [$w graph crosshairs cget -color]]
+        lappend result [lsort -unique $colours] [$w graph cget -trackseparatorcolor]
+    }
+    set result
+} -cleanup ::app::cleanup -result [list 1 1 1 [list #101010] #c5cbd4 [list #ffffff] #686868]
+
+test renderer-1.1 {available presets, preference dialog, menu and inspector share a replayable setting} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory rendererReplay]
+    set p {Plot 1}
+    set w [::app::plotWindow $p]
+    set build [lindex [$w graph configure -renderer] 3]
+    set choices {default native}
+    if {$build eq {cairo}} {
+        lappend choices cairo-default cairo-none cairo-gray cairo-fast cairo-good cairo-best
+    }
+    set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+    set renderers [$menu entrycget Renderer -menu]
+    ::app::record start
+} -body {
+    set startup [expr {$build eq {cairo} ? {cairo-fast} : {default}}]
+    set result [list [expr {[::app::prefs get -key plotRenderer] eq $startup}] \
+            [expr {[::app::plot configure $p -renderer] eq $startup}]]
+    ::app::prefs show
+    ::app::prefs page plots
+    lappend result [expr {[::app::prefs choices -plotRenderer] eq $choices}]
+    ::app::prefs draft -plotRenderer native
+    ::app::prefs accept
+    lappend result [::app::plot configure $p -renderer]
+    uplevel #0 [$menu cget -postcommand]
+    $renderers invoke Default
+    ::app::session properties plot $p
+    update
+    lappend result [::app::propertyValue renderer] [dict get [::app::plot info $p] inheritpreferences] \
+            [expr {[dict get [::app::session propertyinfo renderer] choices] eq $choices}] \
+            [catch {::app::session propertyinfo screenrenderer}] [catch {::app::session propertyinfo antialias}]
+    ::app::session editproperty renderer
+    ::app::session commitproperty native
+    lappend result [::app::record commands]
+    ::app::prefs set -plotRenderer default
+    lappend result [::app::plot configure $p -renderer]
+    ::app::plot reset $p
+    lappend result [::app::plot configure $p -renderer] [dict get [::app::plot info $p] inheritpreferences]
+    ::app::plot inherit $p true
+    ::app::prefs set -plotRenderer native
+    lappend result [::app::plot configure $p -renderer]
+    if {$build eq {cairo}} {
+        uplevel #0 [$menu cget -postcommand]
+        $renderers invoke {Cairo best}
+        if {[dict get [::app::plot info $p] antialias] ne {best}} {
+            error {Cairo preset menu did not update the live graph}
+        }
+    }
+    lappend result [::integration::replay [file join $dir renderer.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory rendererReplay
+} -result [list 1 1 1 native default 0 1 1 1 {{prefs set -plotRenderer native} {plot configure {Plot 1} -renderer default} {plot configure {Plot 1} -renderer native}} native default 0 native {}]
+
+test renderer-1.2 {live and new Cartesian, polar and Smith graphs respect every available preset} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [::app::graph]
+    set initial [list [lindex [$g configure -renderer] 3] [lindex [$g configure -antialias] 3]]
+    set cairo [expr {[lindex [$g configure -renderer] 3] eq {cairo}}]
+    set invalid [expr {$cairo ? {cairo-bogus} : {cairo-best}}]
+} -body {
+    ::app::record start
+    set result [list [catch {::app::prefs set -plotGrid on -plotRenderer $invalid}] \
+            [catch {::app::plot configure $p -showplotlegend false -renderer $invalid}] \
+            [::app::prefs get -key plotGrid] [::app::plot configure $p -showplotlegend] \
+            [dict get [::app::plot info $p] inheritpreferences] [::app::record stop]]
+    ::app::prefs set -plotRenderer native
+    set plots [list $p [::app::plot add -type polar] [::app::plot add -type smith]]
+    ::app::openSample
+    set line [::app::trace add $p {sample.csv signal}]
+    update
+    ::app::view zoom $p 0.6 -axes x -centers {x 2}
+    set view [::app::view get $p]
+    set element [::app::element info $p $line]
+    set mismatches {}
+    foreach plot $plots {
+        if {[::app::plot configure $plot -renderer] ne {native}} {
+            lappend mismatches $plot
+        }
+    }
+    set presets {native}
+    if {$cairo} {
+        lappend presets cairo-none cairo-gray cairo-fast cairo-good cairo-best cairo-default
+    }
+    lappend presets default
+    foreach preset $presets {
+        ::app::prefs set -plotRenderer $preset
+        update
+        if {[::app::view get $p] ne $view || [::app::element info $p $line] ne $element} {
+            lappend mismatches [list $preset waveform]
+        }
+        set expected $initial
+        if {$preset eq {native}} {
+            lset expected 0 native
+        } elseif {$preset ne {default}} {
+            set expected [split $preset -]
+        }
+        foreach plot $plots {
+            set info [::app::plot info $plot]
+            if {[dict get $info renderer] ne $preset ||
+                    [list [dict get $info screenrenderer] [dict get $info antialias]] ne $expected} {
+                lappend mismatches [list $plot $preset]
+            }
+        }
+    }
+    lappend result $mismatches
+} -cleanup ::app::cleanup -result {1 1 default 1 1 {} {}}
+
 test trackLayout-1.1 {global defaults, local overrides, property edits and reset update live Cartesian plots only} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -7297,6 +7437,32 @@ test trackLayout-1.2 {fit to scroll captures unequal live heights, scrolls the s
     lappend result [winfo ismapped $bar] [::app::track view $p] [dict get [::app::track configure $p $t] -weight] \
             [dict get [::app::track info $p $t] minheight]
 } -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 1 1 1 1 1 {} 0 {0.0 1.0} 2.0 30}
+
+test trackLayout-1.2-spacing {tracks fill the plot and a narrow divider retains a resize handle} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [::app::graph]
+    set second [::app::track add $p]
+    update
+} -body {
+    lassign [$g extents plotarea] x y width height
+    lassign [$g track bbox track1] left top right bottom
+    lassign [$g track bbox $second] l next r last
+    set result [list [expr {$top == $y}] [expr {$last == $y+$height-1}]]
+    if {![catch {$g cget -trackgap}]} {
+        lappend result [expr {$next-$bottom == 6 && [$g cget -trackseparatorwidth] == 5}]
+    } else {
+        lappend result [expr {$next-$bottom == 12}]
+    }
+    set pos [::app::track sashpos $p track1]
+    set x [expr {($left+$right)/2}]
+    event generate $g <ButtonPress-1> -x $x -y [expr {$pos-3}]
+    event generate $g <B1-Motion> -x $x -y [expr {$pos+17}]
+    event generate $g <ButtonRelease-1> -x $x -y [expr {$pos+17}]
+    update
+    lappend result [expr {abs([::app::track sashpos $p track1]-$pos-20) <= 1}]
+} -cleanup ::app::cleanup -result {1 1 1 1}
 
 test trackLayout-1.3 {real drag, disabled resize, interface movement and replay use final sizing values} \
         -constraints displayAvailable -setup {

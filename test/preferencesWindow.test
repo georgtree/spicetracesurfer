@@ -43,7 +43,7 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
             [dict get $parsed polarAngleUnits] [dict get $parsed theme] [dict get $parsed winWidth] \
             [dict get $parsed smithDataCoordinates] [dict get $parsed smithAngleUnits] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {29 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
+} -result {30 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}

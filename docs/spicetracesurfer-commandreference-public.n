@@ -3602,6 +3602,9 @@ Polar plots and Smith charts\&. Use cartesian or polar (angle, radius)\&.
 -plotgrid mode
 Grid visibility\&. Choose from on, off, default\&.
 .TP
+-renderer preset
+Use default, native, cairo-default, cairo-none, cairo-gray, cairo-fast, cairo-good or cairo-best\&. Cairo presets require a Cairo-enabled RBC build\&.
+.TP
 -showplotlegend boolean
 Display legend\&.
 .TP
@@ -3997,7 +4000,9 @@ For a detached pane, tab identifies its remembered home\&.
 \fBReturn value\fR
 .PP
 A dictionary with title, state, locked, tab, type, inheritpreferences and configured settings\&.
-The live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend)\&.
+The renderer setting is the requested preset\&. The screenrenderer and antialias fields
+report the actual RBC options, including the resolution of default\&.
+Other live fields are displaytitle, titlevisible, gridvisible and legendvisible (global legend)\&.
 Cartesian graphs include visibletrackgrids and visibletracklegends in track order\&.
 The crosshairs field contains the settings returned by view crosshairs\&.
 Floating panes also report geometry\&.
@@ -4672,6 +4677,9 @@ Degrees or radians for new automatic phase results\&. Existing samples are prese
 .TP
 -plotGrid mode
 Set grid visibility to default, on or off\&.
+.TP
+-plotRenderer preset
+Screen renderer for following plots\&. Starts at cairo-fast when available\&. Use default to restore the original RBC and Tk settings\&.
 .TP
 -plotShowStructure boolean
 Outline plot split regions\&.

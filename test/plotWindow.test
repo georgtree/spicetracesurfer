@@ -811,6 +811,30 @@ test plotWindow-trackScroll-1.1 {first mapping captures fitted height and later 
             [winfo ismapped [.plot subwidget trackScrollbar]]
 } -cleanup ::pwtest::cleanup -result {1 333 1}
 
+test plotWindow-renderer-1.1 {default restores Tk options independently of Cairo availability} \
+        -constraints displayAvailable -setup {
+    option add *rendererProbe*renderer native
+    option add *rendererProbe*antialias gray
+    ::spicetracesurfer::gui::PlotWindow .rendererProbe
+    set g [.rendererProbe subwidget graph]
+    set cairo [expr {[lindex [$g configure -renderer] 3] eq {cairo}}]
+} -body {
+    set result [list [.rendererProbe configure -renderer] [$g cget -renderer] [$g cget -antialias]]
+    set failed [catch {.rendererProbe configure -renderer cairo-default}]
+    lappend result [expr {$failed != $cairo}] [expr {[.rendererProbe configure -inheritpreferences] == $failed}]
+    if {$cairo} {
+        if {[$g cget -renderer] ne {cairo} || [$g cget -antialias] ne {default}} {
+            error {Explicit Cairo default must override the option database}
+        }
+    } else {
+        $g configure -antialias none
+    }
+    .rendererProbe configure -renderer default
+    lappend result [$g cget -renderer] [$g cget -antialias]
+} -cleanup {
+    destroy .rendererProbe
+} -result {default native gray 1 1 native gray}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

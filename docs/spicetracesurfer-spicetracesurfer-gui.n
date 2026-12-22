@@ -2851,6 +2851,67 @@ and leaves the flag unchanged\&. Enabling inheritance copies them and resumes pr
 RBC calls bypass this policy\&. Use the plot window properties for edits that should stop
 inheritance\&. Theme changes, automatic pen colours and named fonts remain independent of this flag\&.
 .PP
+\fBScreen renderer\fR
+.PP
+Choose \fBScreen renderer\fP on the Plots page of Preferences\&. For a single plot, use
+\fBGraph preferences\fP → \fBRenderer\fP or edit \fBRenderer\fP in the Inspector\&.
+The choice applies to the whole graph, including every track\&. Cartesian, polar and
+Smith plots all support the same presets\&. The graph, its elements and its current
+view stay in place when the renderer changes\&.
+.PP
+.RS 4n
+.nf
+┌───────────────┬─────────────────────────────────────────────────────────────────┐
+│ Preset        │ Screen rendering behaviour                                      │
+├───────────────┼─────────────────────────────────────────────────────────────────┤
+│ default       │ Restore the renderer and antialiasing saved at plot creation\&.   │
+│ native        │ Use native drawing\&. The antialias option has no visible effect\&. │
+│ cairo-default │ Use Cairo with the backend's default antialiasing\&.              │
+│ cairo-none    │ Use Cairo with antialiasing disabled\&.                           │
+│ cairo-gray    │ Request grayscale coverage antialiasing\&.                        │
+│ cairo-fast    │ Request the Cairo fast quality hint\&.                            │
+│ cairo-good    │ Request the Cairo good quality hint\&.                            │
+│ cairo-best    │ Request the Cairo best quality hint\&.                            │
+└───────────────┴─────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Startup and Restore defaults select cairo-fast on Cairo builds\&. Native-only builds
+use default, which retains native drawing\&. Explicitly choosing default always
+restores the original RBC and Tk settings\&. The dashed zoom rectangle, crosshairs,
+closest-point pointer and readout share one guide colour, near-black in Arc and white in Equilux\&.
+Cartesian plots omit vertical padding\&. With RBC's -trackgap option, adjacent track
+boundaries are six pixels apart\&. A five-pixel divider fills the space between them
+in fit and scroll layouts\&. The theme sets its colour through -trackseparatorcolor\&.
+The three quality hints can produce identical results on some
+backends\&. This setting concerns the screen and raster snapshots\&. Vector exporters
+keep their own drawing paths\&.
+.PP
+.RS 4n
+.nf
+prefs set -plotRenderer native
+set p [lindex [plot list] 0]
+plot configure $p -renderer default
+set requested [plot configure $p -renderer]
+set state [plot info $p]
+set actual [list [dict get $state screenrenderer] [dict get $state antialias]]
+plot inherit $p true
+.fi
+.RE
+.PP
+A local default restores the widget's initial pair and stops inheritance\&.
+plot reset copies the current global preferences once\&. plot inherit with true
+copies them and resumes propagation\&. The recorder stores requested presets, so
+default adapts to the destination build\&. An explicit Cairo request on a native-only
+build fails validation without changing preferences or inheritance\&.
+.PP
+\fIPlotPreferences\fP reads the build default from the RBC option descriptor when a
+graph is constructed\&. Its renderer list supplies both editors, the menu and command
+validation\&. PlotWindow keeps the initial pair for reset and the requested preset
+for inheritance\&. Read effective settings directly from RBC through plot info\&.
+.PP
+\fBGraph visibility and diagnostics\fR
+.PP
 The grid setting default restores the visibility recorded at graph creation\&. Tracks use the
 graph grid until explicitly configured in RBC\&. Changing the graph grid leaves such overrides
 intact\&. For Cartesian graphs, trackLegendMode selects a shared legend (global), local legends
@@ -2876,6 +2937,7 @@ directly from RBC\&. These diagnostic fields are omitted from the inspector\&.
 │ Configured choice               │ Current rendering          │ Meaning                                 │
 ├─────────────────────────────────┼────────────────────────────┼─────────────────────────────────────────┤
 │ title, showplottitles           │ displaytitle, titlevisible │ Current text and whether it is nonempty │
+│ renderer                        │ screenrenderer, antialias  │ Live RBC renderer and antialias option  │
 │ plotgrid                        │ gridvisible                │ Graph grid before track overrides       │
 │ showplotlegend                  │ legendvisible              │ Global legend only                      │
 │ tracklegendmode, showplotlegend │ visibletracklegends        │ Tracks showing a local legend, in order │
@@ -5582,6 +5644,9 @@ Readable, writable\&. Default interpretation of real pairs on Polar plots, carte
 -plotgrid
 Readable, writable\&. Use default, on or off for graph grid visibility\&.
 .TP
+-renderer
+Readable, writable\&. Screen renderer for all plot types\&. The default restores the renderer and antialiasing selected at graph creation\&. Use native or a supported Cairo preset for an explicit choice\&.
+.TP
 -showplotlegend
 Readable, writable\&. Control the visibility of shared and local legends\&.
 .TP
@@ -5739,6 +5804,9 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<ReadProp-plotgrid>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-renderer>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-showplotlegend>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -5773,6 +5841,9 @@ PlotPreferences\&.<WriteProp-datacoordinates>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-plotgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-renderer>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-showplotlegend>
@@ -5852,6 +5923,9 @@ Readable, writable\&. Select the docked destination tab and focus the plot unles
 Readable, writable\&. Forward live resizing to the nested splitlayout\&.
 .TP
 -plotgrid
+Readable, writable\&. Inherited\&.
+.TP
+-renderer
 Readable, writable\&. Inherited\&.
 .TP
 -showplotlegend
@@ -6886,6 +6960,9 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<ReadProp-plotgrid>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-renderer>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-showplotlegend>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -6920,6 +6997,9 @@ PlotPreferences\&.<WriteProp-datacoordinates>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-plotgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-renderer>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-showplotlegend>
@@ -7114,6 +7194,9 @@ Readable, writable\&. Inherited\&.
 .TP
 -preferencescommand
 Readable\&. Read-only command prefix supplying the latest defaults\&.
+.TP
+-renderer
+Readable, writable\&. Inherited\&.
 .TP
 -showplotlegend
 Readable, writable\&. Inherited\&.
@@ -8947,7 +9030,7 @@ Read current RBC display values independently of the configured preferences\&.
 .PP
 \fBReturn value\fR
 .PP
-Displayed title, title, grid and global legend visibility, plus the ordered
+Screen renderer, antialiasing, title text, title, grid and global legend visibility, plus the ordered
 lists of tracks with visible grids and legends for a Cartesian graph\&.
 .PP
 .RS -4n

@@ -1746,6 +1746,59 @@ namespace eval ::spicetracesurfer::gui {
         RBC calls bypass this policy. Use the plot window properties for edits that should stop
         inheritance. Theme changes, automatic pen colours and named fonts remain independent of this flag.
 
+        #### Screen renderer
+
+        Choose **Screen renderer** on the Plots page of Preferences. For a single plot, use
+        **Graph preferences** → **Renderer** or edit **Renderer** in the Inspector.
+        The choice applies to the whole graph, including every track. Cartesian, polar and
+        Smith plots all support the same presets. The graph, its elements and its current
+        view stay in place when the renderer changes.
+
+        | Preset          | Screen rendering behaviour                                      |
+        |-----------------|-----------------------------------------------------------------|
+        | `default`       | Restore the renderer and antialiasing saved at plot creation.   |
+        | `native`        | Use native drawing. The antialias option has no visible effect. |
+        | `cairo-default` | Use Cairo with the backend's default antialiasing.              |
+        | `cairo-none`    | Use Cairo with antialiasing disabled.                           |
+        | `cairo-gray`    | Request grayscale coverage antialiasing.                        |
+        | `cairo-fast`    | Request the Cairo fast quality hint.                            |
+        | `cairo-good`    | Request the Cairo good quality hint.                            |
+        | `cairo-best`    | Request the Cairo best quality hint.                            |
+
+        Startup and Restore defaults select `cairo-fast` on Cairo builds. Native-only builds
+        use `default`, which retains native drawing. Explicitly choosing `default` always
+        restores the original RBC and Tk settings. The dashed zoom rectangle, crosshairs,
+        closest-point pointer and readout share one guide colour, near-black in Arc and white in Equilux.
+        Cartesian plots omit vertical padding. With RBC's `-trackgap` option, adjacent track
+        boundaries are six pixels apart. A five-pixel divider fills the space between them
+        in fit and scroll layouts. The theme sets its colour through `-trackseparatorcolor`.
+        The three quality hints can produce identical results on some
+        backends. This setting concerns the screen and raster snapshots. Vector exporters
+        keep their own drawing paths.
+
+        ```tcl
+        prefs set -plotRenderer native
+        set p [lindex [plot list] 0]
+        plot configure $p -renderer default
+        set requested [plot configure $p -renderer]
+        set state [plot info $p]
+        set actual [list [dict get $state screenrenderer] [dict get $state antialias]]
+        plot inherit $p true
+        ```
+
+        A local `default` restores the widget's initial pair and stops inheritance.
+        `plot reset` copies the current global preferences once. `plot inherit` with true
+        copies them and resumes propagation. The recorder stores requested presets, so
+        `default` adapts to the destination build. An explicit Cairo request on a native-only
+        build fails validation without changing preferences or inheritance.
+
+        [PlotPreferences] reads the build default from the RBC option descriptor when a
+        graph is constructed. Its renderer list supplies both editors, the menu and command
+        validation. PlotWindow keeps the initial pair for reset and the requested preset
+        for inheritance. Read effective settings directly from RBC through `plot info`.
+
+        #### Graph visibility and diagnostics
+
         The grid setting `default` restores the visibility recorded at graph creation. Tracks use the
         graph grid until explicitly configured in RBC. Changing the graph grid leaves such overrides
         intact. For Cartesian graphs, `trackLegendMode` selects a shared legend (`global`), local legends
@@ -1768,6 +1821,7 @@ namespace eval ::spicetracesurfer::gui {
         | Configured choice               | Current rendering                     | Meaning                                  |
         |---------------------------------|---------------------------------------|------------------------------------------|
         | title, showplottitles           | displaytitle, titlevisible            | Current text and whether it is nonempty  |
+        | renderer                        | screenrenderer, antialias             | Live RBC renderer and antialias option   |
         | plotgrid                        | gridvisible                           | Graph grid before track overrides        |
         | showplotlegend                  | legendvisible                         | Global legend only                       |
         | tracklegendmode, showplotlegend | visibletracklegends                   | Tracks showing a local legend, in order  |
@@ -4022,7 +4076,11 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         # Populate draft values, using field defaults for missing keys.
         #  preferences - Dictionary of preference keys and values.
         dict for {key field} $Fields {
-            set Draft($key) [dict getdef $preferences $key [dict get $field default]]
+            if {[dict exists $preferences $key]} {
+                set Draft($key) [dict get $preferences $key]
+            } else {
+                set Draft($key) [Session preferenceDefault $field]
+            }
         }
     }
     method CreateButtons {} {
@@ -4110,6 +4168,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
         return $fields
+    }
+
+    self method preferenceDefault {field} {
+        # Resolve a runtime default after the first plot has established RBC capabilities.
+        #  field - Preference definition with an optional defaultcommand prefix.
+        if {[dict exists $field defaultcommand]} {
+            return [uplevel #0 [dict get $field defaultcommand]]
+        }
+        return [dict get $field default]
     }
 
     self method preferenceArguments {fields} {
@@ -4231,6 +4298,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # comboboxes. Doubles use entries with optional inclusive min and max limits checked
         # on submission. A string uses an entry unless a valuescommand supplies choices.
         # A valuescommand is a trusted Tcl command prefix returning a list of strings.
+        # A defaultcommand supplies the runtime default after widget creation and on reset.
+        # Its static default must be usable during initial construction on every build.
         # targets lists widget and option pairs. actions lists Session methods without arguments.
         # A field can use both. Shared actions run once in declaration order, before runtime configuration.
         # Settings without either are read at startup. Keep this definition usable without Tk.
@@ -4283,6 +4352,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 trackScroll       {label {Scroll tracks} type boolean default false targets {plotsPanel -trackscroll}}
                 trackLegendMode   {label {Track legends} type enum default global values {global perTrack both}
                                    targets {plotsPanel -tracklegendmode}}
+                plotRenderer      {label {Screen renderer} type string default default
+                                   defaultcommand {::spicetracesurfer::gui::PlotPreferences defaultRenderer}
+                                   valuescommand {::spicetracesurfer::gui::PlotPreferences renderers}
+                                   validate {$arg in [::spicetracesurfer::gui::PlotPreferences renderers]}
+                                   errormsg {Unknown or unavailable plot renderer}
+                                   targets {plotsPanel -renderer}}
                 plotGrid          {label {Graph grid} type enum default default values {default on off}
                                    targets {plotsPanel -plotgrid}}
                 followTrace       {label {Focus the destination pane when adding a trace} type boolean default true
@@ -4323,6 +4398,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set DragThreshold 5
         lassign [my preferenceUpdates $PreferenceFields $Preferences] actions options
         my CreateTopLayout $options
+        # Resolve build-dependent defaults before mapping, using the first real graph.
+        dict for {key field} $PreferenceFields {
+            if {[dict exists $field defaultcommand]} {
+                my preferences -$key [Session preferenceDefault $field]
+            }
+        }
         my InitializeEvaluator
         my InstallActions
         ::spicetracesurfer::gui::commands::Install [self]
@@ -4919,10 +5000,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Submit the complete set of defaults through the normal preference update path.
         #
         # Returns: The resulting preferences dictionary.
-        classvariable DefaultPreferences
+        classvariable PreferenceFields
         set arguments [list]
-        dict for {key value} $DefaultPreferences {
-            lappend arguments -$key $value
+        dict for {key field} $PreferenceFields {
+            lappend arguments -$key [Session preferenceDefault $field]
         }
         return [my preferences {*}$arguments]
     }
@@ -5195,7 +5276,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             plot {
                 set values [dict remove $values displaytitle titlevisible gridvisible legendvisible\
-                        visibletrackgrids visibletracklegends]
+                        visibletrackgrids visibletracklegends screenrenderer antialias]
                 set values [dict merge [dict remove $values crosshairs] [dict get $values crosshairs]]
                 set toolbar [$object subwidget graphtoolbar]
                 dict set editors mode {choice current closest none disabled}
@@ -5205,6 +5286,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 foreach key {inheritpreferences showplottitles showplotlegend interpolate single hide} {
                     dict set editors $key {choice false true}
                 }
+                dict set editors renderer [list choice {*}[PlotPreferences renderers]]
                 dict set editors plotgrid {choice default on off}
                 if {[dict exists $values datacoordinates]} {
                     dict set editors datacoordinates {choice cartesian polar}
@@ -5396,7 +5478,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 plot.inheritpreferences {
                     my Execute plot inherit {*}$path $value
                 }
-                plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
+                plot.renderer - plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
                 plot.smithgrid - plot.cdataformat - plot.z0 -
                 plot.trackresize - plot.trackscroll -
                 plot.angleunits - plot.datacoordinates - plot.tracklegendmode {
@@ -8448,6 +8530,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                 following the panel. Each object has its own values.
             }
             propertydescriptions {
+                -renderer {
+                    Screen renderer for all plot types. The default restores the renderer and antialiasing
+                    selected at graph creation. Use native or a supported Cairo preset for an explicit choice.
+                }
                 -showplottitles {
                     Display the pane title inside each following graph.
                 }
@@ -8488,10 +8574,34 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         }
     }
     variable GraphPreferences
+    self method defaultRenderer {} {
+        # Prefer fast Cairo drawing when available. Keep native-only builds on RBC defaults.
+        if {{cairo-fast} in [my renderers]} {
+            return cairo-fast
+        }
+        return default
+    }
+    self method renderers {{graph {}}} {
+        # List supported screen presets for the current interpreter.
+        #  graph - Optional RBC graph supplying the build default at construction.
+        #
+        # RBC defaults to Cairo exactly when compiled with it. Use the option descriptor's
+        # default, independent of the active renderer and any Tk option database entries.
+        # Before any widget exists the headless schema accepts the complete vocabulary.
+        my variable CairoAvailable
+        if {$graph ne {}} {
+            set CairoAvailable [expr {[lindex [$graph configure -renderer] 3] eq {cairo}}]
+        }
+        set choices {default native}
+        if {![info exists CairoAvailable] || $CairoAvailable} {
+            lappend choices cairo-default cairo-none cairo-gray cairo-fast cairo-good cairo-best
+        }
+        return $choices
+    }
     method InitializeGraphPreferences {} {
         # Initialise the shared preferences before a panel or window applies its options.
         set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -trackresize 1 -trackscroll 0\
-                                      -tracklegendmode global\
+                                      -tracklegendmode global -renderer default\
                                       -plotgrid default -tracelabelformat full -datacoordinates cartesian -angleunits radians\
                                       -smithgrid impedance -cdataformat gamma -z0 50.0]
     }
@@ -8550,6 +8660,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
     } -set {
         my SetGraphPreference -tracklegendmode $value
     }
+    property renderer -get {
+        return [dict get $GraphPreferences -renderer]
+    } -set {
+        my SetGraphPreference -renderer $value
+    }
     property plotgrid -get {
         return [dict get $GraphPreferences -plotgrid]
     } -set {
@@ -8562,6 +8677,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         #
         # Returns: The validated value with booleans normalised to zero or one.
         switch -- $key {
+            -renderer {
+                if {$value ni [::spicetracesurfer::gui::PlotPreferences renderers]} {
+                    error "Unknown or unavailable plot renderer '$value'"
+                }
+            }
             -plotgrid {
                 if {$value ni {default on off}} {
                     return -code error {Expected default, on or off for -plotgrid}
@@ -9388,7 +9508,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             {{Clear selection} ClearSelectedElements 1+ {graph polar smith}}
         }
     }
-    variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid InitialPreferences Selection
+    variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences Selection
     variable ElementOverrides ManualMappings TrackScrollbar PendingHeights
     variable Title Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
     property type -kind readable -get {
@@ -9458,11 +9578,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set AxisSettings {}
         set AxisSerial 0
         $Graphtoolbar configure -axislabelcommand [namespace code {my AxisDisplayName}]
+        PlotPreferences renderers $Graph
+        set DefaultRenderer [list -renderer [$Graph cget -renderer] -antialias [$Graph cget -antialias]]
         set DefaultGrid [expr {![$Graph grid cget -hide]}]
         set Title {}
         set Initialized 0
         dict set GraphPreferences -inheritpreferences 1
         if {$type eq {graph}} {
+            $Graph configure -plotpady 0
+            if {![catch {$Graph cget -trackgap}]} {
+                $Graph configure -trackgap 6 -trackseparatorwidth 5
+            }
             set PendingHeights {}
             set TrackScrollbar [ttk::scrollbar $Path.tracks -command [namespace code {my ScrollTracks}]]
             foreach event {<Map> <Configure>} {
@@ -9602,6 +9728,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
         set settings [dict merge $GraphPreferences $changes]
+        if {[dict exists $options -renderer]} {
+            set preset [dict get $settings -renderer]
+            if {$preset eq {default}} {
+                if {$reason ne {initial}} {
+                    $Graph configure {*}$DefaultRenderer
+                }
+            } elseif {$preset eq {native}} {
+                $Graph configure -renderer native -antialias [dict get $DefaultRenderer -antialias]
+            } else {
+                $Graph configure -renderer cairo -antialias [lindex [split $preset -] 1]
+            }
+        }
         if {[dict exists $options -title] || [dict exists $options -showplottitles]} {
             set title {}
             if {[dict get $settings -showplottitles]} {
@@ -9689,6 +9827,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
                     -command [namespace code [list my EditGraphPreference $key]]
         }
+        menu $menu.renderer -tearoff 0
+        $menu add cascade -label Renderer -menu $menu.renderer
+        foreach preset [PlotPreferences renderers] {
+            set label [string map {Cairo- {Cairo }} [string totitle $preset]]
+            $menu.renderer add radiobutton -label $label -value $preset -variable [my varname GraphMenu](renderer)\
+                    -command [namespace code {my EditGraphPreference renderer}]
+        }
         menu $menu.labels -tearoff 0
         $menu add cascade -label {Trace label format} -menu $menu.labels
         foreach format {short plot full} {
@@ -9738,9 +9883,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method rendering {} {
         # Read current RBC display values independently of the configured preferences.
         #
-        # Returns: Displayed title, title, grid and global legend visibility, plus the ordered
+        # Returns: Screen renderer, antialiasing, title text, title, grid and global legend visibility, plus the ordered
         # lists of tracks with visible grids and legends for a Cartesian graph.
         set result [my GraphRendering]
+        dict set result screenrenderer [$Graph cget -renderer]
+        dict set result antialias [$Graph cget -antialias]
         if {[my configure -type] eq {graph}} {
             dict set result visibletrackgrids {}
             dict set result visibletracklegends {}
@@ -9771,6 +9918,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set GraphMenu(cdataformat) [my configure -cdataformat]
         set GraphMenu(units) [my configure -angleunits]
         set GraphMenu(coordinates) [my configure -datacoordinates]
+        set GraphMenu(renderer) [my configure -renderer]
         set GraphMenu(labels) [my configure -tracelabelformat]
         set GraphMenu(mode) [my configure -tracklegendmode]
         if {[my configure -type] eq {graph}} {
@@ -9797,7 +9945,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  key - Selected menu variable.
         set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
                                       trackresize -trackresize trackscroll -trackscroll\
-                                      grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
+                                      renderer -renderer grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
                                       coordinates -datacoordinates units -angleunits\
                                       smithgrid -smithgrid cdataformat -cdataformat} $key]
         set value $GraphMenu($key)
@@ -9865,10 +10013,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             arc {
                 set fg #414b59
                 set grid #dce2eb
+                set guide #101010
                 set accent #285fa6
-                set cross #54677f
-                set box {-fill #edf5ff -outline #608bc1}
-                set text {-foreground #18385e}
+                set separator #c5cbd4
+                set fill #edf5ff
                 set active #181c24
                 set legendActiveBg #e2edfc
                 set legendActiveFg #18385e
@@ -9876,10 +10024,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             equilux {
                 set fg #dddddd
                 set grid #505050
+                set guide #ffffff
                 set accent #91caff
-                set cross #bdcbd9
-                set box {-fill #25394c -outline #83b5df}
-                set text {-foreground #ecf5ff}
+                set separator #686868
+                set fill #25394c
                 set active #ffffff
                 set legendActiveBg #354f6b
                 set legendActiveFg #ecf5ff
@@ -9901,7 +10049,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         # track separators
         if {[my configure -type] eq {graph}} {
-            $Graph configure -trackseparatorcolor $cross
+            $Graph configure -trackseparatorcolor $separator
         }
         # axes
         set axes [$Graph axis names]
@@ -9920,10 +10068,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         # interactive markers
         set title [list -foreground $accent -shadow {}]
-        set line [list -outline $accent]
-        $Graphtoolbar configure -zoomtitleopts $title -zoomboxopts $line -zoommarkopts $text -zoommarkboxopts $box\
+        set line [list -outline $guide]
+        set box [list -fill $fill -outline $guide]
+        set text [list -foreground $guide]
+        $Graphtoolbar configure -zoomtitleopts $title -zoomboxopts $line\
+                -zoommarkopts $text -zoommarkboxopts $box\
                 -pointeropts $line -crosshairsmarkopts $text -crosshairsmarkboxopts $box -crosshairsbarlineopts $line\
-                -crosshairsopts [list -color $cross]
+                -crosshairsopts [list -color $guide]
         # update an existing zoom title
         if {[$Graph marker exists gtbZoomTitle]} {
             $Graph marker configure gtbZoomTitle {*}$title
