@@ -202,6 +202,41 @@ test modalDialog-2.3 {representation caption leaves the entire list width availa
 } -result {1 1 1 1}
 
 
+test modalDialog-2.4 {representation filtering respects disabled choices and keeps the dialog modal} \
+        -constraints displayAvailable -setup {
+    set ::submitted {}
+    set spec [dict create type selection title Axis multiple false choices {a Complex b Real} initial b \
+            representation {values {real imag mag ph} enabled a}]
+    ::spicetracesurfer::gui::ModalDialog .dialog -spec $spec -applycommand {lappend ::submitted}
+    .dialog show
+    set w .dialog.form.list.representation
+    update
+} -body {
+    $w post
+    set result [list [$w posted] [grab current .]]
+    .dialog choose select a
+    focus -force $w
+    update
+    $w post
+    event generate $w <Key-p>
+    update
+    lappend result [$w visible] [.dialog representation] [::spicetracesurfer::gui::FilterCombobox postedIn .dialog]
+    event generate $w <Escape>
+    update
+    lappend result [grab current .] [.dialog representation]
+    focus -force $w
+    update
+    $w post
+    event generate $w <Key-p>
+    event generate $w <Return>
+    update
+    lappend result [grab current .] [.dialog representation] $::submitted
+    .dialog accept
+    lappend result $::submitted [grab current .]
+} -cleanup {
+    destroy .dialog
+} -result {false .dialog 3 real .dialog.form.list.representation .dialog real .dialog ph {} {a ph} {}}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

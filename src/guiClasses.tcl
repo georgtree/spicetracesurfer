@@ -1585,6 +1585,17 @@ namespace eval ::spicetracesurfer::gui {
         validation and initial widget options. To add a field, choose its editor through its type and
         route it to the component that owns the setting. Use a values provider for dynamic choices.
 
+        Preferences uses [FilterCombobox] for enums and strings with a values provider. For
+        example, open Appearance and type part of a family name in either font field. Matching
+        ignores case. Use `*` and `?` for wildcard searches. Up and Down move between matches.
+        Return chooses a match and Escape dismisses the list. Tab dismisses it and moves focus.
+        Only a chosen value reaches `prefs draft`. Apply or OK commits that draft. Cancel discards
+        staged changes, and Restore defaults refreshes the controls without applying them.
+
+        Both font fields share one call to `Session fontFamilies` per opening. A family missing
+        from the refreshed list remains visible until another value is selected. Raising a visible
+        Preferences window preserves pending choices.
+
         Two methods on the session class prepare the schema during initialisation. The call
         `Session preferenceFields $pages` indexes fields by key and checks for duplicates.
         `Session preferenceArguments $fields` builds the argparse definition for partial updates.
@@ -1728,6 +1739,9 @@ namespace eval ::spicetracesurfer::gui {
         The Inspector uses a plain **Axis** row and a separate **X representation** row.
         Choosing a new complex axis commits `real` immediately. The second row is editable
         only for explicit complex axes. Each accepted edit records one complete command.
+        In the modal dialog, the representation field has its own inline filter. Filtering it
+        leaves the vector list and the current `dialog representation` draft unchanged. Return
+        selects a representation and returns control to the dialog. OK submits the axis change.
         Filter changes and navigation stay out of the recording.
 
         ```tcl
@@ -2471,16 +2485,8 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
         grid $Tree -row 1 -column 1 -sticky nsew
         grid $w.vertical -row 1 -column 2 -sticky ns
         grid $w.horizontal -row 2 -column 1 -sticky ew
-        set width 1
-        set font [ttk::style lookup Treeview -font {} TkDefaultFont]
-        dict for {id label} $choices {
-            set row [$Tree insert {} end -values [list $label]]
-            dict set Rows $row $id
-            set width [expr {max($width, [font measure $font $label] + 16)}]
-        }
-        set Visible $Rows
+        my replace $choices
         trace add variable [my varname Pattern] write [namespace code {my Match}]
-        $Tree column label -width 240 -minwidth $width
         rename ::$w ::$w.fr
         rename [self] ::$w
         bind $w <Destroy> [list [self] destroy]
@@ -2492,6 +2498,24 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
             bind $Frame <Destroy> {}
             destroy $Frame
         }
+    }
+    method replace {choices} {
+        # Replace rows in display order, resetting the old selection and search.
+        #  choices - Dictionary mapping stable IDs to labels.
+        dict size $choices
+        $Tree delete [$Tree children {}]
+        set Rows {}
+        set Visible {}
+        set Pattern {}
+        set width 1
+        set font [ttk::style lookup Treeview -font {} TkDefaultFont]
+        dict for {id label} $choices {
+            set row [$Tree insert {} end -values [list $label]]
+            dict set Rows $row $id
+            set width [expr {max($width, [font measure $font $label] + 16)}]
+        }
+        set Visible $Rows
+        $Tree column label -width 240 -minwidth $width
     }
     method rows {} {
         # Return the complete mapping of tree rows to caller IDs.
@@ -2553,15 +2577,44 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         # Describe the embedded editor contract.
         return {
             preamble {
-                Supply `-values` at construction. The field doubles as a search entry and
-                [FilteredList] keeps the original indices. Opening, filtering and dismissing
-                the popup preserve the draft. Accepting an item sets `current` and emits
-                `<<ComboboxSelected>>`. The host decides how to commit that value.
+                This inline choice editor combines a ttk field with a [FilteredList] popup.
+                Supply `-values` at construction or refresh the choices with `configure -values`.
+                Refreshing clears the filter and preserves the draft even when its label is absent.
+                `current` returns the original list index, or -1 for a value outside the list.
+
+                The optional `-textvariable` names a global or namespace-qualified variable,
+                including an array element. External writes update the draft. Selecting a row
+                or calling `set` or `current index` updates the variable. `get` reads the field
+                during a search, while `draft` reads the last accepted label. Typing, filtering
+                and dismissing the popup never publish the pattern.
+
+                Return accepts a highlighted match after typing or navigating. Escape and Tab
+                dismiss the popup and restore any previous grab. A user selection emits
+                `<<ComboboxSelected>>`. The host decides when to commit it.
+
+                ```tcl
+                set ::family default
+                ::spicetracesurfer::gui::FilterCombobox .family -textvariable ::family
+                .family configure -values [::spicetracesurfer::gui::Session fontFamilies]
+                pack .family -fill x
+                ```
             }
         }
     }
     variable Input Popup List Tree Posted PreviousGrab GrabStatus
-    variable Text Updating Draft Index Searching Navigated
+    variable Text Updating Draft Index Searching Navigated Variable
+    self method postedIn {window} {
+        # Identify the choice popup holding a dialog's grab, if any.
+        #  window - Dialog pathname.
+        set popup [grab current $window]
+        if {$popup ne {}} {
+            set input [winfo parent $popup]
+            if {$input ne {} && [info object isa typeof ::$input [self]] && [$input posted]} {
+                return $input
+            }
+        }
+        return {}
+    }
     self method unknown {w args} {
         # Construct a choice editor at a widget path.
         #  w - Widget pathname or class method.
@@ -2574,9 +2627,14 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
     }
     constructor {w args} {
         # Keep a stable draft while filtering from the inline field.
-        #  w - Inline editor pathname.
-        #  args - Ordered display labels supplied through -values.
-        argparse {{-values= -required}}
+        #  w - Widget pathname.
+        #  args - Ordered labels, optional draft variable and entry width.
+        argparse {
+            {-values= -default {}}
+            {-textvariable= -default {}}
+            {-width= -type integer -default 20}
+        }
+        set Variable {}
         set Posted false
         set Updating false
         set Searching false
@@ -2584,7 +2642,8 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         set Text {}
         set Draft {}
         set Index -1
-        set Input [ttk::combobox $w -textvariable [my varname Text] -exportselection false -values $values -height 10]
+        set Input [ttk::combobox $w -textvariable [my varname Text] -exportselection false\
+                -values $values -height 10 -width $width]
         # Use the entry editing bindings without posting Tk's native dropdown.
         set tags [bindtags $w]
         lset tags [lsearch -exact $tags TCombobox] TEntry
@@ -2594,11 +2653,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         wm overrideredirect $Popup true
         wm transient $Popup [winfo toplevel $w]
         ::spicetracesurfer::gui::WindowReveal prepare $Popup
-        set choices {}
-        foreach label $values {
-            dict set choices [dict size $choices] $label
-        }
-        set List [::spicetracesurfer::gui::FilteredList $Popup.list -choices $choices -filter false]
+        set List [::spicetracesurfer::gui::FilteredList $Popup.list -choices [my Choices $values] -filter false]
         set Tree $List.choices
         pack $List -fill both -expand true
         foreach event {<ButtonPress-1> <F4>} {
@@ -2607,11 +2662,24 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         bind $w <Down> [namespace code {my Step 1; break}]
         bind $w <Up> [namespace code {my Step -1; break}]
         bind $w <Tab> [namespace code {my unpost}]
+        bind $w <Escape> [namespace code {
+            if {$Posted} {
+                my unpost
+                break
+            }
+        }]
         trace add variable [my varname Text] write [namespace code {my Search}]
         bind $w <Unmap> [namespace code {my unpost}]
         bind $Tree <ButtonRelease-1> [namespace code {my Pick %x %y; break}]
         foreach event {<Return> <KP_Enter>} {
             bind $Tree $event [namespace code {my Pick; break}]
+            bind $w $event [namespace code {
+                if {[my hasCandidate]} {
+                    my accept
+                    break
+                }
+                my unpost
+            }]
         }
         bind $Popup <Escape> [namespace code {my unpost; break}]
         bind $Popup <Tab> [namespace code {my unpost; break}]
@@ -2619,17 +2687,103 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         rename ::$w ::$w.combo
         rename [self] ::$w
         bind $w <Destroy> [list [self] destroy]
+        my Link $textvariable
     }
     destructor {
-        # Release a posted grab even when the table removes its editor.
+        # Release the variable trace and grab when the owner removes its editor.
+        if {[info exists Variable]} {
+            my Unlink
+        }
         if {[info exists Input] && [winfo exists $Input]} {
             my unpost
             bind $Input <Destroy> {}
             destroy $Input
         }
     }
+    method Choices {values} {
+        # Index the original list so duplicate labels remain distinct.
+        #  values - Display labels.
+        set choices {}
+        foreach label $values {
+            dict set choices [dict size $choices] $label
+        }
+        return $choices
+    }
+    method Unlink {} {
+        # Remove the exact trace installed in the global variable scope.
+        if {$Variable ne {}} {
+            uplevel #0 [list ::trace remove variable $Variable write [namespace code {my ReadVariable}]]
+            set Variable {}
+        }
+    }
+    method Link {name} {
+        # Link only accepted values to the caller's variable.
+        #  name - Global or namespace-qualified variable, or empty to disconnect.
+        my Unlink
+        set Variable $name
+        if {$Variable eq {}} {
+            return
+        }
+        upvar #0 $Variable value
+        if {[info exists value]} {
+            my Stage set $value
+        } else {
+            set value $Draft
+        }
+        ::trace add variable value write [namespace code {my ReadVariable}]
+    }
+    method ReadVariable {args} {
+        # Reflect external writes without publishing a second write.
+        #  args - Tcl variable trace arguments.
+        if {!$Updating} {
+            upvar #0 $Variable value
+            my unpost
+            my Stage set $value
+        }
+    }
+    method cget {option} {
+        # Return the public variable name or the native ttk option.
+        #  option - Widget switch.
+        if {$option eq {-textvariable}} {
+            return $Variable
+        }
+        return [$Input.combo cget $option]
+    }
+    method configure {args} {
+        # Update dynamic choices and bindings while retaining unavailable labels.
+        #  args - Widget switches or a single option query.
+        if {[llength $args] <= 1} {
+            set result [$Input.combo configure {*}$args]
+            if {[llength $args]} {
+                if {[lindex $result 0] eq {-textvariable}} {
+                    lset result end $Variable
+                }
+            } else {
+                set i [lsearch -index 0 -exact $result -textvariable]
+                if {$i >= 0} {
+                    lset result $i end $Variable
+                }
+            }
+            return $result
+        }
+        set options [dict create {*}$args]
+        if {[dict exists $options -values] || [dict exists $options -textvariable]} {
+            my unpost
+        }
+        set native [dict remove $options -textvariable]
+        if {[dict size $native]} {
+            $Input.combo configure {*}$native
+        }
+        if {[dict exists $options -values]} {
+            $List replace [my Choices [$Input.combo cget -values]]
+            my Stage set $Draft
+        }
+        if {[dict exists $options -textvariable]} {
+            my Link [dict get $options -textvariable]
+        }
+    }
     method unknown {method args} {
-        # Forward ordinary ttk operations to the readonly face.
+        # Forward ordinary ttk operations to the inline field.
         #  method - Widget operation such as current, get or configure.
         #  args - Arguments to the operation.
         return [$Input.combo $method {*}$args]
@@ -2640,22 +2794,30 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         if {$index eq {}} {
             return $Index
         }
-        my Stage current $index
+        my Stage current $index true
     }
     method set {value} {
         # Stage the initial display label, which may be outside the list.
         #  value - Property display text.
-        my Stage set $value
+        my Stage set $value true
     }
-    method Stage {operation value} {
+    method Stage {operation value {publish false}} {
         # Update the actual draft without treating widget writes as search input.
         #  operation - Native set or current command.
         #  value - Display text or original index.
+        #  publish - Write the new selection to the external draft variable.
         set Updating true
         try {
             $Input.combo $operation $value
             set Draft [$Input.combo get]
             set Index [$Input.combo current]
+            if {$Index eq {}} {
+                set Index -1
+            }
+            if {$publish && $Variable ne {}} {
+                upvar #0 $Variable linked
+                set linked $Draft
+            }
             set Searching false
             set Navigated false
             if {[$List filter] ne {}} {
@@ -2751,7 +2913,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
     }
     method post {} {
         # Fit the widest label inside the work area, opening above when needed.
-        if {$Posted || ![winfo ismapped $Input]} {
+        if {$Posted || [$Input instate disabled] || ![winfo ismapped $Input]} {
             return
         }
         set x [winfo rootx $Input]
@@ -2810,9 +2972,9 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         set Posted false
         if {$Searching && [winfo exists $Tree]} {
             if {$Index < 0} {
-                my set $Draft
+                my Stage set $Draft
             } else {
-                my current $Index
+                my Stage current $Index
             }
         }
         if {[winfo exists $Popup] && [grab current $Input] eq $Popup} {
@@ -3085,7 +3247,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Keep the caption out of the list grid so it cannot reserve a blank left column.
         set bar [ttk::frame $pane.options]
         grid $bar -row 3 -column 1 -columnspan 2 -sticky e -pady {6 0}
-        set Representation [ttk::combobox $pane.representation -values $values -state readonly -width 12]
+        set Representation [::spicetracesurfer::gui::FilterCombobox $pane.representation -values $values -width 12]
         ttk::label $pane.caption -text Representation
         pack $pane.caption -in $bar -side left -padx {0 8}
         pack $Representation -in $bar -side left
@@ -3104,6 +3266,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         if {[info exists LastChoice] && $choice eq $LastChoice} {
             return
         }
+        $Representation unpost
         set LastChoice $choice
         if {[llength $choice] && [lindex $choice 0] in $Enabled} {
             $Representation state !disabled
@@ -3128,7 +3291,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
             $Representation set $value
         }
-        return [$Representation get]
+        return [$Representation draft]
     }
     method draft {value} {
         # Replace the live draft without invoking the application callback.
@@ -3309,6 +3472,8 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             preamble {
                 A reusable modal editor generated from the session preference specification. The apply callback
                 receives option/value pairs and must return the committed dictionary.
+                Choice controls bind [FilterCombobox] to the draft array. On reopening,
+                refresh each distinct values provider once before loading the draft.
             }
         }
     }
@@ -3387,6 +3552,10 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
     method hide {} {
         # Release the dialog grab, withdraw the window and restore focus if possible.
         set w $Subwidgets(window)
+        set input [::spicetracesurfer::gui::FilterCombobox postedIn $w]
+        if {$input ne {} && [winfo toplevel $input] eq $w} {
+            $input unpost
+        }
         if {[grab current $w] eq $w} {
             grab release $w
         }
@@ -3486,7 +3655,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         #  key - Preference name without the leading dash.
         #  field - Field specification dictionary.
         #
-        # Booleans use checkbuttons, integers use spinboxes and enums use read-only comboboxes. Strings with a
+        # Booleans use checkbuttons, integers use spinboxes and enums use filterable comboboxes. Strings with a
         # provider use a combobox. Other strings and doubles use entries so partial input can survive until
         # validation.
         set w $frame.$key
@@ -3503,7 +3672,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
                         -increment [dict getdef $field step 1] -textvariable $var
             }
             enum {
-                ttk::combobox $w -state readonly -values [dict get $field values] -textvariable $var
+                FilterCombobox $w -values [dict get $field values] -textvariable $var
             }
             double {
                 # Permit partial input such as a sign or incomplete exponent until Apply.
@@ -3511,7 +3680,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             }
             string {
                 if {[dict exists $field valuescommand]} {
-                    ttk::combobox $w -state readonly -textvariable $var
+                    FilterCombobox $w -textvariable $var
                     dict lappend Providers [dict get $field valuescommand] $w
                 } else {
                     ttk::entry $w -textvariable $var
@@ -3743,7 +3912,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         variable PreferenceSpec
         # Each page supplies a widget name, a title and ordered preference definitions.
-        # Boolean fields create checkbuttons, integers create spinboxes and enums use readonly
+        # Boolean fields create checkbuttons, integers create spinboxes and enums use filterable
         # comboboxes. Doubles use entries with optional inclusive min and max limits checked
         # on submission. A string uses an entry unless a valuescommand supplies choices.
         # A valuescommand is a trusted Tcl command prefix returning a list of strings.
@@ -4394,6 +4563,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Returns: The current ModalDialog or empty for unrelated grabs and other windows.
         set owner $WidgetsPaths(topWinPath)
         set dialog [grab current $owner]
+        set input [::spicetracesurfer::gui::FilterCombobox postedIn $owner]
+        if {$input ne {}} {
+            set dialog [winfo toplevel $input]
+        }
         if {$dialog eq {} || ![info object isa typeof ::$dialog ::spicetracesurfer::gui::ModalDialog]} {
             return {}
         }
@@ -6941,20 +7114,12 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             bind $input <<ComboboxSelected>> [namespace code {my commit true}]
         }
         foreach keysym {Return KP_Enter} {
-            bind $input <$keysym> [namespace code {
-                if {[winfo class %W] eq {TCombobox} && [%W hasCandidate]} {
-                    %W accept
-                } else {
-                    my commit
-                }
+            bind $input <$keysym> +[namespace code {
+                my commit
                 break
             }]
         }
-        bind $input <Escape> [namespace code {
-            if {[winfo class %W] eq {TCombobox} && [%W posted]} {
-                %W unpost
-                break
-            }
+        bind $input <Escape> +[namespace code {
             my cancel
             focus $Table
             break

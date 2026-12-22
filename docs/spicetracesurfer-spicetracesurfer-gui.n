@@ -101,6 +101,12 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBFILTERCOMBOBOXOBJ accept\fP
 .br
+\fBFILTERCOMBOBOXOBJ cget\fP \fIoption\fP
+.br
+\fBFILTERCOMBOBOXOBJ Choices\fP \fIvalues\fP
+.br
+\fBFILTERCOMBOBOXOBJ configure\fP \fI?args?\fP
+.br
 \fBFILTERCOMBOBOXOBJ current\fP \fI?index?\fP
 .br
 \fBFILTERCOMBOBOXOBJ draft\fP
@@ -111,6 +117,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBFILTERCOMBOBOXOBJ Highlight\fP
 .br
+\fBFILTERCOMBOBOXOBJ Link\fP \fIname\fP
+.br
 \fBFILTERCOMBOBOXOBJ Outside\fP \fIx y\fP
 .br
 \fBFILTERCOMBOBOXOBJ Pick\fP \fI?x? ?y?\fP
@@ -119,15 +127,19 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBFILTERCOMBOBOXOBJ posted\fP
 .br
+\fBFILTERCOMBOBOXOBJ ReadVariable\fP \fI?args?\fP
+.br
 \fBFILTERCOMBOBOXOBJ Search\fP \fI?args?\fP
 .br
 \fBFILTERCOMBOBOXOBJ set\fP \fIvalue\fP
 .br
-\fBFILTERCOMBOBOXOBJ Stage\fP \fIoperation value\fP
+\fBFILTERCOMBOBOXOBJ Stage\fP \fIoperation value ?publish?\fP
 .br
 \fBFILTERCOMBOBOXOBJ Step\fP \fIdirection\fP
 .br
 \fBFILTERCOMBOBOXOBJ unknown\fP \fImethod ?args?\fP
+.br
+\fBFILTERCOMBOBOXOBJ Unlink\fP
 .br
 \fBFILTERCOMBOBOXOBJ unpost\fP
 .br
@@ -144,6 +156,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBFILTEREDLISTOBJ filter\fP \fI?args?\fP
 .br
 \fBFILTEREDLISTOBJ Match\fP \fI?args?\fP
+.br
+\fBFILTEREDLISTOBJ replace\fP \fIchoices\fP
 .br
 \fBFILTEREDLISTOBJ rows\fP
 .br
@@ -2604,6 +2618,17 @@ name several session actions and widget targets\&. The same definitions drive th
 validation and initial widget options\&. To add a field, choose its editor through its type and
 route it to the component that owns the setting\&. Use a values provider for dynamic choices\&.
 .PP
+Preferences uses \fIFilterCombobox\fP for enums and strings with a values provider\&. For
+example, open Appearance and type part of a family name in either font field\&. Matching
+ignores case\&. Use * and ? for wildcard searches\&. Up and Down move between matches\&.
+Return chooses a match and Escape dismisses the list\&. Tab dismisses it and moves focus\&.
+Only a chosen value reaches prefs draft\&. Apply or OK commits that draft\&. Cancel discards
+staged changes, and Restore defaults refreshes the controls without applying them\&.
+.PP
+Both font fields share one call to Session fontFamilies per opening\&. A family missing
+from the refreshed list remains visible until another value is selected\&. Raising a visible
+Preferences window preserves pending choices\&.
+.PP
 Two methods on the session class prepare the schema during initialisation\&. The call
 Session preferenceFields $pages indexes fields by key and checks for duplicates\&.
 Session preferenceArguments $fields builds the argparse definition for partial updates\&.
@@ -2759,6 +2784,9 @@ need no projection\&. The dialog submits both parts in one trace axis operation\
 The Inspector uses a plain \fBAxis\fP row and a separate \fBX representation\fP row\&.
 Choosing a new complex axis commits real immediately\&. The second row is editable
 only for explicit complex axes\&. Each accepted edit records one complete command\&.
+In the modal dialog, the representation field has its own inline filter\&. Filtering it
+leaves the vector list and the current dialog representation draft unchanged\&. Return
+selects a representation and returns control to the dialog\&. OK submits the axis change\&.
 Filter changes and navigation stay out of the recording\&.
 .PP
 .RS 4n
@@ -3896,10 +3924,29 @@ The result of the treeview command\&.
 \fBFilterCombobox\fR (::spicetracesurfer::gui)
 .RE
 .PP
-Supply -values at construction\&. The field doubles as a search entry and
-\fIFilteredList\fP keeps the original indices\&. Opening, filtering and dismissing
-the popup preserve the draft\&. Accepting an item sets current and emits
-<<ComboboxSelected>>\&. The host decides how to commit that value\&.
+This inline choice editor combines a ttk field with a \fIFilteredList\fP popup\&.
+Supply -values at construction or refresh the choices with configure -values\&.
+Refreshing clears the filter and preserves the draft even when its label is absent\&.
+current returns the original list index, or -1 for a value outside the list\&.
+.PP
+The optional -textvariable names a global or namespace-qualified variable,
+including an array element\&. External writes update the draft\&. Selecting a row
+or calling set or current index updates the variable\&. get reads the field
+during a search, while draft reads the last accepted label\&. Typing, filtering
+and dismissing the popup never publish the pattern\&.
+.PP
+Return accepts a highlighted match after typing or navigating\&. Escape and Tab
+dismiss the popup and restore any previous grab\&. A user selection emits
+<<ComboboxSelected>>\&. The host decides when to commit it\&.
+.PP
+.RS 4n
+.nf
+set ::family default
+::spicetracesurfer::gui::FilterCombobox \&.family -textvariable ::family
+\&.family configure -values [::spicetracesurfer::gui::Session fontFamilies]
+pack \&.family -fill x
+.fi
+.RE
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -3912,6 +3959,15 @@ Destructor for the class\&.
 .TP
 accept
 Accept the highlighted match, if any\&.
+.TP
+cget
+Return the public variable name or the native ttk option\&.
+.TP
+Choices
+Index the original list so duplicate labels remain distinct\&.
+.TP
+configure
+Update dynamic choices and bindings while retaining unavailable labels\&.
 .TP
 current
 Get or stage an original choice index, independent of any typed label\&.
@@ -3928,6 +3984,9 @@ Opening the list alone must not pin an inherited property on Return\&.
 Highlight
 Highlight a visible match without selecting a new property value\&.
 .TP
+Link
+Link only accepted values to the caller's variable\&.
+.TP
 Outside
 Close on a press outside the popup\&.
 .TP
@@ -3939,6 +3998,9 @@ Fit the widest label inside the work area, opening above when needed\&.
 .TP
 posted
 Return whether the live choice list is open\&.
+.TP
+ReadVariable
+Reflect external writes without publishing a second write\&.
 .TP
 Search
 Filter live edits including paste and deletion\&.
@@ -3953,7 +4015,10 @@ Step
 Navigate visible matches with keyboard focus in the input\&.
 .TP
 \fIunknown\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
-Forward ordinary ttk operations to the readonly face\&.
+Forward ordinary ttk operations to the inline field\&.
+.TP
+Unlink
+Remove the exact trace installed in the global variable scope\&.
 .TP
 unpost
 Dismiss the popup without changing the draft\&.
@@ -3978,17 +4043,17 @@ Keep a stable draft while filtering from the inline field\&.
 .RS 4n
 .TP
 w
-Inline editor pathname\&.
+Widget pathname\&.
 .TP
 args
-Ordered display labels supplied through -values\&.
+Ordered labels, optional draft variable and entry width\&.
 .RE
 .PP
 .RS -4n
 \fBdestructor\fR (::spicetracesurfer::gui::FilterCombobox)
 .RE
 .PP
-Release a posted grab even when the table removes its editor\&.
+Release the variable trace and grab when the owner removes its editor\&.
 .RS 4n
 \fBFILTERCOMBOBOXOBJ destroy\fP
 .br
@@ -4002,6 +4067,57 @@ Accept the highlighted match, if any\&.
 .RS 4n
 \fBFILTERCOMBOBOXOBJ accept\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBcget\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Return the public variable name or the native ttk option\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ cget\fP \fIoption\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Widget switch\&.
+.RE
+.PP
+.RS -4n
+\fBChoices\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Index the original list so duplicate labels remain distinct\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ Choices\fP \fIvalues\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+values
+Display labels\&.
+.RE
+.PP
+.RS -4n
+\fBconfigure\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Update dynamic choices and bindings while retaining unavailable labels\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ configure\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Widget switches or a single option query\&.
 .RE
 .PP
 .RS -4n
@@ -4069,6 +4185,23 @@ Highlight a visible match without selecting a new property value\&.
 .RE
 .PP
 .RS -4n
+\fBLink\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Link only accepted values to the caller's variable\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ Link\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Global or namespace-qualified variable, or empty to disconnect\&.
+.RE
+.PP
+.RS -4n
 \fBOutside\fR (::spicetracesurfer::gui::FilterCombobox)
 .RE
 .PP
@@ -4129,6 +4262,23 @@ Return whether the live choice list is open\&.
 .RE
 .PP
 .RS -4n
+\fBReadVariable\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Reflect external writes without publishing a second write\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ ReadVariable\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Tcl variable trace arguments\&.
+.RE
+.PP
+.RS -4n
 \fBSearch\fR (::spicetracesurfer::gui::FilterCombobox)
 .RE
 .PP
@@ -4168,7 +4318,7 @@ Property display text\&.
 .PP
 Update the actual draft without treating widget writes as search input\&.
 .RS 4n
-\fBFILTERCOMBOBOXOBJ Stage\fP \fIoperation value\fP
+\fBFILTERCOMBOBOXOBJ Stage\fP \fIoperation value ?publish?\fP
 .br
 .RE
 .PP
@@ -4180,6 +4330,9 @@ Native set or current command\&.
 .TP
 value
 Display text or original index\&.
+.TP
+publish
+Write the new selection to the external draft variable\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -4203,7 +4356,7 @@ One for Down or negative one for Up\&.
 \fBunknown\fR (::spicetracesurfer::gui::FilterCombobox)
 .RE
 .PP
-Forward ordinary ttk operations to the readonly face\&.
+Forward ordinary ttk operations to the inline field\&.
 .RS 4n
 \fBFILTERCOMBOBOXOBJ unknown\fP \fImethod ?args?\fP
 .br
@@ -4217,6 +4370,16 @@ Widget operation such as current, get or configure\&.
 .TP
 args
 Arguments to the operation\&.
+.RE
+.PP
+.RS -4n
+\fBUnlink\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Remove the exact trace installed in the global variable scope\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ Unlink\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -4265,6 +4428,9 @@ Read or replace the search pattern\&. An empty string restores the full list\&.
 .TP
 Match
 Hide unmatched rows without changing the selection or its order\&.
+.TP
+replace
+Replace rows in display order, resetting the old selection and search\&.
 .TP
 rows
 Return the complete mapping of tree rows to caller IDs\&.
@@ -4347,6 +4513,23 @@ Hide unmatched rows without changing the selection or its order\&.
 .TP
 args
 Tk variable trace arguments\&.
+.RE
+.PP
+.RS -4n
+\fBreplace\fR (::spicetracesurfer::gui::FilteredList)
+.RE
+.PP
+Replace rows in display order, resetting the old selection and search\&.
+.RS 4n
+\fBFILTEREDLISTOBJ replace\fP \fIchoices\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+choices
+Dictionary mapping stable IDs to labels\&.
 .RE
 .PP
 .RS -4n
@@ -8545,6 +8728,8 @@ Both known traces and whether X follows Y's associated axis\&.
 .PP
 A reusable modal editor generated from the session preference specification\&. The apply callback
 receives option/value pairs and must return the committed dictionary\&.
+Choice controls bind \fIFilterCombobox\fP to the draft array\&. On reopening,
+refresh each distinct values provider once before loading the draft\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -8700,7 +8885,7 @@ Field specification dictionary\&.
 .PP
 \fBDescription\fR
 .PP
-Booleans use checkbuttons, integers use spinboxes and enums use read-only comboboxes\&. Strings with a
+Booleans use checkbuttons, integers use spinboxes and enums use filterable comboboxes\&. Strings with a
 provider use a combobox\&. Other strings and doubles use entries so partial input can survive until
 validation\&.
 .PP

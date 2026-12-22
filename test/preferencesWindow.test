@@ -341,6 +341,81 @@ test themeSizes-1.1 {Equilux preserves Arc widget and preferences geometry} \
     unset -nocomplain saved reference
 } -result {}
 
+test preferenceSpec-3.1 {font search changes the draft only on selection and restores the preferences grab} \
+        -constraints displayAvailable -setup {
+    set ::preftest::calls 0
+    set ::preftest::committed {}
+    $windowClass .prefs -applycommand ::preftest::commit -spec {
+        sample Fonts {
+            family {label Family type string default default valuescommand {::preftest::choices Family}}
+            mode   {label Mode type enum default light values {light dark}}
+        }
+    }
+    .prefs show {}
+    set w $nb.sample.family
+    set mode $nb.sample.mode
+    focus -force $w
+    update
+} -body {
+    $w post
+    event generate $w <Key-m>
+    update
+    set result [list [$w visible] [set [$w cget -textvariable]] [grab current .]]
+    event generate $w <Escape>
+    update
+    lappend result [$w get] [grab current .] [winfo ismapped .prefs]
+    focus -force $w
+    update
+    $w post
+    event generate $w <Key-m>
+    event generate $w <Return>
+    update
+    lappend result [$w get] [set [$w cget -textvariable]] [grab current .] $::preftest::committed
+    $mode post
+    $mode delete 0 end
+    $mode insert 0 dark
+    $buttons.apply invoke
+    lappend result $::preftest::committed [$mode get] [grab current .]
+    $buttons.defaults invoke
+    lappend result [$w get]
+    $w post
+    $buttons.cancel invoke
+    update
+    lappend result [grab current .]
+    .prefs show $::preftest::committed
+    $w filter family
+    lappend result [$w draft] [$w current] [$w visible] [$w cget -values]
+} -cleanup {
+    destroy .prefs
+} -result [list 1 default .prefs.container.notebook.sample.family.popdown default .prefs 1 \
+        {Family 1} {Family 1} .prefs {} {family {Family 1} mode light} light .prefs default {} \
+        {Family 1} -1 1 {default {Family 2}}]
+
+test preferenceSpec-3.2 {relinking a choice and refreshing its options never publishes a search} \
+        -constraints displayAvailable -setup {
+    set ::preftest::first B
+    set ::preftest::second Missing
+    set w [::spicetracesurfer::gui::FilterCombobox .choice -values {A B} -textvariable ::preftest::first]
+    pack $w
+    update
+} -body {
+    set result [list [$w get] [$w current]]
+    $w filter A
+    set ::preftest::first A
+    lappend result [$w get] [$w filter] [$w current]
+    $w configure -values {B C A}
+    lappend result [$w current] [$w visible]
+    $w configure -textvariable ::preftest::second
+    lappend result [$w get] [$w current] [trace info variable ::preftest::first]
+    $w current 1
+    lappend result $::preftest::second $::preftest::first
+    destroy $w
+    lappend result [trace info variable ::preftest::second]
+} -cleanup {
+    destroy .choice
+    unset ::preftest::first ::preftest::second
+} -result {B 1 A {} 0 2 {0 1 2} Missing -1 {} C A {}}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .
