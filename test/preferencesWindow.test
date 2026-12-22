@@ -41,16 +41,18 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
     set parsed [::preftest::parse {*}$options]
     list [dict size $parsed] [dict get $parsed phaseUnits] [dict get $parsed polarDataCoordinates] \
             [dict get $parsed polarAngleUnits] [dict get $parsed theme] [dict get $parsed winWidth] \
+            [dict get $parsed smithDataCoordinates] [dict get $parsed smithAngleUnits] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {21 degrees cartesian radians dark 1200 {fontFamily {Segoe UI}}}
+} -result {26 degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
+               {-smithAngleUnits turns} {-smithDataCoordinates impedance}
                {-theme blue} {-fontFamily {}} {-plotTooltips maybe} {-dataShowHeadings no}
                {-theme light -winWidth 640 -winHeight 480 -fontSize 6 -fixedFontSize 40}} {
         catch {::preftest::parse {*}$args}
     }
-} -result {1 1 1 1 1 1 1 0 0}
+} -result {1 1 1 1 1 1 1 1 1 0 0}
 
 test preferenceSpec-1.3 {ambiguous pages and repeated keys are rejected} -body {
     lmap pages {{a A {} a B {}} {a A {foo {} foo {}}} {a A {foo {}} b B {foo {}}} {a A}} {

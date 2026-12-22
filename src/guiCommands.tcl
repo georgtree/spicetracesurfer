@@ -243,7 +243,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         } else {
             set values [${group}::Info $session {*}$address]
             if {$group eq {element}} {
-                foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy} {
+                foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy z0 z0policy} {
                     if {[dict exists $values $key]} {
                         dict set values $field [dict get $values $key]
                     }
@@ -1085,6 +1085,11 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -dataShowHeadings boolean - Show column headings in the data tree.
         #  -showPlotTitles boolean - Display pane titles on graphs.
         #  -showPlotLegend boolean - Display graph legends.
+        #  -smithAngleUnits units - Smith angle input and closest results, radians (default) or degrees.
+        #  -smithDataCoordinates mode - Real Gamma pairs, cartesian (default) or polar (angle, radius).
+        #  -smithGrid mode - Smith grid family, impedance (default), admittance or both.
+        #  -smithDataFormat quantity - Complex Smith input, gamma (default), impedance or admittance.
+        #  -smithZ0 ohms - Positive finite Smith reference impedance, initially 50 ohms.
         #  -polarDataCoordinates mode - Default real polar input, cartesian or polar (angle, radius).
         #  -polarAngleUnits units - Polar angle input and closest results, radians (default) or degrees.
         #  -phaseUnits units - Degrees or radians for new automatic phase results. Existing samples are preserved.
@@ -2367,7 +2372,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # ```
         #
         # Synopsis: plot path ?-track name?
-        # Returns: One local element name for real data or a polar plot. For complex data on graph and trackgraph,
+        # Returns: One local element name for real data or a polar or Smith plot. For complex data on graph and trackgraph,
         # returns two element names in magnitude and phase order. Phase uses phaseUnits.
         set opts [Parse {trace add} {Plot a trace and return its element name or the magnitude and phase pair} {
             {plot -help {Plot title}}
@@ -3054,9 +3059,12 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set result [PaneInfo $manager $title $record]
         dict set result tab [$manager tabtitle [$manager tab $id]]
         dict set result crosshairs [[dict get $record path] crosshairs get]
-        if {[$w configure -type] eq {polar}} {
+        if {[$w configure -type] in {polar smith}} {
             dict set result datacoordinates [$w configure -datacoordinates]
             dict set result angleunits [$w configure -angleunits]
+        }
+        if {[$w configure -type] eq {smith}} {
+            set result [dict merge $result [Properties $w {smithgrid cdataformat z0}]]
         }
         return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
                                                   plotgrid tracklegendmode tracelabelformat}] [$w rendering]]
@@ -3114,7 +3122,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
 
     proc Add {session args} {
         # Create a plot beside a docked plot or an enclosing group.
-        #  -type type - Graph type. Choose from `graph`, `trackgraph`, `polar`. Defaults to `graph`.
+        #  -type type - Graph type. Choose from `graph`, `trackgraph`, `polar`, `smith`. Defaults to `graph`.
         #  -relative title - Docked plot title, defaults to the first on the selected tab.
         #  -side side - Placement edge. Choose from `left`, `right`, `top`, `bottom`. Defaults to `right`.
         #  -level count - Number of ancestors above the reference plot. Defaults to zero.
@@ -3129,7 +3137,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         # Synopsis: ?-type type? ?-relative title? ?-side side? ?-level count?
         # Returns: The generated plot title.
         set opts [Parse {plot add} {Add a pane and return its title} {
-            {-type= -enum {graph trackgraph polar} -default graph -help {Graph type}}
+            {-type= -enum {graph trackgraph polar smith} -default graph -help {Graph type}}
             {-relative= -help {Docked plot title, defaults to the first on the selected tab}}
             {-side= -enum {left right top bottom} -default right -help {Placement edge}}
             {-level= -type integer -default 0 -help {Number of ancestors above the reference plot}}
@@ -3189,7 +3197,10 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #  -showplotlegend boolean - Display legend.
         #  -plotgrid mode - Grid visibility. Choose from `on`, `off`, `default`.
         #  -tracklegendmode mode - Track legend placement. Choose from `global`, `perTrack`, `both`.
-        #  -datacoordinates mode - Polar plots only. Use cartesian or polar (angle, radius).
+        #  -smithgrid mode - Smith grid family, impedance, admittance or both. Preserves input quantities.
+        #  -cdataformat quantity - Complex Smith input, gamma, impedance (ohms) or admittance (siemens).
+        #  -z0 ohms - Positive finite reference impedance for Smith conversions and closest readings.
+        #  -datacoordinates mode - Polar plots and Smith charts. Use cartesian or polar (angle, radius).
         #  -angleunits units - Default radians or degrees for polar input and closest hits on this plot.
         #  -tracelabelformat format - Label depth. Use `short` for the trace, `plot` to include its RAW plot, or
         #    `full` to include the source.
@@ -3209,8 +3220,11 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {-showplotlegend= -type boolean -help {Display legend}}
             {-plotgrid= -enum {on off default} -help {Grid visibility}}
             {-tracklegendmode= -enum {global perTrack both} -help {Track legend placement}}
+            {-smithgrid= -enum {impedance admittance both} -help {Smith grid family}}
+            {-cdataformat= -enum {gamma impedance admittance} -help {Smith complex input quantity}}
+            {-z0= -type double -validate {$arg > 0 && $arg < Inf} -help {Smith reference impedance in ohms}}
             {-angleunits= -enum {radians degrees} -help {Polar angle input and closest units}}
-            {-datacoordinates= -enum {cartesian polar} -help {Polar plot default for real pairs}}
+            {-datacoordinates= -enum {cartesian polar} -help {Polar or Smith default for real pairs}}
             {-tracelabelformat= -enum {short plot full} -help {Waveform label format}}
         } $args] query opts
         if {$query} {
@@ -3218,8 +3232,12 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         }
         set w [dict get [Graph $session $opts] window]
         dict unset opts plot
-        if {([dict exists $opts datacoordinates] || [dict exists $opts angleunits]) && [$w configure -type] ne {polar}} {
-            error {Coordinate mode and angle units require a polar plot}
+        if {[$w configure -type] ne {smith} && ([dict exists $opts smithgrid] ||
+                [dict exists $opts cdataformat] || [dict exists $opts z0])} {
+            error {Smith grid, complex input and reference impedance require a Smith chart}
+        }
+        if {([dict exists $opts datacoordinates] || [dict exists $opts angleunits]) && [$w configure -type] ni {polar smith}} {
+            error {Coordinate mode and angle units require a polar plot or Smith chart}
         }
         if {![dict size $opts]} {
             error {Supply at least one plot option}
@@ -3557,11 +3575,13 @@ namespace eval ::spicetracesurfer::gui::commands::element {
     }
 
     proc Configure {session args} {
-        # Read or edit a waveform on an ordinary, track or polar plot.
+        # Read or edit a waveform on an ordinary, track, polar or Smith plot.
         #  plot - Plot title.
         #  element - Local element name.
         #  -label text - Use a fixed legend label.
-        #  -angleunits units - On polar plots, use auto to inherit, or pin radians or degrees.
+        #  -cdataformat quantity - Complex Smith traces accept auto, gamma, impedance or admittance.
+        #  -z0 ohms - Smith reference impedance in positive finite ohms or auto to follow the chart.
+        #  -angleunits units - On polar plots and Smith charts, use auto to inherit, or pin radians or degrees.
         #  -datacoordinates mode - For real polar pairs, auto follows the plot, cartesian or polar pins the mode.
         #  -followlabel boolean - Regenerate the label from the Y trace or freeze the current label.
         #  -hideplot boolean - Hide the waveform while retaining its legend entry.
@@ -3588,6 +3608,8 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             {plot -help {Plot title}}
             {element -help {Element name}}
             {-label= -help {Fixed legend label}}
+            {-cdataformat= -enum {auto gamma impedance admittance} -help {Inherit or override complex Smith input}}
+            {-z0= -help {Smith reference impedance in ohms or auto}}
             {-angleunits= -enum {auto radians degrees} -help {Inherit or override polar angle units}}
             {-datacoordinates= -enum {auto cartesian polar} -help {Inherit or override real polar coordinates}}
             {-followlabel= -type boolean -help {Follow the Y trace label}}
@@ -3613,13 +3635,15 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         #  element - Element name.
         #
         # The xdata and ydata fields are trace paths. An empty path indicates that the vector has no known trace
-        # owner. For complex polar elements xdata is the sweep parameter and ydata is the original waveform.
+        # owner. For complex polar or Smith elements xdata is the sweep parameter and ydata is the original waveform.
         #
         # Synopsis: plot element
         # Returns: A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
         # Track graphs also report track. All three plot types include followlabel, normal pen values
         # and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.
-        # Polar elements report effective angleunits and the separate angleunitpolicy.
+        # Polar and Smith elements report effective angleunits and the separate angleunitpolicy.
+        # Smith elements report z0 and z0policy. Complex Smith inputs also report cdataformat
+        # and cdataformatpolicy. Real pairs always describe gamma.
         set opts [Parse {element info} {Read element properties} {
             {plot -help {Plot title}}
             {element -help {element name}}
@@ -3641,7 +3665,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         foreach key {xdata ydata} vector [$w elementVectors $name] {
             dict set result $key [TracePath [::spicetracesurfer::Trace findByVector $vector]]
         }
-        if {[$w configure -type] in {graph trackgraph polar}} {
+        if {[$w configure -type] in {graph trackgraph polar smith}} {
             set result [dict merge $result [Call $w ElementProperties $name]]
         }
         return $result
@@ -3649,7 +3673,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Hidden {session args} {
         # List hidden waveforms in graph enumeration order.
-        #  plot - Ordinary, track or polar plot title.
+        #  plot - Ordinary, track, polar or Smith plot title.
         #
         # Synopsis: plot
         # Returns: Element names whose curves are hidden but whose legend entries remain available.
@@ -3661,7 +3685,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Hide {session args} {
         # Hide waveforms and remove them from the active selection.
-        #  plot - Ordinary, track or polar plot title.
+        #  plot - Ordinary, track, polar or Smith plot title.
         #  -elements names - List of element names. Defaults to the selection.
         #
         # The legend, data bindings, axes and styles remain available. An empty list changes nothing.
@@ -3678,7 +3702,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
 
     proc Show {session args} {
         # Restore hidden waveforms to the normal state without selecting them.
-        #  plot - Ordinary, track or polar plot title.
+        #  plot - Ordinary, track, polar or Smith plot title.
         #  -elements names - List of element names. Defaults to all hidden waveforms.
         #
         # Visible elements keep their selection state. An explicit empty list changes nothing.

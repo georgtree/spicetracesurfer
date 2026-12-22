@@ -74,8 +74,9 @@ namespace eval ::spicetracesurfer::gui {
 
         `ElementOverrides` maps a local element name to the fields explicitly set by the user.
         A missing entry means that the label, pen, coordinate mode and angle units follow their defaults.
-        On a polar plot, `angleunits` pins the angle unit and `datacoordinates` pins the mode for
-        a real pair. Either override can match the current plot setting and remain independent.
+        On a polar plot or Smith chart, `angleunits` pins the angle unit and `datacoordinates` pins the mode for
+        a real pair. Smith charts also track `z0` for all elements and `cdataformat` for complex
+        samples. Each override can match the current plot setting and remain independent.
         RBC owns the effective values. The normal pen name `autoN` already encodes the palette slot. Read the pen from the element and the
         values from that pen, including during selection. A user may deliberately choose the current
         automatic colour, so comparing colours cannot recover that intent. Theme changes skip pinned
@@ -682,7 +683,8 @@ namespace eval ::spicetracesurfer::gui {
 
         The graphtoolbar owns these settings. The inspector queries `crosshairs formats` for the
         available choices. Ordinary and track graphs use `axis`. Polar plots also offer `complex`,
-        `polar` and `polardegrees`. The default search interpolates within 10 pixels, shows one
+        `polar` and `polardegrees`. Smith charts offer `gamma`, `impedance`, `admittance`,
+        `normalizedimpedance` and `normalizedadmittance` in addition to `axis`. The default search interpolates within 10 pixels, shows one
         result and hides the ordinary lines. It is independent of Ctrl-click selection.
 
         ```tcl
@@ -700,7 +702,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Waveform visibility
 
-        Ordinary graphs, track graphs and polar graphs share the same visibility commands.
+        Ordinary graphs, track graphs, polar plots and Smith charts share the same visibility commands.
         **Selected waveforms → Hide** hides all active curves. Their legend entries remain
         available. Open **Selected waveforms → Show hidden** to restore one curve or choose
         **Show all**. The submenu works with an empty selection. Each entry includes the
@@ -729,7 +731,7 @@ namespace eval ::spicetracesurfer::gui {
         ```
 
         The Inspector's **Hide waveform** field uses `element configure` with `-hideplot`.
-        That option is also available on polar graphs. Use `element hidden` to find hidden
+        That option is also available on polar plots and Smith charts. Use `element hidden` to find hidden
         waveforms even when the plot legend itself is switched off.
 
 
@@ -1000,6 +1002,51 @@ namespace eval ::spicetracesurfer::gui {
         This does not convert the data or enable automatic naming. Inspect the representation through
         `trace info` or the Properties page.
 
+        #### Smith charts
+
+        Select **Smith chart** in the Add pane menu or run `plot add -type smith`. The plot type
+        is fixed for the lifetime of the pane. Internally PlotWindow creates an RBC polar widget
+        with `-representation smith`. The application exposes `smith` in plot records and replay.
+
+        **Graph preferences → Smith grid** selects the impedance grid, the admittance grid or
+        both. The initial grid is impedance. Changing the grid preserves every plotted reflection
+        coefficient Γ. Use **Complex input** separately to tell RBC what each complex sample means.
+
+        | `-cdataformat` | Sample quantity           | Plotted Γ                   |
+        |----------------|---------------------------|-----------------------------|
+        | `gamma`        | Reflection coefficient    | Input unchanged (default)   |
+        | `impedance`    | Impedance Z in ohms       | (Z − Z₀) / (Z + Z₀)         |
+        | `admittance`   | Admittance Y in siemens   | (1 − Y Z₀) / (1 + Y Z₀)     |
+
+        A complex trace creates one element and retains its X axis as the sweep parameter.
+        Two real vectors always supply Γ. Choose `cartesian` for real and imaginary parts or
+        `polar` for angle and magnitude. Set `smithDataCoordinates` (initially `cartesian`) and
+        `smithAngleUnits` (initially `radians`) under Preferences → Plots. Smith angle units
+        also control `view closest` for complex Γ, impedance and admittance input.
+        The complex input switch is unavailable for real pairs.
+
+        Set `smithGrid`, `smithDataFormat` and `smithZ0` in Preferences under Plots. Use the plot
+        Inspector for a local change, including the reference impedance `-z0` (positive finite
+        ohms, initially 50). The element Inspector accepts `auto` to follow the chart or a local
+        value for each applicable setting. For Γ input, changing Z₀ affects physical readouts
+        only. For Z and Y input it also changes the plotted Γ. `view closest` uses the matched
+        element's Z₀ and reports Γ and the impedance and admittance where defined.
+
+        ```tcl
+        prefs set -smithDataCoordinates polar -smithAngleUnits degrees
+        set chart [plot add -type smith]
+        plot configure $chart -smithgrid admittance -cdataformat impedance -z0 50
+        set line [trace add $chart {ac.raw plot0 zin}]
+        element configure $chart $line -z0 75
+        element configure $chart $line -z0 auto
+        ```
+
+        Changing either Smith preference updates following Smith charts only. Polar plots use
+        `polarDataCoordinates` and `polarAngleUnits` independently. Both plot types expose
+        `-datacoordinates` and `-angleunits` on plots and applicable elements. An explicit
+        element override survives a preference change. Use `auto` to follow the plot again.
+        Plot reset and `plot inherit $chart true` resolve the latest defaults for that plot type.
+
         #### Polar coordinates for real pairs
 
         Set **Polar data coordinates** under Preferences → Plots to choose the default for new and
@@ -1052,8 +1099,8 @@ namespace eval ::spicetracesurfer::gui {
         dict get [element info $p $e] angleunits
         ```
 
-        `phaseUnits` controls generation of phase samples. `polarAngleUnits` controls how plots
-        interpret angles. For example, when using an existing degree-valued phase trace as X,
+        `phaseUnits` controls generation of phase samples. `polarAngleUnits` controls how polar
+        plots interpret angles. For example, when using an existing degree-valued phase trace as X,
         select `degrees` even if new calculations now use radians. Neither option rewrites vectors.
 
         #### Plotting complex traces
@@ -1061,7 +1108,8 @@ namespace eval ::spicetracesurfer::gui {
         Dropping a complex waveform, choosing **Add to graph** or running `trace add` on a graph or
         track graph plots linear magnitude and principal phase on the requested track.
         The returned list contains the two element names in that order. Real input still returns one
-        name. A polar plot takes the original complex waveform as one element. Recording keeps the original single command.
+        name. Polar and Smith plots take the original complex waveform as one element.
+        Recording keeps the original single command.
 
         ```tcl
         set source [data open test/ac_multiplot.raw]
@@ -1582,6 +1630,10 @@ namespace eval ::spicetracesurfer::gui {
         intact. For track graphs, `trackLegendMode` selects a shared legend (`global`), local legends
         (`perTrack`) or `both`. Hiding legends preserves this choice. A new track uses the graph's
         current settings, including local edits made while inheritance is disabled.
+
+        PlotsPanel resolves the separate Smith and polar defaults through `GraphPreferenceOption`
+        for creation, propagation, reset and resuming inheritance. PlotWindow and element overrides
+        use the same `-datacoordinates` and `-angleunits` switches for both plot types.
 
         Keep the configured preferences in `GraphPreferences` alongside the inheritance flag.
         An independent plot saves the initial preferences for reset. A managed plot asks its provider
@@ -3132,6 +3184,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                    targets {plotsPanel -angleunits}}
                 polarDataCoordinates {label {Polar data coordinates} type enum default cartesian
                                    values {cartesian polar} targets {plotsPanel -datacoordinates}}
+                smithAngleUnits   {label {Smith angle units} type enum default radians values {radians degrees}
+                                   targets {plotsPanel -smithangleunits}}
+                smithDataCoordinates {label {Smith data coordinates} type enum default cartesian
+                                   values {cartesian polar} targets {plotsPanel -smithdatacoordinates}}
+                smithGrid         {label {Smith grid} type enum default impedance values {impedance admittance both}
+                                   targets {plotsPanel -smithgrid}}
+                smithDataFormat   {label {Smith complex input} type enum default gamma values {gamma impedance admittance}
+                                   targets {plotsPanel -cdataformat}}
+                smithZ0           {label {Smith reference impedance (Ω)} type double default 50.0
+                                   validate {$arg > 0 && $arg < Inf} targets {plotsPanel -z0}}
                 traceLabelFormat  {label {Trace label format} type enum default full values {short plot full}
                                    targets {plotsPanel -tracelabelformat}}
                 trackLegendMode   {label {Track graph legends} type enum default global values {global perTrack both}
@@ -4058,6 +4120,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict set editors datacoordinates {choice cartesian polar}
                     dict set editors angleunits {choice radians degrees}
                 }
+                if {[dict exists $values smithgrid]} {
+                    dict set editors smithgrid {choice impedance admittance both}
+                    dict set editors cdataformat {choice gamma impedance admittance}
+                    dict set editors z0 text
+                }
                 dict set editors tracelabelformat {choice short plot full}
                 if {[dict get $values type] eq {trackgraph}} {
                     dict set editors tracklegendmode {choice global perTrack both}
@@ -4088,7 +4155,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 if {[dict exists $values followlabel]} {
                     dict set editors label text
                     dict set editors followlabel {choice false true}
-                    if {[$object configure -type] ne {polar}} {
+                    if {[$object configure -type] ni {polar smith}} {
                         dict set editors mapy [list dynamic [namespace code [list my ElementAxisChoices $object $element]]]
                     }
                 }
@@ -4096,6 +4163,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict set values datacoordinates [dict get $values coordinatepolicy]
                     dict unset values coordinatepolicy
                     dict set editors datacoordinates {choice auto cartesian polar}
+                }
+                if {[dict exists $values cdataformat]} {
+                    dict set values cdataformat [dict get $values cdataformatpolicy]
+                    dict unset values cdataformatpolicy
+                    dict set editors cdataformat {choice auto gamma impedance admittance}
+                }
+                if {[dict exists $values z0]} {
+                    dict set values z0 [dict get $values z0policy]
+                    dict unset values z0policy
+                    dict set editors z0 text
                 }
                 if {[dict exists $values angleunits]} {
                     dict set values angleunits [dict get $values angleunitpolicy]
@@ -4118,6 +4195,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             plotname Analysis numtype {Number type} axisstatus {Axis status} axisoverride {Axis mode}
             axisrepresentation {X representation}
             inheritpreferences Inherit showplottitles {Show title} showplotlegend {Show legends} plotgrid {Grid mode}
+            smithgrid {Smith grid} cdataformat {Complex input} z0 {Reference impedance (Ω)}
             angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
@@ -4207,6 +4285,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my Execute plot inherit {*}$path $value
                 }
                 plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
+                plot.smithgrid - plot.cdataformat - plot.z0 -
                 plot.angleunits - plot.datacoordinates - plot.tracklegendmode {
                     my Execute plot configure {*}$path -$key $value
                 }
@@ -4222,6 +4301,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my Execute element axis [lindex $path 0] $value -elements [list $element]
                 }
                 element.label - element.followlabel - element.hideplot - element.color - element.linewidth -
+                element.cdataformat - element.z0 -
                 element.angleunits - element.datacoordinates - element.dashes - element.symbol -
                 element.pixels - element.outline - element.fill {
                     my Execute element configure {*}$path -$key $value
@@ -4821,7 +4901,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set panel $WidgetsPaths(plotsPanel)
         set graph [$window subwidget graph]
         try {
-            if {[$trace configure -numtype] eq {complex} && [$window configure -type] ne {polar}} {
+            if {[$trace configure -numtype] eq {complex} && [$window configure -type] ni {polar smith}} {
                 set traces [list [$Evaluator projection $trace mag]\
                                     [$Evaluator projection $trace ph [dict get $Preferences phaseUnits]]]
             } else {
@@ -7089,6 +7169,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                 -showplotlegend {
                     Control the visibility of shared and local legends.
                 }
+                -smithgrid {
+                    Smith grid family, impedance, admittance or both.
+                }
+                -cdataformat {
+                    Smith complex input quantity, gamma, impedance or admittance.
+                }
+                -z0 {
+                    Smith reference impedance in ohms. Must be positive and finite.
+                }
                 -angleunits {
                     Default units for polar angle input and closest results. Choose radians or degrees.
                 }
@@ -7111,7 +7200,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
     method InitializeGraphPreferences {} {
         # Initialise the shared preferences before a panel or window applies its options.
         set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -tracklegendmode global\
-                                      -plotgrid default -tracelabelformat full -datacoordinates cartesian -angleunits radians]
+                                      -plotgrid default -tracelabelformat full -datacoordinates cartesian -angleunits radians\
+                                      -smithgrid impedance -cdataformat gamma -z0 50.0]
     }
     property showplottitles -get {
         return [dict get $GraphPreferences -showplottitles]
@@ -7122,6 +7212,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         return [dict get $GraphPreferences -showplotlegend]
     } -set {
         my SetGraphPreference -showplotlegend $value
+    }
+    property smithgrid -get {
+        return [dict get $GraphPreferences -smithgrid]
+    } -set {
+        my SetGraphPreference -smithgrid $value
+    }
+    property cdataformat -get {
+        return [dict get $GraphPreferences -cdataformat]
+    } -set {
+        my SetGraphPreference -cdataformat $value
+    }
+    property z0 -get {
+        return [dict get $GraphPreferences -z0]
+    } -set {
+        my SetGraphPreference -z0 $value
     }
     property angleunits -get {
         return [dict get $GraphPreferences -angleunits]
@@ -7160,14 +7265,30 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                     return -code error {Expected default, on or off for -plotgrid}
                 }
             }
-            -angleunits {
-                if {$value ni {radians degrees}} {
-                    error {Expected radians or degrees for -angleunits}
+            -smithgrid {
+                if {$value ni {impedance admittance both}} {
+                    error {Expected impedance, admittance or both for -smithgrid}
                 }
             }
-            -datacoordinates {
+            -cdataformat {
+                if {$value ni {gamma impedance admittance}} {
+                    error {Expected gamma, impedance or admittance for -cdataformat}
+                }
+            }
+            -z0 {
+                if {![string is double -strict $value] || !($value > 0 && $value < Inf)} {
+                    error {Expected a positive finite reference impedance in ohms}
+                }
+                set value [expr {double($value)}]
+            }
+            -smithangleunits - -angleunits {
+                if {$value ni {radians degrees}} {
+                    error "Expected radians or degrees for $key"
+                }
+            }
+            -smithdatacoordinates - -datacoordinates {
                 if {$value ni {cartesian polar}} {
-                    error {Expected cartesian or polar for -datacoordinates}
+                    error "Expected cartesian or polar for $key"
                 }
             }
             -tracelabelformat {
@@ -7206,6 +7327,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 so that changes reach inactive, hidden and floating plots without maintaining a second registry.
             }
             propertydescriptions {
+                -smithangleunits {
+                    Default angle units for Smith input and closest results, radians or degrees.
+                }
+                -smithdatacoordinates {
+                    Default real Gamma pair coordinates for Smith charts, cartesian or polar.
+                }
                 -followtrace {
                     Select the docked destination tab and focus the plot unless the host requests that
                     keyboard focus stay in the current pane.
@@ -7225,6 +7352,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     variable FollowTrace
     variable KeepFocusCommand ActionCommand
     variable GraphPreferences
+    property smithangleunits -get {
+        return [dict get $GraphPreferences -smithangleunits]
+    } -set {
+        my SetGraphPreference -smithangleunits $value
+    }
+    property smithdatacoordinates -get {
+        return [dict get $GraphPreferences -smithdatacoordinates]
+    } -set {
+        my SetGraphPreference -smithdatacoordinates $value
+    }
     property followtrace -get {
         return $FollowTrace
     } -set {
@@ -7281,6 +7418,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set ActionCommand [dict getdef $args -actioncommand {}]
         set args [dict remove $args -keepfocuscommand -actioncommand]
         my InitializeGraphPreferences
+        dict set GraphPreferences -smithangleunits radians
+        dict set GraphPreferences -smithdatacoordinates cartesian
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set Subwidgets(frame) [ttk::frame $frameName]
         set FollowTrace 1
@@ -7407,15 +7546,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #  target - Layout node beside which the pane would be added.
         #  side - Placement relative to the target node.
         #
-        # Returns: Menu records for ordinary, track and polar graphs.
-        return [lmap type {graph trackgraph polar} {
+        # Returns: Menu records for ordinary, track, polar and Smith plots.
+        return [lmap type {graph trackgraph polar smith} {
             my PaneChoice $type
         }]
     }
     method PaneChoice {type} {
         # Supply the same pane factory to the Add menu and the console.
         #  type - Graph type to create.
-        set labels {graph {Ordinary graph} trackgraph {Track graph} polar {Polar graph}}
+        set labels {graph {Ordinary graph} trackgraph {Track graph} polar {Polar graph} smith {Smith chart}}
         return [dict create label [dict get $labels $type] command [namespace code [list my AddGraph $type]]]
     }
     method InitializeFonts {} {
@@ -7516,25 +7655,54 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         dict set GraphPreferences $key $value
         foreach w [my plotWindows] {
-            if {$key in {-datacoordinates -angleunits} && [$w configure -type] ne {polar}} {
-                continue
-            }
-            if {![$w configure -inheritpreferences]} {
+            set option [my GraphPreferenceOption [$w configure -type] $key]
+            if {$option eq {} || ![$w configure -inheritpreferences]} {
                 continue
             }
             if {$key eq {-tracelabelformat} && [llength [$w graph element names]]} {
                 if {![info exists owners]} {
                     set owners [::spicetracesurfer::Trace vectorOwners]
                 }
-                $w applyPreferences [dict create $key $value] $owners
+                $w applyPreferences [dict create $option $value] $owners
             } else {
-                $w applyPreferences [dict create $key $value]
+                $w applyPreferences [dict create $option $value]
             }
         }
     }
-    method GetGraphPreferences {} {
-        # Return the current panel defaults for reset and resynchronisation.
-        return $GraphPreferences
+    method GraphPreferenceOption {type key} {
+        # Resolve a panel preference for creation, live updates and reset.
+        #  type - Application plot type.
+        #  key - Panel switch including its leading dash.
+        #
+        # Returns: PlotWindow switch or an empty string for an unrelated plot type.
+        switch -- $key {
+            -smithangleunits - -smithdatacoordinates - -smithgrid - -cdataformat - -z0 {
+                if {$type ne {smith}} {
+                    return {}
+                }
+                return [dict getdef {-smithangleunits -angleunits -smithdatacoordinates -datacoordinates} $key $key]
+            }
+            -angleunits - -datacoordinates {
+                if {$type ne {polar}} {
+                    return {}
+                }
+            }
+        }
+        return $key
+    }
+    method GetGraphPreferences {type} {
+        # Collect the latest defaults under the switches understood by PlotWindow.
+        #  type - Application plot type.
+        #
+        # Returns: Plot options for creation, reset or resuming inheritance.
+        set defaults {}
+        dict for {key value} $GraphPreferences {
+            set option [my GraphPreferenceOption $type $key]
+            if {$option ne {}} {
+                dict set defaults $option $value
+            }
+        }
+        return $defaults
     }
     method GraphPaneChanged {change} {
         # Forward pane renames to all plots even when titles are currently hidden.
@@ -7550,15 +7718,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     }
     method AddGraph {type layout leaf frame} {
         # Create a plot window and connect the panel callbacks.
-        #  type - RBC graph type.
+        #  type - Application plot type, including smith.
         #  layout - Manager supplied by the pane creation callback.
         #  leaf - Destination leaf identifier.
         #  frame - Pane content frame.
         set title [NameGenerator nextName [my GetPanesTitles] {Plot }]
         $Subwidgets(layoutManager) header $leaf -title $title
         set w $frame.plotWin[incr PlotWindowCount]
-        PlotWindow $w -type $type -title $title {*}$GraphPreferences\
-                -preferencescommand [namespace code {my GetGraphPreferences}]\
+        PlotWindow $w -type $type -title $title {*}[my GetGraphPreferences $type]\
+                -preferencescommand [namespace code [list my GetGraphPreferences $type]]\
                 -actioncommand $ActionCommand -destinationscommand [namespace code {my getGraphs}]
         # A caller can replace its own event binding without disabling panel navigation.
         set tag [namespace current]::plotEvents
@@ -7895,25 +8063,28 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     initialize {
         variable ElementActions
         const ElementActions {
-            {Properties... EditElement 1 {graph barchart stripchart polar trackgraph}}
-            {{Reset to defaults} ResetSelectedElements 1+ {graph trackgraph polar}}
+            {Properties... EditElement 1 {graph barchart stripchart polar smith trackgraph}}
+            {{Reset to defaults} ResetSelectedElements 1+ {graph trackgraph polar smith}}
             {{Change X vector...} ChangeElementsX 1 {graph barchart stripchart}}
             {{Change Y axis} ChangeElementsAxis 1+ {graph trackgraph}}
             {separator}
-            {{Move to plot...} MoveElementsToPlot 1+ {graph barchart stripchart polar trackgraph}}
+            {{Move to plot...} MoveElementsToPlot 1+ {graph barchart stripchart polar smith trackgraph}}
             {{Move to track...} MoveElementsToTrack 2+ trackgraph}
-            {Export... ExportElements 1+ {graph barchart stripchart polar trackgraph}}
+            {Export... ExportElements 1+ {graph barchart stripchart polar smith trackgraph}}
             {separator}
-            {Hide HideElements 1+ {graph trackgraph polar}}
-            {{Show hidden} ShowHidden 0+ {graph trackgraph polar}}
-            {Remove RemoveSelectedElements 1+ {graph barchart stripchart polar trackgraph}}
-            {{Clear selection} ClearSelectedElements 1+ {graph barchart stripchart polar trackgraph}}
+            {Hide HideElements 1+ {graph trackgraph polar smith}}
+            {{Show hidden} ShowHidden 0+ {graph trackgraph polar smith}}
+            {Remove RemoveSelectedElements 1+ {graph barchart stripchart polar smith trackgraph}}
+            {{Clear selection} ClearSelectedElements 1+ {graph barchart stripchart polar smith trackgraph}}
         }
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid InitialPreferences Selection
     variable ElementOverrides
     variable Title Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
     property type -kind readable -get {
+        if {[$Graphtoolbar configure -type] eq {polar} && [$Graphtoolbar configure -representation] eq {smith}} {
+            return smith
+        }
         return [$Graphtoolbar configure -type]
     }
     property preferencescommand -kind readable
@@ -7954,7 +8125,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set options [dict remove $options -type -preferencescommand -destinationscommand -actioncommand]
         set Selection {}
         set Path [ttk::frame $path]
-        set Graphtoolbar [::rbc::graphtoolbar::graphtoolbar $Path.graphtoolbar -type $type -controlmode context\
+        set factory [list -type $type]
+        if {$type eq {smith}} {
+            set factory [list -type polar -representation smith]
+        }
+        set Graphtoolbar [::rbc::graphtoolbar::graphtoolbar $Path.graphtoolbar {*}$factory -controlmode context\
                                   -interactive -menupostcommand ::ttkmenu::popup]
         if {$ActionCommand ne {}} {
             # Use the application snapshot writer for literal paths and photo cleanup.
@@ -8121,11 +8296,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[dict exists $options -tracelabelformat] && [llength [$Graph element names]]} {
             my UpdateTraceLabels [dict get $settings -tracelabelformat] {*}$args
         }
-        if {[my configure -type] eq {polar} &&
-                ([dict exists $options -datacoordinates] || [dict exists $options -angleunits])} {
+        if {[my configure -type] eq {smith} && [dict exists $options -smithgrid]} {
+            $Graphtoolbar configure -smithgrid [dict get $settings -smithgrid]
+        }
+        if {[my configure -type] in {polar smith} &&
+                ([dict exists $options -datacoordinates] || [dict exists $options -angleunits] ||
+                 [dict exists $options -cdataformat] || [dict exists $options -z0])} {
             foreach element [$Graph element names] {
                 set edits {}
-                foreach field {datacoordinates angleunits} {
+                foreach field {datacoordinates angleunits cdataformat z0} {
                     if {[dict exists $options -$field] && [my CoordinatePolicy $element $field] eq {auto} &&
                             [$Graph element cget $element -$field] ne [dict get $settings -$field]} {
                         dict set edits -$field [dict get $settings -$field]
@@ -8183,7 +8362,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     -variable [my varname GraphMenu](labels)\
                     -command [namespace code [list my EditGraphPreference labels]]
         }
-        if {[my configure -type] eq {polar}} {
+        if {[my configure -type] in {polar smith}} {
+            if {[my configure -type] eq {smith}} {
+                foreach {key label choices} {smithgrid {Smith grid} {impedance admittance both}
+                                             cdataformat {Complex input} {gamma impedance admittance}} {
+                    menu $menu.$key -tearoff 0
+                    $menu add cascade -label $label -menu $menu.$key
+                    foreach choice $choices {
+                        $menu.$key add radiobutton -label [string totitle $choice] -value $choice\
+                                -variable [my varname GraphMenu]($key)\
+                                -command [namespace code [list my EditGraphPreference $key]]
+                    }
+                }
+            }
             menu $menu.coordinates -tearoff 0
             $menu add cascade -label {Data coordinates} -menu $menu.coordinates
             foreach {mode label} {cartesian {Cartesian (X, Y)} polar {Polar (angle, radius)}} {
@@ -8238,6 +8429,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set display [my GraphRendering]
         set GraphMenu(title) [dict get $display titlevisible]
         set GraphMenu(grid) [dict get $display gridvisible]
+        set GraphMenu(smithgrid) [my configure -smithgrid]
+        set GraphMenu(cdataformat) [my configure -cdataformat]
         set GraphMenu(units) [my configure -angleunits]
         set GraphMenu(coordinates) [my configure -datacoordinates]
         set GraphMenu(labels) [my configure -tracelabelformat]
@@ -8264,7 +8457,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  key - Selected menu variable.
         set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
                                       grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
-                                      coordinates -datacoordinates units -angleunits} $key]
+                                      coordinates -datacoordinates units -angleunits\
+                                      smithgrid -smithgrid cdataformat -cdataformat} $key]
         set value $GraphMenu($key)
         if {$key eq {grid}} {
             set value [expr {$value ? {on} : {off}}]
@@ -9290,11 +9484,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     method CoordinatePolicy {element field} {
-        # Read one polar override without duplicating RBC settings.
+        # Read one polar or Smith override without duplicating RBC settings.
         #  element - Graph-local waveform name.
-        #  field - datacoordinates for real pairs or angleunits for all polar elements.
+        #  field - Real pair coordinates, angle units, complex Smith quantity or reference impedance.
         # Returns: Empty for unsupported inputs, auto or the explicit setting.
-        if {[my configure -type] ne {polar} ||
+        set type [my configure -type]
+        if {$type ni {polar smith} || ($type ne {smith} && $field in {cdataformat z0}) ||
+                ($field eq {cdataformat} && [$Graph element cget $element -cdata] eq {}) ||
                 ($field eq {datacoordinates} && [$Graph element cget $element -cdata] ne {})} {
             return {}
         }
@@ -9310,7 +9506,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Returns: Inspector fields for this element and its normal automatic pen.
         set fields [dict getdef $ElementOverrides $element {}]
         set result [dict create followlabel [expr {{label} ni $fields}]]
-        foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy} {
+        foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy z0 z0policy} {
             set policy [my CoordinatePolicy $element $field]
             if {$policy ne {}} {
                 dict set result $key $policy
@@ -9386,7 +9582,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  elements - Unique local element names.
         #  options - Shared edit fields without leading dashes.
         #  reset - Also clear coordinate overrides on eligible elements in a mixed batch.
-        if {[my configure -type] ni {graph trackgraph polar}} {
+        if {[my configure -type] ni {graph trackgraph polar smith}} {
             error {Unsupported plot type for waveform editing}
         }
         if {![dict size $options]} {
@@ -9396,7 +9592,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             error {Supply -label and -followlabel separately}
         }
         set uses {}
-        if {[dict size [dict remove $options label followlabel hideplot datacoordinates angleunits]]} {
+        if {[dict size [dict remove $options label followlabel hideplot datacoordinates angleunits cdataformat z0]]} {
             foreach name [$Graph element names] {
                 dict incr uses [$Graph element cget $name -pen]
             }
@@ -9405,7 +9601,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach element $elements {
             set edits $options
             if {$reset} {
-                foreach field {datacoordinates angleunits} {
+                foreach field {datacoordinates angleunits cdataformat z0} {
                     if {[my CoordinatePolicy $element $field] ne {}} {
                         dict set edits $field auto
                     }
@@ -9479,7 +9675,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
             }
         }
-        foreach field {datacoordinates angleunits} {
+        foreach field {datacoordinates angleunits cdataformat z0} {
             if {![dict exists $options $field]} {
                 continue
             }
@@ -9496,7 +9692,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             dict set changes -$field $value
         }
-        set edits [dict remove $options label followlabel hideplot datacoordinates angleunits]
+        set edits [dict remove $options label followlabel hideplot datacoordinates angleunits cdataformat z0]
         if {[dict size $edits]} {
             set pen [$Graph element cget $element -pen]
             set defaults [my AutoPenStyle $pen]
@@ -9710,7 +9906,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method elementVectors {element} {
         # Return the logical coordinate and waveform vector names for either RBC binding.
         #  element - Graph-local element name.
-        if {[my configure -type] eq {polar}} {
+        if {[my configure -type] in {polar smith}} {
             set samples [$Graph element cget $element -cdata]
             if {$samples ne {}} {
                 return [list [$Graph element cget $element -param] $samples]
@@ -9781,7 +9977,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set options {}
         set fields {-xdata -ydata}
         set types {real real}
-        if {[my configure -type] eq {polar} && [$Graph element cget $element -cdata] ne {}} {
+        if {[my configure -type] in {polar smith} && [$Graph element cget $element -cdata] ne {}} {
             set fields {-param -cdata}
             set types {real complex}
         }
@@ -9932,16 +10128,22 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {$track ne {}} {
                 lappend mapping -track $track
             }
-            if {[my configure -type] eq {polar} && [$yTrace configure -numtype] eq {complex}} {
+            if {[my configure -type] in {polar smith} && [$yTrace configure -numtype] eq {complex}} {
                 set coordinates [list -cdata $yVec -param $xVec]
             } else {
                 set coordinates [list -x $xVec -y $yVec]
-                if {[my configure -type] eq {polar}} {
+                if {[my configure -type] in {polar smith}} {
                     lappend coordinates -datacoordinates [my configure -datacoordinates]
                 }
             }
-            if {[my configure -type] eq {polar}} {
+            if {[my configure -type] in {polar smith}} {
                 lappend coordinates -angleunits [my configure -angleunits]
+            }
+            if {[my configure -type] eq {smith}} {
+                lappend coordinates -z0 [my configure -z0]
+                if {[$yTrace configure -numtype] eq {complex}} {
+                    lappend coordinates -cdataformat [my configure -cdataformat]
+                }
             }
             $Graph element create $element -label $label {*}$coordinates -pen $pen {*}$mapping
         } on error {message options} {

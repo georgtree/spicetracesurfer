@@ -469,6 +469,7 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inspecting-graph-points">Inspecting graph points</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#vector-export-forms">Vector export forms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#console-calculations">Console calculations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#smith-charts">Smith charts</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#polar-coordinates-for-real-pairs">Polar coordinates for real pairs</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#polar-angle-units">Polar angle units</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotting-complex-traces">Plotting complex traces</a></li>
@@ -610,6 +611,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#getpanestitles"><code class="docutils literal notranslate"><span class="pre">GetPanesTitles</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#gettabstitles"><code class="docutils literal notranslate"><span class="pre">GetTabsTitles</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graphpanechanged"><code class="docutils literal notranslate"><span class="pre">GraphPaneChanged</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graphpreferenceoption"><code class="docutils literal notranslate"><span class="pre">GraphPreferenceOption</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#graphrecords"><code class="docutils literal notranslate"><span class="pre">GraphRecords</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#inheritpreferences"><code class="docutils literal notranslate"><span class="pre">inheritPreferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#initializefonts"><code class="docutils literal notranslate"><span class="pre">InitializeFonts</span></code></a></li>
@@ -2013,7 +2015,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20clear"><span class="std std-ref">clear</span></a></dt><dd><p>Clear the selection.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit a waveform on an ordinary, track or polar plot.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit a waveform on an ordinary, track, polar or Smith plot.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aelement20hidden"><span class="std std-ref">hidden</span></a></dt><dd><p>List hidden waveforms in graph enumeration order.</p>
 </dd>
@@ -2083,7 +2085,7 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 </section>
 <section id="element-configure">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20configure"></span><span id="index-161"></span><span id="index-160"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">configure</span></code><a class="headerlink" href="#element-configure" title="Link to this heading"></a></h3>
-<p>Read or edit a waveform on an ordinary, track or polar plot.</p>
+<p>Read or edit a waveform on an ordinary, track, polar or Smith plot.</p>
 <pre class="literal-block"><strong>element configure</strong> <em>plot element ?option?</em>
 <strong>element configure</strong> <em>plot element option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -2092,7 +2094,9 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">element</span></code></dt><dd><p>Local element name.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span> <span class="pre">units</span></code></dt><dd><p>On polar plots, use auto to inherit, or pin radians or degrees.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span> <span class="pre">units</span></code></dt><dd><p>On polar plots and Smith charts, use auto to inherit, or pin radians or degrees.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-cdataformat</span> <span class="pre">quantity</span></code></dt><dd><p>Complex Smith traces accept auto, gamma, impedance or admittance.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-color</span> <span class="pre">color</span></code></dt><dd><p>Line colour.</p>
 </dd>
@@ -2116,6 +2120,8 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-symbol</span> <span class="pre">name</span></code></dt><dd><p>Symbol shape or <code class="docutils literal notranslate"><span class="pre">none</span></code>.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-z0</span> <span class="pre">ohms</span></code></dt><dd><p>Smith reference impedance in positive finite ohms or auto to follow the chart.</p>
+</dd>
 </dl>
 <p class="rubric">Description</p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">auto</span></code> for any pen option to restore that field. Supply -label and -followlabel separately.
@@ -2132,7 +2138,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <pre class="literal-block"><strong>element hidden</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary, track or polar plot title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary, track, polar or Smith plot title.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
@@ -2144,7 +2150,7 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 <pre class="literal-block"><strong>element hide</strong> <em>plot ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary, track or polar plot title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary, track, polar or Smith plot title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-elements</span> <span class="pre">names</span></code></dt><dd><p>List of element names. Defaults to the selection.</p>
 </dd>
@@ -2185,12 +2191,14 @@ Use <code class="docutils literal notranslate"><span class="pre">element</span> 
 </dl>
 <p class="rubric">Description</p>
 <p>The xdata and ydata fields are trace paths. An empty path indicates that the vector has no known trace
-owner. For complex polar elements xdata is the sweep parameter and ydata is the original waveform.</p>
+owner. For complex polar or Smith elements xdata is the sweep parameter and ydata is the original waveform.</p>
 <p class="rubric">Return value</p>
 <p>A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
 Track graphs also report track. All three plot types include followlabel, normal pen values
 and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.
-Polar elements report effective angleunits and the separate angleunitpolicy.</p>
+Polar and Smith elements report effective angleunits and the separate angleunitpolicy.
+Smith elements report z0 and z0policy. Complex Smith inputs also report cdataformat
+and cdataformatpolicy. Real pairs always describe gamma.</p>
 </section>
 <section id="element-list">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20list"></span><span id="index-171"></span><span id="index-170"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">list</span></code><a class="headerlink" href="#element-list" title="Link to this heading"></a></h3>
@@ -2278,7 +2286,7 @@ Selecting a hidden waveform also restores its visibility.</p>
 <pre class="literal-block"><strong>element show</strong> <em>plot ?-elements names?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary, track or polar plot title.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Ordinary, track, polar or Smith plot title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-elements</span> <span class="pre">names</span></code></dt><dd><p>List of element names. Defaults to all hidden waveforms.</p>
 </dd>
@@ -2655,7 +2663,7 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-side</span> <span class="pre">side</span></code></dt><dd><p>Placement edge. Choose from <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code>, <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">right</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">type</span></code></dt><dd><p>Graph type. Choose from <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-type</span> <span class="pre">type</span></code></dt><dd><p>Graph type. Choose from <code class="docutils literal notranslate"><span class="pre">graph</span></code>, <code class="docutils literal notranslate"><span class="pre">trackgraph</span></code>, <code class="docutils literal notranslate"><span class="pre">polar</span></code>, <code class="docutils literal notranslate"><span class="pre">smith</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">graph</span></code>.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
@@ -2678,7 +2686,9 @@ enclosing group.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span> <span class="pre">units</span></code></dt><dd><p>Default radians or degrees for polar input and closest hits on this plot.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Polar plots only. Use cartesian or polar (angle, radius).</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-cdataformat</span> <span class="pre">quantity</span></code></dt><dd><p>Complex Smith input, gamma, impedance (ohms) or admittance (siemens).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Polar plots and Smith charts. Use cartesian or polar (angle, radius).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotgrid</span> <span class="pre">mode</span></code></dt><dd><p>Grid visibility. Choose from <code class="docutils literal notranslate"><span class="pre">on</span></code>, <code class="docutils literal notranslate"><span class="pre">off</span></code>, <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
 </dd>
@@ -2686,9 +2696,13 @@ enclosing group.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-showplottitles</span> <span class="pre">boolean</span></code></dt><dd><p>Display plot title.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithgrid</span> <span class="pre">mode</span></code></dt><dd><p>Smith grid family, impedance, admittance or both. Preserves input quantities.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-tracelabelformat</span> <span class="pre">format</span></code></dt><dd><p>Label depth. Use <code class="docutils literal notranslate"><span class="pre">short</span></code> for the trace, <code class="docutils literal notranslate"><span class="pre">plot</span></code> to include its RAW plot, or <code class="docutils literal notranslate"><span class="pre">full</span></code> to include the source.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span> <span class="pre">mode</span></code></dt><dd><p>Track legend placement. Choose from <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code>, <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-z0</span> <span class="pre">ohms</span></code></dt><dd><p>Positive finite reference impedance for Smith conversions and closest readings.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
@@ -3281,6 +3295,16 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">-showPlotLegend</span> <span class="pre">boolean</span></code></dt><dd><p>Display graph legends.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-showPlotTitles</span> <span class="pre">boolean</span></code></dt><dd><p>Display pane titles on graphs.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithAngleUnits</span> <span class="pre">units</span></code></dt><dd><p>Smith angle input and closest results, radians (default) or degrees.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithDataCoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Real Gamma pairs, cartesian (default) or polar (angle, radius).</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithDataFormat</span> <span class="pre">quantity</span></code></dt><dd><p>Complex Smith input, gamma (default), impedance or admittance.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithGrid</span> <span class="pre">mode</span></code></dt><dd><p>Smith grid family, impedance (default), admittance or both.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithZ0</span> <span class="pre">ohms</span></code></dt><dd><p>Positive finite Smith reference impedance, initially 50 ohms.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-theme</span> <span class="pre">theme</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">light</span></code> or <code class="docutils literal notranslate"><span class="pre">dark</span></code>.</p>
 </dd>
@@ -4071,7 +4095,7 @@ preference reveals a docked destination and leaves keyboard focus in the console
 </pre></div>
 </div>
 <p class="rubric">Return value</p>
-<p>One local element name for real data or a polar plot. For complex data on graph and trackgraph,
+<p>One local element name for real data or a polar or Smith plot. For complex data on graph and trackgraph,
 returns two element names in magnitude and phase order. Phase uses phaseUnits.</p>
 </section>
 <section id="trace-axis">

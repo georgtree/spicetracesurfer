@@ -179,7 +179,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ FollowTrace\fP \fIw\fP
 .br
-\fBPLOTSPANELOBJ GetGraphPreferences\fP
+\fBPLOTSPANELOBJ GetGraphPreferences\fP \fItype\fP
 .br
 \fBPLOTSPANELOBJ getGraphs\fP
 .br
@@ -188,6 +188,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTSPANELOBJ GetTabsTitles\fP
 .br
 \fBPLOTSPANELOBJ GraphPaneChanged\fP \fIchange\fP
+.br
+\fBPLOTSPANELOBJ GraphPreferenceOption\fP \fItype key\fP
 .br
 \fBPLOTSPANELOBJ GraphRecords\fP \fIids ?tab?\fP
 .br
@@ -877,8 +879,9 @@ directly through RBC from being overwritten during a rename or automatic cleanup
 .PP
 ElementOverrides maps a local element name to the fields explicitly set by the user\&.
 A missing entry means that the label, pen, coordinate mode and angle units follow their defaults\&.
-On a polar plot, angleunits pins the angle unit and datacoordinates pins the mode for
-a real pair\&. Either override can match the current plot setting and remain independent\&.
+On a polar plot or Smith chart, angleunits pins the angle unit and datacoordinates pins the mode for
+a real pair\&. Smith charts also track z0 for all elements and cdataformat for complex
+samples\&. Each override can match the current plot setting and remain independent\&.
 RBC owns the effective values\&. The normal pen name autoN already encodes the palette slot\&. Read the pen from the element and the
 values from that pen, including during selection\&. A user may deliberately choose the current
 automatic colour, so comparing colours cannot recover that intent\&. Theme changes skip pinned
@@ -1569,7 +1572,8 @@ updates the other\&. Closest search settings can be prepared while another mode 
 .PP
 The graphtoolbar owns these settings\&. The inspector queries crosshairs formats for the
 available choices\&. Ordinary and track graphs use axis\&. Polar plots also offer complex,
-polar and polardegrees\&. The default search interpolates within 10 pixels, shows one
+polar and polardegrees\&. Smith charts offer gamma, impedance, admittance,
+normalizedimpedance and normalizedadmittance in addition to axis\&. The default search interpolates within 10 pixels, shows one
 result and hides the ordinary lines\&. It is independent of Ctrl-click selection\&.
 .PP
 .RS 4n
@@ -1589,7 +1593,7 @@ local defaults\&. Navigation history is independent of crosshair settings\&.
 .PP
 \fBWaveform visibility\fR
 .PP
-Ordinary graphs, track graphs and polar graphs share the same visibility commands\&.
+Ordinary graphs, track graphs, polar plots and Smith charts share the same visibility commands\&.
 \fBSelected waveforms → Hide\fP hides all active curves\&. Their legend entries remain
 available\&. Open \fBSelected waveforms → Show hidden\fP to restore one curve or choose
 \fBShow all\fP\&. The submenu works with an empty selection\&. Each entry includes the
@@ -1626,7 +1630,7 @@ element show $p -elements $hidden
 .RE
 .PP
 The Inspector's \fBHide waveform\fP field uses element configure with -hideplot\&.
-That option is also available on polar graphs\&. Use element hidden to find hidden
+That option is also available on polar plots and Smith charts\&. Use element hidden to find hidden
 waveforms even when the plot legend itself is switched off\&.
 .PP
 \fBWaveform properties\fR
@@ -1915,6 +1919,59 @@ Use -representation with derive or publish to describe a result you computed you
 This does not convert the data or enable automatic naming\&. Inspect the representation through
 trace info or the Properties page\&.
 .PP
+\fBSmith charts\fR
+.PP
+Select \fBSmith chart\fP in the Add pane menu or run plot add -type smith\&. The plot type
+is fixed for the lifetime of the pane\&. Internally PlotWindow creates an RBC polar widget
+with -representation smith\&. The application exposes smith in plot records and replay\&.
+.PP
+\fBGraph preferences → Smith grid\fP selects the impedance grid, the admittance grid or
+both\&. The initial grid is impedance\&. Changing the grid preserves every plotted reflection
+coefficient Γ\&. Use \fBComplex input\fP separately to tell RBC what each complex sample means\&.
+.PP
+.RS 4n
+.nf
+┌──────────────┬─────────────────────────┬───────────────────────────┐
+│ -cdataformat │ Sample quantity         │ Plotted Γ                 │
+├──────────────┼─────────────────────────┼───────────────────────────┤
+│ gamma        │ Reflection coefficient  │ Input unchanged (default) │
+│ impedance    │ Impedance Z in ohms     │ (Z − Z₀) / (Z + Z₀)       │
+│ admittance   │ Admittance Y in siemens │ (1 − Y Z₀) / (1 + Y Z₀)   │
+└──────────────┴─────────────────────────┴───────────────────────────┘
+.fi
+.RE
+.PP
+A complex trace creates one element and retains its X axis as the sweep parameter\&.
+Two real vectors always supply Γ\&. Choose cartesian for real and imaginary parts or
+polar for angle and magnitude\&. Set smithDataCoordinates (initially cartesian) and
+smithAngleUnits (initially radians) under Preferences → Plots\&. Smith angle units
+also control view closest for complex Γ, impedance and admittance input\&.
+The complex input switch is unavailable for real pairs\&.
+.PP
+Set smithGrid, smithDataFormat and smithZ0 in Preferences under Plots\&. Use the plot
+Inspector for a local change, including the reference impedance -z0 (positive finite
+ohms, initially 50)\&. The element Inspector accepts auto to follow the chart or a local
+value for each applicable setting\&. For Γ input, changing Z₀ affects physical readouts
+only\&. For Z and Y input it also changes the plotted Γ\&. view closest uses the matched
+element's Z₀ and reports Γ and the impedance and admittance where defined\&.
+.PP
+.RS 4n
+.nf
+prefs set -smithDataCoordinates polar -smithAngleUnits degrees
+set chart [plot add -type smith]
+plot configure $chart -smithgrid admittance -cdataformat impedance -z0 50
+set line [trace add $chart {ac\&.raw plot0 zin}]
+element configure $chart $line -z0 75
+element configure $chart $line -z0 auto
+.fi
+.RE
+.PP
+Changing either Smith preference updates following Smith charts only\&. Polar plots use
+polarDataCoordinates and polarAngleUnits independently\&. Both plot types expose
+-datacoordinates and -angleunits on plots and applicable elements\&. An explicit
+element override survives a preference change\&. Use auto to follow the plot again\&.
+Plot reset and plot inherit $chart true resolve the latest defaults for that plot type\&.
+.PP
 \fBPolar coordinates for real pairs\fR
 .PP
 Set \fBPolar data coordinates\fP under Preferences → Plots to choose the default for new and
@@ -1977,8 +2034,8 @@ dict get [element info $p $e] angleunits
 .fi
 .RE
 .PP
-phaseUnits controls generation of phase samples\&. polarAngleUnits controls how plots
-interpret angles\&. For example, when using an existing degree-valued phase trace as X,
+phaseUnits controls generation of phase samples\&. polarAngleUnits controls how polar
+plots interpret angles\&. For example, when using an existing degree-valued phase trace as X,
 select degrees even if new calculations now use radians\&. Neither option rewrites vectors\&.
 .PP
 \fBPlotting complex traces\fR
@@ -1986,7 +2043,8 @@ select degrees even if new calculations now use radians\&. Neither option rewrit
 Dropping a complex waveform, choosing \fBAdd to graph\fP or running trace add on a graph or
 track graph plots linear magnitude and principal phase on the requested track\&.
 The returned list contains the two element names in that order\&. Real input still returns one
-name\&. A polar plot takes the original complex waveform as one element\&. Recording keeps the original single command\&.
+name\&. Polar and Smith plots take the original complex waveform as one element\&.
+Recording keeps the original single command\&.
 .PP
 .RS 4n
 .nf
@@ -2533,6 +2591,10 @@ graph grid until explicitly configured in RBC\&. Changing the graph grid leaves 
 intact\&. For track graphs, trackLegendMode selects a shared legend (global), local legends
 (perTrack) or both\&. Hiding legends preserves this choice\&. A new track uses the graph's
 current settings, including local edits made while inheritance is disabled\&.
+.PP
+PlotsPanel resolves the separate Smith and polar defaults through GraphPreferenceOption
+for creation, propagation, reset and resuming inheritance\&. PlotWindow and element overrides
+use the same -datacoordinates and -angleunits switches for both plot types\&.
 .PP
 Keep the configured preferences in GraphPreferences alongside the inheritance flag\&.
 An independent plot saves the initial preferences for reset\&. A managed plot asks its provider
@@ -4254,6 +4316,9 @@ Check a graph option before changing any widget state\&.
 -angleunits
 Readable, writable\&. Default units for polar angle input and closest results\&. Choose radians or degrees\&.
 .TP
+-cdataformat
+Readable, writable\&. Smith complex input quantity, gamma, impedance or admittance\&.
+.TP
 -datacoordinates
 Readable, writable\&. Default interpretation of real pairs on Polar plots, cartesian or polar\&.
 .TP
@@ -4266,11 +4331,17 @@ Readable, writable\&. Control the visibility of shared and local legends\&.
 -showplottitles
 Readable, writable\&. Display the pane title inside each following graph\&.
 .TP
+-smithgrid
+Readable, writable\&. Smith grid family, impedance, admittance or both\&.
+.TP
 -tracelabelformat
 Readable, writable\&. Choose short, plot or full for new traces and existing following graphs\&.
 .TP
 -tracklegendmode
 Readable, writable\&. Choose global, perTrack or both for track graph legends\&.
+.TP
+-z0
+Readable, writable\&. Smith reference impedance in ohms\&. Must be positive and finite\&.
 .RE
 .PP
 \fBSubclasses\fR
@@ -4358,7 +4429,7 @@ FollowTrace
 Reveal the docked destination after insertion and respect the host's keyboard focus policy\&.
 .TP
 GetGraphPreferences
-Return the current panel defaults for reset and resynchronisation\&.
+Collect the latest defaults under the switches understood by PlotWindow\&.
 .TP
 getGraphs
 Group graph records by pane state, omitting empty groups\&.
@@ -4371,6 +4442,9 @@ Read the current tab labels\&.
 .TP
 GraphPaneChanged
 Forward pane renames to all plots even when titles are currently hidden\&.
+.TP
+GraphPreferenceOption
+Resolve a panel preference for creation, live updates and reset\&.
 .TP
 GraphRecords
 Collect graphtoolbar records for a sequence of panes\&.
@@ -4393,6 +4467,9 @@ Resolve a plot window, graphtoolbar or graph within this panel\&.
 PlotPreferences\&.<ReadProp-angleunits>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-cdataformat>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-datacoordinates>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -4405,13 +4482,22 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<ReadProp-showplottitles>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-smithgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-tracklegendmode>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-z0>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<WriteProp-angleunits>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-cdataformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-datacoordinates>
@@ -4426,10 +4512,16 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<WriteProp-showplottitles>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<WriteProp-smithgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<WriteProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-z0>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.InitializeGraphPreferences
@@ -4472,6 +4564,9 @@ Translate a rejected inline edit into the boolean expected by splitlayout\&.
 -angleunits
 Readable, writable\&. Inherited\&.
 .TP
+-cdataformat
+Readable, writable\&. Inherited\&.
+.TP
 -datacoordinates
 Readable, writable\&. Inherited\&.
 .TP
@@ -4493,6 +4588,15 @@ Readable, writable\&. Inherited\&.
 -showstructure
 Readable, writable\&. Forward structure display to the nested layout\&.
 .TP
+-smithangleunits
+Readable, writable\&. Default angle units for Smith input and closest results, radians or degrees\&.
+.TP
+-smithdatacoordinates
+Readable, writable\&. Default real Gamma pair coordinates for Smith charts, cartesian or polar\&.
+.TP
+-smithgrid
+Readable, writable\&. Inherited\&.
+.TP
 -tooltips
 Readable, writable\&. Enable the nested layout tooltips\&.
 .TP
@@ -4500,6 +4604,9 @@ Readable, writable\&. Enable the nested layout tooltips\&.
 Readable, writable\&. Inherited\&.
 .TP
 -tracklegendmode
+Readable, writable\&. Inherited\&.
+.TP
+-z0
 Readable, writable\&. Inherited\&.
 .RE
 .PP
@@ -4591,7 +4698,7 @@ Create a plot window and connect the panel callbacks\&.
 .RS 4n
 .TP
 type
-RBC graph type\&.
+Application plot type, including smith\&.
 .TP
 layout
 Manager supplied by the pane creation callback\&.
@@ -4756,11 +4863,22 @@ Plot window that emitted the event\&.
 \fBGetGraphPreferences\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
-Return the current panel defaults for reset and resynchronisation\&.
+Collect the latest defaults under the switches understood by PlotWindow\&.
 .RS 4n
-\fBPLOTSPANELOBJ GetGraphPreferences\fP
+\fBPLOTSPANELOBJ GetGraphPreferences\fP \fItype\fP
 .br
 .RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+Application plot type\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Plot options for creation, reset or resuming inheritance\&.
 .PP
 .RS -4n
 \fBgetGraphs\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -4833,6 +4951,30 @@ Forward pane renames to all plots even when titles are currently hidden\&.
 change
 Splitlayout change event dictionary\&.
 .RE
+.PP
+.RS -4n
+\fBGraphPreferenceOption\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Resolve a panel preference for creation, live updates and reset\&.
+.RS 4n
+\fBPLOTSPANELOBJ GraphPreferenceOption\fP \fItype key\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+Application plot type\&.
+.TP
+key
+Panel switch including its leading dash\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+PlotWindow switch or an empty string for an unrelated plot type\&.
 .PP
 .RS -4n
 \fBGraphRecords\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -4934,7 +5076,7 @@ Placement relative to the target node\&.
 .PP
 \fBReturn value\fR
 .PP
-Menu records for ordinary, track and polar graphs\&.
+Menu records for ordinary, track, polar and Smith plots\&.
 .PP
 .RS -4n
 \fBPlotFor\fR (::spicetracesurfer::gui::PlotsPanel)
@@ -5338,7 +5480,7 @@ ConfigureElement
 Edit the waveform and normal pen, retaining only names of explicit overrides\&.
 .TP
 CoordinatePolicy
-Read one polar override without duplicating RBC settings\&.
+Read one polar or Smith override without duplicating RBC settings\&.
 .TP
 CreateElementMenu
 Build the waveform context menu and record the requirements for each action\&.
@@ -5433,6 +5575,9 @@ Send a virtual event on this widget after a successful operation\&.
 PlotPreferences\&.<ReadProp-angleunits>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-cdataformat>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-datacoordinates>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -5445,13 +5590,22 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<ReadProp-showplottitles>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-smithgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-tracklegendmode>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-z0>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<WriteProp-angleunits>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-cdataformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-datacoordinates>
@@ -5466,10 +5620,16 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<WriteProp-showplottitles>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<WriteProp-smithgrid>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<WriteProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-z0>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.InitializeGraphPreferences
@@ -5608,6 +5768,9 @@ Capture dependencies before RBC loses any vector commands\&.
 -angleunits
 Readable, writable\&. Inherited\&.
 .TP
+-cdataformat
+Readable, writable\&. Inherited\&.
+.TP
 -datacoordinates
 Readable, writable\&. Inherited\&.
 .TP
@@ -5629,6 +5792,9 @@ Readable, writable\&. Inherited\&.
 -showplottitles
 Readable, writable\&. Inherited\&.
 .TP
+-smithgrid
+Readable, writable\&. Inherited\&.
+.TP
 -title
 Readable, writable\&. Logical name used when title display is enabled\&. Changing it preserves inheritance\&.
 .TP
@@ -5640,6 +5806,9 @@ Readable, writable\&. Inherited\&.
 .TP
 -type
 Readable\&. Read-only graph type selected at construction\&. Defaults to graph\&.
+.TP
+-z0
+Readable, writable\&. Inherited\&.
 .RE
 .PP
 \fBMixins\fR
@@ -6392,7 +6561,7 @@ Parsed fields without leading dashes\&.
 \fBCoordinatePolicy\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Read one polar override without duplicating RBC settings\&.
+Read one polar or Smith override without duplicating RBC settings\&.
 .RS 4n
 \fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement field\fP
 .br
@@ -6405,7 +6574,7 @@ element
 Graph-local waveform name\&.
 .TP
 field
-Datacoordinates for real pairs or angleunits for all polar elements\&.
+Real pair coordinates, angle units, complex Smith quantity or reference impedance\&.
 .RE
 .PP
 \fBReturn value\fR

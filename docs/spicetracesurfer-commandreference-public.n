@@ -2288,7 +2288,7 @@ Assign plotted waveforms to an existing Y axis in the same graph or track\&.
 Clear the selection\&.
 .TP
 \fIconfigure\fP
-Read or edit a waveform on an ordinary, track or polar plot\&.
+Read or edit a waveform on an ordinary, track, polar or Smith plot\&.
 .TP
 \fIhidden\fP
 List hidden waveforms in graph enumeration order\&.
@@ -2403,7 +2403,7 @@ An empty string\&.
 \fBelement configure\fR (::commandReference::public)
 .RE
 .PP
-Read or edit a waveform on an ordinary, track or polar plot\&.
+Read or edit a waveform on an ordinary, track, polar or Smith plot\&.
 .RS 4n
 \fBelement configure\fP \fIplot element ?option?\fP
 .br
@@ -2421,7 +2421,10 @@ element
 Local element name\&.
 .TP
 -angleunits units
-On polar plots, use auto to inherit, or pin radians or degrees\&.
+On polar plots and Smith charts, use auto to inherit, or pin radians or degrees\&.
+.TP
+-cdataformat quantity
+Complex Smith traces accept auto, gamma, impedance or admittance\&.
 .TP
 -color color
 Line colour\&.
@@ -2455,6 +2458,9 @@ Integer symbol size from 1 to 32767\&.
 .TP
 -symbol name
 Symbol shape or none\&.
+.TP
+-z0 ohms
+Smith reference impedance in positive finite ohms or auto to follow the chart\&.
 .RE
 .PP
 \fBDescription\fR
@@ -2484,7 +2490,7 @@ List hidden waveforms in graph enumeration order\&.
 .RS 4n
 .TP
 plot
-Ordinary, track or polar plot title\&.
+Ordinary, track, polar or Smith plot title\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -2505,7 +2511,7 @@ Hide waveforms and remove them from the active selection\&.
 .RS 4n
 .TP
 plot
-Ordinary, track or polar plot title\&.
+Ordinary, track, polar or Smith plot title\&.
 .TP
 -elements names
 List of element names\&. Defaults to the selection\&.
@@ -2571,14 +2577,16 @@ Element name\&.
 \fBDescription\fR
 .PP
 The xdata and ydata fields are trace paths\&. An empty path indicates that the vector has no known trace
-owner\&. For complex polar elements xdata is the sweep parameter and ydata is the original waveform\&.
+owner\&. For complex polar or Smith elements xdata is the sweep parameter and ydata is the original waveform\&.
 .PP
 \fBReturn value\fR
 .PP
 A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata\&.
 Track graphs also report track\&. All three plot types include followlabel, normal pen values
 and explicit overrides\&. Real polar pairs report effective datacoordinates and coordinatepolicy\&.
-Polar elements report effective angleunits and the separate angleunitpolicy\&.
+Polar and Smith elements report effective angleunits and the separate angleunitpolicy\&.
+Smith elements report z0 and z0policy\&. Complex Smith inputs also report cdataformat
+and cdataformatpolicy\&. Real pairs always describe gamma\&.
 .PP
 .RS -4n
 \fBelement list\fR (::commandReference::public)
@@ -2731,7 +2739,7 @@ Restore hidden waveforms to the normal state without selecting them\&.
 .RS 4n
 .TP
 plot
-Ordinary, track or polar plot title\&.
+Ordinary, track, polar or Smith plot title\&.
 .TP
 -elements names
 List of element names\&. Defaults to all hidden waveforms\&.
@@ -3366,7 +3374,7 @@ Docked plot title, defaults to the first on the selected tab\&.
 Placement edge\&. Choose from left, right, top, bottom\&. Defaults to right\&.
 .TP
 -type type
-Graph type\&. Choose from graph, trackgraph, polar\&. Defaults to graph\&.
+Graph type\&. Choose from graph, trackgraph, polar, smith\&. Defaults to graph\&.
 .RE
 .PP
 \fBDescription\fR
@@ -3405,8 +3413,11 @@ Plot title\&.
 -angleunits units
 Default radians or degrees for polar input and closest hits on this plot\&.
 .TP
+-cdataformat quantity
+Complex Smith input, gamma, impedance (ohms) or admittance (siemens)\&.
+.TP
 -datacoordinates mode
-Polar plots only\&. Use cartesian or polar (angle, radius)\&.
+Polar plots and Smith charts\&. Use cartesian or polar (angle, radius)\&.
 .TP
 -plotgrid mode
 Grid visibility\&. Choose from on, off, default\&.
@@ -3417,11 +3428,17 @@ Display legend\&.
 -showplottitles boolean
 Display plot title\&.
 .TP
+-smithgrid mode
+Smith grid family, impedance, admittance or both\&. Preserves input quantities\&.
+.TP
 -tracelabelformat format
 Label depth\&. Use short for the trace, plot to include its RAW plot, or full to include the source\&.
 .TP
 -tracklegendmode mode
 Track legend placement\&. Choose from global, perTrack, both\&.
+.TP
+-z0 ohms
+Positive finite reference impedance for Smith conversions and closest readings\&.
 .RE
 .PP
 \fBDescription\fR
@@ -4436,6 +4453,21 @@ Display graph legends\&.
 .TP
 -showPlotTitles boolean
 Display pane titles on graphs\&.
+.TP
+-smithAngleUnits units
+Smith angle input and closest results, radians (default) or degrees\&.
+.TP
+-smithDataCoordinates mode
+Real Gamma pairs, cartesian (default) or polar (angle, radius)\&.
+.TP
+-smithDataFormat quantity
+Complex Smith input, gamma (default), impedance or admittance\&.
+.TP
+-smithGrid mode
+Smith grid family, impedance (default), admittance or both\&.
+.TP
+-smithZ0 ohms
+Positive finite Smith reference impedance, initially 50 ohms\&.
 .TP
 -theme theme
 Use light or dark\&.
@@ -5809,7 +5841,7 @@ trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 .PP
 \fBReturn value\fR
 .PP
-One local element name for real data or a polar plot\&. For complex data on graph and trackgraph,
+One local element name for real data or a polar or Smith plot\&. For complex data on graph and trackgraph,
 returns two element names in magnitude and phase order\&. Phase uses phaseUnits\&.
 .PP
 .RS -4n

@@ -3395,7 +3395,7 @@ namespace eval ::integration {
 
 ### Waveform visibility and native legend recording
 
-foreach type {graph trackgraph polar} {
+foreach type {graph trackgraph polar smith} {
     test visibility-1.1-$type {batch visibility, selection, validation and exact recording} \
             -constraints displayAvailable -setup {
         ::app::setup
@@ -6105,7 +6105,7 @@ test gestureDrop-2.1 {threshold, destination feedback and release outside a plot
     lappend result [expr {[$tree cget -cursor] eq $cursor}] [::app::element list {Plot 1}] [::app::record stop]
 } -cleanup ::app::cleanup -result {1 X_cursor plus 1 {} {}}
 
-foreach type {graph polar} {
+foreach type {graph polar smith} {
     test gestureDrop-2.2-$type {release on a floating graph overrides the previous docked hover target} \
             -constraints displayAvailable -setup {
         ::app::setup
@@ -6661,6 +6661,145 @@ test polarUnits-1.2 {complex polar closest follows units while the sweep and sam
     ::app::cleanup
     removeFile anglesComplex.csv
 } -result {radians degrees 90.0000 1.0 radians 1.5708 1.0 auto degrees 1 1 1 {}}
+
+test smith-1.1 {Smith grids are independent of complex quantities and replay from the pane menu} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory smithReplay]
+    ::app::record start
+    ::app::data open [makeFile "t,z,y\n1,50 0,0.02 0\n2,100 0,0.01 0" smith.csv]
+    ::app::addPane {Smith chart}
+    set p {Plot 2}
+    set w [::app::plotWindow $p]
+    set g [$w subwidget graph]
+    set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+    set e [::app::trace add $p {smith.csv z}]
+    set vectors [$w elementVectors $e]
+    update
+} -body {
+    set result [list [dict get [::app::plot info $p] type] [$g cget -representation] \
+            [::app::plot configure $p -smithgrid] [::app::plot configure $p -cdataformat] \
+            [::app::plot configure $p -z0] [::app::element configure $p $e -z0]]
+    uplevel #0 [$menu cget -postcommand]
+    [$menu entrycget {Complex input} -menu] invoke Impedance
+    foreach grid {Admittance Both Impedance} {
+        uplevel #0 [$menu cget -postcommand]
+        [$menu entrycget {Smith grid} -menu] invoke $grid
+        update
+        lassign [$g transform 0 0] x y
+        set hit [::app::view closest $p [expr {round($x)}] [expr {round($y)}] -interpolate false -halo 10]
+        lappend result [$g grid cget -smithgrid] [dict get $hit resistance] [dict get $hit param]
+    }
+    lappend result [expr {[$w elementVectors $e] eq $vectors}] [lindex [::app::record commands] end]
+    ::app::session properties plot $p
+    update
+    lappend result [dict get [::app::session propertyinfo smithgrid] choices]
+    ::app::session editproperty z0
+    ::app::session commitproperty 75
+    set y [::app::trace add $p {smith.csv y}]
+    ::app::session properties element $p $y
+    update
+    foreach {key value} {cdataformat admittance z0 50} {
+        ::app::session editproperty $key
+        ::app::session commitproperty $value
+        update
+    }
+    lassign [$g transform 0 0] x yPixel
+    set hit [::app::view closest $p [expr {round($x)}] [expr {round($yPixel)}] -interpolate false -halo 10]
+    lappend result [dict get $hit conductance] [dict get $hit z0] [dict get [::app::element info $p $e] z0] \
+            [::integration::replay [file join $dir run.tcl]] [::app::element configure $p $y -cdataformat] \
+            [::app::element configure $p $y -z0] [::app::plot configure $p -z0]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory smithReplay
+    removeFile smith.csv
+} -result [list smith smith impedance gamma 50.0 auto admittance 50.0 1.0 both 50.0 1.0 impedance 50.0 1.0 \
+        1 {plot configure {Plot 2} -smithgrid impedance} {impedance admittance both} 0.02 50.0 75.0 {} admittance 50.0 75.0]
+
+test smith-1.2 {real pairs stay gamma, independent overrides survive propagation and reset} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "theta,r,z\n90,0.5,75 0\n180,0.2,50 0" smithPair.csv]
+    ::app::prefs set -smithGrid admittance -smithZ0 75 -smithDataFormat impedance
+    set p [::app::plot add -type smith]
+    set g [[::app::plotWindow $p] subwidget graph]
+    set a [::app::trace add $p {smithPair.csv r}]
+    set b [::app::trace add $p {smithPair.csv z}]
+    ::app::element configure $p $a -angleunits degrees -datacoordinates polar -z0 25
+    ::app::element configure $p $b -cdataformat gamma
+    update
+} -body {
+    lassign [$g transform 0 0.5] x y
+    set hit [::app::view closest $p [expr {round($x)}] [expr {round($y)}] -interpolate false -halo 10]
+    set result [list [dict get $hit z0] [dict get $hit angle] [$g grid cget -smithgrid] [$g element cget $b -z0]]
+    ::app::prefs set -smithGrid both -smithZ0 100 -smithDataFormat admittance
+    lappend result [$g grid cget -smithgrid] [$g element cget $a -z0] [$g element cget $b -z0] \
+            [$g element cget $b -cdataformat]
+    ::app::element reset $p -elements [list $a $b]
+    lappend result [$g element cget $a -z0] [$g element cget $a -datacoordinates] [$g element cget $b -cdataformat]
+    ::app::plot configure $p -smithgrid impedance -z0 25
+    ::app::plot reset $p
+    lappend result [$g grid cget -smithgrid] [$g element cget $b -z0]
+    set other [::app::plot add -type polar]
+    ::app::record start
+    lappend result [catch {::app::element configure $p $a -cdataformat impedance}] \
+            [catch {::app::element configure $p $b -datacoordinates polar}] \
+            [catch {::app::plot configure $p -representation polar}] [catch {::app::plot configure $other -smithgrid both}] \
+            [catch {::app::prefs set -smithZ0 Inf}] [catch {::app::plot configure $p -z0 0}] \
+            [catch {::app::element configure $p $b -z0 -1}] [::app::record stop]
+} -cleanup {
+    ::app::cleanup
+    removeFile smithPair.csv
+} -result {25.0 90.0 admittance 75.0 both 25.0 100.0 gamma 100.0 cartesian admittance both 100.0 1 1 1 1 1 1 1 {}}
+
+test smith-1.3 {Smith and polar defaults remain independent through propagation, reset and replay} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory smithDefaultsReplay]
+    ::app::record start
+    ::app::data open [makeFile "x,r,z\n90,0.5,0 1\n180,0.2,1 0" smithDefaults.csv]
+    ::app::prefs set -smithDataCoordinates polar -smithAngleUnits degrees
+    set p [::app::plot add -type polar]
+    set s [::app::plot add -type smith]
+    set a [::app::trace add $p {smithDefaults.csv r}]
+    set b [::app::trace add $s {smithDefaults.csv r}]
+    set c [::app::trace add $s {smithDefaults.csv z}]
+} -body {
+    set result {}
+    foreach plot [list $p $s] {
+        lappend result [::app::plot configure $plot -datacoordinates] [::app::plot configure $plot -angleunits]
+    }
+    ::app::element configure $s $b -angleunits degrees
+    ::app::prefs set -polarDataCoordinates polar -polarAngleUnits degrees
+    ::app::prefs set -smithDataCoordinates cartesian -smithAngleUnits radians
+    foreach {plot line} [list $p $a $s $b] {
+        set info [::app::element info $plot $line]
+        lappend result [dict get $info datacoordinates] [dict get $info angleunits]
+    }
+    lappend result [dict get [::app::element info $s $c] angleunits]
+    ::app::element configure $s $b -angleunits auto
+    ::app::prefs set -smithDataCoordinates polar -smithAngleUnits degrees
+    ::app::prefs set -polarDataCoordinates cartesian -polarAngleUnits radians
+    lappend result [::app::plot configure $s -datacoordinates] [::app::plot configure $s -angleunits]
+    ::app::plot configure $s -angleunits radians
+    ::app::plot reset $s
+    lappend result [::app::plot configure $s -angleunits] [::app::plot configure $s -datacoordinates]
+    ::app::prefs set -smithDataCoordinates cartesian -smithAngleUnits radians
+    lappend result [::app::plot configure $s -angleunits]
+    ::app::plot inherit $s true
+    lappend result [dict get [::app::element info $s $b] angleunits] [::app::plot configure $s -datacoordinates]
+    ::app::prefs set -polarDataCoordinates polar -polarAngleUnits degrees
+    lappend result [::integration::replay [file join $dir run.tcl]]
+    foreach plot [list $p $s] {
+        lappend result [::app::plot configure $plot -datacoordinates] [::app::plot configure $plot -angleunits]
+    }
+    set result
+} -cleanup {
+    ::app::cleanup
+    removeDirectory smithDefaultsReplay
+    removeFile smithDefaults.csv
+} -result [list cartesian radians polar degrees polar degrees cartesian degrees radians \
+        polar degrees degrees polar degrees radians cartesian {} polar degrees cartesian radians]
 
 test phaseUnits-1.1 {unit changes preserve samples, coordinate bindings and unit-specific phase axes} \
         -constraints displayAvailable -setup {
