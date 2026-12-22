@@ -539,6 +539,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPREFERENCESWINDOWOBJ Draft\fP \fI?changes?\fP
 .br
+\fBPREFERENCESWINDOWOBJ FilterChoices\fP \fIopts\fP
+.br
 \fBPREFERENCESWINDOWOBJ hide\fP
 .br
 \fBPREFERENCESWINDOWOBJ LoadDraft\fP \fIpreferences\fP
@@ -2645,31 +2647,43 @@ committed preferences\&. Read those with prefs get, including while editing a dr
 .PP
 .RS 4n
 .nf
-┌──────────────────────────┬───────────────────────────────────────────────────────────────┐
-│ Command                  │ Effect                                                        │
-├──────────────────────────┼───────────────────────────────────────────────────────────────┤
-│ prefs visible            │ Report whether the window is open without creating it\&.        │
-│ prefs pages              │ List nonempty pages in specification order\&.                   │
-│ prefs show               │ Open with committed values or raise and retain pending edits\&. │
-│ prefs page ?name?        │ Select a page or read the selected name\&.                      │
-│ prefs draft              │ Read every field, including unfinished input\&.                 │
-│ prefs draft -fontSize    │ Read one field\&.                                               │
-│ prefs draft -fontSize 12 │ Validate and stage one or more option/value pairs\&.            │
-│ prefs defaults           │ Restore draft defaults\&. Use prefs reset to commit directly\&.   │
-│ prefs apply              │ Commit the draft and keep editing\&.                            │
-│ prefs accept             │ Commit the draft and close on success\&.                        │
-│ prefs hide               │ Discard pending edits and close\&. Safe when already closed\&.    │
-└──────────────────────────┴───────────────────────────────────────────────────────────────┘
+┌──────────────────────────────┬───────────────────────────────────────────────────────────────┐
+│ Command                      │ Effect                                                        │
+├──────────────────────────────┼───────────────────────────────────────────────────────────────┤
+│ prefs visible                │ Report whether the window is open without creating it\&.        │
+│ prefs pages                  │ List nonempty pages in specification order\&.                   │
+│ prefs show                   │ Open with committed values or raise and retain pending edits\&. │
+│ prefs page ?name?            │ Select a page or read the selected name\&.                      │
+│ prefs draft                  │ Read every field, including unfinished input\&.                 │
+│ prefs draft -fontSize        │ Read one field\&.                                               │
+│ prefs draft -fontSize 12     │ Validate and stage one or more option/value pairs\&.            │
+│ prefs filter field ?pattern? │ Read or set a dropdown filter\&. Use {} to clear it\&.            │
+│ prefs choices field          │ List matching values in display order\&.                        │
+│ prefs defaults               │ Restore draft defaults\&. Use prefs reset to commit directly\&.   │
+│ prefs apply                  │ Commit the draft and keep editing\&.                            │
+│ prefs accept                 │ Commit the draft and close on success\&.                        │
+│ prefs hide                   │ Discard pending edits and close\&. Safe when already closed\&.    │
+└──────────────────────────────┴───────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
-Page selection, draft operations and submission require an open dialog\&. The modal grab
+Use the exact switch from prefs draft for each enum or provider-backed field\&. Filters
+are local to each field, including those on other pages\&. A search leaves the draft, page,
+focus and grab unchanged\&. An empty result is an empty list\&. Staging a value clears that
+field's filter\&. Only committed changes enter the recording\&.
+.PP
+Page selection, filtering, draft operations and submission require an open dialog\&. The modal grab
 directs input to Preferences, so run the sequence from a script or a single TkCon block\&.
 .PP
 .RS 4n
 .nf
 prefs show
 prefs page appearance
+prefs filter -fixedFontFamily *mono*
+set matches [prefs choices -fixedFontFamily]
+if {[llength $matches]} {
+    prefs draft -fixedFontFamily [lindex $matches 0]
+}
 prefs draft -fontSize 12 -fixedFontSize 11
 prefs apply
 prefs draft -fontSize 14
@@ -8761,6 +8775,9 @@ Create a notebook tab for each nonempty page in specification order\&.
 Draft
 Update only validated fields and read the same variables as the controls\&.
 .TP
+FilterChoices
+Access the live search for an enum or provider-backed preference on any page\&.
+.TP
 hide
 Release the dialog grab, withdraw the window and restore focus if possible\&.
 .TP
@@ -8926,6 +8943,27 @@ Optional dictionary of parsed preference values\&. Optional, default ""\&.
 \fBReturn value\fR
 .PP
 The draft in specification order, including unfinished text\&.
+.PP
+.RS -4n
+\fBFilterChoices\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Access the live search for an enum or provider-backed preference on any page\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ FilterChoices\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Field switch in option, optional pattern to set or visible to list matches\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The filter text or matching values in the original order\&.
 .PP
 .RS -4n
 \fBhide\fR (::spicetracesurfer::gui::PreferencesWindow)

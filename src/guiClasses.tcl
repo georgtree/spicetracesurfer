@@ -1620,17 +1620,29 @@ namespace eval ::spicetracesurfer::gui {
         | `prefs draft`                  | Read every field, including unfinished input.                  |
         | `prefs draft -fontSize`        | Read one field.                                                |
         | `prefs draft -fontSize 12`     | Validate and stage one or more option/value pairs.             |
+        | `prefs filter field ?pattern?` | Read or set a dropdown filter. Use {} to clear it.             |
+        | `prefs choices field`          | List matching values in display order.                         |
         | `prefs defaults`               | Restore draft defaults. Use `prefs reset` to commit directly.  |
         | `prefs apply`                  | Commit the draft and keep editing.                             |
         | `prefs accept`                 | Commit the draft and close on success.                         |
         | `prefs hide`                   | Discard pending edits and close. Safe when already closed.     |
 
-        Page selection, draft operations and submission require an open dialog. The modal grab
+        Use the exact switch from `prefs draft` for each enum or provider-backed field. Filters
+        are local to each field, including those on other pages. A search leaves the draft, page,
+        focus and grab unchanged. An empty result is an empty list. Staging a value clears that
+        field's filter. Only committed changes enter the recording.
+
+        Page selection, filtering, draft operations and submission require an open dialog. The modal grab
         directs input to Preferences, so run the sequence from a script or a single TkCon block.
 
         ```tcl
         prefs show
         prefs page appearance
+        prefs filter -fixedFontFamily *mono*
+        set matches [prefs choices -fixedFontFamily]
+        if {[llength $matches]} {
+            prefs draft -fixedFontFamily [lindex $matches 0]
+        }
         prefs draft -fontSize 12 -fixedFontSize 11
         prefs apply
         prefs draft -fontSize 14
@@ -3573,6 +3585,29 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
         return [winfo name [$book select]]
     }
+    method FilterChoices {opts} {
+        # Access the live search for an enum or provider-backed preference on any page.
+        #  opts - Field switch in option, optional pattern to set or visible to list matches.
+        #
+        # Returns: The filter text or matching values in the original order.
+        set option [dict get $opts option]
+        set key [string range $option 1 end]
+        if {![string match -* $option] || ![dict exists $Fields $key]} {
+            error "Unknown preference '$option'"
+        }
+        if {![info exists Subwidgets(choice,$key)]} {
+            error "Preference '$option' has no dropdown"
+        }
+        set input $Subwidgets(choice,$key)
+        if {[dict exists $opts visible]} {
+            set values [$input cget -values]
+            return [lmap index [$input visible] {lindex $values $index}]
+        }
+        if {[dict exists $opts pattern]} {
+            return [$input filter [dict get $opts pattern]]
+        }
+        return [$input filter]
+    }
     method Draft {{changes {}}} {
         # Update only validated fields and read the same variables as the controls.
         #  changes - Optional dictionary of parsed preference values.
@@ -3672,7 +3707,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
                         -increment [dict getdef $field step 1] -textvariable $var
             }
             enum {
-                FilterCombobox $w -values [dict get $field values] -textvariable $var
+                set Subwidgets(choice,$key) [FilterCombobox $w -values [dict get $field values] -textvariable $var]
             }
             double {
                 # Permit partial input such as a sign or incomplete exponent until Apply.
@@ -3680,7 +3715,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             }
             string {
                 if {[dict exists $field valuescommand]} {
-                    FilterCombobox $w -textvariable $var
+                    set Subwidgets(choice,$key) [FilterCombobox $w -textvariable $var]
                     dict lappend Providers [dict get $field valuescommand] $w
                 } else {
                     ttk::entry $w -textvariable $var

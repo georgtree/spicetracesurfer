@@ -192,8 +192,10 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-help"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">-help</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-accept"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">accept</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-apply"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">apply</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-choices"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">choices</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-defaults"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">defaults</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-draft"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-filter"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">filter</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-get"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">get</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-hide"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">hide</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-commandReference-public.html#prefs-page"><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">page</span></code></a></li>
@@ -800,6 +802,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#createcontrol"><code class="docutils literal notranslate"><span class="pre">CreateControl</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#createnotebook"><code class="docutils literal notranslate"><span class="pre">CreateNotebook</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft"><code class="docutils literal notranslate"><span class="pre">Draft</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#filterchoices"><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#hide"><code class="docutils literal notranslate"><span class="pre">hide</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#loaddraft"><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#page"><code class="docutils literal notranslate"><span class="pre">Page</span></code></a></li>
@@ -824,7 +827,7 @@
 <li class="toctree-l4"><a class="reference internal" href="#field"><code class="docutils literal notranslate"><span class="pre">Field</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#fieldinfo"><code class="docutils literal notranslate"><span class="pre">FieldInfo</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#fields"><code class="docutils literal notranslate"><span class="pre">Fields</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="#filterchoices"><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afilterchoices"><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#fittable"><code class="docutils literal notranslate"><span class="pre">FitTable</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#inputvalue"><code class="docutils literal notranslate"><span class="pre">InputValue</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#measuretable"><code class="docutils literal notranslate"><span class="pre">MeasureTable</span></code></a></li>
@@ -2557,10 +2560,10 @@ calculations before replaying plot commands that reference them.</p>
 <p>In a fresh session, run <code class="docutils literal notranslate"><span class="pre">source</span> <span class="pre">-encoding</span> <span class="pre">utf-8</span> <span class="pre">session.tcl</span></code>. Paths to input files are absolute.
 The script uses <code class="docutils literal notranslate"><span class="pre">::app</span></code> commands and can also be sourced outside the console after GUI startup.
 Only run replay scripts from trusted sources. They are executable Tcl programs.</p>
-<figure class="align-default" id="id63">
+<figure class="align-default" id="id64">
 <span id="r-spicetracesurfer-gui-recording-and-replay"></span><span id="r-3a3aspicetracesurfer3a3aguiqzrecording20and20replay"></span><img alt="_static/assets/Recording-and-replay.svg" src="_static/assets/Recording-and-replay.svg" />
 <figcaption>
-<p><span class="caption-text">Figure 1. Recording and replay</span><a class="headerlink" href="#id63" title="Link to this image"></a></p>
+<p><span class="caption-text">Figure 1. Recording and replay</span><a class="headerlink" href="#id64" title="Link to this image"></a></p>
 </figcaption>
 </figure>
 <p>The <code class="docutils literal notranslate"><span class="pre">Session</span></code> class owns the recording buffer and execution guard. GUI callbacks resolve objects
@@ -2976,6 +2979,12 @@ committed preferences. Read those with <code class="docutils literal notranslate
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span> <span class="pre">-fontSize</span> <span class="pre">12</span></code></p></td>
 <td><p>Validate and stage one or more option/value pairs.</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">filter</span> <span class="pre">field</span> <span class="pre">?pattern?</span></code></p></td>
+<td><p>Read or set a dropdown filter. Use {} to clear it.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">choices</span> <span class="pre">field</span></code></p></td>
+<td><p>List matching values in display order.</p></td>
+</tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">defaults</span></code></p></td>
 <td><p>Restore draft defaults. Use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">reset</span></code> to commit directly.</p></td>
 </tr>
@@ -2990,10 +2999,19 @@ committed preferences. Read those with <code class="docutils literal notranslate
 </tr>
 </tbody>
 </table>
-<p>Page selection, draft operations and submission require an open dialog. The modal grab
+<p>Use the exact switch from <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">draft</span></code> for each enum or provider-backed field. Filters
+are local to each field, including those on other pages. A search leaves the draft, page,
+focus and grab unchanged. An empty result is an empty list. Staging a value clears that
+field’s filter. Only committed changes enter the recording.</p>
+<p>Page selection, filtering, draft operations and submission require an open dialog. The modal grab
 directs input to Preferences, so run the sequence from a script or a single TkCon block.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>show
 <span class="nv">prefs</span><span class="w"> </span>page<span class="w"> </span>appearance
+<span class="nv">prefs</span><span class="w"> </span>filter<span class="w"> </span><span class="o">-</span>fixedFontFamily<span class="w"> </span><span class="o">*</span>mono<span class="o">*</span>
+<span class="k">set</span><span class="w"> </span>matches<span class="w"> </span><span class="k">[</span><span class="nv">prefs</span><span class="w"> </span>choices<span class="w"> </span><span class="o">-</span>fixedFontFamily<span class="k">]</span>
+<span class="k">if</span><span class="w"> </span><span class="k">{[</span><span class="nb">llength</span><span class="w"> </span><span class="nv">$matches</span><span class="k">]}</span><span class="w"> </span><span class="k">{</span>
+<span class="w">    </span><span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>fixedFontFamily<span class="w"> </span><span class="k">[</span><span class="nb">lindex</span><span class="w"> </span><span class="nv">$matches</span><span class="w"> </span><span class="mi">0</span><span class="k">]</span>
+<span class="k">}</span>
 <span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>fontSize<span class="w"> </span><span class="mi">12</span><span class="w"> </span><span class="o">-</span>fixedFontSize<span class="w"> </span><span class="mi">11</span>
 <span class="nv">prefs</span><span class="w"> </span>apply
 <span class="nv">prefs</span><span class="w"> </span>draft<span class="w"> </span><span class="o">-</span>fontSize<span class="w"> </span><span class="mi">14</span>
@@ -6763,6 +6781,8 @@ refresh each distinct values provider once before loading the draft.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3adraft"><span class="std std-ref">Draft</span></a></dt><dd><p>Update only validated fields and read the same variables as the controls.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices"><span class="std std-ref">FilterChoices</span></a></dt><dd><p>Access the live search for an enum or provider-backed preference on any page.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ahide"><span class="std std-ref">hide</span></a></dt><dd><p>Release the dialog grab, withdraw the window and restore focus if possible.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"><span class="std std-ref">LoadDraft</span></a></dt><dd><p>Populate draft values, using field defaults for missing keys.</p>
@@ -6861,13 +6881,25 @@ validation.</p>
 <p class="rubric">Return value</p>
 <p>The draft in specification order, including unfinished text.</p>
 </section>
+<section id="filterchoices">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3afilterchoices"></span><span id="index-476"></span><h4><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code><a class="headerlink" href="#filterchoices" title="Link to this heading"></a></h4>
+<p>Access the live search for an enum or provider-backed preference on any page.</p>
+<pre class="literal-block"><strong>PREFERENCESWINDOWOBJ FilterChoices</strong> <em>opts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">opts</span></code></dt><dd><p>Field switch in option, optional pattern to set or visible to list matches.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The filter text or matching values in the original order.</p>
+</section>
 <section id="hide">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ahide"></span><span id="index-477"></span><span id="index-476"></span><h4><code class="docutils literal notranslate"><span class="pre">hide</span></code><a class="headerlink" href="#hide" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ahide"></span><span id="index-478"></span><span id="index-477"></span><h4><code class="docutils literal notranslate"><span class="pre">hide</span></code><a class="headerlink" href="#hide" title="Link to this heading"></a></h4>
 <p>Release the dialog grab, withdraw the window and restore focus if possible.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ hide</strong></pre>
 </section>
 <section id="loaddraft">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"></span><span id="index-479"></span><span id="index-478"></span><h4><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code><a class="headerlink" href="#loaddraft" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3aloaddraft"></span><span id="index-480"></span><span id="index-479"></span><h4><code class="docutils literal notranslate"><span class="pre">LoadDraft</span></code><a class="headerlink" href="#loaddraft" title="Link to this heading"></a></h4>
 <p>Populate draft values, using field defaults for missing keys.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ LoadDraft</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
@@ -6877,7 +6909,7 @@ validation.</p>
 </dl>
 </section>
 <section id="page">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apage"></span><span id="index-481"></span><span id="index-480"></span><h4><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3apage"></span><span id="index-482"></span><span id="index-481"></span><h4><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h4>
 <p>Select a validated page or read the live notebook selection.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ Page</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -6887,12 +6919,12 @@ validation.</p>
 </dl>
 </section>
 <section id="refreshchoices">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"></span><span id="index-483"></span><span id="index-482"></span><h4><code class="docutils literal notranslate"><span class="pre">RefreshChoices</span></code><a class="headerlink" href="#refreshchoices" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3arefreshchoices"></span><span id="index-484"></span><span id="index-483"></span><h4><code class="docutils literal notranslate"><span class="pre">RefreshChoices</span></code><a class="headerlink" href="#refreshchoices" title="Link to this heading"></a></h4>
 <p>Call each distinct provider once and share its choices among the associated controls.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ RefreshChoices</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ashow">
-<span id="index-484"></span><span id="id42"></span><h4><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ashow" title="Link to this heading"></a></h4>
+<span id="index-485"></span><span id="id42"></span><h4><code class="docutils literal notranslate"><span class="pre">show</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3ashow" title="Link to this heading"></a></h4>
 <p>Raise the window and take a local grab when opening it.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ show</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
@@ -6905,7 +6937,7 @@ validation.</p>
 window preserves pending edits.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3awindowdestroyed">
-<span id="index-485"></span><span id="id43"></span><h4><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3awindowdestroyed" title="Link to this heading"></a></h4>
+<span id="index-486"></span><span id="id43"></span><h4><code class="docutils literal notranslate"><span class="pre">WindowDestroyed</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apreferenceswindow3a3awindowdestroyed" title="Link to this heading"></a></h4>
 <p>Destroy the object when the toplevel itself receives a destruction event.</p>
 <pre class="literal-block"><strong>PREFERENCESWINDOWOBJ WindowDestroyed</strong> <em>w</em></pre>
 <p class="rubric">Parameters</p>
@@ -6916,7 +6948,7 @@ window preserves pending edits.</p>
 </section>
 </section>
 <section id="propertyeditor">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor"></span><span id="index-487"></span><span id="index-486"></span><h3><code class="docutils literal notranslate"><span class="pre">PropertyEditor</span></code><a class="headerlink" href="#propertyeditor" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor"></span><span id="index-488"></span><span id="index-487"></span><h3><code class="docutils literal notranslate"><span class="pre">PropertyEditor</span></code><a class="headerlink" href="#propertyeditor" title="Link to this heading"></a></h3>
 <p class="rubric">Method summary</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
@@ -6975,7 +7007,7 @@ window preserves pending edits.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor">
-<span id="index-488"></span><span id="id44"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor" title="Link to this heading"></a></h4>
+<span id="index-489"></span><span id="id44"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Build a two-column property sheet independent of the inspected objects.</p>
 <pre class="literal-block"><strong>PropertyEditor create OBJNAME</strong> <em>w</em>
 <strong>PropertyEditor new</strong> <em>w</em></pre>
@@ -6986,26 +7018,26 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adestructor">
-<span id="index-489"></span><span id="id45"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adestructor" title="Link to this heading"></a></h4>
+<span id="index-490"></span><span id="id45"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adestructor" title="Link to this heading"></a></h4>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ destroy</strong></pre>
 </section>
 <section id="activefield">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aactivefield"></span><span id="index-491"></span><span id="index-490"></span><h4><code class="docutils literal notranslate"><span class="pre">ActiveField</span></code><a class="headerlink" href="#activefield" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aactivefield"></span><span id="index-492"></span><span id="index-491"></span><h4><code class="docutils literal notranslate"><span class="pre">ActiveField</span></code><a class="headerlink" href="#activefield" title="Link to this heading"></a></h4>
 <p>Resolve the current table row to a key without exposing numeric indices.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ ActiveField</strong></pre>
 </section>
 <section id="cancel">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acancel"></span><span id="index-492"></span><h4><code class="docutils literal notranslate"><span class="pre">cancel</span></code><a class="headerlink" href="#cancel" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acancel"></span><span id="index-493"></span><h4><code class="docutils literal notranslate"><span class="pre">cancel</span></code><a class="headerlink" href="#cancel" title="Link to this heading"></a></h4>
 <p>Removing the embedded window also destroys the temporary ttk editor.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ cancel</strong></pre>
 </section>
 <section id="canreset">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acanreset"></span><span id="index-494"></span><span id="index-493"></span><h4><code class="docutils literal notranslate"><span class="pre">CanReset</span></code><a class="headerlink" href="#canreset" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acanreset"></span><span id="index-495"></span><span id="index-494"></span><h4><code class="docutils literal notranslate"><span class="pre">CanReset</span></code><a class="headerlink" href="#canreset" title="Link to this heading"></a></h4>
 <p>Report whether the current sheet offers a reset button.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ CanReset</strong></pre>
 </section>
 <section id="checkwritable">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acheckwritable"></span><span id="index-496"></span><span id="index-495"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckWritable</span></code><a class="headerlink" href="#checkwritable" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acheckwritable"></span><span id="index-497"></span><span id="index-496"></span><h4><code class="docutils literal notranslate"><span class="pre">CheckWritable</span></code><a class="headerlink" href="#checkwritable" title="Link to this heading"></a></h4>
 <p>Reject read-only fields without discarding an existing draft.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ CheckWritable</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -7015,7 +7047,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3achoices">
-<span id="index-497"></span><span id="id46"></span><h4><code class="docutils literal notranslate"><span class="pre">Choices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3achoices" title="Link to this heading"></a></h4>
+<span id="index-498"></span><span id="id46"></span><h4><code class="docutils literal notranslate"><span class="pre">Choices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3achoices" title="Link to this heading"></a></h4>
 <p>Resolve the choices for a single field only when requested.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ Choices</strong> <em>editor</em></pre>
 <p class="rubric">Parameters</p>
@@ -7025,7 +7057,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="commit">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acommit"></span><span id="index-499"></span><span id="index-498"></span><h4><code class="docutils literal notranslate"><span class="pre">commit</span></code><a class="headerlink" href="#commit" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acommit"></span><span id="index-500"></span><span id="index-499"></span><h4><code class="docutils literal notranslate"><span class="pre">commit</span></code><a class="headerlink" href="#commit" title="Link to this heading"></a></h4>
 <p>Submit changed values only. Keep the field open when validation fails.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ commit</strong> <em>?selected?</em></pre>
 <p class="rubric">Parameters</p>
@@ -7035,7 +7067,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="display">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adisplay"></span><span id="index-501"></span><span id="index-500"></span><h4><code class="docutils literal notranslate"><span class="pre">display</span></code><a class="headerlink" href="#display" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adisplay"></span><span id="index-502"></span><span id="index-501"></span><h4><code class="docutils literal notranslate"><span class="pre">display</span></code><a class="headerlink" href="#display" title="Link to this heading"></a></h4>
 <p>Replace the sheet. Each key identifies one row independently of its caption.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ display</strong> <em>title rows command ?force? ?reset?</em></pre>
 <p class="rubric">Parameters</p>
@@ -7053,7 +7085,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adraft">
-<span id="index-502"></span><span id="id47"></span><h4><code class="docutils literal notranslate"><span class="pre">Draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adraft" title="Link to this heading"></a></h4>
+<span id="index-503"></span><span id="id47"></span><h4><code class="docutils literal notranslate"><span class="pre">Draft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adraft" title="Link to this heading"></a></h4>
 <p>Read or replace the active editor without submitting a change.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ Draft</strong> <em>opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -7065,7 +7097,7 @@ window preserves pending edits.</p>
 <p>Entry text or the current public choice key.</p>
 </section>
 <section id="edit">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aedit"></span><span id="index-504"></span><span id="index-503"></span><h4><code class="docutils literal notranslate"><span class="pre">edit</span></code><a class="headerlink" href="#edit" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aedit"></span><span id="index-505"></span><span id="index-504"></span><h4><code class="docutils literal notranslate"><span class="pre">edit</span></code><a class="headerlink" href="#edit" title="Link to this heading"></a></h4>
 <p>Embed the appropriate ttk editor in a writable value cell.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ edit</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -7077,7 +7109,7 @@ window preserves pending edits.</p>
 <p>Input pathname or empty for read-only properties.</p>
 </section>
 <section id="editrow">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aeditrow"></span><span id="index-506"></span><span id="index-505"></span><h4><code class="docutils literal notranslate"><span class="pre">EditRow</span></code><a class="headerlink" href="#editrow" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aeditrow"></span><span id="index-507"></span><span id="index-506"></span><h4><code class="docutils literal notranslate"><span class="pre">EditRow</span></code><a class="headerlink" href="#editrow" title="Link to this heading"></a></h4>
 <p>Translate a mouse or keyboard request into a property key.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ EditRow</strong> <em>row</em></pre>
 <p class="rubric">Parameters</p>
@@ -7087,7 +7119,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="field">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afield"></span><span id="index-508"></span><span id="index-507"></span><h4><code class="docutils literal notranslate"><span class="pre">Field</span></code><a class="headerlink" href="#field" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afield"></span><span id="index-509"></span><span id="index-508"></span><h4><code class="docutils literal notranslate"><span class="pre">Field</span></code><a class="headerlink" href="#field" title="Link to this heading"></a></h4>
 <p>Resolve a row without changing the active editor.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ Field</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -7097,7 +7129,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="fieldinfo">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afieldinfo"></span><span id="index-510"></span><span id="index-509"></span><h4><code class="docutils literal notranslate"><span class="pre">FieldInfo</span></code><a class="headerlink" href="#fieldinfo" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afieldinfo"></span><span id="index-511"></span><span id="index-510"></span><h4><code class="docutils literal notranslate"><span class="pre">FieldInfo</span></code><a class="headerlink" href="#fieldinfo" title="Link to this heading"></a></h4>
 <p>Describe one row without exposing callbacks, widget names or model objects.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ FieldInfo</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -7107,12 +7139,12 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="fields">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afields"></span><span id="index-512"></span><span id="index-511"></span><h4><code class="docutils literal notranslate"><span class="pre">Fields</span></code><a class="headerlink" href="#fields" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afields"></span><span id="index-513"></span><span id="index-512"></span><h4><code class="docutils literal notranslate"><span class="pre">Fields</span></code><a class="headerlink" href="#fields" title="Link to this heading"></a></h4>
 <p>Return public row keys in display order.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ Fields</strong></pre>
 </section>
-<section id="filterchoices">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afilterchoices"></span><span id="index-514"></span><span id="index-513"></span><h4><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code><a class="headerlink" href="#filterchoices" title="Link to this heading"></a></h4>
+<section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afilterchoices">
+<span id="index-514"></span><span id="id48"></span><h4><code class="docutils literal notranslate"><span class="pre">FilterChoices</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3afilterchoices" title="Link to this heading"></a></h4>
 <p>Query or set the filter for the active dropdown.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ FilterChoices</strong> <em>opts</em></pre>
 <p class="rubric">Parameters</p>
@@ -7181,7 +7213,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmit">
-<span id="index-531"></span><span id="id48"></span><h4><code class="docutils literal notranslate"><span class="pre">Submit</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmit" title="Link to this heading"></a></h4>
+<span id="index-531"></span><span id="id49"></span><h4><code class="docutils literal notranslate"><span class="pre">Submit</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3asubmit" title="Link to this heading"></a></h4>
 <p>Compare against the stored or displayed value and close only after acceptance.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ Submit</strong> <em>selected callback</em></pre>
 <p class="rubric">Parameters</p>
@@ -7205,7 +7237,7 @@ window preserves pending edits.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3avalue">
-<span id="index-534"></span><span id="id49"></span><h4><code class="docutils literal notranslate"><span class="pre">value</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3avalue" title="Link to this heading"></a></h4>
+<span id="index-534"></span><span id="id50"></span><h4><code class="docutils literal notranslate"><span class="pre">value</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3avalue" title="Link to this heading"></a></h4>
 <p>Read a committed value.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ value</strong> <em>key</em></pre>
 <p class="rubric">Parameters</p>
@@ -7477,7 +7509,7 @@ callbacks and supplies their initial options.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aconstructor">
-<span id="index-537"></span><span id="id52"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aconstructor" title="Link to this heading"></a></h4>
+<span id="index-537"></span><span id="id53"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Initialise appearance, construct the panel layout and install the trace drag bindings.</p>
 <pre class="literal-block"><strong>Session create OBJNAME</strong> <em>path</em>
 <strong>Session new</strong> <em>path</em></pre>
@@ -7488,7 +7520,7 @@ callbacks and supplies their initial options.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3adestructor">
-<span id="index-538"></span><span id="id53"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3adestructor" title="Link to this heading"></a></h4>
+<span id="index-538"></span><span id="id54"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3adestructor" title="Link to this heading"></a></h4>
 <pre class="literal-block"><strong>SESSIONOBJ destroy</strong></pre>
 </section>
 <section id="activatetheme">
@@ -7803,7 +7835,7 @@ This step can run before any child widgets exist.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aeditname">
-<span id="index-603"></span><span id="index-602"></span><span id="id54"></span><h4><code class="docutils literal notranslate"><span class="pre">EditName</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aeditname" title="Link to this heading"></a></h4>
+<span id="index-603"></span><span id="index-602"></span><span id="id55"></span><h4><code class="docutils literal notranslate"><span class="pre">EditName</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aeditname" title="Link to this heading"></a></h4>
 <p>Check permission before revealing the tree and starting an inline edit.</p>
 <pre class="literal-block"><strong>SESSIONOBJ EditName</strong> <em>item</em></pre>
 <p class="rubric">Parameters</p>
@@ -8012,7 +8044,7 @@ with the new graph type and remember its initial state.</p>
 <pre class="literal-block"><strong>SESSIONOBJ InitializeEvaluator</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ainitializefonts">
-<span id="index-638"></span><span id="id55"></span><h4><code class="docutils literal notranslate"><span class="pre">InitializeFonts</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ainitializefonts" title="Link to this heading"></a></h4>
+<span id="index-638"></span><span id="id56"></span><h4><code class="docutils literal notranslate"><span class="pre">InitializeFonts</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3ainitializefonts" title="Link to this heading"></a></h4>
 <p>Choose default families and initialise the Tk font resources.</p>
 <pre class="literal-block"><strong>SESSIONOBJ InitializeFonts</strong></pre>
 </section>
@@ -8065,7 +8097,7 @@ and changes in both the initial plot windows and windows created later.</p>
 processing the event so the next edit sees the new identities.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3anamedraft">
-<span id="index-651"></span><span id="id56"></span><h4><code class="docutils literal notranslate"><span class="pre">NameDraft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3anamedraft" title="Link to this heading"></a></h4>
+<span id="index-651"></span><span id="id57"></span><h4><code class="docutils literal notranslate"><span class="pre">NameDraft</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3anamedraft" title="Link to this heading"></a></h4>
 <p>Operate on the same live entry for draft changes and direct submissions.</p>
 <pre class="literal-block"><strong>SESSIONOBJ NameDraft</strong> <em>opts ?submit?</em></pre>
 <p class="rubric">Parameters</p>
@@ -8537,7 +8569,7 @@ number of levels to climb from that leaf.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences">
-<span id="index-728"></span><span id="id57"></span><h4><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences" title="Link to this heading"></a></h4>
+<span id="index-728"></span><span id="id58"></span><h4><code class="docutils literal notranslate"><span class="pre">resetPreferences</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aresetpreferences" title="Link to this heading"></a></h4>
 <p>Submit the complete set of defaults through the normal preference update path.</p>
 <pre class="literal-block"><strong>SESSIONOBJ resetPreferences</strong></pre>
 <p class="rubric">Return value</p>
@@ -8646,7 +8678,7 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetfonts">
-<span id="index-749"></span><span id="id58"></span><h4><code class="docutils literal notranslate"><span class="pre">setFonts</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetfonts" title="Link to this heading"></a></h4>
+<span id="index-749"></span><span id="id59"></span><h4><code class="docutils literal notranslate"><span class="pre">setFonts</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asetfonts" title="Link to this heading"></a></h4>
 <p>Apply the current interface and fixed-width font preferences to the named fonts and plots.</p>
 <pre class="literal-block"><strong>SESSIONOBJ setFonts</strong></pre>
 </section>
@@ -8661,7 +8693,7 @@ produce no additional commands.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asettheme">
-<span id="index-753"></span><span id="index-752"></span><span id="id59"></span><h4><code class="docutils literal notranslate"><span class="pre">setTheme</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asettheme" title="Link to this heading"></a></h4>
+<span id="index-753"></span><span id="index-752"></span><span id="id60"></span><h4><code class="docutils literal notranslate"><span class="pre">setTheme</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asettheme" title="Link to this heading"></a></h4>
 <p>Apply the selected theme to the existing menus, tooltips and embedded console.</p>
 <pre class="literal-block"><strong>SESSIONOBJ setTheme</strong></pre>
 </section>
@@ -8824,7 +8856,7 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor">
-<span id="index-784"></span><span id="id60"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor" title="Link to this heading"></a></h4>
+<span id="index-784"></span><span id="id61"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Attach only to the toplevel so child map events cannot start the timer.</p>
 <pre class="literal-block"><strong>WindowReveal create OBJNAME</strong> <em>w repeat</em>
 <strong>WindowReveal new</strong> <em>w repeat</em></pre>
@@ -8837,12 +8869,12 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor">
-<span id="index-785"></span><span id="id61"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor" title="Link to this heading"></a></h4>
+<span id="index-785"></span><span id="id62"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor" title="Link to this heading"></a></h4>
 <p>Preserve the other bindtags and their order even when the toplevel outlives us.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ destroy</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel">
-<span id="index-787"></span><span id="index-786"></span><span id="id62"></span><h4><code class="docutils literal notranslate"><span class="pre">Cancel</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel" title="Link to this heading"></a></h4>
+<span id="index-787"></span><span id="index-786"></span><span id="id63"></span><h4><code class="docutils literal notranslate"><span class="pre">Cancel</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel" title="Link to this heading"></a></h4>
 <p>Cancel either the idle callback or the subsequent timer.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Cancel</strong></pre>
 </section>

@@ -1094,6 +1094,8 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         pages         Pages         query
         page          Page          interface
         draft         Draft         interface
+        filter        Filter        interface
+        choices       Choices       query
         defaults      Defaults      interface
         apply         Apply         interface
         accept        Accept        interface
@@ -1255,6 +1257,33 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         }
         set opts [Parse {prefs draft} {Read all fields, query one switch or edit option/value pairs} [Options] $args]
         return [Call [Window $session] Draft $opts]
+    }
+
+    proc Filter {session args} {
+        # Read or change one preference search without selecting a value or opening its dropdown.
+        #  option - Choice field switch such as `-fontFamily` or `-theme`.
+        #  pattern - Optional case-insensitive substring or wildcard pattern. Empty restores all choices.
+        #
+        # Synopsis: option ?pattern?
+        # Returns: Current filter for this field in the open Preferences window.
+        set opts [Parse {prefs filter} {Filter a preference dropdown without editing the draft} {
+            {option -help {Choice preference switch such as -fontFamily}}
+            {pattern -optional -help {Case-insensitive substring or pattern with * and ?}}
+        } $args]
+        return [Call [Window $session] FilterChoices $opts]
+    }
+
+    proc Choices {session args} {
+        # List the current matches for a preference in the open window.
+        #  option - Choice field switch such as `-fixedFontFamily`.
+        #
+        # Synopsis: option
+        # Returns: Values in display order. Stage a selection with `prefs draft`.
+        set opts [Parse {prefs choices} {List matching preference values} {
+            {option -help {Choice preference switch such as -fontFamily}}
+        } $args]
+        dict set opts visible true
+        return [Call [Window $session] FilterChoices $opts]
     }
 
     proc Defaults {session args} {

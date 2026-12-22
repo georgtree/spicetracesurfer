@@ -305,9 +305,13 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBprefs apply\fP
 .br
+\fBprefs choices\fP \fIoption\fP
+.br
 \fBprefs defaults\fP
 .br
 \fBprefs draft\fP \fI?option ?value ?option value \&.\&.\&.???\fP
+.br
+\fBprefs filter\fP \fIoption ?pattern?\fP
 .br
 \fBprefs get\fP \fI?-key name?\fP
 .br
@@ -4256,11 +4260,17 @@ Commit the open draft through prefs set and close the window on success\&.
 \fIapply\fP
 Commit the open draft through prefs set and keep the window open\&.
 .TP
+\fIchoices\fP
+List the current matches for a preference in the open window\&.
+.TP
 \fIdefaults\fP
 Restore defaults in the open draft, leaving committed preferences unchanged\&.
 .TP
 \fIdraft\fP
 Read or update the open dialog's draft using the switches accepted by prefs set\&.
+.TP
+\fIfilter\fP
+Read or change one preference search without selecting a value or opening its dropdown\&.
 .TP
 \fIget\fP
 Read all preferences or one key\&.
@@ -4337,6 +4347,27 @@ Commit the open draft through prefs set and keep the window open\&.
 The committed preferences\&. Validation errors leave the draft available for correction\&.
 .PP
 .RS -4n
+\fBprefs choices\fR (::commandReference::public)
+.RE
+.PP
+List the current matches for a preference in the open window\&.
+.RS 4n
+\fBprefs choices\fP \fIoption\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Choice field switch such as -fixedFontFamily\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Values in display order\&. Stage a selection with prefs draft\&.
+.PP
+.RS -4n
 \fBprefs defaults\fR (::commandReference::public)
 .RE
 .PP
@@ -4378,6 +4409,30 @@ their current text, including incomplete input\&. Apply or accept to commit\&.
 \fBReturn value\fR
 .PP
 One value for a single switch, otherwise the draft dictionary keyed like prefs get\&.
+.PP
+.RS -4n
+\fBprefs filter\fR (::commandReference::public)
+.RE
+.PP
+Read or change one preference search without selecting a value or opening its dropdown\&.
+.RS 4n
+\fBprefs filter\fP \fIoption ?pattern?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Choice field switch such as -fontFamily or -theme\&.
+.TP
+pattern
+Optional case-insensitive substring or wildcard pattern\&. Empty restores all choices\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Current filter for this field in the open Preferences window\&.
 .PP
 .RS -4n
 \fBprefs get\fR (::commandReference::public)

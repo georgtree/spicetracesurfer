@@ -416,6 +416,31 @@ test preferenceSpec-3.2 {relinking a choice and refreshing its options never pub
     unset ::preftest::first ::preftest::second
 } -result {B 1 A {} 0 2 {0 1 2} Missing -1 {} C A {}}
 
+test preferenceSpec-3.3 {commands share live dropdown filters and preserve original provider values} \
+        -constraints displayAvailable -setup {
+    set ::preftest::calls 0
+    $windowClass .prefs -applycommand ::preftest::commit -spec {
+        sample Fonts {
+            family {label Family type string default default valuescommand {::preftest::choices Family}}
+            mode   {label Mode type enum default light values {light dark}}
+        }
+    }
+    .prefs show {}
+    set w $nb.sample.family
+    set call ::spicetracesurfer::gui::commands::Call
+} -body {
+    $w filter *LY?
+    set result [list [$call .prefs FilterChoices {option -family}] \
+            [$call .prefs FilterChoices {option -family visible true}]]
+    $call .prefs FilterChoices {option -family pattern *LY?1}
+    lappend result [$w filter] [$call .prefs FilterChoices {option -family visible true}] \
+            [$call .prefs Draft] $::preftest::calls
+    $call .prefs Draft {family {Family 1}}
+    lappend result [$w filter] [$w current] [$w get]
+} -cleanup {
+    destroy .prefs
+} -result [list *LY? {} *LY?1 {{Family 1}} {family default mode light} 1 {} 1 {Family 1}]
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .
