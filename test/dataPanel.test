@@ -21,6 +21,28 @@ test panels-1.1 {standalone data panel uses the same setter at creation and afte
     destroy .data
 } -result {tree {tree headings}}
 
+test panels-1.1-scrollbar {the scrollbar follows heading visibility even before the first item is added} \
+        -constraints displayAvailable -setup {
+    set panel [::spicetracesurfer::gui::DataPanel .data -showheadings true]
+    pack $panel -expand true -fill both
+    set tree .data.treeviewFr.treeview
+    set bar .data.treeviewFr.vscroll
+    update
+} -body {
+    set top [winfo y $bar]
+    $tree insert {} end -id first
+    update
+    set result [list [expr {$top == [lindex [$tree bbox first] 1]}]]
+    $panel configure -showheadings false
+    update
+    lappend result [winfo y $bar]
+    $panel configure -showheadings true
+    update
+    lappend result [expr {[winfo y $bar] == $top}]
+} -cleanup {
+    destroy .data
+} -result {1 0 1}
+
 test panels-1.2 {reject invalid options without leaving a partial widget} -constraints displayAvailable -body {
     set result {}
     foreach {class args} {DataPanel {-showheadings} DataPanel {-showheadings invalid}} {

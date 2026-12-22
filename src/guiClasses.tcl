@@ -4236,6 +4236,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                         }
                     }
                 }
+                # Expose the same left edge as the Data tree beside the Properties tab.
+                ttk::style layout InspectorProperties.TFrame {Treeview.field -sticky nswe}
                 ttk::style layout Data.TNotebook [ttk::style layout Preferences.TNotebook]
                 ttk::style layout Data.TNotebook.Tab [ttk::style layout Preferences.TNotebook.Tab]
                 ttk::style configure Data.TNotebook -background $sidebar -tabposition wn -tabplacement new\
@@ -6868,7 +6870,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Build a two-column property sheet independent of the inspected objects.
         #  w - Frame pathname.
         package require Tktable 2.12
-        set Frame [ttk::frame $w]
+        set Frame [ttk::frame $w -style InspectorProperties.TFrame -padding {1 0 0 0}]
         set Key {}
         set Rows {}
         set Apply {}
@@ -6877,6 +6879,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set Cells(0,0) Property
         set Cells(0,1) Value
         # TkTable scrolls by column. Pan the table in pixels to expose the end of wide cells.
+        # Leave the tree field's right and bottom edges visible next to the scrollbars.
+        ttk::frame $w.edge -style InspectorProperties.TFrame
         set Viewport [canvas $w.viewport -width 1 -height 1 -highlightthickness 0 -borderwidth 0\
                 -xscrollcommand [list $w.x set]]
         set Table [::table $w.table -variable [my varname Cells] -cols 2 -rows 2 -titlerows 1\
@@ -6887,11 +6891,14 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         ttk::label $w.title -anchor w -padding 4 -text {Choose Properties... from a menu}
         $Viewport create window 0 0 -anchor nw -window $Table -tags sheet
         bind $Viewport <Configure> [namespace code {my FitTable}]
+        ttk::frame $w.corner
         ttk::scrollbar $w.y -orient vertical -command [list $Table yview]
         ttk::scrollbar $w.x -orient horizontal -command [list $Viewport xview]
         ttk::button $w.reset -text {Reset to defaults} -command [namespace code {my ResetSheet}]
         grid $w.title -row 0 -column 0 -columnspan 2 -sticky ew
-        grid $Viewport -row 1 -column 0 -sticky nsew
+        grid $w.edge -row 1 -column 0 -sticky nsew
+        grid $Viewport -row 1 -column 0 -sticky nsew -padx {0 1} -pady {0 1}
+        grid $w.corner -row 1 -column 1 -sticky new
         grid $w.y -row 1 -column 1 -sticky ns
         grid $w.x -row 2 -column 0 -sticky ew
         grid columnconfigure $w 0 -weight 1
@@ -6934,6 +6941,9 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set selected [ttk::style lookup Treeview -foreground {selected focus} white]
         set height [expr {[font metrics TkDefaultFont -linespace] + 12}]
         $Table configure -font TkDefaultFont -background $bg -foreground $fg -rowheight -$height
+        # Extend the fixed heading over the scrollbar and track changes in the row height.
+        $Frame.corner configure -height $height
+        grid configure $Frame.y -pady [list $height 0]
         $Table tag configure title -font TkHeadingFont -background $header -foreground $fg -relief flat -anchor w
         foreach tag {sel active} {
             $Table tag configure $tag -background $accent -foreground $selected -relief flat
@@ -7354,6 +7364,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             return -code error {Expected boolean for -showheadings}
         }
         $Subwidgets(treeview) configure -show [expr {$value ? {tree headings} : {tree}}]
+        if {[info exists Subwidgets(vscroll)]} {
+            my AlignScrollbar
+        }
     }
     self method unknown {w args} {
         # Construct the megawidget for a dot-prefixed pathname and delegate other class calls.
@@ -7420,6 +7433,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         pack $Subwidgets(hscroll) -side bottom -fill x
         pack $Subwidgets(treeview) -side left -fill both -expand true
         bind $Subwidgets(treeview) <Configure> [namespace code {my PositionEditor}]
+        foreach event {<Map> <<ThemeChanged>>} {
+            bind $Subwidgets(treeview) $event [namespace code {my AlignScrollbar}]
+        }
         bind $Subwidgets(treeview) <Unmap> [namespace code {
             # Revealing a hidden console briefly detaches the tree during validation.
             if {![info exists CheckingName] || !$CheckingName} {
@@ -7620,6 +7636,15 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         #  last - Last visible fraction.
         $Subwidgets(hscroll) set $first $last
         my PositionEditor
+    }
+    method AlignScrollbar {} {
+        # Start the scrollbar below the fixed heading and the tree field's top border.
+        set tree $Subwidgets(treeview)
+        set offset 0
+        if {{headings} in [$tree cget -show]} {
+            set offset [expr {[$tree cget -headingheight] + 1}]
+        }
+        pack configure $Subwidgets(vscroll) -pady [list $offset 0]
     }
     method TreeScroll {first last} {
         # Synchronise the toolbar when the visible row range changes, including programmatic opens.

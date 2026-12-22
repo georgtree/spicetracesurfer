@@ -38,6 +38,20 @@ test propertyEditor-1.1 {the table protects metadata without a separate detail e
     destroy .sheet
 } -result {Table disabled {a [b] $c} 0 {} {}}
 
+test propertyEditor-1.1-scrollbar {the vertical scrollbar spans only the scrolling rows} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+} -body {
+    set top [winfo y .sheet.viewport]
+    set first [lindex [$t bbox 1,0] 1]
+    list [expr {[winfo y .sheet.y] == $top + $first}] [expr {[winfo height .sheet.corner] == $first}] \
+            [expr {[winfo height .sheet.y] + $first == [winfo height .sheet.edge]}] \
+            [expr {[winfo width .sheet.edge] - [winfo width .sheet.viewport]}] \
+            [expr {[winfo height .sheet.edge] - [winfo height .sheet.viewport]}]
+} -cleanup {
+    destroy .sheet
+} -result {1 1 1 1 1}
+
 test propertyEditor-1.2 {keyboard editing, rejection and successful retry in the same embedded window} \
         -constraints displayAvailable -setup {
     set t [::sheettest::setup]

@@ -5933,12 +5933,12 @@ test inspector-1.2 {viewport follows theme, resize and pane visibility while pre
         ::app::session geometry $size
         ::app::panel show Inspector
         update
-        lappend result [winfo ismapped $editor] [::app::propertyValue name] \
+        lappend result [winfo ismapped $editor] [::app::propertyValue name] [winfo x $editor.title] \
                 [expr {[winfo geometry $book.body] eq [winfo geometry [$book select]]}] \
                 [expr {[$book.body cget -background] eq [ttk::style lookup TFrame -background]}]
     }
     set result
-} -cleanup ::app::cleanup -result {1 signal 1 1 1 signal 1 1}
+} -cleanup ::app::cleanup -result {1 signal 1 1 1 1 signal 1 1 1}
 
 ### Gestures crossing widget and session boundaries
 
