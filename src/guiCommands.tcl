@@ -242,8 +242,12 @@ namespace eval ::spicetracesurfer::gui::commands {
             set values [Call [Widget $session dataPanel] ColumnSettings [dict get $opts column]]
         } else {
             set values [${group}::Info $session {*}$address]
-            if {$group eq {element} && [dict exists $values coordinatepolicy]} {
-                dict set values datacoordinates [dict get $values coordinatepolicy]
+            if {$group eq {element}} {
+                foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy} {
+                    if {[dict exists $values $key]} {
+                        dict set values $field [dict get $values $key]
+                    }
+                }
             }
         }
         set result {}
@@ -1081,7 +1085,8 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -dataShowHeadings boolean - Show column headings in the data tree.
         #  -showPlotTitles boolean - Display pane titles on graphs.
         #  -showPlotLegend boolean - Display graph legends.
-        #  -polarDataCoordinates mode - Default real polar input, cartesian or polar (angle in radians, radius).
+        #  -polarDataCoordinates mode - Default real polar input, cartesian or polar (angle, radius).
+        #  -polarAngleUnits units - Polar angle input and closest results, radians (default) or degrees.
         #  -phaseUnits units - Degrees or radians for new automatic phase results. Existing samples are preserved.
         #  -traceLabelFormat format - Use `short`, `plot` or `full` waveform labels.
         #  -trackLegendMode mode - Use `global`, `perTrack` or `both` for track graph legends.
@@ -3051,6 +3056,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         dict set result crosshairs [[dict get $record path] crosshairs get]
         if {[$w configure -type] eq {polar}} {
             dict set result datacoordinates [$w configure -datacoordinates]
+            dict set result angleunits [$w configure -angleunits]
         }
         return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
                                                   plotgrid tracklegendmode tracelabelformat}] [$w rendering]]
@@ -3183,7 +3189,8 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #  -showplotlegend boolean - Display legend.
         #  -plotgrid mode - Grid visibility. Choose from `on`, `off`, `default`.
         #  -tracklegendmode mode - Track legend placement. Choose from `global`, `perTrack`, `both`.
-        #  -datacoordinates mode - Polar plots only. Use cartesian or polar (angle in radians, radius).
+        #  -datacoordinates mode - Polar plots only. Use cartesian or polar (angle, radius).
+        #  -angleunits units - Default radians or degrees for polar input and closest hits on this plot.
         #  -tracelabelformat format - Label depth. Use `short` for the trace, `plot` to include its RAW plot, or
         #    `full` to include the source.
         #
@@ -3202,6 +3209,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {-showplotlegend= -type boolean -help {Display legend}}
             {-plotgrid= -enum {on off default} -help {Grid visibility}}
             {-tracklegendmode= -enum {global perTrack both} -help {Track legend placement}}
+            {-angleunits= -enum {radians degrees} -help {Polar angle input and closest units}}
             {-datacoordinates= -enum {cartesian polar} -help {Polar plot default for real pairs}}
             {-tracelabelformat= -enum {short plot full} -help {Waveform label format}}
         } $args] query opts
@@ -3210,8 +3218,8 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         }
         set w [dict get [Graph $session $opts] window]
         dict unset opts plot
-        if {[dict exists $opts datacoordinates] && [$w configure -type] ne {polar}} {
-            error {Data coordinates require a polar plot}
+        if {([dict exists $opts datacoordinates] || [dict exists $opts angleunits]) && [$w configure -type] ne {polar}} {
+            error {Coordinate mode and angle units require a polar plot}
         }
         if {![dict size $opts]} {
             error {Supply at least one plot option}
@@ -3553,6 +3561,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         #  plot - Plot title.
         #  element - Local element name.
         #  -label text - Use a fixed legend label.
+        #  -angleunits units - On polar plots, use auto to inherit, or pin radians or degrees.
         #  -datacoordinates mode - For real polar pairs, auto follows the plot, cartesian or polar pins the mode.
         #  -followlabel boolean - Regenerate the label from the Y trace or freeze the current label.
         #  -hideplot boolean - Hide the waveform while retaining its legend entry.
@@ -3579,6 +3588,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             {plot -help {Plot title}}
             {element -help {Element name}}
             {-label= -help {Fixed legend label}}
+            {-angleunits= -enum {auto radians degrees} -help {Inherit or override polar angle units}}
             {-datacoordinates= -enum {auto cartesian polar} -help {Inherit or override real polar coordinates}}
             {-followlabel= -type boolean -help {Follow the Y trace label}}
             {-hideplot= -type boolean -help {Hide waveform but keep legend entry}}
@@ -3609,6 +3619,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         # Returns: A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
         # Track graphs also report track. All three plot types include followlabel, normal pen values
         # and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.
+        # Polar elements report effective angleunits and the separate angleunitpolicy.
         set opts [Parse {element info} {Read element properties} {
             {plot -help {Plot title}}
             {element -help {element name}}
@@ -4049,6 +4060,7 @@ namespace eval ::spicetracesurfer::gui::commands::view {
 
     proc Closest {session args} {
         # Return the nearest hit dictionary or empty on a miss.
+        # Polar hits report angle in the matched element's angleUnits (radians or degrees).
         #  plot - Plot title.
         #  x - Graph-local horizontal pixel.
         #  y - Graph-local vertical pixel.

@@ -470,6 +470,7 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#vector-export-forms">Vector export forms</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#console-calculations">Console calculations</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#polar-coordinates-for-real-pairs">Polar coordinates for real pairs</a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#polar-angle-units">Polar angle units</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotting-complex-traces">Plotting complex traces</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#units-of-automatic-phase-projections">Units of automatic phase projections</a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#stale-calculations">Stale calculations</a></li>
@@ -2091,6 +2092,8 @@ An explicit empty list changes nothing. The X vectors and source traces are unaf
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">element</span></code></dt><dd><p>Local element name.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span> <span class="pre">units</span></code></dt><dd><p>On polar plots, use auto to inherit, or pin radians or degrees.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-color</span> <span class="pre">color</span></code></dt><dd><p>Line colour.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-dashes</span> <span class="pre">pattern</span></code></dt><dd><p>Up to ten integer lengths from 1 to 255 or an empty list for a solid line.</p>
@@ -2186,7 +2189,8 @@ owner. For complex polar elements xdata is the sweep parameter and ydata is the 
 <p class="rubric">Return value</p>
 <p>A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
 Track graphs also report track. All three plot types include followlabel, normal pen values
-and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.</p>
+and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.
+Polar elements report effective angleunits and the separate angleunitpolicy.</p>
 </section>
 <section id="element-list">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aelement20list"></span><span id="index-171"></span><span id="index-170"></span><h3><code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">list</span></code><a class="headerlink" href="#element-list" title="Link to this heading"></a></h3>
@@ -2672,7 +2676,9 @@ enclosing group.</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Polar plots only. Use cartesian or polar (angle in radians, radius).</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span> <span class="pre">units</span></code></dt><dd><p>Default radians or degrees for polar input and closest hits on this plot.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Polar plots only. Use cartesian or polar (angle, radius).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotgrid</span> <span class="pre">mode</span></code></dt><dd><p>Grid visibility. Choose from <code class="docutils literal notranslate"><span class="pre">on</span></code>, <code class="docutils literal notranslate"><span class="pre">off</span></code>, <code class="docutils literal notranslate"><span class="pre">default</span></code>.</p>
 </dd>
@@ -3268,7 +3274,9 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-plotTooltips</span> <span class="pre">boolean</span></code></dt><dd><p>Show plot pane tooltips.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-polarDataCoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Default real polar input, cartesian or polar (angle in radians, radius).</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-polarAngleUnits</span> <span class="pre">units</span></code></dt><dd><p>Polar angle input and closest results, radians (default) or degrees.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-polarDataCoordinates</span> <span class="pre">mode</span></code></dt><dd><p>Default real polar input, cartesian or polar (angle, radius).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-showPlotLegend</span> <span class="pre">boolean</span></code></dt><dd><p>Display graph legends.</p>
 </dd>
@@ -4296,7 +4304,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aview20clearcursor"><span class="std std-ref">clearcursor</span></a></dt><dd><p>Hide the cursor until mouse motion resumes.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aview20closest"><span class="std std-ref">closest</span></a></dt><dd><p>Return the nearest hit dictionary or empty on a miss.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aview20closest"><span class="std std-ref">closest</span></a></dt><dd><p>Return the nearest hit dictionary or empty on a miss. Polar hits report angle in the matched element’s angleUnits (radians or degrees).</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3aview20coordinates"><span class="std std-ref">coordinates</span></a></dt><dd><p>Read axis coordinates and track at a point.</p>
 </dd>
@@ -4377,7 +4385,8 @@ defaults.</p>
 </section>
 <section id="view-closest">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20closest"></span><span id="index-451"></span><span id="index-450"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code><a class="headerlink" href="#view-closest" title="Link to this heading"></a></h3>
-<p>Return the nearest hit dictionary or empty on a miss.</p>
+<p>Return the nearest hit dictionary or empty on a miss.
+Polar hits report angle in the matched element’s angleUnits (radians or degrees).</p>
 <pre class="literal-block"><strong>view closest</strong> <em>plot x y ?-halo pixels? ?-interpolate boolean?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">

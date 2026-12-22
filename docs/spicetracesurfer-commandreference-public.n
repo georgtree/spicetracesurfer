@@ -2420,6 +2420,9 @@ Plot title\&.
 element
 Local element name\&.
 .TP
+-angleunits units
+On polar plots, use auto to inherit, or pin radians or degrees\&.
+.TP
 -color color
 Line colour\&.
 .TP
@@ -2575,6 +2578,7 @@ owner\&. For complex polar elements xdata is the sweep parameter and ydata is th
 A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata\&.
 Track graphs also report track\&. All three plot types include followlabel, normal pen values
 and explicit overrides\&. Real polar pairs report effective datacoordinates and coordinatepolicy\&.
+Polar elements report effective angleunits and the separate angleunitpolicy\&.
 .PP
 .RS -4n
 \fBelement list\fR (::commandReference::public)
@@ -3398,8 +3402,11 @@ Read local graph settings or edit them to disable inheritance\&.
 plot
 Plot title\&.
 .TP
+-angleunits units
+Default radians or degrees for polar input and closest hits on this plot\&.
+.TP
 -datacoordinates mode
-Polar plots only\&. Use cartesian or polar (angle in radians, radius)\&.
+Polar plots only\&. Use cartesian or polar (angle, radius)\&.
 .TP
 -plotgrid mode
 Grid visibility\&. Choose from on, off, default\&.
@@ -4418,8 +4425,11 @@ Outline plot split regions\&.
 -plotTooltips boolean
 Show plot pane tooltips\&.
 .TP
+-polarAngleUnits units
+Polar angle input and closest results, radians (default) or degrees\&.
+.TP
 -polarDataCoordinates mode
-Default real polar input, cartesian or polar (angle in radians, radius)\&.
+Default real polar input, cartesian or polar (angle, radius)\&.
 .TP
 -showPlotLegend boolean
 Display graph legends\&.
@@ -6196,7 +6206,7 @@ Cancel the current gesture\&.
 Hide the cursor until mouse motion resumes\&.
 .TP
 \fIclosest\fP
-Return the nearest hit dictionary or empty on a miss\&.
+Return the nearest hit dictionary or empty on a miss\&. Polar hits report angle in the matched element's angleUnits (radians or degrees)\&.
 .TP
 \fIcoordinates\fP
 Read axis coordinates and track at a point\&.
@@ -6331,6 +6341,7 @@ Plot title\&.
 .RE
 .PP
 Return the nearest hit dictionary or empty on a miss\&.
+Polar hits report angle in the matched element's angleUnits (radians or degrees)\&.
 .RS 4n
 \fBview closest\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
 .br

@@ -295,7 +295,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ ConfigureElement\fP \fIelement options\fP
 .br
-\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement\fP
+\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement field\fP
 .br
 \fBPLOTWINDOWOBJ CreateElementMenu\fP
 .br
@@ -876,10 +876,10 @@ Read the displayed title from RBC\&. Comparing it with that snapshot protects a 
 directly through RBC from being overwritten during a rename or automatic cleanup\&.
 .PP
 ElementOverrides maps a local element name to the fields explicitly set by the user\&.
-A missing entry means that the label, pen and coordinate mode follow their defaults\&.
-For a real polar pair the presence of datacoordinates pins the mode, even if its value
-matches the plot setting\&. RBC owns the effective value\&. The normal
-pen name autoN already encodes the palette slot\&. Read the pen from the element and the
+A missing entry means that the label, pen, coordinate mode and angle units follow their defaults\&.
+On a polar plot, angleunits pins the angle unit and datacoordinates pins the mode for
+a real pair\&. Either override can match the current plot setting and remain independent\&.
+RBC owns the effective values\&. The normal pen name autoN already encodes the palette slot\&. Read the pen from the element and the
 values from that pen, including during selection\&. A user may deliberately choose the current
 automatic colour, so comparing colours cannot recover that intent\&. Theme changes skip pinned
 fields\&. Deletion drops the entry before the name can be reused\&. Read the explicitly overridden
@@ -1924,13 +1924,13 @@ for the whole plot\&. Each waveform can still follow its plot or use an explicit
 .PP
 .RS 4n
 .nf
-┌─────────────────┬──────────────────────┬──────────────────────┐
-│ Element setting │ X vector             │ Y vector             │
-├─────────────────┼──────────────────────┼──────────────────────┤
-│ auto            │ Follow the plot mode │ Follow the plot mode │
-│ cartesian       │ Real component       │ Imaginary component  │
-│ polar           │ Angle in radians     │ Radius               │
-└─────────────────┴──────────────────────┴──────────────────────┘
+┌─────────────────┬───────────────────────┬──────────────────────┐
+│ Element setting │ X vector              │ Y vector             │
+├─────────────────┼───────────────────────┼──────────────────────┤
+│ auto            │ Follow the plot mode  │ Follow the plot mode │
+│ cartesian       │ Real component        │ Imaginary component  │
+│ polar           │ Angle in chosen units │ Radius               │
+└─────────────────┴───────────────────────┴──────────────────────┘
 .fi
 .RE
 .PP
@@ -1952,10 +1952,34 @@ plot inherit $p true
 .fi
 .RE
 .PP
-Switching modes reinterprets the same samples without converting units\&. Use an angle
-vector in radians when selecting polar\&. Complex waveforms always use their original
-complex samples and sweep\&. They support labels, pen edits, hiding and reset, with no
-coordinate selector\&. A mixed selection can be reset in one operation\&.
+\fBPolar angle units\fR
+.PP
+\fBPolar angle units\fP in Preferences → Plots defaults to radians\&. Choose degrees for
+angles such as 90 or 180\&. Set a plot default through \fBGraph preferences → Angle units\fP
+or the plot inspector\&. An element can inherit with auto or pin either unit independently
+of its coordinate mode\&. Resetting an element clears both overrides\&.
+.PP
+With -datacoordinates polar, RBC interprets X in the selected units and Y as radius\&.
+Changing units reinterprets existing samples in place\&. Cartesian pairs and complex waveforms
+keep their geometry\&. Complex waveforms retain their sweep parameter and have no coordinate
+mode selector\&. All three input forms use the element's units for view closest\&. Read
+angleUnits alongside angle on the returned hit\&. Explicit crosshair display formats
+still select their own units\&.
+.PP
+.RS 4n
+.nf
+prefs set -polarAngleUnits degrees
+plot configure $p -angleunits radians
+element configure $p $e -angleunits degrees
+element configure $p $e -angleunits auto
+element configure $p $e -angleunits
+dict get [element info $p $e] angleunits
+.fi
+.RE
+.PP
+phaseUnits controls generation of phase samples\&. polarAngleUnits controls how plots
+interpret angles\&. For example, when using an existing degree-valued phase trace as X,
+select degrees even if new calculations now use radians\&. Neither option rewrites vectors\&.
 .PP
 \fBPlotting complex traces\fR
 .PP
@@ -4227,6 +4251,9 @@ Check a graph option before changing any widget state\&.
 \fBProperties\fR
 .RS 4n
 .TP
+-angleunits
+Readable, writable\&. Default units for polar angle input and closest results\&. Choose radians or degrees\&.
+.TP
 -datacoordinates
 Readable, writable\&. Default interpretation of real pairs on Polar plots, cartesian or polar\&.
 .TP
@@ -4363,6 +4390,9 @@ Supply graph creation callbacks for a proposed pane placement\&.
 PlotFor
 Resolve a plot window, graphtoolbar or graph within this panel\&.
 .TP
+PlotPreferences\&.<ReadProp-angleunits>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-datacoordinates>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -4379,6 +4409,9 @@ PlotPreferences\&.<ReadProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-angleunits>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-datacoordinates>
@@ -4435,6 +4468,9 @@ Translate a rejected inline edit into the boolean expected by splitlayout\&.
 .PP
 \fBProperties\fR
 .RS 4n
+.TP
+-angleunits
+Readable, writable\&. Inherited\&.
 .TP
 -datacoordinates
 Readable, writable\&. Inherited\&.
@@ -5302,7 +5338,7 @@ ConfigureElement
 Edit the waveform and normal pen, retaining only names of explicit overrides\&.
 .TP
 CoordinatePolicy
-Read the inheritance policy, leaving the effective value in RBC\&.
+Read one polar override without duplicating RBC settings\&.
 .TP
 CreateElementMenu
 Build the waveform context menu and record the requirements for each action\&.
@@ -5394,6 +5430,9 @@ Create a themed axis before attaching it to a margin or track\&.
 Notify
 Send a virtual event on this widget after a successful operation\&.
 .TP
+PlotPreferences\&.<ReadProp-angleunits>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-datacoordinates>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -5410,6 +5449,9 @@ PlotPreferences\&.<ReadProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-angleunits>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-datacoordinates>
@@ -5562,6 +5604,9 @@ Capture dependencies before RBC loses any vector commands\&.
 .PP
 \fBProperties\fR
 .RS 4n
+.TP
+-angleunits
+Readable, writable\&. Inherited\&.
 .TP
 -datacoordinates
 Readable, writable\&. Inherited\&.
@@ -6347,9 +6392,9 @@ Parsed fields without leading dashes\&.
 \fBCoordinatePolicy\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Read the inheritance policy, leaving the effective value in RBC\&.
+Read one polar override without duplicating RBC settings\&.
 .RS 4n
-\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement\fP
+\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement field\fP
 .br
 .RE
 .PP
@@ -6358,11 +6403,14 @@ Read the inheritance policy, leaving the effective value in RBC\&.
 .TP
 element
 Graph-local waveform name\&.
+.TP
+field
+Datacoordinates for real pairs or angleunits for all polar elements\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-Empty for unsupported inputs, auto or the explicit mode\&.
+Empty for unsupported inputs, auto or the explicit setting\&.
 .PP
 .RS -4n
 \fBCreateElementMenu\fR (::spicetracesurfer::gui::PlotWindow)

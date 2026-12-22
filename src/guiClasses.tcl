@@ -73,10 +73,10 @@ namespace eval ::spicetracesurfer::gui {
         directly through RBC from being overwritten during a rename or automatic cleanup.
 
         `ElementOverrides` maps a local element name to the fields explicitly set by the user.
-        A missing entry means that the label, pen and coordinate mode follow their defaults.
-        For a real polar pair the presence of `datacoordinates` pins the mode, even if its value
-        matches the plot setting. RBC owns the effective value. The normal
-        pen name `autoN` already encodes the palette slot. Read the pen from the element and the
+        A missing entry means that the label, pen, coordinate mode and angle units follow their defaults.
+        On a polar plot, `angleunits` pins the angle unit and `datacoordinates` pins the mode for
+        a real pair. Either override can match the current plot setting and remain independent.
+        RBC owns the effective values. The normal pen name `autoN` already encodes the palette slot. Read the pen from the element and the
         values from that pen, including during selection. A user may deliberately choose the current
         automatic colour, so comparing colours cannot recover that intent. Theme changes skip pinned
         fields. Deletion drops the entry before the name can be reused. Read the explicitly overridden
@@ -1011,7 +1011,7 @@ namespace eval ::spicetracesurfer::gui {
         |-----------------|-----------------------|------------------------|
         | `auto`          | Follow the plot mode  | Follow the plot mode   |
         | `cartesian`     | Real component        | Imaginary component    |
-        | `polar`         | Angle in radians      | Radius                 |
+        | `polar`         | Angle in chosen units | Radius                 |
 
         The initial plot mode is `cartesian`. The element inspector displays the policy. A single
         switch query returns that same policy. Use `element info` to inspect the current RBC mode.
@@ -1029,10 +1029,32 @@ namespace eval ::spicetracesurfer::gui {
         plot inherit $p true
         ```
 
-        Switching modes reinterprets the same samples without converting units. Use an angle
-        vector in radians when selecting `polar`. Complex waveforms always use their original
-        complex samples and sweep. They support labels, pen edits, hiding and reset, with no
-        coordinate selector. A mixed selection can be reset in one operation.
+        #### Polar angle units
+
+        **Polar angle units** in Preferences → Plots defaults to `radians`. Choose `degrees` for
+        angles such as 90 or 180. Set a plot default through **Graph preferences → Angle units**
+        or the plot inspector. An element can inherit with `auto` or pin either unit independently
+        of its coordinate mode. Resetting an element clears both overrides.
+
+        With `-datacoordinates polar`, RBC interprets X in the selected units and Y as radius.
+        Changing units reinterprets existing samples in place. Cartesian pairs and complex waveforms
+        keep their geometry. Complex waveforms retain their sweep parameter and have no coordinate
+        mode selector. All three input forms use the element's units for `view closest`. Read
+        `angleUnits` alongside `angle` on the returned hit. Explicit crosshair display formats
+        still select their own units.
+
+        ```tcl
+        prefs set -polarAngleUnits degrees
+        plot configure $p -angleunits radians
+        element configure $p $e -angleunits degrees
+        element configure $p $e -angleunits auto
+        element configure $p $e -angleunits
+        dict get [element info $p $e] angleunits
+        ```
+
+        `phaseUnits` controls generation of phase samples. `polarAngleUnits` controls how plots
+        interpret angles. For example, when using an existing degree-valued phase trace as X,
+        select `degrees` even if new calculations now use radians. Neither option rewrites vectors.
 
         #### Plotting complex traces
 
@@ -3106,6 +3128,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 showPlotLegend    {label {Show graph legends} type boolean default true
                                    targets {plotsPanel -showplotlegend}}
                 phaseUnits        {label {New phase projections} type enum default degrees values {degrees radians}}
+                polarAngleUnits   {label {Polar angle units} type enum default radians values {radians degrees}
+                                   targets {plotsPanel -angleunits}}
                 polarDataCoordinates {label {Polar data coordinates} type enum default cartesian
                                    values {cartesian polar} targets {plotsPanel -datacoordinates}}
                 traceLabelFormat  {label {Trace label format} type enum default full values {short plot full}
@@ -4032,6 +4056,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 dict set editors plotgrid {choice default on off}
                 if {[dict exists $values datacoordinates]} {
                     dict set editors datacoordinates {choice cartesian polar}
+                    dict set editors angleunits {choice radians degrees}
                 }
                 dict set editors tracelabelformat {choice short plot full}
                 if {[dict get $values type] eq {trackgraph}} {
@@ -4072,6 +4097,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict unset values coordinatepolicy
                     dict set editors datacoordinates {choice auto cartesian polar}
                 }
+                if {[dict exists $values angleunits]} {
+                    dict set values angleunits [dict get $values angleunitpolicy]
+                    dict unset values angleunitpolicy
+                    dict set editors angleunits {choice auto radians degrees}
+                }
                 set values [dict remove $values pen overrides]
                 if {[dict exists $values color]} {
                     foreach key {color linewidth dashes pixels outline fill} {
@@ -4088,7 +4118,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             plotname Analysis numtype {Number type} axisstatus {Axis status} axisoverride {Axis mode}
             axisrepresentation {X representation}
             inheritpreferences Inherit showplottitles {Show title} showplotlegend {Show legends} plotgrid {Grid mode}
-            datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
+            angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
             color {Line colour} pixels {Symbol size} outline {Symbol outline} fill {Symbol fill}
@@ -4177,7 +4207,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my Execute plot inherit {*}$path $value
                 }
                 plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
-                plot.datacoordinates - plot.tracklegendmode {
+                plot.angleunits - plot.datacoordinates - plot.tracklegendmode {
                     my Execute plot configure {*}$path -$key $value
                 }
                 axis.name {
@@ -4192,7 +4222,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my Execute element axis [lindex $path 0] $value -elements [list $element]
                 }
                 element.label - element.followlabel - element.hideplot - element.color - element.linewidth -
-                element.datacoordinates - element.dashes - element.symbol - element.pixels - element.outline - element.fill {
+                element.angleunits - element.datacoordinates - element.dashes - element.symbol -
+                element.pixels - element.outline - element.fill {
                     my Execute element configure {*}$path -$key $value
                 }
                 element.selected {
@@ -7058,6 +7089,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                 -showplotlegend {
                     Control the visibility of shared and local legends.
                 }
+                -angleunits {
+                    Default units for polar angle input and closest results. Choose radians or degrees.
+                }
                 -datacoordinates {
                     Default interpretation of real pairs on Polar plots, cartesian or polar.
                 }
@@ -7077,7 +7111,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
     method InitializeGraphPreferences {} {
         # Initialise the shared preferences before a panel or window applies its options.
         set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -tracklegendmode global\
-                                      -plotgrid default -tracelabelformat full -datacoordinates cartesian]
+                                      -plotgrid default -tracelabelformat full -datacoordinates cartesian -angleunits radians]
     }
     property showplottitles -get {
         return [dict get $GraphPreferences -showplottitles]
@@ -7088,6 +7122,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         return [dict get $GraphPreferences -showplotlegend]
     } -set {
         my SetGraphPreference -showplotlegend $value
+    }
+    property angleunits -get {
+        return [dict get $GraphPreferences -angleunits]
+    } -set {
+        my SetGraphPreference -angleunits $value
     }
     property datacoordinates -get {
         return [dict get $GraphPreferences -datacoordinates]
@@ -7119,6 +7158,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
             -plotgrid {
                 if {$value ni {default on off}} {
                     return -code error {Expected default, on or off for -plotgrid}
+                }
+            }
+            -angleunits {
+                if {$value ni {radians degrees}} {
+                    error {Expected radians or degrees for -angleunits}
                 }
             }
             -datacoordinates {
@@ -7472,7 +7516,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         dict set GraphPreferences $key $value
         foreach w [my plotWindows] {
-            if {$key eq {-datacoordinates} && [$w configure -type] ne {polar}} {
+            if {$key in {-datacoordinates -angleunits} && [$w configure -type] ne {polar}} {
                 continue
             }
             if {![$w configure -inheritpreferences]} {
@@ -8077,12 +8121,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[dict exists $options -tracelabelformat] && [llength [$Graph element names]]} {
             my UpdateTraceLabels [dict get $settings -tracelabelformat] {*}$args
         }
-        if {[dict exists $options -datacoordinates] && [my configure -type] eq {polar}} {
-            set mode [dict get $settings -datacoordinates]
+        if {[my configure -type] eq {polar} &&
+                ([dict exists $options -datacoordinates] || [dict exists $options -angleunits])} {
             foreach element [$Graph element names] {
-                if {[my CoordinatePolicy $element] eq {auto} &&
-                        [$Graph element cget $element -datacoordinates] ne $mode} {
-                    $Graph element configure $element -datacoordinates $mode
+                set edits {}
+                foreach field {datacoordinates angleunits} {
+                    if {[dict exists $options -$field] && [my CoordinatePolicy $element $field] eq {auto} &&
+                            [$Graph element cget $element -$field] ne [dict get $settings -$field]} {
+                        dict set edits -$field [dict get $settings -$field]
+                    }
+                }
+                if {[dict size $edits]} {
+                    $Graph element configure $element {*}$edits
                 }
             }
         }
@@ -8136,9 +8186,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[my configure -type] eq {polar}} {
             menu $menu.coordinates -tearoff 0
             $menu add cascade -label {Data coordinates} -menu $menu.coordinates
-            foreach {mode label} {cartesian {Cartesian (X, Y)} polar {Polar (angle in radians, radius)}} {
+            foreach {mode label} {cartesian {Cartesian (X, Y)} polar {Polar (angle, radius)}} {
                 $menu.coordinates add radiobutton -label $label -value $mode -variable [my varname GraphMenu](coordinates)\
                         -command [namespace code [list my EditGraphPreference coordinates]]
+            }
+            menu $menu.units -tearoff 0
+            $menu add cascade -label {Angle units} -menu $menu.units
+            foreach units {radians degrees} {
+                $menu.units add radiobutton -label [string totitle $units] -value $units\
+                        -variable [my varname GraphMenu](units) -command [namespace code [list my EditGraphPreference units]]
             }
         }
         if {[my configure -type] eq {trackgraph}} {
@@ -8182,6 +8238,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set display [my GraphRendering]
         set GraphMenu(title) [dict get $display titlevisible]
         set GraphMenu(grid) [dict get $display gridvisible]
+        set GraphMenu(units) [my configure -angleunits]
         set GraphMenu(coordinates) [my configure -datacoordinates]
         set GraphMenu(labels) [my configure -tracelabelformat]
         set GraphMenu(mode) [my configure -tracklegendmode]
@@ -8207,7 +8264,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  key - Selected menu variable.
         set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
                                       grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
-                                      coordinates -datacoordinates} $key]
+                                      coordinates -datacoordinates units -angleunits} $key]
         set value $GraphMenu($key)
         if {$key eq {grid}} {
             set value [expr {$value ? {on} : {off}}]
@@ -9232,15 +9289,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $menu entryconfigure $index -state [expr {$enabled ? {normal} : {disabled}}]
         }
     }
-    method CoordinatePolicy {element} {
-        # Read the inheritance policy, leaving the effective value in RBC.
+    method CoordinatePolicy {element field} {
+        # Read one polar override without duplicating RBC settings.
         #  element - Graph-local waveform name.
-        # Returns: Empty for unsupported inputs, auto or the explicit mode.
-        if {[my configure -type] ne {polar} || [$Graph element cget $element -cdata] ne {}} {
+        #  field - datacoordinates for real pairs or angleunits for all polar elements.
+        # Returns: Empty for unsupported inputs, auto or the explicit setting.
+        if {[my configure -type] ne {polar} ||
+                ($field eq {datacoordinates} && [$Graph element cget $element -cdata] ne {})} {
             return {}
         }
-        if {{datacoordinates} in [dict getdef $ElementOverrides $element {}]} {
-            return [$Graph element cget $element -datacoordinates]
+        if {$field in [dict getdef $ElementOverrides $element {}]} {
+            return [$Graph element cget $element -$field]
         }
         return auto
     }
@@ -9251,10 +9310,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Returns: Inspector fields for this element and its normal automatic pen.
         set fields [dict getdef $ElementOverrides $element {}]
         set result [dict create followlabel [expr {{label} ni $fields}]]
-        set policy [my CoordinatePolicy $element]
-        if {$policy ne {}} {
-            dict set result coordinatepolicy $policy
-            dict set result datacoordinates [$Graph element cget $element -datacoordinates]
+        foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy} {
+            set policy [my CoordinatePolicy $element $field]
+            if {$policy ne {}} {
+                dict set result $key $policy
+                dict set result $field [$Graph element cget $element -$field]
+            }
         }
         set pen [$Graph element cget $element -pen]
         if {[regexp {^auto[1-9][0-9]*$} $pen]} {
@@ -9335,7 +9396,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             error {Supply -label and -followlabel separately}
         }
         set uses {}
-        if {[dict size [dict remove $options label followlabel hideplot datacoordinates]]} {
+        if {[dict size [dict remove $options label followlabel hideplot datacoordinates angleunits]]} {
             foreach name [$Graph element names] {
                 dict incr uses [$Graph element cget $name -pen]
             }
@@ -9343,8 +9404,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set plans {}
         foreach element $elements {
             set edits $options
-            if {$reset && [my CoordinatePolicy $element] ne {}} {
-                dict set edits datacoordinates auto
+            if {$reset} {
+                foreach field {datacoordinates angleunits} {
+                    if {[my CoordinatePolicy $element $field] ne {}} {
+                        dict set edits $field auto
+                    }
+                }
             }
             dict set plans $element [my PrepareElementEdit $element $edits $uses]
         }
@@ -9414,21 +9479,24 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
             }
         }
-        if {[dict exists $options datacoordinates]} {
-            if {[my CoordinatePolicy $element] eq {}} {
-                error {Data coordinates require a real X/Y pair on a polar plot}
+        foreach field {datacoordinates angleunits} {
+            if {![dict exists $options $field]} {
+                continue
             }
-            set fields [lsearch -all -inline -not -exact $fields datacoordinates]
-            set mode [dict get $options datacoordinates]
-            if {$mode eq {auto}} {
-                set mode [my configure -datacoordinates]
+            if {[my CoordinatePolicy $element $field] eq {}} {
+                error "Option -$field is unavailable for this waveform"
+            }
+            set fields [lsearch -all -inline -not -exact $fields $field]
+            set value [dict get $options $field]
+            if {$value eq {auto}} {
+                set value [my configure -$field]
             } else {
-                my ValidatePreference -datacoordinates $mode
-                lappend fields datacoordinates
+                my ValidatePreference -$field $value
+                lappend fields $field
             }
-            dict set changes -datacoordinates $mode
+            dict set changes -$field $value
         }
-        set edits [dict remove $options label followlabel hideplot datacoordinates]
+        set edits [dict remove $options label followlabel hideplot datacoordinates angleunits]
         if {[dict size $edits]} {
             set pen [$Graph element cget $element -pen]
             set defaults [my AutoPenStyle $pen]
@@ -9871,6 +9939,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 if {[my configure -type] eq {polar}} {
                     lappend coordinates -datacoordinates [my configure -datacoordinates]
                 }
+            }
+            if {[my configure -type] eq {polar}} {
+                lappend coordinates -angleunits [my configure -angleunits]
             }
             $Graph element create $element -label $label {*}$coordinates -pen $pen {*}$mapping
         } on error {message options} {

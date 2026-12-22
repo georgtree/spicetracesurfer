@@ -6586,6 +6586,82 @@ test polarPolicy-1.2 {mixed polar selection supports common properties and reset
     removeFile mixedPolar.csv
 } -result [list 1 1 1 1 Custom diamond {} {{element reset {Plot 2} -elements {line1 line2}}} 1 auto polar cartesian 1]
 
+test polarUnits-1.1 {polar input and closest units inherit independently of the coordinate mode and replay} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory unitsReplay]
+    ::app::record start
+    ::app::data open [makeFile "theta,r\n90,2\n180,1\n270,3" angles.csv]
+    ::app::prefs set -polarDataCoordinates polar -polarAngleUnits degrees
+    set p [::app::plot add -type polar]
+    set w [::app::plotWindow $p]
+    set g [$w subwidget graph]
+    set e [::app::trace add $p {angles.csv r}]
+    set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+    update
+} -body {
+    lassign [$g transform 0 2] x y
+    set hit [::app::view closest $p [expr {round($x)}] [expr {round($y)}] -interpolate false -halo 10]
+    set result [list [dict get $hit angleUnits] [format %.1f [dict get $hit angle]] \
+            [::app::element configure $p $e -angleunits] [::app::plot configure $p -angleunits]]
+    ::app::session properties element $p $e
+    update
+    lappend result [dict get [::app::session propertyinfo angleunits] choices]
+    ::app::session editproperty angleunits
+    ::app::session commitproperty degrees
+    update
+    uplevel #0 [$menu cget -postcommand]
+    [$menu entrycget {Angle units} -menu] invoke Radians
+    update
+    lappend result [lrange [::app::record commands] end-1 end] [::app::propertyValue angleunits] \
+            [dict get [::app::element info $p $e] angleunits] [::app::element configure $p $e -datacoordinates]
+    ::app::element configure $p $e -angleunits auto
+    lappend result [$g element cget $e -angleunits] [[$g element cget $e -xdata] index 0]
+    ::app::plot inherit $p true
+    lappend result [$g element cget $e -angleunits]
+    ::app::prefs set -polarAngleUnits radians
+    lappend result [$g element cget $e -angleunits] [::integration::replay [file join $dir run.tcl]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory unitsReplay
+    removeFile angles.csv
+} -result [list degrees 90.0 auto degrees {auto radians degrees} \
+        {{element configure {Plot 2} line1 -angleunits degrees} {plot configure {Plot 2} -angleunits radians}} \
+        degrees degrees auto radians 90.0 degrees radians {}]
+
+test polarUnits-1.2 {complex polar closest follows units while the sweep and samples stay bound} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "t,z\n1,0 2\n2,1 0\n3,0 -2" anglesComplex.csv]
+    set p [::app::plot add -type polar]
+    set w [::app::plotWindow $p]
+    set g [$w subwidget graph]
+    set e [::app::trace add $p {anglesComplex.csv z}]
+    set vectors [$w elementVectors $e]
+    ::app::session properties plot $p
+    update
+} -body {
+    set result [list [::app::propertyValue angleunits]]
+    ::app::session editproperty angleunits
+    ::app::session commitproperty degrees
+    update
+    foreach value {auto radians} {
+        ::app::element configure $p $e -angleunits $value
+        update
+        lassign [$g transform 0 2] x y
+        set hit [::app::view closest $p [expr {round($x)}] [expr {round($y)}] -interpolate false -halo 10]
+        lappend result [dict get $hit angleUnits] [format %.4f [dict get $hit angle]] [dict get $hit param]
+    }
+    ::app::element reset $p -elements [list $e]
+    ::app::record start
+    lappend result [::app::element configure $p $e -angleunits] [$g element cget $e -angleunits] \
+            [expr {[$w elementVectors $e] eq $vectors}] [catch {::app::element configure $p $e -angleunits turns}] \
+            [catch {::app::plot configure {Plot 1} -angleunits degrees}] [::app::record stop]
+} -cleanup {
+    ::app::cleanup
+    removeFile anglesComplex.csv
+} -result {radians degrees 90.0000 1.0 radians 1.5708 1.0 auto degrees 1 1 1 {}}
+
 test phaseUnits-1.1 {unit changes preserve samples, coordinate bindings and unit-specific phase axes} \
         -constraints displayAvailable -setup {
     ::app::setup
