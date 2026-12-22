@@ -885,6 +885,11 @@ namespace eval ::spicetracesurfer::gui {
         and height. Drag the right edge of either heading or use `session propertycolumn`
         to set its width in pixels. Value fills spare space until explicitly sized. Manual
         widths survive edits and theme changes. Displaying a new sheet remeasures both columns.
+        Double-click the shared separator to fit Property or the right edge of Value to fit Value.
+        This restores automatic sizing for that column only, just like `-width auto`. The width
+        query returns the measured pixels before Value stretches into spare space.
+        Alt+double-click (Option on Aqua) either heading or the table body to fit both
+        columns at once, just like `session propertyautofit`.
         Navigation and table sizing are transient and excluded from recordings.
 
         ```tcl
@@ -892,6 +897,8 @@ namespace eval ::spicetracesurfer::gui {
         session propertyactivate title
         session propertysee plotgrid
         session propertycolumn property -width 150
+        session propertycolumn property -width auto
+        session propertyautofit
         session propertyview y scroll 1 pages
         session propertyview x moveto 0
         ```
@@ -6900,8 +6907,13 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             $Table window configure 0,$id -window $heading -sticky nsew -padx 0 -pady 0
             bind $heading <Motion> [namespace code {my HeadingCursor %W %x}]
             bind $heading <ButtonPress-1> [namespace code {my BeginResize %W %x %X}]
+            bind $heading <Double-Button-1> [namespace code {my FitColumn %W %x}]
             bind $heading <B1-Motion> [namespace code {my ResizeColumn %X}]
             bind $heading <ButtonRelease-1> [namespace code {set ColumnDrag {}; my HeadingCursor %W %x}]
+        }
+        set modifier [expr {[tk windowingsystem] eq {aqua} ? "Option" : "Alt"}]
+        foreach target [list $Table $Table.property $Table.value] {
+            bind $target <$modifier-Double-Button-1> [namespace code {my FitColumns; break}]
         }
         bind $Viewport <Configure> [namespace code {my FitTable}]
         ttk::frame $w.corner
@@ -7021,6 +7033,24 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             set ColumnDrag [list $column $rootX [winfo width $Table.$column]]
         }
     }
+    method FitColumns {} {
+        # Restore both automatic widths in one measurement and cancel a pending separator drag.
+        # Returns: Requested pixel widths before Value stretches into spare space.
+        set ColumnDrag {}
+        set ManualWidths {}
+        my MeasureTable
+        return [dict create property [my SheetColumn {column property}] value [my SheetColumn {column value}]]
+    }
+    method FitColumn {heading x} {
+        # Restore automatic sizing only when the double-click hits a separator.
+        #  heading - Embedded heading label.
+        #  x - Local pointer coordinate.
+        set ColumnDrag {}
+        set column [my HeadingCursor $heading $x]
+        if {$column ne {}} {
+            my SheetColumn [dict create column $column width auto]
+        }
+    }
     method ResizeColumn {rootX} {
         # Use screen coordinates so scrolling the canvas cannot change the drag distance.
         #  rootX - Current pointer position on screen.
@@ -7110,17 +7140,23 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
     }
     method SheetColumn {opts} {
         # Read or set a TkTable pixel width and keep the canvas scroll region in sync.
-        #  opts - Column name and optional requested width.
-        set id [expr {[dict get $opts column] eq {value}}]
+        #  opts - Column name and optional pixel width or auto to resume content sizing.
+        set column [dict get $opts column]
+        set id [expr {$column eq {value}}]
         if {[dict exists $opts width]} {
             set width [dict get $opts width]
-            if {$width < 1 || $width > 32767} {
-                error {Expected width from 1 to 32767 pixels}
+            if {$width eq {auto}} {
+                dict unset ManualWidths $column
+                my MeasureTable
+            } else {
+                if {![string is integer -strict $width] || $width < 1 || $width > 32767} {
+                    error {Expected width from 1 to 32767 pixels or auto}
+                }
+                dict set ManualWidths $column $width
+                $Table width $id -$width
+                set NaturalWidth [expr {abs([$Table width 0]) + abs([$Table width 1])}]
+                my FitTable
             }
-            dict set ManualWidths [dict get $opts column] $width
-            $Table width $id -$width
-            set NaturalWidth [expr {abs([$Table width 0]) + abs([$Table width 1])}]
-            my FitTable
         }
         return [expr {abs([$Table width $id])}]
     }

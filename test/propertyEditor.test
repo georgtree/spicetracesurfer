@@ -24,6 +24,14 @@ namespace eval ::sheettest {
         # The two permanent title cells are independent of temporary editing windows.
         return [lsearch -all -inline -not -glob [$table window names] {0,*}]
     }
+    proc doubleClick {heading x time {modifier {}}} {
+        foreach timestamp [list $time [expr {$time + 100}]] {
+            foreach event {ButtonPress ButtonRelease} {
+                event generate $heading <${modifier}$event-1> -x $x -y 8 -time $timestamp
+            }
+        }
+        update
+    }
     proc drag {heading delta} {
         set x [expr {[winfo width $heading] - 2}]
         event generate $heading <ButtonPress-1> -x $x -y 8
@@ -92,6 +100,54 @@ test propertyEditor-1.1-headings {native heading styling and draggable widths fo
 } -cleanup {
     destroy .sheet .reference
 } -result {{0,0 0,1} Treeview.Heading Treeview.Heading 1 1 1 1 410 1 1 1}
+
+test propertyEditor-1.1-autofit {double-click fits just the targeted column and ignores heading text} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+    set call ::spicetracesurfer::gui::commands::Call
+    set property [$call .sheet SheetColumn {column property}]
+    set value [$call .sheet SheetColumn {column value}]
+    $call .sheet SheetColumn {column property width 45}
+    $call .sheet SheetColumn {column value width 55}
+    update
+} -body {
+    ::sheettest::doubleClick $t.property 20 1000
+    set result [list [winfo width $t.property]]
+    ::sheettest::doubleClick $t.value 1 2000
+    lappend result [expr {[winfo width $t.property] == $property}] [winfo width $t.value]
+    $call .sheet SheetColumn {column property width 48}
+    update
+    ::sheettest::doubleClick $t.value 53 3000
+    lappend result [winfo width $t.property] [expr {[$call .sheet SheetColumn {column value}] == $value}] \
+            [expr {[winfo width $t.value] > 55}]
+    ::sheettest::doubleClick $t.property 46 4000
+    lappend result [expr {[winfo width $t.property] == $property}] $::submitted
+} -cleanup {
+    destroy .sheet
+} -result {45 1 55 48 1 1 1 {}}
+
+test propertyEditor-1.1-both {Alt/Option double-click fits both columns on headings, separator and body} \
+        -constraints displayAvailable -setup {
+    set t [::sheettest::setup]
+    set call ::spicetracesurfer::gui::commands::Call
+    set property [$call .sheet SheetColumn {column property}]
+    set value [$call .sheet SheetColumn {column value}]
+    set key [expr {[tk windowingsystem] eq {aqua} ? "Option" : "Alt"}]
+} -body {
+    set result {}
+    foreach target [list $t.property $t.value $t $t.property] x {46 25 20 20} \
+            time {1000 2000 3000 4000} {
+        $call .sheet SheetColumn {column property width 48}
+        $call .sheet SheetColumn {column value width 50}
+        update
+        ::sheettest::doubleClick $target $x $time $key-
+        lappend result [expr {[$call .sheet SheetColumn {column property}] == $property &&
+                [$call .sheet SheetColumn {column value}] == $value}]
+    }
+    lappend result [::sheettest::editors $t] $::submitted
+} -cleanup {
+    destroy .sheet
+} -result {1 1 1 1 {} {}}
 
 test propertyEditor-1.2 {keyboard editing, rejection and successful retry in the same embedded window} \
         -constraints displayAvailable -setup {

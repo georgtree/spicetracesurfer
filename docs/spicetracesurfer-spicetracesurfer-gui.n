@@ -27,6 +27,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ addTrace\fP \fItrace\fP
 .br
+\fBDATAPANELOBJ AlignScrollbar\fP
+.br
 \fBDATAPANELOBJ BeginColumnGesture\fP \fIx y\fP
 .br
 \fBDATAPANELOBJ CloseEditor\fP
@@ -132,6 +134,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBFILTERCOMBOBOXOBJ ReadVariable\fP \fI?args?\fP
 .br
 \fBFILTERCOMBOBOXOBJ Search\fP \fI?args?\fP
+.br
+\fBFILTERCOMBOBOXOBJ SelectDraft\fP
 .br
 \fBFILTERCOMBOBOXOBJ set\fP \fIvalue\fP
 .br
@@ -569,6 +573,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ ActiveField\fP
 .br
+\fBPROPERTYEDITOROBJ BeginResize\fP \fIheading x rootX\fP
+.br
 \fBPROPERTYEDITOROBJ cancel\fP
 .br
 \fBPROPERTYEDITOROBJ CanReset\fP
@@ -595,7 +601,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ FilterChoices\fP \fIopts\fP
 .br
+\fBPROPERTYEDITOROBJ FitColumn\fP \fIheading x\fP
+.br
+\fBPROPERTYEDITOROBJ FitColumns\fP
+.br
 \fBPROPERTYEDITOROBJ FitTable\fP
+.br
+\fBPROPERTYEDITOROBJ HeadingCursor\fP \fIheading x\fP
 .br
 \fBPROPERTYEDITOROBJ InputValue\fP
 .br
@@ -606,6 +618,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPROPERTYEDITOROBJ refreshStyle\fP
 .br
 \fBPROPERTYEDITOROBJ ResetSheet\fP
+.br
+\fBPROPERTYEDITOROBJ ResizeColumn\fP \fIrootX\fP
 .br
 \fBPROPERTYEDITOROBJ SheetColumn\fP \fIopts\fP
 .br
@@ -1878,8 +1892,15 @@ replayable\&. File contents, selections, clipboard contents and namespace change
 .PP
 session propertyactive returns a field key\&. Use session propertysee to reveal a
 row without starting an edit\&. Explicit activation cancels the current draft like a click\&.
-Read-only fields support both operations\&. Column widths are requested pixels\&. Value
-stretches into spare space, and displaying a new sheet remeasures both columns\&.
+Read-only fields support both operations\&. The fixed headings use the Data tree's theme
+and height\&. Drag the right edge of either heading or use session propertycolumn
+to set its width in pixels\&. Value fills spare space until explicitly sized\&. Manual
+widths survive edits and theme changes\&. Displaying a new sheet remeasures both columns\&.
+Double-click the shared separator to fit Property or the right edge of Value to fit Value\&.
+This restores automatic sizing for that column only, just like -width auto\&. The width
+query returns the measured pixels before Value stretches into spare space\&.
+Alt+double-click (Option on Aqua) either heading or the table body to fit both
+columns at once, just like session propertyautofit\&.
 Navigation and table sizing are transient and excluded from recordings\&.
 .PP
 .RS 4n
@@ -1888,6 +1909,8 @@ session properties plot {Plot 1}
 session propertyactivate title
 session propertysee plotgrid
 session propertycolumn property -width 150
+session propertycolumn property -width auto
+session propertyautofit
 session propertyview y scroll 1 pages
 session propertyview x moveto 0
 .fi
@@ -3245,6 +3268,9 @@ Insert the source and its traces, using intermediate raw plot rows when present\
 addTrace
 Insert a trace beneath its owner and display its metadata and optional axis name\&.
 .TP
+AlignScrollbar
+Start the scrollbar below the fixed heading and the tree field's top border\&.
+.TP
 BeginColumnGesture
 Remember the pre-drag value before the Treeview class binding runs\&.
 .TP
@@ -3416,6 +3442,16 @@ Insert a trace beneath its owner and display its metadata and optional axis name
 .TP
 trace
 Trace object command\&.
+.RE
+.PP
+.RS -4n
+\fBAlignScrollbar\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Start the scrollbar below the fixed heading and the tree field's top border\&.
+.RS 4n
+\fBDATAPANELOBJ AlignScrollbar\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -3975,6 +4011,9 @@ or calling set or current index updates the variable\&. get reads the field
 during a search, while draft reads the last accepted label\&. Typing, filtering
 and dismissing the popup never publish the pattern\&.
 .PP
+Only the focused field selects its draft for replacement\&. Moving focus away
+clears the text selection without changing the draft or filter\&.
+.PP
 Return accepts a highlighted match after typing or navigating\&. Escape and Tab
 dismiss the popup and restore any previous grab\&. A user selection emits
 <<ComboboxSelected>>\&. The host decides when to commit it\&.
@@ -4047,6 +4086,9 @@ Reflect external writes without publishing a second write\&.
 .TP
 Search
 Filter live edits including paste and deletion\&.
+.TP
+SelectDraft
+Select the displayed draft for typing only in the active field\&.
 .TP
 \fIset\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
 Stage the initial display label, which may be outside the list\&.
@@ -4346,6 +4388,16 @@ Filter live edits including paste and deletion\&.
 .TP
 args
 Text variable trace arguments\&.
+.RE
+.PP
+.RS -4n
+\fBSelectDraft\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Select the displayed draft for typing only in the active field\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ SelectDraft\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -9159,6 +9211,9 @@ Destructor for the class\&.
 ActiveField
 Resolve the current table row to a key without exposing numeric indices\&.
 .TP
+BeginResize
+Capture the displayed width, including any spare space occupied by Value\&.
+.TP
 cancel
 Removing the embedded window also destroys the temporary ttk editor\&.
 .TP
@@ -9198,8 +9253,17 @@ Return public row keys in display order\&.
 FilterChoices
 Query or set the filter for the active dropdown\&.
 .TP
+FitColumn
+Restore automatic sizing only when the double-click hits a separator\&.
+.TP
+FitColumns
+Restore both automatic widths in one measurement and cancel a pending separator drag\&.
+.TP
 FitTable
 Fill the viewport when the two columns fit and scroll the excess otherwise\&.
+.TP
+HeadingCursor
+Resolve either side of the shared separator and the outer edge of Value\&.
 .TP
 InputValue
 Keep transient filter text out of inspection, validation and recording\&.
@@ -9215,6 +9279,9 @@ Match the classic table and its selection tags to the current ttk palette and fo
 .TP
 ResetSheet
 Discard any draft before restoring the inspected object\&.
+.TP
+ResizeColumn
+Use screen coordinates so scrolling the canvas cannot change the drag distance\&.
 .TP
 SheetColumn
 Read or set a TkTable pixel width and keep the canvas scroll region in sync\&.
@@ -9267,6 +9334,29 @@ Resolve the current table row to a key without exposing numeric indices\&.
 .RS 4n
 \fBPROPERTYEDITOROBJ ActiveField\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBBeginResize\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Capture the displayed width, including any spare space occupied by Value\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ BeginResize\fP \fIheading x rootX\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+heading
+Embedded heading label\&.
+.TP
+x
+Local pointer coordinate\&.
+.TP
+rootX
+Screen coordinate at the start of the drag\&.
 .RE
 .PP
 .RS -4n
@@ -9490,6 +9580,40 @@ Optional pattern or a visible flag requesting the matching public keys\&.
 .RE
 .PP
 .RS -4n
+\fBFitColumn\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Restore automatic sizing only when the double-click hits a separator\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ FitColumn\fP \fIheading x\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+heading
+Embedded heading label\&.
+.TP
+x
+Local pointer coordinate\&.
+.RE
+.PP
+.RS -4n
+\fBFitColumns\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Restore both automatic widths in one measurement and cancel a pending separator drag\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ FitColumns\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Requested pixel widths before Value stretches into spare space\&.
+.PP
+.RS -4n
 \fBFitTable\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
@@ -9497,6 +9621,26 @@ Fill the viewport when the two columns fit and scroll the excess otherwise\&.
 .RS 4n
 \fBPROPERTYEDITOROBJ FitTable\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBHeadingCursor\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Resolve either side of the shared separator and the outer edge of Value\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ HeadingCursor\fP \fIheading x\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+heading
+Embedded heading label\&.
+.TP
+x
+Local pointer coordinate\&.
 .RE
 .PP
 .RS -4n
@@ -9560,6 +9704,23 @@ Discard any draft before restoring the inspected object\&.
 .RE
 .PP
 .RS -4n
+\fBResizeColumn\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Use screen coordinates so scrolling the canvas cannot change the drag distance\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ ResizeColumn\fP \fIrootX\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+rootX
+Current pointer position on screen\&.
+.RE
+.PP
+.RS -4n
 \fBSheetColumn\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
@@ -9573,7 +9734,7 @@ Read or set a TkTable pixel width and keep the canvas scroll region in sync\&.
 .RS 4n
 .TP
 opts
-Column name and optional requested width\&.
+Column name and optional pixel width or auto to resume content sizing\&.
 .RE
 .PP
 .RS -4n

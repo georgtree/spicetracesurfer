@@ -2223,7 +2223,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {element configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy} 1 1]
 
@@ -4532,13 +4532,21 @@ test parity-5.1 {navigate and resize the live property sheet without committing 
     set result [list [::app::session propertyactive] [::app::session propertydraft] \
             [catch {::app::session propertyactivate missing}]]
     ::app::session propertyactivate plotgrid
+    set initial [::app::session propertycolumn property]
+    set value [::app::session propertycolumn value]
     ::app::session propertycolumn property -width 600
     update
     lappend result [::app::session propertyactive] [catch {::app::session propertydraft}] \
             [::app::session propertycolumn property] [llength [::app::session propertyview y scroll 1 pages]] \
             [expr {[lindex [::app::session propertyview x moveto 0.4] 0] > 0}] \
-            [catch {::app::session propertyview x scroll 1.2 units}] [::app::record stop]
-} -cleanup ::app::cleanup -result {title local 1 plotgrid 1 600 2 1 1 {}}
+            [catch {::app::session propertyview x scroll 1.2 units}] \
+            [catch {::app::session propertycolumn property -width bad}] \
+            [expr {[::app::session propertycolumn property -width auto] == $initial}]
+    ::app::session propertycolumn property -width 48
+    ::app::session propertycolumn value -width 50
+    lappend result [expr {[::app::session propertyautofit] eq [dict create property $initial value $value]}] \
+            [::app::record stop]
+} -cleanup ::app::cleanup -result {title local 1 plotgrid 1 600 2 1 1 1 1 1 {}}
 
 test parity-6.1 {tree commands use visible rows and displayed column order} -constraints displayAvailable -setup {
     ::app::setup

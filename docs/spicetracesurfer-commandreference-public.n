@@ -395,9 +395,11 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession propertyactive\fP
 .br
+\fBsession propertyautofit\fP
+.br
 \fBsession propertychoices\fP
 .br
-\fBsession propertycolumn\fP \fIcolumn ?-width pixels?\fP
+\fBsession propertycolumn\fP \fIcolumn ?-width pixels|auto?\fP
 .br
 \fBsession propertydraft\fP \fI?value?\fP
 .br
@@ -5054,6 +5056,9 @@ Reveal and activate a property without opening an editor\&.
 \fIpropertyactive\fP
 Return the active row key or an empty string\&.
 .TP
+\fIpropertyautofit\fP
+Fit both columns of the current sheet to their headings and contents\&.
+.TP
 \fIpropertychoices\fP
 Read the matching public keys of the active property dropdown\&.
 .TP
@@ -5450,6 +5455,20 @@ Return the active row key or an empty string\&.
 .RE
 .PP
 .RS -4n
+\fBsession propertyautofit\fR (::commandReference::public)
+.RE
+.PP
+Fit both columns of the current sheet to their headings and contents\&.
+.RS 4n
+\fBsession propertyautofit\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Requested pixel widths keyed by property and value, before stretching\&.
+.PP
+.RS -4n
 \fBsession propertychoices\fR (::commandReference::public)
 .RE
 .PP
@@ -5469,7 +5488,7 @@ Choice keys in display order\&. Use propertyinfo for the complete list\&.
 .PP
 Read or adjust the requested column width on this sheet\&.
 .RS 4n
-\fBsession propertycolumn\fP \fIcolumn ?-width pixels?\fP
+\fBsession propertycolumn\fP \fIcolumn ?-width pixels|auto?\fP
 .br
 .RE
 .PP
@@ -5480,8 +5499,12 @@ column
 Column name\&.
 .TP
 -width value
-Width in pixels\&.
+Width in pixels or auto to fit the heading and all rows\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+Requested width in pixels before stretching\&.
 .PP
 .RS -4n
 \fBsession propertydraft\fR (::commandReference::public)

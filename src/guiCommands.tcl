@@ -530,6 +530,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         propertyactivate  PropertyActivate        interface
         propertysee       PropertySee             interface
         propertycolumn    PropertyColumn          interface
+        propertyautofit   PropertyAutoFit         interface
         propertyview      PropertyView            interface
     }
 
@@ -562,16 +563,26 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     proc PropertyColumn {session args} {
         # Read or adjust the requested column width on this sheet.
         #  column - Column name.
-        #  -width value - Width in pixels.
+        #  -width value - Width in pixels or `auto` to fit the heading and all rows.
         #
-        # Synopsis: column ?-width pixels?
+        # Synopsis: column ?-width pixels|auto?
+        # Returns: Requested width in pixels before stretching.
         set opts [Parse {session propertycolumn} {Read or adjust the requested column width on this sheet} {
             {column -enum {property value} -help {Column name}}
-            {-width= -type integer -help {Width in pixels}}
+            {-width= -help {Width in pixels or auto to restore automatic sizing}}
         } $args]
         Call $session PropertyAddress
         set editor [Widget $session properties]
         return [Call $editor SheetColumn $opts]
+    }
+
+    proc PropertyAutoFit {session args} {
+        # Fit both columns of the current sheet to their headings and contents.
+        #
+        # Returns: Requested pixel widths keyed by property and value, before stretching.
+        Parse {session propertyautofit} {Restore automatic sizing for both property columns} {} $args
+        Call $session PropertyAddress
+        return [Call [Widget $session properties] FitColumns]
     }
 
     proc PropertyView {session args} {
