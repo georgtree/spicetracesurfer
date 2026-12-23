@@ -3491,8 +3491,8 @@ RBC calls bypass this policy. Use the plot window properties for edits that shou
 inheritance. Theme changes, automatic pen colours and named fonts remain independent of this flag.</p>
 <section id="screen-renderer">
 <span id="r-spicetracesurfer-gui-screen-renderer"></span><span id="r-3a3aspicetracesurfer3a3aguiqzscreen20renderer"></span><h4>Screen renderer<a class="headerlink" href="#screen-renderer" title="Link to this heading"></a></h4>
-<p>Choose <strong>Screen renderer</strong> under Preferences · Plots · General. For a single plot, use
-<strong>Graph preferences</strong> · <strong>Renderer</strong> or edit <strong>Renderer</strong> in the Inspector.
+<p>Choose <strong>Screen renderer</strong> under Preferences · Plots · General. For a single plot,
+edit <strong>Renderer</strong> in the Inspector or use <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">-renderer</span> <span class="pre">native</span></code> for native drawing.
 The choice applies to the whole graph, including every track. Cartesian, polar and
 Smith plots all support the same presets. The graph, its waveforms and its current
 view stay in place when the renderer changes.</p>
@@ -3558,7 +3558,7 @@ copies them and resumes propagation. The recorder stores requested presets, so
 <code class="docutils literal notranslate"><span class="pre">default</span></code> adapts to the destination build. An explicit Cairo request on a native-only
 build fails validation without changing preferences or inheritance.</p>
 <p><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"><span class="std std-ref">PlotPreferences</span></a> reads the build default from the RBC option descriptor when a
-graph is constructed. Its renderer list supplies both editors, the menu and command
+graph is constructed. Its renderer list supplies both editors and command
 validation. PlotWindow keeps the initial pair for reset and the requested preset
 for inheritance. Read effective settings directly from RBC through <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">info</span></code>.</p>
 </section>
@@ -3613,9 +3613,9 @@ horizontal row or a larger count for multiple rows. RBC limits the rows to the
 number of entries. The side margins and inside anchors use automatic layout and
 preserve the requested count for the next move to the top or bottom. Placement
 affects only the global legend. Local track legends keep their positions.</p>
-<p><strong>Graph preferences</strong> offers position and row shortcuts. The Inspector and
+<p>Use <strong>Graph preferences</strong> to change the legend position. The Inspector and
 <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code> accept counts from 0 through 10000. A local edit suspends
-inheritance until <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> resumes it. Both UI routes record the same command.</p>
+inheritance until <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">inherit</span></code> resumes it. The Inspector records <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">configure</span></code>.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>polarLegendPosition<span class="w"> </span>top<span class="w"> </span><span class="o">-</span>polarLegendRows<span class="w"> </span><span class="mi">1</span>
 <span class="k">set</span><span class="w"> </span>chart<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>polar<span class="k">]</span>
 <span class="nv">plot</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$chart</span><span class="w"> </span><span class="o">-</span>legendposition<span class="w"> </span>se

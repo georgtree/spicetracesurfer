@@ -1964,8 +1964,8 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Screen renderer
 
-        Choose **Screen renderer** under Preferences · Plots · General. For a single plot, use
-        **Graph preferences** · **Renderer** or edit **Renderer** in the Inspector.
+        Choose **Screen renderer** under Preferences · Plots · General. For a single plot,
+        edit **Renderer** in the Inspector or use `plot configure $p -renderer native` for native drawing.
         The choice applies to the whole graph, including every track. Cartesian, polar and
         Smith plots all support the same presets. The graph, its waveforms and its current
         view stay in place when the renderer changes.
@@ -2009,7 +2009,7 @@ namespace eval ::spicetracesurfer::gui {
         build fails validation without changing preferences or inheritance.
 
         [PlotPreferences] reads the build default from the RBC option descriptor when a
-        graph is constructed. Its renderer list supplies both editors, the menu and command
+        graph is constructed. Its renderer list supplies both editors and command
         validation. PlotWindow keeps the initial pair for reset and the requested preset
         for inheritance. Read effective settings directly from RBC through `plot info`.
 
@@ -2040,9 +2040,9 @@ namespace eval ::spicetracesurfer::gui {
         preserve the requested count for the next move to the top or bottom. Placement
         affects only the global legend. Local track legends keep their positions.
 
-        **Graph preferences** offers position and row shortcuts. The Inspector and
+        Use **Graph preferences** to change the legend position. The Inspector and
         `plot configure` accept counts from 0 through 10000. A local edit suspends
-        inheritance until `plot inherit` resumes it. Both UI routes record the same command.
+        inheritance until `plot inherit` resumes it. The Inspector records `plot configure`.
 
         ```tcl
         prefs set -polarLegendPosition top -polarLegendRows 1
@@ -10608,19 +10608,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $menu.position add radiobutton -label $label -value $position -variable [my varname GraphMenu](position)\
                     -command [namespace code {my EditGraphPreference position}]
         }
-        menu $menu.rows -tearoff 0
-        $menu add cascade -label {Legend rows} -menu $menu.rows
-        foreach rows {0 1 2 3 4} label {Automatic {1 (horizontal)} {2 rows} {3 rows} {4 rows}} {
-            $menu.rows add radiobutton -label $label -value $rows -variable [my varname GraphMenu](rows)\
-                    -command [namespace code {my EditGraphPreference rows}]
-        }
-        menu $menu.renderer -tearoff 0
-        $menu add cascade -label Renderer -menu $menu.renderer
-        foreach preset [PlotPreferences renderers] {
-            set label [string map {Cairo- {Cairo }} [string totitle $preset]]
-            $menu.renderer add radiobutton -label $label -value $preset -variable [my varname GraphMenu](renderer)\
-                    -command [namespace code {my EditGraphPreference renderer}]
-        }
         menu $menu.labels -tearoff 0
         $menu add cascade -label {Trace label format} -menu $menu.labels
         foreach format {short plot full} {
@@ -10712,10 +10699,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set GraphMenu(cdataformat) [my configure -cdataformat]
         set GraphMenu(units) [my configure -angleunits]
         set GraphMenu(coordinates) [my configure -datacoordinates]
-        set GraphMenu(renderer) [my configure -renderer]
         set GraphMenu(labels) [my configure -tracelabelformat]
         set GraphMenu(position) [my configure -legendposition]
-        set GraphMenu(rows) [my configure -legendrows]
         set GraphMenu(mode) [my configure -tracklegendmode]
         if {[my configure -type] eq {graph}} {
             set GraphMenu(trackposition) [my configure -tracklegendposition]
@@ -10742,8 +10727,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  key - Selected menu variable.
         set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
                                       trackposition -tracklegendposition trackresize -trackresize trackscroll -trackscroll\
-                                      position -legendposition rows -legendrows\
-                                      renderer -renderer grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
+                                      position -legendposition\
+                                      grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
                                       coordinates -datacoordinates units -angleunits\
                                       smithgrid -smithgrid cdataformat -cdataformat} $key]
         set value $GraphMenu($key)

@@ -2134,7 +2134,7 @@ test legendPlacement-1.2 {menu and inspector edits replay while track legends ke
 } -body {
     uplevel #0 [$m cget -postcommand]
     [$m entrycget {Legend position} -menu] invoke Top
-    [$m entrycget {Legend rows} -menu] invoke {1 (horizontal)}
+    ::app::plot configure $p -legendrows 1
     set result [list [$g legend cget -position] [$g legend cget -rows] [$g track legend $track cget -position]]
     ::app::session properties plot $p
     update
@@ -7611,7 +7611,22 @@ test renderer-1.0 {startup and both reset paths prefer fast Cairo and interactio
     set result
 } -cleanup ::app::cleanup -result [list 1 1 1 [list #101010] #c5cbd4 [list #ffffff] #686868]
 
-test renderer-1.1 {available presets, preference dialog, menu and inspector share a replayable setting} \
+test graphMenu-1.1 {all plot types retain placement and properties without renderer or row submenus} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set result {}
+    foreach p [list {Plot 1} [::app::plot add -type polar] [::app::plot add -type smith]] {
+        set w [::app::plotWindow $p]
+        set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+        uplevel #0 [$menu cget -postcommand]
+        lappend result [$menu type Properties...] [$menu type {Legend position}] \
+                [catch {$menu index Renderer}] [catch {$menu index {Legend rows}}]
+    }
+    set result
+} -cleanup ::app::cleanup -result {command cascade 1 1 command cascade 1 1 command cascade 1 1}
+
+test renderer-1.1 {available presets, preference dialog, commands and inspector share a replayable setting} \
         -constraints displayAvailable -setup {
     ::app::setup
     set dir [makeDirectory rendererReplay]
@@ -7622,8 +7637,6 @@ test renderer-1.1 {available presets, preference dialog, menu and inspector shar
     if {$build eq {cairo}} {
         lappend choices cairo-default cairo-none cairo-gray cairo-fast cairo-good cairo-best
     }
-    set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
-    set renderers [$menu entrycget Renderer -menu]
     ::app::record start
 } -body {
     set startup [expr {$build eq {cairo} ? {cairo-fast} : {default}}]
@@ -7635,8 +7648,7 @@ test renderer-1.1 {available presets, preference dialog, menu and inspector shar
     ::app::prefs draft -plotRenderer native
     ::app::prefs accept
     lappend result [::app::plot configure $p -renderer]
-    uplevel #0 [$menu cget -postcommand]
-    $renderers invoke Default
+    ::app::plot configure $p -renderer default
     ::app::session properties plot $p
     update
     lappend result [::app::propertyValue renderer] [dict get [::app::plot info $p] inheritpreferences] \
@@ -7653,10 +7665,9 @@ test renderer-1.1 {available presets, preference dialog, menu and inspector shar
     ::app::prefs set -plotRenderer native
     lappend result [::app::plot configure $p -renderer]
     if {$build eq {cairo}} {
-        uplevel #0 [$menu cget -postcommand]
-        $renderers invoke {Cairo best}
+        ::app::plot configure $p -renderer cairo-best
         if {[dict get [::app::plot info $p] antialias] ne {best}} {
-            error {Cairo preset menu did not update the live graph}
+            error {Cairo preset did not update the live graph}
         }
     }
     lappend result [::integration::replay [file join $dir renderer.tcl]]

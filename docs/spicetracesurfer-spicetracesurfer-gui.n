@@ -3140,8 +3140,8 @@ inheritance\&. Theme changes, automatic pen colours and named fonts remain indep
 .PP
 \fBScreen renderer\fR
 .PP
-Choose \fBScreen renderer\fP under Preferences · Plots · General\&. For a single plot, use
-\fBGraph preferences\fP · \fBRenderer\fP or edit \fBRenderer\fP in the Inspector\&.
+Choose \fBScreen renderer\fP under Preferences · Plots · General\&. For a single plot,
+edit \fBRenderer\fP in the Inspector or use plot configure $p -renderer native for native drawing\&.
 The choice applies to the whole graph, including every track\&. Cartesian, polar and
 Smith plots all support the same presets\&. The graph, its waveforms and its current
 view stay in place when the renderer changes\&.
@@ -3193,7 +3193,7 @@ default adapts to the destination build\&. An explicit Cairo request on a native
 build fails validation without changing preferences or inheritance\&.
 .PP
 \fIPlotPreferences\fP reads the build default from the RBC option descriptor when a
-graph is constructed\&. Its renderer list supplies both editors, the menu and command
+graph is constructed\&. Its renderer list supplies both editors and command
 validation\&. PlotWindow keeps the initial pair for reset and the requested preset
 for inheritance\&. Read effective settings directly from RBC through plot info\&.
 .PP
@@ -3230,9 +3230,9 @@ number of entries\&. The side margins and inside anchors use automatic layout an
 preserve the requested count for the next move to the top or bottom\&. Placement
 affects only the global legend\&. Local track legends keep their positions\&.
 .PP
-\fBGraph preferences\fP offers position and row shortcuts\&. The Inspector and
+Use \fBGraph preferences\fP to change the legend position\&. The Inspector and
 plot configure accept counts from 0 through 10000\&. A local edit suspends
-inheritance until plot inherit resumes it\&. Both UI routes record the same command\&.
+inheritance until plot inherit resumes it\&. The Inspector records plot configure\&.
 .PP
 .RS 4n
 .nf
