@@ -7987,7 +7987,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set Table [::table $w.table -variable [my varname Cells] -cols 2 -rows 2 -titlerows 1\
                 -width 2 -height 8 -colstretchmode last -selectmode browse -selecttype row\
                 -state disabled -relief flat -borderwidth 0 -highlightthickness 0 -anchor w\
-                -padx 0 -pady 0 -ipadx 4 -resizeborders none -multiline 0\
+                -padx 0 -pady 0 -ipadx 4 -resizeborders none -multiline 0 -drawmode slow\
                 -yscrollcommand [list $w.y set]]
         ttk::label $w.title -anchor w -padding 4 -text {Choose Properties... from a menu}
         $Viewport create window 0 0 -anchor nw -window $Table -tags sheet
