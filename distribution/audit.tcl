@@ -40,6 +40,9 @@ namespace eval ::audit {
             }} {
                 return system
             }
+        } elseif {$base eq {ld-linux-x86-64.so.2}} {
+            # Ubuntu can list the glibc loader as a direct dependency of wish.
+            return system
         } elseif {[regexp {^lib(.+)\.so(\.[0-9]+)*$} $base -> library] && $library in {
             c m dl rt pthread resolv z gcc_s x11 xext xrender xft xss xcb fontconfig freetype
             fribidi harfbuzz cups atk-1.0 atk-bridge-2.0 glib-2.0 gobject-2.0 gio-2.0

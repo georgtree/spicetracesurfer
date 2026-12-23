@@ -24,10 +24,10 @@ foreach {platform status names} {
     windows forbidden {libcairo-2.dll libpixman-1-0.dll libwinpthread-1.dll libgcc_s_seh-1.dll
         libstdc++-6.dll tcl91.dll tcl9tk91.dll msys-2.0.dll {C:\bin\LIBCAIRO-2.DLL}}
     windows review {zlib1.dll}
-    unix system {libc.so.6 libX11.so.6 libfontconfig.so.1 libpthread.so.0
+    unix system {ld-linux-x86-64.so.2 libc.so.6 libX11.so.6 libfontconfig.so.1 libpthread.so.0
         libharfbuzz.so.0 libatk-1.0.so.0 libglib-2.0.so.0}
     unix forbidden {libcairo.so.2 libpixman-1.so.0 libtcl9.1.so libtcl9tk9.1.so /opt/lib/libcairo.so}
-    unix review {libcustom.so.1}
+    unix review {libcustom.so.1 ld-linux-custom.so.2}
 } {
     foreach name $names {
         expect [::audit::policy $platform $name] $status
