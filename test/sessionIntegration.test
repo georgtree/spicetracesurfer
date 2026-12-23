@@ -305,8 +305,8 @@ Values:
     set other [::app::data open [file join $dir b.raw]]
     set tree [::app::tree]
     set graph [::app::graph]
-    ::app::trace add {Plot 1} {a.raw plot0 v(1)}
-    ::app::trace add {Plot 1} {b.raw plot0 v(1)}
+    ::app::waveform add {Plot 1} {a.raw plot0 v(1)}
+    ::app::waveform add {Plot 1} {b.raw plot0 v(1)}
     ::app::waveform configure {Plot 1} line2 -label Custom
     set vector [$graph element cget line1 -ydata]
 } -body {
@@ -735,7 +735,7 @@ test session-2.3 {CSV menu insertion follows the target tab and refreshes existi
 } -cleanup ::app::cleanup -result [list 1 {sample.csv · signal} signal 1]
 
 foreach state {docked floating} {
-    test session-2.4-$state "trace add follows tabs while the $state console keeps keyboard focus" \
+    test session-2.4-$state "waveform add follows tabs while the $state console keeps keyboard focus" \
             -constraints displayAvailable -setup {
         ::app::setup
         ::app::openSample
@@ -759,14 +759,14 @@ foreach state {docked floating} {
         set result [list [expr {[focus] eq $input}]]
         # The first insertion switches tabs. The next one targets the current tab.
         foreach pass {1 2} {
-            set line [::tkcon::EmbeddedEval {trace add {Plot 1} {sample.csv signal}}]
+            set line [::tkcon::EmbeddedEval {waveform add {Plot 1} {sample.csv signal}}]
             update
             lappend result $line [expr {[::app::tab current] eq $first}] [expr {[focus] eq $input}]
         }
         # The exception follows the live focus, even when using the same command entry point.
         focus -force [::app::tree]
         update
-        ::tkcon::EmbeddedEval {trace add {Plot 1} {sample.csv signal}}
+        ::tkcon::EmbeddedEval {waveform add {Plot 1} {sample.csv signal}}
         update
         lappend result [expr {[::app::plot focused] eq {Plot 1}}]
     } -cleanup ::app::cleanup -result {1 line1 1 1 line2 1 1 1}
@@ -849,7 +849,7 @@ test graph-single-1.1 {one Cartesian type expands and collapses in place, retain
             set a [$tab invoke $p]
             lappend result [$g element cget $a -decimate]
         } elseif {$action eq {expand}} {
-            set b [::app::trace add $p {sample.csv signal}]
+            set b [::app::waveform add $p {sample.csv signal}]
             lappend result [dict get [::app::waveform info $p $a] track] [dict get [::app::waveform info $p $b] track]
         } else {
             set c [$tab invoke $p]
@@ -859,7 +859,7 @@ test graph-single-1.1 {one Cartesian type expands and collapses in place, retain
     }
     set commands [::app::record stop]
     lappend result [llength $commands] [expr {[string first decimate $commands] < 0}] [lindex $commands end]
-} -cleanup ::app::cleanup -result {graph track1 1 1 command track1 auto cascade {} track1 track2 command track2 track2 auto 1 1 5 1 {trace add {Plot 1} {sample.csv signal} -track track2}}
+} -cleanup ::app::cleanup -result {graph track1 1 1 command track1 auto cascade {} track1 track2 command track2 track2 auto 1 1 5 1 {waveform add {Plot 1} {sample.csv signal} -track track2}}
 
 test trackGraph-1.2 {tree menu follows track order and chooses the first local axis} \
         -constraints displayAvailable -setup {
@@ -945,7 +945,7 @@ test session-3.1 {cancel a drag, drop a trace, select, clear and remove without 
     }
     lappend result [::app::waveform list {Plot 1}] [$g pen names auto*] [[$trace getVector] length]
     lappend result [lmap command [::app::record stop] {lrange $command 0 1}]
-} -cleanup ::app::cleanup -result {{} 1 {} line1 normal {} line1 normal {} {} {} 3 {{trace add} {waveform select} {waveform clear} {waveform select} {waveform remove}}}
+} -cleanup ::app::cleanup -result {{} 1 {} line1 normal {} line1 normal {} {} {} 3 {{waveform add} {waveform select} {waveform clear} {waveform select} {waveform remove}}}
 
 test session-4.1 {launch and close the actual root from the File menu in an isolated interpreter} \
         -constraints displayAvailable -setup {
@@ -966,14 +966,33 @@ test session-4.1 {launch and close the actual root from the File menu in an isol
 
 ### Public commands in the embedded application namespace
 
+test waveformNames-1.0 {only waveform exposes the two insertion operations} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+} -body {
+    set mutations [::app::session commands -group waveform -kind mutation]
+    set interface [::app::session commands -group waveform -kind interface]
+    set traces [::app::session commands -group trace]
+    ::app::record start
+    set result [list [expr {{add} in $mutations && {adddialog} in $interface}] \
+            [expr {{add} ni $traces && {adddialog} ni $traces}]]
+    foreach op {add adddialog} {
+        lappend result [catch {::app::trace $op {Plot 1} {sample.csv signal}}]
+    }
+    ::app::waveform adddialog {Plot 1} {sample.csv signal}
+    ::app::dialog cancel
+    lappend result [::app::waveform list {Plot 1}] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 1 1 {} {}}
+
 test waveformNames-1.1 {the same trace can supply two independently addressed waveforms} \
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
     set p {Plot 1}
     set path {sample.csv signal}
-    set first [::app::trace add $p $path]
-    set second [::app::trace add $p $path]
+    set first [::app::waveform add $p $path]
+    set second [::app::waveform add $p $path]
 } -body {
     set groups [::app::session commands]
     ::app::session properties waveform $p $first
@@ -1010,8 +1029,8 @@ test commands-1.1 {every group and operation prints help without executing it} \
                         [string first {Give one switch} $message] < 0} {
                     error "Missing query help for $group $operation"
                 }
-                if {$group eq {trace} && $operation eq {add} && [string first {-track} $message] < 0} {
-                    error "Missing track option for trace add"
+                if {$group eq {waveform} && $operation eq {add} && [string first {-track} $message] < 0} {
+                    error "Missing track option for waveform add"
                 }
                 if {[string first "$group $operation" $message] < 0} {
                     error "Missing help for $group $operation"
@@ -1038,11 +1057,11 @@ test commands-1.2 {replay a script in two sessions with RAW and CSV waveforms} \
                 set raw [data open [file join $dir tran.raw]]
                 set csv [data open [file join $dir IGBT.txt]]
                 set first [lindex [plot list] 0]
-                set ordinary [trace add $first [list $csv V(n001)]]
+                set ordinary [waveform add $first [list $csv V(n001)]]
                 set dest [plot add -relative $first -type graph -side bottom]
                 set trackName [track add $dest]
                 set path [list $raw plot0 v(vdd)]
-                set signal [trace add $dest $path -track $trackName]
+                set signal [waveform add $dest $path -track $trackName]
                 waveform select $dest [list $signal]
                 set newName [data rename $raw {run [1] / $ref}]
                 set record [waveform info $dest $signal]
@@ -1054,7 +1073,7 @@ test commands-1.2 {replay a script in two sessions with RAW and CSV waveforms} \
                         [expr {[string first $newName [dict get $record label]] == 0}]]
                 track remove $dest $trackName
                 lappend summary [waveform list $dest] [catch {track remove $dest [lindex [track list $dest] 0]}] \
-                        [trace add $dest [list $newName plot0 v(vdd)]] [dict get [tab layout [tab current]] orient]
+                        [waveform add $dest [list $newName plot0 v(vdd)]] [dict get [tab layout [tab current]] orient]
             }]
         } finally {
             ::app::cleanup
@@ -1107,11 +1126,11 @@ test commands-1.4 {preferences, selection, navigation, validation and GUI-create
         set src [lindex [data list] 1]
         set p [lindex [plot list] 0]
         set path [list $src plot0 v(vdd)]
-        set summary [list [catch {data rename $src other}] [catch {trace add $p $path -track fake}] \
+        set summary [list [catch {data rename $src other}] [catch {waveform add $p $path -track fake}] \
                 [waveform list $p] [catch {prefs set -fontSize 1}] [catch {plot list extra}]]
         data collapse
         data expand -path [list $src]
-        set line [trace add $p $path]
+        set line [waveform add $p $path]
         plot configure $p -tracelabelformat short
         prefs set -traceLabelFormat plot
         lappend summary [dict get [waveform info $p $line] label] [dict get [plot info $p] inheritpreferences]
@@ -1141,7 +1160,7 @@ test commands-1.5 {source a script, handle a literal help name and preserve unre
     } {command replay.tcl}]
 } -body {
     set result [::tkcon::EmbeddedEval [list source $script]]
-    lappend result [catch {::app::plot bogus}] [catch {::app::trace add missing {source trace}}]
+    lappend result [catch {::app::plot bogus}] [catch {::app::waveform add missing {source trace}}]
     rename ::app::axis {}
     proc ::app::axis {} {return kept}
     ::app::session close
@@ -1832,7 +1851,7 @@ test rawDialect-1.2 {remember after success, reload and reselect by path, replay
     lappend result [::app::propertyValue dialect] [catch {::app::session editproperty dialect}]
     set raw [lindex [::app::rawplot list sweep.raw] 0]
     set traceName [lindex [::app::trace list sweep.raw -rawplot $raw] 1]
-    set line [::app::trace add {Plot 1} [list sweep.raw $raw $traceName]]
+    set line [::app::waveform add {Plot 1} [list sweep.raw $raw $traceName]]
     ::app::data reload sweep.raw
     lappend result [dict get [::app::data info sweep.raw] dialect] [expr {$line in [::app::waveform list {Plot 1}]}]
     ::app::data remove sweep.raw
@@ -2267,7 +2286,7 @@ test inlineDraft-1.5 {static and dynamic lists change only the active combobox u
     ::app::openSample
     set p {Plot 1}
     ::app::axis add $p -name Power
-    set line [::app::trace add $p {sample.csv signal}]
+    set line [::app::waveform add $p {sample.csv signal}]
     ::app::record start
 } -body {
     ::app::session properties plot $p
@@ -2365,14 +2384,14 @@ test propertyCommands-1.4 {track axis addresses round trip and a removed wavefor
     set target [::app::session propertytarget]
     ::app::session properties {*}$target
     set result [list [expr {$target eq [list axis $p Watts -track $track]}] [dict get [::app::session propertyinfo name] value]]
-    set line [::app::trace add $p {sample.csv signal} -track $track]
+    set line [::app::waveform add $p {sample.csv signal} -track $track]
     ::app::session properties waveform $p $line
     lappend result [expr {{Watts} in [dict get [::app::session propertyinfo mapy] choices]}]
     ::app::session editproperty mapy
     ::app::session commitproperty Watts
     lappend result [dict get [::app::session propertyinfo mapy] value]
     ::app::waveform remove $p -waveforms [list $line]
-    ::app::trace add $p {sample.csv signal} -track $track
+    ::app::waveform add $p {sample.csv signal} -track $track
     lappend result [::app::session propertytarget]
 } -cleanup ::app::cleanup -result {1 Watts 1 Watts {}}
 
@@ -2386,7 +2405,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace adddialog} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel} 1 1]
 
@@ -2524,7 +2543,7 @@ test recording-1.2 {replay real file, rename, Add pane, track menu, selection an
 } -cleanup {
     ::app::cleanup
     removeDirectory recordings
-} -result {{{data open} {data rename} {plot add} {track add} {trace add} {waveform select} {view set}} 1 1 {track2 track1} track2 line1 1 1}
+} -result {{{data open} {data rename} {plot add} {track add} {waveform add} {waveform select} {view set}} 1 1 {track2 track1} track2 line1 1 1}
 
 test recording-1.3 {layout events resolve old titles and final placements without exposing widget identifiers} \
         -constraints displayAvailable -setup {
@@ -2769,10 +2788,10 @@ test commands-2.4 {duplicate traces on separate tracks have independent selectio
         set p [plot add -type graph]
         set second [track add $p]
         set path [list [lindex [data list] 1] signal]
-        set a [trace add $p $path]
-        set b [trace add $p $path -track $second]
+        set a [waveform add $p $path]
+        set b [waveform add $p $path -track $second]
         set ordinary {Plot 1}
-        set c [trace add $ordinary $path]
+        set c [waveform add $ordinary $path]
         waveform select $ordinary [list $c]
         waveform select $p [list $a]
         set summary [list [lsort [waveform select $p [list $b] -mode add]] \
@@ -2792,7 +2811,7 @@ test commands-2.5 {theme updates an existing automatic pen and preserves selecti
     ::app::openSample
     set g [::app::graph]
     set p {Plot 1}
-    set waveform [::app::trace add $p {sample.csv signal}]
+    set waveform [::app::waveform add $p {sample.csv signal}]
     ::app::waveform select $p [list $waveform]
     set pen [dict get [::app::waveform info $p $waveform] pen]
     $g pen create manual -color #123456
@@ -2824,7 +2843,7 @@ test commands-2.6 {identical trace names resolve by both source and RAW plot} \
     }
     # Only the requested source and RAW plot supply the two waveforms.
     set g [::app::graph]
-    list [llength [::app::data list]] $results [catch {::app::trace add {Plot 1} $path}] \
+    list [llength [::app::data list]] $results [catch {::app::waveform add {Plot 1} $path}] \
             [::app::waveform list {Plot 1}] [$g pen names auto*]
 } -cleanup {
     ::app::cleanup
@@ -2867,14 +2886,14 @@ test projections-1.1 {tree menu, recording, label preferences, names and reuse o
     ::app::data rename ac_multiplot.raw device
     set t [::app::plot add -type graph]
     set track [::app::track add $t]
-    lappend result [::app::trace add $t {device plot0 v(1)} -track $track] [::app::trace list calculation]
+    lappend result [::app::waveform add $t {device plot0 v(1)} -track $track] [::app::trace list calculation]
     foreach line {line1 line2} {
         set item [::app::waveform info $t $line]
         lappend result [dict get $item track] [dict get $item label] \
                 [expr {[dict get $item label] eq [dict get [::app::waveform info {Plot 1} $line] label]}]
     }
     set result
-} -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {ac_multiplot.raw plot0 v(1)} -track track1}} 1 \
+} -cleanup ::app::cleanup -result [list {{waveform add {Plot 1} {ac_multiplot.raw plot0 v(1)} -track track1}} 1 \
         {} {calculation {real(ac_multiplot.raw plot0 frequency)}} {calculation {real(ac_multiplot.raw plot0 frequency)}} \
         {calculation {real(ac_multiplot.raw plot0 frequency)}} {calculation {mag(ac_multiplot.raw plot0 v(1))}} \
         {calculation · mag(ac_multiplot.raw · plot0 · v(1))} real 10000.0 complex \
@@ -2889,11 +2908,11 @@ test projections-1.2 {reload invalidates projections and preserves stale samples
     set path {ac_multiplot.raw plot1 v(1)}
     set p {Plot 1}
 } -body {
-    ::app::trace add $p $path
+    ::app::waveform add $p $path
     set old [dict get [::app::waveform info $p line2] ydata]
     ::app::data reload ac_multiplot.raw
     set result [list [::app::waveform list $p] [dict get [::app::trace info $old] stale]]
-    lassign [::app::trace add $p $path] m f
+    lassign [::app::waveform add $p $path] m f
     set new [dict get [::app::waveform info $p $f] ydata]
     lappend result [llength [::app::trace list calculation]] $new [dict get [::app::trace info $new] stale]
 } -cleanup ::app::cleanup -result {{} 1 6 {calculation {ph(ac_multiplot.raw plot1 v(1)) #2}} 0}
@@ -2938,7 +2957,7 @@ test axisNames-1.2 {repeated track names require scope and remain lossless in vi
     ::app::openSample
     set p [::app::plot add -type graph]
     set t [::app::track add $p]
-    set line [::app::trace add $p {sample.csv signal} -track $t]
+    set line [::app::waveform add $p {sample.csv signal} -track $t]
 } -body {
     foreach track [list track1 $t] {
         ::app::axis add $p -name Power -track $track -side right
@@ -2968,10 +2987,10 @@ test axisNames-1.3 {automatic collisions, rename and navigation preserve the map
     set g [::app::graph]
 } -body {
     ::app::axis add $p -name Voltage
-    ::app::trace add $p {ac_multiplot.raw plot0 v(1)}
+    ::app::waveform add $p {ac_multiplot.raw plot0 v(1)}
     set result [list [dict get [::app::axis info $p {Voltage 1}] id]]
     ::app::axis rename $p {Voltage 1} {Drain voltage}
-    ::app::trace add $p {ac_multiplot.raw plot0 v(1)}
+    ::app::waveform add $p {ac_multiplot.raw plot0 v(1)}
     update
     set name {Drain voltage}
     set state [::app::view get $p -axes [list $name]]
@@ -2996,7 +3015,7 @@ test manualAxis-2.1 {single-track menu and console axes record once and replay w
     set p {Plot 1}
     set w [::app::plotWindow]
     set menu [[[$w subwidget contextMenu] entrycget Axes -menu] entrycget {Y axes} -menu]
-    ::app::trace add $p {sample.csv signal}
+    ::app::waveform add $p {sample.csv signal}
 } -body {
     ::app::record start
     ::testPopup [$w subwidget graph] <ButtonPress-3> -x 0 -y 0
@@ -3057,7 +3076,7 @@ test waveformAxis-1.1 {menu remaps in place and records a replayable batch witho
     set w [::app::plotWindow]
     set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
     foreach i {1 2} {
-        ::app::trace add $p {sample.csv signal}
+        ::app::waveform add $p {sample.csv signal}
     }
     ::app::waveform select $p {line1 line2}
     set before [::app::waveform info $p line1]
@@ -3077,7 +3096,7 @@ test waveformAxis-1.1 {menu remaps in place and records a replayable batch witho
     ::app::waveform clear $p
     namespace eval ::app [lindex $commands 0]
     lappend result [dict get [::app::waveform info $p line2] mapy] [::app::waveform selected $p]
-    set line [::app::trace add $p {sample.csv signal}]
+    set line [::app::waveform add $p {sample.csv signal}]
     lappend result [dict get [::app::waveform info $p $line] mapy]
 } -cleanup ::app::cleanup -result {normal normal normal 1 0 {line1 line2} 1 {waveform axis {Plot 1} -y yRight1} {line1 line2} yRight1 {} yAuto1}
 
@@ -3087,8 +3106,8 @@ test waveformAxis-1.2 {track menu uses both local margins and rejects mixed trac
     ::app::openSample
     set p [::app::plot add -type graph]
     set other [::app::track add $p]
-    set a [::app::trace add $p {sample.csv signal} -track track1]
-    set b [::app::trace add $p {sample.csv signal} -track $other]
+    set a [::app::waveform add $p {sample.csv signal} -track track1]
+    set b [::app::waveform add $p {sample.csv signal} -track $other]
     set w [::app::plotWindow $p]
     set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
 } -body {
@@ -3122,8 +3141,8 @@ test axisAuto-1.1 {one recorded complex insertion maps magnitude and phase on ei
     set result {}
     foreach p [list {Plot 1} $tracks] {
         ::app::record start
-        set lines [::app::trace add $p {ac_multiplot.raw plot0 v(1)}]
-        lappend result [expr {[::app::record stop] eq [list [list trace add $p {ac_multiplot.raw plot0 v(1)}]]}]
+        set lines [::app::waveform add $p {ac_multiplot.raw plot0 v(1)}]
+        lappend result [expr {[::app::record stop] eq [list [list waveform add $p {ac_multiplot.raw plot0 v(1)}]]}]
         foreach line $lines {
             set axis [dict get [::app::waveform info $p $line] mapy]
             lappend result $axis [dict get [::app::axis info $p $axis] key]
@@ -3144,7 +3163,7 @@ test projections-1.3 {failure of the second insertion leaves no partial pair, pe
     }}}
 } -body {
     ::app::record start
-    set code [catch {::app::trace add {Plot 1} {ac_multiplot.raw plot0 v(1)}} message]
+    set code [catch {::app::waveform add {Plot 1} {ac_multiplot.raw plot0 v(1)}} message]
     list $code $message [::app::trace list calculation] [::app::waveform list {Plot 1}] \
             [[::app::graph] pen names auto*] [::app::record stop] \
             [dict get [::app::axis info {Plot 1} yAuto1] key] [dict get [::app::axis info {Plot 1} yRight1] hide]
@@ -3158,7 +3177,7 @@ test projections-1.4 {real Y retains the original axis, follows changes and reus
     set path {calculation amplitude}
     ::app::evaluate {derive amplitude {abs([trace ac_multiplot.raw plot0 v(1)])}}
 } -body {
-    set line [::app::trace add $p $path]
+    set line [::app::waveform add $p $path]
     set x [dict get [::app::waveform info $p $line] xdata]
     set result [list $line $x [dict get [::app::trace info $path] axis] [::app::trace list calculation]]
     ::app::trace rename $x Hz
@@ -3166,14 +3185,14 @@ test projections-1.4 {real Y retains the original axis, follows changes and reus
     lappend result [dict get [::app::waveform info $p $line] xdata]
     ::app::trace axis $path default
     lappend result [dict get [::app::waveform info $p $line] xdata]
-    lassign [::app::trace add $p {ac_multiplot.raw plot0 v(2)}] mag ph
+    lassign [::app::waveform add $p {ac_multiplot.raw plot0 v(2)}] mag ph
     foreach waveform [list $mag $ph] {
         set item [::app::waveform info $p $waveform]
         lappend result [dict get [::app::trace info [dict get $item ydata]] axis]
     }
     ::app::trace remove {calculation Hz}
     lappend result [::app::waveform list $p]
-    lassign [::app::trace add $p {ac_multiplot.raw plot0 v(2)}] mag ph
+    lassign [::app::waveform add $p {ac_multiplot.raw plot0 v(2)}] mag ph
     lappend result [dict get [::app::waveform info $p $mag] xdata] [llength [::app::trace list calculation]]
 } -cleanup ::app::cleanup -result [list line1 {calculation {real(ac_multiplot.raw plot0 frequency)}} \
         {ac_multiplot.raw plot0 frequency} {amplitude {real(ac_multiplot.raw plot0 frequency)}} \
@@ -3187,7 +3206,7 @@ test commands-3.1 {pan units, scale modes, cancellation and automatic limits} \
     ::app::setup
     ::app::openSample
     set p {Plot 1}
-    ::app::trace add $p {sample.csv signal}
+    ::app::waveform add $p {sample.csv signal}
     set g [::app::graph]
     update
 } -body {
@@ -3219,7 +3238,7 @@ test commands-3.2 {track navigation changes the shared X and only the chosen loc
     set p [::app::plot add -type graph]
     set other [::app::track add $p]
     foreach name [::app::track list $p] {
-        ::app::trace add $p {sample.csv signal} -track $name
+        ::app::waveform add $p {sample.csv signal} -track $name
     }
     update
 } -body {
@@ -3257,7 +3276,7 @@ test configuration-1.1 {TkCon reads configurable fields and leaves no replay or 
     set session [::app::setup]
     ::app::openSample
     set p {Plot 1}
-    ::app::trace add $p {sample.csv signal}
+    ::app::waveform add $p {sample.csv signal}
     ::app::waveform select $p line1
     ::app::session properties waveform $p line1
     update
@@ -3313,7 +3332,7 @@ test configuration-1.3 {literal and empty values are edits, unsupported keys and
     ::app::setup
     ::app::openSample
     set p {Plot 1}
-    ::app::trace add $p {sample.csv signal}
+    ::app::waveform add $p {sample.csv signal}
     ::app::record start
 } -body {
     ::app::waveform configure $p line1 -label -color
@@ -3437,7 +3456,7 @@ test commands-3.4 {export actual files, reject bad formats and exclude exports f
     # Unembedded PDF text must fit Windows-1252. Avoid the hierarchy arrow in the legend.
     ::app::plot configure {Plot 1} -tracelabelformat short
     ::app::openSample
-    ::app::trace add {Plot 1} {sample.csv signal}
+    ::app::waveform add {Plot 1} {sample.csv signal}
     update
     ::app::record start
 } -body {
@@ -3592,12 +3611,12 @@ foreach type {graph polar smith} {
         ::app::setup
         ::app::openSample
         set p [::app::plot add -type $type]
-        set a [::app::trace add $p {sample.csv signal}]
+        set a [::app::waveform add $p {sample.csv signal}]
         set extra {}
         if {$type eq {graph}} {
             set extra [list -track [::app::track add $p]]
         }
-        set b [::app::trace add $p {sample.csv signal} {*}$extra]
+        set b [::app::waveform add $p {sample.csv signal} {*}$extra]
         ::app::waveform select $p [list $a $b]
         set before [::app::waveform info $p $a]
         ::app::record start
@@ -3624,7 +3643,7 @@ foreach type {graph polar smith} {
         set w [::app::plotWindow $p]
         set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
         foreach i {1 2} {
-            ::app::trace add $p {sample.csv signal}
+            ::app::waveform add $p {sample.csv signal}
         }
         ::app::waveform select $p {line1 line2}
         ::app::record start
@@ -3656,7 +3675,7 @@ foreach type {graph polar smith} {
         set p [::app::plot add -type $type]
         set w [::app::plotWindow $p]
         set bar [$w subwidget graphtoolbar]
-        set e [::app::trace add $p {sample.csv signal}]
+        set e [::app::waveform add $p {sample.csv signal}]
         update
         set start [llength [::app::record commands]]
     } -body {
@@ -3686,7 +3705,7 @@ test visibility-1.4 {polar inspector follows legend visibility and edits the sam
     set p [::app::plot add -type polar]
     set w [::app::plotWindow $p]
     set bar [$w subwidget graphtoolbar]
-    set e [::app::trace add $p {sample.csv signal}]
+    set e [::app::waveform add $p {sample.csv signal}]
     ::app::session properties waveform $p $e
     update
     ::app::record start
@@ -3705,7 +3724,7 @@ test visibility-1.5 {an escaped help title is preserved when expanding implicit 
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
-    ::app::trace add {Plot 1} {sample.csv signal}
+    ::app::waveform add {Plot 1} {sample.csv signal}
     ::app::plot rename {Plot 1} -help
     ::app::waveform select -help line1
     ::app::record start
@@ -3728,7 +3747,7 @@ test visibility-1.6 {simultaneous legend transitions preserve unaffected selecti
     set w [::app::plotWindow]
     set bar [$w subwidget graphtoolbar]
     foreach i {1 2 3} {
-        ::app::trace add $p {sample.csv signal}
+        ::app::waveform add $p {sample.csv signal}
     }
     ::app::waveform hide $p -waveforms line1
     ::app::waveform select $p {line2 line3}
@@ -3757,8 +3776,8 @@ test recording-2.1 {replay a mixed session after graph edits, repeated renames a
         set p [plot rename {Plot 1} Ordinary]
         set p [plot rename $p {Output [A]}]
         set path [list $raw plot0 v(vdd)]
-        set a [trace add $p $path]
-        set b [trace add $p $path]
+        set a [waveform add $p $path]
+        set b [waveform add $p $path]
         waveform select $p [list $a $b]
         waveform remove $p -waveforms [list $a]
         waveform clear $p
@@ -3767,7 +3786,7 @@ test recording-2.1 {replay a mixed session after graph edits, repeated renames a
         data rename First {Run $2}
         set t [plot add -type graph -relative $p -side bottom]
         set second [track add $t]
-        set line [trace add $t [list $csv V(n001)] -track $second]
+        set line [waveform add $t [list $csv V(n001)] -track $second]
         waveform select $t [list $line]
         waveform configure $t $line -symbol diamond -color #336699
         waveform reset $t
@@ -3852,12 +3871,12 @@ test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and r
     set raw [$source getRawPlot plot0]
     set trace [$raw getTrace v(vdd)]
     set p {Plot 1}
-    set waveform [::app::trace add $p {tran.raw plot0 v(vdd)}]
+    set waveform [::app::waveform add $p {tran.raw plot0 v(vdd)}]
     set vector [$trace getVector]
     set g [::app::graph]
     set tree [::app::tree]
     ::app::openSample
-    set keep [::app::trace add $p {sample.csv signal}]
+    set keep [::app::waveform add $p {sample.csv signal}]
     ::app::waveform configure $p $waveform -label Custom
     ::app::waveform select $p [list $waveform $keep]
     $session sourceRenameEnabled $source false
@@ -3874,7 +3893,7 @@ test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and r
             [$g pen names auto*] [file exists $path]
     set reopened [::app::openFromMenu $path]
     lappend result [expr {$source ne $reopened}] [$session sourceRenameEnabled $reopened] \
-            [::app::trace add $p {tran.raw plot0 v(vdd)}]
+            [::app::waveform add $p {tran.raw plot0 v(vdd)}]
 } -cleanup ::app::cleanup -result {1 normal {{data remove tran.raw}} {calculation sample.csv} 0 0 0 0 0 {} line2 line2 auto2 1 1 1 line1}
 
 test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden and floating plots} \
@@ -3887,18 +3906,18 @@ test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden a
         set p {Plot 1}
         set tracks [plot add -type graph]
         set second [track add $tracks]
-        trace add $tracks $path
-        trace add $tracks $path -track $second
+        waveform add $tracks $path
+        waveform add $tracks $path -track $second
         set detached [plot add]
         set hidden [plot add]
         foreach title [list $p $detached $hidden] {
-            trace add $title $path
+            waveform add $title $path
         }
         plot undock $detached
         plot hide $hidden
         tab add
         set current [lindex [plot list -tab [tab current]] 0]
-        trace add $current $path
+        waveform add $current $path
         update
         data remove sample.csv
         update
@@ -3918,7 +3937,7 @@ test sourceRemoval-1.3 {remove X-only dependencies, preserving other sources and
     set g [::app::graph]
     set panel [::app::widget plotsPanel]
     set mixed [$panel addWaveform Custom $x [$source getTrace signal] $g]
-    set keep [::app::trace add {Plot 1} {other.csv signal}]
+    set keep [::app::waveform add {Plot 1} {other.csv signal}]
     set pen [$g element cget $mixed -pen]
     $g element configure $keep -pen $pen
 } -body {
@@ -3937,7 +3956,7 @@ test sourceRemoval-1.4 {protected, unknown and borrowed sources cause no partial
     [::app::widget dataPanel] addDataSource $calc
     set evaluator [::spicetracesurfer::Evaluator new -resultsource $calc]
     $evaluator attach $source
-    ::app::trace add {Plot 1} {sample.csv signal}
+    ::app::waveform add {Plot 1} {sample.csv signal}
 } -body {
     set menu [::app::context $calc source]
     ::app::record start
@@ -3961,7 +3980,7 @@ test sourceRemoval-1.5 {replay a menu removal by current name and reopen the sam
     set dir [makeDirectory removeReplay]
     ::app::record start
     set source [::app::sourceObject [::app::data open [file join [file dirname $::app::fixture] IGBT.txt] -type csv]]
-    ::app::trace add {Plot 1} {IGBT.txt V(n001)}
+    ::app::waveform add {Plot 1} {IGBT.txt V(n001)}
 } -body {
     set menu [::app::context $source source]
     set name {run [error injection] $ref}
@@ -4033,7 +4052,7 @@ test sourceReload-1.1 {reload the clicked CSV in place, replace its axis and pre
     set vector [$signal getVector]
     set tree [::app::tree]
     set p {Plot 1}
-    set line [::app::trace add $p {sample.csv signal}]
+    set line [::app::waveform add $p {sample.csv signal}]
     ::app::waveform configure $p $line -label Custom
     ::app::waveform select $p [list $line]
     set before [::app::waveform info $p $line]
@@ -4083,7 +4102,7 @@ Values:
     set tree [::app::tree]
     set g [::app::graph]
     foreach plot {plot0 plot1} {
-        ::app::trace add {Plot 1} [list refresh.raw $plot v(out)]
+        ::app::waveform add {Plot 1} [list refresh.raw $plot v(out)]
     }
     set trace [$first getTrace v(out)]
     set vector [$trace getVector]
@@ -4115,11 +4134,11 @@ test sourceReload-1.3 {prune incompatible waveforms in detached plots and inacti
     set hidden [::app::plot add]
     foreach p [list $ordinary $floating $hidden] {
         foreach name {a b c} {
-            ::app::trace add $p [list changed.csv $name]
+            ::app::waveform add $p [list changed.csv $name]
         }
     }
-    ::app::trace add $tracks {changed.csv a}
-    ::app::trace add $tracks {changed.csv c} -track $second
+    ::app::waveform add $tracks {changed.csv a}
+    ::app::waveform add $tracks {changed.csv c} -track $second
     ::app::plot undock $floating
     ::app::plot hide $hidden
     ::app::tab add
@@ -4144,7 +4163,7 @@ test sourceReload-1.4 {failed reads leave plotted data, selection, tree and reco
     set source [$signal configure -source]
     set path [dict get [::app::data info sample.csv] filepath]
     set vector [$signal getVector]
-    set line [::app::trace add {Plot 1} {sample.csv signal}]
+    set line [::app::waveform add {Plot 1} {sample.csv signal}]
     ::app::waveform select {Plot 1} [list $line]
     set before [::integration::sessionState]
     set rows [[::app::tree] children $source]
@@ -4167,10 +4186,10 @@ test sourceReload-1.5 {explicit X vectors survive reordering and disappear only 
     set panel [::app::widget plotsPanel]
     set g [::app::graph]
     set p {Plot 1}
-    set ordinary [::app::trace add $p {paired.csv value}]
+    set ordinary [::app::waveform add $p {paired.csv value}]
     set explicit [$panel addWaveform Custom [$source getTrace other] [$source getTrace value] $g]
     set external [$panel addWaveform External [$source getTrace other] $y $g]
-    set keep [::app::trace add $p {sample.csv signal}]
+    set keep [::app::waveform add $p {sample.csv signal}]
 } -body {
     ::integration::rewrite $path "new,time,other,value\n1,2,3,4\n5,6,7,8"
     ::app::data reload paired.csv
@@ -4195,7 +4214,7 @@ test sourceReload-1.6 {reject borrowed files, calculation sources and unknown na
     [::app::widget dataPanel] addDataSource $calc
     set evaluator [::spicetracesurfer::Evaluator new -resultsource $calc]
     $evaluator attach $source
-    ::app::trace add {Plot 1} {sample.csv signal}
+    ::app::waveform add {Plot 1} {sample.csv signal}
     ::integration::rewrite [dict get [::app::data info sample.csv] filepath] "time,other\n1,2"
 } -body {
     set menu [::app::context $calc source]
@@ -4223,7 +4242,7 @@ test sourceReload-1.7 {record and replay reload using the renamed file source an
     set source [$trace configure -source]
     set menu [::app::context $source source]
     set name {run [1] $gain}
-    ::app::trace add {Plot 1} {sample.csv signal}
+    ::app::waveform add {Plot 1} {sample.csv signal}
     ::app::data rename sample.csv $name
 } -body {
     ::integration::rewrite [dict get [::app::data info $name] filepath] "time,signal\n1,9\n2,10"
@@ -4265,7 +4284,7 @@ test sourceReload-1.9 {automatic limits follow new samples while a manual range 
     ::app::openSample
     set path [dict get [::app::data info sample.csv] filepath]
     set p {Plot 1}
-    ::app::trace add $p {sample.csv signal}
+    ::app::waveform add $p {sample.csv signal}
     update
     ::app::view zoom $p 0.75 -axes x
     update
@@ -4371,7 +4390,7 @@ test evaluatorGui-1.2 {derive, plot, chain and publish from both console context
     set tree [::app::tree]
     set tr [[::app::sourceObject calculation] getTrace $name]
     set result [list $name [[$tr getVector] range 0 end] [$tree item $tr -text] [$tree set $tr type] \
-            [dict get [::app::trace info {calculation doubled}] axis] [::app::trace add {Plot 1} {calculation doubled}]]
+            [dict get [::app::trace info {calculation doubled}] axis] [::app::waveform add {Plot 1} {calculation doubled}]]
     ::app::session context evaluator
     lappend result [::tkcon::EmbeddedEval {
         set v [vector create #auto -variable {}]
@@ -4428,7 +4447,7 @@ test evaluatorGui-1.5 {RAW input, result alias, explicit application commands an
             set gain 2
             derive scaled {$gain * [trace tran.raw plot0 v(vdd)]} -type voltage
         }
-        trace add {Plot 1} {calculation scaled}
+        waveform add {Plot 1} {calculation scaled}
         session context evaluator
     }
     ::tkcon::EmbeddedEval {
@@ -4742,7 +4761,7 @@ test parity-7.1 {coordinate inspection, selection and transient crosshairs on a 
     ::app::setup
     ::app::openSample
     set p {Plot 1}
-    ::app::trace add $p {sample.csv signal}
+    ::app::waveform add $p {sample.csv signal}
     ::app::view crosshairs $p -mode closest
     update
     lassign [[::app::graph] track transform track1 2 2] x y
@@ -4944,9 +4963,9 @@ test evaluatorGui-1.10 {failed reload preserves plots, successful reload invalid
     set p {Plot 1}
     set g [::app::graph]
     set other [::app::plot add -type graph]
-    ::app::trace add $p {calculation scaled}
-    ::app::trace add $p {calculation constant}
-    ::app::trace add $other {calculation chained}
+    ::app::waveform add $p {calculation scaled}
+    ::app::waveform add $p {calculation constant}
+    ::app::waveform add $other {calculation chained}
     ::app::plot hide $other
 } -body {
     ::integration::rewrite $path "x,x\n1,2"
@@ -4956,7 +4975,7 @@ test evaluatorGui-1.10 {failed reload preserves plots, successful reload invalid
     set menu [::app::context $row trace]
     lappend result [dict get [::app::trace info {calculation scaled}] stale] [$tree item $row -text] \
             [$tree set $row axis] [$menu entrycget {Add to graph} -state] [::app::waveform list $p] \
-            [$g pen names auto*] [::app::waveform list $other] [catch {::app::trace add $p {calculation scaled}}] \
+            [$g pen names auto*] [::app::waveform list $other] [catch {::app::waveform add $p {calculation scaled}}] \
             [::app::evaluate {[trace results scaled] range 0 end}] [::app::trace list calculation]
     ::app::evaluate {derive fresh {[trace sample.csv signal] * 2}}
     ::integration::rewrite $path "distance,signal\n1,2\n2,3"
@@ -4975,7 +4994,7 @@ test evaluatorGui-1.11 {removal invalidates results even with an independent sur
         publish x $v
         derive copy {[trace sample.csv signal] * 1} -axis {x}
     }
-    ::app::trace add {Plot 1} {calculation copy}
+    ::app::waveform add {Plot 1} {calculation copy}
 } -body {
     ::app::data remove sample.csv
     ::app::data open $path
@@ -4999,7 +5018,7 @@ test evaluatorGui-1.12 {reload a separate axis, preserve compatible plots and re
     set row [$calc getTrace value]
     set vector [$row getVector]
     set p {Plot 1}
-    set id [::app::trace add $p {calculation value}]
+    set id [::app::waveform add $p {calculation value}]
     ::app::waveform select $p [list $id]
 } -body {
     ::integration::rewrite $path "t,z\n4,0\n5,0\n6,0"
@@ -5011,16 +5030,16 @@ test evaluatorGui-1.12 {reload a separate axis, preserve compatible plots and re
     set info [::app::trace info {calculation chained}]
     set menu [::app::context $row trace]
     lappend result [dict get $info stale] [dict get $info axisstatus] [::app::waveform list $p] \
-            [$menu entrycget {Add to graph} -state] [catch {::app::trace add $p {calculation value}}] \
+            [$menu entrycget {Add to graph} -state] [catch {::app::waveform add $p {calculation value}}] \
             [$tree item $row -text] [$tree set $row axis]
     ::integration::rewrite $path "t,z\n4 0,0\n5 0,0\n6 0,0"
     ::app::data reload reference.csv
-    lappend result [$row configure -axisstatus] [catch {::app::trace add $p {calculation value}}]
+    lappend result [$row configure -axisstatus] [catch {::app::waveform add $p {calculation value}}]
     ::app::data remove reference.csv
     lappend result [$row configure -axisstatus] [$row configure -stale] [$tree set $row axis]
     $row configure -axis [[lindex [$tree children {}] 1] getTrace time]
     [::app::widget dataPanel] refreshDataSource $calc
-    lappend result [$tree set $row axis] [::app::trace add $p {calculation value}] \
+    lappend result [$tree set $row axis] [::app::waveform add $p {calculation value}] \
             [expr {[$row getVector] eq $vector}] [$vector range 0 end]
 } -cleanup ::app::cleanup -result {line1 t {4.0 5.0 6.0} 0 0 lengthMismatch {} disabled 1 value {reference.csv t} complex 1 missing 0 {} {sample.csv time} line1 1 {2.0 4.0 6.0}}
 
@@ -5034,14 +5053,14 @@ test evaluatorGui-1.13 {a stale calculated axis blocks plotting but leaves its d
         $v set {1 2 3}
         publish y $v -axis {x}
     }
-    ::app::trace add {Plot 1} {calculation y}
+    ::app::waveform add {Plot 1} {calculation y}
 } -body {
     ::app::data reload sample.csv
     set info [::app::trace info {calculation y}]
     list [dict get $info stale] [dict get $info axisstatus] [::app::waveform list {Plot 1}] \
-            [catch {::app::trace add {Plot 1} {calculation y}}] \
+            [catch {::app::waveform add {Plot 1} {calculation y}}] \
             [::app::evaluate {derive fresh {[trace results y] + 1} -axis {sample.csv time}}] \
-            [::app::trace add {Plot 1} {calculation fresh}]
+            [::app::waveform add {Plot 1} {calculation fresh}]
 } -cleanup ::app::cleanup -result {0 stale {} 1 fresh line1}
 
 test traceAxis-1.1 {picker uses live paths, supports cancellation and records one replayable command} \
@@ -5055,7 +5074,7 @@ test traceAxis-1.1 {picker uses live paths, supports cancellation and records on
     ::app::data rename reference.csv $name
     set path {sample.csv signal}
     set axis [list $name t]
-    ::app::trace add {Plot 1} $path
+    ::app::waveform add {Plot 1} $path
     set w [::app::widget dataPanel].changeAxis
     set listbox $w.form.list.choices
 } -body {
@@ -5086,17 +5105,17 @@ test traceAxis-1.2 {in-place updates across tracks and hidden and floating panes
     set path {sample.csv signal}
     set p {Plot 1}
     set g [::app::graph]
-    set line [::app::trace add $p $path]
+    set line [::app::waveform add $p $path]
     ::app::waveform configure $p $line -label Custom
     set pen [$g element cget $line -pen]
     ::app::waveform select $p [list $line]
     set independent [[::app::widget plotsPanel] addWaveform Manual [$ref getTrace z] $tr $g]
     set tracks [::app::plot add -type graph]
     set second [::app::track add $tracks]
-    ::app::trace add $tracks $path
-    ::app::trace add $tracks $path -track $second
+    ::app::waveform add $tracks $path
+    ::app::waveform add $tracks $path -track $second
     set hidden [::app::plot add]
-    ::app::trace add $hidden $path
+    ::app::waveform add $hidden $path
     ::app::plot hide $hidden
     ::app::plot undock $tracks
 } -body {
@@ -5120,7 +5139,7 @@ test traceAxis-1.3 {reload keeps a matching axis and reconnects the same plot to
     ::app::data open $file
     set path {series.csv y}
     set p {Plot 1}
-    set id [::app::trace add $p $path]
+    set id [::app::waveform add $p $path]
     ::app::trace axis $path {series.csv x}
 } -body {
     set result {}
@@ -5143,7 +5162,7 @@ test traceAxis-1.4 {invalid choices preserve a calculation, its original axis, p
     }
     set path {calculation scaled}
     set p {Plot 1}
-    set id [::app::trace add $p $path]
+    set id [::app::waveform add $p $path]
     ::app::record start
 } -body {
     set result [list [::app::trace axis $path {reference.csv t}]]
@@ -5188,8 +5207,8 @@ test traceRename-1.1 {reject duplicate inline, correct it and replay one literal
     set row [$calc getTrace scaled]
     set copy [$calc getTrace copy]
     set g [::app::graph]
-    ::app::trace add {Plot 1} {calculation scaled}
-    ::app::trace add {Plot 1} {calculation copy}
+    ::app::waveform add {Plot 1} {calculation scaled}
+    ::app::waveform add {Plot 1} {calculation copy}
     ::app::waveform configure {Plot 1} line2 -label Custom
     ::app::waveform select {Plot 1} line1
     ::app::trace axis {sample.csv signal} {calculation scaled}
@@ -5271,10 +5290,10 @@ test traceRemoval-1.1 {menu removes only the clicked result across tracks, hidde
     set second [::app::track add $t]
     set h [::app::plot add]
     foreach plot [list $p $t $h] {
-        ::app::trace add $plot {calculation scaled}
+        ::app::waveform add $plot {calculation scaled}
     }
-    ::app::trace add $t {calculation scaled} -track $second
-    ::app::trace add $p {calculation next}
+    ::app::waveform add $t {calculation scaled} -track $second
+    ::app::waveform add $p {calculation next}
     ::app::waveform select $p {line1 line2}
     ::app::plot undock $t
     ::app::plot hide $h
@@ -5300,8 +5319,8 @@ test traceRemoval-1.2 {removing an axis restores an override and drops bindings 
     }
     ::app::trace axis {sample.csv signal} {calculation axis}
     set p {Plot 1}
-    ::app::trace add $p {sample.csv signal}
-    ::app::trace add $p {calculation value}
+    ::app::waveform add $p {sample.csv signal}
+    ::app::waveform add $p {calculation value}
 } -body {
     ::app::trace remove {calculation axis}
     set info [::app::trace info {calculation value}]
@@ -5318,7 +5337,7 @@ test traceRemoval-1.3 {reject file, unknown and borrowed results without editing
     set calc [::app::sourceObject calculation]
     ::app::evaluate {derive keep {[trace sample.csv signal] * 2}}
     set tr [$calc getTrace keep]
-    ::app::trace add {Plot 1} {calculation keep}
+    ::app::waveform add {Plot 1} {calculation keep}
     set e [::spicetracesurfer::Evaluator new -resultsource $calc]
 } -body {
     set menu [::app::context $input trace]
@@ -5399,8 +5418,8 @@ test reset-1.1 {inspector resets only its pinned target and keeps local plot inh
     set p {Plot 1}
     set editor [::app::widget properties]
     ::app::session properties source sample.csv
-    set a [::app::trace add $p {sample.csv signal}]
-    set b [::app::trace add $p {sample.csv signal}]
+    set a [::app::waveform add $p {sample.csv signal}]
+    set b [::app::waveform add $p {sample.csv signal}]
     ::app::waveform select $p $b
     ::app::waveform configure $p $a -label Custom -linewidth 5 -hideplot true
     ::app::waveform configure $p $b -label Other
@@ -5436,7 +5455,7 @@ test reset-1.2 {selected waveforms menu resets across tracks, keeping selection,
     set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
     set originals {}
     foreach track [list track1 $t] {
-        set e [::app::trace add $p {sample.csv signal} -track $track]
+        set e [::app::waveform add $p {sample.csv signal} -track $track]
         ::app::waveform axis $p -y [expr {$track eq $t ? {yRight2} : {yRight1}}] -waveforms $e
         dict set originals $e [::app::waveform info $p $e]
         ::app::waveform configure $p $e -color red -label Custom -hideplot true -symbol circle -pixels 9 \
@@ -5465,7 +5484,7 @@ test reset-1.3 {batch checks names and pen ownership before writes and records e
     set p {Plot 1}
     set g [::app::graph]
     foreach n {1 2 3} {
-        ::app::trace add $p {sample.csv signal}
+        ::app::waveform add $p {sample.csv signal}
     }
     ::app::waveform select $p {line1 line2}
     ::app::waveform configure $p line1 -label Fixed -color red
@@ -5510,7 +5529,7 @@ test reset-1.5 {an edited automatic axis resumes recycling after reset and subse
     ::app::setup
     set p {Plot 1}
     ::app::data open [file join [file dirname $::app::fixture] tran.raw]
-    set e [::app::trace add $p {tran.raw plot0 v(vdd)}]
+    set e [::app::waveform add $p {tran.raw plot0 v(vdd)}]
     ::app::axis rename $p Voltage Supply
     ::app::axis configure $p Supply -title Output -linewidth 4
 } -body {
@@ -5531,7 +5550,7 @@ test reset-1.6 {a failed second write rolls back earlier labels, visibility, pen
     ::app::openSample
     set p {Plot 1}
     foreach label {First Second} {
-        set e [::app::trace add $p {sample.csv signal}]
+        set e [::app::waveform add $p {sample.csv signal}]
         ::app::waveform configure $p $e -label $label -color red -hideplot true
     }
     set before [lmap e {line1 line2} {::app::waveform info $p $e}]
@@ -5746,7 +5765,7 @@ test properties-1.3 {plot and waveform menus, selection changes, deletion and im
     ::app::setup
     ::app::openSample
     set plot {Plot 1}
-    set line [::app::trace add $plot {sample.csv signal}]
+    set line [::app::waveform add $plot {sample.csv signal}]
     set w [::app::plotWindow]
     set menu [$w subwidget contextMenu]
 } -body {
@@ -5769,7 +5788,7 @@ test properties-1.3 {plot and waveform menus, selection changes, deletion and im
     update
     lappend result [::app::waveform selected $plot] [::app::propertyValue selected]
     ::app::waveform remove $plot -waveforms [list $line]
-    ::app::trace add $plot {sample.csv signal}
+    ::app::waveform add $plot {sample.csv signal}
     update
     lappend result [::app::session propertytarget]
 } -cleanup ::app::cleanup -result {on false line1 true {sample.csv signal} {false true} {} false {}}
@@ -5787,7 +5806,7 @@ test waveformEdit-1.1 {edit the selected waveform through the inspector on eithe
         if {$w eq $second} {
             set args [list -track [::app::track add $p]]
         }
-        set e [::app::trace add $p {sample.csv signal} {*}$args]
+        set e [::app::waveform add $p {sample.csv signal} {*}$args]
         ::app::waveform select $p [list $e]
         set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
         uplevel #0 [$menu cget -postcommand]
@@ -5825,8 +5844,8 @@ test waveformEdit-1.2 {sparse overrides survive theme, rename and label propagat
     ::app::openSample
     set p {Plot 1}
     set g [::app::graph]
-    set e [::app::trace add $p {sample.csv signal}]
-    set other [::app::trace add $p {sample.csv signal}]
+    set e [::app::waveform add $p {sample.csv signal}]
+    set other [::app::waveform add $p {sample.csv signal}]
     ::app::prefs set -theme light
     update
 } -body {
@@ -5849,7 +5868,7 @@ test waveformEdit-1.2 {sparse overrides survive theme, rename and label propagat
     $g pen configure [dict get $info pen] -linewidth 6
     lappend result [dict get [::app::waveform info $p $e] linewidth]
     ::app::waveform remove $p -waveforms $e
-    set new [::app::trace add $p {Input signal}]
+    set new [::app::waveform add $p {Input signal}]
     lappend result $new [dict get [::app::waveform info $p $new] overrides]
 } -cleanup ::app::cleanup -result {Fixed 1 {color dashes fill linewidth outline pixels symbol} 1 {4 2} 8 {} signal signal 1 5 1 6 line1 {}}
 
@@ -5858,7 +5877,7 @@ test waveformEdit-1.3 {rejected edits leave the waveform, normal pen and recordi
     ::app::setup
     ::app::openSample
     set p {Plot 1}
-    set e [::app::trace add $p {sample.csv signal}]
+    set e [::app::waveform add $p {sample.csv signal}]
     set original [::app::waveform info $p $e]
 } -body {
     ::app::record start
@@ -5970,7 +5989,7 @@ test properties-1.6 {axis picker pins an explicit trace and restores default wit
     ::app::openSample
     set plot {Plot 1}
     set path {sample.csv signal}
-    set line [::app::trace add $plot $path]
+    set line [::app::waveform add $plot $path]
     ::app::session properties trace $path
     update
     set editor [::app::widget properties]
@@ -6183,7 +6202,7 @@ test gestureGraph-1.1 {Ctrl selection consumes the press before rectangle zoom c
     ::app::setup
     ::app::openSample
     set p {Plot 1}
-    ::app::trace add $p {sample.csv signal}
+    ::app::waveform add $p {sample.csv signal}
     update
     set g [::app::graph]
     lassign [$g track transform track1 2 2] x y
@@ -6209,7 +6228,7 @@ test gestureGraph-1.2 {legend clicks refresh the pinned waveform and record each
     ::app::setup
     ::app::openSample
     set p {Plot 1}
-    set line [::app::trace add $p {sample.csv signal}]
+    set line [::app::waveform add $p {sample.csv signal}]
     ::app::session properties waveform $p $line
     update
     set g [::app::graph]
@@ -6231,7 +6250,7 @@ test gestureGraph-1.3 {a completed zoom records one named view and replays it in
     ::app::record start
     ::app::openSample
     set p {Plot 1}
-    ::app::trace add $p {sample.csv signal}
+    ::app::waveform add $p {sample.csv signal}
     update
     set g [::app::graph]
     set start [llength [::app::record commands]]
@@ -6264,15 +6283,15 @@ foreach kind {automatic manual} {
         set p {Plot 1}
         if {$kind eq {automatic}} {
             ::app::data open $::app::fixture
-            ::app::trace add $p {ac_multiplot.raw plot0 v(1)}
+            ::app::waveform add $p {ac_multiplot.raw plot0 v(1)}
             # Magnitude and phase occupy both defaults. Current now needs a new margin axis.
             ::app::openSample
             ::app::evaluate {derive amps {[trace sample.csv signal] * 2} -type current}
-            set line [::app::trace add $p {calculation amps}]
+            set line [::app::waveform add $p {calculation amps}]
             set name [dict get [::app::waveform info $p $line] mapy]
         } else {
             ::app::openSample
-            ::app::trace add $p {sample.csv signal}
+            ::app::waveform add $p {sample.csv signal}
             set name [::app::axis add $p -side right -name {Right signal}]
             ::app::waveform axis $p -y $name -waveforms line1
         }
@@ -6352,7 +6371,7 @@ foreach type {graph polar smith} {
         update
         lappend result [::app::waveform list {Plot 1}] [::app::waveform list $p] \
                 [dict get [::app::plot info $p] state] [::app::record stop]
-    } -cleanup ::app::cleanup -result [list plus {} line1 floating [list [list trace add {Plot 2} {sample.csv signal} \
+    } -cleanup ::app::cleanup -result [list plus {} line1 floating [list [list waveform add {Plot 2} {sample.csv signal} \
             {*}[expr {$type eq {graph} ? {-track track1} : {}}]]]]
 }
 
@@ -6372,7 +6391,7 @@ test gestureDrop-2.3 {one complex drop records the source path and creates both 
         lappend result [$g element cget $line -decimate] [dict get $info ydata] [dict get $info xdata]
     }
     set result
-} -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {ac_multiplot.raw plot0 v(1)} -track track1}} \
+} -cleanup ::app::cleanup -result [list {{waveform add {Plot 1} {ac_multiplot.raw plot0 v(1)} -track track1}} \
         auto {calculation {mag(ac_multiplot.raw plot0 v(1))}} {calculation {real(ac_multiplot.raw plot0 frequency)}} \
         auto {calculation {ph(ac_multiplot.raw plot0 v(1))}} {calculation {real(ac_multiplot.raw plot0 frequency)}}]
 
@@ -6474,7 +6493,7 @@ foreach finish {cancel release} {
         ::app::setup
         ::app::openSample
         set p {Plot 1}
-        ::app::trace add $p {sample.csv signal}
+        ::app::waveform add $p {sample.csv signal}
         set other [::app::plot add -relative $p -side right]
         update
         set m [::app::layout]
@@ -6599,7 +6618,7 @@ test coordinates-1.1 {polar binds the original complex samples and supplies the 
     set path {polar.csv z}
     set g [[::app::plotWindow $p] subwidget graph]
 } -body {
-    set line [::app::trace add $p $path]
+    set line [::app::waveform add $p $path]
     update
     set item [::app::waveform info $p $line]
     set samples [$g element cget $line -cdata]
@@ -6631,11 +6650,11 @@ test coordinates-1.2 {axis edits propagate across plots and tracks, preserve ove
     set polar [::app::plot add -type polar]
     set track [::app::plot add -type graph]
 } -body {
-    set line [::app::trace add $polar $path]
+    set line [::app::waveform add $polar $path]
     set origin [dict get [::app::waveform info $polar $line] xdata]
     set result [list [dict get [::app::trace info $path] axisrepresentation] [llength [::app::trace list calculation]]]
-    lassign [::app::trace add $p $path] mag ph
-    ::app::trace add $track $path
+    lassign [::app::waveform add $p $path] mag ph
+    ::app::waveform add $track $path
     set phase [dict get [::app::waveform info $p $ph] ydata]
     ::app::trace axis $phase $origin
     set samples [[::app::graph] element cget $mag -ydata]
@@ -6668,8 +6687,8 @@ test coordinates-1.3 {cross-source coordinate refresh and fallback preserve plot
     set p {Plot 1}
     set polar [::app::plot add -type polar]
     ::app::trace axis $path {sweep.csv u} -representation imag
-    ::app::trace add $p $path
-    ::app::trace add $polar $path
+    ::app::waveform add $p $path
+    ::app::waveform add $polar $path
     set g [[::app::plotWindow $polar] subwidget graph]
     ::app::axis add $p -side top -name Sweep
     ::app::waveform axis $p -x Sweep -waveforms line2
@@ -6756,7 +6775,7 @@ test coordinates-1.4 {axis dialog and inspector submit the same qualified trace 
     set tr [::app::sampleTrace]
     ::app::data open [makeFile "t,z\n1,3 4\n2,0 -2\n3,-1 0\n" ref.csv]
     set path {sample.csv signal}
-    ::app::trace add {Plot 1} $path
+    ::app::waveform add {Plot 1} $path
     ::app::session properties trace $path
     update
 } -body {
@@ -6792,7 +6811,7 @@ test polarPolicy-1.1 {menu, inspector, pinned and inherited real coordinates, re
     set p [::app::plot add -type polar]
     set w [::app::plotWindow $p]
     foreach e {line1 line2} {
-        ::app::trace add $p {sample.csv signal}
+        ::app::waveform add $p {sample.csv signal}
     }
     set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
 } -body {
@@ -6836,8 +6855,8 @@ test polarPolicy-1.2 {mixed polar selection supports common properties and reset
     set p [::app::plot add -type polar]
     set w [::app::plotWindow $p]
     set g [$w subwidget graph]
-    set complex [::app::trace add $p {mixedPolar.csv z}]
-    set real [::app::trace add $p {mixedPolar.csv y}]
+    set complex [::app::waveform add $p {mixedPolar.csv z}]
+    set real [::app::waveform add $p {mixedPolar.csv y}]
     set vectors [$w waveformVectors $complex]
     set menu [[$w subwidget contextMenu] entrycget {Selected waveforms} -menu]
 } -body {
@@ -6885,7 +6904,7 @@ test polarUnits-1.1 {polar input and closest units inherit independently of the 
     set p [::app::plot add -type polar]
     set w [::app::plotWindow $p]
     set g [$w subwidget graph]
-    set e [::app::trace add $p {angles.csv r}]
+    set e [::app::waveform add $p {angles.csv r}]
     set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
     update
 } -body {
@@ -6925,7 +6944,7 @@ test polarUnits-1.2 {complex polar closest follows units while the sweep and sam
     set p [::app::plot add -type polar]
     set w [::app::plotWindow $p]
     set g [$w subwidget graph]
-    set e [::app::trace add $p {anglesComplex.csv z}]
+    set e [::app::waveform add $p {anglesComplex.csv z}]
     set vectors [$w waveformVectors $e]
     ::app::session properties plot $p
     update
@@ -6962,7 +6981,7 @@ test smith-1.1 {Smith grids are independent of complex quantities and replay fro
     set w [::app::plotWindow $p]
     set g [$w subwidget graph]
     set menu [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
-    set e [::app::trace add $p {smith.csv z}]
+    set e [::app::waveform add $p {smith.csv z}]
     set vectors [$w waveformVectors $e]
     update
 } -body {
@@ -6985,7 +7004,7 @@ test smith-1.1 {Smith grids are independent of complex quantities and replay fro
     lappend result [dict get [::app::session propertyinfo smithgrid] choices]
     ::app::session editproperty z0
     ::app::session commitproperty 75
-    set y [::app::trace add $p {smith.csv y}]
+    set y [::app::waveform add $p {smith.csv y}]
     ::app::session properties waveform $p $y
     update
     foreach {key value} {cdataformat admittance z0 50} {
@@ -7012,8 +7031,8 @@ test smith-1.2 {real pairs stay gamma, independent overrides survive propagation
     ::app::prefs set -smithGrid admittance -smithZ0 75 -smithDataFormat impedance
     set p [::app::plot add -type smith]
     set g [[::app::plotWindow $p] subwidget graph]
-    set a [::app::trace add $p {smithPair.csv r}]
-    set b [::app::trace add $p {smithPair.csv z}]
+    set a [::app::waveform add $p {smithPair.csv r}]
+    set b [::app::waveform add $p {smithPair.csv z}]
     ::app::waveform configure $p $a -angleunits degrees -datacoordinates polar -z0 25
     ::app::waveform configure $p $b -cdataformat gamma
     update
@@ -7050,9 +7069,9 @@ test smith-1.3 {Smith and polar defaults remain independent through propagation,
     ::app::prefs set -smithDataCoordinates polar -smithAngleUnits degrees
     set p [::app::plot add -type polar]
     set s [::app::plot add -type smith]
-    set a [::app::trace add $p {smithDefaults.csv r}]
-    set b [::app::trace add $s {smithDefaults.csv r}]
-    set c [::app::trace add $s {smithDefaults.csv z}]
+    set a [::app::waveform add $p {smithDefaults.csv r}]
+    set b [::app::waveform add $s {smithDefaults.csv r}]
+    set c [::app::waveform add $s {smithDefaults.csv z}]
 } -body {
     set result {}
     foreach plot [list $p $s] {
@@ -7100,10 +7119,10 @@ test phaseUnits-1.1 {unit changes preserve samples, coordinate bindings and unit
     set p {Plot 1}
     set g [::app::graph]
 } -body {
-    ::app::trace add $p $path
+    ::app::waveform add $p $path
     set degrees [$g element cget line2 -ydata]
     ::app::prefs set -phaseUnits radians
-    ::app::trace add $p $path
+    ::app::waveform add $p $path
     set radians [$g element cget line4 -ydata]
     set result [list [format %.4f [$degrees index 1]] [format %.4f [$radians index 1]]]
     foreach line {line2 line4} {
@@ -7112,8 +7131,8 @@ test phaseUnits-1.1 {unit changes preserve samples, coordinate bindings and unit
     }
     ::app::trace axis {units.csv y} $path -representation ph
     ::app::prefs set -phaseUnits degrees
-    set y [::app::trace add $p {units.csv y}]
-    ::app::trace add $p $path
+    set y [::app::waveform add $p {units.csv y}]
+    ::app::waveform add $p $path
     lappend result [expr {[$g element cget $y -xdata] eq $radians}] \
             [expr {[$g element cget line7 -ydata] eq $degrees}] [llength [::app::trace list calculation]]
     ::app::data rename units.csv ac
@@ -7139,7 +7158,7 @@ test xyAxis-1.1 {effective real X projections share their base quantity and Y ke
     foreach kind {default real mag imag db ph} {
         set path [list calculation $kind]
         ::app::trace axis $path [list calculation [expr {$kind eq {default} ? {real} : {default}}]]
-        set line [::app::trace add $p $path]
+        set line [::app::waveform add $p $path]
         set info [::app::waveform info $p $line]
         foreach field {mapx mapy} {
             lappend result [dict get [::app::axis info $p [dict get $info $field]] key]
@@ -7148,7 +7167,7 @@ test xyAxis-1.1 {effective real X projections share their base quantity and Y ke
     foreach kind {mag imag db ph} {
         ::app::trace axis {sample.csv signal} [list calculation $kind]
         if {![info exists testLine]} {
-            set testLine [::app::trace add $p {sample.csv signal}]
+            set testLine [::app::waveform add $p {sample.csv signal}]
         }
         set info [::app::waveform info $p $testLine]
         lappend result [dict get [::app::axis info $p [dict get $info mapx]] key]
@@ -7167,8 +7186,8 @@ test xyAxis-1.2 {shared track X menu and inspector preserve data binding and rec
     ::app::openSample
     set p [::app::plot add -type graph]
     set other [::app::track add $p]
-    set a [::app::trace add $p {sample.csv signal} -track track1]
-    set b [::app::trace add $p {sample.csv signal} -track $other]
+    set a [::app::waveform add $p {sample.csv signal} -track track1]
+    set b [::app::waveform add $p {sample.csv signal} -track $other]
     set w [::app::plotWindow $p]
     set menu [$w subwidget contextMenu]
 } -body {
@@ -7209,7 +7228,7 @@ test xyAxis-1.3 {pinning both scales survives coordinate replacement and auto re
     ::app::evaluate {derive power {[trace sample.csv signal] * 2} -type power}
     set p {Plot 1}
     set path {sample.csv signal}
-    set e [::app::trace add $p $path]
+    set e [::app::waveform add $p $path]
     ::app::axis add $p -name Sweep -side bottom
     ::app::axis add $p -name Output
 } -body {
@@ -7335,7 +7354,7 @@ test renderer-1.2 {live and new Cartesian, polar and Smith graphs respect every 
     ::app::prefs set -plotRenderer native
     set plots [list $p [::app::plot add -type polar] [::app::plot add -type smith]]
     ::app::openSample
-    set line [::app::trace add $p {sample.csv signal}]
+    set line [::app::waveform add $p {sample.csv signal}]
     update
     ::app::view zoom $p 0.6 -axes x -centers {x 2}
     set view [::app::view get $p]
@@ -7543,7 +7562,7 @@ test interfaceParity-1.1 {track hits within handles agree with the actual sample
     ::app::openSample
     set p {Plot 1}
     ::app::track add $p
-    set line [::app::trace add $p {sample.csv signal} -track track1]
+    set line [::app::waveform add $p {sample.csv signal} -track track1]
     set g [::app::graph]
     $g axis configure [$g element cget $line -mapy] -min 1 -max 3
     update
@@ -7563,7 +7582,7 @@ test interfaceParity-1.2 {menu actions use live callbacks, disable stubs and rec
     ::app::openSample
     set p {Plot 1}
     ::app::track add $p
-    set line [::app::trace add $p {sample.csv signal} -track track1]
+    set line [::app::waveform add $p {sample.csv signal} -track track1]
     ::app::waveform select $p $line
     update
     lassign [::app::track bbox $p track1] left top right bottom
@@ -7737,10 +7756,10 @@ test explicitX-1.1 {a pinned copy survives axis edits and reload even when initi
     ::app::data open $f
     set p {Plot 1}
     set path {pair.csv b}
-    ::app::trace add $p $path
+    ::app::waveform add $p $path
     ::app::record start
 } -body {
-    ::app::trace add $p $path -xvector {pair.csv time}
+    ::app::waveform add $p $path -xvector {pair.csv time}
     set result [list [::app::record stop]]
     ::app::trace axis $path {pair.csv a}
     ::app::data reload pair.csv
@@ -7751,7 +7770,7 @@ test explicitX-1.1 {a pinned copy survives axis edits and reload even when initi
     ::integration::rewrite $f "a,b\n2,3\n5,6"
     ::app::data reload pair.csv
     lappend result [::app::waveform list $p]
-} -cleanup ::app::cleanup -result [list {{trace add {Plot 1} {pair.csv b} -xvector {pair.csv time}}} \
+} -cleanup ::app::cleanup -result [list {{waveform add {Plot 1} {pair.csv b} -xvector {pair.csv time}}} \
         {pair.csv a} 1 {pair.csv time} 0 line1]
 
 test explicitX-1.2 {data menu and dialog acceptance record just the resolved projection and track} \
@@ -7766,7 +7785,7 @@ test explicitX-1.2 {data menu and dialog acceptance record just the resolved pro
     update
     ::app::record start
 } -body {
-    ::app::trace adddialog $p $path
+    ::app::waveform adddialog $p $path
     ::app::dialog cancel
     ::app::menu post data -path $path
     ::app::menu invoke {{Add to graph with X vector...} {Tab 1} {Plot 1} track2}
@@ -7782,7 +7801,7 @@ test explicitX-1.2 {data menu and dialog acceptance record just the resolved pro
     list $commands [dict get $info track] [dict get [::app::trace info $path] axis] \
             [string match imag* [lindex $x end]] [expr {[dict get [::app::waveform info $p line1] xdata] eq $x}]
 } -cleanup ::app::cleanup -result [list \
-        {{trace add {Plot 1} {sample.csv signal} -track track2 -xvector {ref.csv z} -representation imag}} \
+        {{waveform add {Plot 1} {sample.csv signal} -track track2 -xvector {ref.csv z} -representation imag}} \
         track2 {sample.csv time} 1 1]
 
 test explicitX-1.3 {validate before projection and share one coordinate across complex plots} \
@@ -7795,11 +7814,11 @@ test explicitX-1.3 {validate before projection and share one coordinate across c
     set p {Plot 1}
     ::app::record start
 } -body {
-    set result [list [catch {::app::trace add $p $path -representation ph}] \
-            [catch {::app::trace add $p $path -xvector {sample.csv time} -representation mag}] \
-            [catch {::app::trace add $p $path -xvector {short.csv y}}] [::app::record stop]]
+    set result [list [catch {::app::waveform add $p $path -representation ph}] \
+            [catch {::app::waveform add $p $path -xvector {sample.csv time} -representation mag}] \
+            [catch {::app::waveform add $p $path -xvector {short.csv y}}] [::app::record stop]]
     foreach plot [list $p [::app::plot add -type polar] [::app::plot add -type smith]] {
-        foreach line [::app::trace add $plot $path -xvector {sample.csv signal}] {
+        foreach line [::app::waveform add $plot $path -xvector {sample.csv signal}] {
             lappend result [dict get [::app::waveform info $plot $line] xdata]
         }
     }
@@ -7814,8 +7833,8 @@ test explicitX-1.4 {a changed external sample count invalidates only the indepen
     set input [makeFile "t,sweep\n1,3\n2,4\n3,5" independent.csv]
     ::app::data open $input
     set p {Plot 1}
-    ::app::trace add $p {sample.csv signal}
-    ::app::trace add $p {sample.csv signal} -xvector {independent.csv sweep}
+    ::app::waveform add $p {sample.csv signal}
+    ::app::waveform add $p {sample.csv signal} -xvector {independent.csv sweep}
 } -body {
     ::integration::rewrite $input "t,sweep\n1,6\n2,7\n3,8"
     ::app::data reload independent.csv
@@ -7832,7 +7851,7 @@ test trackMove-1.1 {move a mixed selection in place, retaining pens, explicit X 
     set p {Plot 1}
     ::app::track add $p
     foreach track {track1 track1 track2} {
-        ::app::trace add $p {sample.csv signal} -track $track -xvector {sample.csv time}
+        ::app::waveform add $p {sample.csv signal} -track $track -xvector {sample.csv time}
     }
     ::app::axis add $p -side top -name Sweep
     ::app::waveform axis $p -x Sweep -waveforms line1
@@ -7863,8 +7882,8 @@ test trackMove-1.2 {scripted drag, cancellation and drop preserve an unrelated s
     ::app::openSample
     set p {Plot 1}
     ::app::track add $p
-    ::app::trace add $p {sample.csv signal} -track track1
-    ::app::trace add $p {sample.csv signal} -track track1
+    ::app::waveform add $p {sample.csv signal} -track track1
+    ::app::waveform add $p {sample.csv signal} -track track1
     ::app::waveform select $p line2
     update
     ::app::record start
@@ -7886,8 +7905,8 @@ test trackMove-1.3 {Ctrl click, Escape, outside release and multi-waveform drag 
     ::app::openSample
     set p {Plot 1}
     ::app::track add $p
-    ::app::trace add $p {sample.csv signal} -track track1
-    ::app::trace add $p {sample.csv signal} -track track1
+    ::app::waveform add $p {sample.csv signal} -track track1
+    ::app::waveform add $p {sample.csv signal} -track track1
     update
     set g [::app::graph]
     lassign [$g track transform track1 2 2] x y
@@ -7926,7 +7945,7 @@ test trackMove-1.4 {a rejected second write restores tracks, scales, selection a
     set p {Plot 1}
     ::app::track add $p
     foreach waveform {line1 line2} {
-        ::app::trace add $p {sample.csv signal} -track track1
+        ::app::waveform add $p {sample.csv signal} -track track1
     }
     ::app::waveform axis $p -y yRight1 -waveforms line1
     ::app::waveform select $p {line1 line2}
@@ -7949,8 +7968,8 @@ test trackMove-1.5 {old axes recycle and replay ignores current selection} \
     set p {Plot 1}
     ::app::data open [file join [file dirname $::app::fixture] tran.raw]
     ::app::track add $p
-    ::app::trace add $p {tran.raw plot0 v(vdd)} -track track1
-    ::app::trace add $p {tran.raw plot0 v(vdd)} -track track1
+    ::app::waveform add $p {tran.raw plot0 v(vdd)} -track track1
+    ::app::waveform add $p {tran.raw plot0 v(vdd)} -track track1
     ::app::waveform select $p {line1 line2}
 } -body {
     ::app::record start

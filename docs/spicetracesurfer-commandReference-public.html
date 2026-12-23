@@ -275,8 +275,6 @@
 <li class="toctree-l3"><a class="reference internal" href="#tab-select"><code class="docutils literal notranslate"><span class="pre">tab</span> <span class="pre">select</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trace"><code class="docutils literal notranslate"><span class="pre">trace</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trace-help"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">-help</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="#trace-add"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">add</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="#trace-adddialog"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">adddialog</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trace-axis"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trace-editaxis"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editaxis</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trace-editname"><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editname</span></code></a></li>
@@ -315,6 +313,8 @@
 <li class="toctree-l3"><a class="reference internal" href="#view-zoom"><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">zoom</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#waveform"><code class="docutils literal notranslate"><span class="pre">waveform</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#waveform-help"><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">-help</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#waveform-add"><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#waveform-adddialog"><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">adddialog</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#waveform-axis"><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">axis</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#waveform-clear"><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">clear</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#waveform-configure"><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">configure</span></code></a></li>
@@ -4343,10 +4343,6 @@ ensemble.</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrace202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrace20add"><span class="std std-ref">add</span></a></dt><dd><p>Plot a trace and return its waveform name or the magnitude and phase pair.</p>
-</dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrace20adddialog"><span class="std std-ref">adddialog</span></a></dt><dd><p>Choose an independent X vector for one insertion. Acceptance submits trace add.</p>
-</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrace20axis"><span class="std std-ref">axis</span></a></dt><dd><p>Change a trace’s display axis and update its existing waveforms.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrace20editaxis"><span class="std std-ref">editaxis</span></a></dt><dd><p>Open the trace axis chooser. Acceptance submits <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code>.</p>
@@ -4374,57 +4370,8 @@ defaults.</p>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
 </section>
-<section id="trace-add">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20add"></span><span id="index-455"></span><span id="index-454"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">add</span></code><a class="headerlink" href="#trace-add" title="Link to this heading"></a></h3>
-<p>Plot a trace and return its waveform name or the magnitude and phase pair.</p>
-<pre class="literal-block"><strong>trace add</strong> <em>plot path ?-track name? ?-xvector path ?-representation mode??</em></pre>
-<p class="rubric">Parameters</p>
-<dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Tcl list of source and trace names, with the RAW plot name between them for RAW files.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-representation</span> <span class="pre">mode</span></code></dt><dd><p>Real (default), imag, mag or ph for a complex X vector.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Destination track, defaults to the first.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-xvector</span> <span class="pre">path</span></code></dt><dd><p>Independent X trace, also used for the parameter of complex polar and Smith data.</p>
-</dd>
-</dl>
-<p class="rubric">Description</p>
-<p>By default uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
-by quantity and representation. Omitting -track selects the first track in display order.
-All Cartesian waveforms use automatic display decimation. The original samples remain available.
-Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> to query its path in xdata. A stale result, incompatible axis or invalid
-track raises an error. The <code class="docutils literal notranslate"><span class="pre">followTrace</span></code>
-preference reveals a docked destination and leaves keyboard focus in the console when typing there.</p>
-<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
-<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
-<span class="k">trace</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="k">]</span>
-</pre></div>
-</div>
-<p class="rubric">Return value</p>
-<p>One local waveform name for real data or a polar or Smith plot. For complex data on Cartesian plots,
-returns two waveform names in magnitude and phase order. Phase uses phaseUnits.</p>
-</section>
-<section id="trace-adddialog">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20adddialog"></span><span id="index-457"></span><span id="index-456"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">adddialog</span></code><a class="headerlink" href="#trace-adddialog" title="Link to this heading"></a></h3>
-<p>Choose an independent X vector for one insertion. Acceptance submits trace add.</p>
-<pre class="literal-block"><strong>trace adddialog</strong> <em>plot path ?-track name?</em></pre>
-<p class="rubric">Parameters</p>
-<dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Destination plot title.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Y trace path.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Destination track, defaults to the first.</p>
-</dd>
-</dl>
-<p class="rubric">Return value</p>
-<p>An empty string while the dialog is open.</p>
-</section>
 <section id="trace-axis">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20axis"></span><span id="index-459"></span><span id="index-458"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code><a class="headerlink" href="#trace-axis" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20axis"></span><span id="index-455"></span><span id="index-454"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code><a class="headerlink" href="#trace-axis" title="Link to this heading"></a></h3>
 <p>Change a trace’s display axis and update its existing waveforms.</p>
 <pre class="literal-block"><strong>trace axis</strong> <em>path axis ?-representation operation?</em></pre>
 <p class="rubric">Parameters</p>
@@ -4448,7 +4395,7 @@ the file’s first vector or column, or the association set when publishing a re
 <p>Effective axis path or an empty list if unassigned.</p>
 </section>
 <section id="trace-editaxis">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20editaxis"></span><span id="index-461"></span><span id="index-460"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editaxis</span></code><a class="headerlink" href="#trace-editaxis" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20editaxis"></span><span id="index-457"></span><span id="index-456"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editaxis</span></code><a class="headerlink" href="#trace-editaxis" title="Link to this heading"></a></h3>
 <p>Open the trace axis chooser. Acceptance submits <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">axis</span></code>.</p>
 <pre class="literal-block"><strong>trace editaxis</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -4460,7 +4407,7 @@ the file’s first vector or column, or the association set when publishing a re
 <p>An empty string without waiting for the choice.</p>
 </section>
 <section id="trace-editname">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20editname"></span><span id="index-463"></span><span id="index-462"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editname</span></code><a class="headerlink" href="#trace-editname" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20editname"></span><span id="index-459"></span><span id="index-458"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">editname</span></code><a class="headerlink" href="#trace-editname" title="Link to this heading"></a></h3>
 <p>Open the calculated trace name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code> recording path.</p>
 <pre class="literal-block"><strong>trace editname</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -4472,7 +4419,7 @@ the file’s first vector or column, or the association set when publishing a re
 <p>An empty string without waiting for the edit.</p>
 </section>
 <section id="trace-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20info"></span><span id="index-465"></span><span id="index-464"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code><a class="headerlink" href="#trace-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20info"></span><span id="index-461"></span><span id="index-460"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">info</span></code><a class="headerlink" href="#trace-info" title="Link to this heading"></a></h3>
 <p>Read trace metadata without loading samples.</p>
 <pre class="literal-block"><strong>trace info</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -4490,7 +4437,7 @@ field contains the assigned path or an empty list when using the default.
 Automatic phase results report phaseunits. Phase axes report axisphaseunits.</p>
 </section>
 <section id="trace-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20list"></span><span id="index-467"></span><span id="index-466"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code><a class="headerlink" href="#trace-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20list"></span><span id="index-463"></span><span id="index-462"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">list</span></code><a class="headerlink" href="#trace-list" title="Link to this heading"></a></h3>
 <p>List trace names in a source or RAW plot.</p>
 <pre class="literal-block"><strong>trace list</strong> <em>source ?-rawplot name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -4506,7 +4453,7 @@ Automatic phase results report phaseunits. Phase axes report axisphaseunits.</p>
 <p>A list of trace names directly owned by the selected source or RAW plot.</p>
 </section>
 <section id="trace-remove">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20remove"></span><span id="index-469"></span><span id="index-468"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span></code><a class="headerlink" href="#trace-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20remove"></span><span id="index-465"></span><span id="index-464"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">remove</span></code><a class="headerlink" href="#trace-remove" title="Link to this heading"></a></h3>
 <p>Delete a calculation trace, its vector and its plotted waveforms.</p>
 <pre class="literal-block"><strong>trace remove</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
@@ -4524,7 +4471,7 @@ Use <code class="docutils literal notranslate"><span class="pre">waveform</span>
 <p>An empty string.</p>
 </section>
 <section id="trace-rename">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20rename"></span><span id="index-471"></span><span id="index-470"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code><a class="headerlink" href="#trace-rename" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrace20rename"></span><span id="index-467"></span><span id="index-466"></span><h3><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code><a class="headerlink" href="#trace-rename" title="Link to this heading"></a></h3>
 <p>Rename a calculation trace in place and refresh plotted labels and axis paths.</p>
 <pre class="literal-block"><strong>trace rename</strong> <em>path name</em></pre>
 <p class="rubric">Parameters</p>
@@ -4542,7 +4489,7 @@ Use <code class="docutils literal notranslate"><span class="pre">waveform</span>
 <p>The accepted local name.</p>
 </section>
 <section id="track">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack"></span><span id="index-473"></span><span id="index-472"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span></code><a class="headerlink" href="#track" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack"></span><span id="index-469"></span><span id="index-468"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span></code><a class="headerlink" href="#track" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -4576,7 +4523,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="track-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack202dhelp"></span><span id="index-475"></span><span id="index-474"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code><a class="headerlink" href="#track-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack202dhelp"></span><span id="index-471"></span><span id="index-470"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">-help</span></code><a class="headerlink" href="#track-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>track -help</strong></pre>
 <p class="rubric">Description</p>
@@ -4586,7 +4533,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="track-add">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20add"></span><span id="index-477"></span><span id="index-476"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code><a class="headerlink" href="#track-add" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20add"></span><span id="index-473"></span><span id="index-472"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">add</span></code><a class="headerlink" href="#track-add" title="Link to this heading"></a></h3>
 <p>Add a track and return its name.</p>
 <pre class="literal-block"><strong>track add</strong> <em>plot ?-relative track? ?-side side?</em></pre>
 <p class="rubric">Parameters</p>
@@ -4604,7 +4551,7 @@ defaults.</p>
 <p>The generated track name.</p>
 </section>
 <section id="track-bbox">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20bbox"></span><span id="index-479"></span><span id="index-478"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">bbox</span></code><a class="headerlink" href="#track-bbox" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20bbox"></span><span id="index-475"></span><span id="index-474"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">bbox</span></code><a class="headerlink" href="#track-bbox" title="Link to this heading"></a></h3>
 <p>Read the visible part of a track in widget coordinates.</p>
 <pre class="literal-block"><strong>track bbox</strong> <em>plot track</em></pre>
 <p class="rubric">Parameters</p>
@@ -4618,7 +4565,7 @@ defaults.</p>
 <p>Left, top, right and bottom in pixels. Offscreen tracks have zero visible extent.</p>
 </section>
 <section id="track-configure">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20configure"></span><span id="index-481"></span><span id="index-480"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span></code><a class="headerlink" href="#track-configure" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20configure"></span><span id="index-477"></span><span id="index-476"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span></code><a class="headerlink" href="#track-configure" title="Link to this heading"></a></h3>
 <p>Read or edit the sizing of one track without changing graph preference inheritance.</p>
 <pre class="literal-block"><strong>track configure</strong> <em>plot track ?option?</em>
 <strong>track configure</strong> <em>plot track option value ?option value ...?</em></pre>
@@ -4639,7 +4586,7 @@ defaults.</p>
 <p>A dictionary of settings, one setting or an empty string after an edit.</p>
 </section>
 <section id="track-identify">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20identify"></span><span id="index-483"></span><span id="index-482"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">identify</span></code><a class="headerlink" href="#track-identify" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20identify"></span><span id="index-479"></span><span id="index-478"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">identify</span></code><a class="headerlink" href="#track-identify" title="Link to this heading"></a></h3>
 <p>Return the track at graph-local pixels, including data within the resize handle.</p>
 <pre class="literal-block"><strong>track identify</strong> <em>plot x y</em></pre>
 <p class="rubric">Parameters</p>
@@ -4653,7 +4600,7 @@ defaults.</p>
 </dl>
 </section>
 <section id="track-info">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20info"></span><span id="index-485"></span><span id="index-484"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code><a class="headerlink" href="#track-info" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20info"></span><span id="index-481"></span><span id="index-480"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code><a class="headerlink" href="#track-info" title="Link to this heading"></a></h3>
 <p>Read track properties.</p>
 <pre class="literal-block"><strong>track info</strong> <em>plot track</em></pre>
 <p class="rubric">Parameters</p>
@@ -4668,7 +4615,7 @@ defaults.</p>
 Use <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">bbox</span></code> for the visible rectangle, which can be shorter than the requested height.</p>
 </section>
 <section id="track-list">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20list"></span><span id="index-487"></span><span id="index-486"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code><a class="headerlink" href="#track-list" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20list"></span><span id="index-483"></span><span id="index-482"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span></code><a class="headerlink" href="#track-list" title="Link to this heading"></a></h3>
 <p>List track names.</p>
 <pre class="literal-block"><strong>track list</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -4682,7 +4629,7 @@ Use <code class="docutils literal notranslate"><span class="pre">track</span> <s
 <p>Track names in display order.</p>
 </section>
 <section id="track-remove">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20remove"></span><span id="index-489"></span><span id="index-488"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">remove</span></code><a class="headerlink" href="#track-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20remove"></span><span id="index-485"></span><span id="index-484"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">remove</span></code><a class="headerlink" href="#track-remove" title="Link to this heading"></a></h3>
 <p>Remove a track and its plotted waveforms.</p>
 <pre class="literal-block"><strong>track remove</strong> <em>plot track</em></pre>
 <p class="rubric">Parameters</p>
@@ -4699,7 +4646,7 @@ or a protected track raises an error.</p>
 <p>An empty string.</p>
 </section>
 <section id="track-sashpos">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20sashpos"></span><span id="index-491"></span><span id="index-490"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">sashpos</span></code><a class="headerlink" href="#track-sashpos" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20sashpos"></span><span id="index-487"></span><span id="index-486"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">sashpos</span></code><a class="headerlink" href="#track-sashpos" title="Link to this heading"></a></h3>
 <p>Read or move the separator following a track. Recording captures the resulting sizes.</p>
 <pre class="literal-block"><strong>track sashpos</strong> <em>plot track ?position?</em></pre>
 <p class="rubric">Parameters</p>
@@ -4715,7 +4662,7 @@ or a protected track raises an error.</p>
 <p>The actual separator position after clamping.</p>
 </section>
 <section id="track-separator">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20separator"></span><span id="index-493"></span><span id="index-492"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">separator</span></code><a class="headerlink" href="#track-separator" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20separator"></span><span id="index-489"></span><span id="index-488"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">separator</span></code><a class="headerlink" href="#track-separator" title="Link to this heading"></a></h3>
 <p>Identify the track preceding a divider or its extended resize handle.</p>
 <pre class="literal-block"><strong>track separator</strong> <em>plot x y</em></pre>
 <p class="rubric">Parameters</p>
@@ -4729,7 +4676,7 @@ or a protected track raises an error.</p>
 </dl>
 </section>
 <section id="track-view">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20view"></span><span id="index-495"></span><span id="index-494"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">view</span></code><a class="headerlink" href="#track-view" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20view"></span><span id="index-491"></span><span id="index-490"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">view</span></code><a class="headerlink" href="#track-view" title="Link to this heading"></a></h3>
 <p>Inspect or scroll the track stack without changing data ranges or navigation history.</p>
 <pre class="literal-block"><strong>track view</strong> <em>plot ?moveto fraction|scroll count units|pages?</em></pre>
 <p class="rubric">Parameters</p>
@@ -4747,7 +4694,7 @@ or a protected track raises an error.</p>
 <p>First and last visible fractions. A fitted stack returns 0.0 1.0.</p>
 </section>
 <section id="view">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview"></span><span id="index-497"></span><span id="index-496"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview"></span><span id="index-493"></span><span id="index-492"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span></code><a class="headerlink" href="#view" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -4791,7 +4738,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="view-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview202dhelp"></span><span id="index-499"></span><span id="index-498"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code><a class="headerlink" href="#view-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview202dhelp"></span><span id="index-495"></span><span id="index-494"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">-help</span></code><a class="headerlink" href="#view-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>view -help</strong></pre>
 <p class="rubric">Description</p>
@@ -4801,7 +4748,7 @@ defaults.</p>
 <p>An empty string.</p>
 </section>
 <section id="view-autoscale">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20autoscale"></span><span id="index-501"></span><span id="index-500"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code><a class="headerlink" href="#view-autoscale" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20autoscale"></span><span id="index-497"></span><span id="index-496"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code><a class="headerlink" href="#view-autoscale" title="Link to this heading"></a></h3>
 <p>Fit the displayed ranges to the data.</p>
 <pre class="literal-block"><strong>view autoscale</strong> <em>plot ?-axes axes? ?-track name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -4819,7 +4766,7 @@ defaults.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-cancel">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cancel"></span><span id="index-503"></span><span id="index-502"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code><a class="headerlink" href="#view-cancel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cancel"></span><span id="index-499"></span><span id="index-498"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cancel</span></code><a class="headerlink" href="#view-cancel" title="Link to this heading"></a></h3>
 <p>Cancel the current gesture.</p>
 <pre class="literal-block"><strong>view cancel</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -4833,7 +4780,7 @@ defaults.</p>
 <p>True if a pan or rectangle zoom was cancelled, otherwise false.</p>
 </section>
 <section id="view-clearcursor">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20clearcursor"></span><span id="index-505"></span><span id="index-504"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">clearcursor</span></code><a class="headerlink" href="#view-clearcursor" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20clearcursor"></span><span id="index-501"></span><span id="index-500"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">clearcursor</span></code><a class="headerlink" href="#view-clearcursor" title="Link to this heading"></a></h3>
 <p>Hide the cursor until mouse motion resumes.</p>
 <pre class="literal-block"><strong>view clearcursor</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -4843,7 +4790,7 @@ defaults.</p>
 </dl>
 </section>
 <section id="view-closest">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20closest"></span><span id="index-507"></span><span id="index-506"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code><a class="headerlink" href="#view-closest" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20closest"></span><span id="index-503"></span><span id="index-502"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code><a class="headerlink" href="#view-closest" title="Link to this heading"></a></h3>
 <p>Return the nearest hit dictionary or empty on a miss.
 Polar hits report angle in the matched waveform’s angleUnits (radians or degrees).</p>
 <pre class="literal-block"><strong>view closest</strong> <em>plot x y ?-halo pixels? ?-interpolate boolean?</em></pre>
@@ -4862,7 +4809,7 @@ Polar hits report angle in the matched waveform’s angleUnits (radians or degre
 </dl>
 </section>
 <section id="view-coordinates">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20coordinates"></span><span id="index-509"></span><span id="index-508"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">coordinates</span></code><a class="headerlink" href="#view-coordinates" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20coordinates"></span><span id="index-505"></span><span id="index-504"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">coordinates</span></code><a class="headerlink" href="#view-coordinates" title="Link to this heading"></a></h3>
 <p>Read axis coordinates and track at a point.</p>
 <pre class="literal-block"><strong>view coordinates</strong> <em>plot x y</em></pre>
 <p class="rubric">Parameters</p>
@@ -4876,7 +4823,7 @@ Polar hits report angle in the matched waveform’s angleUnits (radians or degre
 </dl>
 </section>
 <section id="view-crosshairs">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20crosshairs"></span><span id="index-511"></span><span id="index-510"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code><a class="headerlink" href="#view-crosshairs" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20crosshairs"></span><span id="index-507"></span><span id="index-506"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code><a class="headerlink" href="#view-crosshairs" title="Link to this heading"></a></h3>
 <p>Read or edit the crosshair settings of one plot.</p>
 <pre class="literal-block"><strong>view crosshairs</strong> <em>plot ?option?</em>
 <strong>view crosshairs</strong> <em>plot option value ?option value ...?</em></pre>
@@ -4905,7 +4852,7 @@ Closest-point options can be set while another mode is active.</p>
 <p>One value for a single switch. Otherwise the settings dictionary with bare keys.</p>
 </section>
 <section id="view-cursor">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cursor"></span><span id="index-513"></span><span id="index-512"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cursor</span></code><a class="headerlink" href="#view-cursor" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cursor"></span><span id="index-509"></span><span id="index-508"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cursor</span></code><a class="headerlink" href="#view-cursor" title="Link to this heading"></a></h3>
 <p>Display the configured crosshair tool at a point.</p>
 <pre class="literal-block"><strong>view cursor</strong> <em>plot x y</em></pre>
 <p class="rubric">Parameters</p>
@@ -4919,7 +4866,7 @@ Closest-point options can be set while another mode is active.</p>
 </dl>
 </section>
 <section id="view-cursorinfo">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cursorinfo"></span><span id="index-515"></span><span id="index-514"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cursorinfo</span></code><a class="headerlink" href="#view-cursorinfo" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20cursorinfo"></span><span id="index-511"></span><span id="index-510"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">cursorinfo</span></code><a class="headerlink" href="#view-cursorinfo" title="Link to this heading"></a></h3>
 <p>Read live cursor coordinates and mode.</p>
 <pre class="literal-block"><strong>view cursorinfo</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -4929,7 +4876,7 @@ Closest-point options can be set while another mode is active.</p>
 </dl>
 </section>
 <section id="view-get">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20get"></span><span id="index-517"></span><span id="index-516"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code><a class="headerlink" href="#view-get" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20get"></span><span id="index-513"></span><span id="index-512"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">get</span></code><a class="headerlink" href="#view-get" title="Link to this heading"></a></h3>
 <p>Read axis ranges.</p>
 <pre class="literal-block"><strong>view get</strong> <em>plot ?-axes axes? ?-track name?</em></pre>
 <p class="rubric">Parameters</p>
@@ -4948,7 +4895,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-pan">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20pan"></span><span id="index-519"></span><span id="index-518"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">pan</span></code><a class="headerlink" href="#view-pan" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20pan"></span><span id="index-515"></span><span id="index-514"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">pan</span></code><a class="headerlink" href="#view-pan" title="Link to this heading"></a></h3>
 <p>Pan selected axes.</p>
 <pre class="literal-block"><strong>view pan</strong> <em>plot dx dy ?-axes axes? ?-track name? ?-units units?</em></pre>
 <p class="rubric">Parameters</p>
@@ -4972,7 +4919,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-previous">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20previous"></span><span id="index-521"></span><span id="index-520"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span></code><a class="headerlink" href="#view-previous" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20previous"></span><span id="index-517"></span><span id="index-516"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">previous</span></code><a class="headerlink" href="#view-previous" title="Link to this heading"></a></h3>
 <p>Undo the previous view change.</p>
 <pre class="literal-block"><strong>view previous</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -4986,7 +4933,7 @@ automatically scaled axis.</p>
 <p>An empty string.</p>
 </section>
 <section id="view-reset">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20reset"></span><span id="index-523"></span><span id="index-522"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span></code><a class="headerlink" href="#view-reset" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20reset"></span><span id="index-519"></span><span id="index-518"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">reset</span></code><a class="headerlink" href="#view-reset" title="Link to this heading"></a></h3>
 <p>Restore the initial view.</p>
 <pre class="literal-block"><strong>view reset</strong> <em>plot</em></pre>
 <p class="rubric">Parameters</p>
@@ -5000,7 +4947,7 @@ automatically scaled axis.</p>
 <p>An empty string.</p>
 </section>
 <section id="view-scale">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20scale"></span><span id="index-525"></span><span id="index-524"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">scale</span></code><a class="headerlink" href="#view-scale" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20scale"></span><span id="index-521"></span><span id="index-520"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">scale</span></code><a class="headerlink" href="#view-scale" title="Link to this heading"></a></h3>
 <p>Change axis scale.</p>
 <pre class="literal-block"><strong>view scale</strong> <em>plot axis mode ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
@@ -5020,7 +4967,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-set">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20set"></span><span id="index-527"></span><span id="index-526"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code><a class="headerlink" href="#view-set" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20set"></span><span id="index-523"></span><span id="index-522"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">set</span></code><a class="headerlink" href="#view-set" title="Link to this heading"></a></h3>
 <p>Restore axis ranges.</p>
 <pre class="literal-block"><strong>view set</strong> <em>plot ranges ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
@@ -5043,7 +4990,7 @@ automatically scaled axis.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="view-zoom">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20zoom"></span><span id="index-529"></span><span id="index-528"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">zoom</span></code><a class="headerlink" href="#view-zoom" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20zoom"></span><span id="index-525"></span><span id="index-524"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">zoom</span></code><a class="headerlink" href="#view-zoom" title="Link to this heading"></a></h3>
 <p>Zoom selected axes.</p>
 <pre class="literal-block"><strong>view zoom</strong> <em>plot factor ?-axes axes? ?-track name? ?-centers dict?</em></pre>
 <p class="rubric">Parameters</p>
@@ -5066,7 +5013,7 @@ gestures.</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>
 <section id="waveform">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3awaveform"></span><span id="index-531"></span><span id="index-530"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span></code><a class="headerlink" href="#waveform" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3awaveform"></span><span id="index-527"></span><span id="index-526"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span></code><a class="headerlink" href="#waveform" title="Link to this heading"></a></h3>
 <p>A
 command
 ensemble.</p>
@@ -5075,6 +5022,10 @@ ensemble.</p>
 <p>The ensemble supports the following subcommands:</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3awaveform202dhelp"><span class="std std-ref">-help</span></a></dt><dd><p>List the operations available in this command group.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3awaveform20add"><span class="std std-ref">add</span></a></dt><dd><p>Plot a trace and return its waveform name or the magnitude and phase pair.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3awaveform20adddialog"><span class="std std-ref">adddialog</span></a></dt><dd><p>Choose an independent X vector for one insertion. Acceptance submits waveform add.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3awaveform20axis"><span class="std std-ref">axis</span></a></dt><dd><p>Pin one or both Cartesian scales, or restore automatic allocation for each waveform.</p>
 </dd>
@@ -5118,7 +5069,7 @@ ensemble.</p>
 <p>Refer to the documentation of each subcommand for details.</p>
 </section>
 <section id="waveform-help">
-<span id="r-symbolqz3a3acommandreference3a3apublic3a3awaveform202dhelp"></span><span id="index-533"></span><span id="index-532"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">-help</span></code><a class="headerlink" href="#waveform-help" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3awaveform202dhelp"></span><span id="index-529"></span><span id="index-528"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">-help</span></code><a class="headerlink" href="#waveform-help" title="Link to this heading"></a></h3>
 <p>List the operations available in this command group.</p>
 <pre class="literal-block"><strong>waveform -help</strong></pre>
 <p class="rubric">Description</p>
@@ -5126,6 +5077,55 @@ ensemble.</p>
 defaults.</p>
 <p class="rubric">Return value</p>
 <p>An empty string.</p>
+</section>
+<section id="waveform-add">
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3awaveform20add"></span><span id="index-531"></span><span id="index-530"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code><a class="headerlink" href="#waveform-add" title="Link to this heading"></a></h3>
+<p>Plot a trace and return its waveform name or the magnitude and phase pair.</p>
+<pre class="literal-block"><strong>waveform add</strong> <em>plot path ?-track name? ?-xvector path ?-representation mode??</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Tcl list of source and trace names, with the RAW plot name between them for RAW files.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-representation</span> <span class="pre">mode</span></code></dt><dd><p>Real (default), imag, mag or ph for a complex X vector.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Destination track, defaults to the first.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-xvector</span> <span class="pre">path</span></code></dt><dd><p>Independent X trace, also used for the parameter of complex polar and Smith data.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>By default uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
+by quantity and representation. Omitting -track selects the first track in display order.
+All Cartesian waveforms use automatic display decimation. The original samples remain available.
+Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> to query its path in xdata. A stale result, incompatible axis or invalid
+track raises an error. The <code class="docutils literal notranslate"><span class="pre">followTrace</span></code>
+preference reveals a docked destination and leaves keyboard focus in the console when typing there.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>
+<span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="nv">$source</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)]</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span><span class="k">[</span><span class="nv">track</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$scope</span><span class="k">]</span>
+</pre></div>
+</div>
+<p class="rubric">Return value</p>
+<p>One local waveform name for real data or a polar or Smith plot. For complex data on Cartesian plots,
+returns two waveform names in magnitude and phase order. Phase uses phaseUnits.</p>
+</section>
+<section id="waveform-adddialog">
+<span id="r-symbolqz3a3acommandreference3a3apublic3a3awaveform20adddialog"></span><span id="index-533"></span><span id="index-532"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">adddialog</span></code><a class="headerlink" href="#waveform-adddialog" title="Link to this heading"></a></h3>
+<p>Choose an independent X vector for one insertion. Acceptance submits waveform add.</p>
+<pre class="literal-block"><strong>waveform adddialog</strong> <em>plot path ?-track name?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Destination plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Y trace path.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Destination track, defaults to the first.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>An empty string while the dialog is open.</p>
 </section>
 <section id="waveform-axis">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3awaveform20axis"></span><span id="index-535"></span><span id="index-534"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">axis</span></code><a class="headerlink" href="#waveform-axis" title="Link to this heading"></a></h3>

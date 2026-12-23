@@ -1063,7 +1063,7 @@ call ::app::plot from other namespaces\&. Use ::trace for Tcl's built-in variabl
 Pass -- -help if a single positional name is literally -help\&.
 .PP
 A \fBtrace\fP belongs to a data source\&. A \fBwaveform\fP is one plotted instance with its own
-label, style, selection and axis mappings\&. Use trace add to plot a trace and waveform
+label, style, selection and axis mappings\&. Use waveform add to plot a trace and waveform
 to inspect or edit the result\&. Plotting the same trace twice gives two independent waveforms\&.
 Removing one leaves the other and the source trace intact\&.
 .PP
@@ -1071,8 +1071,8 @@ Removing one leaves the other and the source trace intact\&.
 .nf
 set p {Plot 1}
 set path [list [data open test/tran\&.raw] plot0 v(vdd)]
-set first [trace add $p $path]
-set second [trace add $p $path]
+set first [waveform add $p $path]
+set second [waveform add $p $path]
 waveform configure $p $first -label Original
 session properties waveform $p $second
 waveform remove $p -waveforms [list $first]
@@ -1081,6 +1081,8 @@ waveform remove $p -waveforms [list $first]
 .PP
 When migrating older scripts and recordings, update the plotted-object command group to
 waveform, the batch switch to -waveforms and the Properties target to waveform\&.
+Move both insertion commands to the same group\&. Use waveform add for direct insertion
+and waveform adddialog for the X vector chooser\&. The arguments stay the same\&.
 Drag and plot event dictionaries use waveform and waveforms\&. Keep data paths, local
 names such as line1, labels and direct RBC calls unchanged\&.
 .PP
@@ -1098,10 +1100,10 @@ source example\&.tcl in that console\&.
 set raw [data open test/tran\&.raw]
 set csv [data open test/IGBT\&.txt]
 set first [lindex [plot list -tab [tab current]] 0]
-trace add $first [list $csv V(n001)]
+waveform add $first [list $csv V(n001)]
 set scope [plot add -relative $first -type graph -side bottom]
 set second [track add $scope]
-set waveform [trace add $scope [list $raw plot0 v(vdd)] -track $second]
+set waveform [waveform add $scope [list $raw plot0 v(vdd)] -track $second]
 waveform select $scope [list $waveform]
 waveform info $scope $waveform
 .fi
@@ -1178,7 +1180,7 @@ track separator\&. The latter returns the preceding track at a resize handle\&.
 A handle can overlap data, so both queries can return a track at one point\&.
 The actual gap has no data owner\&. Axis inversion swaps the stacking direction\&.
 data draginfo reports a pending press or active drag using the trace path and
-destination names\&. Cancelling restores the previous cursor without adding a trace\&.
+destination names\&. Cancelling restores the previous cursor without adding a waveform\&.
 .PP
 \fBChoice editors\&.\fP Open a visible field with dropdown post preference -option -theme,
 dropdown post property, dropdown post dialog (RAW dialect) or
@@ -1385,7 +1387,7 @@ integration suite uses them to check coverage\&. Closing a session removes its o
 │ Declared kind │ Responsibility              │ Examples                        │ Recorded   │
 ├───────────────┼─────────────────────────────┼─────────────────────────────────┼────────────┤
 │ query         │ Read existing state         │ plot info, record status        │ Never      │
-│ mutation      │ Change replayable state     │ trace add, prefs set            │ On success │
+│ mutation      │ Change replayable state     │ waveform add, prefs set         │ On success │
 │ interface     │ Operate the user interface  │ prefs show, session properties  │ Never      │
 │ configuration │ Read or edit by argument    │ axis configure, view crosshairs │ Edits only │
 │ control       │ Control execution or output │ record start, plot export       │ Never      │
@@ -1635,17 +1637,17 @@ immediately\&. Use the last column in scripts that already know the intended val
 .PP
 .RS 4n
 .nf
-┌─────────────────────────────────────────┬───────────────────────────────────┬────────────────────────┐
-│ Open editor                             │ Target                            │ Recorded on acceptance │
-├─────────────────────────────────────────┼───────────────────────────────────┼────────────────────────┤
-│ data editname source                    │ Rename-enabled source             │ data rename            │
-│ trace editname path                     │ Calculated trace                  │ trace rename           │
-│ trace adddialog plot path ?-track name? │ X vector for a new waveform       │ trace add              │
-│ trace editaxis path                     │ Trace axis chooser                │ trace axis             │
-│ tab editname tab                        │ Visible tab                       │ tab rename             │
-│ plot editname plot                      │ Visible docked or floating header │ plot rename            │
-│ axis editname plot axis ?-track track?  │ Managed axis                      │ axis rename            │
-└─────────────────────────────────────────┴───────────────────────────────────┴────────────────────────┘
+┌────────────────────────────────────────────┬───────────────────────────────────┬────────────────────────┐
+│ Open editor                                │ Target                            │ Recorded on acceptance │
+├────────────────────────────────────────────┼───────────────────────────────────┼────────────────────────┤
+│ data editname source                       │ Rename-enabled source             │ data rename            │
+│ trace editname path                        │ Calculated trace                  │ trace rename           │
+│ waveform adddialog plot path ?-track name? │ X vector for a new waveform       │ waveform add           │
+│ trace editaxis path                        │ Trace axis chooser                │ trace axis             │
+│ tab editname tab                           │ Visible tab                       │ tab rename             │
+│ plot editname plot                         │ Visible docked or floating header │ plot rename            │
+│ axis editname plot axis ?-track track?     │ Managed axis                      │ axis rename            │
+└────────────────────────────────────────────┴───────────────────────────────────┴────────────────────────┘
 .fi
 .RE
 .PP
@@ -1707,7 +1709,7 @@ session properties source tran\&.raw
 session properties rawplot tran\&.raw plot0
 session properties trace {tran\&.raw plot0 v(vdd)}
 session properties plot {Plot 1}
-set line [trace add {Plot 1} {tran\&.raw plot0 v(vdd)}]
+set line [waveform add {Plot 1} {tran\&.raw plot0 v(vdd)}]
 session properties waveform {Plot 1} $line
 session properties axis {Plot 1} [dict get [waveform info {Plot 1} $line] mapy]
 .fi
@@ -1860,8 +1862,8 @@ From a fresh session at the repository root, try the following commands\&.
 .nf
 data open test/tran\&.raw
 set p {Plot 1}
-set a [trace add $p {tran\&.raw plot0 v(vdd)}]
-set b [trace add $p {tran\&.raw plot0 v(vdd)}]
+set a [waveform add $p {tran\&.raw plot0 v(vdd)}]
+set b [waveform add $p {tran\&.raw plot0 v(vdd)}]
 waveform configure $p $a -label Supply -color red
 waveform configure $p $b -linewidth 5
 waveform select $p [list $a $b]
@@ -1956,7 +1958,7 @@ and track while the curve is hidden\&.
 .nf
 set p [lindex [plot list] 0]
 set source [data open test/tran\&.raw]
-set e [trace add $p [list $source plot0 v(vdd)]]
+set e [waveform add $p [list $source plot0 v(vdd)]]
 waveform select $p [list $e]
 waveform hide $p
 set hidden [waveform hidden $p]
@@ -2032,7 +2034,7 @@ For example, in a fresh session at the repository root:
 .nf
 data open test/tran\&.raw
 set p {Plot 1}
-set e [trace add $p {tran\&.raw plot0 v(vdd)}]
+set e [waveform add $p {tran\&.raw plot0 v(vdd)}]
 waveform configure $p $e -label Supply -color #2979ff -linewidth 3 -dashes {6 3}
 waveform configure $p $e -symbol circle -pixels 7 -outline #2979ff -fill {}
 waveform configure $p $e -followlabel true -color auto
@@ -2265,7 +2267,7 @@ evaluate {
     set gain 2
     derive scaled {$gain * [trace tran\&.raw plot0 v(vdd)]} -type voltage
 }
-trace add {Plot 1} {calculation scaled}
+waveform add {Plot 1} {calculation scaled}
 .fi
 .RE
 .PP
@@ -2346,7 +2348,7 @@ waveform's Z₀ and reports Γ and the impedance and admittance where defined\&.
 prefs set -smithDataCoordinates polar -smithAngleUnits degrees
 set chart [plot add -type smith]
 plot configure $chart -smithgrid admittance -cdataformat impedance -z0 50
-set line [trace add $chart {ac\&.raw plot0 zin}]
+set line [waveform add $chart {ac\&.raw plot0 zin}]
 waveform configure $chart $line -z0 75
 waveform configure $chart $line -z0 auto
 .fi
@@ -2386,7 +2388,7 @@ An explicit value remains pinned even if the plot currently uses the same mode\&
 prefs set -polarDataCoordinates cartesian
 set p [plot add -type polar]
 set raw [data open test/tran\&.raw]
-set e [trace add $p [list $raw plot0 v(vdd)]]
+set e [waveform add $p [list $raw plot0 v(vdd)]]
 waveform configure $p $e -datacoordinates cartesian
 plot configure $p -datacoordinates polar
 waveform configure $p $e -datacoordinates auto
@@ -2426,7 +2428,7 @@ select degrees even if new calculations now use radians\&. Neither option rewrit
 .PP
 \fBPlotting complex traces\fR
 .PP
-Dropping a complex trace, choosing \fBAdd to graph\fP or running trace add on a Cartesian
+Dropping a complex trace, choosing \fBAdd to graph\fP or running waveform add on a Cartesian
 graph plots linear magnitude and principal phase on the requested track\&.
 The returned list contains the two waveform names in that order\&. Real input still returns one
 name\&. Polar and Smith plots take the original complex trace as one waveform\&.
@@ -2436,7 +2438,7 @@ Recording keeps the original single command\&.
 .nf
 set source [data open test/ac_multiplot\&.raw]
 set path [list $source plot0 v(1)]
-lassign [trace add {Plot 1} $path] magnitude phase
+lassign [waveform add {Plot 1} $path] magnitude phase
 set item [waveform info {Plot 1} $magnitude]
 trace info [dict get $item xdata]
 trace info [dict get $item ydata]
@@ -2466,7 +2468,7 @@ plot alone does not generate a magnitude and phase pair\&.
 .RS 4n
 .nf
 set polar [plot add -type polar]
-set line [trace add $polar $path]
+set line [waveform add $polar $path]
 trace axis $path [list $source plot0 v(2)] -representation mag
 waveform info $polar $line
 trace axis $path default
@@ -2486,7 +2488,7 @@ and have the same sample count\&. Samples are paired by index without interpolat
 set p {Plot 1}
 set y {ac\&.raw plot0 v(1)}
 set x {ac\&.raw plot0 v(2)}
-trace add $p $y -xvector $x -representation mag
+waveform add $p $y -xvector $x -representation mag
 .fi
 .RE
 .PP
@@ -2499,7 +2501,7 @@ Losing the chosen input or reloading unequal sample counts removes the affected 
 .PP
 .RS 4n
 .nf
-trace adddialog $p $y -track track1
+waveform adddialog $p $y -track track1
 dialog filter *v(2)*
 dialog select $x
 dialog representation mag
@@ -2507,7 +2509,7 @@ dialog accept
 .fi
 .RE
 .PP
-The chooser resolves live paths on acceptance\&. Only the resulting trace add enters
+The chooser resolves live paths on acceptance\&. Only the resulting waveform add enters
 the recording\&. Use dialog cancel to abandon the insertion\&.
 .PP
 \fBUnits of automatic phase projections\fR
@@ -2521,7 +2523,7 @@ reuses the corresponding current result, even after a rename\&.
 .RS 4n
 .nf
 prefs set -phaseUnits radians
-lassign [trace add {Plot 1} $path] magnitude phase
+lassign [waveform add {Plot 1} $path] magnitude phase
 set result [dict get [waveform info {Plot 1} $phase] ydata]
 dict get [trace info $result] phaseunits
 prefs set -phaseUnits degrees
@@ -2624,7 +2626,7 @@ record start in TkCon\&. Use Stop before saving\&. Replay the script in an equiv
 record start
 set source [data open test/tran\&.raw]
 set scope [plot add -type graph]
-trace add $scope [list $source plot0 v(vdd)]
+waveform add $scope [list $source plot0 v(vdd)]
 record stop
 record save session\&.tcl
 .fi
@@ -2712,8 +2714,8 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 │ Trace axis                      │ SetTraceAxis from dialog or inspector │ trace axis                               │
 │ File and calculated result menu │ Session callbacks with live paths     │ data reload/remove or trace remove       │
 │ Tree toolbar                    │ DataPanel prefix with live fold state │ data expand or collapse                  │
-│ Add to graph with X vector      │ AddWithX on chooser acceptance        │ trace add with -xvector                  │
-│ Trace destination or drop       │ PlotTrace with resolved destination   │ trace add                                │
+│ Add to graph with X vector      │ AddWithX on chooser acceptance        │ waveform add with -xvector               │
+│ Trace destination or drop       │ PlotTrace with resolved destination   │ waveform add                             │
 │ Properties request              │ RequestProperties                     │ None, inspection only                    │
 └─────────────────────────────────┴───────────────────────────────────────┴──────────────────────────────────────────┘
 .fi
@@ -2763,17 +2765,17 @@ menu and typing the following command all create the same waveform\&.
 .PP
 .RS 4n
 .nf
-trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
+waveform add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .fi
 .RE
 .IP [1]
 \fBCollect the destination\&.\fP Session TraceDrag handles the threshold and cursor\&. On release, FindDropTarget uses the final pointer position to identify the graph and track\&. An invalid drop ends here\&. The context menu already knows the destination and skips hit testing\&.
 .IP [2]
-\fBTranslate the GUI choice\&.\fP Both callbacks call Session PlotTrace\&. It finds the pane title with locate and header\&. The TracePath helper walks the trace owners to build a Tcl list\&. Changing the legend label format therefore has no effect on the recorded path\&. It then calls my GuiAction trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2\&.
+\fBTranslate the GUI choice\&.\fP Both callbacks call Session PlotTrace\&. It finds the pane title with locate and header\&. The TracePath helper walks the trace owners to build a Tcl list\&. Changing the legend label format therefore has no effect on the recorded path\&. It then calls my GuiAction waveform add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2\&.
 .IP [3]
-\fBEnter the shared execution point\&.\fP GuiAction calls Session Execute\&. TkCon and replay enter through the ::app::trace alias and commands::Invoke, which supplies the owning session and forwards the same words to Execute\&. While recording, the session first collects earlier tab and graph changes, then sets Executing and invokes the trace ensemble\&.
+\fBEnter the shared execution point\&.\fP GuiAction calls Session Execute\&. TkCon and replay enter through the ::app::trace alias and commands::Invoke, which supplies the owning session and forwards the same words to Execute\&. While recording, the session first collects earlier tab and graph changes, then sets Executing and invokes the waveform ensemble\&.
 .IP [4]
-\fBResolve and validate\&.\fP The trace add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. For complex coordinates, Session PlotProjections requests each needed projection from the evaluator\&. The evaluator resolves the real sweep, then PlotWindow addWaveform selects the RBC vector options\&. All insertions belong to one recording operation\&.
+\fBResolve and validate\&.\fP The waveform add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. For complex coordinates, Session PlotProjections requests each needed projection from the evaluator\&. The evaluator resolves the real sweep, then PlotWindow addWaveform selects the RBC vector options\&. All insertions belong to one recording operation\&.
 .IP [5]
 \fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addWaveform, which obtains the vectors, selects both scales and creates the pen and RBC waveform\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
 .IP [6]
@@ -2781,7 +2783,7 @@ trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .PP
 .RS 4n
 .nf
-::app::trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
+::app::waveform add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .fi
 .RE
 .SS "ERROR REPORTING CONVENTION"
@@ -3325,9 +3327,9 @@ first track in the current order\&. For example, open a transient source and com
 .nf
 data open test/tran\&.raw
 set p [plot add]
-set line [trace add $p {tran\&.raw plot0 v(vdd)}]
+set line [waveform add $p {tran\&.raw plot0 v(vdd)}]
 set second [track add $p]
-trace add $p {tran\&.raw plot0 v(vdd)} -track $second
+waveform add $p {tran\&.raw plot0 v(vdd)} -track $second
 track remove $p $second
 waveform info $p $line
 .fi
@@ -3421,7 +3423,7 @@ Inspect both keys after plotting a complex trace\&.
 .RS 4n
 .nf
 set p [plot add -type graph]
-set lines [trace add $p {ac_multiplot\&.raw plot0 v(1)} -track track1]
+set lines [waveform add $p {ac_multiplot\&.raw plot0 v(1)} -track track1]
 foreach line $lines {
     set info [waveform info $p $line]
     foreach field {mapx mapy} {
@@ -3606,7 +3608,7 @@ Both menu selection and dragging resolve a graph and, for a Cartesian graph, a t
 plot window obtains the X and Y trace vectors at insertion time and maps the waveform to
 automatically selected X and Y axes\&. With followTrace enabled, the panel selects the docked destination
 tab after insertion\&. It also focuses the plot unless the docked or floating console currently
-holds keyboard focus\&. This depends on the focused pane, regardless of how the trace was added\&.
+holds keyboard focus\&. This depends on the focused pane, regardless of how the waveform was added\&.
 Selection lives in each graph's legend state\&. Removing a plotted waveform leaves
 the source trace and its vectors available for reuse\&.
 .SH COMMANDS
@@ -7204,7 +7206,7 @@ DetachAxis
 Detach an unused axis before asking RBC to delete it\&. Restore margin order on failure\&.
 .TP
 dropTarget
-Resolve a graph destination for trace insertion\&.
+Resolve a graph destination for waveform insertion\&.
 .TP
 EditAxisName
 Present the current name for validation and commit through the same method as the console\&.
@@ -8618,7 +8620,7 @@ Current margin\&.
 \fBdropTarget\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Resolve a graph destination for trace insertion\&.
+Resolve a graph destination for waveform insertion\&.
 .RS 4n
 \fBPLOTWINDOWOBJ dropTarget\fP \fIX Y\fP
 .br
@@ -11153,7 +11155,7 @@ PlotAction
 Translate a plot gesture before the widget changes state\&.
 .TP
 PlotProjections
-Resolve complex coordinates within one recorded trace add operation\&.
+Resolve complex coordinates within one recorded waveform add operation\&.
 .TP
 PlotProperties
 Inspect the graph, axis or waveform identified by its menu\&.
@@ -12604,7 +12606,7 @@ The rename dialog handles validation errors itself and stays open for correction
 \fBPlotProjections\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Resolve complex coordinates within one recorded trace add operation\&.
+Resolve complex coordinates within one recorded waveform add operation\&.
 .RS 4n
 \fBSESSIONOBJ PlotProjections\fP \fItrace window track ?explicit? ?operation?\fP
 .br
@@ -12664,7 +12666,7 @@ Translate a drop or menu choice using the live graph address\&.
 .RS 4n
 .TP
 action
-Trace operation, add or adddialog\&.
+Waveform operation, add or adddialog\&.
 .TP
 trace
 Trace object selected in the data panel\&.

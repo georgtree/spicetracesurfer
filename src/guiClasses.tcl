@@ -97,15 +97,15 @@ namespace eval ::spicetracesurfer::gui {
         Pass `-- -help` if a single positional name is literally `-help`.
 
         A **trace** belongs to a data source. A **waveform** is one plotted instance with its own
-        label, style, selection and axis mappings. Use `trace add` to plot a trace and `waveform`
+        label, style, selection and axis mappings. Use `waveform add` to plot a trace and `waveform`
         to inspect or edit the result. Plotting the same trace twice gives two independent waveforms.
         Removing one leaves the other and the source trace intact.
 
         ```tcl
         set p {Plot 1}
         set path [list [data open test/tran.raw] plot0 v(vdd)]
-        set first [trace add $p $path]
-        set second [trace add $p $path]
+        set first [waveform add $p $path]
+        set second [waveform add $p $path]
         waveform configure $p $first -label Original
         session properties waveform $p $second
         waveform remove $p -waveforms [list $first]
@@ -113,6 +113,8 @@ namespace eval ::spicetracesurfer::gui {
 
         When migrating older scripts and recordings, update the plotted-object command group to
         `waveform`, the batch switch to `-waveforms` and the Properties target to `waveform`.
+        Move both insertion commands to the same group. Use `waveform add` for direct insertion
+        and `waveform adddialog` for the X vector chooser. The arguments stay the same.
         Drag and plot event dictionaries use `waveform` and `waveforms`. Keep data paths, local
         names such as `line1`, labels and direct RBC calls unchanged.
 
@@ -129,10 +131,10 @@ namespace eval ::spicetracesurfer::gui {
         set raw [data open test/tran.raw]
         set csv [data open test/IGBT.txt]
         set first [lindex [plot list -tab [tab current]] 0]
-        trace add $first [list $csv V(n001)]
+        waveform add $first [list $csv V(n001)]
         set scope [plot add -relative $first -type graph -side bottom]
         set second [track add $scope]
-        set waveform [trace add $scope [list $raw plot0 v(vdd)] -track $second]
+        set waveform [waveform add $scope [list $raw plot0 v(vdd)] -track $second]
         waveform select $scope [list $waveform]
         waveform info $scope $waveform
         ```
@@ -203,7 +205,7 @@ namespace eval ::spicetracesurfer::gui {
         A handle can overlap data, so both queries can return a track at one point.
         The actual gap has no data owner. Axis inversion swaps the stacking direction.
         `data draginfo` reports a pending press or active drag using the trace path and
-        destination names. Cancelling restores the previous cursor without adding a trace.
+        destination names. Cancelling restores the previous cursor without adding a waveform.
 
         **Choice editors.** Open a visible field with `dropdown post preference -option -theme`,
         `dropdown post property`, `dropdown post dialog` (RAW dialect) or
@@ -380,7 +382,7 @@ namespace eval ::spicetracesurfer::gui {
         | Declared kind   | Responsibility              | Examples                            | Recorded   |
         |-----------------|-----------------------------|-------------------------------------|------------|
         | `query`         | Read existing state         | `plot info`, `record status`        | Never      |
-        | `mutation`      | Change replayable state     | `trace add`, `prefs set`            | On success |
+        | `mutation`      | Change replayable state     | `waveform add`, `prefs set`         | On success |
         | `interface`     | Operate the user interface  | `prefs show`, `session properties`  | Never      |
         | `configuration` | Read or edit by argument    | `axis configure`, `view crosshairs` | Edits only |
         | `control`       | Control execution or output | `record start`, `plot export`       | Never      |
@@ -606,15 +608,15 @@ namespace eval ::spicetracesurfer::gui {
         These interface commands open the same editors as the corresponding gestures and return
         immediately. Use the last column in scripts that already know the intended value.
 
-        | Open editor                                | Target                              | Recorded on acceptance |
-        |--------------------------------------------|-------------------------------------|------------------------|
-        | `data editname source`                     | Rename-enabled source               | `data rename`          |
-        | `trace editname path`                      | Calculated trace                    | `trace rename`         |
-        | `trace adddialog plot path ?-track name?`  | X vector for a new waveform         | `trace add`            |
-        | `trace editaxis path`                      | Trace axis chooser                  | `trace axis`           |
-        | `tab editname tab`                         | Visible tab                         | `tab rename`           |
-        | `plot editname plot`                       | Visible docked or floating header   | `plot rename`          |
-        | `axis editname plot axis ?-track track?`   | Managed axis                        | `axis rename`          |
+        | Open editor                                  | Target                              | Recorded on acceptance |
+        |----------------------------------------------|-------------------------------------|------------------------|
+        | `data editname source`                       | Rename-enabled source               | `data rename`          |
+        | `trace editname path`                        | Calculated trace                    | `trace rename`         |
+        | `waveform adddialog plot path ?-track name?` | X vector for a new waveform         | `waveform add`         |
+        | `trace editaxis path`                        | Trace axis chooser                  | `trace axis`           |
+        | `tab editname tab`                           | Visible tab                         | `tab rename`           |
+        | `plot editname plot`                         | Visible docked or floating header   | `plot rename`          |
+        | `axis editname plot axis ?-track track?`     | Managed axis                        | `axis rename`          |
 
         Tree name editors reveal Data and scroll to the row. For a plot on another tab, select
         its tab first. Specify a track when several Y axes share a name. Opening or cancelling an
@@ -666,7 +668,7 @@ namespace eval ::spicetracesurfer::gui {
         session properties rawplot tran.raw plot0
         session properties trace {tran.raw plot0 v(vdd)}
         session properties plot {Plot 1}
-        set line [trace add {Plot 1} {tran.raw plot0 v(vdd)}]
+        set line [waveform add {Plot 1} {tran.raw plot0 v(vdd)}]
         session properties waveform {Plot 1} $line
         session properties axis {Plot 1} [dict get [waveform info {Plot 1} $line] mapy]
         ```
@@ -795,8 +797,8 @@ namespace eval ::spicetracesurfer::gui {
         ```tcl
         data open test/tran.raw
         set p {Plot 1}
-        set a [trace add $p {tran.raw plot0 v(vdd)}]
-        set b [trace add $p {tran.raw plot0 v(vdd)}]
+        set a [waveform add $p {tran.raw plot0 v(vdd)}]
+        set b [waveform add $p {tran.raw plot0 v(vdd)}]
         waveform configure $p $a -label Supply -color red
         waveform configure $p $b -linewidth 5
         waveform select $p [list $a $b]
@@ -875,7 +877,7 @@ namespace eval ::spicetracesurfer::gui {
         ```tcl
         set p [lindex [plot list] 0]
         set source [data open test/tran.raw]
-        set e [trace add $p [list $source plot0 v(vdd)]]
+        set e [waveform add $p [list $source plot0 v(vdd)]]
         waveform select $p [list $e]
         waveform hide $p
         set hidden [waveform hidden $p]
@@ -946,7 +948,7 @@ namespace eval ::spicetracesurfer::gui {
         ```tcl
         data open test/tran.raw
         set p {Plot 1}
-        set e [trace add $p {tran.raw plot0 v(vdd)}]
+        set e [waveform add $p {tran.raw plot0 v(vdd)}]
         waveform configure $p $e -label Supply -color #2979ff -linewidth 3 -dashes {6 3}
         waveform configure $p $e -symbol circle -pixels 7 -outline #2979ff -fill {}
         waveform configure $p $e -followlabel true -color auto
@@ -1164,7 +1166,7 @@ namespace eval ::spicetracesurfer::gui {
             set gain 2
             derive scaled {$gain * [trace tran.raw plot0 v(vdd)]} -type voltage
         }
-        trace add {Plot 1} {calculation scaled}
+        waveform add {Plot 1} {calculation scaled}
         ```
 
         For interactive work, enter the following commands one at a time. The prompt changes for
@@ -1235,7 +1237,7 @@ namespace eval ::spicetracesurfer::gui {
         prefs set -smithDataCoordinates polar -smithAngleUnits degrees
         set chart [plot add -type smith]
         plot configure $chart -smithgrid admittance -cdataformat impedance -z0 50
-        set line [trace add $chart {ac.raw plot0 zin}]
+        set line [waveform add $chart {ac.raw plot0 zin}]
         waveform configure $chart $line -z0 75
         waveform configure $chart $line -z0 auto
         ```
@@ -1267,7 +1269,7 @@ namespace eval ::spicetracesurfer::gui {
         prefs set -polarDataCoordinates cartesian
         set p [plot add -type polar]
         set raw [data open test/tran.raw]
-        set e [trace add $p [list $raw plot0 v(vdd)]]
+        set e [waveform add $p [list $raw plot0 v(vdd)]]
         waveform configure $p $e -datacoordinates cartesian
         plot configure $p -datacoordinates polar
         waveform configure $p $e -datacoordinates auto
@@ -1304,7 +1306,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Plotting complex traces
 
-        Dropping a complex trace, choosing **Add to graph** or running `trace add` on a Cartesian
+        Dropping a complex trace, choosing **Add to graph** or running `waveform add` on a Cartesian
         graph plots linear magnitude and principal phase on the requested track.
         The returned list contains the two waveform names in that order. Real input still returns one
         name. Polar and Smith plots take the original complex trace as one waveform.
@@ -1313,7 +1315,7 @@ namespace eval ::spicetracesurfer::gui {
         ```tcl
         set source [data open test/ac_multiplot.raw]
         set path [list $source plot0 v(1)]
-        lassign [trace add {Plot 1} $path] magnitude phase
+        lassign [waveform add {Plot 1} $path] magnitude phase
         set item [waveform info {Plot 1} $magnitude]
         trace info [dict get $item xdata]
         trace info [dict get $item ydata]
@@ -1341,7 +1343,7 @@ namespace eval ::spicetracesurfer::gui {
 
         ```tcl
         set polar [plot add -type polar]
-        set line [trace add $polar $path]
+        set line [waveform add $polar $path]
         trace axis $path [list $source plot0 v(2)] -representation mag
         waveform info $polar $line
         trace axis $path default
@@ -1359,7 +1361,7 @@ namespace eval ::spicetracesurfer::gui {
         set p {Plot 1}
         set y {ac.raw plot0 v(1)}
         set x {ac.raw plot0 v(2)}
-        trace add $p $y -xvector $x -representation mag
+        waveform add $p $y -xvector $x -representation mag
         ```
 
         For complex Y data, both Cartesian projections use the chosen X vector. A complex polar
@@ -1370,14 +1372,14 @@ namespace eval ::spicetracesurfer::gui {
         Losing the chosen input or reloading unequal sample counts removes the affected waveform.
 
         ```tcl
-        trace adddialog $p $y -track track1
+        waveform adddialog $p $y -track track1
         dialog filter *v(2)*
         dialog select $x
         dialog representation mag
         dialog accept
         ```
 
-        The chooser resolves live paths on acceptance. Only the resulting `trace add` enters
+        The chooser resolves live paths on acceptance. Only the resulting `waveform add` enters
         the recording. Use `dialog cancel` to abandon the insertion.
 
         #### Units of automatic phase projections
@@ -1390,7 +1392,7 @@ namespace eval ::spicetracesurfer::gui {
 
         ```tcl
         prefs set -phaseUnits radians
-        lassign [trace add {Plot 1} $path] magnitude phase
+        lassign [waveform add {Plot 1} $path] magnitude phase
         set result [dict get [waveform info {Plot 1} $phase] ydata]
         dict get [trace info $result] phaseunits
         prefs set -phaseUnits degrees
@@ -1490,7 +1492,7 @@ namespace eval ::spicetracesurfer::gui {
         record start
         set source [data open test/tran.raw]
         set scope [plot add -type graph]
-        trace add $scope [list $source plot0 v(vdd)]
+        waveform add $scope [list $source plot0 v(vdd)]
         record stop
         record save session.tcl
         ```
@@ -1568,8 +1570,8 @@ namespace eval ::spicetracesurfer::gui {
         | Trace axis                      | SetTraceAxis from dialog or inspector  | trace axis                               |
         | File and calculated result menu | Session callbacks with live paths      | data reload/remove or trace remove       |
         | Tree toolbar                    | DataPanel prefix with live fold state  | data expand or collapse                  |
-        | Add to graph with X vector      | AddWithX on chooser acceptance         | trace add with -xvector                  |
-        | Trace destination or drop       | PlotTrace with resolved destination    | trace add                                |
+        | Add to graph with X vector      | AddWithX on chooser acceptance         | waveform add with -xvector               |
+        | Trace destination or drop       | PlotTrace with resolved destination    | waveform add                             |
         | Properties request              | RequestProperties                      | None, inspection only                    |
 
         Selection toggles record the final selection. Explicit clearing records `waveform clear`.
@@ -1617,7 +1619,7 @@ namespace eval ::spicetracesurfer::gui {
         menu and typing the following command all create the same waveform.
 
         ```tcl
-        trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+        waveform add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
         ```
 
         1. **Collect the destination.** `Session TraceDrag` handles the threshold and cursor. On release,
@@ -1626,12 +1628,12 @@ namespace eval ::spicetracesurfer::gui {
         2. **Translate the GUI choice.** Both callbacks call `Session PlotTrace`. It finds the pane title
            with `locate` and `header`. The `TracePath` helper walks the trace owners to build a Tcl list.
            Changing the legend label format therefore has no effect on the recorded path. It then calls
-           `my GuiAction trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2`.
+           `my GuiAction waveform add {Plot 1} {tran.raw plot0 v(vdd)} -track track2`.
         3. **Enter the shared execution point.** `GuiAction` calls `Session Execute`. TkCon and
            replay enter through the `::app::trace` alias and `commands::Invoke`, which supplies the owning
            session and forwards the same words to `Execute`. While recording, the session first collects
-           earlier tab and graph changes, then sets `Executing` and invokes the trace ensemble.
-        4. **Resolve and validate.** The `trace add` handler parses the public arguments, looks up the
+           earlier tab and graph changes, then sets `Executing` and invokes the waveform ensemble.
+        4. **Resolve and validate.** The `waveform add` handler parses the public arguments, looks up the
            trace and plot, checks the track and associated axis, and calls `PlotsPanel addTrace`.
            For complex coordinates, `Session PlotProjections` requests each needed projection from
            the evaluator. The evaluator resolves the real sweep, then `PlotWindow addWaveform` selects
@@ -1647,7 +1649,7 @@ namespace eval ::spicetracesurfer::gui {
            Saving the successful operation produces this script line.
 
         ```tcl
-        ::app::trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
+        ::app::waveform add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
         ```
 
         ### Error reporting convention
@@ -2155,9 +2157,9 @@ namespace eval ::spicetracesurfer::gui {
         ```tcl
         data open test/tran.raw
         set p [plot add]
-        set line [trace add $p {tran.raw plot0 v(vdd)}]
+        set line [waveform add $p {tran.raw plot0 v(vdd)}]
         set second [track add $p]
-        trace add $p {tran.raw plot0 v(vdd)} -track $second
+        waveform add $p {tran.raw plot0 v(vdd)} -track $second
         track remove $p $second
         waveform info $p $line
         ```
@@ -2243,7 +2245,7 @@ namespace eval ::spicetracesurfer::gui {
 
         ```tcl
         set p [plot add -type graph]
-        set lines [trace add $p {ac_multiplot.raw plot0 v(1)} -track track1]
+        set lines [waveform add $p {ac_multiplot.raw plot0 v(1)} -track track1]
         foreach line $lines {
             set info [waveform info $p $line]
             foreach field {mapx mapy} {
@@ -2416,7 +2418,7 @@ namespace eval ::spicetracesurfer::gui {
         plot window obtains the X and Y trace vectors at insertion time and maps the waveform to
         automatically selected X and Y axes. With `followTrace` enabled, the panel selects the docked destination
         tab after insertion. It also focuses the plot unless the docked or floating console currently
-        holds keyboard focus. This depends on the focused pane, regardless of how the trace was added.
+        holds keyboard focus. This depends on the focused pane, regardless of how the waveform was added.
         Selection lives in each graph's legend state. Removing a plotted waveform leaves
         the source trace and its vectors available for reuse.
     }
@@ -4606,7 +4608,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                    targets {plotsPanel -renderer}}
                 plotGrid          {label {Graph grid} type enum default default values {default on off}
                                    targets {plotsPanel -plotgrid}}
-                followTrace       {label {Focus the destination pane when adding a trace} type boolean default true
+                followTrace       {label {Focus the destination pane when adding a waveform} type boolean default true
                                    targets {plotsPanel -followtrace}}
                 plotTooltips      {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
                 plotShowStructure {label {Outline split regions} type boolean default true
@@ -6096,7 +6098,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[$x configure -numtype] eq {complex}} {
             lappend options -representation $operation
         }
-        my Execute trace add [lindex $path 0] [$trace path] {*}$options
+        my Execute waveform add [lindex $path 0] [$trace path] {*}$options
     }
     method SelectAxis {trace targets selected {operation {}}} {
         # Resolve the original objects at acceptance even after a source rename.
@@ -6370,7 +6372,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     method PlotProjections {trace window track {explicit {}} {operation {}}} {
-        # Resolve complex coordinates within one recorded trace add operation.
+        # Resolve complex coordinates within one recorded waveform add operation.
         #  trace - Trace to plot.
         #  window - Destination PlotWindow.
         #  track - Selected track, or empty for polar and Smith plots.
@@ -7065,7 +7067,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
 
     method PlotTrace {action trace graph {track {}}} {
         # Translate a drop or menu choice using the live graph address.
-        #  action - Trace operation, add or adddialog.
+        #  action - Waveform operation, add or adddialog.
         #  trace - Trace object selected in the data panel.
         #  graph - Destination RBC widget in a docked, floating or hidden plot.
         #  track - Destination track name for Cartesian plots, empty for polar and Smith plots.
@@ -7081,7 +7083,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$track ne {}} {
             set options [list -track $track]
         }
-        return [my GuiAction trace $action [$manager header $id -title] $path {*}$options]
+        return [my GuiAction waveform $action [$manager header $id -title] $path {*}$options]
     }
 
     method NewTab {book} {
@@ -10547,7 +10549,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return [$Graph track identify [expr {[$Graph cget -invertxy] ? $x : $y}]]
     }
     method dropTarget {X Y} {
-        # Resolve a graph destination for trace insertion.
+        # Resolve a graph destination for waveform insertion.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
         #

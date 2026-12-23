@@ -477,10 +477,6 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtrace -help\fP
 .br
-\fBtrace add\fP \fIplot path ?-track name? ?-xvector path ?-representation mode??\fP
-.br
-\fBtrace adddialog\fP \fIplot path ?-track name?\fP
-.br
 \fBtrace axis\fP \fIpath axis ?-representation operation?\fP
 .br
 \fBtrace editaxis\fP \fIpath\fP
@@ -560,6 +556,10 @@ commandReference::public - Commands in namespace commandReference::public
 \fBwaveform\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBwaveform -help\fP
+.br
+\fBwaveform add\fP \fIplot path ?-track name? ?-xvector path ?-representation mode??\fP
+.br
+\fBwaveform adddialog\fP \fIplot path ?-track name?\fP
 .br
 \fBwaveform axis\fP \fIplot ?-x axis? ?-y axis? ?-waveforms names?\fP
 .br
@@ -6142,12 +6142,6 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
-\fIadd\fP
-Plot a trace and return its waveform name or the magnitude and phase pair\&.
-.TP
-\fIadddialog\fP
-Choose an independent X vector for one insertion\&. Acceptance submits trace add\&.
-.TP
 \fIaxis\fP
 Change a trace's display axis and update its existing waveforms\&.
 .TP
@@ -6190,84 +6184,6 @@ defaults\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
-.PP
-.RS -4n
-\fBtrace add\fR (::commandReference::public)
-.RE
-.PP
-Plot a trace and return its waveform name or the magnitude and phase pair\&.
-.RS 4n
-\fBtrace add\fP \fIplot path ?-track name? ?-xvector path ?-representation mode??\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.TP
-path
-Tcl list of source and trace names, with the RAW plot name between them for RAW files\&.
-.TP
--representation mode
-Real (default), imag, mag or ph for a complex X vector\&.
-.TP
--track name
-Destination track, defaults to the first\&.
-.TP
--xvector path
-Independent X trace, also used for the parameter of complex polar and Smith data\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-By default uses the associated trace for X and the selected trace for Y\&. The plot assigns shared X and local Y axes
-by quantity and representation\&. Omitting -track selects the first track in display order\&.
-All Cartesian waveforms use automatic display decimation\&. The original samples remain available\&.
-Use waveform info to query its path in xdata\&. A stale result, incompatible axis or invalid
-track raises an error\&. The followTrace
-preference reveals a docked destination and leaves keyboard focus in the console when typing there\&.
-.PP
-.RS 4n
-.nf
-set source [data open test/tran\&.raw]
-set scope [plot add -type graph]
-trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
-.fi
-.RE
-.PP
-\fBReturn value\fR
-.PP
-One local waveform name for real data or a polar or Smith plot\&. For complex data on Cartesian plots,
-returns two waveform names in magnitude and phase order\&. Phase uses phaseUnits\&.
-.PP
-.RS -4n
-\fBtrace adddialog\fR (::commandReference::public)
-.RE
-.PP
-Choose an independent X vector for one insertion\&. Acceptance submits trace add\&.
-.RS 4n
-\fBtrace adddialog\fP \fIplot path ?-track name?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Destination plot title\&.
-.TP
-path
-Y trace path\&.
-.TP
--track name
-Destination track, defaults to the first\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-An empty string while the dialog is open\&.
 .PP
 .RS -4n
 \fBtrace axis\fR (::commandReference::public)
@@ -7368,6 +7284,12 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIadd\fP
+Plot a trace and return its waveform name or the magnitude and phase pair\&.
+.TP
+\fIadddialog\fP
+Choose an independent X vector for one insertion\&. Acceptance submits waveform add\&.
+.TP
 \fIaxis\fP
 Pin one or both Cartesian scales, or restore automatic allocation for each waveform\&.
 .TP
@@ -7446,6 +7368,84 @@ defaults\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBwaveform add\fR (::commandReference::public)
+.RE
+.PP
+Plot a trace and return its waveform name or the magnitude and phase pair\&.
+.RS 4n
+\fBwaveform add\fP \fIplot path ?-track name? ?-xvector path ?-representation mode??\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+path
+Tcl list of source and trace names, with the RAW plot name between them for RAW files\&.
+.TP
+-representation mode
+Real (default), imag, mag or ph for a complex X vector\&.
+.TP
+-track name
+Destination track, defaults to the first\&.
+.TP
+-xvector path
+Independent X trace, also used for the parameter of complex polar and Smith data\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+By default uses the associated trace for X and the selected trace for Y\&. The plot assigns shared X and local Y axes
+by quantity and representation\&. Omitting -track selects the first track in display order\&.
+All Cartesian waveforms use automatic display decimation\&. The original samples remain available\&.
+Use waveform info to query its path in xdata\&. A stale result, incompatible axis or invalid
+track raises an error\&. The followTrace
+preference reveals a docked destination and leaves keyboard focus in the console when typing there\&.
+.PP
+.RS 4n
+.nf
+set source [data open test/tran\&.raw]
+set scope [plot add -type graph]
+waveform add $scope [list $source plot0 v(vdd)] -track [track add $scope]
+.fi
+.RE
+.PP
+\fBReturn value\fR
+.PP
+One local waveform name for real data or a polar or Smith plot\&. For complex data on Cartesian plots,
+returns two waveform names in magnitude and phase order\&. Phase uses phaseUnits\&.
+.PP
+.RS -4n
+\fBwaveform adddialog\fR (::commandReference::public)
+.RE
+.PP
+Choose an independent X vector for one insertion\&. Acceptance submits waveform add\&.
+.RS 4n
+\fBwaveform adddialog\fP \fIplot path ?-track name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Destination plot title\&.
+.TP
+path
+Y trace path\&.
+.TP
+-track name
+Destination track, defaults to the first\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string while the dialog is open\&.
 .PP
 .RS -4n
 \fBwaveform axis\fR (::commandReference::public)

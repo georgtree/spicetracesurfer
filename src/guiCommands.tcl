@@ -2552,8 +2552,6 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
     Register {
         list          List          query
         info          Info          query
-        add           Add           mutation
-        adddialog     AddDialog     interface
         editaxis      EditAxis      interface
         axis          Axis          mutation
         editname      EditName      interface
@@ -2700,99 +2698,6 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         }
         Call $session ChangeAxis $trace $axis [dict getdef $opts representation {}]
         return [TracePath [$trace configure -axis]]
-    }
-
-    proc Destination {session opts} {
-        # Validate the Y trace and resolve the current plot and track for both insertion paths.
-        #  session - Owning application session.
-        #  opts - Parsed arguments with plot, path and optional track.
-        set trace [ResolveTrace $session [dict get $opts path]]
-        set record [Graph $session $opts]
-        set tracks [dict getdef $record tracks {}]
-        set track [dict getdef $opts track [lindex $tracks 0]]
-        if {[dict exists $opts track] && $track ni $tracks} {
-            error "Unknown track '$track'"
-        }
-        if {[$trace configure -stale]} {
-            return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
-        }
-        return [list $trace [dict get $record window] $track]
-    }
-
-    proc AddDialog {session args} {
-        # Choose an independent X vector for one insertion. Acceptance submits trace add.
-        #  plot - Destination plot title.
-        #  path - Y trace path.
-        #  -track name - Destination track, defaults to the first.
-        #
-        # Synopsis: plot path ?-track name?
-        # Returns: An empty string while the dialog is open.
-        set opts [Parse {trace adddialog} {Choose the X vector for a new waveform} {
-            {plot -help {Plot title}}
-            {path -type list -help {Y trace path}}
-            {-track= -help {Destination track}}
-        } $args]
-        lassign [Destination $session $opts] trace window track
-        Call $session EditAxis $trace $window $track
-        return
-    }
-
-    proc Add {session args} {
-        # Plot a trace and return its waveform name or the magnitude and phase pair.
-        #  plot - Plot title.
-        #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
-        #  -track name - Destination track, defaults to the first.
-        #  -xvector path - Independent X trace, also used for the parameter of complex polar and Smith data.
-        #  -representation mode - real (default), imag, mag or ph for a complex X vector.
-        #
-        # By default uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
-        # by quantity and representation. Omitting -track selects the first track in display order.
-        # All Cartesian waveforms use automatic display decimation. The original samples remain available.
-        # Use `waveform info` to query its path in xdata. A stale result, incompatible axis or invalid
-        # track raises an error. The `followTrace`
-        # preference reveals a docked destination and leaves keyboard focus in the console when typing there.
-        #
-        # ```tcl
-        # set source [data open test/tran.raw]
-        # set scope [plot add -type graph]
-        # trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
-        # ```
-        #
-        # Synopsis: plot path ?-track name? ?-xvector path ?-representation mode??
-        # Returns: One local waveform name for real data or a polar or Smith plot. For complex data on Cartesian plots,
-        # returns two waveform names in magnitude and phase order. Phase uses phaseUnits.
-        set opts [Parse {trace add} {Plot a trace and return its waveform name or the magnitude and phase pair} {
-            {plot -help {Plot title}}
-            {path -type list -help {List of source, optional RAW plot and trace}}
-            {-track= -help {Destination track, defaults to the first}}
-            {-xvector= -type list -help {Independent X trace path for this insertion}}
-            {-representation= -enum {real imag mag ph} -help {Complex X projection, defaults to real}}
-        } $args]
-        lassign [Destination $session $opts] trace window track
-        if {[dict exists $opts xvector]} {
-            set x [ResolveTrace $session [dict get $opts xvector]]
-            set operation {}
-            if {[$x configure -numtype] eq {complex}} {
-                set operation [dict getdef $opts representation real]
-            } elseif {[dict exists $opts representation]} {
-                error {-representation requires a complex X vector}
-            }
-            set status [$trace axisStatus $x $operation]
-            if {$status ne {valid}} {
-                error "Incompatible X vector ($status)"
-            }
-            return [Call $session PlotProjections $trace $window $track $x $operation]
-        }
-        if {[dict exists $opts representation]} {
-            error {-representation requires -xvector}
-        }
-        if {[$trace configure -axis] eq {}} {
-            error {This trace has no associated axis}
-        }
-        if {[$trace configure -numtype] eq {complex} || [[$trace configure -axis] configure -numtype] eq {complex}} {
-            return [Call $session PlotProjections $trace $window $track]
-        }
-        return [[Widget $session plotsPanel] addTrace $trace [$window subwidget graph] $track]
     }
 }
 
@@ -4023,6 +3928,8 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
     Register {
         list          List          query
         info          Info          query
+        add           Add           mutation
+        adddialog     AddDialog     interface
         axis          Axis          mutation
         move          Move          mutation
         dragstart     DragStart     interface
@@ -4040,6 +3947,99 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         select        Select        mutation
         remove        Remove        mutation
         identify          Identify                query
+    }
+
+    proc Destination {session opts} {
+        # Validate the Y trace and resolve the current plot and track for both insertion paths.
+        #  session - Owning application session.
+        #  opts - Parsed arguments with plot, path and optional track.
+        set trace [ResolveTrace $session [dict get $opts path]]
+        set record [Graph $session $opts]
+        set tracks [dict getdef $record tracks {}]
+        set track [dict getdef $opts track [lindex $tracks 0]]
+        if {[dict exists $opts track] && $track ni $tracks} {
+            error "Unknown track '$track'"
+        }
+        if {[$trace configure -stale]} {
+            return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
+        }
+        return [list $trace [dict get $record window] $track]
+    }
+
+    proc AddDialog {session args} {
+        # Choose an independent X vector for one insertion. Acceptance submits waveform add.
+        #  plot - Destination plot title.
+        #  path - Y trace path.
+        #  -track name - Destination track, defaults to the first.
+        #
+        # Synopsis: plot path ?-track name?
+        # Returns: An empty string while the dialog is open.
+        set opts [Parse {waveform adddialog} {Choose the X vector for a new waveform} {
+            {plot -help {Plot title}}
+            {path -type list -help {Y trace path}}
+            {-track= -help {Destination track}}
+        } $args]
+        lassign [Destination $session $opts] trace window track
+        Call $session EditAxis $trace $window $track
+        return
+    }
+
+    proc Add {session args} {
+        # Plot a trace and return its waveform name or the magnitude and phase pair.
+        #  plot - Plot title.
+        #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
+        #  -track name - Destination track, defaults to the first.
+        #  -xvector path - Independent X trace, also used for the parameter of complex polar and Smith data.
+        #  -representation mode - real (default), imag, mag or ph for a complex X vector.
+        #
+        # By default uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
+        # by quantity and representation. Omitting -track selects the first track in display order.
+        # All Cartesian waveforms use automatic display decimation. The original samples remain available.
+        # Use `waveform info` to query its path in xdata. A stale result, incompatible axis or invalid
+        # track raises an error. The `followTrace`
+        # preference reveals a docked destination and leaves keyboard focus in the console when typing there.
+        #
+        # ```tcl
+        # set source [data open test/tran.raw]
+        # set scope [plot add -type graph]
+        # waveform add $scope [list $source plot0 v(vdd)] -track [track add $scope]
+        # ```
+        #
+        # Synopsis: plot path ?-track name? ?-xvector path ?-representation mode??
+        # Returns: One local waveform name for real data or a polar or Smith plot. For complex data on Cartesian plots,
+        # returns two waveform names in magnitude and phase order. Phase uses phaseUnits.
+        set opts [Parse {waveform add} {Plot a trace and return its waveform name or the magnitude and phase pair} {
+            {plot -help {Plot title}}
+            {path -type list -help {List of source, optional RAW plot and trace}}
+            {-track= -help {Destination track, defaults to the first}}
+            {-xvector= -type list -help {Independent X trace path for this insertion}}
+            {-representation= -enum {real imag mag ph} -help {Complex X projection, defaults to real}}
+        } $args]
+        lassign [Destination $session $opts] trace window track
+        if {[dict exists $opts xvector]} {
+            set x [ResolveTrace $session [dict get $opts xvector]]
+            set operation {}
+            if {[$x configure -numtype] eq {complex}} {
+                set operation [dict getdef $opts representation real]
+            } elseif {[dict exists $opts representation]} {
+                error {-representation requires a complex X vector}
+            }
+            set status [$trace axisStatus $x $operation]
+            if {$status ne {valid}} {
+                error "Incompatible X vector ($status)"
+            }
+            return [Call $session PlotProjections $trace $window $track $x $operation]
+        }
+        if {[dict exists $opts representation]} {
+            error {-representation requires -xvector}
+        }
+        if {[$trace configure -axis] eq {}} {
+            error {This trace has no associated axis}
+        }
+        if {[$trace configure -numtype] eq {complex} || [[$trace configure -axis] configure -numtype] eq {complex}} {
+            return [Call $session PlotProjections $trace $window $track]
+        }
+        return [[Widget $session plotsPanel] addTrace $trace [$window subwidget graph] $track]
     }
 
     proc Move {session args} {
