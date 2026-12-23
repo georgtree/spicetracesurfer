@@ -301,6 +301,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ InitializeFonts\fP
 .br
+\fBPLOTSPANELOBJ LegendType\fP
+.br
 \fBPLOTSPANELOBJ PaneChoice\fP \fItype\fP
 .br
 \fBPLOTSPANELOBJ PaneChoices\fP \fIlayout source target side\fP
@@ -463,6 +465,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ legendState\fP
 .br
+\fBPLOTWINDOWOBJ LegendType\fP
+.br
 \fBPLOTWINDOWOBJ MarginAxes\fP \fItrack side ?args?\fP
 .br
 \fBPLOTWINDOWOBJ MoveInfo\fP
@@ -480,6 +484,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ NewAxis\fP \fIside prefix kind\fP
 .br
 \fBPLOTWINDOWOBJ Notify\fP \fIevent data\fP
+.br
+\fBPLOTWINDOWOBJ PlaceLegend\fP \fIposition rows\fP
 .br
 \fBPLOTWINDOWOBJ PopulateAxes\fP \fImenu track dimension\fP
 .br
@@ -599,6 +605,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPREFERENCESWINDOWOBJ CreateControl\fP \fIframe row key field\fP
 .br
+\fBPREFERENCESWINDOWOBJ CreateFields\fP \fIframe options\fP
+.br
 \fBPREFERENCESWINDOWOBJ CreateNotebook\fP \fIpages\fP
 .br
 \fBPREFERENCESWINDOWOBJ Draft\fP \fI?changes?\fP
@@ -612,6 +620,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPREFERENCESWINDOWOBJ Page\fP \fIname\fP
 .br
 \fBPREFERENCESWINDOWOBJ RefreshChoices\fP
+.br
+\fBPREFERENCESWINDOWOBJ Section\fP \fIname\fP
 .br
 \fBPREFERENCESWINDOWOBJ show\fP \fIpreferences\fP
 .br
@@ -2362,11 +2372,11 @@ coefficient Γ\&. Use \fBComplex input\fP separately to tell RBC what each compl
 A complex trace creates one waveform and retains its X axis as the sweep parameter\&.
 Two real vectors always supply Γ\&. Choose cartesian for real and imaginary parts or
 polar for angle and magnitude\&. Set smithDataCoordinates (initially cartesian) and
-smithAngleUnits (initially radians) under Preferences · Plots\&. Smith angle units
+smithAngleUnits (initially radians) under Preferences · Plots · Smith\&. Smith angle units
 also control view closest for complex Γ, impedance and admittance input\&.
 The complex input switch is unavailable for real pairs\&.
 .PP
-Set smithGrid, smithDataFormat and smithZ0 in Preferences under Plots\&. Use the plot
+Set smithGrid, smithDataFormat and smithZ0 in Preferences · Plots · Smith\&. Use the plot
 Inspector for a local change, including the reference impedance -z0 (positive finite
 ohms, initially 50)\&. The waveform Inspector accepts auto to follow the chart or a local
 value for each applicable setting\&. For Γ input, changing Z₀ affects physical readouts
@@ -2392,7 +2402,7 @@ Plot reset and plot inherit $chart true resolve the latest defaults for that plo
 .PP
 \fBPolar coordinates for real pairs\fR
 .PP
-Set \fBPolar data coordinates\fP under Preferences · Plots to choose the default for new and
+Set \fBPolar data coordinates\fP under Preferences · Plots · Polar to choose the default for new and
 following polar plots\&. Use \fBGraph preferences · Data coordinates\fP or the plot inspector
 to make a local change\&. As with other local plot settings, this disables preference inheritance
 for the whole plot\&. Each waveform can still follow its plot or use an explicit override\&.
@@ -2429,7 +2439,7 @@ plot inherit $p true
 .PP
 \fBPolar angle units\fR
 .PP
-\fBPolar angle units\fP in Preferences · Plots defaults to radians\&. Choose degrees for
+\fBPolar angle units\fP in Preferences · Plots · Polar defaults to radians\&. Choose degrees for
 angles such as 90 or 180\&. Set a plot default through \fBGraph preferences · Angle units\fP
 or the plot inspector\&. A waveform can inherit with auto or pin either unit independently
 of its coordinate mode\&. Resetting a waveform clears both overrides\&.
@@ -2544,7 +2554,7 @@ the recording\&. Use dialog cancel to abandon the insertion\&.
 .PP
 \fBUnits of automatic phase projections\fR
 .PP
-\fBNew phase projections\fP in Preferences · Plots controls the units of automatic phase
+\fBNew phase projections\fP in Preferences · Plots · General controls the units of automatic phase
 results\&. The default degrees produces ph(\&.\&.\&.)\&. Choosing radians produces phRad(\&.\&.\&.)\&.
 Both use representation ph\&. The names are generated calculation names, not evaluator
 functions\&. The projection cache includes the units, so returning to an earlier preference
@@ -3003,7 +3013,12 @@ recording\&. For new selection forms, supply public keys and keep object referen
 the callback\&. The dialog owns the live draft and the session needs no copy\&.
 .SS "PREFERENCE FLOW"
 .PP
-The session specification groups fields into pages\&. A field supplies a default and type, and can
+The session specification groups fields into pages\&. A page can contain a sections list of
+name, title and field triples\&. PreferencesWindow renders these as top tabs within the page\&.
+Session flattens their fields in declaration order for validation and propagation\&. All sections
+share one draft and preference names remain unique across the entire dialog\&.
+.PP
+A field supplies a default and type, and can
 name several session actions and widget targets\&. The same definitions drive the dialog, argument
 validation and initial widget options\&. To add a field, choose its editor through its type and
 route it to the component that owns the setting\&. Use a values provider for dynamic choices\&.
@@ -3042,6 +3057,8 @@ committed preferences\&. Read those with prefs get, including while editing a dr
 │ prefs pages                  │ List nonempty pages in specification order\&.                   │
 │ prefs show                   │ Open with committed values or raise and retain pending edits\&. │
 │ prefs page ?name?            │ Select a page or read the selected name\&.                      │
+│ prefs sections page          │ List top tabs without opening the window\&.                     │
+│ prefs section ?name?         │ Query or select a top tab on the active page\&.                 │
 │ prefs draft                  │ Read every field, including unfinished input\&.                 │
 │ prefs draft -fontSize        │ Read one field\&.                                               │
 │ prefs draft -fontSize 12     │ Validate and stage one or more option/value pairs\&.            │
@@ -3052,6 +3069,24 @@ committed preferences\&. Read those with prefs get, including while editing a dr
 │ prefs accept                 │ Commit the draft and close on success\&.                        │
 │ prefs hide                   │ Discard pending edits and close\&. Safe when already closed\&.    │
 └──────────────────────────────┴───────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+On Plots, General holds shared settings such as visibility, grid, renderer and labels\&.
+Graph holds Cartesian track controls\&. Polar and Smith hold their own input and legend settings\&.
+Section selection follows the live notebook\&. A page without sections returns an empty name\&.
+Navigation is transient\&. Accept or Apply records only the changed preferences\&.
+.PP
+.RS 4n
+.nf
+prefs sections plots
+prefs show
+prefs page plots
+prefs section graph
+prefs draft -graphLegendPosition bottom -graphLegendRows 1
+prefs section smith
+prefs draft -smithLegendPosition ne
+prefs accept
 .fi
 .RE
 .PP
@@ -3103,7 +3138,7 @@ inheritance\&. Theme changes, automatic pen colours and named fonts remain indep
 .PP
 \fBScreen renderer\fR
 .PP
-Choose \fBScreen renderer\fP on the Plots page of Preferences\&. For a single plot, use
+Choose \fBScreen renderer\fP under Preferences · Plots · General\&. For a single plot, use
 \fBGraph preferences\fP · \fBRenderer\fP or edit \fBRenderer\fP in the Inspector\&.
 The choice applies to the whole graph, including every track\&. Cartesian, polar and
 Smith plots all support the same presets\&. The graph, its waveforms and its current
@@ -3167,6 +3202,45 @@ graph grid until explicitly configured in RBC\&. Changing the graph grid leaves 
 intact\&. For Cartesian graphs, trackLegendMode selects a shared legend (global), local legends
 (perTrack) or both\&. Hiding legends preserves this choice\&. A new track uses the graph's
 current settings, including local edits made while inheritance is disabled\&.
+.PP
+\fBGlobal legend placement\fR
+.PP
+.RS 4n
+.nf
+┌───────────────┬─────────────────────┬─────────────────┬────────────────┐
+│ Plots section │ Position preference │ Row preference  │ Initial margin │
+├───────────────┼─────────────────────┼─────────────────┼────────────────┤
+│ Graph         │ graphLegendPosition │ graphLegendRows │ Right          │
+│ Polar         │ polarLegendPosition │ polarLegendRows │ Top            │
+│ Smith         │ smithLegendPosition │ smithLegendRows │ Top            │
+└───────────────┴─────────────────────┴─────────────────┴────────────────┘
+.fi
+.RE
+.PP
+Each plot accepts left, right, top and bottom outside the plotting area\&.
+Polar and Smith charts also accept nw, n, ne, w, center, e, sw, s and se
+to draw inside the plot above the waveforms\&. For example, top reserves a margin
+while n overlays the top center of the chart\&.
+.PP
+Top and bottom use automatic wrapping by default (0)\&. Request 1 for a single
+horizontal row or a larger count for multiple rows\&. RBC limits the rows to the
+number of entries\&. The side margins and inside anchors use automatic layout and
+preserve the requested count for the next move to the top or bottom\&. Placement
+affects only the global legend\&. Local track legends keep their positions\&.
+.PP
+\fBGraph preferences\fP offers position and row shortcuts\&. The Inspector and
+plot configure accept counts from 0 through 10000\&. A local edit suspends
+inheritance until plot inherit resumes it\&. Both UI routes record the same command\&.
+.PP
+.RS 4n
+.nf
+prefs set -polarLegendPosition top -polarLegendRows 1
+set chart [plot add -type polar]
+plot configure $chart -legendposition se
+plot configure $chart -legendposition
+plot inherit $chart true
+.fi
+.RE
 .PP
 PlotsPanel resolves the separate Smith and polar defaults through GraphPreferenceOption
 for creation, propagation, reset and resuming inheritance\&. PlotWindow and waveform overrides
@@ -3378,7 +3452,7 @@ the owning track and the waveform's axis IDs\&.
 .SS "TRACK SIZES AND SCROLLING"
 .PP
 Cartesian plots start with draggable separators and fit all tracks into the plot\&.
-Change trackResize and trackScroll in Preferences for new and following plots\&.
+Change trackResize and trackScroll under Preferences · Plots · Graph for new and following plots\&.
 Use \fBGraph preferences\fP in the context menu or the plot properties in the Inspector
 for a local edit\&. Either edit suspends preference inheritance for the whole plot\&.
 Use plot reset to copy the defaults once or plot inherit to resume propagation\&.
@@ -5988,6 +6062,12 @@ Readable, writable\&. Smith complex input quantity, gamma, impedance or admittan
 -datacoordinates
 Readable, writable\&. Default interpretation of real pairs on Polar plots, cartesian or polar\&.
 .TP
+-legendposition
+Readable, writable\&. Global legend margin or inside anchor for polar and Smith charts\&.
+.TP
+-legendrows
+Readable, writable\&. Rows in the top or bottom margin\&. Zero requests automatic layout\&.
+.TP
 -plotgrid
 Readable, writable\&. Use default, on or off for graph grid visibility\&.
 .TP
@@ -6130,6 +6210,9 @@ Query or change inheritance through the owning plot window\&.
 InitializeFonts
 Prepare the named fonts used by graph labels, axes, titles and markers\&.
 .TP
+LegendType
+The unprefixed panel defaults apply to Cartesian graphs\&.
+.TP
 PaneChoice
 Supply the same pane factory to the Add menu and the console\&.
 .TP
@@ -6146,6 +6229,12 @@ PlotPreferences\&.<ReadProp-cdataformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-datacoordinates>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-legendposition>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-legendrows>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-plotgrid>
@@ -6185,6 +6274,12 @@ PlotPreferences\&.<WriteProp-cdataformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-datacoordinates>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-legendposition>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-legendrows>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-plotgrid>
@@ -6266,11 +6361,23 @@ Readable, writable\&. Inherited\&.
 -followtrace
 Readable, writable\&. Select the docked destination tab and focus the plot unless the host requests that keyboard focus stay in the current pane\&.
 .TP
+-legendposition
+Readable, writable\&. Inherited\&.
+.TP
+-legendrows
+Readable, writable\&. Inherited\&.
+.TP
 -opaqueresize
 Readable, writable\&. Forward live resizing to the nested splitlayout\&.
 .TP
 -plotgrid
 Readable, writable\&. Inherited\&.
+.TP
+-polarlegendposition
+Readable, writable\&. Polar legend margin or inside anchor\&. Defaults to top\&.
+.TP
+-polarlegendrows
+Readable, writable\&. Requested top or bottom rows for polar plots\&.
 .TP
 -renderer
 Readable, writable\&. Inherited\&.
@@ -6292,6 +6399,12 @@ Readable, writable\&. Default real Gamma pair coordinates for Smith charts, cart
 .TP
 -smithgrid
 Readable, writable\&. Inherited\&.
+.TP
+-smithlegendposition
+Readable, writable\&. Smith legend margin or inside anchor\&. Defaults to top\&.
+.TP
+-smithlegendrows
+Readable, writable\&. Requested top or bottom rows for Smith charts\&.
 .TP
 -tooltips
 Readable, writable\&. Enable the nested layout tooltips\&.
@@ -6730,6 +6843,16 @@ The resulting inheritance flag\&.
 Prepare the named fonts used by graph labels, axes, titles and markers\&.
 .RS 4n
 \fBPLOTSPANELOBJ InitializeFonts\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBLegendType\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+The unprefixed panel defaults apply to Cartesian graphs\&.
+.RS 4n
+\fBPLOTSPANELOBJ LegendType\fP
 .br
 .RE
 .PP
@@ -7280,6 +7403,9 @@ Snapshot every fitted extent before changing any height\&. A new plot may only h
 legendState
 Read the two disjoint name lists from the live graph in one pass\&.
 .TP
+LegendType
+Local legend placement follows the current window type\&.
+.TP
 MarginAxes
 Read or replace one ordered margin without disturbing its opposite\&.
 .TP
@@ -7307,6 +7433,9 @@ Create a themed axis before attaching it to a margin or track\&.
 Notify
 Send a virtual event on this widget after a successful operation\&.
 .TP
+PlaceLegend
+Position only the global legend\&. Keep the requested rows for later margin changes\&.
+.TP
 PlotPreferences\&.<ReadProp-angleunits>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -7314,6 +7443,12 @@ PlotPreferences\&.<ReadProp-cdataformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-datacoordinates>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-legendposition>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<ReadProp-legendrows>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<ReadProp-plotgrid>
@@ -7353,6 +7488,12 @@ PlotPreferences\&.<WriteProp-cdataformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-datacoordinates>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-legendposition>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-legendrows>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-plotgrid>
@@ -7565,6 +7706,12 @@ Readable\&. Read-only command prefix supplying graph destinations\&.
 .TP
 -inheritpreferences
 Readable, writable\&. Follow panel defaults\&. Enabling immediately restores current defaults\&.
+.TP
+-legendposition
+Readable, writable\&. Inherited\&.
+.TP
+-legendrows
+Readable, writable\&. Inherited\&.
 .TP
 -plotgrid
 Readable, writable\&. Inherited\&.
@@ -8873,6 +9020,16 @@ Read the two disjoint name lists from the live graph in one pass\&.
 Selection and hidden waveforms in graph enumeration order\&.
 .PP
 .RS -4n
+\fBLegendType\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Local legend placement follows the current window type\&.
+.RS 4n
+\fBPLOTWINDOWOBJ LegendType\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBMarginAxes\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -9036,6 +9193,26 @@ Virtual event name including angle brackets\&.
 .TP
 data
 Event-specific dictionary\&.
+.RE
+.PP
+.RS -4n
+\fBPlaceLegend\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Position only the global legend\&. Keep the requested rows for later margin changes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PlaceLegend\fP \fIposition rows\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+position
+Outside margin or inside Tk anchor\&.
+.TP
+rows
+Requested rows for top and bottom, zero for automatic wrapping\&.
 .RE
 .PP
 .RS -4n
@@ -10026,6 +10203,7 @@ Graph-local waveform name\&.
 .PP
 A reusable modal editor generated from the session preference specification\&. The apply callback
 receives option/value pairs and must return the committed dictionary\&.
+Pages may contain a top notebook of sections\&. Navigation never reloads the draft\&.
 Choice controls bind \fIFilterCombobox\fP to the draft array\&. On reopening,
 refresh each distinct values provider once before loading the draft\&.
 .PP
@@ -10053,6 +10231,9 @@ Build the dialog actions for accepting, cancelling and applying changes\&.
 CreateControl
 Place a field editor and bind it to the corresponding draft entry\&.
 .TP
+CreateFields
+Populate a page or section with controls sharing one draft\&.
+.TP
 CreateNotebook
 Create a notebook tab for each nonempty page in specification order\&.
 .TP
@@ -10073,6 +10254,9 @@ Select a validated page or read the live notebook selection\&.
 .TP
 RefreshChoices
 Call each distinct provider once and share its choices among the associated controls\&.
+.TP
+Section
+Query or select a top tab on the current page\&.
 .TP
 show
 Raise the window and take a local grab when opening it\&.
@@ -10191,6 +10375,26 @@ provider use a combobox\&. Other strings and doubles use entries so partial inpu
 validation\&.
 .PP
 .RS -4n
+\fBCreateFields\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Populate a page or section with controls sharing one draft\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ CreateFields\fP \fIframe options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+frame
+Parent of the generated controls\&.
+.TP
+options
+Ordered field specifications\&.
+.RE
+.PP
+.RS -4n
 \fBCreateNotebook\fR (::spicetracesurfer::gui::PreferencesWindow)
 .RE
 .PP
@@ -10206,6 +10410,10 @@ Create a notebook tab for each nonempty page in specification order\&.
 pages
 Ordered page triples from the session specification\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+Section identifiers belong to each page\&. Field names belong to the entire draft\&.
 .PP
 .RS -4n
 \fBDraft\fR (::spicetracesurfer::gui::PreferencesWindow)
@@ -10301,6 +10509,23 @@ Call each distinct provider once and share its choices among the associated cont
 .RS 4n
 \fBPREFERENCESWINDOWOBJ RefreshChoices\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBSection\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Query or select a top tab on the current page\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ Section\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Section identifier or empty for a query\&.
 .RE
 .PP
 .RS -4n

@@ -1246,11 +1246,11 @@ namespace eval ::spicetracesurfer::gui {
         A complex trace creates one waveform and retains its X axis as the sweep parameter.
         Two real vectors always supply Γ. Choose `cartesian` for real and imaginary parts or
         `polar` for angle and magnitude. Set `smithDataCoordinates` (initially `cartesian`) and
-        `smithAngleUnits` (initially `radians`) under Preferences · Plots. Smith angle units
+        `smithAngleUnits` (initially `radians`) under Preferences · Plots · Smith. Smith angle units
         also control `view closest` for complex Γ, impedance and admittance input.
         The complex input switch is unavailable for real pairs.
 
-        Set `smithGrid`, `smithDataFormat` and `smithZ0` in Preferences under Plots. Use the plot
+        Set `smithGrid`, `smithDataFormat` and `smithZ0` in Preferences · Plots · Smith. Use the plot
         Inspector for a local change, including the reference impedance `-z0` (positive finite
         ohms, initially 50). The waveform Inspector accepts `auto` to follow the chart or a local
         value for each applicable setting. For Γ input, changing Z₀ affects physical readouts
@@ -1274,7 +1274,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Polar coordinates for real pairs
 
-        Set **Polar data coordinates** under Preferences · Plots to choose the default for new and
+        Set **Polar data coordinates** under Preferences · Plots · Polar to choose the default for new and
         following polar plots. Use **Graph preferences · Data coordinates** or the plot inspector
         to make a local change. As with other local plot settings, this disables preference inheritance
         for the whole plot. Each waveform can still follow its plot or use an explicit override.
@@ -1303,7 +1303,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Polar angle units
 
-        **Polar angle units** in Preferences · Plots defaults to `radians`. Choose `degrees` for
+        **Polar angle units** in Preferences · Plots · Polar defaults to `radians`. Choose `degrees` for
         angles such as 90 or 180. Set a plot default through **Graph preferences · Angle units**
         or the plot inspector. A waveform can inherit with `auto` or pin either unit independently
         of its coordinate mode. Resetting a waveform clears both overrides.
@@ -1408,7 +1408,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Units of automatic phase projections
 
-        **New phase projections** in Preferences · Plots controls the units of automatic phase
+        **New phase projections** in Preferences · Plots · General controls the units of automatic phase
         results. The default `degrees` produces `ph(...)`. Choosing `radians` produces `phRad(...)`.
         Both use representation `ph`. The names are generated calculation names, not evaluator
         functions. The projection cache includes the units, so returning to an earlier preference
@@ -1847,7 +1847,12 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Preference flow
 
-        The session specification groups fields into pages. A field supplies a default and type, and can
+        The session specification groups fields into pages. A page can contain a `sections` list of
+        name, title and field triples. PreferencesWindow renders these as top tabs within the page.
+        Session flattens their fields in declaration order for validation and propagation. All sections
+        share one draft and preference names remain unique across the entire dialog.
+
+        A field supplies a default and type, and can
         name several session actions and widget targets. The same definitions drive the dialog, argument
         validation and initial widget options. To add a field, choose its editor through its type and
         route it to the component that owns the setting. Use a values provider for dynamic choices.
@@ -1884,6 +1889,8 @@ namespace eval ::spicetracesurfer::gui {
         | `prefs pages`                  | List nonempty pages in specification order.                    |
         | `prefs show`                   | Open with committed values or raise and retain pending edits.  |
         | `prefs page ?name?`            | Select a page or read the selected name.                       |
+        | `prefs sections page`          | List top tabs without opening the window.                      |
+        | `prefs section ?name?`         | Query or select a top tab on the active page.                  |
         | `prefs draft`                  | Read every field, including unfinished input.                  |
         | `prefs draft -fontSize`        | Read one field.                                                |
         | `prefs draft -fontSize 12`     | Validate and stage one or more option/value pairs.             |
@@ -1893,6 +1900,22 @@ namespace eval ::spicetracesurfer::gui {
         | `prefs apply`                  | Commit the draft and keep editing.                             |
         | `prefs accept`                 | Commit the draft and close on success.                         |
         | `prefs hide`                   | Discard pending edits and close. Safe when already closed.     |
+
+        On Plots, General holds shared settings such as visibility, grid, renderer and labels.
+        Graph holds Cartesian track controls. Polar and Smith hold their own input and legend settings.
+        Section selection follows the live notebook. A page without sections returns an empty name.
+        Navigation is transient. Accept or Apply records only the changed preferences.
+
+        ```tcl
+        prefs sections plots
+        prefs show
+        prefs page plots
+        prefs section graph
+        prefs draft -graphLegendPosition bottom -graphLegendRows 1
+        prefs section smith
+        prefs draft -smithLegendPosition ne
+        prefs accept
+        ```
 
         Use the exact switch from `prefs draft` for each enum or provider-backed field. Filters
         are local to each field, including those on other pages. A search leaves the draft, page,
@@ -1941,7 +1964,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Screen renderer
 
-        Choose **Screen renderer** on the Plots page of Preferences. For a single plot, use
+        Choose **Screen renderer** under Preferences · Plots · General. For a single plot, use
         **Graph preferences** · **Renderer** or edit **Renderer** in the Inspector.
         The choice applies to the whole graph, including every track. Cartesian, polar and
         Smith plots all support the same presets. The graph, its waveforms and its current
@@ -1997,6 +2020,37 @@ namespace eval ::spicetracesurfer::gui {
         intact. For Cartesian graphs, `trackLegendMode` selects a shared legend (`global`), local legends
         (`perTrack`) or `both`. Hiding legends preserves this choice. A new track uses the graph's
         current settings, including local edits made while inheritance is disabled.
+
+        #### Global legend placement
+
+        | Plots section | Position preference    | Row preference    | Initial margin |
+        |---------------|------------------------|-------------------|----------------|
+        | Graph         | `graphLegendPosition`  | `graphLegendRows` | Right          |
+        | Polar         | `polarLegendPosition`  | `polarLegendRows` | Top            |
+        | Smith         | `smithLegendPosition`  | `smithLegendRows` | Top            |
+
+        Each plot accepts `left`, `right`, `top` and `bottom` outside the plotting area.
+        Polar and Smith charts also accept `nw`, `n`, `ne`, `w`, `center`, `e`, `sw`, `s` and `se`
+        to draw inside the plot above the waveforms. For example, `top` reserves a margin
+        while `n` overlays the top center of the chart.
+
+        Top and bottom use automatic wrapping by default (`0`). Request `1` for a single
+        horizontal row or a larger count for multiple rows. RBC limits the rows to the
+        number of entries. The side margins and inside anchors use automatic layout and
+        preserve the requested count for the next move to the top or bottom. Placement
+        affects only the global legend. Local track legends keep their positions.
+
+        **Graph preferences** offers position and row shortcuts. The Inspector and
+        `plot configure` accept counts from 0 through 10000. A local edit suspends
+        inheritance until `plot inherit` resumes it. Both UI routes record the same command.
+
+        ```tcl
+        prefs set -polarLegendPosition top -polarLegendRows 1
+        set chart [plot add -type polar]
+        plot configure $chart -legendposition se
+        plot configure $chart -legendposition
+        plot inherit $chart true
+        ```
 
         PlotsPanel resolves the separate Smith and polar defaults through `GraphPreferenceOption`
         for creation, propagation, reset and resuming inheritance. PlotWindow and waveform overrides
@@ -2200,7 +2254,7 @@ namespace eval ::spicetracesurfer::gui {
         ### Track sizes and scrolling
 
         Cartesian plots start with draggable separators and fit all tracks into the plot.
-        Change `trackResize` and `trackScroll` in Preferences for new and following plots.
+        Change `trackResize` and `trackScroll` under Preferences · Plots · Graph for new and following plots.
         Use **Graph preferences** in the context menu or the plot properties in the Inspector
         for a local edit. Either edit suspends preference inheritance for the whole plot.
         Use `plot reset` to copy the defaults once or `plot inherit` to resume propagation.
@@ -4086,6 +4140,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             preamble {
                 A reusable modal editor generated from the session preference specification. The apply callback
                 receives option/value pairs and must return the committed dictionary.
+                Pages may contain a top notebook of sections. Navigation never reloads the draft.
                 Choice controls bind [FilterCombobox] to the draft array. On reopening,
                 refresh each distinct values provider once before loading the draft.
             }
@@ -4187,6 +4242,25 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
         return [winfo name [$book select]]
     }
+    method Section {name} {
+        # Query or select a top tab on the current page.
+        #  name - Section identifier or empty for a query.
+        set page [$Subwidgets(notebook) select]
+        set book $page.sections
+        if {![winfo exists $book] || [winfo class $book] ne {TNotebook}} {
+            if {$name ne {}} {
+                error {The selected preference page has no sections}
+            }
+            return {}
+        }
+        if {$name ne {}} {
+            if {"$book.$name" ni [$book tabs]} {
+                error "Unknown preference section '$name'"
+            }
+            $book select $book.$name
+        }
+        return [winfo name [$book select]]
+    }
     method FilterChoices {opts} {
         # Access the live search for an enum or provider-backed preference on any page.
         #  opts - Field switch in option, optional pattern to set or visible to list matches.
@@ -4264,6 +4338,8 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
     method CreateNotebook {pages} {
         # Create a notebook tab for each nonempty page in specification order.
         #  pages - Ordered page triples from the session specification.
+        #
+        # Section identifiers belong to each page. Field names belong to the entire draft.
         set w $Subwidgets(container)
         set Subwidgets(notebook) [ttk::notebook $w.notebook -style Preferences.TNotebook]
         foreach {name title options} $pages {
@@ -4272,20 +4348,36 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             }
             set frame [ttk::frame $w.notebook.$name -padding 15]
             $Subwidgets(notebook) add $frame -text $title -sticky nsew
-            grid columnconfigure $frame 1 -weight 1
-            set row 0
-            dict for {key field} $options {
-                if {[dict exists $Fields $key]} {
-                    return -code error "Duplicate preference '$key'"
+            if {[dict exists $options sections]} {
+                set book [ttk::notebook $frame.sections]
+                pack $book -fill both -expand yes
+                foreach {section label fields} [dict get $options sections] {
+                    set tab [ttk::frame $book.$section -padding 10]
+                    $book add $tab -text $label -sticky nsew
+                    my CreateFields $tab $fields
                 }
-                dict set Fields $key $field
-                my CreateControl $frame $row $key $field
-                incr row
+            } else {
+                my CreateFields $frame $options
             }
         }
         grid $Subwidgets(notebook) -row 0 -column 0 -sticky nsew
         grid rowconfigure $w 0 -weight 1
         grid columnconfigure $w 0 -weight 1
+    }
+    method CreateFields {frame options} {
+        # Populate a page or section with controls sharing one draft.
+        #  frame - Parent of the generated controls.
+        #  options - Ordered field specifications.
+        grid columnconfigure $frame 1 -weight 1
+        set row 0
+        dict for {key field} $options {
+            if {[dict exists $Fields $key]} {
+                error "Duplicate preference '$key'"
+            }
+            dict set Fields $key $field
+            my CreateControl $frame $row $key $field
+            incr row
+        }
     }
     method CreateControl {frame row key field} {
         # Place a field editor and bind it to the corresponding draft entry.
@@ -4427,6 +4519,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {[llength $options] % 2} {
                 return -code error "Expected preference names and definitions on page '$name'"
             }
+            if {[dict exists $options sections]} {
+                set options [my preferenceFields [dict get $options sections]]
+            }
             foreach {key field} $options {
                 if {[dict exists $fields $key]} {
                     return -code error "Duplicate preference '$key'"
@@ -4564,6 +4659,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         variable PreferenceSpec
         # Each page supplies a widget name, a title and ordered preference definitions.
+        # A sections entry supplies another ordered list of name, title and field triples.
         # Boolean fields create checkbuttons, integers create spinboxes and enums use filterable
         # comboboxes. Doubles use entries with optional inclusive min and max limits checked
         # on submission. A string uses an entry unless a valuescommand supplies choices.
@@ -4595,47 +4691,69 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 dataShowHeadings {label {Show column headings} type boolean default true
                                   targets {dataPanel -showheadings}}
             }
-            plots Plots {
-                showPlotTitles    {label {Show pane titles on graphs} type boolean default false
-                                   targets {plotsPanel -showplottitles}}
-                showPlotLegend    {label {Show graph legends} type boolean default true
-                                   targets {plotsPanel -showplotlegend}}
-                phaseUnits        {label {New phase projections} type enum default degrees values {degrees radians}}
-                polarAngleUnits   {label {Polar angle units} type enum default radians values {radians degrees}
-                                   targets {plotsPanel -angleunits}}
-                polarDataCoordinates {label {Polar data coordinates} type enum default cartesian
-                                   values {cartesian polar} targets {plotsPanel -datacoordinates}}
-                smithAngleUnits   {label {Smith angle units} type enum default radians values {radians degrees}
-                                   targets {plotsPanel -smithangleunits}}
-                smithDataCoordinates {label {Smith data coordinates} type enum default cartesian
-                                   values {cartesian polar} targets {plotsPanel -smithdatacoordinates}}
-                smithGrid         {label {Smith grid} type enum default impedance values {impedance admittance both}
-                                   targets {plotsPanel -smithgrid}}
-                smithDataFormat   {label {Smith complex input} type enum default gamma values {gamma impedance admittance}
-                                   targets {plotsPanel -cdataformat}}
-                smithZ0           {label {Smith reference impedance (Ω)} type double default 50.0
-                                   validate {$arg > 0 && $arg < Inf} targets {plotsPanel -z0}}
-                traceLabelFormat  {label {Trace label format} type enum default full values {short plot full}
-                                   targets {plotsPanel -tracelabelformat}}
-                trackResize       {label {Resize tracks by dragging} type boolean default true
-                                   targets {plotsPanel -trackresize}}
-                trackScroll       {label {Scroll tracks} type boolean default false targets {plotsPanel -trackscroll}}
-                trackLegendMode   {label {Track legends} type enum default global values {global perTrack both}
-                                   targets {plotsPanel -tracklegendmode}}
-                plotRenderer      {label {Screen renderer} type string default default
-                                   defaultcommand {::spicetracesurfer::gui::PlotPreferences defaultRenderer}
-                                   valuescommand {::spicetracesurfer::gui::PlotPreferences renderers}
-                                   validate {$arg in [::spicetracesurfer::gui::PlotPreferences renderers]}
-                                   errormsg {Unknown or unavailable plot renderer}
-                                   targets {plotsPanel -renderer}}
-                plotGrid          {label {Graph grid} type enum default default values {default on off}
-                                   targets {plotsPanel -plotgrid}}
-                followTrace       {label {Focus the destination pane when adding a waveform} type boolean default true
-                                   targets {plotsPanel -followtrace}}
-                plotTooltips      {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
-                plotShowStructure {label {Outline split regions} type boolean default true
-                                   targets {plotsPanel -showstructure}}
-            }
+            plots Plots {sections {
+                general General {
+                    showPlotTitles    {label {Show pane titles on graphs} type boolean default false
+                                       targets {plotsPanel -showplottitles}}
+                    showPlotLegend    {label {Show graph legends} type boolean default true
+                                       targets {plotsPanel -showplotlegend}}
+                    phaseUnits        {label {New phase projections} type enum default degrees values {degrees radians}}
+                    traceLabelFormat  {label {Trace label format} type enum default full values {short plot full}
+                                       targets {plotsPanel -tracelabelformat}}
+                    plotRenderer      {label {Screen renderer} type string default default
+                                       defaultcommand {::spicetracesurfer::gui::PlotPreferences defaultRenderer}
+                                       valuescommand {::spicetracesurfer::gui::PlotPreferences renderers}
+                                       validate {$arg in [::spicetracesurfer::gui::PlotPreferences renderers]}
+                                       errormsg {Unknown or unavailable plot renderer}
+                                       targets {plotsPanel -renderer}}
+                    plotGrid          {label {Graph grid} type enum default default values {default on off}
+                                       targets {plotsPanel -plotgrid}}
+                    followTrace       {label {Focus the destination pane when adding a waveform} type boolean default true
+                                       targets {plotsPanel -followtrace}}
+                    plotTooltips      {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
+                    plotShowStructure {label {Outline split regions} type boolean default true
+                                       targets {plotsPanel -showstructure}}
+                }
+                graph Graph {
+                    trackResize       {label {Resize tracks by dragging} type boolean default true
+                                       targets {plotsPanel -trackresize}}
+                    trackScroll       {label {Scroll tracks} type boolean default false targets {plotsPanel -trackscroll}}
+                    trackLegendMode   {label {Track legends} type enum default global values {global perTrack both}
+                                       targets {plotsPanel -tracklegendmode}}
+                    graphLegendPosition {label {Legend position} type enum default right
+                                         values {left right top bottom} targets {plotsPanel -legendposition}}
+                    graphLegendRows     {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000
+                                         targets {plotsPanel -legendrows}}
+                }
+                polar Polar {
+                    polarAngleUnits   {label {Polar angle units} type enum default radians values {radians degrees}
+                                       targets {plotsPanel -angleunits}}
+                    polarDataCoordinates {label {Polar data coordinates} type enum default cartesian
+                                       values {cartesian polar} targets {plotsPanel -datacoordinates}}
+                    polarLegendPosition {label {Legend position} type enum default top
+                                         values {left right top bottom nw n ne w center e sw s se}
+                                         targets {plotsPanel -polarlegendposition}}
+                    polarLegendRows     {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000
+                                         targets {plotsPanel -polarlegendrows}}
+                }
+                smith Smith {
+                    smithAngleUnits   {label {Smith angle units} type enum default radians values {radians degrees}
+                                       targets {plotsPanel -smithangleunits}}
+                    smithDataCoordinates {label {Smith data coordinates} type enum default cartesian
+                                       values {cartesian polar} targets {plotsPanel -smithdatacoordinates}}
+                    smithGrid         {label {Smith grid} type enum default impedance values {impedance admittance both}
+                                       targets {plotsPanel -smithgrid}}
+                    smithDataFormat   {label {Smith complex input} type enum default gamma values {gamma impedance admittance}
+                                       targets {plotsPanel -cdataformat}}
+                    smithZ0           {label {Smith reference impedance (Ω)} type double default 50.0
+                                       validate {$arg > 0 && $arg < Inf} targets {plotsPanel -z0}}
+                    smithLegendPosition {label {Legend position} type enum default top
+                                         values {left right top bottom nw n ne w center e sw s se}
+                                         targets {plotsPanel -smithlegendposition}}
+                    smithLegendRows     {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000
+                                         targets {plotsPanel -smithlegendrows}}
+                }
+            }}
         }
         variable PreferenceFields
         variable DefaultPreferences
@@ -5557,6 +5675,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict set editors $key {choice false true}
                 }
                 dict set editors renderer [list choice {*}[PlotPreferences renderers]]
+                dict set editors legendposition [list choice {*}[PlotPreferences legendPositions [dict get $values type]]]
+                dict set editors legendrows text
                 dict set editors plotgrid {choice default on off}
                 if {[dict exists $values datacoordinates]} {
                     dict set editors datacoordinates {choice cartesian polar}
@@ -5650,6 +5770,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             smithgrid {Smith grid} cdataformat {Complex input} z0 {Reference impedance (Ω)}
             angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
             trackresize {Resize tracks by dragging} trackscroll {Scroll tracks}
+            legendposition {Legend position} legendrows {Top/bottom rows (0 = auto)}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
             color {Line colour} pixels {Symbol size} outline {Symbol outline} fill {Symbol fill}
@@ -5750,7 +5871,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 plot.renderer - plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
                 plot.smithgrid - plot.cdataformat - plot.z0 -
-                plot.trackresize - plot.trackscroll -
+                plot.legendposition - plot.legendrows - plot.trackresize - plot.trackscroll -
                 plot.angleunits - plot.datacoordinates - plot.tracklegendmode {
                     my Execute plot configure {*}$path -$key $value
                 }
@@ -9016,6 +9137,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                 -trackscroll {
                     Scroll fixed-height tracks instead of fitting them by weight. Defaults to false.
                 }
+                -legendposition {
+                    Global legend margin or inside anchor for polar and Smith charts.
+                }
+                -legendrows {
+                    Rows in the top or bottom margin. Zero requests automatic layout.
+                }
                 -tracklegendmode {
                     Choose `global`, `perTrack` or `both` for track legends.
                 }
@@ -9026,6 +9153,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         }
     }
     variable GraphPreferences
+    self method legendPositions {type} {
+        # Return the four outside margins plus the supported inside anchors.
+        #  type - Application plot type.
+        if {$type eq {graph}} {
+            return {left right top bottom}
+        }
+        return {left right top bottom nw n ne w center e sw s se}
+    }
     self method defaultRenderer {} {
         # Prefer fast Cairo drawing when available. Keep native-only builds on RBC defaults.
         if {{cairo-fast} in [my renderers]} {
@@ -9053,7 +9188,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
     method InitializeGraphPreferences {} {
         # Initialise the shared preferences before a panel or window applies its options.
         set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -trackresize 1 -trackscroll 0\
-                                      -tracklegendmode global -renderer default\
+                                      -tracklegendmode global -legendposition right -legendrows 0 -renderer default\
                                       -plotgrid default -tracelabelformat full -datacoordinates cartesian -angleunits radians\
                                       -smithgrid impedance -cdataformat gamma -z0 50.0]
     }
@@ -9106,6 +9241,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         return [dict get $GraphPreferences -trackscroll]
     } -set {
         my SetGraphPreference -trackscroll $value
+    }
+    property legendposition -get {
+        return [dict get $GraphPreferences -legendposition]
+    } -set {
+        my SetGraphPreference -legendposition $value
+    }
+    property legendrows -get {
+        return [dict get $GraphPreferences -legendrows]
+    } -set {
+        my SetGraphPreference -legendrows $value
     }
     property tracklegendmode -get {
         return [dict get $GraphPreferences -tracklegendmode]
@@ -9170,6 +9315,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                     return -code error {Expected short, plot or full for -tracelabelformat}
                 }
             }
+            -legendposition - -polarlegendposition - -smithlegendposition {
+                set type polar
+                if {$key eq {-legendposition}} {
+                    set type [my LegendType]
+                }
+                if {$value ni [::spicetracesurfer::gui::PlotPreferences legendPositions $type]} {
+                    error "Invalid legend position '$value' for $type"
+                }
+            }
+            -legendrows - -polarlegendrows - -smithlegendrows {
+                if {![string is integer -strict $value] || $value < 0 || $value > 10000} {
+                    error "Expected a row count from 0 to 10000 for $key"
+                }
+                return [expr {int($value)}]
+            }
             -tracklegendmode {
                 if {$value ni {global perTrack both}} {
                     return -code error {Expected global, perTrack or both for -tracklegendmode}
@@ -9201,6 +9361,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 so that changes reach inactive, hidden and floating plots without maintaining a second registry.
             }
             propertydescriptions {
+                -polarlegendposition {
+                    Polar legend margin or inside anchor. Defaults to top.
+                }
+                -polarlegendrows {
+                    Requested top or bottom rows for polar plots.
+                }
+                -smithlegendposition {
+                    Smith legend margin or inside anchor. Defaults to top.
+                }
+                -smithlegendrows {
+                    Requested top or bottom rows for Smith charts.
+                }
                 -smithangleunits {
                     Default angle units for Smith input and closest results, radians or degrees.
                 }
@@ -9226,6 +9398,26 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     variable FollowTrace
     variable KeepFocusCommand ActionCommand
     variable GraphPreferences
+    property polarlegendposition -get {
+        return [dict get $GraphPreferences -polarlegendposition]
+    } -set {
+        my SetGraphPreference -polarlegendposition $value
+    }
+    property polarlegendrows -get {
+        return [dict get $GraphPreferences -polarlegendrows]
+    } -set {
+        my SetGraphPreference -polarlegendrows $value
+    }
+    property smithlegendposition -get {
+        return [dict get $GraphPreferences -smithlegendposition]
+    } -set {
+        my SetGraphPreference -smithlegendposition $value
+    }
+    property smithlegendrows -get {
+        return [dict get $GraphPreferences -smithlegendrows]
+    } -set {
+        my SetGraphPreference -smithlegendrows $value
+    }
     property smithangleunits -get {
         return [dict get $GraphPreferences -smithangleunits]
     } -set {
@@ -9292,6 +9484,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set ActionCommand [dict getdef $args -actioncommand {}]
         set args [dict remove $args -keepfocuscommand -actioncommand]
         my InitializeGraphPreferences
+        foreach family {polar smith} {
+            dict set GraphPreferences -${family}legendposition top
+            dict set GraphPreferences -${family}legendrows 0
+        }
         dict set GraphPreferences -smithangleunits radians
         dict set GraphPreferences -smithdatacoordinates cartesian
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
@@ -9519,6 +9715,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return [$w configure -inheritpreferences]
     }
+    method LegendType {} {
+        # The unprefixed panel defaults apply to Cartesian graphs.
+        return graph
+    }
     method SetGraphPreference {key value} {
         # Propagate a changed default and share one vector lookup across the batch.
         #  key - Preference switch.
@@ -9550,7 +9750,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #
         # Returns: PlotWindow switch or an empty string for an unrelated plot type.
         switch -- $key {
-            -trackresize - -trackscroll {
+            -polarlegendposition - -polarlegendrows - -smithlegendposition - -smithlegendrows {
+                if {![string match -${type}legend* $key]} {
+                    return {}
+                }
+                return [string map [list -$type -] $key]
+            }
+            -legendposition - -legendrows - -trackresize - -trackscroll {
                 if {$type ne {graph}} {
                     return {}
                 }
@@ -10005,6 +10211,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
         set options [dict create {*}$args]
         set type [dict getdef $options -type graph]
+        if {$type in {polar smith}} {
+            dict set GraphPreferences -legendposition top
+        }
         set preferencescommand [dict getdef $options -preferencescommand {}]
         set destinationscommand [dict getdef $options -destinationscommand {}]
         set ActionCommand [dict getdef $options -actioncommand {}]
@@ -10226,6 +10435,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             $Graph grid configure -hide [expr {!$grid}]
         }
+        if {[dict exists $options -legendposition] || [dict exists $options -legendrows]} {
+            my PlaceLegend [dict get $settings -legendposition] [dict get $settings -legendrows]
+        }
         if {[dict exists $options -showplotlegend] || [dict exists $options -tracklegendmode]} {
             my SetLegends [dict get $settings -showplotlegend] [dict get $settings -tracklegendmode]
         }
@@ -10265,6 +10477,23 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     inheritpreferences [dict get $settings -inheritpreferences]]
         }
     }
+    method LegendType {} {
+        # Local legend placement follows the current window type.
+        return [my configure -type]
+    }
+    method PlaceLegend {position rows} {
+        # Position only the global legend. Keep the requested rows for later margin changes.
+        #  position - Outside margin or inside Tk anchor.
+        #  rows - Requested rows for top and bottom, zero for automatic wrapping.
+        if {$position in {left right top bottom}} {
+            if {$position ni {top bottom}} {
+                set rows 0
+            }
+            $Graph legend configure -position ${position}margin -anchor n -rows $rows -columns 0 -raised no
+        } else {
+            $Graph legend configure -position plotarea -anchor $position -rows 0 -columns 0 -raised yes
+        }
+    }
     method SetLegends {visible mode} {
         # Apply master visibility and placement without losing the selected mode.
         #  visible - Master visibility flag.
@@ -10290,6 +10519,27 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach {key label} {title {Show pane title} legend {Show legend} grid {Show grid}} {
             $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
                     -command [namespace code [list my EditGraphPreference $key]]
+        }
+        menu $menu.position -tearoff 0
+        $menu add cascade -label {Legend position} -menu $menu.position
+        foreach position [PlotPreferences legendPositions [my configure -type]] {
+            set label [string totitle $position]
+            if {$position ni {left right top bottom}} {
+                if {$position eq {nw}} {
+                    $menu.position add separator
+                }
+                set anchor [dict get {nw {Top left} n Top ne {Top right} w Left center Center e Right
+                                      sw {Bottom left} s Bottom se {Bottom right}} $position]
+                set label "Inside · $anchor"
+            }
+            $menu.position add radiobutton -label $label -value $position -variable [my varname GraphMenu](position)\
+                    -command [namespace code {my EditGraphPreference position}]
+        }
+        menu $menu.rows -tearoff 0
+        $menu add cascade -label {Legend rows} -menu $menu.rows
+        foreach rows {0 1 2 3 4} label {Automatic {1 (horizontal)} {2 rows} {3 rows} {4 rows}} {
+            $menu.rows add radiobutton -label $label -value $rows -variable [my varname GraphMenu](rows)\
+                    -command [namespace code {my EditGraphPreference rows}]
         }
         menu $menu.renderer -tearoff 0
         $menu add cascade -label Renderer -menu $menu.renderer
@@ -10384,6 +10634,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set GraphMenu(coordinates) [my configure -datacoordinates]
         set GraphMenu(renderer) [my configure -renderer]
         set GraphMenu(labels) [my configure -tracelabelformat]
+        set GraphMenu(position) [my configure -legendposition]
+        set GraphMenu(rows) [my configure -legendrows]
         set GraphMenu(mode) [my configure -tracklegendmode]
         if {[my configure -type] eq {graph}} {
             set GraphMenu(trackresize) [my configure -trackresize]
@@ -10409,6 +10661,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  key - Selected menu variable.
         set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
                                       trackresize -trackresize trackscroll -trackscroll\
+                                      position -legendposition rows -legendrows\
                                       renderer -renderer grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
                                       coordinates -datacoordinates units -angleunits\
                                       smithgrid -smithgrid cdataformat -cdataformat} $key]

@@ -656,7 +656,7 @@ test session-1.3 {open Preferences from File, apply, cancel drafts, accept defau
     ::app::prefs draft -theme light -fontSize 12 -fixedFontSize 11
     $nb.general.opaqueResize invoke
     $nb.data.dataShowHeadings invoke
-    $nb.plots.followTrace invoke
+    $nb.plots.sections.general.followTrace invoke
     $buttons.apply invoke
     set result [list [ttk::style theme use] [font configure TkDefaultFont -size] [font configure TkFixedFont -size] \
             [.app.topLayout configure -opaqueresize] [$p configure -opaqueresize] \
@@ -1993,6 +1993,109 @@ test fileDialogs-1.4 {vector formats open the real graphtoolbar dialogs and canc
     lappend result [::app::record stop]
 } -cleanup ::app::cleanup -result {{Postscript dialog} {Postscript dialog} {SVG dialog} {PDF dialog} {}}
 
+test prefsSections-1.1 {live navigation and filtering share a draft across plot sections} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::record start
+} -body {
+    set result [list [::app::prefs sections plots] [::app::prefs sections data] [::app::prefs visible] \
+            [catch {::app::prefs section}] [catch {::app::prefs sections missing}]]
+    ::app::prefs show
+    lappend result [::app::prefs section] [catch {::app::prefs section graph}]
+    ::app::prefs page plots
+    lappend result [::app::prefs section] [::app::prefs section graph]
+    ::app::prefs draft -graphLegendRows 2
+    set book .app.preferences.container.notebook.plots.sections
+    $book select $book.smith
+    ::app::prefs filter -smithLegendPosition n*
+    lappend result [::app::prefs section] [::app::prefs choices -smithLegendPosition] \
+            [::app::prefs section polar] [catch {::app::prefs section bad}] [::app::prefs section] \
+            [::app::prefs draft -graphLegendRows] [::app::prefs get -key graphLegendRows]
+    ::app::prefs accept
+    lappend result [::app::prefs get -key graphLegendRows] [::app::record stop]
+} -cleanup ::app::cleanup -result {{general graph polar smith} {} 0 1 1 {} 1 general graph smith {nw n ne} polar 1 polar 2 0 2 {{prefs set -graphLegendRows 2}}}
+
+test legendPlacement-1.1 {independent chart defaults, manual placement, inheritance and reset} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set graph {Plot 1}
+    set polar [::app::plot add -type polar]
+    set smith [::app::plot add -type smith]
+    set plots [list $graph $polar $smith]
+    set widgets [lmap p $plots {[::app::plotWindow $p] subwidget graph}]
+} -body {
+    set result [list [lmap g $widgets {$g legend cget -position}]]
+    ::app::prefs set -graphLegendPosition bottom -graphLegendRows 2 -polarLegendPosition se \
+            -smithLegendPosition top -smithLegendRows 1
+    lappend result [lmap g $widgets {list [$g legend cget -position] [$g legend cget -rows]}]
+    foreach p [list $polar $smith] {
+        set g [[::app::plotWindow $p] subwidget graph]
+        foreach anchor {nw n ne w center e sw s se} {
+            ::app::plot configure $p -legendposition $anchor
+            if {[$g legend cget -position] ne {plotarea} || [$g legend cget -anchor] ne $anchor ||
+                    ![$g legend cget -raised] || [$g legend cget -rows] != 0} {
+                error "Wrong inside legend for $p at $anchor"
+            }
+        }
+    }
+    ::app::prefs set -smithLegendPosition left -polarLegendPosition bottom
+    lappend result [::app::plot configure $smith -legendposition]
+    ::app::plot reset $smith
+    ::app::plot inherit $polar true
+    lappend result [lmap g $widgets {$g legend cget -position}]
+    set other [::app::plot add -type smith]
+    lappend result [dict get [::app::plot info $other] legendposition] [::app::plot configure $other -legendrows]
+} -cleanup ::app::cleanup -result {{rightmargin topmargin topmargin} {{bottommargin 2} {plotarea 0} {topmargin 1}} se {bottommargin bottommargin leftmargin} left 1}
+
+test legendPlacement-1.2 {menu and inspector edits replay while track legends keep their own placement} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set w [::app::plotWindow $p]
+    set g [$w subwidget graph]
+    set track [::app::track add $p]
+    ::app::prefs set -trackLegendMode both
+    set m [[$w subwidget contextMenu] entrycget {Graph preferences} -menu]
+    ::app::record start
+} -body {
+    uplevel #0 [$m cget -postcommand]
+    [$m entrycget {Legend position} -menu] invoke Top
+    [$m entrycget {Legend rows} -menu] invoke {1 (horizontal)}
+    set result [list [$g legend cget -position] [$g legend cget -rows] [$g track legend $track cget -position]]
+    ::app::session properties plot $p
+    update
+    lappend result [dict get [::app::session propertyinfo legendposition] choices]
+    ::app::session editproperty legendrows
+    ::app::session commitproperty 3
+    set edits [::app::record stop]
+    lappend result $edits
+    ::app::plot reset $p
+    foreach edit $edits {
+        ::tkcon::EmbeddedEval $edit
+    }
+    foreach position {left right bottom top} {
+        ::app::plot configure $p -legendposition $position
+        lappend result [$g legend cget -rows] [::app::plot configure $p -legendrows]
+    }
+    ::app::plot configure $p -tracklegendmode perTrack
+    lappend result [expr {!![$g legend cget -hide]}] [expr {!![$g track legend $track cget -hide]}]
+} -cleanup ::app::cleanup -result [list topmargin 1 plotarea {left right top bottom} \
+        {{plot configure {Plot 1} -legendposition top} {plot configure {Plot 1} -legendrows 1} {plot configure {Plot 1} -legendrows 3}} \
+        0 3 0 3 3 3 3 3 1 0]
+
+test legendPlacement-1.3 {unsupported positions and invalid row counts leave inheritance intact} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::record start
+} -body {
+    set p {Plot 1}
+    list [catch {::app::plot configure $p -legendrows 2 -legendposition nw}] \
+            [catch {::app::plot configure $p -legendposition bottom -legendrows -1}] \
+            [catch {::app::prefs set -graphLegendPosition center}] [catch {::app::prefs set -smithLegendRows -2}] \
+            [::app::plot configure $p -legendposition] [dict get [::app::plot info $p] inheritpreferences] \
+            [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 1 1 right 1 {}}
+
 test prefsWindow-1.1 {closed queries stay lazy and page selection follows the live notebook} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -2407,7 +2510,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel} 1 1]
 
@@ -2590,7 +2693,7 @@ test recording-1.4 {record folding, preferences, local settings, track removal a
     $fold invoke
     $fold invoke
     .app.mainMenu.file invoke Preferences...
-    .app.preferences.container.notebook.plots.followTrace invoke
+    .app.preferences.container.notebook.plots.sections.general.followTrace invoke
     .app.preferences.container.buttons.apply invoke
     .app.preferences.container.buttons.cancel invoke
     set menu [$w subwidget contextMenu]
@@ -3309,7 +3412,7 @@ test configuration-1.1 {TkCon reads configurable fields and leaves no replay or 
                 [dict exists $saved view halo] [axis configure $p x -min] [dict get [plot info $p] inheritpreferences]
     }]
     lappend result [namespace eval $ns {info exists PropertyAfter}] [::app::record stop]
-} -cleanup ::app::cleanup -result {{-plotgrid -renderer -showplotlegend -showplottitles -tracelabelformat -tracklegendmode -trackresize -trackscroll} 1 0 1 1 {} 1 0 {}}
+} -cleanup ::app::cleanup -result {{-legendposition -legendrows -plotgrid -renderer -showplotlegend -showplottitles -tracelabelformat -tracklegendmode -trackresize -trackscroll} 1 0 1 1 {} 1 0 {}}
 
 test configuration-1.2 {track is an address and repeated axis names resolve independently} \
         -constraints displayAvailable -setup {

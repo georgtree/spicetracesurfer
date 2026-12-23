@@ -1239,6 +1239,8 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         visible       Visible       query
         pages         Pages         query
         page          Page          interface
+        sections      Sections      query
+        section       Section       interface
         draft         Draft         interface
         filter        Filter        interface
         choices       Choices       query
@@ -1305,6 +1307,12 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -dataShowHeadings boolean - Show column headings in the data tree.
         #  -showPlotTitles boolean - Display pane titles on graphs.
         #  -showPlotLegend boolean - Display graph legends.
+        #  -graphLegendPosition site - Cartesian global legend margin, left, right (default), top or bottom.
+        #  -graphLegendRows count - Top or bottom rows, 0 for automatic wrapping or 1 for a horizontal row.
+        #  -polarLegendPosition site - Outside margin (default top) or inside Tk anchor for polar plots.
+        #  -polarLegendRows count - Polar top or bottom legend rows, initially automatic.
+        #  -smithLegendPosition site - Outside margin (default top) or inside Tk anchor for Smith charts.
+        #  -smithLegendRows count - Smith top or bottom legend rows, initially automatic.
         #  -smithAngleUnits units - Smith angle input and closest results, radians (default) or degrees.
         #  -smithDataCoordinates mode - Real Gamma pairs, cartesian (default) or polar (angle, radius).
         #  -smithGrid mode - Smith grid family, impedance (default), admittance or both.
@@ -1389,6 +1397,33 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         set opts [Parse {prefs page} {Query or select a preference page} [list \
                 [list name -optional -enum [Pages $session] -help {Page name}]] $args]
         return [Call [Window $session] Page [dict getdef $opts name {}]]
+    }
+
+    proc Sections {session args} {
+        # List the top tabs of a preference page without opening the window.
+        #  page - Page name from prefs pages.
+        #
+        # Synopsis: page
+        # Returns: Ordered section names, or an empty list for a flat page.
+        set opts [Parse {prefs sections} {List preference sections} [list \
+                [list page -enum [Pages $session] -help {Page name}]] $args]
+        foreach {name title fields} [::spicetracesurfer::gui::Session preferenceSpec] {
+            if {$name eq [dict get $opts page]} {
+                return [lmap {section label options} [dict getdef $fields sections {}] {set section}]
+            }
+        }
+    }
+
+    proc Section {session args} {
+        # Query or select a section of the current preference page.
+        #  name - Optional section name from prefs sections.
+        #
+        # Synopsis: ?name?
+        # Returns: Active section name or an empty string for a flat page.
+        set opts [Parse {prefs section} {Query or select the current preference section} {
+            {name -optional -help {Section name}}
+        } $args]
+        return [Call [Window $session] Section [dict getdef $opts name {}]]
     }
 
     proc Draft {session args} {
@@ -3374,7 +3409,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             set result [dict merge $result [Properties $w {trackresize trackscroll}]]
         }
         return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
-                                                  renderer plotgrid tracklegendmode tracelabelformat}] [$w rendering]]
+                                                  renderer plotgrid legendposition legendrows tracklegendmode tracelabelformat}] [$w rendering]]
     }
 
     proc Remove {session args} {
@@ -3503,6 +3538,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #  plot - Plot title.
         #  -showplottitles boolean - Display plot title.
         #  -showplotlegend boolean - Display legend.
+        #  -legendposition site - Outside margin `left`, `right`, `top` or `bottom`. Polar and Smith plots
+        #    also accept inside anchors `nw`, `n`, `ne`, `w`, `center`, `e`, `sw`, `s` and `se`.
+        #  -legendrows count - Requested top or bottom rows from 0 to 10000. Zero wraps automatically.
         #  -renderer preset - Use default, native, cairo-default, cairo-none, cairo-gray, cairo-fast, cairo-good
         #    or cairo-best. Cairo presets require a Cairo-enabled RBC build.
         #  -plotgrid mode - Grid visibility. Choose from `on`, `off`, `default`.
@@ -3529,6 +3567,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {plot -help {Plot title}}
             {-showplottitles= -type boolean -help {Display plot title}}
             {-showplotlegend= -type boolean -help {Display legend}}
+            {-legendposition= -enum {left right top bottom nw n ne w center e sw s se} -help {Margin or polar/Smith inside anchor}}
+            {-legendrows= -type integer -validate {$arg >= 0 && $arg <= 10000}
+             -help {Top/bottom legend rows, 0 automatic, 1 horizontal}}
             {-plotgrid= -enum {on off default} -help {Grid visibility}}
             {-trackresize= -type boolean -help {Resize tracks by dragging separators}}
             {-trackscroll= -type boolean -help {Scroll tracks instead of fitting them}}
@@ -3548,6 +3589,10 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         }
         set w [dict get [Graph $session $opts] window]
         dict unset opts plot
+        if {[dict exists $opts legendposition] && [dict get $opts legendposition] ni
+                [::spicetracesurfer::gui::PlotPreferences legendPositions [$w configure -type]]} {
+            error {Inside legend positions require a polar plot or Smith chart}
+        }
         if {[$w configure -type] ne {graph} && ([dict exists $opts trackresize] || [dict exists $opts trackscroll])} {
             error {Track resizing and scrolling require a Cartesian graph}
         }

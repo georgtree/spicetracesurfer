@@ -355,6 +355,10 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBprefs reset\fP
 .br
+\fBprefs section\fP \fI?name?\fP
+.br
+\fBprefs sections\fP \fIpage\fP
+.br
 \fBprefs set\fP \fIoption value ?option value \&.\&.\&.?\fP
 .br
 \fBprefs show\fP
@@ -3662,6 +3666,12 @@ Complex Smith input, gamma, impedance (ohms) or admittance (siemens)\&.
 -datacoordinates mode
 Polar plots and Smith charts\&. Use cartesian or polar (angle, radius)\&.
 .TP
+-legendposition site
+Outside margin left, right, top or bottom\&. Polar and Smith plots also accept inside anchors nw, n, ne, w, center, e, sw, s and se\&.
+.TP
+-legendrows count
+Requested top or bottom rows from 0 to 10000\&. Zero wraps automatically\&.
+.TP
 -plotgrid mode
 Grid visibility\&. Choose from on, off, default\&.
 .TP
@@ -4462,6 +4472,12 @@ List available preference pages without opening the window\&.
 \fIreset\fP
 Restore the application defaults\&.
 .TP
+\fIsection\fP
+Query or select a section of the current preference page\&.
+.TP
+\fIsections\fP
+List the top tabs of a preference page without opening the window\&.
+.TP
 \fIset\fP
 Apply one or more session preferences\&.
 .TP
@@ -4702,6 +4718,48 @@ Applies the defaults through the same update path as prefs set\&. Local plot ove
 The complete dictionary of default preferences\&.
 .PP
 .RS -4n
+\fBprefs section\fR (::commandReference::public)
+.RE
+.PP
+Query or select a section of the current preference page\&.
+.RS 4n
+\fBprefs section\fP \fI?name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Optional section name from prefs sections\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Active section name or an empty string for a flat page\&.
+.PP
+.RS -4n
+\fBprefs sections\fR (::commandReference::public)
+.RE
+.PP
+List the top tabs of a preference page without opening the window\&.
+.RS 4n
+\fBprefs sections\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Page name from prefs pages\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Ordered section names, or an empty list for a flat page\&.
+.PP
+.RS -4n
 \fBprefs set\fR (::commandReference::public)
 .RE
 .PP
@@ -4732,6 +4790,12 @@ Interface font family or default\&.
 -fontSize points
 Interface font size from 6 to 40 points\&.
 .TP
+-graphLegendPosition site
+Cartesian global legend margin, left, right (default), top or bottom\&.
+.TP
+-graphLegendRows count
+Top or bottom rows, 0 for automatic wrapping or 1 for a horizontal row\&.
+.TP
 -opaqueResize boolean
 Resize pane contents continuously while dragging a sash\&.
 .TP
@@ -4756,6 +4820,12 @@ Polar angle input and closest results, radians (default) or degrees\&.
 -polarDataCoordinates mode
 Default real polar input, cartesian or polar (angle, radius)\&.
 .TP
+-polarLegendPosition site
+Outside margin (default top) or inside Tk anchor for polar plots\&.
+.TP
+-polarLegendRows count
+Polar top or bottom legend rows, initially automatic\&.
+.TP
 -rawDialect mode
 RAW reader default, ask (default), generic or ltspice\&.
 .TP
@@ -4776,6 +4846,12 @@ Complex Smith input, gamma (default), impedance or admittance\&.
 .TP
 -smithGrid mode
 Smith grid family, impedance (default), admittance or both\&.
+.TP
+-smithLegendPosition site
+Outside margin (default top) or inside Tk anchor for Smith charts\&.
+.TP
+-smithLegendRows count
+Smith top or bottom legend rows, initially automatic\&.
 .TP
 -smithZ0 ohms
 Positive finite Smith reference impedance, initially 50 ohms\&.
