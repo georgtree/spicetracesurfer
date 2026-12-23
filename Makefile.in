@@ -145,6 +145,23 @@ DIST_ROOT = $(top_builddir)/dist
 DIST_NAME = $(PKG_DIR)
 DIST_DIR = $(DIST_ROOT)/$(DIST_NAME)
 
+# Standalone staging is independent of the configured installation prefix.
+STAGE_DIR = $(top_builddir)/_build/standalone
+STAGE_FLAGS =
+.PHONY: standalone-fetch standalone-stage standalone-check test-standalone-fetch
+
+standalone-fetch:
+	bash "$(srcdir)/distribution/stage.sh" fetch --work "$(STAGE_DIR)" $(STAGE_FLAGS)
+
+standalone-stage:
+	bash "$(srcdir)/distribution/stage.sh" stage --work "$(STAGE_DIR)" $(STAGE_FLAGS)
+
+standalone-check:
+	bash "$(srcdir)/distribution/check.sh" "$(STAGE_DIR)"
+
+test-standalone-fetch:
+	bash "$(srcdir)/distribution/test-fetch.sh"
+
 dist-clean:
 	rm -rf "$(DIST_DIR)"
 	rm -f "$(DIST_ROOT)/$(DIST_NAME).tar.gz" "$(DIST_ROOT)/$(DIST_NAME).zip"
