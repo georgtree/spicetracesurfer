@@ -695,9 +695,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ AddConsoleContexts\fP \fImenu variableName\fP
 .br
-\fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace action\fP
+\fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records traces action\fP
 .br
-\fBSESSIONOBJ AddWithX\fP \fIwindow track trace targets selected ?operation?\fP
+\fBSESSIONOBJ AddWithX\fP \fIwindow track traces targets selected ?operation?\fP
 .br
 \fBSESSIONOBJ ApplyProperty\fP \fIreport key value\fP
 .br
@@ -755,7 +755,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ DragInfo\fP
 .br
-\fBSESSIONOBJ EditAxis\fP \fItrace ?window? ?track?\fP
+\fBSESSIONOBJ EditAxis\fP \fItrace ?window? ?track? ?traces?\fP
 .br
 \fBSESSIONOBJ EditName\fP \fIitem\fP
 .br
@@ -825,11 +825,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ PlotAction\fP \fIwindow method ?args?\fP
 .br
-\fBSESSIONOBJ PlotProjections\fP \fItrace window track ?explicit? ?operation?\fP
-.br
 \fBSESSIONOBJ PlotProperties\fP \fIdata\fP
 .br
-\fBSESSIONOBJ PlotTrace\fP \fIaction trace graph ?track?\fP
+\fBSESSIONOBJ PlotTrace\fP \fIaction traces graph ?track?\fP
+.br
+\fBSESSIONOBJ PlotTraces\fP \fItraces window track ?explicit? ?operation?\fP
 .br
 \fBSESSIONOBJ preferences\fP \fI?args?\fP
 .br
@@ -933,7 +933,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ TogglePane\fP \fIframe\fP
 .br
-\fBSESSIONOBJ TraceDrag\fP \fIaction ?x? ?y? ?X? ?Y?\fP
+\fBSESSIONOBJ TraceArguments\fP \fItraces\fP
+.br
+\fBSESSIONOBJ TraceDrag\fP \fIaction ?x? ?y? ?X? ?Y? ?modifiers?\fP
+.br
+\fBSESSIONOBJ TraceSelection\fP \fIitem\fP
 .br
 \fBSESSIONOBJ UnavailableSourceNames\fP
 .br
@@ -1179,8 +1183,34 @@ Use graph-local integer pixels for menu post plot, track identify and
 track separator\&. The latter returns the preceding track at a resize handle\&.
 A handle can overlap data, so both queries can return a track at one point\&.
 The actual gap has no data owner\&. Axis inversion swaps the stacking direction\&.
-data draginfo reports a pending press or active drag using the trace path and
-destination names\&. Cancelling restores the previous cursor without adding a waveform\&.
+.PP
+\fBPlotting selected traces\&.\fP Ctrl-click toggles individual traces\&. Drag any selected
+trace to a Cartesian track, polar plot or Smith chart, or right-click a selected
+trace and choose Add to graph\&. Both routes use tree order and skip source and RAW
+plot rows\&. Right-clicking an unselected trace targets that trace alone\&. A plain
+click on a selected trace collapses the selection on release unless a drag starts\&.
+data draginfo reports the pressed path, all pending or dragged paths and the
+destination\&. Cancelling restores the previous cursor without adding waveforms\&.
+.PP
+Pass -multiple true to distinguish an ordered list of paths from a single path
+containing spaces\&. The selection is optional for scripts\&. Recording stores one
+waveform add with explicit paths so replay is independent of the current selection\&.
+.PP
+.RS 4n
+.nf
+set paths {{sample\&.csv a} {sample\&.csv b}}
+data select $paths
+waveform add {Plot 1} $paths -multiple true -track track1
+.fi
+.RE
+.PP
+Each trace follows its own X vector by default, even across different sample counts\&.
+For equal lengths, use waveform adddialog with the same arguments to choose one
+shared X vector, or pass -xvector to waveform add\&. This leaves the source axes
+unchanged\&. The result lists waveform names in input order\&. Each complex trace
+contributes magnitude then phase on Cartesian tracks and one waveform on polar
+and Smith charts\&. If insertion fails, the session removes the waveforms and
+automatic projections created by that request\&.
 .PP
 \fBChoice editors\&.\fP Open a visible field with dropdown post preference -option -theme,
 dropdown post property, dropdown post dialog (RAW dialect) or
@@ -1637,17 +1667,17 @@ immediately\&. Use the last column in scripts that already know the intended val
 .PP
 .RS 4n
 .nf
-┌────────────────────────────────────────────┬───────────────────────────────────┬────────────────────────┐
-│ Open editor                                │ Target                            │ Recorded on acceptance │
-├────────────────────────────────────────────┼───────────────────────────────────┼────────────────────────┤
-│ data editname source                       │ Rename-enabled source             │ data rename            │
-│ trace editname path                        │ Calculated trace                  │ trace rename           │
-│ waveform adddialog plot path ?-track name? │ X vector for a new waveform       │ waveform add           │
-│ trace editaxis path                        │ Trace axis chooser                │ trace axis             │
-│ tab editname tab                           │ Visible tab                       │ tab rename             │
-│ plot editname plot                         │ Visible docked or floating header │ plot rename            │
-│ axis editname plot axis ?-track track?     │ Managed axis                      │ axis rename            │
-└────────────────────────────────────────────┴───────────────────────────────────┴────────────────────────┘
+┌────────────────────────────────────────┬───────────────────────────────────┬────────────────────────┐
+│ Open editor                            │ Target                            │ Recorded on acceptance │
+├────────────────────────────────────────┼───────────────────────────────────┼────────────────────────┤
+│ data editname source                   │ Rename-enabled source             │ data rename            │
+│ trace editname path                    │ Calculated trace                  │ trace rename           │
+│ waveform adddialog plot path ?options? │ X vector for a new waveform       │ waveform add           │
+│ trace editaxis path                    │ Trace axis chooser                │ trace axis             │
+│ tab editname tab                       │ Visible tab                       │ tab rename             │
+│ plot editname plot                     │ Visible docked or floating header │ plot rename            │
+│ axis editname plot axis ?-track track? │ Managed axis                      │ axis rename            │
+└────────────────────────────────────────┴───────────────────────────────────┴────────────────────────┘
 .fi
 .RE
 .PP
@@ -2771,15 +2801,15 @@ waveform add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .IP [1]
 \fBCollect the destination\&.\fP Session TraceDrag handles the threshold and cursor\&. On release, FindDropTarget uses the final pointer position to identify the graph and track\&. An invalid drop ends here\&. The context menu already knows the destination and skips hit testing\&.
 .IP [2]
-\fBTranslate the GUI choice\&.\fP Both callbacks call Session PlotTrace\&. It finds the pane title with locate and header\&. The TracePath helper walks the trace owners to build a Tcl list\&. Changing the legend label format therefore has no effect on the recorded path\&. It then calls my GuiAction waveform add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2\&.
+\fBTranslate the GUI choice\&.\fP Both callbacks call Session PlotTrace\&. It finds the pane title with locate and header\&. The TraceArguments helper builds one path or an ordered list of paths\&. Changing the legend label format therefore has no effect on the recorded path\&. It then calls my GuiAction waveform add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2\&.
 .IP [3]
-\fBEnter the shared execution point\&.\fP GuiAction calls Session Execute\&. TkCon and replay enter through the ::app::trace alias and commands::Invoke, which supplies the owning session and forwards the same words to Execute\&. While recording, the session first collects earlier tab and graph changes, then sets Executing and invokes the waveform ensemble\&.
+\fBEnter the shared execution point\&.\fP GuiAction calls Session Execute\&. TkCon and replay enter through the ::app::waveform alias and commands::Invoke, which supplies the owning session and forwards the same words to Execute\&. While recording, the session first collects earlier tab and graph changes, then sets Executing and invokes the waveform ensemble\&.
 .IP [4]
-\fBResolve and validate\&.\fP The waveform add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. For complex coordinates, Session PlotProjections requests each needed projection from the evaluator\&. The evaluator resolves the real sweep, then PlotWindow addWaveform selects the RBC vector options\&. All insertions belong to one recording operation\&.
+\fBResolve and validate\&.\fP The waveform add handler resolves the destination window, track and all trace paths\&. Session PlotTraces checks the axes and asks the evaluator for any needed projections\&. A shared X vector is resolved once for the entire request\&.
 .IP [5]
-\fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addWaveform, which obtains the vectors, selects both scales and creates the pen and RBC waveform\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
+\fBUpdate the plot\&.\fP For each result, PlotTraces builds the label and calls PlotWindow addWaveform, which obtains the vectors, selects both scales and creates the pen and RBC element\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
 .IP [6]
-\fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the waveform name or ordered pair\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. GuiAction reports the error once at the GUI boundary\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
+\fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the waveform name or ordered list\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. GuiAction reports the error once at the GUI boundary\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
 .PP
 .RS 4n
 .nf
@@ -11154,14 +11184,14 @@ Submit the selected reader first\&. A failed open leaves the preference unchange
 PlotAction
 Translate a plot gesture before the widget changes state\&.
 .TP
-PlotProjections
-Resolve complex coordinates within one recorded waveform add operation\&.
-.TP
 PlotProperties
 Inspect the graph, axis or waveform identified by its menu\&.
 .TP
 PlotTrace
 Translate a drop or menu choice using the live graph address\&.
+.TP
+PlotTraces
+Resolve coordinates and insert the entire request as one recorded action\&.
 .TP
 preferences
 Query or update the session preferences\&.
@@ -11316,8 +11346,14 @@ Record the selected tab by title when its page differs from the remembered page\
 TogglePane
 Resolve the menu entry by its stable frame, including an undocked console\&.
 .TP
+TraceArguments
+Encode current names without inferring nesting from possibly list-shaped names\&.
+.TP
 TraceDrag
 Handle one transition of the trace drag gesture\&.
+.TP
+TraceSelection
+Capture selected traces in tree order only when the pointer is on a selected trace\&.
 .TP
 UnavailableSourceNames
 Reserve the calculation source and default evaluator alias for both opening and renaming\&.
@@ -11417,7 +11453,7 @@ TkCon prompt label shared by all context indicators\&.
 .PP
 Append one destination group with a nested choice only for multiple tracks\&.
 .RS 4n
-\fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records trace action\fP
+\fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records traces action\fP
 .br
 .RE
 .PP
@@ -11433,8 +11469,8 @@ Literal display label\&.
 records
 Graph records belonging to this group\&.
 .TP
-trace
-Trace object command\&.
+traces
+Captured Y traces\&.
 .TP
 action
 Direct insertion or the per-waveform X chooser\&.
@@ -11446,7 +11482,7 @@ Direct insertion or the per-waveform X chooser\&.
 .PP
 Resolve live names at acceptance and submit one recordable insertion\&.
 .RS 4n
-\fBSESSIONOBJ AddWithX\fP \fIwindow track trace targets selected ?operation?\fP
+\fBSESSIONOBJ AddWithX\fP \fIwindow track traces targets selected ?operation?\fP
 .br
 .RE
 .PP
@@ -11459,8 +11495,8 @@ Destination plot window\&.
 track
 Optional track name\&.
 .TP
-trace
-Original Y trace\&.
+traces
+Original Y traces in selection order\&.
 .TP
 targets
 Candidate paths mapped to trace objects\&.
@@ -11940,7 +11976,7 @@ Describe the current tree drag using replayable names instead of object paths\&.
 .PP
 Offer plain paths and a separate projection selector for complex candidates\&.
 .RS 4n
-\fBSESSIONOBJ EditAxis\fP \fItrace ?window? ?track?\fP
+\fBSESSIONOBJ EditAxis\fP \fItrace ?window? ?track? ?traces?\fP
 .br
 .RE
 .PP
@@ -11955,6 +11991,9 @@ Optional destination for an independent X vector\&. Optional, default ""\&.
 .TP
 track
 Destination track for a Cartesian plot\&. Optional, default ""\&.
+.TP
+traces
+All Y traces for a single shared X choice\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -12603,39 +12642,6 @@ The public command result, except that axis creation returns the local RBC ID\&.
 The rename dialog handles validation errors itself and stays open for correction\&.
 .PP
 .RS -4n
-\fBPlotProjections\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Resolve complex coordinates within one recorded waveform add operation\&.
-.RS 4n
-\fBSESSIONOBJ PlotProjections\fP \fItrace window track ?explicit? ?operation?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-trace
-Trace to plot\&.
-.TP
-window
-Destination PlotWindow\&.
-.TP
-track
-Selected track, or empty for polar and Smith plots\&.
-.TP
-explicit
-Optional independent X trace for every resulting waveform\&. Optional, default ""\&.
-.TP
-operation
-Projection for complex explicit coordinates\&. Optional, default ""\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-One waveform for real, polar or Smith data, otherwise the magnitude and phase pair\&.
-.PP
-.RS -4n
 \fBPlotProperties\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -12658,7 +12664,7 @@ PlotWindowProperties dictionary\&.
 .PP
 Translate a drop or menu choice using the live graph address\&.
 .RS 4n
-\fBSESSIONOBJ PlotTrace\fP \fIaction trace graph ?track?\fP
+\fBSESSIONOBJ PlotTrace\fP \fIaction traces graph ?track?\fP
 .br
 .RE
 .PP
@@ -12668,8 +12674,8 @@ Translate a drop or menu choice using the live graph address\&.
 action
 Waveform operation, add or adddialog\&.
 .TP
-trace
-Trace object selected in the data panel\&.
+traces
+Captured trace objects in tree order\&.
 .TP
 graph
 Destination RBC widget in a docked, floating or hidden plot\&.
@@ -12686,6 +12692,39 @@ paths, object commands and the waveform label format\&.
 \fBReturn value\fR
 .PP
 The created waveforms, or empty when opening the chooser\&.
+.PP
+.RS -4n
+\fBPlotTraces\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve coordinates and insert the entire request as one recorded action\&.
+.RS 4n
+\fBSESSIONOBJ PlotTraces\fP \fItraces window track ?explicit? ?operation?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+traces
+Ordered Y trace objects\&.
+.TP
+window
+Destination PlotWindow\&.
+.TP
+track
+Cartesian track, empty for polar and Smith plots\&.
+.TP
+explicit
+Optional independent X trace shared by all waveforms\&. Optional, default ""\&.
+.TP
+operation
+Projection for a complex explicit coordinate\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Local waveform names in input order, magnitude before phase\&.
 .PP
 .RS -4n
 \fBpreferences\fR (::spicetracesurfer::gui::Session)
@@ -13630,12 +13669,29 @@ Not documented\&.
 .RE
 .PP
 .RS -4n
+\fBTraceArguments\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Encode current names without inferring nesting from possibly list-shaped names\&.
+.RS 4n
+\fBSESSIONOBJ TraceArguments\fP \fItraces\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+traces
+Captured trace objects\&.
+.RE
+.PP
+.RS -4n
 \fBTraceDrag\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
 Handle one transition of the trace drag gesture\&.
 .RS 4n
-\fBSESSIONOBJ TraceDrag\fP \fIaction ?x? ?y? ?X? ?Y?\fP
+\fBSESSIONOBJ TraceDrag\fP \fIaction ?x? ?y? ?X? ?Y? ?modifiers?\fP
 .br
 .RE
 .PP
@@ -13656,12 +13712,32 @@ Horizontal screen coordinate\&. Optional, default ""\&.
 .TP
 Y
 Vertical screen coordinate\&. Optional, default ""\&.
+.TP
+modifiers
+Tk state mask at button press\&. Optional, default 0\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
 A press on a trace becomes a drag once either coordinate reaches the movement threshold\&. Release
 resolves the target again\&. Cancellation restores the saved cursor and clears the gesture\&.
+.PP
+.RS -4n
+\fBTraceSelection\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Capture selected traces in tree order only when the pointer is on a selected trace\&.
+.RS 4n
+\fBSESSIONOBJ TraceSelection\fP \fIitem\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Clicked trace object\&.
+.RE
 .PP
 .RS -4n
 \fBUnavailableSourceNames\fR (::spicetracesurfer::gui::Session)

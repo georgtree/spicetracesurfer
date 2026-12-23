@@ -204,8 +204,32 @@ namespace eval ::spicetracesurfer::gui {
         `track separator`. The latter returns the preceding track at a resize handle.
         A handle can overlap data, so both queries can return a track at one point.
         The actual gap has no data owner. Axis inversion swaps the stacking direction.
-        `data draginfo` reports a pending press or active drag using the trace path and
-        destination names. Cancelling restores the previous cursor without adding a waveform.
+
+        **Plotting selected traces.** Ctrl-click toggles individual traces. Drag any selected
+        trace to a Cartesian track, polar plot or Smith chart, or right-click a selected
+        trace and choose Add to graph. Both routes use tree order and skip source and RAW
+        plot rows. Right-clicking an unselected trace targets that trace alone. A plain
+        click on a selected trace collapses the selection on release unless a drag starts.
+        `data draginfo` reports the pressed `path`, all pending or dragged `paths` and the
+        destination. Cancelling restores the previous cursor without adding waveforms.
+
+        Pass `-multiple true` to distinguish an ordered list of paths from a single path
+        containing spaces. The selection is optional for scripts. Recording stores one
+        `waveform add` with explicit paths so replay is independent of the current selection.
+
+        ```tcl
+        set paths {{sample.csv a} {sample.csv b}}
+        data select $paths
+        waveform add {Plot 1} $paths -multiple true -track track1
+        ```
+
+        Each trace follows its own X vector by default, even across different sample counts.
+        For equal lengths, use `waveform adddialog` with the same arguments to choose one
+        shared X vector, or pass `-xvector` to `waveform add`. This leaves the source axes
+        unchanged. The result lists waveform names in input order. Each complex trace
+        contributes magnitude then phase on Cartesian tracks and one waveform on polar
+        and Smith charts. If insertion fails, the session removes the waveforms and
+        automatic projections created by that request.
 
         **Choice editors.** Open a visible field with `dropdown post preference -option -theme`,
         `dropdown post property`, `dropdown post dialog` (RAW dialect) or
@@ -612,7 +636,7 @@ namespace eval ::spicetracesurfer::gui {
         |----------------------------------------------|-------------------------------------|------------------------|
         | `data editname source`                       | Rename-enabled source               | `data rename`          |
         | `trace editname path`                        | Calculated trace                    | `trace rename`         |
-        | `waveform adddialog plot path ?-track name?` | X vector for a new waveform         | `waveform add`         |
+        | `waveform adddialog plot path ?options?`     | X vector for a new waveform         | `waveform add`         |
         | `trace editaxis path`                        | Trace axis chooser                  | `trace axis`           |
         | `tab editname tab`                           | Visible tab                         | `tab rename`           |
         | `plot editname plot`                         | Visible docked or floating header   | `plot rename`          |
@@ -1626,24 +1650,22 @@ namespace eval ::spicetracesurfer::gui {
            `FindDropTarget` uses the final pointer position to identify the graph and track. An invalid
            drop ends here. The context menu already knows the destination and skips hit testing.
         2. **Translate the GUI choice.** Both callbacks call `Session PlotTrace`. It finds the pane title
-           with `locate` and `header`. The `TracePath` helper walks the trace owners to build a Tcl list.
+           with `locate` and `header`. The `TraceArguments` helper builds one path or an ordered list of paths.
            Changing the legend label format therefore has no effect on the recorded path. It then calls
            `my GuiAction waveform add {Plot 1} {tran.raw plot0 v(vdd)} -track track2`.
         3. **Enter the shared execution point.** `GuiAction` calls `Session Execute`. TkCon and
-           replay enter through the `::app::trace` alias and `commands::Invoke`, which supplies the owning
+           replay enter through the `::app::waveform` alias and `commands::Invoke`, which supplies the owning
            session and forwards the same words to `Execute`. While recording, the session first collects
            earlier tab and graph changes, then sets `Executing` and invokes the waveform ensemble.
-        4. **Resolve and validate.** The `waveform add` handler parses the public arguments, looks up the
-           trace and plot, checks the track and associated axis, and calls `PlotsPanel addTrace`.
-           For complex coordinates, `Session PlotProjections` requests each needed projection from
-           the evaluator. The evaluator resolves the real sweep, then `PlotWindow addWaveform` selects
-           the RBC vector options. All insertions belong to one recording operation.
-        5. **Update the plot.** The panel locates the owning `PlotWindow`. Its `addTrace` builds the label
-           and passes both traces to `addWaveform`, which obtains the vectors, selects both scales
-           and creates the pen and RBC waveform. The panel handles `<<PlotWindowTraceAdded>>` according to
+        4. **Resolve and validate.** The `waveform add` handler resolves the destination window,
+           track and all trace paths. `Session PlotTraces` checks the axes and asks the evaluator
+           for any needed projections. A shared X vector is resolved once for the entire request.
+        5. **Update the plot.** For each result, `PlotTraces` builds the label and calls
+           `PlotWindow addWaveform`, which obtains the vectors, selects both scales and creates
+           the pen and RBC element. The panel handles `<<PlotWindowTraceAdded>>` according to
            the followTrace preference. The session supplies the focus exception for console input.
         6. **Finish the command.** On success, `Execute` appends one command while recording and returns
-           the waveform name or ordered pair. On error, it propagates the error without appending the command. In either
+           the waveform name or ordered list. On error, it propagates the error without appending the command. In either
            case the recording guard is released and the baseline refreshed. `GuiAction` reports the error
            once at the GUI boundary. The drag handler restores the cursor in its own cleanup.
            Saving the successful operation produces this script line.
@@ -5955,6 +5977,36 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $WidgetsPaths(dataPanel) refreshAxisOverrides
         $WidgetsPaths(plotsPanel) refreshTraceLabels $source
     }
+    method TraceSelection {item} {
+        # Capture selected traces in tree order only when the pointer is on a selected trace.
+        #  item - Clicked trace object.
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set selected [$tree selection]
+        if {$item ni $selected} {
+            return [list $item]
+        }
+        return [lmap row $selected {
+            if {![$tree tag has trace $row]} {
+                continue
+            }
+            set row
+        }]
+    }
+    method TraceArguments {traces} {
+        # Encode current names without inferring nesting from possibly list-shaped names.
+        #  traces - Captured trace objects.
+        set paths {}
+        foreach trace $traces {
+            if {![info object isa object $trace]} {
+                error {A selected trace is no longer available}
+            }
+            lappend paths [$trace path]
+        }
+        if {[llength $paths] == 1} {
+            return $paths
+        }
+        return [list $paths -multiple true]
+    }
     method BuildTraceMenu {trace} {
         # Rebuild the destination menu from live docked, floating and hidden plots.
         #  trace - Trace object command.
@@ -5964,19 +6016,37 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         destroy $menu
         menu $menu -tearoff 0
         set graphs [$WidgetsPaths(plotsPanel) getGraphs]
+        set traces [my TraceSelection $trace]
+        set ready [expr {[dict size $graphs] > 0}]
+        set valid true
+        set lengths {}
+        foreach row $traces {
+            if {[$row configure -stale]} {
+                set ready false
+                break
+            }
+            if {[$row configure -axisstatus] ne {valid}} {
+                set valid false
+            }
+            if {[llength $traces] > 1} {
+                dict set lengths [$row configure -length] 1
+            }
+        }
         foreach child {addTo addWithX} label {{Add to graph} {Add to graph with X vector...}} action {add adddialog} {
             menu $menu.$child -tearoff 0
             dict for {title records} [dict getdef $graphs docked {}] {
-                my AddGraphSubmenu $menu.$child $title $records $trace $action
+                my AddGraphSubmenu $menu.$child $title $records $traces $action
             }
             foreach state {floating hidden} {
                 if {[dict exists $graphs $state]} {
-                    my AddGraphSubmenu $menu.$child [string totitle $state] [dict get $graphs $state] $trace $action
+                    my AddGraphSubmenu $menu.$child [string totitle $state] [dict get $graphs $state] $traces $action
                 }
             }
-            set enabled [expr {[dict size $graphs] && ![$trace configure -stale] &&
-                    ($action eq {adddialog} || [$trace configure -axisstatus] eq {valid})}]
+            set enabled [expr {$ready && ($action eq {adddialog} ? [dict size $lengths] <= 1 : $valid)}]
             $menu add cascade -label $label -menu $menu.$child -state [expr {$enabled ? {normal} : {disabled}}]
+        }
+        if {[llength $traces] > 1} {
+            return $menu
         }
         $menu add command -label {Change axis...} -command [namespace code [list my RequestTreeEdit trace editaxis $trace]]
         set state [expr {[$trace getOwner] eq $CalculationDataSource ? {normal} : {disabled}}]
@@ -6027,11 +6097,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return $choices
     }
-    method EditAxis {trace {window {}} {track {}}} {
+    method EditAxis {trace {window {}} {track {}} {traces {}}} {
         # Offer plain paths and a separate projection selector for complex candidates.
         #  trace - Trace selected in the data tree.
         #  window - Optional destination for an independent X vector.
         #  track - Destination track for a Cartesian plot.
+        #  traces - All Y traces for a single shared X choice.
+        set caption [$trace path]
+        if {[llength $traces] > 1} {
+            set caption "[llength $traces] traces"
+        }
         set panel $WidgetsPaths(dataPanel)
         set default [$trace defaultAxis]
         set label {Default (no axis)}
@@ -6049,7 +6124,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set choices {}
             set current [$trace configure -axis]
             set initial {}
-            set callback [list my AddWithX $window $track $trace $targets]
+            set callback [list my AddWithX $window $track $traces $targets]
         }
         set enabled {}
         set operation real
@@ -6065,7 +6140,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set initial [list $key]
             }
         }
-        set spec [dict create type selection title $title label [$trace path]\
+        set spec [dict create type selection title $title label $caption\
                 multiple false choices $choices initial $initial filter true]
         if {[llength $enabled]} {
             dict set spec representation [dict create values {real imag mag ph} enabled $enabled initial $operation]
@@ -6074,11 +6149,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 -applycommand [namespace code $callback]]
         $w show
     }
-    method AddWithX {window track trace targets selected {operation {}}} {
+    method AddWithX {window track traces targets selected {operation {}}} {
         # Resolve live names at acceptance and submit one recordable insertion.
         #  window - Destination plot window.
         #  track - Optional track name.
-        #  trace - Original Y trace.
+        #  traces - Original Y traces in selection order.
         #  targets - Candidate paths mapped to trace objects.
         #  selected - List containing one candidate path.
         #  operation - Optional complex X projection.
@@ -6087,7 +6162,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set x [dict get $targets [lindex $selected 0]]
         set path [my PropertyPath plot $window {}]
-        if {![llength $path] || ![info object isa object $trace] || ![info object isa object $x]} {
+        if {![llength $path] || ![info object isa object $x]} {
             error {The plot or one of the traces is no longer available}
         }
         set options {}
@@ -6098,7 +6173,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[$x configure -numtype] eq {complex}} {
             lappend options -representation $operation
         }
-        my Execute waveform add [lindex $path 0] [$trace path] {*}$options
+        my Execute waveform add [lindex $path 0] {*}[my TraceArguments $traces] {*}$options
     }
     method SelectAxis {trace targets selected {operation {}}} {
         # Resolve the original objects at acceptance even after a source rename.
@@ -6179,18 +6254,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my RefreshCoordinates $window $waveforms
         }
     }
-    method AddGraphSubmenu {menu label records trace action} {
+    method AddGraphSubmenu {menu label records traces action} {
         # Append one destination group with a nested choice only for multiple tracks.
         #  menu - Parent menu pathname.
         #  label - Literal display label.
         #  records - Graph records belonging to this group.
-        #  trace - Trace object command.
+        #  traces - Captured Y traces.
         #  action - Direct insertion or the per-waveform X chooser.
         set submenu [menu $menu.group[llength [winfo children $menu]] -tearoff 0]
         $menu add cascade -label $label -menu $submenu
         foreach record $records {
             set widget [dict get $record path]
-            set command [namespace code [list my PlotTrace $action $trace [$widget subwidget graph]]]
+            set command [namespace code [list my PlotTrace $action $traces [$widget subwidget graph]]]
             set tracks [dict getdef $record tracks {}]
             if {[llength $tracks] > 1} {
                 set choices [menu $submenu.tracks[llength [winfo children $submenu]] -tearoff 0]
@@ -6352,8 +6427,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  source - DataSource resolved from the current tree.
         set key [my FileSourceKey $source]
         $Evaluator detach [$source configure -name]
-        if {$DragState ne {} && [[dict get $DragState trace] configure -source] eq $source} {
-            my TraceDrag cancel
+        foreach trace [dict getdef $DragState traces {}] {
+            if {[$trace configure -source] eq $source} {
+                my TraceDrag cancel
+                break
+            }
         }
         set bindings [$WidgetsPaths(plotsPanel) sourceWaveforms $source]
         set inherited [my InheritedCoordinates $source]
@@ -6371,42 +6449,53 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
-    method PlotProjections {trace window track {explicit {}} {operation {}}} {
-        # Resolve complex coordinates within one recorded waveform add operation.
-        #  trace - Trace to plot.
+    method PlotTraces {traces window track {explicit {}} {operation {}}} {
+        # Resolve coordinates and insert the entire request as one recorded action.
+        #  traces - Ordered Y trace objects.
         #  window - Destination PlotWindow.
-        #  track - Selected track, or empty for polar and Smith plots.
-        #  explicit - Optional independent X trace for every resulting waveform.
-        #  operation - Projection for complex explicit coordinates.
+        #  track - Cartesian track, empty for polar and Smith plots.
+        #  explicit - Optional independent X trace shared by all waveforms.
+        #  operation - Projection for a complex explicit coordinate.
         #
-        # Returns: One waveform for real, polar or Smith data, otherwise the magnitude and phase pair.
-        if {$explicit eq {} && [$trace configure -axisstatus] ne {valid}} {
-            return -code error "Cannot plot '[$trace configure -name]' with an incompatible axis"
+        # Returns: Local waveform names in input order, magnitude before phase.
+        if {$explicit eq {}} {
+            foreach trace $traces {
+                if {[$trace configure -axisstatus] ne {valid}} {
+                    error "Cannot plot '[$trace configure -name]' with an incompatible axis"
+                }
+            }
         }
         set before [$CalculationDataSource getTraces]
         set waveforms {}
+        set refresh false
         try {
-            if {[$trace configure -numtype] eq {complex} && [$window configure -type] ni {polar smith}} {
-                set traces [list [$Evaluator projection $trace mag]\
-                                    [$Evaluator projection $trace ph [dict get $Preferences phaseUnits]]]
-            } else {
-                set traces [list $trace]
-            }
             set x $explicit
             if {$operation ne {}} {
                 set x [$Evaluator projection $explicit $operation [dict get $Preferences phaseUnits]]
+                set refresh true
             }
-            foreach result $traces {
-                if {$explicit eq {} && [$result configure -axisstatus] ne {valid}} {
-                    error "Cannot plot '[$result configure -name]' with an incompatible axis"
+            foreach trace $traces {
+                set samples [list $trace]
+                if {[$trace configure -numtype] eq {complex} && [$window configure -type] eq {graph}} {
+                    set samples [list [$Evaluator projection $trace mag]\
+                            [$Evaluator projection $trace ph [dict get $Preferences phaseUnits]]]
+                    set refresh true
                 }
-                if {$explicit eq {}} {
-                    set x [$Evaluator coordinate $result]
+                foreach result $samples {
+                    if {$explicit eq {}} {
+                        if {[$result configure -axisstatus] ne {valid}} {
+                            error "Cannot plot '[$result configure -name]' with an incompatible axis"
+                        }
+                        if {[[$result configure -axis] configure -numtype] eq {complex}} {
+                            set refresh true
+                        }
+                        set x [$Evaluator coordinate $result]
+                    }
+                    set label [TraceLabel $result [$window configure -tracelabelformat]]
+                    lappend waveforms [$window addWaveform $label $x $result $track [expr {$explicit eq {}}]]
                 }
-                set label [TraceLabel $result [$window configure -tracelabelformat]]
-                lappend waveforms [$window addWaveform $label $x $result $track [expr {$explicit eq {}}]]
             }
-            if {[$trace configure -numtype] eq {complex} || $operation ne {} || $explicit eq {}} {
+            if {$refresh} {
                 $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
             }
             my QueueProperties
@@ -6481,11 +6570,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 $result setProjectionAxis $coordinate
             }
         }
-        if {$DragState ne {}} {
-            set dragged [dict get $DragState trace]
+        foreach dragged [dict getdef $DragState traces {}] {
             if {![info object isa object $dragged] || [$dragged configure -stale] ||
                     [$dragged configure -axisstatus] ne {valid}} {
                 my TraceDrag cancel
+                break
             }
         }
         dict for {window waveforms} $bindings {
@@ -6717,36 +6806,66 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set index [lsearch -exact $tags Treeview]
         bindtags $treeview [linsert $tags $index $DragTag]
         set DragState {}
-        bind $DragTag <ButtonPress-1> [namespace code {my TraceDrag press %x %y %X %Y}]
+        bind $DragTag <ButtonPress-1> [namespace code {my TraceDrag press %x %y %X %Y %s}]
         bind $DragTag <B1-Motion> [namespace code {my TraceDrag motion %x %y %X %Y}]
         bind $DragTag <ButtonRelease-1> [namespace code {my TraceDrag release %x %y %X %Y}]
         bind $DragTag <Escape> [namespace code {my TraceDrag cancel}]
     }
-    method TraceDrag {action {x {}} {y {}} {X {}} {Y {}}} {
+    method TraceDrag {action {x {}} {y {}} {X {}} {Y {}} {modifiers 0}} {
         # Handle one transition of the trace drag gesture.
         #  action - Gesture phase, one of `press`, `motion`, `release` or `cancel`.
         #  x - Horizontal coordinate relative to the event widget.
         #  y - Vertical coordinate relative to the event widget.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
+        #  modifiers - Tk state mask at button press.
         #
         # A press on a trace becomes a drag once either coordinate reaches the movement threshold. Release
         # resolves the target again. Cancellation restores the saved cursor and clears the gesture.
         switch -exact -- $action {
             press {
-                set DragState {}
-                if {[$WidgetsPaths(dataPanel) treeview identify region $x $y] ni {tree cell}} {
+                my TraceDrag cancel
+                set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+                # Leave Shift range selection and heading gestures to ttk.
+                if {($modifiers & 1) || [$tree identify region $x $y] ni {tree cell}} {
                     return
                 }
-                set item [$WidgetsPaths(dataPanel) treeview identify item $x $y]
-                if {$item eq {}} {
+                set item [$tree identify item $x $y]
+                if {$item eq {} || ![$tree tag has trace $item]} {
                     return
                 }
-                set trace [$WidgetsPaths(dataPanel) getTrace $item]
-                if {$trace eq {} || [$trace configure -stale] || [$trace configure -axisstatus] ne {valid}} {
-                    return
+                set click {}
+                set control [expr {($modifiers & 4) != 0}]
+                set selected [$tree selection]
+                if {$control || ($item in $selected && [llength $selected] > 1)} {
+                    # Defer removing an already selected row until release. A drag keeps the group.
+                    focus $tree
+                    $tree focus $item
+                    if {$control && $item ni $selected} {
+                        $tree selection add [list $item]
+                        set click keep
+                    } elseif {$control} {
+                        set click remove
+                    } else {
+                        set click set
+                    }
                 }
-                set DragState [dict create state pending item $item trace $trace startX $X startY $Y]
+                set traces [my TraceSelection $item]
+                foreach trace $traces {
+                    if {[$trace configure -stale] || [$trace configure -axisstatus] ne {valid}} {
+                        if {$click eq {remove}} {
+                            $tree selection remove [list $item]
+                        }
+                        if {$control} {
+                            return -code break
+                        }
+                        return
+                    }
+                }
+                set DragState [dict create state pending item $item traces $traces click $click startX $X startY $Y]
+                if {$click ne {}} {
+                    return -code break
+                }
             }
             motion {
                 if {$DragState eq {}} {
@@ -6756,7 +6875,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     set dx [expr {abs($X - [dict get $DragState startX])}]
                     set dy [expr {abs($Y - [dict get $DragState startY])}]
                     if {max($dx,$dy) < $DragThreshold} {
-                        return
+                        return -code break
                     }
                     dict set DragState state dragging
                     dict set DragState cursor [$WidgetsPaths(dataPanel) treeview cget -cursor]
@@ -6776,13 +6895,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     return
                 }
                 if {[dict get $DragState state] eq {pending}} {
+                    set click [dict get $DragState click]
+                    set item [dict get $DragState item]
                     set DragState {}
+                    if {$click in {set remove}} {
+                        $WidgetsPaths(dataPanel) treeview selection $click [list $item]
+                    }
+                    if {$click ne {}} {
+                        return -code break
+                    }
                     return
                 }
                 try {
                     set target [my FindDropTarget $X $Y]
                     if {$target ne {}} {
-                        my PlotTrace add [dict get $DragState trace] {*}$target
+                        my PlotTrace add [dict get $DragState traces] {*}$target
                     }
                 } finally {
                     my TraceDrag cancel
@@ -6806,6 +6933,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set result [dict create state [dict get $DragState state] plot {} track {}]
         set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        dict set result paths [lmap trace [dict get $DragState traces] {$trace path}]
         set item [dict get $DragState item]
         if {[$tree exists $item]} {
             dict set result path [::spicetracesurfer::gui::commands::data::ItemPath $tree $item]
@@ -7065,10 +7193,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
 
-    method PlotTrace {action trace graph {track {}}} {
+    method PlotTrace {action traces graph {track {}}} {
         # Translate a drop or menu choice using the live graph address.
         #  action - Waveform operation, add or adddialog.
-        #  trace - Trace object selected in the data panel.
+        #  traces - Captured trace objects in tree order.
         #  graph - Destination RBC widget in a docked, floating or hidden plot.
         #  track - Destination track name for Cartesian plots, empty for polar and Smith plots.
         #
@@ -7078,12 +7206,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Returns: The created waveforms, or empty when opening the chooser.
         set manager [dict get $Managers plot]
         set id [$manager locate $graph -state {docked floating hidden}]
-        set path [::spicetracesurfer::gui::commands::TracePath $trace]
         set options {}
         if {$track ne {}} {
             set options [list -track $track]
         }
-        return [my GuiAction waveform $action [$manager header $id -title] $path {*}$options]
+        return [my GuiAction waveform $action [$manager header $id -title] {*}[my TraceArguments $traces] {*}$options]
     }
 
     method NewTab {book} {

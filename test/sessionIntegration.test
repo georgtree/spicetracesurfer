@@ -1012,6 +1012,8 @@ test commands-1.1 {every group and operation prints help without executing it} \
     set result [::tkcon::EmbeddedEval {
         set output $::tkcon::PRIV(console)
         foreach group [session commands] {
+            # Keep saved output indices valid when TkCon trims a long transcript.
+            console clear
             set before [$output index output]
             $group -help
             set message [$output get $before end]
@@ -6329,6 +6331,155 @@ namespace eval ::integration {
                 -y [expr {$Y-[winfo rooty $w]}]
     }
 }
+
+proc ::integration::traceClick {tree path {modifier {}}} {
+    # Deliver the actual tree bindings, including the release which distinguishes click from drag.
+    lassign [rowPoint $path] x y
+    event generate $tree <${modifier}ButtonPress-1> -x $x -y $y
+    event generate $tree <${modifier}ButtonRelease-1> -x $x -y $y
+}
+
+test multiTrace-1.1 {Ctrl toggles, a plain click collapses and unselected rows act alone} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "t,a,b,c\n1,2,3,4\n2,3,4,5" multi.csv]
+    set tree [::app::tree]
+    set a {multi.csv a}
+    set b {multi.csv b}
+    set c {multi.csv c}
+} -body {
+    ::integration::traceClick $tree $b
+    ::integration::traceClick $tree $a Control-
+    set result [list [::app::data selected]]
+    ::app::menu post data -path $c
+    ::app::menu invoke {{Add to graph} {Tab 1} {Plot 1}}
+    lappend result [dict get [::app::waveform info {Plot 1} line1] ydata] [::app::data selected]
+    ::integration::traceClick $tree $a Control-
+    lappend result [::app::data selected]
+    ::integration::traceClick $tree $a Control-
+    ::integration::traceClick $tree $a
+    lappend result [::app::data selected]
+} -cleanup ::app::cleanup -result [list {{multi.csv a} {multi.csv b}} {multi.csv c} {{multi.csv a} {multi.csv b}} \
+        {{multi.csv b}} {{multi.csv a}}]
+
+foreach type {graph polar smith} {
+    test multiTrace-2.1-$type {selected traces drag together and replay without tree selection} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        ::app::data open [makeFile "t,a,b\n1,2,3\n2,4,6\n3,6,9" multi.csv]
+        set tree [::app::tree]
+        set plot [::app::plot add -type $type]
+        set argsForTrack {}
+        set target [[::app::plotWindow $plot] subwidget graph]
+        if {$type eq {graph}} {
+            set second [::app::track add $plot]
+            set argsForTrack [list -track $second]
+        }
+        set paths {{multi.csv a} {multi.csv b}}
+        ::integration::traceClick $tree [lindex $paths 1]
+        ::integration::traceClick $tree [lindex $paths 0] Control-
+        lassign [::integration::rowPoint [lindex $paths 1]] x y
+        set dy 0
+        if {$type eq {graph}} {
+            lassign [::app::track bbox $plot $second] l top r bottom
+            set dy [expr {($top+$bottom)/2-[winfo height $target]/2}]
+        }
+    } -body {
+        ::app::record start
+        event generate $tree <ButtonPress-1> -x $x -y $y
+        ::integration::pointer $tree <B1-Motion> $target 0 $dy
+        set state [::app::data draginfo]
+        ::integration::pointer $tree <ButtonRelease-1> $target 0 $dy
+        update
+        set commands [::app::record stop]
+        set result [list [dict get $state paths] [::app::data selected] \
+                [expr {$commands eq [list [list waveform add $plot $paths -multiple true {*}$argsForTrack]]}]]
+        ::app::data clear
+        ::app::waveform remove $plot -waveforms {line1 line2}
+        set lines [::tkcon::EmbeddedEval [lindex $commands 0]]
+        foreach line $lines {
+            set info [::app::waveform info $plot $line]
+            lappend result [dict get $info ydata] [expr {$type ne {graph} || [dict get $info track] eq $second}]
+        }
+        set result
+    } -cleanup ::app::cleanup -result [list {{multi.csv a} {multi.csv b}} {{multi.csv a} {multi.csv b}} \
+            1 {multi.csv a} 1 {multi.csv b} 1]
+
+    test multiTrace-2.2-$type {menu skips parent rows and supports complex traces with a shared X} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        ::app::data open [makeFile "t,a,b\n1,3 4,2 3\n2,0 -2,0 1\n3,-1 0,3 4" complex.csv]
+        set p [::app::plot add -type $type]
+        set target [list {Tab 1} $p]
+        if {$type eq {graph}} {
+            lappend target [::app::track add $p]
+        }
+        set paths {{complex.csv a} {complex.csv b}}
+        ::app::data see [lindex $paths 0]
+        ::app::data select [linsert $paths 0 complex.csv]
+        update
+    } -body {
+        ::app::record start
+        ::app::menu post data -path [lindex $paths 0]
+        ::app::menu invoke [linsert $target 0 {Add to graph}]
+        set result [list [llength [::app::waveform list $p]]]
+        ::app::menu post data -path [lindex $paths 1]
+        ::app::menu invoke [linsert $target 0 {Add to graph with X vector...}]
+        ::app::dialog select {complex.csv t}
+        ::app::dialog accept
+        set commands [::app::record stop]
+        set lines [lsort -dictionary [::app::waveform list $p]]
+        lappend result [llength $lines] [llength $commands] [lindex $commands 1 3] \
+                [dict get [::app::waveform info $p line1] followaxis] \
+                [dict get [::app::waveform info $p [lindex $lines end]] followaxis]
+    } -cleanup ::app::cleanup -result [list [expr {$type eq {graph} ? 4 : 2}] [expr {$type eq {graph} ? 8 : 4}] \
+            2 {{complex.csv a} {complex.csv b}} 1 0]
+}
+
+test multiTrace-3.1 {a rejected last insertion rolls back the entire request including new projections} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data open [makeFile "t,z\n1,3 4\n2,0 -2\n3,-1 0" complex.csv]
+    set p {Plot 1}
+    ::app::waveform add $p {sample.csv signal}
+    ::trace add execution [::app::graph] enter {apply {{command operation} {
+        if {[lrange $command 1 3] eq {element create line4}} {
+            error {last write rejected}
+        }
+    }}}
+} -body {
+    ::app::record start
+    set code [catch {::app::waveform add $p {{complex.csv z} {sample.csv signal}} -multiple true} message]
+    list $code $message [::app::waveform list $p] [::app::trace list calculation] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 {last write rejected} line1 {} {}}
+
+test multiTrace-3.2 {independent axes allow mixed lengths and losing a secondary source cancels the drag} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data open [makeFile "x,y\n1,2\n2,4" shorter.csv]
+    set tree [::app::tree]
+    set p {Plot 1}
+    set paths {{sample.csv signal} {shorter.csv y}}
+    ::app::data select $paths
+    lassign [::integration::rowPoint [lindex $paths 0]] x y
+} -body {
+    set result [list [catch {::app::waveform adddialog $p $paths -multiple true}] \
+            [catch {::app::waveform add $p $paths -multiple true -xvector {sample.csv time}}] \
+            [catch {::app::waveform add $p {} -multiple true}] [::app::waveform list $p]]
+    foreach line [::app::waveform add $p $paths -multiple true] {
+        lappend result [dict get [::app::waveform info $p $line] xdata]
+    }
+    set cursor [$tree cget -cursor]
+    event generate $tree <Control-ButtonPress-1> -x $x -y $y
+    ::integration::pointer $tree <B1-Motion> [::app::graph]
+    lappend result [dict get [::app::data draginfo] paths]
+    ::app::data remove shorter.csv
+    ::integration::pointer $tree <ButtonRelease-1> [::app::graph]
+    lappend result [::app::data draginfo] [expr {[$tree cget -cursor] eq $cursor}] [::app::waveform list $p]
+} -cleanup ::app::cleanup -result [list 1 1 1 {} {sample.csv time} {shorter.csv x} \
+        {{sample.csv signal} {shorter.csv y}} {} 1 line1]
 
 test gestureDrop-2.1 {threshold, destination feedback and release outside a plot leave no trace} \
         -constraints displayAvailable -setup {

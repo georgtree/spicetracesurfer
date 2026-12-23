@@ -1996,7 +1996,9 @@ namespace eval ::spicetracesurfer::gui::commands::data {
     }
 
     proc DragInfo {session args} {
-        # Return state, item path, destination plot and track, or empty when idle.
+        # Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle.
+        #
+        # The path key identifies the pressed row. The paths key lists every trace in the drag.
         Parse {data draginfo} {Inspect a pending or active tree drag} {} $args
         return [Call $session DragInfo]
     }
@@ -3950,37 +3952,54 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
     }
 
     proc Destination {session opts} {
-        # Validate the Y trace and resolve the current plot and track for both insertion paths.
+        # Validate all Y traces and resolve the current plot and track for both insertion paths.
         #  session - Owning application session.
-        #  opts - Parsed arguments with plot, path and optional track.
-        set trace [ResolveTrace $session [dict get $opts path]]
+        #  opts - Parsed arguments with plot, path, multiple and optional track.
+        set paths [dict get $opts path]
+        if {![dict get $opts multiple]} {
+            set paths [list $paths]
+        }
+        if {![llength $paths]} {
+            error {Supply at least one trace path}
+        }
+        set traces {}
+        foreach path $paths {
+            set trace [ResolveTrace $session $path]
+            if {[$trace configure -stale]} {
+                return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
+            }
+            lappend traces $trace
+        }
         set record [Graph $session $opts]
         set tracks [dict getdef $record tracks {}]
         set track [dict getdef $opts track [lindex $tracks 0]]
         if {[dict exists $opts track] && $track ni $tracks} {
             error "Unknown track '$track'"
         }
-        if {[$trace configure -stale]} {
-            return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
-        }
-        return [list $trace [dict get $record window] $track]
+        return [list $traces [dict get $record window] $track]
     }
 
     proc AddDialog {session args} {
         # Choose an independent X vector for one insertion. Acceptance submits waveform add.
         #  plot - Destination plot title.
         #  path - Y trace path.
+        #  -multiple boolean - Interpret path as a nonempty list of paths, preserving input order.
         #  -track name - Destination track, defaults to the first.
         #
-        # Synopsis: plot path ?-track name?
+        # Synopsis: plot path ?-multiple boolean? ?-track name?
         # Returns: An empty string while the dialog is open.
         set opts [Parse {waveform adddialog} {Choose the X vector for a new waveform} {
             {plot -help {Plot title}}
             {path -type list -help {Y trace path}}
+            {-multiple= -type boolean -default false -help {Treat path as an ordered list of trace paths}}
             {-track= -help {Destination track}}
         } $args]
-        lassign [Destination $session $opts] trace window track
-        Call $session EditAxis $trace $window $track
+        lassign [Destination $session $opts] traces window track
+        set lengths [lsort -unique [lmap trace $traces {$trace configure -length}]]
+        if {[llength $lengths] > 1} {
+            error {A shared X vector requires traces of equal length}
+        }
+        Call $session EditAxis [lindex $traces 0] $window $track $traces
         return
     }
 
@@ -3988,6 +4007,7 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         # Plot a trace and return its waveform name or the magnitude and phase pair.
         #  plot - Plot title.
         #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
+        #  -multiple boolean - Interpret path as a nonempty list of paths, preserving input order.
         #  -track name - Destination track, defaults to the first.
         #  -xvector path - Independent X trace, also used for the parameter of complex polar and Smith data.
         #  -representation mode - real (default), imag, mag or ph for a complex X vector.
@@ -4005,17 +4025,20 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         # waveform add $scope [list $source plot0 v(vdd)] -track [track add $scope]
         # ```
         #
-        # Synopsis: plot path ?-track name? ?-xvector path ?-representation mode??
+        # Synopsis: plot path ?-multiple boolean? ?-track name? ?-xvector path ?-representation mode??
         # Returns: One local waveform name for real data or a polar or Smith plot. For complex data on Cartesian plots,
         # returns two waveform names in magnitude and phase order. Phase uses phaseUnits.
+        # With -multiple true the result is a flat list in input order. Any failure rolls back
+        # all waveforms created by this call. An explicit X vector applies to every trace.
         set opts [Parse {waveform add} {Plot a trace and return its waveform name or the magnitude and phase pair} {
             {plot -help {Plot title}}
             {path -type list -help {List of source, optional RAW plot and trace}}
+            {-multiple= -type boolean -default false -help {Treat path as an ordered list of trace paths}}
             {-track= -help {Destination track, defaults to the first}}
             {-xvector= -type list -help {Independent X trace path for this insertion}}
             {-representation= -enum {real imag mag ph} -help {Complex X projection, defaults to real}}
         } $args]
-        lassign [Destination $session $opts] trace window track
+        lassign [Destination $session $opts] traces window track
         if {[dict exists $opts xvector]} {
             set x [ResolveTrace $session [dict get $opts xvector]]
             set operation {}
@@ -4024,22 +4047,23 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
             } elseif {[dict exists $opts representation]} {
                 error {-representation requires a complex X vector}
             }
-            set status [$trace axisStatus $x $operation]
-            if {$status ne {valid}} {
-                error "Incompatible X vector ($status)"
+            foreach trace $traces {
+                set status [$trace axisStatus $x $operation]
+                if {$status ne {valid}} {
+                    error "Incompatible X vector ($status)"
+                }
             }
-            return [Call $session PlotProjections $trace $window $track $x $operation]
+            return [Call $session PlotTraces $traces $window $track $x $operation]
         }
         if {[dict exists $opts representation]} {
             error {-representation requires -xvector}
         }
-        if {[$trace configure -axis] eq {}} {
-            error {This trace has no associated axis}
+        foreach trace $traces {
+            if {[$trace configure -axis] eq {}} {
+                error {This trace has no associated axis}
+            }
         }
-        if {[$trace configure -numtype] eq {complex} || [[$trace configure -axis] configure -numtype] eq {complex}} {
-            return [Call $session PlotProjections $trace $window $track]
-        }
-        return [[Widget $session plotsPanel] addTrace $trace [$window subwidget graph] $track]
+        return [Call $session PlotTraces $traces $window $track]
     }
 
     proc Move {session args} {

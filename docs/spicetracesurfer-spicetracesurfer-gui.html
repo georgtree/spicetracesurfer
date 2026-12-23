@@ -1006,9 +1006,9 @@
 <li class="toctree-l4"><a class="reference internal" href="#openpreferenceswindow"><code class="docutils literal notranslate"><span class="pre">OpenPreferencesWindow</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#openrawchoice"><code class="docutils literal notranslate"><span class="pre">OpenRawChoice</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#plotaction"><code class="docutils literal notranslate"><span class="pre">PlotAction</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="#plotprojections"><code class="docutils literal notranslate"><span class="pre">PlotProjections</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#plotproperties"><code class="docutils literal notranslate"><span class="pre">PlotProperties</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#plottrace"><code class="docutils literal notranslate"><span class="pre">PlotTrace</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#plottraces"><code class="docutils literal notranslate"><span class="pre">PlotTraces</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#preferences"><code class="docutils literal notranslate"><span class="pre">preferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#preferencespec"><code class="docutils literal notranslate"><span class="pre">preferenceSpec</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#preferenceupdates"><code class="docutils literal notranslate"><span class="pre">preferenceUpdates</span></code></a></li>
@@ -1060,7 +1060,9 @@
 <li class="toctree-l4"><a class="reference internal" href="#sourcerenameenabled"><code class="docutils literal notranslate"><span class="pre">sourceRenameEnabled</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#tabselected"><code class="docutils literal notranslate"><span class="pre">TabSelected</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#togglepane"><code class="docutils literal notranslate"><span class="pre">TogglePane</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#tracearguments"><code class="docutils literal notranslate"><span class="pre">TraceArguments</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#tracedrag"><code class="docutils literal notranslate"><span class="pre">TraceDrag</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#traceselection"><code class="docutils literal notranslate"><span class="pre">TraceSelection</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#unavailablesourcenames"><code class="docutils literal notranslate"><span class="pre">UnavailableSourceNames</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#updateviewmenu"><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#watchgraph"><code class="docutils literal notranslate"><span class="pre">WatchGraph</span></code></a></li>
@@ -1344,9 +1346,29 @@ command can still open a blocking native file chooser or export form.</p>
 <p>Use graph-local integer pixels for <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">post</span> <span class="pre">plot</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">identify</span></code> and
 <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">separator</span></code>. The latter returns the preceding track at a resize handle.
 A handle can overlap data, so both queries can return a track at one point.
-The actual gap has no data owner. Axis inversion swaps the stacking direction.
-<code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">draginfo</span></code> reports a pending press or active drag using the trace path and
-destination names. Cancelling restores the previous cursor without adding a waveform.</p>
+The actual gap has no data owner. Axis inversion swaps the stacking direction.</p>
+<p><strong>Plotting selected traces.</strong> Ctrl-click toggles individual traces. Drag any selected
+trace to a Cartesian track, polar plot or Smith chart, or right-click a selected
+trace and choose Add to graph. Both routes use tree order and skip source and RAW
+plot rows. Right-clicking an unselected trace targets that trace alone. A plain
+click on a selected trace collapses the selection on release unless a drag starts.
+<code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">draginfo</span></code> reports the pressed <code class="docutils literal notranslate"><span class="pre">path</span></code>, all pending or dragged <code class="docutils literal notranslate"><span class="pre">paths</span></code> and the
+destination. Cancelling restores the previous cursor without adding waveforms.</p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">-multiple</span> <span class="pre">true</span></code> to distinguish an ordered list of paths from a single path
+containing spaces. The selection is optional for scripts. Recording stores one
+<code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code> with explicit paths so replay is independent of the current selection.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>paths<span class="w"> </span><span class="k">{{</span><span class="nv">sample.csv</span><span class="w"> </span>a<span class="k">}</span><span class="w"> </span><span class="k">{</span><span class="nv">sample.csv</span><span class="w"> </span>b<span class="k">}}</span>
+<span class="nv">data</span><span class="w"> </span>select<span class="w"> </span><span class="nv">$paths</span>
+<span class="nv">waveform</span><span class="w"> </span>add<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span><span class="nv">$paths</span><span class="w"> </span><span class="o">-</span>multiple<span class="w"> </span>true<span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track1
+</pre></div>
+</div>
+<p>Each trace follows its own X vector by default, even across different sample counts.
+For equal lengths, use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">adddialog</span></code> with the same arguments to choose one
+shared X vector, or pass <code class="docutils literal notranslate"><span class="pre">-xvector</span></code> to <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code>. This leaves the source axes
+unchanged. The result lists waveform names in input order. Each complex trace
+contributes magnitude then phase on Cartesian tracks and one waveform on polar
+and Smith charts. If insertion fails, the session removes the waveforms and
+automatic projections created by that request.</p>
 <p><strong>Choice editors.</strong> Open a visible field with <code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">post</span> <span class="pre">preference</span> <span class="pre">-option</span> <span class="pre">-theme</span></code>,
 <code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">post</span> <span class="pre">property</span></code>, <code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">post</span> <span class="pre">dialog</span></code> (RAW dialect) or
 <code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">post</span> <span class="pre">representation</span></code>. One popup owns the grab. Its candidate includes
@@ -1868,7 +1890,7 @@ immediately. Use the last column in scripts that already know the intended value
 <td><p>Calculated trace</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">trace</span> <span class="pre">rename</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">adddialog</span> <span class="pre">plot</span> <span class="pre">path</span> <span class="pre">?-track</span> <span class="pre">name?</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">adddialog</span> <span class="pre">plot</span> <span class="pre">path</span> <span class="pre">?options?</span></code></p></td>
 <td><p>X vector for a new waveform</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code></p></td>
 </tr>
@@ -3061,11 +3083,11 @@ menu and typing the following command all create the same waveform.</p>
 </div>
 <ol class="arabic simple">
 <li><p><strong>Collect the destination.</strong> <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">TraceDrag</span></code> handles the threshold and cursor. On release, <code class="docutils literal notranslate"><span class="pre">FindDropTarget</span></code> uses the final pointer position to identify the graph and track. An invalid drop ends here. The context menu already knows the destination and skips hit testing.</p></li>
-<li><p><strong>Translate the GUI choice.</strong> Both callbacks call <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">PlotTrace</span></code>. It finds the pane title with <code class="docutils literal notranslate"><span class="pre">locate</span></code> and <code class="docutils literal notranslate"><span class="pre">header</span></code>. The <code class="docutils literal notranslate"><span class="pre">TracePath</span></code> helper walks the trace owners to build a Tcl list. Changing the legend label format therefore has no effect on the recorded path. It then calls <code class="docutils literal notranslate"><span class="pre">my</span> <span class="pre">GuiAction</span> <span class="pre">waveform</span> <span class="pre">add</span> <span class="pre">{Plot</span> <span class="pre">1}</span> <span class="pre">{tran.raw</span> <span class="pre">plot0</span> <span class="pre">v(vdd)}</span> <span class="pre">-track</span> <span class="pre">track2</span></code>.</p></li>
-<li><p><strong>Enter the shared execution point.</strong> <code class="docutils literal notranslate"><span class="pre">GuiAction</span></code> calls <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">Execute</span></code>. TkCon and replay enter through the <code class="docutils literal notranslate"><span class="pre">::app::trace</span></code> alias and <code class="docutils literal notranslate"><span class="pre">commands::Invoke</span></code>, which supplies the owning session and forwards the same words to <code class="docutils literal notranslate"><span class="pre">Execute</span></code>. While recording, the session first collects earlier tab and graph changes, then sets <code class="docutils literal notranslate"><span class="pre">Executing</span></code> and invokes the waveform ensemble.</p></li>
-<li><p><strong>Resolve and validate.</strong> The <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code> handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls <code class="docutils literal notranslate"><span class="pre">PlotsPanel</span> <span class="pre">addTrace</span></code>. For complex coordinates, <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">PlotProjections</span></code> requests each needed projection from the evaluator. The evaluator resolves the real sweep, then <code class="docutils literal notranslate"><span class="pre">PlotWindow</span> <span class="pre">addWaveform</span></code> selects the RBC vector options. All insertions belong to one recording operation.</p></li>
-<li><p><strong>Update the plot.</strong> The panel locates the owning <code class="docutils literal notranslate"><span class="pre">PlotWindow</span></code>. Its <code class="docutils literal notranslate"><span class="pre">addTrace</span></code> builds the label and passes both traces to <code class="docutils literal notranslate"><span class="pre">addWaveform</span></code>, which obtains the vectors, selects both scales and creates the pen and RBC waveform. The panel handles <code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowTraceAdded&gt;&gt;</span></code> according to the followTrace preference. The session supplies the focus exception for console input.</p></li>
-<li><p><strong>Finish the command.</strong> On success, <code class="docutils literal notranslate"><span class="pre">Execute</span></code> appends one command while recording and returns the waveform name or ordered pair. On error, it propagates the error without appending the command. In either case the recording guard is released and the baseline refreshed. <code class="docutils literal notranslate"><span class="pre">GuiAction</span></code> reports the error once at the GUI boundary. The drag handler restores the cursor in its own cleanup. Saving the successful operation produces this script line.</p></li>
+<li><p><strong>Translate the GUI choice.</strong> Both callbacks call <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">PlotTrace</span></code>. It finds the pane title with <code class="docutils literal notranslate"><span class="pre">locate</span></code> and <code class="docutils literal notranslate"><span class="pre">header</span></code>. The <code class="docutils literal notranslate"><span class="pre">TraceArguments</span></code> helper builds one path or an ordered list of paths. Changing the legend label format therefore has no effect on the recorded path. It then calls <code class="docutils literal notranslate"><span class="pre">my</span> <span class="pre">GuiAction</span> <span class="pre">waveform</span> <span class="pre">add</span> <span class="pre">{Plot</span> <span class="pre">1}</span> <span class="pre">{tran.raw</span> <span class="pre">plot0</span> <span class="pre">v(vdd)}</span> <span class="pre">-track</span> <span class="pre">track2</span></code>.</p></li>
+<li><p><strong>Enter the shared execution point.</strong> <code class="docutils literal notranslate"><span class="pre">GuiAction</span></code> calls <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">Execute</span></code>. TkCon and replay enter through the <code class="docutils literal notranslate"><span class="pre">::app::waveform</span></code> alias and <code class="docutils literal notranslate"><span class="pre">commands::Invoke</span></code>, which supplies the owning session and forwards the same words to <code class="docutils literal notranslate"><span class="pre">Execute</span></code>. While recording, the session first collects earlier tab and graph changes, then sets <code class="docutils literal notranslate"><span class="pre">Executing</span></code> and invokes the waveform ensemble.</p></li>
+<li><p><strong>Resolve and validate.</strong> The <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code> handler resolves the destination window, track and all trace paths. <code class="docutils literal notranslate"><span class="pre">Session</span> <span class="pre">PlotTraces</span></code> checks the axes and asks the evaluator for any needed projections. A shared X vector is resolved once for the entire request.</p></li>
+<li><p><strong>Update the plot.</strong> For each result, <code class="docutils literal notranslate"><span class="pre">PlotTraces</span></code> builds the label and calls <code class="docutils literal notranslate"><span class="pre">PlotWindow</span> <span class="pre">addWaveform</span></code>, which obtains the vectors, selects both scales and creates the pen and RBC element. The panel handles <code class="docutils literal notranslate"><span class="pre">&lt;&lt;PlotWindowTraceAdded&gt;&gt;</span></code> according to the followTrace preference. The session supplies the focus exception for console input.</p></li>
+<li><p><strong>Finish the command.</strong> On success, <code class="docutils literal notranslate"><span class="pre">Execute</span></code> appends one command while recording and returns the waveform name or ordered list. On error, it propagates the error without appending the command. In either case the recording guard is released and the baseline refreshed. <code class="docutils literal notranslate"><span class="pre">GuiAction</span></code> reports the error once at the GUI boundary. The drag handler restores the cursor in its own cleanup. Saving the successful operation produces this script line.</p></li>
 </ol>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="o">::</span><span class="nv">app</span><span class="o">::</span>waveform<span class="w"> </span>add<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span><span class="w"> </span><span class="k">{</span><span class="nv">tran.raw</span><span class="w"> </span>plot0<span class="w"> </span>v<span class="k">(</span><span class="nv">vdd</span><span class="k">)}</span><span class="w"> </span><span class="o">-</span>track<span class="w"> </span>track2
 </pre></div>
@@ -8501,11 +8523,11 @@ callbacks and supplies their initial options.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotaction"><span class="std std-ref">PlotAction</span></a></dt><dd><p>Translate a plot gesture before the widget changes state.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotprojections"><span class="std std-ref">PlotProjections</span></a></dt><dd><p>Resolve complex coordinates within one recorded waveform add operation.</p>
-</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotproperties"><span class="std std-ref">PlotProperties</span></a></dt><dd><p>Inspect the graph, axis or waveform identified by its menu.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplottrace"><span class="std std-ref">PlotTrace</span></a></dt><dd><p>Translate a drop or menu choice using the live graph address.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplottraces"><span class="std std-ref">PlotTraces</span></a></dt><dd><p>Resolve coordinates and insert the entire request as one recorded action.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3apreferences"><span class="std std-ref">preferences</span></a></dt><dd><p>Query or update the session preferences.</p>
 </dd>
@@ -8609,7 +8631,11 @@ callbacks and supplies their initial options.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atogglepane"><span class="std std-ref">TogglePane</span></a></dt><dd><p>Resolve the menu entry by its stable frame, including an undocked console.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracearguments"><span class="std std-ref">TraceArguments</span></a></dt><dd><p>Encode current names without inferring nesting from possibly list-shaped names.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracedrag"><span class="std std-ref">TraceDrag</span></a></dt><dd><p>Handle one transition of the trace drag gesture.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atraceselection"><span class="std std-ref">TraceSelection</span></a></dt><dd><p>Capture selected traces in tree order only when the pointer is on a selected trace.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aunavailablesourcenames"><span class="std std-ref">UnavailableSourceNames</span></a></dt><dd><p>Reserve the calculation source and default evaluator alias for both opening and renaming.</p>
 </dd>
@@ -8667,7 +8693,7 @@ This step can run before any child widgets exist.</p>
 <section id="addgraphsubmenu">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aaddgraphsubmenu"></span><span id="index-620"></span><span id="index-619"></span><h4><code class="docutils literal notranslate"><span class="pre">AddGraphSubmenu</span></code><a class="headerlink" href="#addgraphsubmenu" title="Link to this heading"></a></h4>
 <p>Append one destination group with a nested choice only for multiple tracks.</p>
-<pre class="literal-block"><strong>SESSIONOBJ AddGraphSubmenu</strong> <em>menu label records trace action</em></pre>
+<pre class="literal-block"><strong>SESSIONOBJ AddGraphSubmenu</strong> <em>menu label records traces action</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">menu</span></code></dt><dd><p>Parent menu pathname.</p>
@@ -8676,7 +8702,7 @@ This step can run before any child widgets exist.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">records</span></code></dt><dd><p>Graph records belonging to this group.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace object command.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">traces</span></code></dt><dd><p>Captured Y traces.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Direct insertion or the per-waveform X chooser.</p>
 </dd>
@@ -8685,14 +8711,14 @@ This step can run before any child widgets exist.</p>
 <section id="addwithx">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aaddwithx"></span><span id="index-622"></span><span id="index-621"></span><h4><code class="docutils literal notranslate"><span class="pre">AddWithX</span></code><a class="headerlink" href="#addwithx" title="Link to this heading"></a></h4>
 <p>Resolve live names at acceptance and submit one recordable insertion.</p>
-<pre class="literal-block"><strong>SESSIONOBJ AddWithX</strong> <em>window track trace targets selected ?operation?</em></pre>
+<pre class="literal-block"><strong>SESSIONOBJ AddWithX</strong> <em>window track traces targets selected ?operation?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">window</span></code></dt><dd><p>Destination plot window.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Optional track name.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Original Y trace.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">traces</span></code></dt><dd><p>Original Y traces in selection order.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">targets</span></code></dt><dd><p>Candidate paths mapped to trace objects.</p>
 </dd>
@@ -8968,7 +8994,7 @@ This step can run before any child widgets exist.</p>
 <section id="editaxis">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aeditaxis"></span><span id="index-679"></span><span id="index-678"></span><h4><code class="docutils literal notranslate"><span class="pre">EditAxis</span></code><a class="headerlink" href="#editaxis" title="Link to this heading"></a></h4>
 <p>Offer plain paths and a separate projection selector for complex candidates.</p>
-<pre class="literal-block"><strong>SESSIONOBJ EditAxis</strong> <em>trace ?window? ?track?</em></pre>
+<pre class="literal-block"><strong>SESSIONOBJ EditAxis</strong> <em>trace ?window? ?track? ?traces?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace selected in the data tree.</p>
@@ -8976,6 +9002,8 @@ This step can run before any child widgets exist.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">window</span></code></dt><dd><p>Optional destination for an independent X vector. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Destination track for a Cartesian plot. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">traces</span></code></dt><dd><p>All Y traces for a single shared X choice. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -9350,28 +9378,8 @@ processing the event so the next edit sees the new identities.</p>
 <p>The public command result, except that axis creation returns the local RBC ID.
 The rename dialog handles validation errors itself and stays open for correction.</p>
 </section>
-<section id="plotprojections">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotprojections"></span><span id="index-747"></span><span id="index-746"></span><h4><code class="docutils literal notranslate"><span class="pre">PlotProjections</span></code><a class="headerlink" href="#plotprojections" title="Link to this heading"></a></h4>
-<p>Resolve complex coordinates within one recorded waveform add operation.</p>
-<pre class="literal-block"><strong>SESSIONOBJ PlotProjections</strong> <em>trace window track ?explicit? ?operation?</em></pre>
-<p class="rubric">Parameters</p>
-<dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace to plot.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">window</span></code></dt><dd><p>Destination PlotWindow.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Selected track, or empty for polar and Smith plots.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">explicit</span></code></dt><dd><p>Optional independent X trace for every resulting waveform. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
-</dd>
-<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Projection for complex explicit coordinates. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
-</dd>
-</dl>
-<p class="rubric">Return value</p>
-<p>One waveform for real, polar or Smith data, otherwise the magnitude and phase pair.</p>
-</section>
 <section id="plotproperties">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotproperties"></span><span id="index-749"></span><span id="index-748"></span><h4><code class="docutils literal notranslate"><span class="pre">PlotProperties</span></code><a class="headerlink" href="#plotproperties" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotproperties"></span><span id="index-747"></span><span id="index-746"></span><h4><code class="docutils literal notranslate"><span class="pre">PlotProperties</span></code><a class="headerlink" href="#plotproperties" title="Link to this heading"></a></h4>
 <p>Inspect the graph, axis or waveform identified by its menu.</p>
 <pre class="literal-block"><strong>SESSIONOBJ PlotProperties</strong> <em>data</em></pre>
 <p class="rubric">Parameters</p>
@@ -9381,14 +9389,14 @@ The rename dialog handles validation errors itself and stays open for correction
 </dl>
 </section>
 <section id="plottrace">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplottrace"></span><span id="index-751"></span><span id="index-750"></span><h4><code class="docutils literal notranslate"><span class="pre">PlotTrace</span></code><a class="headerlink" href="#plottrace" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplottrace"></span><span id="index-749"></span><span id="index-748"></span><h4><code class="docutils literal notranslate"><span class="pre">PlotTrace</span></code><a class="headerlink" href="#plottrace" title="Link to this heading"></a></h4>
 <p>Translate a drop or menu choice using the live graph address.</p>
-<pre class="literal-block"><strong>SESSIONOBJ PlotTrace</strong> <em>action trace graph ?track?</em></pre>
+<pre class="literal-block"><strong>SESSIONOBJ PlotTrace</strong> <em>action traces graph ?track?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Waveform operation, add or adddialog.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">trace</span></code></dt><dd><p>Trace object selected in the data panel.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">traces</span></code></dt><dd><p>Captured trace objects in tree order.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">graph</span></code></dt><dd><p>Destination RBC widget in a docked, floating or hidden plot.</p>
 </dd>
@@ -9400,6 +9408,26 @@ The rename dialog handles validation errors itself and stays open for correction
 paths, object commands and the waveform label format.</p>
 <p class="rubric">Return value</p>
 <p>The created waveforms, or empty when opening the chooser.</p>
+</section>
+<section id="plottraces">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplottraces"></span><span id="index-751"></span><span id="index-750"></span><h4><code class="docutils literal notranslate"><span class="pre">PlotTraces</span></code><a class="headerlink" href="#plottraces" title="Link to this heading"></a></h4>
+<p>Resolve coordinates and insert the entire request as one recorded action.</p>
+<pre class="literal-block"><strong>SESSIONOBJ PlotTraces</strong> <em>traces window track ?explicit? ?operation?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">traces</span></code></dt><dd><p>Ordered Y trace objects.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">window</span></code></dt><dd><p>Destination PlotWindow.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Cartesian track, empty for polar and Smith plots.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">explicit</span></code></dt><dd><p>Optional independent X trace shared by all waveforms. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Projection for a complex explicit coordinate. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>Local waveform names in input order, magnitude before phase.</p>
 </section>
 <section id="preferences">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3apreferences"></span><span id="index-753"></span><span id="index-752"></span><h4><code class="docutils literal notranslate"><span class="pre">preferences</span></code><a class="headerlink" href="#preferences" title="Link to this heading"></a></h4>
@@ -9946,10 +9974,20 @@ follow object identity, including when the source display name changes.</p>
 </dd>
 </dl>
 </section>
+<section id="tracearguments">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracearguments"></span><span id="index-853"></span><span id="index-852"></span><h4><code class="docutils literal notranslate"><span class="pre">TraceArguments</span></code><a class="headerlink" href="#tracearguments" title="Link to this heading"></a></h4>
+<p>Encode current names without inferring nesting from possibly list-shaped names.</p>
+<pre class="literal-block"><strong>SESSIONOBJ TraceArguments</strong> <em>traces</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">traces</span></code></dt><dd><p>Captured trace objects.</p>
+</dd>
+</dl>
+</section>
 <section id="tracedrag">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracedrag"></span><span id="index-853"></span><span id="index-852"></span><h4><code class="docutils literal notranslate"><span class="pre">TraceDrag</span></code><a class="headerlink" href="#tracedrag" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atracedrag"></span><span id="index-855"></span><span id="index-854"></span><h4><code class="docutils literal notranslate"><span class="pre">TraceDrag</span></code><a class="headerlink" href="#tracedrag" title="Link to this heading"></a></h4>
 <p>Handle one transition of the trace drag gesture.</p>
-<pre class="literal-block"><strong>SESSIONOBJ TraceDrag</strong> <em>action ?x? ?y? ?X? ?Y?</em></pre>
+<pre class="literal-block"><strong>SESSIONOBJ TraceDrag</strong> <em>action ?x? ?y? ?X? ?Y? ?modifiers?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Gesture phase, one of <code class="docutils literal notranslate"><span class="pre">press</span></code>, <code class="docutils literal notranslate"><span class="pre">motion</span></code>, <code class="docutils literal notranslate"><span class="pre">release</span></code> or <code class="docutils literal notranslate"><span class="pre">cancel</span></code>.</p>
@@ -9962,25 +10000,37 @@ follow object identity, including when the source display name changes.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">Y</span></code></dt><dd><p>Vertical screen coordinate. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">modifiers</span></code></dt><dd><p>Tk state mask at button press. Optional, default <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+</dd>
 </dl>
 <p class="rubric">Description</p>
 <p>A press on a trace becomes a drag once either coordinate reaches the movement threshold. Release
 resolves the target again. Cancellation restores the saved cursor and clears the gesture.</p>
 </section>
+<section id="traceselection">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3atraceselection"></span><span id="index-857"></span><span id="index-856"></span><h4><code class="docutils literal notranslate"><span class="pre">TraceSelection</span></code><a class="headerlink" href="#traceselection" title="Link to this heading"></a></h4>
+<p>Capture selected traces in tree order only when the pointer is on a selected trace.</p>
+<pre class="literal-block"><strong>SESSIONOBJ TraceSelection</strong> <em>item</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">item</span></code></dt><dd><p>Clicked trace object.</p>
+</dd>
+</dl>
+</section>
 <section id="unavailablesourcenames">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aunavailablesourcenames"></span><span id="index-855"></span><span id="index-854"></span><h4><code class="docutils literal notranslate"><span class="pre">UnavailableSourceNames</span></code><a class="headerlink" href="#unavailablesourcenames" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aunavailablesourcenames"></span><span id="index-859"></span><span id="index-858"></span><h4><code class="docutils literal notranslate"><span class="pre">UnavailableSourceNames</span></code><a class="headerlink" href="#unavailablesourcenames" title="Link to this heading"></a></h4>
 <p>Reserve the calculation source and default evaluator alias for both opening and renaming.</p>
 <pre class="literal-block"><strong>SESSIONOBJ UnavailableSourceNames</strong></pre>
 <p class="rubric">Return value</p>
 <p>Current and reserved source names.</p>
 </section>
 <section id="updateviewmenu">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdateviewmenu"></span><span id="index-857"></span><span id="index-856"></span><h4><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code><a class="headerlink" href="#updateviewmenu" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aupdateviewmenu"></span><span id="index-861"></span><span id="index-860"></span><h4><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code><a class="headerlink" href="#updateviewmenu" title="Link to this heading"></a></h4>
 <p>Refresh menu checkbuttons from the layout, counting floating panes as visible.</p>
 <pre class="literal-block"><strong>SESSIONOBJ UpdateViewMenu</strong></pre>
 </section>
 <section id="watchgraph">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchgraph"></span><span id="index-859"></span><span id="index-858"></span><h4><code class="docutils literal notranslate"><span class="pre">WatchGraph</span></code><a class="headerlink" href="#watchgraph" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awatchgraph"></span><span id="index-863"></span><span id="index-862"></span><h4><code class="docutils literal notranslate"><span class="pre">WatchGraph</span></code><a class="headerlink" href="#watchgraph" title="Link to this heading"></a></h4>
 <p>Connect property requests, committed edits and graphtoolbar notifications to the session.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WatchGraph</strong> <em>w</em></pre>
 <p class="rubric">Parameters</p>
@@ -9990,7 +10040,7 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 </dl>
 </section>
 <section id="waveformaxischoices">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformaxischoices"></span><span id="index-861"></span><span id="index-860"></span><h4><code class="docutils literal notranslate"><span class="pre">WaveformAxisChoices</span></code><a class="headerlink" href="#waveformaxischoices" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awaveformaxischoices"></span><span id="index-865"></span><span id="index-864"></span><h4><code class="docutils literal notranslate"><span class="pre">WaveformAxisChoices</span></code><a class="headerlink" href="#waveformaxischoices" title="Link to this heading"></a></h4>
 <p>Resolve public axis names when the inspector opens the picker.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WaveformAxisChoices</strong> <em>window waveform dimension</em></pre>
 <p class="rubric">Parameters</p>
@@ -10004,7 +10054,7 @@ resolves the target again. Cancellation restores the saved cursor and clears the
 </dl>
 </section>
 <section id="windowstate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awindowstate"></span><span id="index-863"></span><span id="index-862"></span><h4><code class="docutils literal notranslate"><span class="pre">WindowState</span></code><a class="headerlink" href="#windowstate" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3awindowstate"></span><span id="index-867"></span><span id="index-866"></span><h4><code class="docutils literal notranslate"><span class="pre">WindowState</span></code><a class="headerlink" href="#windowstate" title="Link to this heading"></a></h4>
 <p>Query the window manager or request a state without caching asynchronous results.</p>
 <pre class="literal-block"><strong>SESSIONOBJ WindowState</strong> <em>window state</em></pre>
 <p class="rubric">Parameters</p>
@@ -10020,7 +10070,7 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </section>
 </section>
 <section id="windowreveal">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal"></span><span id="index-865"></span><span id="index-864"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span></code><a class="headerlink" href="#windowreveal" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal"></span><span id="index-869"></span><span id="index-868"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span></code><a class="headerlink" href="#windowreveal" title="Link to this heading"></a></h3>
 <p class="rubric">Method summary</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
@@ -10039,7 +10089,7 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor">
-<span id="index-866"></span><span id="id61"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor" title="Link to this heading"></a></h4>
+<span id="index-870"></span><span id="id61"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor" title="Link to this heading"></a></h4>
 <p>Attach only to the toplevel so child map events cannot start the timer.</p>
 <pre class="literal-block"><strong>WindowReveal create OBJNAME</strong> <em>w repeat</em>
 <strong>WindowReveal new</strong> <em>w repeat</em></pre>
@@ -10052,32 +10102,32 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor">
-<span id="index-867"></span><span id="id62"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor" title="Link to this heading"></a></h4>
+<span id="index-871"></span><span id="id62"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3adestructor" title="Link to this heading"></a></h4>
 <p>Preserve the other bindtags and their order even when the toplevel outlives us.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ destroy</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel">
-<span id="index-869"></span><span id="index-868"></span><span id="id63"></span><h4><code class="docutils literal notranslate"><span class="pre">Cancel</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel" title="Link to this heading"></a></h4>
+<span id="index-873"></span><span id="index-872"></span><span id="id63"></span><h4><code class="docutils literal notranslate"><span class="pre">Cancel</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3acancel" title="Link to this heading"></a></h4>
 <p>Cancel either the idle callback or the subsequent timer.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Cancel</strong></pre>
 </section>
 <section id="hidden">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3ahidden"></span><span id="index-871"></span><span id="index-870"></span><h4><code class="docutils literal notranslate"><span class="pre">Hidden</span></code><a class="headerlink" href="#hidden" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3ahidden"></span><span id="index-875"></span><span id="index-874"></span><h4><code class="docutils literal notranslate"><span class="pre">Hidden</span></code><a class="headerlink" href="#hidden" title="Link to this heading"></a></h4>
 <p>Prevent an old callback from revealing a subsequent opening of the dialog.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Hidden</strong></pre>
 </section>
 <section id="mapped">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3amapped"></span><span id="index-873"></span><span id="index-872"></span><h4><code class="docutils literal notranslate"><span class="pre">Mapped</span></code><a class="headerlink" href="#mapped" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3amapped"></span><span id="index-877"></span><span id="index-876"></span><h4><code class="docutils literal notranslate"><span class="pre">Mapped</span></code><a class="headerlink" href="#mapped" title="Link to this heading"></a></h4>
 <p>Begin a single reveal sequence for this mapping.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Mapped</strong></pre>
 </section>
 <section id="reveal">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3areveal"></span><span id="index-875"></span><span id="index-874"></span><h4><code class="docutils literal notranslate"><span class="pre">Reveal</span></code><a class="headerlink" href="#reveal" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3areveal"></span><span id="index-879"></span><span id="index-878"></span><h4><code class="docutils literal notranslate"><span class="pre">Reveal</span></code><a class="headerlink" href="#reveal" title="Link to this heading"></a></h4>
 <p>Finish painting and release the one-shot startup helper.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Reveal</strong></pre>
 </section>
 <section id="schedule">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aschedule"></span><span id="index-877"></span><span id="index-876"></span><h4><code class="docutils literal notranslate"><span class="pre">Schedule</span></code><a class="headerlink" href="#schedule" title="Link to this heading"></a></h4>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aschedule"></span><span id="index-881"></span><span id="index-880"></span><h4><code class="docutils literal notranslate"><span class="pre">Schedule</span></code><a class="headerlink" href="#schedule" title="Link to this heading"></a></h4>
 <p>A zero-delay timer can run before Windows paints the newly mapped children.</p>
 <pre class="literal-block"><strong>WINDOWREVEALOBJ Schedule</strong></pre>
 <hr class="docutils" />

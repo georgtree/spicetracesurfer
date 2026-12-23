@@ -1007,9 +1007,9 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#openpreferenceswindow"><code class="docutils literal notranslate"><span class="pre">OpenPreferencesWindow</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#openrawchoice"><code class="docutils literal notranslate"><span class="pre">OpenRawChoice</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotaction"><code class="docutils literal notranslate"><span class="pre">PlotAction</span></code></a></li>
-<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotprojections"><code class="docutils literal notranslate"><span class="pre">PlotProjections</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plotproperties"><code class="docutils literal notranslate"><span class="pre">PlotProperties</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plottrace"><code class="docutils literal notranslate"><span class="pre">PlotTrace</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#plottraces"><code class="docutils literal notranslate"><span class="pre">PlotTraces</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preferences"><code class="docutils literal notranslate"><span class="pre">preferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preferencespec"><code class="docutils literal notranslate"><span class="pre">preferenceSpec</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preferenceupdates"><code class="docutils literal notranslate"><span class="pre">preferenceUpdates</span></code></a></li>
@@ -1061,7 +1061,9 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#sourcerenameenabled"><code class="docutils literal notranslate"><span class="pre">sourceRenameEnabled</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#tabselected"><code class="docutils literal notranslate"><span class="pre">TabSelected</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#togglepane"><code class="docutils literal notranslate"><span class="pre">TogglePane</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#tracearguments"><code class="docutils literal notranslate"><span class="pre">TraceArguments</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#tracedrag"><code class="docutils literal notranslate"><span class="pre">TraceDrag</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#traceselection"><code class="docutils literal notranslate"><span class="pre">TraceSelection</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#unavailablesourcenames"><code class="docutils literal notranslate"><span class="pre">UnavailableSourceNames</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#updateviewmenu"><code class="docutils literal notranslate"><span class="pre">UpdateViewMenu</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#watchgraph"><code class="docutils literal notranslate"><span class="pre">WatchGraph</span></code></a></li>
@@ -1712,7 +1714,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3adata20dragcancel"><span class="std std-ref">dragcancel</span></a></dt><dd><p>Cancel a pending press or drag and restore the tree cursor.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3adata20draginfo"><span class="std std-ref">draginfo</span></a></dt><dd><p>Return state, item path, destination plot and track, or empty when idle.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3adata20draginfo"><span class="std std-ref">draginfo</span></a></dt><dd><p>Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3adata20editname"><span class="std std-ref">editname</span></a></dt><dd><p>Open the source name editor. Acceptance uses the normal <code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">rename</span></code> recording path.</p>
 </dd>
@@ -1877,8 +1879,10 @@ Use <code class="docutils literal notranslate"><span class="pre">dialog</span> <
 </section>
 <section id="data-draginfo">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20draginfo"></span><span id="index-105"></span><span id="index-104"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">draginfo</span></code><a class="headerlink" href="#data-draginfo" title="Link to this heading"></a></h3>
-<p>Return state, item path, destination plot and track, or empty when idle.</p>
+<p>Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle.</p>
 <pre class="literal-block"><strong>data draginfo</strong></pre>
+<p class="rubric">Description</p>
+<p>The path key identifies the pressed row. The paths key lists every trace in the drag.</p>
 </section>
 <section id="data-editname">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3adata20editname"></span><span id="index-107"></span><span id="index-106"></span><h3><code class="docutils literal notranslate"><span class="pre">data</span> <span class="pre">editname</span></code><a class="headerlink" href="#data-editname" title="Link to this heading"></a></h3>
@@ -5081,12 +5085,14 @@ defaults.</p>
 <section id="waveform-add">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3awaveform20add"></span><span id="index-531"></span><span id="index-530"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">add</span></code><a class="headerlink" href="#waveform-add" title="Link to this heading"></a></h3>
 <p>Plot a trace and return its waveform name or the magnitude and phase pair.</p>
-<pre class="literal-block"><strong>waveform add</strong> <em>plot path ?-track name? ?-xvector path ?-representation mode??</em></pre>
+<pre class="literal-block"><strong>waveform add</strong> <em>plot path ?-multiple boolean? ?-track name? ?-xvector path ?-representation mode??</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Tcl list of source and trace names, with the RAW plot name between them for RAW files.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-multiple</span> <span class="pre">boolean</span></code></dt><dd><p>Interpret path as a nonempty list of paths, preserving input order.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-representation</span> <span class="pre">mode</span></code></dt><dd><p>Real (default), imag, mag or ph for a complex X vector.</p>
 </dd>
@@ -5109,17 +5115,21 @@ preference reveals a docked destination and leaves keyboard focus in the console
 </div>
 <p class="rubric">Return value</p>
 <p>One local waveform name for real data or a polar or Smith plot. For complex data on Cartesian plots,
-returns two waveform names in magnitude and phase order. Phase uses phaseUnits.</p>
+returns two waveform names in magnitude and phase order. Phase uses phaseUnits.
+With -multiple true the result is a flat list in input order. Any failure rolls back
+all waveforms created by this call. An explicit X vector applies to every trace.</p>
 </section>
 <section id="waveform-adddialog">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3awaveform20adddialog"></span><span id="index-533"></span><span id="index-532"></span><h3><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">adddialog</span></code><a class="headerlink" href="#waveform-adddialog" title="Link to this heading"></a></h3>
 <p>Choose an independent X vector for one insertion. Acceptance submits waveform add.</p>
-<pre class="literal-block"><strong>waveform adddialog</strong> <em>plot path ?-track name?</em></pre>
+<pre class="literal-block"><strong>waveform adddialog</strong> <em>plot path ?-multiple boolean? ?-track name?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Destination plot title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Y trace path.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-multiple</span> <span class="pre">boolean</span></code></dt><dd><p>Interpret path as a nonempty list of paths, preserving input order.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Destination track, defaults to the first.</p>
 </dd>

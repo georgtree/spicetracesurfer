@@ -557,9 +557,9 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBwaveform -help\fP
 .br
-\fBwaveform add\fP \fIplot path ?-track name? ?-xvector path ?-representation mode??\fP
+\fBwaveform add\fP \fIplot path ?-multiple boolean? ?-track name? ?-xvector path ?-representation mode??\fP
 .br
-\fBwaveform adddialog\fP \fIplot path ?-track name?\fP
+\fBwaveform adddialog\fP \fIplot path ?-multiple boolean? ?-track name?\fP
 .br
 \fBwaveform axis\fP \fIplot ?-x axis? ?-y axis? ?-waveforms names?\fP
 .br
@@ -1612,7 +1612,7 @@ Copy selected rows in visible column order using Tk clipboard formatting\&.
 Cancel a pending press or drag and restore the tree cursor\&.
 .TP
 \fIdraginfo\fP
-Return state, item path, destination plot and track, or empty when idle\&.
+Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle\&.
 .TP
 \fIeditname\fP
 Open the source name editor\&. Acceptance uses the normal data rename recording path\&.
@@ -1887,11 +1887,15 @@ Cancel a pending press or drag and restore the tree cursor\&.
 \fBdata draginfo\fR (::commandReference::public)
 .RE
 .PP
-Return state, item path, destination plot and track, or empty when idle\&.
+Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle\&.
 .RS 4n
 \fBdata draginfo\fP
 .br
 .RE
+.PP
+\fBDescription\fR
+.PP
+The path key identifies the pressed row\&. The paths key lists every trace in the drag\&.
 .PP
 .RS -4n
 \fBdata editname\fR (::commandReference::public)
@@ -7375,7 +7379,7 @@ An empty string\&.
 .PP
 Plot a trace and return its waveform name or the magnitude and phase pair\&.
 .RS 4n
-\fBwaveform add\fP \fIplot path ?-track name? ?-xvector path ?-representation mode??\fP
+\fBwaveform add\fP \fIplot path ?-multiple boolean? ?-track name? ?-xvector path ?-representation mode??\fP
 .br
 .RE
 .PP
@@ -7387,6 +7391,9 @@ Plot title\&.
 .TP
 path
 Tcl list of source and trace names, with the RAW plot name between them for RAW files\&.
+.TP
+-multiple boolean
+Interpret path as a nonempty list of paths, preserving input order\&.
 .TP
 -representation mode
 Real (default), imag, mag or ph for a complex X vector\&.
@@ -7419,6 +7426,8 @@ waveform add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 .PP
 One local waveform name for real data or a polar or Smith plot\&. For complex data on Cartesian plots,
 returns two waveform names in magnitude and phase order\&. Phase uses phaseUnits\&.
+With -multiple true the result is a flat list in input order\&. Any failure rolls back
+all waveforms created by this call\&. An explicit X vector applies to every trace\&.
 .PP
 .RS -4n
 \fBwaveform adddialog\fR (::commandReference::public)
@@ -7426,7 +7435,7 @@ returns two waveform names in magnitude and phase order\&. Phase uses phaseUnits
 .PP
 Choose an independent X vector for one insertion\&. Acceptance submits waveform add\&.
 .RS 4n
-\fBwaveform adddialog\fP \fIplot path ?-track name?\fP
+\fBwaveform adddialog\fP \fIplot path ?-multiple boolean? ?-track name?\fP
 .br
 .RE
 .PP
@@ -7438,6 +7447,9 @@ Destination plot title\&.
 .TP
 path
 Y trace path\&.
+.TP
+-multiple boolean
+Interpret path as a nonempty list of paths, preserving input order\&.
 .TP
 -track name
 Destination track, defaults to the first\&.
