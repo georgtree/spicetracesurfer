@@ -112,7 +112,7 @@ test plotWindow-1.2 {insertion reports both traces once and failed insertion lea
     lappend result [.plot addTrace ::pwtest::waveform $t] \
             [catch {.plot addTrace ::pwtest::waveform missing}] [llength $::pwtest::events]
     set event [lindex $::pwtest::events 0]
-    foreach key {window element axis trace track} {
+    foreach key {window waveform axis trace track} {
         lappend result [dict get $event $key]
     }
     lappend result [expr {[dict get $event graph] eq $g}]
@@ -134,7 +134,7 @@ test plotWindow-1.3 {legend changes, clearing and removal notify only on a chang
     $gt legend state line1 active
     $gt legend state line2 active
     update
-    set selected [lsort [.plot selectedElements]]
+    set selected [lsort [.plot selectedWaveforms]]
     .plot clearSelection
     update
     .plot clearSelection
@@ -143,7 +143,7 @@ test plotWindow-1.3 {legend changes, clearing and removal notify only on a chang
     .plot removeTrack $t
     update
     list $selected [lmap event $::pwtest::events {
-        lsort [dict get $event elements]
+        lsort [dict get $event waveforms]
     }]
 } -cleanup ::pwtest::cleanup -result {{line1 line2} {{line1 line2} {} line1 {}}}
 
@@ -160,10 +160,10 @@ test plotWindow-visibility-1.1 {standalone menu restores the original track, axe
     $bar legend state $e active
     uplevel #0 [$menu cget -postcommand]
     $menu invoke Hide
-    set result [list [$bar legend state $e] [.plot selectedElements] [.plot hiddenElements]]
+    set result [list [$bar legend state $e] [.plot selectedWaveforms] [.plot hiddenWaveforms]]
     uplevel #0 [$menu cget -postcommand]
     [$menu entrycget {Show hidden} -menu] invoke {Show all}
-    lappend result [$bar legend state $e] [.plot selectedElements] \
+    lappend result [$bar legend state $e] [.plot selectedWaveforms] \
             [expr {$before eq [lmap key $options {$g element cget $e $key}]}]
 } -cleanup ::pwtest::cleanup -result {hidden {} line1 normal {} 1}
 
@@ -377,7 +377,7 @@ test trackGraph-1.6 {a track with a marker is protected and shared pens survive 
     lappend result [$g element names] [$g pen names auto*]
 } -cleanup ::tracktest::cleanup -result {disabled navy shared auto1}
 
-test plotWindow-element-1.1 {shared and external pens are protected, with no partial label edit} \
+test plotWindow-waveform-1.1 {shared and external pens are protected, with no partial label edit} \
         -constraints displayAvailable -setup {
     set g [::pwtest::make]
     ::pwtest::add $g voltage
@@ -388,24 +388,24 @@ test plotWindow-element-1.1 {shared and external pens are protected, with no par
     set ns [info object namespace .plot]
 } -body {
     set result [lmap name {line1 foreign} {
-        catch {namespace eval $ns [list my ConfigureElement $name {label New color blue}]}
+        catch {namespace eval $ns [list my ConfigureWaveform $name {label New color blue}]}
     }]
     lappend result [expr {[$g element cget line1 -label] eq $label}] [$g pen cget external -color] \
-            [namespace eval $ns {set ElementOverrides}]
+            [namespace eval $ns {set WaveformOverrides}]
 } -cleanup ::pwtest::cleanup -result {1 1 1 green {}}
 
-test plotWindow-element-1.2 {track removal releases sparse policy before reusing the element name} \
+test plotWindow-waveform-1.2 {track removal releases sparse policy before reusing the waveform name} \
         -constraints displayAvailable -setup {
     set g [::pwtest::make -type graph]
     set track [.plot addTrack]
     ::pwtest::add $g voltage default $track
     set ns [info object namespace .plot]
 } -body {
-    namespace eval $ns {my ConfigureElement line1 {label Fixed linewidth 4}}
-    set result [list [namespace eval $ns {set ElementOverrides}]]
+    namespace eval $ns {my ConfigureWaveform line1 {label Fixed linewidth 4}}
+    set result [list [namespace eval $ns {set WaveformOverrides}]]
     .plot removeTrack $track
     ::pwtest::add $g current
-    lappend result [namespace eval $ns {set ElementOverrides}] [$g pen cget auto1 -linewidth]
+    lappend result [namespace eval $ns {set WaveformOverrides}] [$g pen cget auto1 -linewidth]
 } -cleanup ::pwtest::cleanup -result {{line1 {label linewidth}} {} 2}
 
 test plotWindow-axes-1.1 {keys use quantity and representation, with balanced extra margins} \
@@ -421,7 +421,7 @@ test plotWindow-axes-1.1 {keys use quantity and representation, with balanced ex
     }
     lappend result [$g track cget track1 -yaxes] [$g track cget track1 -y2axes] [$g axis cget yRight1 -hide] \
             [$g axis cget yExtra3 -title] [.plot axisKey yExtra5]
-    namespace eval [info object namespace .plot] {my DeleteElements [$Graph element names]}
+    namespace eval [info object namespace .plot] {my DeleteWaveforms [$Graph element names]}
     lappend result [$g track cget track1 -yaxes] [$g track cget track1 -y2axes] [$g axis names yExtra*] [$g axis cget yRight1 -hide] [.plot axisKey yAuto1]
 } -cleanup ::pwtest::cleanup -result {1 yAuto1 yRight1 yExtra1 yExtra2 yAuto1 yExtra3 yExtra3 yExtra4 yExtra5 yExtra6\
         {yAuto1 yExtra1 yExtra3 yExtra5} {yRight1 yExtra2 yExtra4 yExtra6} 0 {Phase (°)} {voltage imag} yAuto1 yRight1 {} 1 {}}
@@ -449,7 +449,7 @@ test plotWindow-axes-1.3 {a custom title retains its key and external axes are n
 } -body {
     set result [list [::pwtest::add $g voltage]]
     $g axis configure yAuto1 -title Output
-    namespace eval [info object namespace .plot] {my DeleteElements {line1}}
+    namespace eval [info object namespace .plot] {my DeleteWaveforms {line1}}
     lappend result [::pwtest::add $g current] [::pwtest::add $g voltage] [$g axis cget yAuto1 -title] [.plot axisKey custom]
 } -cleanup ::pwtest::cleanup -result {yAuto1 yRight1 yAuto1 Output {}}
 
@@ -464,7 +464,7 @@ test plotWindow-axes-1.4 {scale toggling follows automatic axes without enabling
         ::pwtest::add $g $quantity
     }
     lappend result [lsort [$toolbar getAxisActiveScale]]
-    namespace eval [info object namespace .plot] {my DeleteElements [$Graph element names]}
+    namespace eval [info object namespace .plot] {my DeleteWaveforms [$Graph element names]}
     lappend result [lsort [$toolbar getAxisActiveScale]]
 } -cleanup ::pwtest::cleanup -result {{x x2 yAuto1 yRight1} {x x2 xExtra1 xExtra2 yAuto1 yExtra1 yExtra2 yRight1} {x x2 yAuto1 yRight1}}
 
@@ -489,13 +489,13 @@ test plotWindow-axes-2.1 {manual moves protect vacant slots and preserve occupie
 } -body {
     ::pwtest::add $g voltage
     ::pwtest::add $g voltage
-    namespace eval $ns {my ChangeElementsAxis line1 {y yRight1}}
+    namespace eval $ns {my ChangeWaveformsAxis line1 {y yRight1}}
     set result [list [.plot axisKey yRight1] [::pwtest::add $g current] [::pwtest::add $g voltage]]
-    namespace eval $ns {my ChangeElementsAxis {line1 line3} {y yAuto1}}
+    namespace eval $ns {my ChangeWaveformsAxis {line1 line3} {y yAuto1}}
     lappend result [.plot axisKey yAuto1] [$g axis cget yRight1 -hide] [$g axis names yExtra*] [::pwtest::add $g current]
 } -cleanup ::pwtest::cleanup -result {{} yExtra1 yAuto1 voltage 1 {} yRight1}
 
-test plotWindow-axes-2.2 {a failed second remap restores the first element and right axis visibility} \
+test plotWindow-axes-2.2 {a failed second remap restores the first waveform and right axis visibility} \
         -constraints displayAvailable -setup {
     set g [::pwtest::make]
     ::pwtest::add $g voltage
@@ -507,7 +507,7 @@ test plotWindow-axes-2.2 {a failed second remap restores the first element and r
     }}}
 } -body {
     set code [catch {
-        namespace eval [info object namespace .plot] {my ChangeElementsAxis {line1 line2} {y yRight1}}
+        namespace eval [info object namespace .plot] {my ChangeWaveformsAxis {line1 line2} {y yRight1}}
     } message]
     list $code $message [$g element cget line1 -mapy] [$g element cget line2 -mapy] \
             [$g axis cget yRight1 -hide] [.plot axisKey yAuto1]
@@ -528,7 +528,7 @@ test plotWindow-xy-1.1 {X defaults, balanced extra margins, active scales and re
                 [expr {{xExtra2} in [[.plot subwidget graphtoolbar] getAxisActiveScale]}]
         .plot renameAxis xExtra1 Sweep
         $g marker create text -name keep -mapx xExtra2 -text here -coords {1 1}
-        namespace eval [info object namespace .plot] {my DeleteElements [$Graph element names]}
+        namespace eval [info object namespace .plot] {my DeleteWaveforms [$Graph element names]}
         lappend result [.plot axisKey x] [$g axis cget x2 -hide] [.plot axisKey xExtra1] \
                 [catch {.plot removeAxis xExtra2}]
         $g marker delete keep
@@ -552,7 +552,7 @@ test plotWindow-xy-1.2 {a failed combined edit rolls back mappings, flags and hi
     }}}
 } -body {
     set ns [info object namespace .plot]
-    set failed [catch {namespace eval $ns {my ChangeElementsAxis {line1 line2} {x x2 y yRight1}}} message]
+    set failed [catch {namespace eval $ns {my ChangeWaveformsAxis {line1 line2} {x x2 y yRight1}}} message]
     list $failed $message [$g element cget line1 -mapx] [$g element cget line1 -mapy] \
             [$g axis cget x2 -hide] [$g axis cget yRight1 -hide] [namespace eval $ns {set ManualMappings}]
 } -cleanup ::pwtest::cleanup -result {1 {combined remap failed} x yAuto1 1 1 {}}
@@ -580,7 +580,7 @@ test plotWindow-xy-1.4 {a second track grid retains its shared X axis after wave
     }
 } -body {
     $g track grid $track configure -mapx xExtra1
-    namespace eval [info object namespace .plot] {my DeleteElements [$Graph element names]}
+    namespace eval [info object namespace .plot] {my DeleteWaveforms [$Graph element names]}
     set result [list [.plot axisKey xExtra1] [catch {.plot removeAxis xExtra1}]]
     $g track grid $track configure -mapx x
     .plot removeAxis xExtra1
@@ -598,9 +598,9 @@ test manualAxis-1.1 {manual slots keep styling, interactive scaling and ownershi
     foreach quantity {voltage current power} {
         lappend result [::pwtest::add $g $quantity]
     }
-    namespace eval [info object namespace .plot] [list my ChangeElementsAxis line1 [dict create y $axis]]
+    namespace eval [info object namespace .plot] [list my ChangeWaveformsAxis line1 [dict create y $axis]]
     lappend result [catch {.plot removeAxis $axis}]
-    namespace eval [info object namespace .plot] {my DeleteElements {line1 line2 line3}}
+    namespace eval [info object namespace .plot] {my DeleteWaveforms {line1 line2 line3}}
     lappend result [$g track cget track1 -yaxes] [.plot axisKey $axis] [::pwtest::add $g current]
     .plot removeAxis $axis
     lappend result [$g track cget track1 -yaxes] [expr {$axis in [$toolbar getAxisActiveScale]}]
@@ -650,7 +650,7 @@ test manualAxis-1.4 {a retained extra can be explicitly removed and a failed del
         set extra [::pwtest::add $g $quantity]
     }
     $g axis configure $extra -title Custom
-    namespace eval [info object namespace .plot] {my DeleteElements line3}
+    namespace eval [info object namespace .plot] {my DeleteWaveforms line3}
     set fail {apply {{command operation} {
         if {[lrange $command 1 2] eq {axis delete}} {
             error {delete failed}
@@ -695,7 +695,7 @@ test plotWindow-axisProperties-1.2 {an edited extra survives cleanup and retains
 } -body {
     namespace eval [info object namespace .plot] {
         my ConfigureAxis yExtra1 {showticks false}
-        my DeleteElements line3
+        my DeleteWaveforms line3
     }
     list [.plot axisKey $axis] [::pwtest::add $g power] [$g axis cget $axis -showticks]
 } -cleanup ::pwtest::cleanup -result {power yExtra1 0}
@@ -764,7 +764,7 @@ test plotWindow-ownership-1.4 {recycling a default slot uses the current side} \
     ::pwtest::add $g voltage
 } -body {
     $g track configure track1 -yaxes yRight1 -y2axes yAuto1
-    namespace eval [info object namespace .plot] {my DeleteElements line1}
+    namespace eval [info object namespace .plot] {my DeleteWaveforms line1}
     list [dict get [.plot axisOwnership yAuto1] side] [$g axis cget yAuto1 -hide] [.plot axisKey yAuto1]
 } -cleanup ::pwtest::cleanup -result {right 1 {}}
 

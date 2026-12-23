@@ -211,50 +211,6 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdropdown step\fP \fIdirection\fP
 .br
-\fBelement\fP \fIsubcommand \&.\&.\&.\fP
-.br
-\fBelement -help\fP
-.br
-\fBelement axis\fP \fIplot ?-x axis? ?-y axis? ?-elements names?\fP
-.br
-\fBelement clear\fP \fIplot\fP
-.br
-\fBelement configure\fP \fIplot element ?option?\fP
-.br
-\fBelement configure\fP \fIplot element option value ?option value \&.\&.\&.?\fP
-.br
-\fBelement dragcancel\fP \fIplot\fP
-.br
-\fBelement draginfo\fP \fIplot\fP
-.br
-\fBelement dragstart\fP \fIplot element\fP
-.br
-\fBelement dragto\fP \fIplot track\fP
-.br
-\fBelement drop\fP \fIplot\fP
-.br
-\fBelement hidden\fP \fIplot\fP
-.br
-\fBelement hide\fP \fIplot ?-elements names?\fP
-.br
-\fBelement identify\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
-.br
-\fBelement info\fP \fIplot element Cartesian elements also report automapx and automapy\&. A false flag pins that scale across trace coordinate changes without fixing the underlying data vector\&.\fP
-.br
-\fBelement list\fP \fIplot\fP
-.br
-\fBelement move\fP \fIplot -track name ?-elements names?\fP
-.br
-\fBelement remove\fP \fIplot ?-elements names?\fP
-.br
-\fBelement reset\fP \fIplot ?-elements names?\fP
-.br
-\fBelement select\fP \fIplot elements ?-mode mode?\fP
-.br
-\fBelement selected\fP \fIplot\fP
-.br
-\fBelement show\fP \fIplot ?-elements names?\fP
-.br
 \fBmenu\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBmenu -help\fP
@@ -601,6 +557,50 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBview zoom\fP \fIplot factor ?-axes axes? ?-track name? ?-centers dict?\fP
 .br
+\fBwaveform\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBwaveform -help\fP
+.br
+\fBwaveform axis\fP \fIplot ?-x axis? ?-y axis? ?-waveforms names?\fP
+.br
+\fBwaveform clear\fP \fIplot\fP
+.br
+\fBwaveform configure\fP \fIplot waveform ?option?\fP
+.br
+\fBwaveform configure\fP \fIplot waveform option value ?option value \&.\&.\&.?\fP
+.br
+\fBwaveform dragcancel\fP \fIplot\fP
+.br
+\fBwaveform draginfo\fP \fIplot\fP
+.br
+\fBwaveform dragstart\fP \fIplot waveform\fP
+.br
+\fBwaveform dragto\fP \fIplot track\fP
+.br
+\fBwaveform drop\fP \fIplot\fP
+.br
+\fBwaveform hidden\fP \fIplot\fP
+.br
+\fBwaveform hide\fP \fIplot ?-waveforms names?\fP
+.br
+\fBwaveform identify\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
+.br
+\fBwaveform info\fP \fIplot waveform Cartesian waveforms also report automapx and automapy\&. A false flag pins that scale across trace coordinate changes without fixing the underlying data vector\&.\fP
+.br
+\fBwaveform list\fP \fIplot\fP
+.br
+\fBwaveform move\fP \fIplot -track name ?-waveforms names?\fP
+.br
+\fBwaveform remove\fP \fIplot ?-waveforms names?\fP
+.br
+\fBwaveform reset\fP \fIplot ?-waveforms names?\fP
+.br
+\fBwaveform select\fP \fIplot waveforms ?-mode mode?\fP
+.br
+\fBwaveform selected\fP \fIplot\fP
+.br
+\fBwaveform show\fP \fIplot ?-waveforms names?\fP
+.br
 .SH ::COMMANDREFERENCE::PUBLIC
 .SH COMMANDS
 .PP
@@ -701,7 +701,7 @@ Y only\&. Defaults to the first track on a Cartesian graph\&.
 .PP
 \fBDescription\fR
 .PP
-Use the returned name with element axis\&. Automatic allocation skips manual axes\&.
+Use the returned name with waveform axis\&. Automatic allocation skips manual axes\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -2103,7 +2103,7 @@ Current display name of the file source\&.
 \fBDescription\fR
 .PP
 Keeps the source name and reader settings\&. Matching real waveforms retain their styling
-and selection\&. Elements that lose a required trace or change numeric type are removed\&.
+and selection\&. Waveforms that lose a required trace or change numeric type are removed\&.
 A recording reads the file available at replay time\&.
 .PP
 \fBReturn value\fR
@@ -2129,7 +2129,7 @@ Current display name of a RAW or CSV source opened by this session\&.
 .PP
 \fBDescription\fR
 .PP
-Removes elements using the source for either axis, including hidden and floating plots\&.
+Removes waveforms using the source for either axis, including hidden and floating plots\&.
 The input file stays on disk and can be opened again\&. Calculation sources and files in
 use by an asynchronous evaluation or reload cannot be removed\&.
 .PP
@@ -2839,637 +2839,6 @@ Highlight a visible neighbour without committing the draft\&.
 direction
 Next or previous\&.
 .RE
-.PP
-.RS -4n
-\fBelement\fR (::commandReference::public)
-.RE
-.PP
-A
-command
-ensemble\&.
-.RS 4n
-\fBelement\fP \fIsubcommand \&.\&.\&.\fP
-.br
-.RE
-.PP
-\fBDescription\fR
-.PP
-The ensemble supports the following subcommands:
-.RS 4n
-.TP
-\fI-help\fP
-List the operations available in this command group\&.
-.TP
-\fIaxis\fP
-Pin one or both Cartesian scales, or restore automatic allocation for each waveform\&.
-.TP
-\fIclear\fP
-Clear the selection\&.
-.TP
-\fIconfigure\fP
-Read or edit a waveform on a Cartesian, polar or Smith plot\&.
-.TP
-\fIdragcancel\fP
-Discard a move preview without changing selection\&.
-.TP
-\fIdraginfo\fP
-Return the pending or active drag state, elements and track, or empty when idle\&.
-.TP
-\fIdragstart\fP
-Begin a move preview using the selection if it contains the grabbed waveform\&.
-.TP
-\fIdragto\fP
-Preview the destination without moving any waveforms\&.
-.TP
-\fIdrop\fP
-Commit the preview through element move, or discard an invalid drop\&.
-.TP
-\fIhidden\fP
-List hidden waveforms in graph enumeration order\&.
-.TP
-\fIhide\fP
-Hide waveforms and remove them from the active selection\&.
-.TP
-\fIidentify\fP
-Return the closest waveform name without changing selection\&.
-.TP
-\fIinfo\fP
-Read element properties\&.
-.TP
-\fIlist\fP
-List element names\&.
-.TP
-\fImove\fP
-Move waveforms within a Cartesian graph\&. Only local Y mappings are reassigned\&.
-.TP
-\fIremove\fP
-Remove elements, defaulting to the current selection\&.
-.TP
-\fIreset\fP
-Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms\&.
-.TP
-\fIselect\fP
-Replace, extend or toggle the selection\&.
-.TP
-\fIselected\fP
-List selected elements\&.
-.TP
-\fIshow\fP
-Restore hidden waveforms to the normal state without selecting them\&.
-.RE
-.PP
-Refer to the documentation of each subcommand for details\&.
-.PP
-.RS -4n
-\fBelement -help\fR (::commandReference::public)
-.RE
-.PP
-List the operations available in this command group\&.
-.RS 4n
-\fBelement -help\fP
-.br
-.RE
-.PP
-\fBDescription\fR
-.PP
-Prints the available operations for this group\&. Append -help to an operation to see its arguments and
-defaults\&.
-.PP
-\fBReturn value\fR
-.PP
-An empty string\&.
-.PP
-.RS -4n
-\fBelement axis\fR (::commandReference::public)
-.RE
-.PP
-Pin one or both Cartesian scales, or restore automatic allocation for each waveform\&.
-.RS 4n
-\fBelement axis\fP \fIplot ?-x axis? ?-y axis? ?-elements names?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.TP
--elements names
-Waveforms to change\&. Omit for the current selection\&.
-.TP
--x axis
-Shared X axis name, ID or auto\&.
-.TP
--y axis
-Local Y axis name, ID or auto\&. Targets must share a track\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Supply at least one dimension\&. Data vectors and omitted mappings remain unchanged\&.
-.PP
-\fBReturn value\fR
-.PP
-Target element names, or an empty list when nothing changed\&.
-.PP
-.RS -4n
-\fBelement clear\fR (::commandReference::public)
-.RE
-.PP
-Clear the selection\&.
-.RS 4n
-\fBelement clear\fP \fIplot\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Clears the active legend entries and keeps the plotted waveforms\&.
-.PP
-\fBReturn value\fR
-.PP
-An empty string\&.
-.PP
-.RS -4n
-\fBelement configure\fR (::commandReference::public)
-.RE
-.PP
-Read or edit a waveform on a Cartesian, polar or Smith plot\&.
-.RS 4n
-\fBelement configure\fP \fIplot element ?option?\fP
-.br
-\fBelement configure\fP \fIplot element option value ?option value \&.\&.\&.?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.TP
-element
-Local element name\&.
-.TP
--angleunits units
-On polar plots and Smith charts, use auto to inherit, or pin radians or degrees\&.
-.TP
--cdataformat quantity
-Complex Smith traces accept auto, gamma, impedance or admittance\&.
-.TP
--color color
-Line colour\&.
-.TP
--dashes pattern
-Up to ten integer lengths from 1 to 255 or an empty list for a solid line\&.
-.TP
--datacoordinates mode
-For real polar pairs, auto follows the plot, cartesian or polar pins the mode\&.
-.TP
--fill color
-Symbol fill colour or an empty string for hollow symbols\&.
-.TP
--followlabel boolean
-Regenerate the label from the Y trace or freeze the current label\&.
-.TP
--hideplot boolean
-Hide the waveform while retaining its legend entry\&.
-.TP
--label text
-Use a fixed legend label\&.
-.TP
--linewidth pixels
-Integer line width from 0 to 32767\&.
-.TP
--outline color
-Symbol outline colour\&.
-.TP
--pixels size
-Integer symbol size from 1 to 32767\&.
-.TP
--symbol name
-Symbol shape or none\&.
-.TP
--z0 ohms
-Smith reference impedance in positive finite ohms or auto to follow the chart\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Use auto for any pen option to restore that field\&. Supply -label and -followlabel separately\&.
-Queries read the normal pen even while selected\&. Unavailable pen fields are omitted\&.
-Use element axis to change X or Y mappings\&. Hiding clears selection for this waveform\&.
-Use element hide or element show for batch visibility changes\&.
-.PP
-Omit settings to read all available options\&. Give one switch to read its value\&.
-.PP
-\fBReturn value\fR
-.PP
-A dictionary with dash-prefixed keys, one value, or an empty string after editing\&.
-.PP
-.RS -4n
-\fBelement dragcancel\fR (::commandReference::public)
-.RE
-.PP
-Discard a move preview without changing selection\&.
-.RS 4n
-\fBelement dragcancel\fP \fIplot\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.RE
-.PP
-.RS -4n
-\fBelement draginfo\fR (::commandReference::public)
-.RE
-.PP
-Return the pending or active drag state, elements and track, or empty when idle\&.
-.RS 4n
-\fBelement draginfo\fP \fIplot\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.RE
-.PP
-.RS -4n
-\fBelement dragstart\fR (::commandReference::public)
-.RE
-.PP
-Begin a move preview using the selection if it contains the grabbed waveform\&.
-.RS 4n
-\fBelement dragstart\fP \fIplot element\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Cartesian plot title\&.
-.TP
-element
-Visible waveform name\&.
-.RE
-.PP
-.RS -4n
-\fBelement dragto\fR (::commandReference::public)
-.RE
-.PP
-Preview the destination without moving any waveforms\&.
-.RS 4n
-\fBelement dragto\fP \fIplot track\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Cartesian plot title\&.
-.TP
-track
-Existing target in this plot\&.
-.RE
-.PP
-.RS -4n
-\fBelement drop\fR (::commandReference::public)
-.RE
-.PP
-Commit the preview through element move, or discard an invalid drop\&.
-.RS 4n
-\fBelement drop\fP \fIplot\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.RE
-.PP
-.RS -4n
-\fBelement hidden\fR (::commandReference::public)
-.RE
-.PP
-List hidden waveforms in graph enumeration order\&.
-.RS 4n
-\fBelement hidden\fP \fIplot\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Cartesian, polar or Smith plot title\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-Element names whose curves are hidden but whose legend entries remain available\&.
-.PP
-.RS -4n
-\fBelement hide\fR (::commandReference::public)
-.RE
-.PP
-Hide waveforms and remove them from the active selection\&.
-.RS 4n
-\fBelement hide\fP \fIplot ?-elements names?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Cartesian, polar or Smith plot title\&.
-.TP
--elements names
-List of element names\&. Defaults to the selection\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-The legend, data bindings, axes and styles remain available\&. An empty list changes nothing\&.
-.PP
-\fBReturn value\fR
-.PP
-The element names that changed\&.
-.PP
-.RS -4n
-\fBelement identify\fR (::commandReference::public)
-.RE
-.PP
-Return the closest waveform name without changing selection\&.
-.RS 4n
-\fBelement identify\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.TP
-x
-Graph-local horizontal pixel\&.
-.TP
-y
-Graph-local vertical pixel\&.
-.TP
--halo value
-Maximum pixel distance\&.
-.TP
--interpolate value
-Search between samples\&.
-.RE
-.PP
-.RS -4n
-\fBelement info\fR (::commandReference::public)
-.RE
-.PP
-Read element properties\&.
-.RS 4n
-\fBelement info\fP \fIplot element Cartesian elements also report automapx and automapy\&. A false flag pins that scale across trace coordinate changes without fixing the underlying data vector\&.\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.TP
-element
-Element name\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-The xdata and ydata fields are trace paths\&. An empty path indicates that the vector has no known trace
-owner\&. For complex polar or Smith elements xdata is the sweep parameter and ydata is the original waveform\&.
-.PP
-\fBReturn value\fR
-.PP
-A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata\&.
-followaxis is false for a pinned X vector, independent of automatic scale mappings\&.
-Cartesian graphs also report track\&. All three plot types include followlabel, normal pen values
-and explicit overrides\&. Real polar pairs report effective datacoordinates and coordinatepolicy\&.
-Polar and Smith elements report effective angleunits and the separate angleunitpolicy\&.
-Smith elements report z0 and z0policy\&. Complex Smith inputs also report cdataformat
-and cdataformatpolicy\&. Real pairs always describe gamma\&.
-.PP
-.RS -4n
-\fBelement list\fR (::commandReference::public)
-.RE
-.PP
-List element names\&.
-.RS 4n
-\fBelement list\fP \fIplot\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-An element name identifies a plotted waveform within this plot\&. Its displayed label can change
-independently\&.
-.PP
-\fBReturn value\fR
-.PP
-A list of element names in graph enumeration order\&.
-.PP
-.RS -4n
-\fBelement move\fR (::commandReference::public)
-.RE
-.PP
-Move waveforms within a Cartesian graph\&. Only local Y mappings are reassigned\&.
-.RS 4n
-\fBelement move\fP \fIplot -track name ?-elements names?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Destination and source plot title\&.
-.TP
--elements names
-Waveforms to move, defaulting to the current selection\&.
-.TP
--track name
-Existing destination track\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-Names actually moved\&. Elements already there keep their manual axes\&.
-.PP
-.RS -4n
-\fBelement remove\fR (::commandReference::public)
-.RE
-.PP
-Remove elements, defaulting to the current selection\&.
-.RS 4n
-\fBelement remove\fP \fIplot ?-elements names?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.TP
--elements names
-List of element names\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Omitting -elements removes the selection\&. Supplying an empty list removes nothing\&. Unused automatic pens
-are released and source data is preserved\&.
-.PP
-\fBReturn value\fR
-.PP
-An empty string\&.
-.PP
-.RS -4n
-\fBelement reset\fR (::commandReference::public)
-.RE
-.PP
-Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms\&.
-.RS 4n
-\fBelement reset\fP \fIplot ?-elements names?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.TP
--elements names
-Local element names\&. Omit to reset the selection\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-An explicit empty list does nothing\&. All targets must have a trace and an exclusive automatic
-pen\&. Selection, vectors, track and axis assignments are preserved\&.
-.PP
-\fBReturn value\fR
-.PP
-The unique element names reset, in sorted order\&.
-.PP
-.RS -4n
-\fBelement select\fR (::commandReference::public)
-.RE
-.PP
-Replace, extend or toggle the selection\&.
-.RS 4n
-\fBelement select\fP \fIplot elements ?-mode mode?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.TP
-elements
-List of element names\&.
-.TP
--mode mode
-Selection mode\&. Choose from replace, add, toggle\&. Defaults to replace\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-All names are checked before the selection changes\&. Duplicate names are processed once\&.
-Selecting a hidden waveform also restores its visibility\&.
-.PP
-\fBReturn value\fR
-.PP
-The resulting list of selected element names\&.
-.PP
-.RS -4n
-\fBelement selected\fR (::commandReference::public)
-.RE
-.PP
-List selected elements\&.
-.RS 4n
-\fBelement selected\fP \fIplot\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Plot title\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-Selected element names in graph enumeration order\&.
-.PP
-.RS -4n
-\fBelement show\fR (::commandReference::public)
-.RE
-.PP
-Restore hidden waveforms to the normal state without selecting them\&.
-.RS 4n
-\fBelement show\fP \fIplot ?-elements names?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-plot
-Cartesian, polar or Smith plot title\&.
-.TP
--elements names
-List of element names\&. Defaults to all hidden waveforms\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Visible elements keep their selection state\&. An explicit empty list changes nothing\&.
-.PP
-\fBReturn value\fR
-.PP
-The element names that changed\&.
 .PP
 .RS -4n
 \fBmenu\fR (::commandReference::public)
@@ -4870,7 +4239,7 @@ Visible plot title\&.
 .PP
 \fBDescription\fR
 .PP
-Deletes the pane and its plotted elements while retaining their source data\&. Layout constraints protect
+Deletes the pane and its plotted waveforms while retaining their source data\&. Layout constraints protect
 the last docked pane\&.
 .PP
 \fBReturn value\fR
@@ -6191,13 +5560,13 @@ Show an object in the fixed Properties page without changing the tree or wavefor
 .RS 4n
 .TP
 kind
-One of source, rawplot, trace, plot, element or axis\&.
+One of source, rawplot, trace, plot, waveform or axis\&.
 .TP
 target
 Source name, trace path or plot title\&.
 .TP
 member
-RAW plot name for rawplot or an element or axis reference\&.
+RAW plot name for rawplot or a waveform or axis reference\&.
 .TP
 -track track
 Track scope for a local Y axis name\&.
@@ -6774,7 +6143,7 @@ The ensemble supports the following subcommands:
 List the operations available in this command group\&.
 .TP
 \fIadd\fP
-Plot a trace and return its element name or the magnitude and phase pair\&.
+Plot a trace and return its waveform name or the magnitude and phase pair\&.
 .TP
 \fIadddialog\fP
 Choose an independent X vector for one insertion\&. Acceptance submits trace add\&.
@@ -6826,7 +6195,7 @@ An empty string\&.
 \fBtrace add\fR (::commandReference::public)
 .RE
 .PP
-Plot a trace and return its element name or the magnitude and phase pair\&.
+Plot a trace and return its waveform name or the magnitude and phase pair\&.
 .RS 4n
 \fBtrace add\fP \fIplot path ?-track name? ?-xvector path ?-representation mode??\fP
 .br
@@ -6856,7 +6225,7 @@ Independent X trace, also used for the parameter of complex polar and Smith data
 By default uses the associated trace for X and the selected trace for Y\&. The plot assigns shared X and local Y axes
 by quantity and representation\&. Omitting -track selects the first track in display order\&.
 All Cartesian waveforms use automatic display decimation\&. The original samples remain available\&.
-Use element info to query its path in xdata\&. A stale result, incompatible axis or invalid
+Use waveform info to query its path in xdata\&. A stale result, incompatible axis or invalid
 track raises an error\&. The followTrace
 preference reveals a docked destination and leaves keyboard focus in the console when typing there\&.
 .PP
@@ -6870,8 +6239,8 @@ trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 .PP
 \fBReturn value\fR
 .PP
-One local element name for real data or a polar or Smith plot\&. For complex data on Cartesian plots,
-returns two element names in magnitude and phase order\&. Phase uses phaseUnits\&.
+One local waveform name for real data or a polar or Smith plot\&. For complex data on Cartesian plots,
+returns two waveform names in magnitude and phase order\&. Phase uses phaseUnits\&.
 .PP
 .RS -4n
 \fBtrace adddialog\fR (::commandReference::public)
@@ -7057,7 +6426,7 @@ Tcl list containing the calculation source and local result name\&.
 \fBDescription\fR
 .PP
 Both current and stale results can be removed\&. Other snapshots keep their samples\&.
-Use element remove to remove a waveform from a graph while retaining the trace\&.
+Use waveform remove to remove a waveform from a graph while retaining the trace\&.
 .PP
 .RS 4n
 .nf
@@ -7358,7 +6727,7 @@ Track name\&.
 .PP
 \fBDescription\fR
 .PP
-Removes the plotted elements and all generated Y axes\&. Source vectors survive\&. Removing the last
+Removes the plotted waveforms and all generated Y axes\&. Source vectors survive\&. Removing the last
 or a protected track raises an error\&.
 .PP
 \fBReturn value\fR
@@ -7475,7 +6844,7 @@ Cancel the current gesture\&.
 Hide the cursor until mouse motion resumes\&.
 .TP
 \fIclosest\fP
-Return the nearest hit dictionary or empty on a miss\&. Polar hits report angle in the matched element's angleUnits (radians or degrees)\&.
+Return the nearest hit dictionary or empty on a miss\&. Polar hits report angle in the matched waveform's angleUnits (radians or degrees)\&.
 .TP
 \fIcoordinates\fP
 Read axis coordinates and track at a point\&.
@@ -7610,7 +6979,7 @@ Plot title\&.
 .RE
 .PP
 Return the nearest hit dictionary or empty on a miss\&.
-Polar hits report angle in the matched element's angleUnits (radians or degrees)\&.
+Polar hits report angle in the matched waveform's angleUnits (radians or degrees)\&.
 .RS 4n
 \fBview closest\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
 .br
@@ -7978,6 +7347,637 @@ gestures\&.
 \fBReturn value\fR
 .PP
 A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes\&.
+.PP
+.RS -4n
+\fBwaveform\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBwaveform\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIaxis\fP
+Pin one or both Cartesian scales, or restore automatic allocation for each waveform\&.
+.TP
+\fIclear\fP
+Clear the selection\&.
+.TP
+\fIconfigure\fP
+Read or edit a waveform on a Cartesian, polar or Smith plot\&.
+.TP
+\fIdragcancel\fP
+Discard a move preview without changing selection\&.
+.TP
+\fIdraginfo\fP
+Return the pending or active drag state, waveforms and track, or empty when idle\&.
+.TP
+\fIdragstart\fP
+Begin a move preview using the selection if it contains the grabbed waveform\&.
+.TP
+\fIdragto\fP
+Preview the destination without moving any waveforms\&.
+.TP
+\fIdrop\fP
+Commit the preview through waveform move, or discard an invalid drop\&.
+.TP
+\fIhidden\fP
+List hidden waveforms in graph enumeration order\&.
+.TP
+\fIhide\fP
+Hide waveforms and remove them from the active selection\&.
+.TP
+\fIidentify\fP
+Return the closest waveform name without changing selection\&.
+.TP
+\fIinfo\fP
+Read waveform properties\&.
+.TP
+\fIlist\fP
+List waveform names\&.
+.TP
+\fImove\fP
+Move waveforms within a Cartesian graph\&. Only local Y mappings are reassigned\&.
+.TP
+\fIremove\fP
+Remove waveforms, defaulting to the current selection\&.
+.TP
+\fIreset\fP
+Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms\&.
+.TP
+\fIselect\fP
+Replace, extend or toggle the selection\&.
+.TP
+\fIselected\fP
+List selected waveforms\&.
+.TP
+\fIshow\fP
+Restore hidden waveforms to the normal state without selecting them\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBwaveform -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBwaveform -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBwaveform axis\fR (::commandReference::public)
+.RE
+.PP
+Pin one or both Cartesian scales, or restore automatic allocation for each waveform\&.
+.RS 4n
+\fBwaveform axis\fP \fIplot ?-x axis? ?-y axis? ?-waveforms names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-waveforms names
+Waveforms to change\&. Omit for the current selection\&.
+.TP
+-x axis
+Shared X axis name, ID or auto\&.
+.TP
+-y axis
+Local Y axis name, ID or auto\&. Targets must share a track\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Supply at least one dimension\&. Data vectors and omitted mappings remain unchanged\&.
+.PP
+\fBReturn value\fR
+.PP
+Target waveform names, or an empty list when nothing changed\&.
+.PP
+.RS -4n
+\fBwaveform clear\fR (::commandReference::public)
+.RE
+.PP
+Clear the selection\&.
+.RS 4n
+\fBwaveform clear\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Clears the active legend entries and keeps the plotted waveforms\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBwaveform configure\fR (::commandReference::public)
+.RE
+.PP
+Read or edit a waveform on a Cartesian, polar or Smith plot\&.
+.RS 4n
+\fBwaveform configure\fP \fIplot waveform ?option?\fP
+.br
+\fBwaveform configure\fP \fIplot waveform option value ?option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+waveform
+Local waveform name\&.
+.TP
+-angleunits units
+On polar plots and Smith charts, use auto to inherit, or pin radians or degrees\&.
+.TP
+-cdataformat quantity
+Complex Smith traces accept auto, gamma, impedance or admittance\&.
+.TP
+-color color
+Line colour\&.
+.TP
+-dashes pattern
+Up to ten integer lengths from 1 to 255 or an empty list for a solid line\&.
+.TP
+-datacoordinates mode
+For real polar pairs, auto follows the plot, cartesian or polar pins the mode\&.
+.TP
+-fill color
+Symbol fill colour or an empty string for hollow symbols\&.
+.TP
+-followlabel boolean
+Regenerate the label from the Y trace or freeze the current label\&.
+.TP
+-hideplot boolean
+Hide the waveform while retaining its legend entry\&.
+.TP
+-label text
+Use a fixed legend label\&.
+.TP
+-linewidth pixels
+Integer line width from 0 to 32767\&.
+.TP
+-outline color
+Symbol outline colour\&.
+.TP
+-pixels size
+Integer symbol size from 1 to 32767\&.
+.TP
+-symbol name
+Symbol shape or none\&.
+.TP
+-z0 ohms
+Smith reference impedance in positive finite ohms or auto to follow the chart\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use auto for any pen option to restore that field\&. Supply -label and -followlabel separately\&.
+Queries read the normal pen even while selected\&. Unavailable pen fields are omitted\&.
+Use waveform axis to change X or Y mappings\&. Hiding clears selection for this waveform\&.
+Use waveform hide or waveform show for batch visibility changes\&.
+.PP
+Omit settings to read all available options\&. Give one switch to read its value\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with dash-prefixed keys, one value, or an empty string after editing\&.
+.PP
+.RS -4n
+\fBwaveform dragcancel\fR (::commandReference::public)
+.RE
+.PP
+Discard a move preview without changing selection\&.
+.RS 4n
+\fBwaveform dragcancel\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
+\fBwaveform draginfo\fR (::commandReference::public)
+.RE
+.PP
+Return the pending or active drag state, waveforms and track, or empty when idle\&.
+.RS 4n
+\fBwaveform draginfo\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
+\fBwaveform dragstart\fR (::commandReference::public)
+.RE
+.PP
+Begin a move preview using the selection if it contains the grabbed waveform\&.
+.RS 4n
+\fBwaveform dragstart\fP \fIplot waveform\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+waveform
+Visible waveform name\&.
+.RE
+.PP
+.RS -4n
+\fBwaveform dragto\fR (::commandReference::public)
+.RE
+.PP
+Preview the destination without moving any waveforms\&.
+.RS 4n
+\fBwaveform dragto\fP \fIplot track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+track
+Existing target in this plot\&.
+.RE
+.PP
+.RS -4n
+\fBwaveform drop\fR (::commandReference::public)
+.RE
+.PP
+Commit the preview through waveform move, or discard an invalid drop\&.
+.RS 4n
+\fBwaveform drop\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
+\fBwaveform hidden\fR (::commandReference::public)
+.RE
+.PP
+List hidden waveforms in graph enumeration order\&.
+.RS 4n
+\fBwaveform hidden\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian, polar or Smith plot title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Waveform names whose curves are hidden but whose legend entries remain available\&.
+.PP
+.RS -4n
+\fBwaveform hide\fR (::commandReference::public)
+.RE
+.PP
+Hide waveforms and remove them from the active selection\&.
+.RS 4n
+\fBwaveform hide\fP \fIplot ?-waveforms names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian, polar or Smith plot title\&.
+.TP
+-waveforms names
+List of waveform names\&. Defaults to the selection\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The legend, data bindings, axes and styles remain available\&. An empty list changes nothing\&.
+.PP
+\fBReturn value\fR
+.PP
+The waveform names that changed\&.
+.PP
+.RS -4n
+\fBwaveform identify\fR (::commandReference::public)
+.RE
+.PP
+Return the closest waveform name without changing selection\&.
+.RS 4n
+\fBwaveform identify\fP \fIplot x y ?-halo pixels? ?-interpolate boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.TP
+-halo value
+Maximum pixel distance\&.
+.TP
+-interpolate value
+Search between samples\&.
+.RE
+.PP
+.RS -4n
+\fBwaveform info\fR (::commandReference::public)
+.RE
+.PP
+Read waveform properties\&.
+.RS 4n
+\fBwaveform info\fP \fIplot waveform Cartesian waveforms also report automapx and automapy\&. A false flag pins that scale across trace coordinate changes without fixing the underlying data vector\&.\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+waveform
+Waveform name\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+The xdata and ydata fields are trace paths\&. An empty path indicates that the vector has no known trace
+owner\&. For complex polar or Smith waveforms xdata is the sweep parameter and ydata is the original waveform\&.
+.PP
+\fBReturn value\fR
+.PP
+A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata\&.
+followaxis is false for a pinned X vector, independent of automatic scale mappings\&.
+Cartesian graphs also report track\&. All three plot types include followlabel, normal pen values
+and explicit overrides\&. Real polar pairs report effective datacoordinates and coordinatepolicy\&.
+Polar and Smith waveforms report effective angleunits and the separate angleunitpolicy\&.
+Smith waveforms report z0 and z0policy\&. Complex Smith inputs also report cdataformat
+and cdataformatpolicy\&. Real pairs always describe gamma\&.
+.PP
+.RS -4n
+\fBwaveform list\fR (::commandReference::public)
+.RE
+.PP
+List waveform names\&.
+.RS 4n
+\fBwaveform list\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+A waveform name is local to its plot\&. Its displayed label can change
+independently\&.
+.PP
+\fBReturn value\fR
+.PP
+A list of waveform names in graph enumeration order\&.
+.PP
+.RS -4n
+\fBwaveform move\fR (::commandReference::public)
+.RE
+.PP
+Move waveforms within a Cartesian graph\&. Only local Y mappings are reassigned\&.
+.RS 4n
+\fBwaveform move\fP \fIplot -track name ?-waveforms names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Destination and source plot title\&.
+.TP
+-track name
+Existing destination track\&.
+.TP
+-waveforms names
+Waveforms to move, defaulting to the current selection\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Names actually moved\&. Waveforms already there keep their manual axes\&.
+.PP
+.RS -4n
+\fBwaveform remove\fR (::commandReference::public)
+.RE
+.PP
+Remove waveforms, defaulting to the current selection\&.
+.RS 4n
+\fBwaveform remove\fP \fIplot ?-waveforms names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-waveforms names
+List of waveform names\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Omitting -waveforms removes the selection\&. Supplying an empty list removes nothing\&. Unused automatic pens
+are released and source data is preserved\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBwaveform reset\fR (::commandReference::public)
+.RE
+.PP
+Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms\&.
+.RS 4n
+\fBwaveform reset\fP \fIplot ?-waveforms names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+-waveforms names
+Local waveform names\&. Omit to reset the selection\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+An explicit empty list does nothing\&. All targets must have a trace and an exclusive automatic
+pen\&. Selection, vectors, track and axis assignments are preserved\&.
+.PP
+\fBReturn value\fR
+.PP
+The unique waveform names reset, in sorted order\&.
+.PP
+.RS -4n
+\fBwaveform select\fR (::commandReference::public)
+.RE
+.PP
+Replace, extend or toggle the selection\&.
+.RS 4n
+\fBwaveform select\fP \fIplot waveforms ?-mode mode?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+waveforms
+List of waveform names\&.
+.TP
+-mode mode
+Selection mode\&. Choose from replace, add, toggle\&. Defaults to replace\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+All names are checked before the selection changes\&. Duplicate names are processed once\&.
+Selecting a hidden waveform also restores its visibility\&.
+.PP
+\fBReturn value\fR
+.PP
+The resulting list of selected waveform names\&.
+.PP
+.RS -4n
+\fBwaveform selected\fR (::commandReference::public)
+.RE
+.PP
+List selected waveforms\&.
+.RS 4n
+\fBwaveform selected\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Selected waveform names in graph enumeration order\&.
+.PP
+.RS -4n
+\fBwaveform show\fR (::commandReference::public)
+.RE
+.PP
+Restore hidden waveforms to the normal state without selecting them\&.
+.RS 4n
+\fBwaveform show\fP \fIplot ?-waveforms names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian, polar or Smith plot title\&.
+.TP
+-waveforms names
+List of waveform names\&. Defaults to all hidden waveforms\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Visible waveforms keep their selection state\&. An explicit empty list changes nothing\&.
+.PP
+\fBReturn value\fR
+.PP
+The waveform names that changed\&.
 
 
 .SH SEE ALSO

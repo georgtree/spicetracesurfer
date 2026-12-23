@@ -57,7 +57,7 @@ namespace eval ::spicetracesurfer::gui {
         | Information                         | Owner          | Examples                                          |
         |-------------------------------------|----------------|---------------------------------------------------|
         | Current rendering values            | RBC            | Axis limits, scale, title, pen colour and width   |
-        | Current graph relationships         | RBC            | Track margins, element axes, vectors and pens     |
+        | Current graph relationships         | RBC            | Track margins, waveform axes, vectors and pens    |
         | Application identity and lifetime   | PlotWindow     | Public name, allocation kind, creation serial     |
         | Styling and allocation intent       | PlotWindow     | Quantity key, title following, explicit overrides |
 
@@ -76,12 +76,12 @@ namespace eval ::spicetracesurfer::gui {
         Read the displayed title from RBC. Comparing it with that snapshot protects a title changed
         directly through RBC from being overwritten during a rename or automatic cleanup.
 
-        `ElementOverrides` maps a local element name to the fields explicitly set by the user.
+        `WaveformOverrides` maps a local waveform name to the fields explicitly set by the user.
         A missing entry means that the label, pen, coordinate mode and angle units follow their defaults.
         On a polar plot or Smith chart, `angleunits` pins the angle unit and `datacoordinates` pins the mode for
-        a real pair. Smith charts also track `z0` for all elements and `cdataformat` for complex
+        a real pair. Smith charts also track `z0` for all waveforms and `cdataformat` for complex
         samples. Each override can match the current plot setting and remain independent.
-        RBC owns the effective values. The normal pen name `autoN` already encodes the palette slot. Read the pen from the element and the
+        RBC owns the effective values. The normal pen name `autoN` already encodes the palette slot. Read the pen from the waveform and the
         values from that pen, including during selection. A user may deliberately choose the current
         automatic colour, so comparing colours cannot recover that intent. Theme changes skip pinned
         fields. Deletion drops the entry before the name can be reused. Read the explicitly overridden
@@ -96,10 +96,30 @@ namespace eval ::spicetracesurfer::gui {
         call `::app::plot` from other namespaces. Use `::trace` for Tcl's built-in variable tracing command.
         Pass `-- -help` if a single positional name is literally `-help`.
 
+        A **trace** belongs to a data source. A **waveform** is one plotted instance with its own
+        label, style, selection and axis mappings. Use `trace add` to plot a trace and `waveform`
+        to inspect or edit the result. Plotting the same trace twice gives two independent waveforms.
+        Removing one leaves the other and the source trace intact.
+
+        ```tcl
+        set p {Plot 1}
+        set path [list [data open test/tran.raw] plot0 v(vdd)]
+        set first [trace add $p $path]
+        set second [trace add $p $path]
+        waveform configure $p $first -label Original
+        session properties waveform $p $second
+        waveform remove $p -waveforms [list $first]
+        ```
+
+        When migrating older scripts and recordings, update the plotted-object command group to
+        `waveform`, the batch switch to `-waveforms` and the Properties target to `waveform`.
+        Drag and plot event dictionaries use `waveform` and `waveforms`. Keep data paths, local
+        names such as `line1`, labels and direct RBC calls unchanged.
+
         Commands use visible source, tab and pane names. After a rename, use the returned name in subsequent
         calls. A trace path is a Tcl list of source, optional RAW plot and local trace name. Use `list` to
         construct it even when a name contains whitespace, brackets or a middle dot. The `xdata` and `ydata`
-        fields of `element info` use the same representation. Track, axis and element names are local to a plot.
+        fields of `waveform info` use the same representation. Track, axis and waveform names are local to a plot.
         A query returns Tcl values suitable for another command. No script needs to parse a waveform label.
 
         Run this example from the repository root in a fresh application console, or save it and use
@@ -113,13 +133,13 @@ namespace eval ::spicetracesurfer::gui {
         set scope [plot add -relative $first -type graph -side bottom]
         set second [track add $scope]
         set waveform [trace add $scope [list $raw plot0 v(vdd)] -track $second]
-        element select $scope [list $waveform]
-        element info $scope $waveform
+        waveform select $scope [list $waveform]
+        waveform info $scope $waveform
         ```
 
         - `data`, `rawplot` and `trace` inspect the live data tree. Use `trace list $raw -rawplot plot0`
           for RAW data and `trace list $csv` for columns. File opening uses the same duplicate-file handling
-          as the menu. Removing elements or tracks leaves source data available.
+          as the menu. Removing waveforms or tracks leaves source data available.
         - `panel layout` and `tab layout [tab current]` describe docked panes as nested dictionaries.
           A leaf contains its title. A split contains its orientation, proportions and ordered children.
           Use `plot list -state floating` or `plot list -state hidden` for detached plots. Their `plot info`
@@ -130,7 +150,7 @@ namespace eval ::spicetracesurfer::gui {
         - `prefs set -plotGrid on` updates following plots. `plot configure $scope -plotgrid off` makes a local
           edit. Use `plot reset $scope` to copy the current defaults once or `plot inherit $scope true`
           to follow future changes. `prefs get` returns all settings, including startup-only options.
-        - `axis list`, `track list` and `element list` take a plot title. Supply a local name as the next
+        - `axis list`, `track list` and `waveform list` take a plot title. Supply a local name as the next
           argument to the corresponding `info` operation. `view get` returns a dictionary accepted by
           `view set`. Navigation shares history with the toolbar. Use `plot export` for file output.
 
@@ -139,19 +159,19 @@ namespace eval ::spicetracesurfer::gui {
         Use the public commands to exercise a workflow without generating pointer events.
         Tests of actual bindings should still send the event. A menu or dropdown command is
         transient. When its callback makes a change, the normal action records that change once.
-        For example, invoking **Hide** records `element hide` and omits menu navigation.
+        For example, invoking **Hide** records `waveform hide` and omits menu navigation.
         Within `::app`, use `::menu` to create a native Tk menu.
 
-        | Surface            | Inspect                               | Operate                                             |
-        |--------------------|---------------------------------------|-----------------------------------------------------|
-        | Keyboard           | `session focus`                       | `data activate`, `panel focus`, `plot focus`        |
-        | Tree drag          | `data draginfo`                       | `data dragcancel`                                   |
-        | Waveform drag      | `element draginfo`                    | `element dragstart`, `dragto`, `drop`, `dragcancel` |
-        | Cartesian tracks   | `track identify`, `track separator`   | `track sashpos`, `track view`                       |
-        | Popup menu         | `menu posted`, `menu entries`         | `menu post`, `menu invoke`, `menu close`            |
-        | Choice editor      | `dropdown info`                       | `dropdown post`, `step`, `accept`, `close`          |
-        | Selection list     | `dialog active`, `dialog view`        | `dialog activate`, `dialog see`                     |
-        | Console            | `console cursor`, `console yview`     | `console see`, `console complete`                   |
+        | Surface            | Inspect                               | Operate                                              |
+        |--------------------|---------------------------------------|------------------------------------------------------|
+        | Keyboard           | `session focus`                       | `data activate`, `panel focus`, `plot focus`         |
+        | Tree drag          | `data draginfo`                       | `data dragcancel`                                    |
+        | Waveform drag      | `waveform draginfo`                   | `waveform dragstart`, `dragto`, `drop`, `dragcancel` |
+        | Cartesian tracks   | `track identify`, `track separator`   | `track sashpos`, `track view`                        |
+        | Popup menu         | `menu posted`, `menu entries`         | `menu post`, `menu invoke`, `menu close`             |
+        | Choice editor      | `dropdown info`                       | `dropdown post`, `step`, `accept`, `close`           |
+        | Selection list     | `dialog active`, `dialog view`        | `dialog activate`, `dialog see`                      |
+        | Console            | `console cursor`, `console yview`     | `console see`, `console complete`                    |
 
         **Menus.** Post a visible target, then pass a Tcl list of exact labels to inspect a
         submenu or invoke an action. A row dictionary contains `index`, `type`, `label`, `state`
@@ -405,18 +425,18 @@ namespace eval ::spicetracesurfer::gui {
         ### Reading and editing settings
 
         Use `console configure`, `data column`, `plot configure`, `track configure`, `axis configure`,
-        `element configure` and `view crosshairs` in three forms.
+        `waveform configure` and `view crosshairs` in three forms.
         Supply the target alone for a dictionary, add one exact switch for its value, or provide
         option/value pairs to edit. An explicit empty value counts as a value. For example, on a
         Cartesian plot with at least one waveform, the following commands read the current settings.
 
         ```tcl
         set p [lindex [plot list] 0]
-        set e [lindex [element list $p] 0]
+        set e [lindex [waveform list $p] 0]
         set settings [plot configure $p]
         set grid [dict get $settings -plotgrid]
-        set label [element configure $p $e -label]
-        set colour [element configure $p $e -color]
+        set label [waveform configure $p $e -label]
+        set colour [waveform configure $p $e -color]
         set minimum [axis configure $p x -min]
         set halo [view crosshairs $p -halo]
         ```
@@ -647,8 +667,8 @@ namespace eval ::spicetracesurfer::gui {
         session properties trace {tran.raw plot0 v(vdd)}
         session properties plot {Plot 1}
         set line [trace add {Plot 1} {tran.raw plot0 v(vdd)}]
-        session properties element {Plot 1} $line
-        session properties axis {Plot 1} [dict get [element info {Plot 1} $line] mapy]
+        session properties waveform {Plot 1} $line
+        session properties axis {Plot 1} [dict get [waveform info {Plot 1} $line] mapy]
         ```
 
         Scroll horizontally to read long values. Edit Axis to choose a compatible trace or select
@@ -682,8 +702,8 @@ namespace eval ::spicetracesurfer::gui {
         | Trace      | Calculation name, axis and complex X representation    | `trace rename`, `trace axis`                    |
         | Plot       | Title, inheritance, legend, grid and label settings    | `plot rename`, `plot inherit`, `plot configure` |
         | Plot       | Crosshair mode, closest format and search options      | `view crosshairs`                               |
-        | Element    | Legend label, visibility, line and symbol style        | `element configure`                             |
-        | Element    | Selection, shared X axis and track Y axis              | `element select`, `element axis`                |
+        | Waveform   | Legend label, visibility, line and symbol style        | `waveform configure`                            |
+        | Waveform   | Selection, shared X axis and track Y axis              | `waveform select`, `waveform axis`              |
         | Axis       | Name, title, scale, limits, visibility and ticks       | `axis rename`, `axis configure`                 |
 
         The session stores object identity and resolves names at the time of each edit. Plot windows
@@ -742,7 +762,7 @@ namespace eval ::spicetracesurfer::gui {
         ```
 
         Invalid edits raise a Tcl error and leave the editor open for correction. The recorder
-        captures only the underlying mutation, such as `plot configure` or `element reset`.
+        captures only the underlying mutation, such as `plot configure` or `waveform reset`.
         Use those commands directly for scripts that should run independently of the Inspector.
 
         To support another target, add its public address to `session properties`, resolve the current
@@ -755,11 +775,11 @@ namespace eval ::spicetracesurfer::gui {
         target. The button appears for plots, editable axes and waveforms on all three plot types.
         The inspector stays on the same target even if the selection changes.
 
-        | Target   | Command         | Restored settings                               | Preserved state                            |
-        |----------|-----------------|-------------------------------------------------|--------------------------------------------|
-        | Plot     | `plot reset`    | Session plot preferences and crosshair defaults | Name, inheritance flag, axes and waveforms |
-        | Element  | `element reset` | Label, pen, visibility and coordinate policy   | Selection, vectors, axes and track         |
-        | Axis     | `axis reset`    | Title, tick appearance, direction, linear range | Name, placement, kind and quantity key     |
+        | Target   | Command          | Restored settings                               | Preserved state                            |
+        |----------|------------------|-------------------------------------------------|--------------------------------------------|
+        | Plot     | `plot reset`     | Session plot preferences and crosshair defaults | Name, inheritance flag, axes and waveforms |
+        | Waveform | `waveform reset` | Label, pen, visibility and coordinate policy    | Selection, vectors, axes and track         |
+        | Axis     | `axis reset`     | Title, tick appearance, direction, linear range | Name, placement, kind and quantity key     |
 
         **Graph preferences · Reset to global preferences** still applies the current defaults once.
         Use **Follow global preferences** to resume inheritance. Plot reset leaves explicit waveform
@@ -777,11 +797,11 @@ namespace eval ::spicetracesurfer::gui {
         set p {Plot 1}
         set a [trace add $p {tran.raw plot0 v(vdd)}]
         set b [trace add $p {tran.raw plot0 v(vdd)}]
-        element configure $p $a -label Supply -color red
-        element configure $p $b -linewidth 5
-        element select $p [list $a $b]
-        element reset $p
-        element reset $p -elements [list $a]
+        waveform configure $p $a -label Supply -color red
+        waveform configure $p $b -linewidth 5
+        waveform select $p [list $a $b]
+        waveform reset $p
+        waveform reset $p -waveforms [list $a]
         axis reset $p Voltage
         plot reset $p
         ```
@@ -793,7 +813,7 @@ namespace eval ::spicetracesurfer::gui {
         Reset never deletes or reallocates an axis.
 
         The session resolves the pinned target when the button is pressed. The waveform menu and
-        command share ResetElements. It checks all trace owners and pen assignments before writing,
+        command share ResetWaveforms. It checks all trace owners and pen assignments before writing,
         keeps rollback values only during the edit and clears override metadata after success.
         A missing trace, shared pen or externally named pen rejects the batch. The recorder stores
         explicit waveform names once, so replay does not depend on the selection.
@@ -838,15 +858,15 @@ namespace eval ::spicetracesurfer::gui {
         **Selected waveforms · Hide** hides all active curves. Their legend entries remain
         available. Open **Selected waveforms · Show hidden** to restore one curve or choose
         **Show all**. The submenu works with an empty selection. Each entry includes the
-        element name so identical labels on different tracks remain distinguishable.
+        waveform name so identical labels on different tracks remain distinguishable.
 
         | Command            | Default targets      | Result                                    |
         |--------------------|----------------------|-------------------------------------------|
-        | `element hide`     | Selected waveforms   | Names of newly hidden waveforms           |
-        | `element show`     | All hidden waveforms | Names restored to normal                  |
-        | `element hidden`   | Entire plot          | Hidden names in graph enumeration order   |
+        | `waveform hide`    | Selected waveforms   | Names of newly hidden waveforms           |
+        | `waveform show`    | All hidden waveforms | Names restored to normal                  |
+        | `waveform hidden`  | Entire plot          | Hidden names in graph enumeration order   |
 
-        Supply `-elements` to target a list of local names, including names from multiple tracks.
+        Supply `-waveforms` to target a list of local names, including names from multiple tracks.
         An explicit empty list changes nothing. The entire list is checked before the first edit.
         A visible waveform keeps its selection when included in a show request. Selecting a hidden
         waveform explicitly makes it visible and active. The graph retains the vectors, pen, axes
@@ -856,14 +876,14 @@ namespace eval ::spicetracesurfer::gui {
         set p [lindex [plot list] 0]
         set source [data open test/tran.raw]
         set e [trace add $p [list $source plot0 v(vdd)]]
-        element select $p [list $e]
-        element hide $p
-        set hidden [element hidden $p]
-        element show $p -elements $hidden
+        waveform select $p [list $e]
+        waveform hide $p
+        set hidden [waveform hidden $p]
+        waveform show $p -waveforms $hidden
         ```
 
-        The Inspector's **Hide waveform** field uses `element configure` with `-hideplot`.
-        That option is also available on polar plots and Smith charts. Use `element hidden` to find hidden
+        The Inspector's **Hide waveform** field uses `waveform configure` with `-hideplot`.
+        That option is also available on polar plots and Smith charts. Use `waveform hidden` to find hidden
         waveforms even when the plot legend itself is switched off.
 
 
@@ -883,26 +903,26 @@ namespace eval ::spicetracesurfer::gui {
         ```tcl
         set p {Plot 1}
         set target [track add $p]
-        element move $p -track $target -elements {line1 line2}
-        element move $p -track track1
+        waveform move $p -track $target -waveforms {line1 line2}
+        waveform move $p -track track1
         ```
 
-        Omit `-elements` to use the selection. The return value lists the waveforms that moved.
+        Omit `-waveforms` to use the selection. The return value lists the waveforms that moved.
         Each keeps its name, pen, label, visibility, selection, X vector and shared X mapping.
         The destination supplies an automatic Y scale for each moved waveform. Waveforms already
         there keep their manual mappings. The recorder stores only changed names and the target.
 
         Use the interface commands to preview a move without synthesising pointer events.
-        `element draginfo` returns an empty dictionary when idle. During a gesture it reports
-        `state` (pending or dragging), `element`, `elements` and the candidate `track`.
-        `element dragstart` enters the dragging state directly. Use `element dragcancel` to
-        discard the preview or `element drop` to submit the same move as the menu.
+        `waveform draginfo` returns an empty dictionary when idle. During a gesture it reports
+        `state` (pending or dragging), `waveform`, `waveforms` and the candidate `track`.
+        `waveform dragstart` enters the dragging state directly. Use `waveform dragcancel` to
+        discard the preview or `waveform drop` to submit the same move as the menu.
 
         ```tcl
-        element dragstart $p line1
-        element dragto $p $target
-        element draginfo $p
-        element drop $p
+        waveform dragstart $p line1
+        waveform dragto $p $target
+        waveform draginfo $p
+        waveform drop $p
         ```
 
         #### Waveform properties
@@ -917,7 +937,7 @@ namespace eval ::spicetracesurfer::gui {
         label to regenerate it immediately. Turn it off to freeze the current text. Enter `auto` in
         a pen field or choose it in Symbol to resume automatic styling for that field. Line colour,
         symbol outline and symbol fill are independent. The inspector omits the internal pen name
-        and override list. Use `element info` to query `pen` and `overrides`.
+        and override list. Use `waveform info` to query `pen` and `overrides`.
         The inspector edits one existing automatic pen. A shared pen or an externally named pen
         cannot be restyled through this command.
 
@@ -927,14 +947,14 @@ namespace eval ::spicetracesurfer::gui {
         data open test/tran.raw
         set p {Plot 1}
         set e [trace add $p {tran.raw plot0 v(vdd)}]
-        element configure $p $e -label Supply -color #2979ff -linewidth 3 -dashes {6 3}
-        element configure $p $e -symbol circle -pixels 7 -outline #2979ff -fill {}
-        element configure $p $e -followlabel true -color auto
-        element info $p $e
+        waveform configure $p $e -label Supply -color #2979ff -linewidth 3 -dashes {6 3}
+        waveform configure $p $e -symbol circle -pixels 7 -outline #2979ff -fill {}
+        waveform configure $p $e -followlabel true -color auto
+        waveform info $p $e
         ```
 
-        The inspector calls `element configure` through the session. The command resolves the plot
-        and calls ConfigureElement. Only the successful command enters the recording. Automatic
+        The inspector calls `waveform configure` through the session. The command resolves the plot
+        and calls ConfigureWaveform. Only the successful command enters the recording. Automatic
         restyling and label refreshes add no commands and leave plot inheritance unchanged.
 
         ### Embedded console settings
@@ -1089,11 +1109,11 @@ namespace eval ::spicetracesurfer::gui {
         ```tcl
         set p {Plot 1}
         set point [view coordinates $p 180 120]
-        set hit [element identify $p 180 120 -halo 10 -interpolate true]
+        set hit [waveform identify $p 180 120 -halo 10 -interpolate true]
         if {$hit ne {}} {
-            element select $p [list $hit] -mode toggle
+            waveform select $p [list $hit] -mode toggle
         } else {
-            element clear $p
+            waveform clear $p
         }
         view crosshairs $p -mode current
         view cursor $p 180 120
@@ -1101,7 +1121,7 @@ namespace eval ::spicetracesurfer::gui {
         view clearcursor $p
         ```
 
-        Select by resolved element name to keep recordings independent of plot size. A manual
+        Select by resolved waveform name to keep recordings independent of plot size. A manual
         cursor uses the existing mode and marker styles without moving the system pointer. Motion
         or a mode change returns control to the mouse. Info reports the nearest hit for closest
         mode. Cursor placement and clearing are transient, unlike crosshair configuration.
@@ -1197,7 +1217,7 @@ namespace eval ::spicetracesurfer::gui {
         | `impedance`    | Impedance Z in ohms       | (Z − Z₀) / (Z + Z₀)         |
         | `admittance`   | Admittance Y in siemens   | (1 − Y Z₀) / (1 + Y Z₀)     |
 
-        A complex trace creates one element and retains its X axis as the sweep parameter.
+        A complex trace creates one waveform and retains its X axis as the sweep parameter.
         Two real vectors always supply Γ. Choose `cartesian` for real and imaginary parts or
         `polar` for angle and magnitude. Set `smithDataCoordinates` (initially `cartesian`) and
         `smithAngleUnits` (initially `radians`) under Preferences · Plots. Smith angle units
@@ -1206,24 +1226,24 @@ namespace eval ::spicetracesurfer::gui {
 
         Set `smithGrid`, `smithDataFormat` and `smithZ0` in Preferences under Plots. Use the plot
         Inspector for a local change, including the reference impedance `-z0` (positive finite
-        ohms, initially 50). The element Inspector accepts `auto` to follow the chart or a local
+        ohms, initially 50). The waveform Inspector accepts `auto` to follow the chart or a local
         value for each applicable setting. For Γ input, changing Z₀ affects physical readouts
         only. For Z and Y input it also changes the plotted Γ. `view closest` uses the matched
-        element's Z₀ and reports Γ and the impedance and admittance where defined.
+        waveform's Z₀ and reports Γ and the impedance and admittance where defined.
 
         ```tcl
         prefs set -smithDataCoordinates polar -smithAngleUnits degrees
         set chart [plot add -type smith]
         plot configure $chart -smithgrid admittance -cdataformat impedance -z0 50
         set line [trace add $chart {ac.raw plot0 zin}]
-        element configure $chart $line -z0 75
-        element configure $chart $line -z0 auto
+        waveform configure $chart $line -z0 75
+        waveform configure $chart $line -z0 auto
         ```
 
         Changing either Smith preference updates following Smith charts only. Polar plots use
         `polarDataCoordinates` and `polarAngleUnits` independently. Both plot types expose
-        `-datacoordinates` and `-angleunits` on plots and applicable elements. An explicit
-        element override survives a preference change. Use `auto` to follow the plot again.
+        `-datacoordinates` and `-angleunits` on plots and applicable waveforms. An explicit
+        waveform override survives a preference change. Use `auto` to follow the plot again.
         Plot reset and `plot inherit $chart true` resolve the latest defaults for that plot type.
 
         #### Polar coordinates for real pairs
@@ -1233,14 +1253,14 @@ namespace eval ::spicetracesurfer::gui {
         to make a local change. As with other local plot settings, this disables preference inheritance
         for the whole plot. Each waveform can still follow its plot or use an explicit override.
 
-        | Element setting | X vector              | Y vector               |
-        |-----------------|-----------------------|------------------------|
-        | `auto`          | Follow the plot mode  | Follow the plot mode   |
-        | `cartesian`     | Real component        | Imaginary component    |
-        | `polar`         | Angle in chosen units | Radius                 |
+        | Waveform setting | X vector              | Y vector               |
+        |------------------|-----------------------|------------------------|
+        | `auto`           | Follow the plot mode  | Follow the plot mode   |
+        | `cartesian`      | Real component        | Imaginary component    |
+        | `polar`          | Angle in chosen units | Radius                 |
 
-        The initial plot mode is `cartesian`. The element inspector displays the policy. A single
-        switch query returns that same policy. Use `element info` to inspect the current RBC mode.
+        The initial plot mode is `cartesian`. The waveform inspector displays the policy. A single
+        switch query returns that same policy. Use `waveform info` to inspect the current RBC mode.
         An explicit value remains pinned even if the plot currently uses the same mode.
 
         ```tcl
@@ -1248,10 +1268,10 @@ namespace eval ::spicetracesurfer::gui {
         set p [plot add -type polar]
         set raw [data open test/tran.raw]
         set e [trace add $p [list $raw plot0 v(vdd)]]
-        element configure $p $e -datacoordinates cartesian
+        waveform configure $p $e -datacoordinates cartesian
         plot configure $p -datacoordinates polar
-        element configure $p $e -datacoordinates auto
-        dict get [element info $p $e] datacoordinates
+        waveform configure $p $e -datacoordinates auto
+        dict get [waveform info $p $e] datacoordinates
         plot inherit $p true
         ```
 
@@ -1259,23 +1279,23 @@ namespace eval ::spicetracesurfer::gui {
 
         **Polar angle units** in Preferences · Plots defaults to `radians`. Choose `degrees` for
         angles such as 90 or 180. Set a plot default through **Graph preferences · Angle units**
-        or the plot inspector. An element can inherit with `auto` or pin either unit independently
-        of its coordinate mode. Resetting an element clears both overrides.
+        or the plot inspector. A waveform can inherit with `auto` or pin either unit independently
+        of its coordinate mode. Resetting a waveform clears both overrides.
 
         With `-datacoordinates polar`, RBC interprets X in the selected units and Y as radius.
         Changing units reinterprets existing samples in place. Cartesian pairs and complex waveforms
         keep their geometry. Complex waveforms retain their sweep parameter and have no coordinate
-        mode selector. All three input forms use the element's units for `view closest`. Read
+        mode selector. All three input forms use the waveform's units for `view closest`. Read
         `angleUnits` alongside `angle` on the returned hit. Explicit crosshair display formats
         still select their own units.
 
         ```tcl
         prefs set -polarAngleUnits degrees
         plot configure $p -angleunits radians
-        element configure $p $e -angleunits degrees
-        element configure $p $e -angleunits auto
-        element configure $p $e -angleunits
-        dict get [element info $p $e] angleunits
+        waveform configure $p $e -angleunits degrees
+        waveform configure $p $e -angleunits auto
+        waveform configure $p $e -angleunits
+        dict get [waveform info $p $e] angleunits
         ```
 
         `phaseUnits` controls generation of phase samples. `polarAngleUnits` controls how polar
@@ -1284,17 +1304,17 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Plotting complex traces
 
-        Dropping a complex waveform, choosing **Add to graph** or running `trace add` on a Cartesian
+        Dropping a complex trace, choosing **Add to graph** or running `trace add` on a Cartesian
         graph plots linear magnitude and principal phase on the requested track.
-        The returned list contains the two element names in that order. Real input still returns one
-        name. Polar and Smith plots take the original complex waveform as one element.
+        The returned list contains the two waveform names in that order. Real input still returns one
+        name. Polar and Smith plots take the original complex trace as one waveform.
         Recording keeps the original single command.
 
         ```tcl
         set source [data open test/ac_multiplot.raw]
         set path [list $source plot0 v(1)]
         lassign [trace add {Plot 1} $path] magnitude phase
-        set item [element info {Plot 1} $magnitude]
+        set item [waveform info {Plot 1} $magnitude]
         trace info [dict get $item xdata]
         trace info [dict get $item ydata]
         evaluate {derive kHz {[trace results {real(ac_multiplot.raw plot0 frequency)}] / 1000}}
@@ -1307,23 +1327,23 @@ namespace eval ::spicetracesurfer::gui {
         from the same RAW plot reuses it. A different plot has its own frequency trace.
 
         Real Y data with a complex RAW frequency axis uses the same calculation for X and adds
-        just one element. The input retains its original axis. Inspect `element info` to see the
+        just one waveform. The input retains its original axis. Inspect `waveform info` to see the
         actual plotted coordinates. Evaluator reads of the original frequency retain both components.
         Real axes require no conversion. For another complex axis, choose its real part, imaginary
         part, linear magnitude or phase in **Change axis...** or the Properties editor.
 
-        A complex polar element uses the real and imaginary parts of each sample as its Cartesian
+        A complex polar waveform uses the real and imaginary parts of each sample as its Cartesian
         coordinates. Its sweep is the associated real axis or the chosen projection of a complex
         axis. RBC receives the original vector through `-cdata` and the sweep through `-param`.
-        The `param` value from `view closest` identifies the sweep position. In `element info`,
-        `xdata` identifies the sweep trace and `ydata` identifies the complex waveform. A polar
+        The `param` value from `view closest` identifies the sweep position. In `waveform info`,
+        `xdata` identifies the sweep trace and `ydata` identifies the complex trace. A polar
         plot alone does not generate a magnitude and phase pair.
 
         ```tcl
         set polar [plot add -type polar]
         set line [trace add $polar $path]
         trace axis $path [list $source plot0 v(2)] -representation mag
-        element info $polar $line
+        waveform info $polar $line
         trace axis $path default
         ```
 
@@ -1343,8 +1363,8 @@ namespace eval ::spicetracesurfer::gui {
         ```
 
         For complex Y data, both Cartesian projections use the chosen X vector. A complex polar
-        or Smith element uses it as its sweep parameter. The original trace and the default axes
-        of its calculated projections keep their associations. Read `xdata` in `element info`
+        or Smith waveform uses it as its sweep parameter. The original trace and the default axes
+        of its calculated projections keep their associations. Read `xdata` in `waveform info`
         to find the effective coordinate. `followaxis` is false for a pinned copy, even when X
         equalled the configured axis at insertion. A compatible reload reconnects the binding.
         Losing the chosen input or reloading unequal sample counts removes the affected waveform.
@@ -1371,7 +1391,7 @@ namespace eval ::spicetracesurfer::gui {
         ```tcl
         prefs set -phaseUnits radians
         lassign [trace add {Plot 1} $path] magnitude phase
-        set result [dict get [element info {Plot 1} $phase] ydata]
+        set result [dict get [waveform info {Plot 1} $phase] ydata]
         dict get [trace info $result] phaseunits
         prefs set -phaseUnits degrees
         ```
@@ -1391,7 +1411,7 @@ namespace eval ::spicetracesurfer::gui {
         Stored names wrap the full Tcl list path in `real(...)`, `imag(...)`, `mag(...)`, `ph(...)` or `phRad(...)`. The full
         legend shows `calculation · mag(ac_multiplot.raw · plot0 · v(1))`. Plot and short labels
         show `mag(plot0 · v(1))` and `mag(v(1))`. Occupied names get a suffix starting at `#2`.
-        Use the element's `xdata` and `ydata` paths for scripts when names collide.
+        Use the waveform's `xdata` and `ydata` paths for scripts when names collide.
 
         Repeated additions reuse current results by input identity, operation and phase units. Renaming an input
         updates automatic names. A manual rename keeps its chosen name and ordinary label formatting.
@@ -1405,7 +1425,7 @@ namespace eval ::spicetracesurfer::gui {
         passed to `publish` or a vector command saved before `derive` carries no history of its own.
 
         A successful reload (even with unchanged names or sample counts) or removal marks dependent
-        calculations **Stale** in the tree and removes their plotted elements. Renaming a source or
+        calculations **Stale** in the tree and removes their plotted waveforms. Renaming a source or
         failing to read a replacement file leaves results current. A surviving axis keeps its path for
         inspection. A missing axis leaves the cell blank.
 
@@ -1418,7 +1438,7 @@ namespace eval ::spicetracesurfer::gui {
         Choose **Rename trace...** on a calculation row or run
         `trace rename {calculation scaled} {scaled output}`. Use `::app::trace rename` in the evaluator
         context. File traces keep their imported names. Both stale and current results accept a nonblank
-        name unique within the calculation source. The same vector, axis associations and plotted elements
+        name unique within the calculation source. The same vector, axis associations and plotted waveforms
         survive. Use the new name in subsequent expressions, for example `[trace results {scaled output}]`.
         Existing scripts are unchanged.
 
@@ -1541,9 +1561,9 @@ namespace eval ::spicetracesurfer::gui {
         | Track separator drag            | SampleWindow compares native sizes     | track configure                          |
         | Track scrollbar                 | PlotAction submits track view          | None, viewport only                      |
         | Track and manual axis menus     | PlotAction with live names             | track add/remove, axis add/remove/rename |
-        | Ctrl+click and clear selection  | PlotAction with hit test result        | element select or clear                  |
-        | Ctrl+drag or Move to track      | PlotAction with resolved targets       | element move                             |
-        | Selected waveforms menu         | PlotAction with explicit elements      | element axis, reset, hide, show, remove  |
+        | Ctrl+click and clear selection  | PlotAction with hit test result        | waveform select or clear                 |
+        | Ctrl+drag or Move to track      | PlotAction with resolved targets       | waveform move                            |
+        | Selected waveforms menu         | PlotAction with explicit waveforms     | waveform axis, reset, hide, show, remove |
         | Source or result name           | RenameItem from either editor          | data rename or trace rename              |
         | Trace axis                      | SetTraceAxis from dialog or inspector  | trace axis                               |
         | File and calculated result menu | Session callbacks with live paths      | data reload/remove or trace remove       |
@@ -1552,7 +1572,7 @@ namespace eval ::spicetracesurfer::gui {
         | Trace destination or drop       | PlotTrace with resolved destination    | trace add                                |
         | Properties request              | RequestProperties                      | None, inspection only                    |
 
-        Selection toggles record the final selection. Explicit clearing records `element clear`.
+        Selection toggles record the final selection. Explicit clearing records `waveform clear`.
         Hide and show commands record the names that actually changed, even for an implicit
         selection or Show all. A visibility command with no changed targets adds no entry.
         Removing selected waveforms captures their names before deletion. Changes to selection or
@@ -1572,9 +1592,9 @@ namespace eval ::spicetracesurfer::gui {
         For native legend clicks, `SampleWindow` reads the selected and hidden names together.
         Graphtoolbar owns the state. The recorder retains only the preceding snapshot for comparison.
         `RecordLegend` emits visibility changes before any remaining selection change. A click that
-        takes an active waveform to hidden therefore records one `element hide`. Restoring it
-        records `element show` even when the active selection stays empty. A transition directly
-        from hidden to active needs only `element select`. Multiple queued clicks between samples
+        takes an active waveform to hidden therefore records one `waveform hide`. Restoring it
+        records `waveform show` even when the active selection stays empty. A transition directly
+        from hidden to active needs only `waveform select`. Multiple queued clicks between samples
         reproduce the final state.
 
         Graphtoolbar queues navigation, legend and crosshair notifications. On
@@ -1594,7 +1614,7 @@ namespace eval ::spicetracesurfer::gui {
 
         Suppose the source is named `tran.raw`, its RAW plot is `plot0`, and the destination is an existing
         track named `track2` in `Plot 1`. Dropping the waveform, choosing the same destination in the tree
-        menu and typing the following command all create the same element.
+        menu and typing the following command all create the same waveform.
 
         ```tcl
         trace add {Plot 1} {tran.raw plot0 v(vdd)} -track track2
@@ -1614,14 +1634,14 @@ namespace eval ::spicetracesurfer::gui {
         4. **Resolve and validate.** The `trace add` handler parses the public arguments, looks up the
            trace and plot, checks the track and associated axis, and calls `PlotsPanel addTrace`.
            For complex coordinates, `Session PlotProjections` requests each needed projection from
-           the evaluator. The evaluator resolves the real sweep, then `PlotWindow addElement` selects
+           the evaluator. The evaluator resolves the real sweep, then `PlotWindow addWaveform` selects
            the RBC vector options. All insertions belong to one recording operation.
         5. **Update the plot.** The panel locates the owning `PlotWindow`. Its `addTrace` builds the label
-           and passes both traces to `addElement`, which obtains the vectors, selects both scales
-           and creates the pen and RBC element. The panel handles `<<PlotWindowTraceAdded>>` according to
+           and passes both traces to `addWaveform`, which obtains the vectors, selects both scales
+           and creates the pen and RBC waveform. The panel handles `<<PlotWindowTraceAdded>>` according to
            the followTrace preference. The session supplies the focus exception for console input.
         6. **Finish the command.** On success, `Execute` appends one command while recording and returns
-           the element name or ordered pair. On error, it propagates the error without appending the command. In either
+           the waveform name or ordered pair. On error, it propagates the error without appending the command. In either
            case the recording guard is released and the baseline refreshed. `GuiAction` reports the error
            once at the GUI boundary. The drag handler restores the cursor in its own cleanup.
            Saving the successful operation produces this script line.
@@ -1900,7 +1920,7 @@ namespace eval ::spicetracesurfer::gui {
         Choose **Screen renderer** on the Plots page of Preferences. For a single plot, use
         **Graph preferences** · **Renderer** or edit **Renderer** in the Inspector.
         The choice applies to the whole graph, including every track. Cartesian, polar and
-        Smith plots all support the same presets. The graph, its elements and its current
+        Smith plots all support the same presets. The graph, its waveforms and its current
         view stay in place when the renderer changes.
 
         | Preset          | Screen rendering behaviour                                      |
@@ -1955,7 +1975,7 @@ namespace eval ::spicetracesurfer::gui {
         current settings, including local edits made while inheritance is disabled.
 
         PlotsPanel resolves the separate Smith and polar defaults through `GraphPreferenceOption`
-        for creation, propagation, reset and resuming inheritance. PlotWindow and element overrides
+        for creation, propagation, reset and resuming inheritance. PlotWindow and waveform overrides
         use the same `-datacoordinates` and `-angleunits` switches for both plot types.
 
         Keep the configured preferences in `GraphPreferences` alongside the inheritance flag.
@@ -2015,7 +2035,7 @@ namespace eval ::spicetracesurfer::gui {
         A direct change to `-name` emits no notification. Call `$plotsPanel refreshTraceLabels $source` to
         refresh one source or omit the argument for all labels. Each refresh uses a temporary Y vector index.
         It preserves fixed labels and unknown vectors. Direct RBC edits do not pin a label. Independent
-        X vectors, element names and pen assignments do not participate in the lookup.
+        X vectors, waveform names and pen assignments do not participate in the lookup.
 
         ### Changing a trace axis
 
@@ -2072,12 +2092,12 @@ namespace eval ::spicetracesurfer::gui {
         For calculations, **Default** restores the original association if it still exists.
 
         The session records one `trace axis` operation with source, optional plot and trace names.
-        It reconnects elements whose Y vector belongs to the edited trace and whose X vector matched
+        It reconnects waveforms whose Y vector belongs to the edited trace and whose X vector matched
         its previous axis. This includes inactive tabs, hidden panes, floating windows and every track.
         Generated projections inherit the new coordinate, including when only the representation
         changes. A local axis override on a projection takes precedence. Resetting that projection
         to `default` restores the latest inherited axis. Polar plots follow through their parameter.
-        A different X vector stays independent. Reconnecting preserves element names, labels, pens,
+        A different X vector stays independent. Reconnecting preserves waveform names, labels, pens,
         selection and track assignments. Explicit overrides show their full paths in the tree.
 
         Reload keeps a matching override even when columns move. If its target disappears, the trace
@@ -2097,10 +2117,10 @@ namespace eval ::spicetracesurfer::gui {
         rows. Reload preserves selection and expansion on surviving rows. New traces are available in
         the tree without being added to graphs automatically.
 
-        Before reload, the plots panel identifies elements by their X and Y vectors across every tab,
-        including floating and hidden panes. If X matched the Y trace's previous axis, the element
+        Before reload, the plots panel identifies waveforms by their X and Y vectors across every tab,
+        including floating and hidden panes. If X matched the Y trace's previous axis, the waveform
         follows that trace's new axis. A different X stays paired with the same trace. Surviving
-        waveforms keep their element names, labels, pens, selection and track assignments. Elements
+        waveforms keep their names, labels, pens, selection and track assignments. Waveforms
         with missing inputs, changed numeric types or incompatible axes are removed. Unused RAW traces remain lazy.
 
         ### Removing a source
@@ -2111,15 +2131,15 @@ namespace eval ::spicetracesurfer::gui {
         only to renaming.
 
         The session checks for active evaluation and reload before touching the plots. Each plot removes
-        elements whose Y vector belongs to the source. When only X disappears, an element following
-        an override switches to a compatible default if available. Otherwise the element is removed.
-        The plot retains tracks, default axes and unrelated elements. Recording captures one `data remove`
+        waveforms whose Y vector belongs to the source. When only X disappears, a waveform following
+        an override switches to a compatible default if available. Otherwise the waveform is removed.
+        The plot retains tracks, default axes and unrelated waveforms. Recording captures one `data remove`
         command using the current name. Replay performs the same cleanup.
 
         ### Cartesian plots and tracks
 
         A new Cartesian plot starts with `track1`. Adding a second track keeps the same widget,
-        elements, pens, axis mappings and selection. The last track is protected. A sole track
+        waveforms, pens, axis mappings and selection. The last track is protected. A sole track
         can have any generated name. Read the current order from RBC instead of assuming that
         `track1` survived. Do not store a separate single-track flag.
 
@@ -2139,19 +2159,19 @@ namespace eval ::spicetracesurfer::gui {
         set second [track add $p]
         trace add $p {tran.raw plot0 v(vdd)} -track $second
         track remove $p $second
-        element info $p $line
+        waveform info $p $line
         ```
 
         PlotWindow creates every Cartesian line with RBC's `-decimate auto`, including magnitude
         and phase projections. RBC selects the display geometry according to sample density.
         Closest-point searches still use the original samples and exports retain full geometry.
         This rendering choice has no preference, editor field or command switch and needs no
-        recording. Polar and Smith elements use their native coordinate rendering.
+        recording. Polar and Smith waveforms use their native coordinate rendering.
 
         When migrating scripts, replace `plot add -type trackgraph` with `plot add`. Use
-        `element info` or `track info` to find a local Y axis instead of assuming the native
+        `waveform info` or `track info` to find a local Y axis instead of assuming the native
         graph-wide IDs `y` and `y2`. For pixel conversions use the RBC track transform with
-        the owning track and the element's axis IDs.
+        the owning track and the waveform's axis IDs.
 
         ### Track sizes and scrolling
 
@@ -2219,13 +2239,13 @@ namespace eval ::spicetracesurfer::gui {
         | `ph` degrees   | phase         | phase         |
         | `ph` radians   | phase radians | phase radians |
 
-        Inspect both keys after inserting a complex waveform.
+        Inspect both keys after plotting a complex trace.
 
         ```tcl
         set p [plot add -type graph]
         set lines [trace add $p {ac_multiplot.raw plot0 v(1)} -track track1]
         foreach line $lines {
-            set info [element info $p $line]
+            set info [waveform info $p $line]
             foreach field {mapx mapy} {
                 set name [dict get $info $field]
                 puts [list $line $field $name [dict get [axis info $p $name -track track1] key]]
@@ -2249,14 +2269,14 @@ namespace eval ::spicetracesurfer::gui {
 
         `ManualMappings` stores a separate `xvector` flag for an independent coordinate.
         `x` and `y` pin scale mappings only. Read live vector commands from RBC and resolve
-        ownership through `Trace findByVector`. During source refresh, `vectorElements`
+        ownership through `Trace findByVector`. During source refresh, `vectorWaveforms`
         excludes pinned copies from propagation even if the vector commands compare equal.
 
         `PlotWindow` captures the drag set at press time and uses its selection bindtag before
-        graphtoolbar zoom. Both the submenu and a successful drop submit `element move` through
+        graphtoolbar zoom. Both the submenu and a successful drop submit `waveform move` through
         `Session Execute`. `ApplyMappings` supplies `-track` and `-mapy` together for each
-        changed element. It keeps old tracks and axis IDs for rollback until all writes succeed,
-        then releases unused axes and commits the new mapping policy. The same RBC elements
+        changed waveform. It keeps old tracks and axis IDs for rollback until all writes succeed,
+        then releases unused axes and commits the new mapping policy. The same RBC objects
         stay alive throughout the move.
 
         ### Axis names, titles and IDs
@@ -2270,7 +2290,7 @@ namespace eval ::spicetracesurfer::gui {
         Names are literal, case-sensitive and unique within one track. A shared
         X name must be unique across all tracks. Empty names, `auto`, native IDs and generated
         ID families such as `xExtra1` and `yManual1` are reserved. If a quantity name is taken, allocation tries a numbered suffix such as `Voltage 1`.
-        Renaming keeps the quantity key, existing elements and view history. A renamed axis remains
+        Renaming keeps the quantity key, existing waveforms and view history. A renamed axis remains
         reserved when emptied. Its immutable ID is available in the `id` field of `axis info`.
 
         ```tcl
@@ -2282,8 +2302,8 @@ namespace eval ::spicetracesurfer::gui {
         view autoscale $p -track $t -axes [list {Drain power}]
         ```
 
-        Use `-track` to disambiguate repeated names. The `element axis` command infers the track from
-        the elements. Graph-wide `axis list` and view dictionaries use IDs for repeated names so that
+        Use `-track` to disambiguate repeated names. The `waveform axis` command infers the track from
+        the waveforms. Graph-wide `axis list` and view dictionaries use IDs for repeated names so that
         entries cannot overwrite each other. View results always use graph-wide references, even for
         a scoped request. Pass a snapshot to `view set` before renaming its axes or use IDs for
         long-lived references. IDs are accepted alongside names throughout the command interface.
@@ -2337,9 +2357,9 @@ namespace eval ::spicetracesurfer::gui {
         ```tcl
         set p {Plot 1}
         set a [axis add $p -side right -name Power -title {Power (W)}]
-        element axis $p -y $a -elements line1
+        waveform axis $p -y $a -waveforms line1
         axis info $p $a
-        element axis $p -y auto -elements line1
+        waveform axis $p -y auto -waveforms line1
         axis remove $p $a
         ```
 
@@ -2377,27 +2397,27 @@ namespace eval ::spicetracesurfer::gui {
         set p {Plot 1}
         axis add $p -side top -name Sweep
         set output [axis add $p -side right -name Output]
-        element axis $p -x Sweep -y $output -elements {line1 line2}
-        element axis $p -y auto -elements line1
-        element info $p line1
-        element axis $p -x auto -y auto -elements {line1 line2}
+        waveform axis $p -x Sweep -y $output -waveforms {line1 line2}
+        waveform axis $p -y auto -waveforms line1
+        waveform info $p line1
+        waveform axis $p -x auto -y auto -waveforms {line1 line2}
         ```
 
-        Supply either switch or both. Omitted dimensions keep their policy. Omitting `-elements`
-        targets the selection. The recorder captures explicit element IDs so replay needs no selection.
+        Supply either switch or both. Omitted dimensions keep their policy. Omitting `-waveforms`
+        targets the selection. The recorder captures explicit waveform IDs so replay needs no selection.
         Inspect `mapx` and `mapy` for the scales and `automapx` and `automapy` for their policies.
         A move preserves the samples, track, selection, pen and destination key. A manually occupied
         unassigned slot stays unavailable to the allocator until vacant.
 
-        ### From a trace to a plotted element
+        ### From a trace to a plotted waveform
 
         Tree item IDs are model object commands. Display names need not identify a trace uniquely.
         Both menu selection and dragging resolve a graph and, for a Cartesian graph, a track name. The
-        plot window obtains the axis and waveform vectors at insertion time and maps the element to
+        plot window obtains the X and Y trace vectors at insertion time and maps the waveform to
         automatically selected X and Y axes. With `followTrace` enabled, the panel selects the docked destination
         tab after insertion. It also focuses the plot unless the docked or floating console currently
         holds keyboard focus. This depends on the focused pane, regardless of how the trace was added.
-        Selection lives in each graph's legend state. Removing a plotted element leaves
+        Selection lives in each graph's legend state. Removing a plotted waveform leaves
         the source trace and its vectors available for reuse.
     }
 }
@@ -5303,11 +5323,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
     }
     ### Fixed data pane and property inspection
-    method PropertyPath {kind object element} {
+    method PropertyPath {kind object member} {
         # Resolve the current public address without retaining mutable display names.
-        #  kind - Source, RAW plot, trace, plot, element or axis identifier.
+        #  kind - Source, RAW plot, trace, plot, waveform or axis identifier.
         #  object - Model object or PlotWindow.
-        #  element - Local waveform name, RBC axis ID or empty.
+        #  member - Local waveform name, RBC axis ID or empty.
         switch -- $kind {
             source {
                 return [list [$object configure -name]]
@@ -5318,25 +5338,25 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             trace {
                 return [list [::spicetracesurfer::gui::commands::TracePath $object]]
             }
-            plot - element - axis {
+            plot - waveform - axis {
                 dict for {title record} [::spicetracesurfer::gui::commands::Graphs $WidgetsPaths(plotsPanel)] {
                     if {[dict get $record window] eq $object} {
                         if {$kind eq {plot}} {
                             return [list $title]
                         }
                         if {$kind eq {axis}} {
-                            if {$element ni [$object graph axis names]} {
+                            if {$member ni [$object graph axis names]} {
                                 return {}
                             }
-                            set path [list $title [$object axisName $element]]
-                            set track [dict get [$object axisOwnership $element] track]
+                            set path [list $title [$object axisName $member]]
+                            set track [dict get [$object axisOwnership $member] track]
                             if {$track ne {}} {
                                 lappend path -track $track
                             }
                             return $path
                         }
-                        if {$element in [$object graph element names]} {
-                            return [list $title $element]
+                        if {$member in [$object graph element names]} {
+                            return [list $title $member]
                         }
                     }
                 }
@@ -5344,24 +5364,24 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return {}
     }
-    method RequestProperties {kind object {element {}}} {
+    method RequestProperties {kind object {member {}}} {
         # Convert an explicit GUI request into a public session command.
         #  kind - Target kind.
         #  object - Clicked model object or plot window.
-        #  element - Optional element name or RBC axis ID.
-        set path [my PropertyPath $kind $object $element]
+        #  member - Optional waveform name or RBC axis ID.
+        set path [my PropertyPath $kind $object $member]
         if {[llength $path]} {
             my GuiAction session properties $kind {*}$path
         }
     }
-    method ShowProperties {kind object element} {
+    method ShowProperties {kind object member} {
         # Pin the requested object and reveal the shared page, even in a hidden data pane.
         #  kind - Target kind.
         #  object - Object resolved by the public command.
-        #  element - Local waveform name, RBC axis ID or empty.
-        set PropertyTarget [list $kind $object $element [info object creationid $object]]
+        #  member - Local waveform name, RBC axis ID or empty.
+        set PropertyTarget [list $kind $object $member [info object creationid $object]]
         if {$kind eq {axis}} {
-            lappend PropertyTarget [::spicetracesurfer::gui::commands::Call $object AxisSerial $element]
+            lappend PropertyTarget [::spicetracesurfer::gui::commands::Call $object AxisSerial $member]
         }
         my RefreshProperties true
         my InspectorPage properties
@@ -5446,14 +5466,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method CurrentPropertyPath {} {
         # Return an empty list for deleted objects, including reused widget paths.
-        lassign $PropertyTarget kind object element serial generation
+        lassign $PropertyTarget kind object member serial generation
         if {![info object isa object $object] || [info object creationid $object] ne $serial} {
             return {}
         }
-        if {$kind eq {axis} && $generation ne [::spicetracesurfer::gui::commands::Call $object AxisSerial $element]} {
+        if {$kind eq {axis} && $generation ne [::spicetracesurfer::gui::commands::Call $object AxisSerial $member]} {
             return {}
         }
-        return [my PropertyPath $kind $object $element]
+        return [my PropertyPath $kind $object $member]
     }
     method RefreshProperties {{force false}} {
         # Read metadata without loading trace samples. Keep an unchanged edit in progress.
@@ -5468,7 +5488,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my ClearProperties
             return
         }
-        lassign $PropertyTarget kind object element
+        lassign $PropertyTarget kind object member
         set group [expr {$kind eq {source} ? {data} : $kind}]
         set address $path
         if {$path eq {-help}} {
@@ -5549,7 +5569,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 dict set editors loose {choice false true always}
             }
-            element {
+            waveform {
                 dict set editors selected {choice false true}
                 dict set editors hideplot {choice false true}
                 if {[dict exists $values followlabel]} {
@@ -5562,7 +5582,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                 set current auto
                             }
                             dict unset values automap$dimension
-                            set choices [namespace code [list my ElementAxisChoices $object $element $dimension]]
+                            set choices [namespace code [list my WaveformAxisChoices $object $member $dimension]]
                             dict set editors map$dimension [list dynamic $choices $current]
                         }
                     }
@@ -5642,7 +5662,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set title "[string totitle $kind] · $path"
         set reset {}
-        if {$kind in {plot axis} || ($kind eq {element} && [dict exists $values followlabel])} {
+        if {$kind in {plot axis} || ($kind eq {waveform} && [dict exists $values followlabel])} {
             set reset [namespace code {my GuiAction session resetproperties}]
         }
         $editor display $title $rows [namespace code {my ApplyProperty true}] $force $reset
@@ -5656,9 +5676,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $WidgetsPaths(properties) cancel
         set path [my CurrentPropertyPath]
         set kind [lindex $PropertyTarget 0]
-        if {$kind eq {element}} {
-            lassign $path title element
-            set path [list $title -elements [list $element]]
+        if {$kind eq {waveform}} {
+            lassign $path title waveform
+            set path [list $title -waveforms [list $waveform]]
         } elseif {$path eq {-help}} {
             set path [list -- -help]
         }
@@ -5676,7 +5696,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {![llength $path]} {
                 return false
             }
-            lassign $PropertyTarget kind object element
+            lassign $PropertyTarget kind object waveform
             switch -- $kind.$key {
                 source.name - trace.name {
                     my RenameItem $object $value
@@ -5718,18 +5738,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 axis.ticklength - axis.linewidth - axis.titlealternate {
                     my Execute axis configure {*}$path -$key $value
                 }
-                element.mapx - element.mapy {
-                    my Execute element axis [lindex $path 0] -[string index $key end] $value -elements [list $element]
+                waveform.mapx - waveform.mapy {
+                    my Execute waveform axis [lindex $path 0] -[string index $key end] $value -waveforms [list $waveform]
                 }
-                element.label - element.followlabel - element.hideplot - element.color - element.linewidth -
-                element.cdataformat - element.z0 -
-                element.angleunits - element.datacoordinates - element.dashes - element.symbol -
-                element.pixels - element.outline - element.fill {
-                    my Execute element configure {*}$path -$key $value
+                waveform.label - waveform.followlabel - waveform.hideplot - waveform.color - waveform.linewidth -
+                waveform.cdataformat - waveform.z0 -
+                waveform.angleunits - waveform.datacoordinates - waveform.dashes - waveform.symbol -
+                waveform.pixels - waveform.outline - waveform.fill {
+                    my Execute waveform configure {*}$path -$key $value
                 }
-                element.selected {
-                    if {($element in [$object selectedElements]) != !!$value} {
-                        my Execute element select [lindex $path 0] [list $element] -mode toggle
+                waveform.selected {
+                    if {($waveform in [$object selectedWaveforms]) != !!$value} {
+                        my Execute waveform select [lindex $path 0] [list $waveform] -mode toggle
                     }
                 }
                 default {
@@ -5973,17 +5993,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         my GuiAction trace remove [::spicetracesurfer::gui::commands::TracePath $trace]
     }
-    method ElementAxisChoices {window element dimension} {
+    method WaveformAxisChoices {window waveform dimension} {
         # Resolve public axis names when the inspector opens the picker.
         #  window - Inspected plot window.
-        #  element - Waveform whose track determines the Y margins.
+        #  waveform - Waveform whose track determines the Y margins.
         #  dimension - Shared x or local y.
-        set axes [::spicetracesurfer::gui::commands::Call $window ElementAxes [list $element] $dimension]
+        set axes [::spicetracesurfer::gui::commands::Call $window WaveformAxes [list $waveform] $dimension]
         return [linsert [lmap axis [dict keys $axes] {$window axisName $axis}] 0 auto]
     }
     method AxisCandidates {trace} {
         # Enumerate each compatible path once without reading vector samples.
-        #  trace - Waveform being edited.
+        #  trace - Trace being edited.
         set targets {}
         foreach candidate [$WidgetsPaths(dataPanel) treeview tag has trace] {
             set operation {}
@@ -6122,7 +6142,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set previous [$trace configure -axisrepresentation]
         }
         set panel $WidgetsPaths(plotsPanel)
-        set bindings [$panel axisElements $trace]
+        set bindings [$panel axisWaveforms $trace]
         set followers {}
         dict for {name result} [$CalculationDataSource getTraces] {
             if {[$result projectionInput] ne $trace || [$result configure -stale]} {
@@ -6130,7 +6150,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             lappend followers $result
             if {[$result configure -axisoverride] eq {}} {
-                dict for {window matches} [$panel axisElements $result] {
+                dict for {window matches} [$panel axisWaveforms $result] {
                     dict set bindings $window [dict merge [dict getdef $bindings $window {}] $matches]
                 }
             }
@@ -6153,8 +6173,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
         }
         $WidgetsPaths(dataPanel) refreshAxis $trace
-        dict for {window elements} $bindings {
-            my RefreshCoordinates $window $elements
+        dict for {window waveforms} $bindings {
+            my RefreshCoordinates $window $waveforms
         }
     }
     method AddGraphSubmenu {menu label records trace action} {
@@ -6319,7 +6339,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  source - Session-owned file source.
         my FileSourceKey $source
         set panel $WidgetsPaths(plotsPanel)
-        set bindings [$panel sourceElements $source]
+        set bindings [$panel sourceWaveforms $source]
         set inherited [my InheritedCoordinates $source]
         $source reload
         $WidgetsPaths(dataPanel) refreshDataSource $source
@@ -6333,7 +6353,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$DragState ne {} && [[dict get $DragState trace] configure -source] eq $source} {
             my TraceDrag cancel
         }
-        set bindings [$WidgetsPaths(plotsPanel) sourceElements $source]
+        set bindings [$WidgetsPaths(plotsPanel) sourceWaveforms $source]
         set inherited [my InheritedCoordinates $source]
         $WidgetsPaths(dataPanel) removeDataSource $source
         unset -nocomplain SourceRenameEnabled([info object creationid $source])
@@ -6351,18 +6371,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method PlotProjections {trace window track {explicit {}} {operation {}}} {
         # Resolve complex coordinates within one recorded trace add operation.
-        #  trace - Requested waveform.
+        #  trace - Trace to plot.
         #  window - Destination PlotWindow.
         #  track - Selected track, or empty for polar and Smith plots.
-        #  explicit - Optional independent X trace for every resulting element.
+        #  explicit - Optional independent X trace for every resulting waveform.
         #  operation - Projection for complex explicit coordinates.
         #
-        # Returns: One element for real, polar or Smith data, otherwise the magnitude and phase pair.
+        # Returns: One waveform for real, polar or Smith data, otherwise the magnitude and phase pair.
         if {$explicit eq {} && [$trace configure -axisstatus] ne {valid}} {
             return -code error "Cannot plot '[$trace configure -name]' with an incompatible axis"
         }
         set before [$CalculationDataSource getTraces]
-        set elements {}
+        set waveforms {}
         try {
             if {[$trace configure -numtype] eq {complex} && [$window configure -type] ni {polar smith}} {
                 set traces [list [$Evaluator projection $trace mag]\
@@ -6382,16 +6402,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     set x [$Evaluator coordinate $result]
                 }
                 set label [TraceLabel $result [$window configure -tracelabelformat]]
-                lappend elements [$window addElement $label $x $result $track [expr {$explicit eq {}}]]
+                lappend waveforms [$window addWaveform $label $x $result $track [expr {$explicit eq {}}]]
             }
             if {[$trace configure -numtype] eq {complex} || $operation ne {} || $explicit eq {}} {
                 $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
             }
             my QueueProperties
-            return $elements
+            return $waveforms
         } on error {message options} {
-            if {[llength $elements]} {
-                ::spicetracesurfer::gui::commands::Call $window DeleteElements $elements
+            if {[llength $waveforms]} {
+                ::spicetracesurfer::gui::commands::Call $window DeleteWaveforms $waveforms
             }
             foreach name [lreverse [dict keys [$CalculationDataSource getTraces]]] {
                 if {![dict exists $before $name] && [[$CalculationDataSource getTrace $name] configure -projection] ne {}} {
@@ -6426,16 +6446,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[$trace getOwner] ne $CalculationDataSource} {
             return -code error {Only traces from this session's calculation source can be removed}
         }
-        set bindings [$WidgetsPaths(plotsPanel) sourceElements $CalculationDataSource $trace]
+        set bindings [$WidgetsPaths(plotsPanel) sourceWaveforms $CalculationDataSource $trace]
         set inherited [my InheritedCoordinates $CalculationDataSource $trace]
         $Evaluator removeResult [$trace configure -name]
         my RefreshCalculations $bindings $inherited
     }
-    method RefreshCoordinates {window elements} {
+    method RefreshCoordinates {window waveforms} {
         # Resolve the real coordinate or polar parameter after an axis change.
-        #  window - PlotWindow containing the elements.
-        #  elements - Coordinate bindings captured before an axis or source change.
-        dict for {element binding} $elements {
+        #  window - PlotWindow containing the waveforms.
+        #  waveforms - Coordinate bindings captured before an axis or source change.
+        dict for {waveform binding} $waveforms {
             lassign $binding x y follow
             if {!$follow || ![info object isa object $y] || [$y configure -stale] ||
                     [$y configure -axisstatus] ne {valid}} {
@@ -6444,10 +6464,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set axis [$y configure -axis]
             if {[$axis configure -numtype] eq {complex} && [info object isa object $x]} {
                 set coordinate [$Evaluator coordinate $y]
-                dict set elements $element [list $coordinate $y false]
+                dict set waveforms $waveform [list $coordinate $y false]
             }
         }
-        $window refreshSourceElements $elements
+        $window refreshSourceWaveforms $waveforms
     }
     method RefreshCalculations {bindings inherited} {
         # Reconnect surviving plots and remove unusable bindings without discarding stale samples.
@@ -6466,8 +6486,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 my TraceDrag cancel
             }
         }
-        dict for {window elements} $bindings {
-            my RefreshCoordinates $window $elements
+        dict for {window waveforms} $bindings {
+            my RefreshCoordinates $window $waveforms
         }
         $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
         $WidgetsPaths(dataPanel) refreshAxisOverrides
@@ -6479,7 +6499,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         if {[dict size $stale]} {
             foreach window [$WidgetsPaths(plotsPanel) plotWindows] {
-                $window removeVectorElements $stale
+                $window removeVectorWaveforms $stale
             }
         }
     }
@@ -6929,13 +6949,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     return $result
                 }
             }
-            if {$group eq {element} && $operation eq {select}} {
+            if {$group eq {waveform} && $operation eq {select}} {
                 # Store the result of toggles so replay does not depend on mouse state.
                 set title [lindex $args 0]
                 set args [list $title $result]
             }
-            if {$group eq {element} && $operation in {axis move reset hide show}} {
-                # Record actual targets even when the caller omitted the element list.
+            if {$group eq {waveform} && $operation in {axis move reset hide show}} {
+                # Record actual targets even when the caller omitted the waveform list.
                 if {![llength $result]} {
                     return $result
                 }
@@ -6953,7 +6973,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 } else {
                     set args [list [lindex $args 0]]
                 }
-                lappend args -elements $result
+                lappend args -waveforms $result
             }
             lappend Recorded [list $group $operation {*}$args]
             return $result
@@ -7053,7 +7073,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Use the current pane title and trace ownership path so replay is independent of widget
         # paths, object commands and the waveform label format.
         #
-        # Returns: The created elements, or empty when opening the chooser.
+        # Returns: The created waveforms, or empty when opening the chooser.
         set manager [dict get $Managers plot]
         set id [$manager locate $graph -state {docked floating hidden}]
         set path [::spicetracesurfer::gui::commands::TracePath $trace]
@@ -7344,37 +7364,37 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     }
                     return [my Execute axis rename {*}[lrange $axis 0 1] $name {*}[lrange $axis 2 end]]
                 }
-                MoveElementsToTrack {
-                    lassign $args elements track
-                    return [my Execute element move $title -track $track -elements $elements]
+                MoveWaveformsToTrack {
+                    lassign $args waveforms track
+                    return [my Execute waveform move $title -track $track -waveforms $waveforms]
                 }
-                ChangeElementsAxis {
-                    lassign $args elements mapping
+                ChangeWaveformsAxis {
+                    lassign $args waveforms mapping
                     set options {}
                     dict for {dimension axis} $mapping {
                         lappend options -$dimension [$window axisName $axis]
                     }
-                    return [my Execute element axis $title {*}$options -elements $elements]
+                    return [my Execute waveform axis $title {*}$options -waveforms $waveforms]
                 }
-                ResetElements {
-                    lassign $args elements
-                    return [my Execute element reset $title -elements $elements]
+                ResetWaveforms {
+                    lassign $args waveforms
+                    return [my Execute waveform reset $title -waveforms $waveforms]
                 }
                 SetVisibility {
-                    lassign $args elements hidden
+                    lassign $args waveforms hidden
                     set operation [expr {$hidden ? {hide} : {show}}]
-                    return [my Execute element $operation $title -elements $elements]
+                    return [my Execute waveform $operation $title -waveforms $waveforms]
                 }
-                RemoveElements {
-                    lassign $args elements
-                    return [my Execute element remove $title -elements $elements]
+                RemoveWaveforms {
+                    lassign $args waveforms
+                    return [my Execute waveform remove $title -waveforms $waveforms]
                 }
-                ToggleElementSelection {
-                    lassign $args element
-                    return [my Execute element select $title [list $element] -mode toggle]
+                ToggleWaveformSelection {
+                    lassign $args waveform
+                    return [my Execute waveform select $title [list $waveform] -mode toggle]
                 }
                 clearSelection {
-                    return [my Execute element clear {*}$path]
+                    return [my Execute waveform clear {*}$path]
                 }
                 default {
                     error "Unknown plot action '$method'"
@@ -7395,8 +7415,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set window [dict get $data window]
         if {[dict exists $data axis]} {
             my RequestProperties axis $window [dict get $data axis]
-        } elseif {[dict exists $data element]} {
-            my RequestProperties element $window [dict get $data element]
+        } elseif {[dict exists $data waveform]} {
+            my RequestProperties waveform $window [dict get $data waveform]
         } else {
             my RequestProperties plot $window
         }
@@ -7405,7 +7425,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Clear a deleted target even when its name is reused before idle.
         #  data - PlotWindowTraceAdded dictionary.
         if {[info exists PropertyTarget] && [lrange $PropertyTarget 0 2] eq
-                [list element [dict get $data window] [dict get $data element]]} {
+                [list waveform [dict get $data window] [dict get $data waveform]]} {
             my ClearProperties
         }
     }
@@ -7415,7 +7435,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement %d}]
         bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my SampleWindow $w 1]]
-        foreach event {SelectionChanged TrackAdded TrackRemoved ElementsRemoved ElementsReset ElementsAxisChanged
+        foreach event {SelectionChanged TrackAdded TrackRemoved WaveformsRemoved WaveformsReset WaveformsAxisChanged
                 AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
             bind $w <<PlotWindow$event>> +[namespace code {my QueueProperties}]
         }
@@ -7467,7 +7487,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  previous - Selected and hidden names at the last recording boundary.
         #  current - Live legend snapshot.
         #
-        # Hiding deselects the affected elements. Selecting a hidden element makes it visible.
+        # Hiding deselects the affected waveforms. Selecting a hidden waveform makes it visible.
         # Account for both effects before emitting any additional selection or show commands.
         set selected [dict get $current selection]
         set hidden [dict get $current hidden]
@@ -7485,10 +7505,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set name
         }]
         if {[llength $hide]} {
-            lappend Recorded [list element hide $title -elements $hide]
+            lappend Recorded [list waveform hide $title -waveforms $hide]
         }
         if {[llength $show]} {
-            lappend Recorded [list element show $title -elements $show]
+            lappend Recorded [list waveform show $title -waveforms $show]
         }
         set remaining [lmap name [dict get $previous selection] {
             if {$name in $hide} {
@@ -7497,7 +7517,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set name
         }]
         if {$remaining ne $selected} {
-            lappend Recorded [list element select $title $selected]
+            lappend Recorded [list waveform select $title $selected]
         }
     }
 
@@ -9569,7 +9589,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             expr {[$trace configure -source] eq $source}
         }]
     }
-    method axisElements {trace} {
+    method axisWaveforms {trace} {
         # Find every plotted copy using this Y trace and its associated X vector.
         #  trace - Trace about to change its axis.
         #
@@ -9585,7 +9605,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             set owners [dict create [$axis getLoadedVector] $axis [$trace getLoadedVector] $trace]
         }
         foreach window [my plotWindows] {
-            set matches [dict filter [$window vectorElements $owners] script {name binding} {
+            set matches [dict filter [$window vectorWaveforms $owners] script {name binding} {
                 expr {[lindex $binding 1] eq $trace && [lindex $binding 2]}
             }]
             if {[dict size $matches]} {
@@ -9594,10 +9614,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         return $bindings
     }
-    method sourceElements {source {trace {}}} {
+    method sourceWaveforms {source {trace {}}} {
         # Snapshot graph bindings before a source or trace changes.
         #  source - Source to inspect.
-        #  trace - Optional trace restricting the snapshot to elements using it on X or Y.
+        #  trace - Optional trace restricting the snapshot to waveforms using it on X or Y.
         #
         # Returns: A dictionary keyed by affected plot windows, valid for this operation only.
         # Both owners are needed when only the X coordinate belongs to the reloaded source.
@@ -9605,27 +9625,27 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set bindings {}
         if {[dict size $owners]} {
             foreach w [my plotWindows] {
-                set elements [$w vectorElements $owners $source]
+                set waveforms [$w vectorWaveforms $owners $source]
                 if {$trace ne {}} {
-                    set elements [dict filter $elements script {name binding} {
+                    set waveforms [dict filter $waveforms script {name binding} {
                         expr {$trace eq [lindex $binding 0] || $trace eq [lindex $binding 1] ||
                                 ([lindex $binding 0] ne {} && $trace eq [[lindex $binding 0] projectionInput])}
                     }]
                 }
-                if {[dict size $elements]} {
-                    dict set bindings $w $elements
+                if {[dict size $waveforms]} {
+                    dict set bindings $w $waveforms
                 }
             }
         }
         return $bindings
     }
-    method removeSourceElements {source} {
+    method removeSourceWaveforms {source} {
         # Remove waveforms from all tabs and detached panes before their vectors are destroyed.
         #  source - File source being removed.
         set owners [my TraceOwners $source]
         if {[dict size $owners]} {
             foreach w [my plotWindows] {
-                $w removeVectorElements $owners
+                $w removeVectorWaveforms $owners
             }
         }
     }
@@ -9633,8 +9653,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # Refresh trace labels after a source or trace rename, preserving each graph's format.
         #  target - A source for full labels, a single trace for any format, or empty for all labels.
         #
-        # Includes hidden, floating and locally configured graphs. Labels on elements without
-        # an identifiable Y trace and explicitly fixed labels are preserved. No graph or element is recreated.
+        # Includes hidden, floating and locally configured graphs. Labels on waveforms without
+        # an identifiable Y trace and explicitly fixed labels are preserved. No graph or waveform is recreated.
         # Returns: The number of labels changed.
         set changed 0
         set single [info object isa typeof $target ::spicetracesurfer::Trace]
@@ -9668,19 +9688,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # With trace following enabled, a successful insertion selects the destination tab when necessary and
         # focuses its pane unless the host preserves focus. Floating and hidden destinations leave the tab unchanged.
         #
-        # Returns: The result of element creation.
+        # Returns: The result of waveform creation.
         return [[my PlotFor $target] addTrace $trace $track]
     }
-    method addElement {label xTrace yTrace target {track {}}} {
+    method addWaveform {label xTrace yTrace target {track {}}} {
         # Delegate explicit vector pairing to the destination window.
-        #  label - Element label.
+        #  label - Waveform label.
         #  xTrace - Horizontal trace.
         #  yTrace - Vertical trace.
         #  target - Destination graph.
         #  track - Optional destination track.
         #
-        # Returns: The created element name.
-        return [[my PlotFor $target] addElement $label $xTrace $yTrace $track]
+        # Returns: The created waveform name.
+        return [[my PlotFor $target] addWaveform $label $xTrace $yTrace $track]
     }
     destructor {
         # Release the navigation binding and dispose of the panel frame.
@@ -9720,7 +9740,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
 
                 #### Automatic X and Y axes
 
-                Both [addTrace] and [addElement] use the same allocation rules. All tracks share X axes.
+                Both [addTrace] and [addWaveform] use the same allocation rules. All tracks share X axes.
                 Each track has its own Y pair. Use [axisKey] to query
                 an assignment independently of its display title. RBC stores `-mapx` and `-mapy`.
                 Click the line of any visible managed axis to toggle between linear and logarithmic
@@ -9738,29 +9758,29 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 pathnames. Use a list-safe binding such as `bind .plot <<PlotWindowTraceAdded>> {report %d}`.
 
                 * `<<PlotWindowProperties>>` requests graph inspection by default. The optional
-                  `element` field selects a waveform. The optional `axis` field selects an RBC axis ID
+                  `waveform` field selects a waveform. The optional `axis` field selects an RBC axis ID
                   instead. The session resolves that ID to a name and track when editing.
                 * `<<PlotWindowTraceAdded>>` fires synchronously after successful insertion by addTrace or
-                  addElement. Additional keys are `element`, `trace` (Y), `axis` (X) and `track` (empty for
+                  addWaveform. Additional keys are `waveform`, `trace` (Y), `axis` (X) and `track` (empty for
                   polar and Smith plots). The panel uses this event for focus and tab selection.
-                * `<<PlotWindowSelectionChanged>>` reports `elements`, the complete active selection. Queued
+                * `<<PlotWindowSelectionChanged>>` reports `waveforms`, the complete active selection. Queued
                   legend notifications are reconciled against the live selection, so several changes in one
                   event loop iteration can produce a single notification. Clearing or removing selected
                   waveforms can produce an empty list.
                 * `<<PlotWindowHeightsInitialized>>` signals that deferred scroll sizes are ready.
                   The recorder can now compare the first separator drag with the measured heights.
                 * `<<PlotWindowTrackAdded>>` reports track, anchor and side after adding a track.
-                * `<<PlotWindowTrackRemoved>>` reports the removed track after its elements are gone.
+                * `<<PlotWindowTrackRemoved>>` reports the removed track after its waveforms are gone.
                 * `<<PlotWindowAxisRenamed>>` reports the stable `axis` ID, `track`, `old` and new `name`.
                 * `<<PlotWindowAxisAdded>>` reports `axis`, `name`, `side`, `track`, `follow` and `title` for a manual addition.
                   The track field is empty for shared X axes.
                 * `<<PlotWindowAxisRemoved>>` reports `axis` after explicit removal. Automatic cleanup does
                   not emit a separate axis event.
-                * `<<PlotWindowElementsAxisChanged>>` reports `elements` and a `mapping` dictionary with the requested
+                * `<<PlotWindowWaveformsAxisChanged>>` reports `waveforms` and a `mapping` dictionary with the requested
                   `x` and/or `y` IDs or `auto`. An unchanged mapping emits no event.
-                * `<<PlotWindowElementsMoved>>` reports changed `elements` and their destination `track` after a move.
-                * `<<PlotWindowElementsReset>>` reports `elements` after a successful nonempty batch reset.
-                * `<<PlotWindowElementsRemoved>>` reports elements deleted by `element remove`, including menu requests.
+                * `<<PlotWindowWaveformsMoved>>` reports changed `waveforms` and their destination `track` after a move.
+                * `<<PlotWindowWaveformsReset>>` reports `waveforms` after a successful nonempty batch reset.
+                * `<<PlotWindowWaveformsRemoved>>` reports waveforms deleted by `waveform remove`, including menu requests.
                 * `<<PlotWindowPreferencesChanged>>` reports `reason` (local, inherited, reset or inheritance),
                   `changes` (changed switches and new values) and `inheritpreferences` (the current flag).
                   A reset can include `-crosshairs` with the restored settings. Construction and unchanged
@@ -9794,26 +9814,26 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         next $w {*}$args
     }
     initialize {
-        variable ElementActions
-        const ElementActions {
-            {Properties... EditElement 1 {graph polar smith}}
-            {{Reset to defaults} ResetSelectedElements 1+ {graph polar smith}}
-            {{Change X axis} ChangeElementsXAxis 1+ graph}
-            {{Change Y axis} ChangeElementsYAxis 1+ graph}
+        variable WaveformActions
+        const WaveformActions {
+            {Properties... EditWaveform 1 {graph polar smith}}
+            {{Reset to defaults} ResetSelectedWaveforms 1+ {graph polar smith}}
+            {{Change X axis} ChangeWaveformsXAxis 1+ graph}
+            {{Change Y axis} ChangeWaveformsYAxis 1+ graph}
             {separator}
-            {{Move to plot...} MoveElementsToPlot 1+ {graph polar smith}}
-            {{Move to track} MoveElementsToTrack 1+ graph}
-            {Export... ExportElements 1+ {graph polar smith}}
+            {{Move to plot...} MoveWaveformsToPlot 1+ {graph polar smith}}
+            {{Move to track} MoveWaveformsToTrack 1+ graph}
+            {Export... ExportWaveforms 1+ {graph polar smith}}
             {separator}
-            {Hide HideElements 1+ {graph polar smith}}
+            {Hide HideWaveforms 1+ {graph polar smith}}
             {{Show hidden} ShowHidden 0+ {graph polar smith}}
-            {Remove RemoveSelectedElements 1+ {graph polar smith}}
-            {{Clear selection} ClearSelectedElements 1+ {graph polar smith}}
+            {Remove RemoveSelectedWaveforms 1+ {graph polar smith}}
+            {{Clear selection} ClearSelectedWaveforms 1+ {graph polar smith}}
         }
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences Selection
     variable MoveState
-    variable ElementOverrides ManualMappings TrackScrollbar PendingHeights
+    variable WaveformOverrides ManualMappings TrackScrollbar PendingHeights
     variable Title Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
     property type -kind readable -get {
         if {[$Graphtoolbar configure -type] eq {trackgraph}} {
@@ -9877,7 +9897,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
         set Graph [$Graphtoolbar subwidget graph]
-        set ElementOverrides {}
+        set WaveformOverrides {}
         set MoveState {}
         set ManualMappings {}
         set AxisSettings {}
@@ -9919,7 +9939,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             menu $tracks.add -tearoff 0
             $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks $axes.y]]
         }
-        my CreateElementMenu
+        my CreateWaveformMenu
         my SetTheme
         pack $Graphtoolbar -fill both -expand yes
         my ApplyOptions [dict merge $GraphPreferences $options] initial
@@ -9934,7 +9954,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         bind $Graphtoolbar <<GraphtoolbarLegendChanged>> +[namespace code {my SelectionChanged}]
         # Handle selection before the graphtoolbar starts a rectangle zoom.
         set tag [namespace current]::traceSelect
-        bind $tag <Control-ButtonPress-1> [namespace code {my PressElement %x %y; break}]
+        bind $tag <Control-ButtonPress-1> [namespace code {my PressWaveform %x %y; break}]
         bind $tag <B1-Motion> [namespace code {my MovePointer %x %y false}]
         bind $tag <ButtonRelease-1> [namespace code {my MovePointer %x %y true}]
         bind $tag <Escape> [namespace code {
@@ -10089,16 +10109,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[my configure -type] in {polar smith} &&
                 ([dict exists $options -datacoordinates] || [dict exists $options -angleunits] ||
                  [dict exists $options -cdataformat] || [dict exists $options -z0])} {
-            foreach element [$Graph element names] {
+            foreach waveform [$Graph element names] {
                 set edits {}
                 foreach field {datacoordinates angleunits cdataformat z0} {
-                    if {[dict exists $options -$field] && [my CoordinatePolicy $element $field] eq {auto} &&
-                            [$Graph element cget $element -$field] ne [dict get $settings -$field]} {
+                    if {[dict exists $options -$field] && [my CoordinatePolicy $waveform $field] eq {auto} &&
+                            [$Graph element cget $waveform -$field] ne [dict get $settings -$field]} {
                         dict set edits -$field [dict get $settings -$field]
                     }
                 }
                 if {[dict size $edits]} {
-                    $Graph element configure $element {*}$edits
+                    $Graph element configure $waveform {*}$edits
                 }
             }
         }
@@ -10301,9 +10321,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method SetLineStyles {} {
         # Refresh automatic pens for the current theme and leave other named pens untouched.
         set pinned {}
-        dict for {element fields} $ElementOverrides {
-            if {[$Graph element exists $element]} {
-                set pen [$Graph element cget $element -pen]
+        dict for {waveform fields} $WaveformOverrides {
+            if {[$Graph element exists $waveform]} {
+                set pen [$Graph element cget $waveform -pen]
                 foreach key $fields {
                     dict lappend pinned $pen -$key
                 }
@@ -11025,7 +11045,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return [expr {[$Graph track grid $track cget -mapy] eq $axis}]
     }
     method CanRemoveAxis {axis track} {
-        # Protect default slots, unmanaged axes and axes used by elements, markers or grids.
+        # Protect default slots, unmanaged axes and axes used by waveforms, markers or grids.
         #  axis - Candidate axis name.
         #  track - Current track or empty for shared X axes.
         if {[dict getdef $AxisSettings $axis kind {}] ni {manual extra} || ![my AxisVacant $axis]} {
@@ -11112,7 +11132,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return $title
     }
     method RegisterAxis {axis kind} {
-        # Register only axes allocated by this window. RBC owns the element assignments.
+        # Register only axes allocated by this window. RBC owns the waveform assignments.
         #  axis - Stable RBC name.
         #  kind - Ownership policy, default, extra or manual.
         # The graphtoolbar's -interactive preset enables only x and y at construction.
@@ -11159,7 +11179,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method AllocateAxis {trace track dimension} {
         # Reuse the matching default, claim a vacant slot or extend the less populated margin.
-        #  trace - Waveform supplying the quantity and representation.
+        #  trace - Trace supplying the quantity and representation.
         #  track - Target track or empty for shared X axes.
         #  dimension - Coordinate x or y.
         # Returns: A graph-local axis ID.
@@ -11209,8 +11229,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method AxisVacant {axis} {
         # An unassigned default slot may already contain manually mapped waveforms.
         #  axis - Candidate automatic axis.
-        foreach element [$Graph element names] {
-            if {[$Graph element cget $element -mapx] eq $axis || [$Graph element cget $element -mapy] eq $axis} {
+        foreach waveform [$Graph element names] {
+            if {[$Graph element cget $waveform -mapx] eq $axis || [$Graph element cget $waveform -mapy] eq $axis} {
                 return false
             }
         }
@@ -11226,13 +11246,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method ReleaseAxes {candidates} {
         # Recycle empty default slots and detach unused extra axes before deleting them.
-        #  candidates - Dictionary keyed by axes affected by element deletion or failed insertion.
+        #  candidates - Dictionary keyed by axes affected by waveform deletion or failed insertion.
         if {![dict size $candidates]} {
             return
         }
-        foreach element [$Graph element names] {
-            dict unset candidates [$Graph element cget $element -mapx]
-            dict unset candidates [$Graph element cget $element -mapy]
+        foreach waveform [$Graph element names] {
+            dict unset candidates [$Graph element cget $waveform -mapx]
+            dict unset candidates [$Graph element cget $waveform -mapy]
         }
         foreach marker [$Graph marker names] {
             dict unset candidates [$Graph marker cget $marker -mapx]
@@ -11367,7 +11387,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return 1
     }
     method removeTrack {track} {
-        # Remove an eligible track, its plotted elements and all its generated Y axes.
+        # Remove an eligible track, its plotted waveforms and all its generated Y axes.
         #  track - Track name within the graph.
         #
         # Source vectors survive removal. A missing, protected or last track is left in place.
@@ -11375,13 +11395,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             return
         }
         my CancelMove
-        set elements {}
-        foreach element [$Graph element names] {
-            if {[$Graph element cget $element -track] eq $track} {
-                lappend elements $element
+        set waveforms {}
+        foreach waveform [$Graph element names] {
+            if {[$Graph element cget $waveform -track] eq $track} {
+                lappend waveforms $waveform
             }
         }
-        my DeleteElements $elements
+        my DeleteWaveforms $waveforms
         set axes [concat [my MarginAxes $track left] [my MarginAxes $track right]]
         $Graph track delete $track
         dict unset PendingHeights $track
@@ -11390,23 +11410,23 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
 
     ### Waveform operations
-    method CreateElementMenu {} {
+    method CreateWaveformMenu {} {
         # Build the waveform context menu and record the requirements for each action.
-        classvariable ElementActions
+        classvariable WaveformActions
         set menu [$Graphtoolbar addContextMenu {Selected waveforms}]
         $menu add command -label {No waveforms selected} -state disabled
         set titleIndex [$menu index end]
         $menu add separator
         set requirements {}
-        foreach action $ElementActions {
+        foreach action $WaveformActions {
             lassign $action label method number graphtype
             if {$label eq {separator}} {
                 $menu add separator
                 continue
             }
-            if {$method in {ChangeElementsXAxis ChangeElementsYAxis ShowHidden MoveElementsToTrack}} {
-                set child $menu.[dict get {MoveElementsToTrack move ShowHidden hidden
-                        ChangeElementsXAxis xaxis ChangeElementsYAxis yaxis} $method]
+            if {$method in {ChangeWaveformsXAxis ChangeWaveformsYAxis ShowHidden MoveWaveformsToTrack}} {
+                set child $menu.[dict get {MoveWaveformsToTrack move ShowHidden hidden
+                        ChangeWaveformsXAxis xaxis ChangeWaveformsYAxis yaxis} $method]
                 menu $child -tearoff 0
                 $menu add cascade -label $label -state disabled -menu $child
             } else {
@@ -11414,11 +11434,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             dict set requirements [$menu index end] [list $number $graphtype $method]
         }
-        $menu configure -postcommand [namespace code [list my PostElementMenu $menu $titleIndex\
+        $menu configure -postcommand [namespace code [list my PostWaveformMenu $menu $titleIndex\
                                                               $requirements]]
         return $menu
     }
-    method PostElementMenu {menu titleIndex requirements} {
+    method PostWaveformMenu {menu titleIndex requirements} {
         # Refresh the selection label and enable actions by graph type and selection count.
         #  menu - Parent menu pathname.
         #  titleIndex - Index of the selection summary entry.
@@ -11440,7 +11460,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu entryconfigure $titleIndex -label $title
         dict for {index requirement} $requirements {
             lassign $requirement number graphtype method
-            if {$method in {MoveElementsToPlot ExportElements}} {
+            if {$method in {MoveWaveformsToPlot ExportWaveforms}} {
                 # Reserved entries have no action yet.
                 set enabled false
             } elseif {[my configure -type] in $graphtype} {
@@ -11452,10 +11472,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             } else {
                 set enabled 0 
             }
-            if {$enabled && $method in {ChangeElementsXAxis ChangeElementsYAxis}} {
-                set dimension [expr {$method eq {ChangeElementsXAxis} ? {x} : {y}}]
+            if {$enabled && $method in {ChangeWaveformsXAxis ChangeWaveformsYAxis}} {
+                set dimension [expr {$method eq {ChangeWaveformsXAxis} ? {x} : {y}}]
                 set enabled [my PopulateAxisMenu $menu.${dimension}axis $selected $dimension]
-            } elseif {$enabled && $method eq {MoveElementsToTrack}} {
+            } elseif {$enabled && $method eq {MoveWaveformsToTrack}} {
                 set enabled [my PopulateMoveMenu $menu.move $selected]
             } elseif {$enabled && $method eq {ShowHidden}} {
                 set enabled [my PopulateHiddenMenu $menu.hidden [dict get $legend hidden]]
@@ -11463,37 +11483,37 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $menu entryconfigure $index -state [expr {$enabled ? {normal} : {disabled}}]
         }
     }
-    method CoordinatePolicy {element field} {
+    method CoordinatePolicy {waveform field} {
         # Read one polar or Smith override without duplicating RBC settings.
-        #  element - Graph-local waveform name.
+        #  waveform - Graph-local waveform name.
         #  field - Real pair coordinates, angle units, complex Smith quantity or reference impedance.
         # Returns: Empty for unsupported inputs, auto or the explicit setting.
         set type [my configure -type]
         if {$type ni {polar smith} || ($type ne {smith} && $field in {cdataformat z0}) ||
-                ($field eq {cdataformat} && [$Graph element cget $element -cdata] eq {}) ||
-                ($field eq {datacoordinates} && [$Graph element cget $element -cdata] ne {})} {
+                ($field eq {cdataformat} && [$Graph element cget $waveform -cdata] eq {}) ||
+                ($field eq {datacoordinates} && [$Graph element cget $waveform -cdata] ne {})} {
             return {}
         }
-        if {$field in [dict getdef $ElementOverrides $element {}]} {
-            return [$Graph element cget $element -$field]
+        if {$field in [dict getdef $WaveformOverrides $waveform {}]} {
+            return [$Graph element cget $waveform -$field]
         }
         return auto
     }
-    method ElementProperties {element} {
+    method WaveformProperties {waveform} {
         # Read current rendering values from RBC and combine them with local editing policies.
-        #  element - Existing waveform name.
+        #  waveform - Existing waveform name.
         #
-        # Returns: Inspector fields for this element and its normal automatic pen.
-        set fields [dict getdef $ElementOverrides $element {}]
+        # Returns: Inspector fields for this waveform and its normal automatic pen.
+        set fields [dict getdef $WaveformOverrides $waveform {}]
         set result [dict create followlabel [expr {{label} ni $fields}]]
         foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy z0 z0policy} {
-            set policy [my CoordinatePolicy $element $field]
+            set policy [my CoordinatePolicy $waveform $field]
             if {$policy ne {}} {
                 dict set result $key $policy
-                dict set result $field [$Graph element cget $element -$field]
+                dict set result $field [$Graph element cget $waveform -$field]
             }
         }
-        set pen [$Graph element cget $element -pen]
+        set pen [$Graph element cget $waveform -pen]
         if {[regexp {^auto[1-9][0-9]*$} $pen]} {
             foreach key {color linewidth dashes symbol pixels outline fill} {
                 dict set result $key [$Graph pen cget $pen -$key]
@@ -11530,40 +11550,40 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
     }
-    method ConfigureElement {element options} {
+    method ConfigureWaveform {waveform options} {
         # Edit the waveform and normal pen, retaining only names of explicit overrides.
-        #  element - Local waveform name.
+        #  waveform - Local waveform name.
         #  options - Parsed fields without leading dashes.
         if {[dict keys $options] eq {hideplot}} {
-            my SetVisibility [list $element] [dict get $options hideplot]
+            my SetVisibility [list $waveform] [dict get $options hideplot]
             return
         }
-        my ApplyElementEdits [list $element] $options
+        my ApplyWaveformEdits [list $waveform] $options
     }
-    method ResetSelectedElements {} {
+    method ResetSelectedWaveforms {} {
         # Reset the live selection from the waveform context menu.
-        my Action ResetElements [lsort -unique [my selectedElements]]
+        my Action ResetWaveforms [lsort -unique [my selectedWaveforms]]
     }
-    method ResetElements {elements} {
+    method ResetWaveforms {waveforms} {
         # Restore styling, visibility, coordinates and labels without changing selection.
-        #  elements - Unique local waveform names, possibly on different tracks.
+        #  waveforms - Unique local waveform names, possibly on different tracks.
         #
         # Returns: The reset names. An empty batch emits no notification.
-        if {![llength $elements]} {
+        if {![llength $waveforms]} {
             return {}
         }
-        my ApplyElementEdits $elements {followlabel true hideplot false color auto linewidth auto dashes auto
+        my ApplyWaveformEdits $waveforms {followlabel true hideplot false color auto linewidth auto dashes auto
                 symbol auto pixels auto outline auto fill auto} true
-        my Notify <<PlotWindowElementsReset>> [dict create elements $elements]
-        return $elements
+        my Notify <<PlotWindowWaveformsReset>> [dict create waveforms $waveforms]
+        return $waveforms
     }
-    method ApplyElementEdits {elements options {reset false}} {
+    method ApplyWaveformEdits {waveforms options {reset false}} {
         # Prepare a complete batch before writing to RBC and roll back a failed application.
-        #  elements - Unique local element names.
+        #  waveforms - Unique local waveform names.
         #  options - Shared edit fields without leading dashes.
-        #  reset - Also clear coordinate overrides on eligible elements in a mixed batch.
+        #  reset - Also clear coordinate overrides on eligible waveforms in a mixed batch.
         if {![dict size $options]} {
-            error {Supply at least one element option}
+            error {Supply at least one waveform option}
         }
         if {[dict exists $options label] && [dict exists $options followlabel]} {
             error {Supply -label and -followlabel separately}
@@ -11575,22 +11595,22 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
         set plans {}
-        foreach element $elements {
+        foreach waveform $waveforms {
             set edits $options
             if {$reset} {
                 foreach field {datacoordinates angleunits cdataformat z0} {
-                    if {[my CoordinatePolicy $element $field] ne {}} {
+                    if {[my CoordinatePolicy $waveform $field] ne {}} {
                         dict set edits $field auto
                     }
                 }
             }
-            dict set plans $element [my PrepareElementEdit $element $edits $uses]
+            dict set plans $waveform [my PrepareWaveformEdit $waveform $edits $uses]
         }
         set undo {}
         try {
-            dict for {element plan} $plans {
+            dict for {waveform plan} $plans {
                 lassign $plan pen style changes
-                foreach target [list pen element] name [list $pen $element] edits [list $style $changes] {
+                foreach target [list pen element] name [list $pen $waveform] edits [list $style $changes] {
                     if {![dict size $edits]} {
                         continue
                     }
@@ -11603,7 +11623,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
             }
             if {[dict exists $options hideplot]} {
-                my SetVisibility $elements [dict get $options hideplot]
+                my SetVisibility $waveforms [dict get $options hideplot]
             }
         } on error {message details} {
             foreach command [lreverse $undo] {
@@ -11613,34 +11633,34 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             return -options $details $message
         }
-        dict for {element plan} $plans {
+        dict for {waveform plan} $plans {
             set fields [lindex $plan 3]
             if {[llength $fields]} {
-                dict set ElementOverrides $element [lsort $fields]
+                dict set WaveformOverrides $waveform [lsort $fields]
             } else {
-                dict unset ElementOverrides $element
+                dict unset WaveformOverrides $waveform
             }
         }
         return
     }
-    method PrepareElementEdit {element options uses} {
+    method PrepareWaveformEdit {waveform options uses} {
         # Resolve one edit without changing the graph or override policy.
-        #  element - Local waveform name.
+        #  waveform - Local waveform name.
         #  options - Parsed fields.
-        #  uses - Current number of elements per normal pen for style edits.
+        #  uses - Current number of waveforms per normal pen for style edits.
         #
-        # Returns: Pen name, pen changes, element changes and new override names.
-        if {![$Graph element exists $element]} {
-            error "Unknown element '$element'"
+        # Returns: Pen name, pen changes, waveform changes and new override names.
+        if {![$Graph element exists $waveform]} {
+            error "Unknown waveform '$waveform'"
         }
         set pen {}
         set style {}
-        set fields [dict getdef $ElementOverrides $element {}]
+        set fields [dict getdef $WaveformOverrides $waveform {}]
         set changes {}
         if {[dict exists $options label] || [dict exists $options followlabel]} {
             set fields [lsearch -all -inline -not -exact $fields label]
             if {[dict getdef $options followlabel false]} {
-                set trace [::spicetracesurfer::Trace findByVector [lindex [my elementVectors $element] 1]]
+                set trace [::spicetracesurfer::Trace findByVector [lindex [my waveformVectors $waveform] 1]]
                 if {$trace eq {}} {
                     error {The Y vector has no trace for automatic labelling}
                 }
@@ -11656,7 +11676,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {![dict exists $options $field]} {
                 continue
             }
-            if {[my CoordinatePolicy $element $field] eq {}} {
+            if {[my CoordinatePolicy $waveform $field] eq {}} {
                 error "Option -$field is unavailable for this waveform"
             }
             set fields [lsearch -all -inline -not -exact $fields $field]
@@ -11671,7 +11691,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set edits [dict remove $options label followlabel hideplot datacoordinates angleunits cdataformat z0]
         if {[dict size $edits]} {
-            set pen [$Graph element cget $element -pen]
+            set pen [$Graph element cget $waveform -pen]
             set defaults [my AutoPenStyle $pen]
             if {![dict size $defaults]} {
                 error {Editing requires an automatic waveform pen}
@@ -11692,43 +11712,43 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return [list $pen $style $changes $fields]
     }
-    method EditElement {} {
+    method EditWaveform {} {
         # Request inspection of exactly one selected waveform.
-        set selected [my selectedElements]
+        set selected [my selectedWaveforms]
         if {[llength $selected] == 1} {
-            my Notify <<PlotWindowProperties>> [dict create element [lindex $selected 0]]
+            my Notify <<PlotWindowProperties>> [dict create waveform [lindex $selected 0]]
         }
     }
-    method PopulateMoveMenu {menu elements} {
+    method PopulateMoveMenu {menu waveforms} {
         # Offer tracks in display order, excluding no-op moves from activation.
         #  menu - Track submenu.
-        #  elements - Current selection, possibly spanning multiple tracks.
+        #  waveforms - Current selection, possibly spanning multiple tracks.
         $menu delete 0 end
         set tracks [$Graph track order]
         foreach track $tracks {
-            set moving [my MovingElements $elements $track]
+            set moving [my MovingWaveforms $waveforms $track]
             $menu add command -label $track -state [expr {[llength $moving] ? {normal} : {disabled}}]\
-                    -command [namespace code [list my Action MoveElementsToTrack $elements $track]]
+                    -command [namespace code [list my Action MoveWaveformsToTrack $waveforms $track]]
         }
         return [expr {[llength $tracks] > 1}]
     }
-    method MovingElements {elements track} {
-        # Return only the elements that need a new local Y mapping.
-        #  elements - Requested waveform names.
+    method MovingWaveforms {waveforms track} {
+        # Return only the waveforms that need a new local Y mapping.
+        #  waveforms - Requested waveform names.
         #  track - Destination track.
         if {[my configure -type] ne {graph} || $track ni [$Graph track order]} {
             error "Unknown Cartesian track '$track'"
         }
-        return [lmap element $elements {
-            if {[$Graph element cget $element -track] eq $track} {
+        return [lmap waveform $waveforms {
+            if {[$Graph element cget $waveform -track] eq $track} {
                 continue
             }
-            set element
+            set waveform
         }]
     }
-    method ElementAxes {elements dimension} {
-        # Find the margins common to all requested elements.
-        #  elements - Nonempty list of element IDs in this graph.
+    method WaveformAxes {waveforms dimension} {
+        # Find the margins common to all requested waveforms.
+        #  waveforms - Nonempty list of waveform IDs in this graph.
         #  dimension - Shared x or local y.
         # Returns: Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections.
         if {[my configure -type] ne {graph}} {
@@ -11736,9 +11756,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set track {}
         if {$dimension eq {y}} {
-            set track [$Graph element cget [lindex $elements 0] -track]
-            foreach element $elements {
-                if {[$Graph element cget $element -track] ne $track} {
+            set track [$Graph element cget [lindex $waveforms 0] -track]
+            foreach waveform $waveforms {
+                if {[$Graph element cget $waveform -track] ne $track} {
                     return {}
                 }
             }
@@ -11751,27 +11771,27 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return $axes
     }
-    method AutoMapping {element dimension} {
+    method AutoMapping {waveform dimension} {
         # Test the mapping policy without caching RBC axis IDs.
-        #  element - Existing waveform name.
+        #  waveform - Existing waveform name.
         #  dimension - x or y.
-        return [expr {![dict exists $ManualMappings $element $dimension]}]
+        return [expr {![dict exists $ManualMappings $waveform $dimension]}]
     }
-    method PopulateAxisMenu {menu elements dimension} {
-        # Offer an automatic policy and the axes common to the selected elements.
+    method PopulateAxisMenu {menu waveforms dimension} {
+        # Offer an automatic policy and the axes common to the selected waveforms.
         #  menu - Destination submenu.
-        #  elements - Selected waveform names.
+        #  waveforms - Selected waveform names.
         #  dimension - x or y.
         $menu delete 0 end
-        set axes [my ElementAxes $elements $dimension]
+        set axes [my WaveformAxes $waveforms $dimension]
         if {![dict size $axes]} {
             return false
         }
-        set current [lsort -unique [lmap element $elements {
-            if {[my AutoMapping $element $dimension]} {
+        set current [lsort -unique [lmap waveform $waveforms {
+            if {[my AutoMapping $waveform $dimension]} {
                 set policy auto
             } else {
-                set policy [$Graph element cget $element -map$dimension]
+                set policy [$Graph element cget $waveform -map$dimension]
             }
             set policy
         }]]
@@ -11784,41 +11804,41 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             set state [expr {$current eq [list $axis] ? {disabled} : {normal}}]
             $menu add command -label $label -state $state -command [namespace code \
-                    [list my Action ChangeElementsAxis $elements [dict create $dimension $axis]]]
+                    [list my Action ChangeWaveformsAxis $waveforms [dict create $dimension $axis]]]
         }
         return true
     }
-    method ChangeElementsAxis {elements mapping} {
-        # Validate all margins before remapping any element. X may span several tracks.
-        #  elements - Waveform names in the current graph.
+    method ChangeWaveformsAxis {waveforms mapping} {
+        # Validate all margins before remapping any waveform. X may span several tracks.
+        #  waveforms - Waveform names in the current graph.
         #  mapping - Dictionary from x and/or y to a resolved ID or auto.
-        if {![llength $elements]} {
+        if {![llength $waveforms]} {
             return {}
         }
         set names [$Graph element names]
-        foreach element $elements {
-            if {$element ni $names} {
-                error "Unknown element '$element'"
+        foreach waveform $waveforms {
+            if {$waveform ni $names} {
+                error "Unknown waveform '$waveform'"
             }
         }
         dict for {dimension axis} $mapping {
-            set axes [my ElementAxes $elements $dimension]
+            set axes [my WaveformAxes $waveforms $dimension]
             if {![dict size $axes] || ($axis ne {auto} && ![dict exists $axes $axis])} {
                 error "[string toupper $dimension] axis '$axis' must belong to the same graph or track as every selected waveform"
             }
         }
-        if {![my ApplyMappings $elements $mapping]} {
+        if {![my ApplyMappings $waveforms $mapping]} {
             return {}
         }
-        my Notify <<PlotWindowElementsAxisChanged>> [dict create elements $elements mapping $mapping]
-        return $elements
+        my Notify <<PlotWindowWaveformsAxisChanged>> [dict create waveforms $waveforms mapping $mapping]
+        return $waveforms
     }
-    method ApplyMappings {elements mapping {inputs {}} {options {}} {destination {}}} {
-        # Apply both coordinates as one edit. Restore earlier elements on a rejected RBC change.
-        #  elements - Validated waveform names.
+    method ApplyMappings {waveforms mapping {inputs {}} {options {}} {destination {}}} {
+        # Apply both coordinates as one edit. Restore earlier waveforms on a rejected RBC change.
+        #  waveforms - Validated waveform names.
         #  mapping - Dimensions to change, each with an axis ID or auto.
-        #  inputs - Effective traces supplied when refreshing one element after a source change.
-        #  options - Coordinate vector updates for that same element.
+        #  inputs - Effective traces supplied when refreshing one waveform after a source change.
+        #  options - Coordinate vector updates for that same waveform.
         #  destination - For a move, change track and local Y mapping in one RBC call.
         set policies $ManualMappings
         set previous {}
@@ -11826,44 +11846,44 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set allocated {}
         set release {}
         try {
-            foreach element $elements {
+            foreach waveform $waveforms {
                 set changes $options
                 set undo {}
                 if {$destination ne {}} {
                     lappend changes -track $destination
-                    lappend undo -track [$Graph element cget $element -track]
+                    lappend undo -track [$Graph element cget $waveform -track]
                 }
                 dict for {dimension target} $mapping {
-                    set old [$Graph element cget $element -map$dimension]
+                    set old [$Graph element cget $waveform -map$dimension]
                     if {$target eq {auto}} {
                         if {[dict exists $inputs $dimension]} {
                             set trace [dict get $inputs $dimension]
-                        } elseif {$destination eq {} && [my AutoMapping $element $dimension]} {
+                        } elseif {$destination eq {} && [my AutoMapping $waveform $dimension]} {
                             continue
                         } else {
-                            set vector [$Graph element cget $element -${dimension}data]
+                            set vector [$Graph element cget $waveform -${dimension}data]
                             set trace [::spicetracesurfer::Trace findByVector $vector]
                             if {$trace eq {}} {
-                                error "Cannot resolve the $dimension trace of '$element'"
+                                error "Cannot resolve the $dimension trace of '$waveform'"
                             }
                         }
                         set track {}
                         if {$dimension eq {y}} {
                             set track $destination
                             if {$track eq {}} {
-                                set track [$Graph element cget $element -track]
+                                set track [$Graph element cget $waveform -track]
                             }
                         }
                         set target [my AllocateAxis $trace $track $dimension]
                         dict set allocated $target 1
-                        if {[dict exists $policies $element $dimension]} {
-                            dict unset policies $element $dimension
-                            if {![dict size [dict get $policies $element]]} {
-                                dict unset policies $element
+                        if {[dict exists $policies $waveform $dimension]} {
+                            dict unset policies $waveform $dimension
+                            if {![dict size [dict get $policies $waveform]]} {
+                                dict unset policies $waveform
                             }
                         }
                     } else {
-                        dict set policies $element $dimension 1
+                        dict set policies $waveform $dimension 1
                     }
                     if {$target eq $old} {
                         continue
@@ -11877,13 +11897,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     dict set release $old 1
                 }
                 if {[llength $changes]} {
-                    $Graph element configure $element {*}$changes
-                    dict set previous $element $undo
+                    $Graph element configure $waveform {*}$changes
+                    dict set previous $waveform $undo
                 }
             }
         } on error {message opts} {
-            dict for {element undo} $previous {
-                $Graph element configure $element {*}$undo
+            dict for {waveform undo} $previous {
+                $Graph element configure $waveform {*}$undo
             }
             foreach axis [dict keys $hidden] {
                 $Graph axis configure $axis -hide true
@@ -11896,28 +11916,28 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my ReleaseAxes $release
         return $changed
     }
-    method MoveElementsToPlot {} {
+    method MoveWaveformsToPlot {} {
         # Reserve the action for moving waveforms between plots. This callback currently does nothing.
         return
     }
-    method MoveElementsToTrack {elements track} {
+    method MoveWaveformsToTrack {waveforms track} {
         # Preserve shared X mappings, pens and selection while reallocating local Y axes.
-        #  elements - Waveforms in this plot.
+        #  waveforms - Waveforms in this plot.
         #  track - Destination track name.
-        set moving [my MovingElements $elements $track]
+        set moving [my MovingWaveforms $waveforms $track]
         if {[llength $moving]} {
             my ApplyMappings $moving {y auto} {} {} $track
-            my Notify <<PlotWindowElementsMoved>> [dict create elements $moving track $track]
+            my Notify <<PlotWindowWaveformsMoved>> [dict create waveforms $moving track $track]
         }
         return $moving
     }
-    method ExportElements {} {
+    method ExportWaveforms {} {
         # Reserve the selected waveform export action. This callback currently does nothing.
         return
     }
-    method HideElements {} {
+    method HideWaveforms {} {
         # Capture the targets before hiding clears their active state.
-        my Action SetVisibility [my selectedElements] true
+        my Action SetVisibility [my selectedWaveforms] true
     }
     method PopulateHiddenMenu {menu hidden} {
         # List hidden waveforms even when there is no selection. IDs distinguish duplicate labels.
@@ -11930,31 +11950,31 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         $menu add command -label {Show all} -command [namespace code [list my Action SetVisibility $hidden false]]
         $menu add separator
-        foreach element $hidden {
-            set label [$Graph element cget $element -label]
-            $menu add command -label "$element · $label" \
-                    -command [namespace code [list my Action SetVisibility [list $element] false]]
+        foreach waveform $hidden {
+            set label [$Graph element cget $waveform -label]
+            $menu add command -label "$waveform · $label" \
+                    -command [namespace code [list my Action SetVisibility [list $waveform] false]]
         }
         return true
     }
-    method SetVisibility {elements hidden} {
+    method SetVisibility {waveforms hidden} {
         # Coordinate curve visibility, legend relief and activation through graphtoolbar.
-        #  elements - Graph-local names, possibly spanning several tracks.
+        #  waveforms - Graph-local names, possibly spanning several tracks.
         #  hidden - True to hide, false to restore hidden curves to normal.
         # Returns: Only names whose visibility changed.
         set previous {}
-        foreach element $elements {
-            set state [$Graphtoolbar legend state $element]
+        foreach waveform $waveforms {
+            set state [$Graphtoolbar legend state $waveform]
             if {($state eq {hidden}) != !!$hidden} {
-                dict set previous $element $state
+                dict set previous $waveform $state
             }
         }
         set target [expr {$hidden ? {hidden} : {normal}}]
         set undo {}
         try {
-            dict for {element state} $previous {
-                lappend undo [list $Graphtoolbar legend state $element $state]
-                $Graphtoolbar legend state $element $target
+            dict for {waveform state} $previous {
+                lappend undo [list $Graphtoolbar legend state $waveform $state]
+                $Graphtoolbar legend state $waveform $target
             }
         } on error {message options} {
             foreach command [lreverse $undo] {
@@ -11966,42 +11986,42 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return [dict keys $previous]
     }
-    method ClearSelectedElements {} {
+    method ClearSelectedWaveforms {} {
         # Submit the context menu request to clear the waveform selection.
         my Action clearSelection
     }
-    method RemoveSelectedElements {} {
+    method RemoveSelectedWaveforms {} {
         # Capture the selection before deletion changes it.
-        my Action RemoveElements [lsort -unique [my selectedElements]]
+        my Action RemoveWaveforms [lsort -unique [my selectedWaveforms]]
     }
-    method RemoveElements {elements} {
+    method RemoveWaveforms {waveforms} {
         # Delete waveforms and notify observers after a successful command.
-        #  elements - Graph-local element names.
-        my DeleteElements $elements
-        if {[llength $elements]} {
-            my Notify <<PlotWindowElementsRemoved>> [dict create elements $elements]
+        #  waveforms - Graph-local waveform names.
+        my DeleteWaveforms $waveforms
+        if {[llength $waveforms]} {
+            my Notify <<PlotWindowWaveformsRemoved>> [dict create waveforms $waveforms]
         }
     }
-    method elementVectors {element} {
+    method waveformVectors {waveform} {
         # Return the logical coordinate and waveform vector names for either RBC binding.
-        #  element - Graph-local element name.
+        #  waveform - Graph-local waveform name.
         if {[my configure -type] in {polar smith}} {
-            set samples [$Graph element cget $element -cdata]
+            set samples [$Graph element cget $waveform -cdata]
             if {$samples ne {}} {
-                return [list [$Graph element cget $element -param] $samples]
+                return [list [$Graph element cget $waveform -param] $samples]
             }
         }
-        return [list [$Graph element cget $element -xdata] [$Graph element cget $element -ydata]]
+        return [list [$Graph element cget $waveform -xdata] [$Graph element cget $waveform -ydata]]
     }
-    method vectorElements {owners {source {}}} {
+    method vectorWaveforms {owners {source {}}} {
         # Capture dependencies before RBC loses any vector commands.
         #  owners - Loaded vectors mapped to their trace objects.
         #  source - Optional source that must own at least one coordinate.
         #
         # Returns: Both known traces and whether X follows Y's associated axis.
-        set elements {}
-        foreach element [$Graph element names] {
-            lassign [my elementVectors $element] coordinate samples
+        set waveforms {}
+        foreach waveform [$Graph element names] {
+            lassign [my waveformVectors $waveform] coordinate samples
             set x [dict getdef $owners $coordinate {}]
             set y [dict getdef $owners $samples {}]
             # A projected coordinate belongs to calculation even when its input is a file.
@@ -12017,42 +12037,42 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             if {$x ne {} || $y ne {}} {
                 set follow false
-                if {$x ne {} && $y ne {} && [my FollowsAxis $element]} {
+                if {$x ne {} && $y ne {} && [my FollowsAxis $waveform]} {
                     set axis [$y configure -axis]
                     set follow [expr {$axis eq $x || ($axis ne {} && [$x projectionInput] eq $axis &&
                             [dict get [$x configure -projection] operation] eq [$y configure -axisrepresentation] &&
                             [$x configure -phaseunits] eq [$y configure -axisphaseunits])}]
                 }
-                dict set elements $element [list $x $y $follow]
+                dict set waveforms $waveform [list $x $y $follow]
             }
         }
-        return $elements
+        return $waveforms
     }
-    method refreshSourceElements {elements} {
-        # Keep compatible elements in place and release unusable ones through the normal pen cleanup.
-        #  elements - Snapshot returned by vectorElements before the source was reloaded.
+    method refreshSourceWaveforms {waveforms} {
+        # Keep compatible waveforms in place and release unusable ones through the normal pen cleanup.
+        #  waveforms - Snapshot returned by vectorWaveforms before the source was reloaded.
         set removed {}
-        dict for {element binding} $elements {
-            if {![my RefreshElement $element {*}$binding]} {
-                lappend removed $element
+        dict for {waveform binding} $waveforms {
+            if {![my RefreshWaveform $waveform {*}$binding]} {
+                lappend removed $waveform
             }
         }
-        my DeleteElements $removed
+        my DeleteWaveforms $removed
     }
-    method RefreshElement {element x y follow} {
+    method RefreshWaveform {waveform x y follow} {
         # Reconnect only coordinates whose vector command changed.
-        #  element - Existing RBC element name.
+        #  waveform - Existing RBC waveform name.
         #  x - Original horizontal trace, or empty for a vector outside this source.
         #  y - Original vertical trace, or empty for a vector outside this source.
         #  follow - Whether the original X trace was the Y trace's associated axis.
         #
-        # Returns: False when an input disappeared or no longer matches the element binding.
+        # Returns: False when an input disappeared or no longer matches the waveform binding.
         if {$follow} {
             if {![info object isa object $y] || [$y configure -axisstatus] ne {valid}} {
                 return false
             }
             set x [$y configure -axis]
-        } elseif {![my FollowsAxis $element]} {
+        } elseif {![my FollowsAxis $waveform]} {
             # A reload can change the length of either member of an independent pair.
             if {![info object isa object $y] || [$y axisStatus $x] ne {valid}} {
                 return false
@@ -12061,7 +12081,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set options {}
         set fields {-xdata -ydata}
         set types {real real}
-        if {[my configure -type] in {polar smith} && [$Graph element cget $element -cdata] ne {}} {
+        if {[my configure -type] in {polar smith} && [$Graph element cget $waveform -cdata] ne {}} {
             set fields {-param -cdata}
             set types {real complex}
         }
@@ -12073,37 +12093,37 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 return false
             }
             set vector [$trace getVector]
-            if {[$Graph element cget $element $option] ne $vector} {
+            if {[$Graph element cget $waveform $option] ne $vector} {
                 lappend options $option $vector
             }
         }
         if {[my configure -type] eq {graph}} {
             set mapping {}
             foreach dimension {y x} trace [list $y $x] {
-                if {$trace ne {} && [my AutoMapping $element $dimension]} {
+                if {$trace ne {} && [my AutoMapping $waveform $dimension]} {
                     dict set mapping $dimension auto
                 }
             }
-            my ApplyMappings [list $element] $mapping [dict create x $x y $y] $options
+            my ApplyMappings [list $waveform] $mapping [dict create x $x y $y] $options
         } elseif {[llength $options]} {
-            $Graph element configure $element {*}$options
+            $Graph element configure $waveform {*}$options
         }
         return true
     }
-    method removeVectorElements {owners} {
-        # Remove dependent elements as part of a source edit, without issuing another user action.
+    method removeVectorWaveforms {owners} {
+        # Remove dependent waveforms as part of a source edit, without issuing another user action.
         #  owners - Dictionary keyed by the vector commands that will be released.
-        my DeleteElements [dict keys [my vectorElements $owners]]
+        my DeleteWaveforms [dict keys [my vectorWaveforms $owners]]
     }
-    method DeleteElements {elements} {
-        # Delete the requested elements and release unused automatic pens and axes.
-        #  elements - List of graph element names.
-        if {![llength $elements]} {
+    method DeleteWaveforms {waveforms} {
+        # Delete the requested waveforms and release unused automatic pens and axes.
+        #  waveforms - List of waveform names in this plot.
+        if {![llength $waveforms]} {
             return
         }
         if {$MoveState ne {}} {
-            foreach element [dict get $MoveState elements] {
-                if {$element in $elements} {
+            foreach waveform [dict get $MoveState waveforms] {
+                if {$waveform in $waveforms} {
                     my CancelMove
                     break
                 }
@@ -12111,24 +12131,24 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set pens {}
         set axes {}
-        foreach element $elements {
+        foreach waveform $waveforms {
             if {[dict size $AxisSettings]} {
-                dict set axes [$Graph element cget $element -mapx] 1
-                dict set axes [$Graph element cget $element -mapy] 1
+                dict set axes [$Graph element cget $waveform -mapx] 1
+                dict set axes [$Graph element cget $waveform -mapy] 1
             }
-            set pen [$Graph element cget $element -pen]
+            set pen [$Graph element cget $waveform -pen]
             if {[regexp {^auto[1-9][0-9]*$} $pen]} {
                 dict set pens $pen 1
             }
         }
-        $Graph element delete {*}$elements
-        foreach element $elements {
-            dict unset ElementOverrides $element
-            dict unset ManualMappings $element
+        $Graph element delete {*}$waveforms
+        foreach waveform $waveforms {
+            dict unset WaveformOverrides $waveform
+            dict unset ManualMappings $waveform
         }
         my ReleaseAxes $axes
-        foreach element [$Graph element names] {
-            dict unset pens [$Graph element cget $element -pen]
+        foreach waveform [$Graph element names] {
+            dict unset pens [$Graph element cget $waveform -pen]
         }
         foreach pen [dict keys $pens] {
             $Graph pen delete $pen
@@ -12137,8 +12157,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method clearSelection {} {
         # Return all active legend entries in this graph to their normal state.
-        foreach element [my selectedElements] {
-            $Graphtoolbar legend state $element normal
+        foreach waveform [my selectedWaveforms] {
+            $Graphtoolbar legend state $waveform normal
         }
     }
 
@@ -12151,32 +12171,32 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return [my UpdateTraceLabels [my configure -tracelabelformat] {*}$args]
     }
     method UpdateTraceLabels {format args} {
-        # Relabel recognised elements that still follow their Y trace.
+        # Relabel recognised waveforms that still follow their Y trace.
         #  format - Label format to apply.
         #  args - Optional ownership snapshot from the panel.
         #
         # Returns: Number of changed labels.
-        set elements [$Graph element names]
+        set waveforms [$Graph element names]
         if {[llength $args] > 1} {
             return -code error {Expected at most one vector ownership dictionary}
         }
         if {[llength $args]} {
             set owners [lindex $args 0]
-        } elseif {[llength $elements]} {
+        } elseif {[llength $waveforms]} {
             set owners [::spicetracesurfer::Trace vectorOwners]
         }
         set changed 0
-        foreach element $elements {
-            if {{label} in [dict getdef $ElementOverrides $element {}]} {
+        foreach waveform $waveforms {
+            if {{label} in [dict getdef $WaveformOverrides $waveform {}]} {
                 continue
             }
-            set vector [lindex [my elementVectors $element] 1]
+            set vector [lindex [my waveformVectors $waveform] 1]
             if {![dict exists $owners $vector]} {
                 continue
             }
             set label [TraceLabel [dict get $owners $vector] $format]
-            if {[$Graph element cget $element -label] ne $label} {
-                $Graph element configure $element -label $label
+            if {[$Graph element cget $waveform -label] ne $label} {
+                $Graph element configure $waveform -label $label
                 incr changed
             }
         }
@@ -12184,25 +12204,25 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method addTrace {trace {track {}}} {
         # Insert a trace using its associated axis and the window's current label format.
-        #  trace - Waveform trace.
+        #  trace - Trace to plot.
         #  track - Destination track for a Cartesian graph.
         #
-        # Returns: Created element name.
+        # Returns: Created waveform name.
         set status [$trace configure -axisstatus]
         if {$status ne {valid}} {
             return -code error -errorcode [list SPICETRACESURFER AXIS $status]\
                     "Cannot plot '[$trace configure -name]' with axis status '$status'"
         }
         set label [TraceLabel $trace [my configure -tracelabelformat]]
-        return [my addElement $label [$trace configure -axis] $trace $track]
+        return [my addWaveform $label [$trace configure -axis] $trace $track]
     }
-    method FollowsAxis {element} {
+    method FollowsAxis {waveform} {
         # Return whether changes to the associated trace axis should update this waveform.
-        #  element - Graph-local element name.
-        return [expr {![dict exists $ManualMappings $element xvector]}]
+        #  waveform - Graph-local waveform name.
+        return [expr {![dict exists $ManualMappings $waveform xvector]}]
     }
-    method addElement {label xTrace yTrace {track {}} {follow true}} {
-        # Create an RBC element using a new automatic pen and two trace vectors.
+    method addWaveform {label xTrace yTrace {track {}} {follow true}} {
+        # Create an RBC waveform using a new automatic pen and two trace vectors.
         #  label - Literal display label.
         #  xTrace - Trace supplying the X vector.
         #  yTrace - Trace supplying the Y vector.
@@ -12212,7 +12232,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Cartesian lines always use automatic decimation.
         # Resolve both axes after loading both vectors. A failed insertion releases the new
         # pen and any unused automatic axis.
-        # Returns: The result of the RBC element creation command.
+        # Returns: The result of the RBC waveform creation command.
         foreach input [list $xTrace $yTrace] {
             if {$input ne {} && [$input configure -stale]} {
                 return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
@@ -12230,7 +12250,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
-        set element [NameGenerator nextName [$Graph element names] line]
+        set waveform [NameGenerator nextName [$Graph element names] line]
         set pen [NameGenerator nextName [$Graph pen names] auto]
         set mapping {}
         set allocated {}
@@ -12261,62 +12281,62 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     lappend coordinates -cdataformat [my configure -cdataformat]
                 }
             }
-            $Graph element create $element -label $label {*}$coordinates -pen $pen {*}$mapping
+            $Graph element create $waveform -label $label {*}$coordinates -pen $pen {*}$mapping
         } on error {message options} {
             $Graph pen delete $pen
             my ReleaseAxes $allocated
             return -options $options $message
         }
         if {!$follow} {
-            dict set ManualMappings $element xvector 1
+            dict set ManualMappings $waveform xvector 1
         }
-        my Notify <<PlotWindowTraceAdded>> [dict create element $element trace $yTrace axis $xTrace track $track]
-        return $element
+        my Notify <<PlotWindowTraceAdded>> [dict create waveform $waveform trace $yTrace axis $xTrace track $track]
+        return $waveform
     }
 
     ### Selection
     method SelectionChanged {} {
-        # Reconcile queued legend changes and element removal with the current selection.
-        set current [my selectedElements]
+        # Reconcile queued legend changes and waveform removal with the current selection.
+        set current [my selectedWaveforms]
         if {$current ne $Selection} {
             set Selection $current
-            my Notify <<PlotWindowSelectionChanged>> [dict create elements $Selection]
+            my Notify <<PlotWindowSelectionChanged>> [dict create waveforms $Selection]
         }
     }
     method legendState {} {
         # Read the two disjoint name lists from the live graph in one pass.
         # Returns: Selection and hidden waveforms in graph enumeration order.
         set result [dict create selection {} hidden {}]
-        foreach element [$Graph element names] {
-            switch -- [$Graphtoolbar legend state $element] {
+        foreach waveform [$Graph element names] {
+            switch -- [$Graphtoolbar legend state $waveform] {
                 active {
-                    dict lappend result selection $element
+                    dict lappend result selection $waveform
                 }
                 hidden {
-                    dict lappend result hidden $element
+                    dict lappend result hidden $waveform
                 }
             }
         }
         return $result
     }
-    method selectedElements {} {
+    method selectedWaveforms {} {
         # Return the active waveforms in graph enumeration order.
         return [dict get [my legendState] selection]
     }
-    method hiddenElements {} {
+    method hiddenWaveforms {} {
         # Return the hidden waveforms in graph enumeration order.
         return [dict get [my legendState] hidden]
     }
-    method ToggleElementSelection {element} {
+    method ToggleWaveformSelection {waveform} {
         # Switch one legend entry between active and normal states.
-        #  element - Graph element name.
-        if {[$Graphtoolbar legend state $element] eq {active}} {
-            $Graphtoolbar legend state $element normal
+        #  waveform - Graph waveform name.
+        if {[$Graphtoolbar legend state $waveform] eq {active}} {
+            $Graphtoolbar legend state $waveform normal
         } else {
-            $Graphtoolbar legend state $element active
+            $Graphtoolbar legend state $waveform active
         }
     }
-    method PressElement {x y} {
+    method PressWaveform {x y} {
         # Defer Ctrl-click until release when the graph supports track moves.
         #  x - Graph-local horizontal pixel.
         #  y - Graph-local vertical pixel.
@@ -12329,28 +12349,28 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             focus $Graph
             my BeginMove $hit [list $x $y]
         } elseif {$hit ne {}} {
-            my Action ToggleElementSelection $hit
-        } elseif {[llength [my selectedElements]]} {
+            my Action ToggleWaveformSelection $hit
+        } elseif {[llength [my selectedWaveforms]]} {
             my Action clearSelection
         }
     }
-    method BeginMove {element {origin {}}} {
+    method BeginMove {waveform {origin {}}} {
         # Capture the selection once, without changing it.
-        #  element - Grabbed visible waveform.
+        #  waveform - Grabbed visible waveform.
         #  origin - Optional press coordinates for mouse threshold detection.
         if {[my configure -type] ne {graph} || [llength [$Graph track order]] < 2} {
             error {A move requires multiple tracks}
         }
-        if {$element ni [$Graph element names] || $element in [my hiddenElements]} {
-            error "Expected a visible waveform, got '$element'"
+        if {$waveform ni [$Graph element names] || $waveform in [my hiddenWaveforms]} {
+            error "Expected a visible waveform, got '$waveform'"
         }
         my CancelMove
-        set elements [my selectedElements]
-        if {$element ni $elements} {
-            set elements [list $element]
+        set waveforms [my selectedWaveforms]
+        if {$waveform ni $waveforms} {
+            set waveforms [list $waveform]
         }
         set state [expr {$origin eq {} ? {dragging} : {pending}}]
-        set MoveState [dict create state $state element $element elements $elements track {} origin $origin]
+        set MoveState [dict create state $state waveform $waveform waveforms $waveforms track {} origin $origin]
         return [my MoveInfo]
     }
     method MoveInfo {} {
@@ -12370,9 +12390,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 lassign [dict get $MoveState origin] x0 y0
                 if {max(abs($x-$x0),abs($y-$y0)) < 5} {
                     if {$release} {
-                        set element [dict get $MoveState element]
+                        set waveform [dict get $MoveState waveform]
                         my CancelMove
-                        my Action ToggleElementSelection $element
+                        my Action ToggleWaveformSelection $waveform
                     }
                     return -code break
                 }
@@ -12399,7 +12419,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set count 0
         if {$track ne {}} {
-            set count [llength [my MovingElements [dict get $MoveState elements] $track]]
+            set count [llength [my MovingWaveforms [dict get $MoveState waveforms] $track]]
         }
         dict set MoveState track $track
         if {!$count} {
@@ -12453,6 +12473,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[dict getdef $state track {}] eq {}} {
             return {}
         }
-        return [my Action MoveElementsToTrack [dict get $state elements] [dict get $state track]]
+        return [my Action MoveWaveformsToTrack [dict get $state waveforms] [dict get $state track]]
     }
 }

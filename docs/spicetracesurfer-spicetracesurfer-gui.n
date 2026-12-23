@@ -265,15 +265,15 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ destroy\fP
 .br
-\fBPLOTSPANELOBJ addElement\fP \fIlabel xTrace yTrace target ?track?\fP
-.br
 \fBPLOTSPANELOBJ AddGraph\fP \fItype layout leaf frame\fP
 .br
 \fBPLOTSPANELOBJ AddTabButton\fP \fI?args?\fP
 .br
 \fBPLOTSPANELOBJ addTrace\fP \fItrace target ?track?\fP
 .br
-\fBPLOTSPANELOBJ axisElements\fP \fItrace\fP
+\fBPLOTSPANELOBJ addWaveform\fP \fIlabel xTrace yTrace target ?track?\fP
+.br
+\fBPLOTSPANELOBJ axisWaveforms\fP \fItrace\fP
 .br
 \fBPLOTSPANELOBJ CheckTitle\fP \fIkind title\fP
 .br
@@ -311,7 +311,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ refreshTraceLabels\fP \fI?target?\fP
 .br
-\fBPLOTSPANELOBJ removeSourceElements\fP \fIsource\fP
+\fBPLOTSPANELOBJ removeSourceWaveforms\fP \fIsource\fP
 .br
 \fBPLOTSPANELOBJ setFonts\fP \fI?args?\fP
 .br
@@ -319,7 +319,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTSPANELOBJ SetLayoutTheme\fP
 .br
-\fBPLOTSPANELOBJ sourceElements\fP \fIsource ?trace?\fP
+\fBPLOTSPANELOBJ sourceWaveforms\fP \fIsource ?trace?\fP
 .br
 \fBPLOTSPANELOBJ TraceOwners\fP \fIsource\fP
 .br
@@ -335,25 +335,25 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?args?\fP
 .br
-\fBPLOTWINDOWOBJ addElement\fP \fIlabel xTrace yTrace ?track? ?follow?\fP
-.br
 \fBPLOTWINDOWOBJ addTrace\fP \fItrace ?track?\fP
 .br
 \fBPLOTWINDOWOBJ addTrack\fP \fI?anchor? ?side?\fP
+.br
+\fBPLOTWINDOWOBJ addWaveform\fP \fIlabel xTrace yTrace ?track? ?follow?\fP
 .br
 \fBPLOTWINDOWOBJ AllocateAxis\fP \fItrace track dimension\fP
 .br
 \fBPLOTWINDOWOBJ AppendAxis\fP \fItrack side kind title\fP
 .br
-\fBPLOTWINDOWOBJ ApplyElementEdits\fP \fIelements options ?reset?\fP
-.br
-\fBPLOTWINDOWOBJ ApplyMappings\fP \fIelements mapping ?inputs? ?options? ?destination?\fP
+\fBPLOTWINDOWOBJ ApplyMappings\fP \fIwaveforms mapping ?inputs? ?options? ?destination?\fP
 .br
 \fBPLOTWINDOWOBJ ApplyOptions\fP \fIoptions reason ?args?\fP
 .br
 \fBPLOTWINDOWOBJ applyPreferences\fP \fIoptions ?args?\fP
 .br
-\fBPLOTWINDOWOBJ AutoMapping\fP \fIelement dimension\fP
+\fBPLOTWINDOWOBJ ApplyWaveformEdits\fP \fIwaveforms options ?reset?\fP
+.br
+\fBPLOTWINDOWOBJ AutoMapping\fP \fIwaveform dimension\fP
 .br
 \fBPLOTWINDOWOBJ AutoPenStyle\fP \fIpen\fP
 .br
@@ -389,7 +389,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ AxisVacant\fP \fIaxis\fP
 .br
-\fBPLOTWINDOWOBJ BeginMove\fP \fIelement ?origin?\fP
+\fBPLOTWINDOWOBJ BeginMove\fP \fIwaveform ?origin?\fP
 .br
 \fBPLOTWINDOWOBJ CancelMove\fP
 .br
@@ -397,7 +397,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ CanRemoveTrack\fP \fItrack\fP
 .br
-\fBPLOTWINDOWOBJ ChangeElementsAxis\fP \fIelements mapping\fP
+\fBPLOTWINDOWOBJ ChangeWaveformsAxis\fP \fIwaveforms mapping\fP
 .br
 \fBPLOTWINDOWOBJ CheckAxisName\fP \fIname track\fP
 .br
@@ -405,29 +405,29 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ ClearMovePreview\fP
 .br
-\fBPLOTWINDOWOBJ ClearSelectedElements\fP
+\fBPLOTWINDOWOBJ ClearSelectedWaveforms\fP
 .br
 \fBPLOTWINDOWOBJ clearSelection\fP
 .br
 \fBPLOTWINDOWOBJ ConfigureAxis\fP \fIaxis options\fP
 .br
-\fBPLOTWINDOWOBJ ConfigureElement\fP \fIelement options\fP
-.br
 \fBPLOTWINDOWOBJ ConfigureTrack\fP \fItrack options\fP
 .br
-\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement field\fP
+\fBPLOTWINDOWOBJ ConfigureWaveform\fP \fIwaveform options\fP
 .br
-\fBPLOTWINDOWOBJ CreateElementMenu\fP
+\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIwaveform field\fP
 .br
 \fBPLOTWINDOWOBJ CreateManualAxis\fP \fIside track options\fP
 .br
 \fBPLOTWINDOWOBJ CreatePreferencesMenu\fP
 .br
+\fBPLOTWINDOWOBJ CreateWaveformMenu\fP
+.br
 \fBPLOTWINDOWOBJ Defaults\fP
 .br
-\fBPLOTWINDOWOBJ DeleteElements\fP \fIelements\fP
-.br
 \fBPLOTWINDOWOBJ DeleteOwnedAxes\fP \fIaxes\fP
+.br
+\fBPLOTWINDOWOBJ DeleteWaveforms\fP \fIwaveforms\fP
 .br
 \fBPLOTWINDOWOBJ destinations\fP
 .br
@@ -437,21 +437,15 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ EditAxisName\fP \fIaxis\fP
 .br
-\fBPLOTWINDOWOBJ EditElement\fP
-.br
 \fBPLOTWINDOWOBJ EditGraphPreference\fP \fIkey\fP
 .br
-\fBPLOTWINDOWOBJ ElementAxes\fP \fIelements dimension\fP
+\fBPLOTWINDOWOBJ EditWaveform\fP
 .br
-\fBPLOTWINDOWOBJ ElementProperties\fP \fIelement\fP
-.br
-\fBPLOTWINDOWOBJ elementVectors\fP \fIelement\fP
-.br
-\fBPLOTWINDOWOBJ ExportElements\fP
+\fBPLOTWINDOWOBJ ExportWaveforms\fP
 .br
 \fBPLOTWINDOWOBJ FinishMove\fP
 .br
-\fBPLOTWINDOWOBJ FollowsAxis\fP \fIelement\fP
+\fBPLOTWINDOWOBJ FollowsAxis\fP \fIwaveform\fP
 .br
 \fBPLOTWINDOWOBJ GenerateLineStyle\fP \fIindex\fP
 .br
@@ -461,9 +455,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ GridUsesAxis\fP \fIaxis track\fP
 .br
-\fBPLOTWINDOWOBJ hiddenElements\fP
+\fBPLOTWINDOWOBJ hiddenWaveforms\fP
 .br
-\fBPLOTWINDOWOBJ HideElements\fP
+\fBPLOTWINDOWOBJ HideWaveforms\fP
 .br
 \fBPLOTWINDOWOBJ InitializeHeights\fP
 .br
@@ -471,15 +465,15 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ MarginAxes\fP \fItrack side ?args?\fP
 .br
-\fBPLOTWINDOWOBJ MoveElementsToPlot\fP
-.br
-\fBPLOTWINDOWOBJ MoveElementsToTrack\fP \fIelements track\fP
-.br
 \fBPLOTWINDOWOBJ MoveInfo\fP
 .br
 \fBPLOTWINDOWOBJ MovePointer\fP \fIx y release\fP
 .br
-\fBPLOTWINDOWOBJ MovingElements\fP \fIelements track\fP
+\fBPLOTWINDOWOBJ MoveWaveformsToPlot\fP
+.br
+\fBPLOTWINDOWOBJ MoveWaveformsToTrack\fP \fIwaveforms track\fP
+.br
+\fBPLOTWINDOWOBJ MovingWaveforms\fP \fIwaveforms track\fP
 .br
 \fBPLOTWINDOWOBJ namedView\fP \fIstate\fP
 .br
@@ -489,31 +483,31 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ PopulateAxes\fP \fImenu track dimension\fP
 .br
-\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements dimension\fP
+\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu waveforms dimension\fP
 .br
 \fBPLOTWINDOWOBJ PopulateHiddenMenu\fP \fImenu hidden\fP
 .br
-\fBPLOTWINDOWOBJ PopulateMoveMenu\fP \fImenu elements\fP
-.br
-\fBPLOTWINDOWOBJ PostElementMenu\fP \fImenu titleIndex requirements\fP
+\fBPLOTWINDOWOBJ PopulateMoveMenu\fP \fImenu waveforms\fP
 .br
 \fBPLOTWINDOWOBJ PostGraphPreferences\fP
 .br
 \fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes menu X Y ?args?\fP
 .br
-\fBPLOTWINDOWOBJ PrepareElementEdit\fP \fIelement options uses\fP
+\fBPLOTWINDOWOBJ PostWaveformMenu\fP \fImenu titleIndex requirements\fP
 .br
-\fBPLOTWINDOWOBJ PressElement\fP \fIx y\fP
+\fBPLOTWINDOWOBJ PrepareWaveformEdit\fP \fIwaveform options uses\fP
+.br
+\fBPLOTWINDOWOBJ PressWaveform\fP \fIx y\fP
 .br
 \fBPLOTWINDOWOBJ PreviewMove\fP \fItrack ?x? ?y?\fP
 .br
 \fBPLOTWINDOWOBJ PropertyAxes\fP \fIdimension track\fP
 .br
-\fBPLOTWINDOWOBJ RefreshElement\fP \fIelement x y follow\fP
-.br
-\fBPLOTWINDOWOBJ refreshSourceElements\fP \fIelements\fP
+\fBPLOTWINDOWOBJ refreshSourceWaveforms\fP \fIwaveforms\fP
 .br
 \fBPLOTWINDOWOBJ refreshTraceLabels\fP \fI?args?\fP
+.br
+\fBPLOTWINDOWOBJ RefreshWaveform\fP \fIwaveform x y follow\fP
 .br
 \fBPLOTWINDOWOBJ RegisterAxis\fP \fIaxis kind\fP
 .br
@@ -521,13 +515,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ removeAxis\fP \fIaxis\fP
 .br
-\fBPLOTWINDOWOBJ RemoveElements\fP \fIelements\fP
-.br
-\fBPLOTWINDOWOBJ RemoveSelectedElements\fP
+\fBPLOTWINDOWOBJ RemoveSelectedWaveforms\fP
 .br
 \fBPLOTWINDOWOBJ removeTrack\fP \fItrack\fP
 .br
-\fBPLOTWINDOWOBJ removeVectorElements\fP \fIowners\fP
+\fBPLOTWINDOWOBJ removeVectorWaveforms\fP \fIowners\fP
+.br
+\fBPLOTWINDOWOBJ RemoveWaveforms\fP \fIwaveforms\fP
 .br
 \fBPLOTWINDOWOBJ renameAxis\fP \fIaxis name\fP
 .br
@@ -535,11 +529,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ ResetAxis\fP \fIaxis\fP
 .br
-\fBPLOTWINDOWOBJ ResetElements\fP \fIelements\fP
-.br
 \fBPLOTWINDOWOBJ resetPreferences\fP
 .br
-\fBPLOTWINDOWOBJ ResetSelectedElements\fP
+\fBPLOTWINDOWOBJ ResetSelectedWaveforms\fP
+.br
+\fBPLOTWINDOWOBJ ResetWaveforms\fP \fIwaveforms\fP
 .br
 \fBPLOTWINDOWOBJ resolveAxis\fP \fIname ?track?\fP
 .br
@@ -547,7 +541,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ ScrollTracks\fP \fIoperation amount ?args?\fP
 .br
-\fBPLOTWINDOWOBJ selectedElements\fP
+\fBPLOTWINDOWOBJ selectedWaveforms\fP
 .br
 \fBPLOTWINDOWOBJ SelectionChanged\fP
 .br
@@ -563,7 +557,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ SetTrackScroll\fP \fIenabled\fP
 .br
-\fBPLOTWINDOWOBJ SetVisibility\fP \fIelements hidden\fP
+\fBPLOTWINDOWOBJ SetVisibility\fP \fIwaveforms hidden\fP
 .br
 \fBPLOTWINDOWOBJ StyleTrackLegend\fP \fItrack\fP
 .br
@@ -571,7 +565,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ SuggestedAxisName\fP \fItrack base\fP
 .br
-\fBPLOTWINDOWOBJ ToggleElementSelection\fP \fIelement\fP
+\fBPLOTWINDOWOBJ ToggleWaveformSelection\fP \fIwaveform\fP
 .br
 \fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
 .br
@@ -583,7 +577,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ ValidatePenField\fP \fIkey value\fP
 .br
-\fBPLOTWINDOWOBJ vectorElements\fP \fIowners ?source?\fP
+\fBPLOTWINDOWOBJ vectorWaveforms\fP \fIowners ?source?\fP
+.br
+\fBPLOTWINDOWOBJ WaveformAxes\fP \fIwaveforms dimension\fP
+.br
+\fBPLOTWINDOWOBJ WaveformProperties\fP \fIwaveform\fP
+.br
+\fBPLOTWINDOWOBJ waveformVectors\fP \fIwaveform\fP
 .br
 \fBPreferencesWindow create OBJNAME\fP \fI?args?\fP
 .br
@@ -761,8 +761,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ EditProperty\fP \fIfield\fP
 .br
-\fBSESSIONOBJ ElementAxisChoices\fP \fIwindow element dimension\fP
-.br
 \fBSESSIONOBJ EvaluateScript\fP \fIscript\fP
 .br
 \fBSESSIONOBJ Execute\fP \fIgroup operation ?args?\fP
@@ -843,7 +841,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ PropertyAddress\fP
 .br
-\fBSESSIONOBJ PropertyPath\fP \fIkind object element\fP
+\fBSESSIONOBJ PropertyPath\fP \fIkind object member\fP
 .br
 \fBSESSIONOBJ PublishResult\fP \fIoperation ?args?\fP
 .br
@@ -861,7 +859,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RefreshCalculations\fP \fIbindings inherited\fP
 .br
-\fBSESSIONOBJ RefreshCoordinates\fP \fIwindow elements\fP
+\fBSESSIONOBJ RefreshCoordinates\fP \fIwindow waveforms\fP
 .br
 \fBSESSIONOBJ RefreshProjectionNames\fP
 .br
@@ -883,7 +881,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
 .br
-\fBSESSIONOBJ RequestProperties\fP \fIkind object ?element?\fP
+\fBSESSIONOBJ RequestProperties\fP \fIkind object ?member?\fP
 .br
 \fBSESSIONOBJ RequestTraceRemoval\fP \fItrace\fP
 .br
@@ -925,7 +923,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ showPreferences\fP
 .br
-\fBSESSIONOBJ ShowProperties\fP \fIkind object element\fP
+\fBSESSIONOBJ ShowProperties\fP \fIkind object member\fP
 .br
 \fBSESSIONOBJ ShowWindow\fP
 .br
@@ -942,6 +940,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ UpdateViewMenu\fP
 .br
 \fBSESSIONOBJ WatchGraph\fP \fIw\fP
+.br
+\fBSESSIONOBJ WaveformAxisChoices\fP \fIwindow waveform dimension\fP
 .br
 \fBSESSIONOBJ WindowState\fP \fIwindow state\fP
 .br
@@ -1021,7 +1021,7 @@ needed for deletion, rollback or transfer local to that operation\&.
 │ Information                       │ Owner      │ Examples                                          │
 ├───────────────────────────────────┼────────────┼───────────────────────────────────────────────────┤
 │ Current rendering values          │ RBC        │ Axis limits, scale, title, pen colour and width   │
-│ Current graph relationships       │ RBC        │ Track margins, element axes, vectors and pens     │
+│ Current graph relationships       │ RBC        │ Track margins, waveform axes, vectors and pens    │
 │ Application identity and lifetime │ PlotWindow │ Public name, allocation kind, creation serial     │
 │ Styling and allocation intent     │ PlotWindow │ Quantity key, title following, explicit overrides │
 └───────────────────────────────────┴────────────┴───────────────────────────────────────────────────┘
@@ -1043,12 +1043,12 @@ The stored title is a comparison value, the last title assigned by the applicati
 Read the displayed title from RBC\&. Comparing it with that snapshot protects a title changed
 directly through RBC from being overwritten during a rename or automatic cleanup\&.
 .PP
-ElementOverrides maps a local element name to the fields explicitly set by the user\&.
+WaveformOverrides maps a local waveform name to the fields explicitly set by the user\&.
 A missing entry means that the label, pen, coordinate mode and angle units follow their defaults\&.
 On a polar plot or Smith chart, angleunits pins the angle unit and datacoordinates pins the mode for
-a real pair\&. Smith charts also track z0 for all elements and cdataformat for complex
+a real pair\&. Smith charts also track z0 for all waveforms and cdataformat for complex
 samples\&. Each override can match the current plot setting and remain independent\&.
-RBC owns the effective values\&. The normal pen name autoN already encodes the palette slot\&. Read the pen from the element and the
+RBC owns the effective values\&. The normal pen name autoN already encodes the palette slot\&. Read the pen from the waveform and the
 values from that pen, including during selection\&. A user may deliberately choose the current
 automatic colour, so comparing colours cannot recover that intent\&. Theme changes skip pinned
 fields\&. Deletion drops the entry before the name can be reused\&. Read the explicitly overridden
@@ -1062,10 +1062,32 @@ to list a group's operations\&. Try plot -help or plot add -help for interactive
 call ::app::plot from other namespaces\&. Use ::trace for Tcl's built-in variable tracing command\&.
 Pass -- -help if a single positional name is literally -help\&.
 .PP
+A \fBtrace\fP belongs to a data source\&. A \fBwaveform\fP is one plotted instance with its own
+label, style, selection and axis mappings\&. Use trace add to plot a trace and waveform
+to inspect or edit the result\&. Plotting the same trace twice gives two independent waveforms\&.
+Removing one leaves the other and the source trace intact\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set path [list [data open test/tran\&.raw] plot0 v(vdd)]
+set first [trace add $p $path]
+set second [trace add $p $path]
+waveform configure $p $first -label Original
+session properties waveform $p $second
+waveform remove $p -waveforms [list $first]
+.fi
+.RE
+.PP
+When migrating older scripts and recordings, update the plotted-object command group to
+waveform, the batch switch to -waveforms and the Properties target to waveform\&.
+Drag and plot event dictionaries use waveform and waveforms\&. Keep data paths, local
+names such as line1, labels and direct RBC calls unchanged\&.
+.PP
 Commands use visible source, tab and pane names\&. After a rename, use the returned name in subsequent
 calls\&. A trace path is a Tcl list of source, optional RAW plot and local trace name\&. Use list to
 construct it even when a name contains whitespace, brackets or a middle dot\&. The xdata and ydata
-fields of element info use the same representation\&. Track, axis and element names are local to a plot\&.
+fields of waveform info use the same representation\&. Track, axis and waveform names are local to a plot\&.
 A query returns Tcl values suitable for another command\&. No script needs to parse a waveform label\&.
 .PP
 Run this example from the repository root in a fresh application console, or save it and use
@@ -1080,13 +1102,13 @@ trace add $first [list $csv V(n001)]
 set scope [plot add -relative $first -type graph -side bottom]
 set second [track add $scope]
 set waveform [trace add $scope [list $raw plot0 v(vdd)] -track $second]
-element select $scope [list $waveform]
-element info $scope $waveform
+waveform select $scope [list $waveform]
+waveform info $scope $waveform
 .fi
 .RE
 .TP
 \(bu
-data, rawplot and trace inspect the live data tree\&. Use trace list $raw -rawplot plot0 for RAW data and trace list $csv for columns\&. File opening uses the same duplicate-file handling as the menu\&. Removing elements or tracks leaves source data available\&.
+data, rawplot and trace inspect the live data tree\&. Use trace list $raw -rawplot plot0 for RAW data and trace list $csv for columns\&. File opening uses the same duplicate-file handling as the menu\&. Removing waveforms or tracks leaves source data available\&.
 .TP
 \(bu
 panel layout and tab layout [tab current] describe docked panes as nested dictionaries\&. A leaf contains its title\&. A split contains its orientation, proportions and ordered children\&. Use plot list -state floating or plot list -state hidden for detached plots\&. Their plot info reports the remembered home tab\&. Relative placements use the target itself at level zero and walk up one split per additional level\&.
@@ -1098,29 +1120,29 @@ tab add creates a Cartesian plot like the plus button\&. plot add returns the ne
 prefs set -plotGrid on updates following plots\&. plot configure $scope -plotgrid off makes a local edit\&. Use plot reset $scope to copy the current defaults once or plot inherit $scope true to follow future changes\&. prefs get returns all settings, including startup-only options\&.
 .TP
 \(bu
-axis list, track list and element list take a plot title\&. Supply a local name as the next argument to the corresponding info operation\&. view get returns a dictionary accepted by view set\&. Navigation shares history with the toolbar\&. Use plot export for file output\&.
+axis list, track list and waveform list take a plot title\&. Supply a local name as the next argument to the corresponding info operation\&. view get returns a dictionary accepted by view set\&. Navigation shares history with the toolbar\&. Use plot export for file output\&.
 .SS "INSPECTING AND OPERATING THE INTERFACE"
 .PP
 Use the public commands to exercise a workflow without generating pointer events\&.
 Tests of actual bindings should still send the event\&. A menu or dropdown command is
 transient\&. When its callback makes a change, the normal action records that change once\&.
-For example, invoking \fBHide\fP records element hide and omits menu navigation\&.
+For example, invoking \fBHide\fP records waveform hide and omits menu navigation\&.
 Within ::app, use ::menu to create a native Tk menu\&.
 .PP
 .RS 4n
 .nf
-┌──────────────────┬─────────────────────────────────┬─────────────────────────────────────────────┐
-│ Surface          │ Inspect                         │ Operate                                     │
-├──────────────────┼─────────────────────────────────┼─────────────────────────────────────────────┤
-│ Keyboard         │ session focus                   │ data activate, panel focus, plot focus      │
-│ Tree drag        │ data draginfo                   │ data dragcancel                             │
-│ Waveform drag    │ element draginfo                │ element dragstart, dragto, drop, dragcancel │
-│ Cartesian tracks │ track identify, track separator │ track sashpos, track view                   │
-│ Popup menu       │ menu posted, menu entries       │ menu post, menu invoke, menu close          │
-│ Choice editor    │ dropdown info                   │ dropdown post, step, accept, close          │
-│ Selection list   │ dialog active, dialog view      │ dialog activate, dialog see                 │
-│ Console          │ console cursor, console yview   │ console see, console complete               │
-└──────────────────┴─────────────────────────────────┴─────────────────────────────────────────────┘
+┌──────────────────┬─────────────────────────────────┬──────────────────────────────────────────────┐
+│ Surface          │ Inspect                         │ Operate                                      │
+├──────────────────┼─────────────────────────────────┼──────────────────────────────────────────────┤
+│ Keyboard         │ session focus                   │ data activate, panel focus, plot focus       │
+│ Tree drag        │ data draginfo                   │ data dragcancel                              │
+│ Waveform drag    │ waveform draginfo               │ waveform dragstart, dragto, drop, dragcancel │
+│ Cartesian tracks │ track identify, track separator │ track sashpos, track view                    │
+│ Popup menu       │ menu posted, menu entries       │ menu post, menu invoke, menu close           │
+│ Choice editor    │ dropdown info                   │ dropdown post, step, accept, close           │
+│ Selection list   │ dialog active, dialog view      │ dialog activate, dialog see                  │
+│ Console          │ console cursor, console yview   │ console see, console complete                │
+└──────────────────┴─────────────────────────────────┴──────────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -1412,7 +1434,7 @@ recording in sessionIntegration\&.test\&.
 .SS "READING AND EDITING SETTINGS"
 .PP
 Use console configure, data column, plot configure, track configure, axis configure,
-element configure and view crosshairs in three forms\&.
+waveform configure and view crosshairs in three forms\&.
 Supply the target alone for a dictionary, add one exact switch for its value, or provide
 option/value pairs to edit\&. An explicit empty value counts as a value\&. For example, on a
 Cartesian plot with at least one waveform, the following commands read the current settings\&.
@@ -1420,11 +1442,11 @@ Cartesian plot with at least one waveform, the following commands read the curre
 .RS 4n
 .nf
 set p [lindex [plot list] 0]
-set e [lindex [element list $p] 0]
+set e [lindex [waveform list $p] 0]
 set settings [plot configure $p]
 set grid [dict get $settings -plotgrid]
-set label [element configure $p $e -label]
-set colour [element configure $p $e -color]
+set label [waveform configure $p $e -label]
+set colour [waveform configure $p $e -color]
 set minimum [axis configure $p x -min]
 set halo [view crosshairs $p -halo]
 .fi
@@ -1686,8 +1708,8 @@ session properties rawplot tran\&.raw plot0
 session properties trace {tran\&.raw plot0 v(vdd)}
 session properties plot {Plot 1}
 set line [trace add {Plot 1} {tran\&.raw plot0 v(vdd)}]
-session properties element {Plot 1} $line
-session properties axis {Plot 1} [dict get [element info {Plot 1} $line] mapy]
+session properties waveform {Plot 1} $line
+session properties axis {Plot 1} [dict get [waveform info {Plot 1} $line] mapy]
 .fi
 .RE
 .PP
@@ -1725,8 +1747,8 @@ containing spaces\&. Only graph labels use middle dots as separators\&.
 │ Trace    │ Calculation name, axis and complex X representation │ trace rename, trace axis                  │
 │ Plot     │ Title, inheritance, legend, grid and label settings │ plot rename, plot inherit, plot configure │
 │ Plot     │ Crosshair mode, closest format and search options   │ view crosshairs                           │
-│ Element  │ Legend label, visibility, line and symbol style     │ element configure                         │
-│ Element  │ Selection, shared X axis and track Y axis           │ element select, element axis              │
+│ Waveform │ Legend label, visibility, line and symbol style     │ waveform configure                        │
+│ Waveform │ Selection, shared X axis and track Y axis           │ waveform select, waveform axis            │
 │ Axis     │ Name, title, scale, limits, visibility and ticks    │ axis rename, axis configure               │
 └──────────┴─────────────────────────────────────────────────────┴───────────────────────────────────────────┘
 .fi
@@ -1796,7 +1818,7 @@ session properties {*}$target
 .RE
 .PP
 Invalid edits raise a Tcl error and leave the editor open for correction\&. The recorder
-captures only the underlying mutation, such as plot configure or element reset\&.
+captures only the underlying mutation, such as plot configure or waveform reset\&.
 Use those commands directly for scripts that should run independently of the Inspector\&.
 .PP
 To support another target, add its public address to session properties, resolve the current
@@ -1811,15 +1833,15 @@ The inspector stays on the same target even if the selection changes\&.
 .PP
 .RS 4n
 .nf
-┌─────────┬───────────────┬────────────────────────────────────────────────┬───────────────────────────────────────────┐
-│ Target  │ Command       │ Restored settings                              │ Preserved state                           │
-├─────────┼───────────────┼────────────────────────────────────────────────┼───────────────────────────────────────────┤
-│ Plot    │ plot reset    │ Session plot preferences and crosshair         │ Name, inheritance flag, axes and          │
-│         │               │ defaults                                       │ waveforms                                 │
-│ Element │ element reset │ Label, pen, visibility and coordinate policy   │ Selection, vectors, axes and track        │
-│ Axis    │ axis reset    │ Title, tick appearance, direction, linear      │ Name, placement, kind and quantity key    │
-│         │               │ range                                          │                                           │
-└─────────┴───────────────┴────────────────────────────────────────────────┴───────────────────────────────────────────┘
+┌──────────┬────────────────┬───────────────────────────────────────────────┬──────────────────────────────────────────┐
+│ Target   │ Command        │ Restored settings                             │ Preserved state                          │
+├──────────┼────────────────┼───────────────────────────────────────────────┼──────────────────────────────────────────┤
+│ Plot     │ plot reset     │ Session plot preferences and crosshair        │ Name, inheritance flag, axes and         │
+│          │                │ defaults                                      │ waveforms                                │
+│ Waveform │ waveform reset │ Label, pen, visibility and coordinate policy  │ Selection, vectors, axes and track       │
+│ Axis     │ axis reset     │ Title, tick appearance, direction, linear     │ Name, placement, kind and quantity key   │
+│          │                │ range                                         │                                          │
+└──────────┴────────────────┴───────────────────────────────────────────────┴──────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -1840,11 +1862,11 @@ data open test/tran\&.raw
 set p {Plot 1}
 set a [trace add $p {tran\&.raw plot0 v(vdd)}]
 set b [trace add $p {tran\&.raw plot0 v(vdd)}]
-element configure $p $a -label Supply -color red
-element configure $p $b -linewidth 5
-element select $p [list $a $b]
-element reset $p
-element reset $p -elements [list $a]
+waveform configure $p $a -label Supply -color red
+waveform configure $p $b -linewidth 5
+waveform select $p [list $a $b]
+waveform reset $p
+waveform reset $p -waveforms [list $a]
 axis reset $p Voltage
 plot reset $p
 .fi
@@ -1857,7 +1879,7 @@ automatic axes can be recycled on subsequent waveform removal\&. Manual axes rem
 Reset never deletes or reallocates an axis\&.
 .PP
 The session resolves the pinned target when the button is pressed\&. The waveform menu and
-command share ResetElements\&. It checks all trace owners and pen assignments before writing,
+command share ResetWaveforms\&. It checks all trace owners and pen assignments before writing,
 keeps rollback values only during the edit and clears override metadata after success\&.
 A missing trace, shared pen or externally named pen rejects the batch\&. The recorder stores
 explicit waveform names once, so replay does not depend on the selection\&.
@@ -1910,21 +1932,21 @@ Cartesian graphs, polar plots and Smith charts share the same visibility command
 \fBSelected waveforms · Hide\fP hides all active curves\&. Their legend entries remain
 available\&. Open \fBSelected waveforms · Show hidden\fP to restore one curve or choose
 \fBShow all\fP\&. The submenu works with an empty selection\&. Each entry includes the
-element name so identical labels on different tracks remain distinguishable\&.
+waveform name so identical labels on different tracks remain distinguishable\&.
 .PP
 .RS 4n
 .nf
-┌────────────────┬──────────────────────┬─────────────────────────────────────────┐
-│ Command        │ Default targets      │ Result                                  │
-├────────────────┼──────────────────────┼─────────────────────────────────────────┤
-│ element hide   │ Selected waveforms   │ Names of newly hidden waveforms         │
-│ element show   │ All hidden waveforms │ Names restored to normal                │
-│ element hidden │ Entire plot          │ Hidden names in graph enumeration order │
-└────────────────┴──────────────────────┴─────────────────────────────────────────┘
+┌─────────────────┬──────────────────────┬─────────────────────────────────────────┐
+│ Command         │ Default targets      │ Result                                  │
+├─────────────────┼──────────────────────┼─────────────────────────────────────────┤
+│ waveform hide   │ Selected waveforms   │ Names of newly hidden waveforms         │
+│ waveform show   │ All hidden waveforms │ Names restored to normal                │
+│ waveform hidden │ Entire plot          │ Hidden names in graph enumeration order │
+└─────────────────┴──────────────────────┴─────────────────────────────────────────┘
 .fi
 .RE
 .PP
-Supply -elements to target a list of local names, including names from multiple tracks\&.
+Supply -waveforms to target a list of local names, including names from multiple tracks\&.
 An explicit empty list changes nothing\&. The entire list is checked before the first edit\&.
 A visible waveform keeps its selection when included in a show request\&. Selecting a hidden
 waveform explicitly makes it visible and active\&. The graph retains the vectors, pen, axes
@@ -1935,15 +1957,15 @@ and track while the curve is hidden\&.
 set p [lindex [plot list] 0]
 set source [data open test/tran\&.raw]
 set e [trace add $p [list $source plot0 v(vdd)]]
-element select $p [list $e]
-element hide $p
-set hidden [element hidden $p]
-element show $p -elements $hidden
+waveform select $p [list $e]
+waveform hide $p
+set hidden [waveform hidden $p]
+waveform show $p -waveforms $hidden
 .fi
 .RE
 .PP
-The Inspector's \fBHide waveform\fP field uses element configure with -hideplot\&.
-That option is also available on polar plots and Smith charts\&. Use element hidden to find hidden
+The Inspector's \fBHide waveform\fP field uses waveform configure with -hideplot\&.
+That option is also available on polar plots and Smith charts\&. Use waveform hidden to find hidden
 waveforms even when the plot legend itself is switched off\&.
 .PP
 \fBMoving waveforms between tracks\fR
@@ -1963,28 +1985,28 @@ outside the tracks cancels the move\&. Plain drag still zooms and Shift+drag sti
 .nf
 set p {Plot 1}
 set target [track add $p]
-element move $p -track $target -elements {line1 line2}
-element move $p -track track1
+waveform move $p -track $target -waveforms {line1 line2}
+waveform move $p -track track1
 .fi
 .RE
 .PP
-Omit -elements to use the selection\&. The return value lists the waveforms that moved\&.
+Omit -waveforms to use the selection\&. The return value lists the waveforms that moved\&.
 Each keeps its name, pen, label, visibility, selection, X vector and shared X mapping\&.
 The destination supplies an automatic Y scale for each moved waveform\&. Waveforms already
 there keep their manual mappings\&. The recorder stores only changed names and the target\&.
 .PP
 Use the interface commands to preview a move without synthesising pointer events\&.
-element draginfo returns an empty dictionary when idle\&. During a gesture it reports
-state (pending or dragging), element, elements and the candidate track\&.
-element dragstart enters the dragging state directly\&. Use element dragcancel to
-discard the preview or element drop to submit the same move as the menu\&.
+waveform draginfo returns an empty dictionary when idle\&. During a gesture it reports
+state (pending or dragging), waveform, waveforms and the candidate track\&.
+waveform dragstart enters the dragging state directly\&. Use waveform dragcancel to
+discard the preview or waveform drop to submit the same move as the menu\&.
 .PP
 .RS 4n
 .nf
-element dragstart $p line1
-element dragto $p $target
-element draginfo $p
-element drop $p
+waveform dragstart $p line1
+waveform dragto $p $target
+waveform draginfo $p
+waveform drop $p
 .fi
 .RE
 .PP
@@ -2000,7 +2022,7 @@ Editing Label fixes the text across source renames and format changes\&. Turn on
 label to regenerate it immediately\&. Turn it off to freeze the current text\&. Enter auto in
 a pen field or choose it in Symbol to resume automatic styling for that field\&. Line colour,
 symbol outline and symbol fill are independent\&. The inspector omits the internal pen name
-and override list\&. Use element info to query pen and overrides\&.
+and override list\&. Use waveform info to query pen and overrides\&.
 The inspector edits one existing automatic pen\&. A shared pen or an externally named pen
 cannot be restyled through this command\&.
 .PP
@@ -2011,15 +2033,15 @@ For example, in a fresh session at the repository root:
 data open test/tran\&.raw
 set p {Plot 1}
 set e [trace add $p {tran\&.raw plot0 v(vdd)}]
-element configure $p $e -label Supply -color #2979ff -linewidth 3 -dashes {6 3}
-element configure $p $e -symbol circle -pixels 7 -outline #2979ff -fill {}
-element configure $p $e -followlabel true -color auto
-element info $p $e
+waveform configure $p $e -label Supply -color #2979ff -linewidth 3 -dashes {6 3}
+waveform configure $p $e -symbol circle -pixels 7 -outline #2979ff -fill {}
+waveform configure $p $e -followlabel true -color auto
+waveform info $p $e
 .fi
 .RE
 .PP
-The inspector calls element configure through the session\&. The command resolves the plot
-and calls ConfigureElement\&. Only the successful command enters the recording\&. Automatic
+The inspector calls waveform configure through the session\&. The command resolves the plot
+and calls ConfigureWaveform\&. Only the successful command enters the recording\&. Automatic
 restyling and label refreshes add no commands and leave plot inheritance unchanged\&.
 .SS "EMBEDDED CONSOLE SETTINGS"
 .PP
@@ -2186,11 +2208,11 @@ Search defaults come from the plot's crosshair settings\&. A miss returns empty\
 .nf
 set p {Plot 1}
 set point [view coordinates $p 180 120]
-set hit [element identify $p 180 120 -halo 10 -interpolate true]
+set hit [waveform identify $p 180 120 -halo 10 -interpolate true]
 if {$hit ne {}} {
-    element select $p [list $hit] -mode toggle
+    waveform select $p [list $hit] -mode toggle
 } else {
-    element clear $p
+    waveform clear $p
 }
 view crosshairs $p -mode current
 view cursor $p 180 120
@@ -2199,7 +2221,7 @@ view clearcursor $p
 .fi
 .RE
 .PP
-Select by resolved element name to keep recordings independent of plot size\&. A manual
+Select by resolved waveform name to keep recordings independent of plot size\&. A manual
 cursor uses the existing mode and marker styles without moving the system pointer\&. Motion
 or a mode change returns control to the mouse\&. Info reports the nearest hit for closest
 mode\&. Cursor placement and clearing are transient, unlike crosshair configuration\&.
@@ -2305,7 +2327,7 @@ coefficient Γ\&. Use \fBComplex input\fP separately to tell RBC what each compl
 .fi
 .RE
 .PP
-A complex trace creates one element and retains its X axis as the sweep parameter\&.
+A complex trace creates one waveform and retains its X axis as the sweep parameter\&.
 Two real vectors always supply Γ\&. Choose cartesian for real and imaginary parts or
 polar for angle and magnitude\&. Set smithDataCoordinates (initially cartesian) and
 smithAngleUnits (initially radians) under Preferences · Plots\&. Smith angle units
@@ -2314,10 +2336,10 @@ The complex input switch is unavailable for real pairs\&.
 .PP
 Set smithGrid, smithDataFormat and smithZ0 in Preferences under Plots\&. Use the plot
 Inspector for a local change, including the reference impedance -z0 (positive finite
-ohms, initially 50)\&. The element Inspector accepts auto to follow the chart or a local
+ohms, initially 50)\&. The waveform Inspector accepts auto to follow the chart or a local
 value for each applicable setting\&. For Γ input, changing Z₀ affects physical readouts
 only\&. For Z and Y input it also changes the plotted Γ\&. view closest uses the matched
-element's Z₀ and reports Γ and the impedance and admittance where defined\&.
+waveform's Z₀ and reports Γ and the impedance and admittance where defined\&.
 .PP
 .RS 4n
 .nf
@@ -2325,15 +2347,15 @@ prefs set -smithDataCoordinates polar -smithAngleUnits degrees
 set chart [plot add -type smith]
 plot configure $chart -smithgrid admittance -cdataformat impedance -z0 50
 set line [trace add $chart {ac\&.raw plot0 zin}]
-element configure $chart $line -z0 75
-element configure $chart $line -z0 auto
+waveform configure $chart $line -z0 75
+waveform configure $chart $line -z0 auto
 .fi
 .RE
 .PP
 Changing either Smith preference updates following Smith charts only\&. Polar plots use
 polarDataCoordinates and polarAngleUnits independently\&. Both plot types expose
--datacoordinates and -angleunits on plots and applicable elements\&. An explicit
-element override survives a preference change\&. Use auto to follow the plot again\&.
+-datacoordinates and -angleunits on plots and applicable waveforms\&. An explicit
+waveform override survives a preference change\&. Use auto to follow the plot again\&.
 Plot reset and plot inherit $chart true resolve the latest defaults for that plot type\&.
 .PP
 \fBPolar coordinates for real pairs\fR
@@ -2345,18 +2367,18 @@ for the whole plot\&. Each waveform can still follow its plot or use an explicit
 .PP
 .RS 4n
 .nf
-┌─────────────────┬───────────────────────┬──────────────────────┐
-│ Element setting │ X vector              │ Y vector             │
-├─────────────────┼───────────────────────┼──────────────────────┤
-│ auto            │ Follow the plot mode  │ Follow the plot mode │
-│ cartesian       │ Real component        │ Imaginary component  │
-│ polar           │ Angle in chosen units │ Radius               │
-└─────────────────┴───────────────────────┴──────────────────────┘
+┌──────────────────┬───────────────────────┬──────────────────────┐
+│ Waveform setting │ X vector              │ Y vector             │
+├──────────────────┼───────────────────────┼──────────────────────┤
+│ auto             │ Follow the plot mode  │ Follow the plot mode │
+│ cartesian        │ Real component        │ Imaginary component  │
+│ polar            │ Angle in chosen units │ Radius               │
+└──────────────────┴───────────────────────┴──────────────────────┘
 .fi
 .RE
 .PP
-The initial plot mode is cartesian\&. The element inspector displays the policy\&. A single
-switch query returns that same policy\&. Use element info to inspect the current RBC mode\&.
+The initial plot mode is cartesian\&. The waveform inspector displays the policy\&. A single
+switch query returns that same policy\&. Use waveform info to inspect the current RBC mode\&.
 An explicit value remains pinned even if the plot currently uses the same mode\&.
 .PP
 .RS 4n
@@ -2365,10 +2387,10 @@ prefs set -polarDataCoordinates cartesian
 set p [plot add -type polar]
 set raw [data open test/tran\&.raw]
 set e [trace add $p [list $raw plot0 v(vdd)]]
-element configure $p $e -datacoordinates cartesian
+waveform configure $p $e -datacoordinates cartesian
 plot configure $p -datacoordinates polar
-element configure $p $e -datacoordinates auto
-dict get [element info $p $e] datacoordinates
+waveform configure $p $e -datacoordinates auto
+dict get [waveform info $p $e] datacoordinates
 plot inherit $p true
 .fi
 .RE
@@ -2377,13 +2399,13 @@ plot inherit $p true
 .PP
 \fBPolar angle units\fP in Preferences · Plots defaults to radians\&. Choose degrees for
 angles such as 90 or 180\&. Set a plot default through \fBGraph preferences · Angle units\fP
-or the plot inspector\&. An element can inherit with auto or pin either unit independently
-of its coordinate mode\&. Resetting an element clears both overrides\&.
+or the plot inspector\&. A waveform can inherit with auto or pin either unit independently
+of its coordinate mode\&. Resetting a waveform clears both overrides\&.
 .PP
 With -datacoordinates polar, RBC interprets X in the selected units and Y as radius\&.
 Changing units reinterprets existing samples in place\&. Cartesian pairs and complex waveforms
 keep their geometry\&. Complex waveforms retain their sweep parameter and have no coordinate
-mode selector\&. All three input forms use the element's units for view closest\&. Read
+mode selector\&. All three input forms use the waveform's units for view closest\&. Read
 angleUnits alongside angle on the returned hit\&. Explicit crosshair display formats
 still select their own units\&.
 .PP
@@ -2391,10 +2413,10 @@ still select their own units\&.
 .nf
 prefs set -polarAngleUnits degrees
 plot configure $p -angleunits radians
-element configure $p $e -angleunits degrees
-element configure $p $e -angleunits auto
-element configure $p $e -angleunits
-dict get [element info $p $e] angleunits
+waveform configure $p $e -angleunits degrees
+waveform configure $p $e -angleunits auto
+waveform configure $p $e -angleunits
+dict get [waveform info $p $e] angleunits
 .fi
 .RE
 .PP
@@ -2404,10 +2426,10 @@ select degrees even if new calculations now use radians\&. Neither option rewrit
 .PP
 \fBPlotting complex traces\fR
 .PP
-Dropping a complex waveform, choosing \fBAdd to graph\fP or running trace add on a Cartesian
+Dropping a complex trace, choosing \fBAdd to graph\fP or running trace add on a Cartesian
 graph plots linear magnitude and principal phase on the requested track\&.
-The returned list contains the two element names in that order\&. Real input still returns one
-name\&. Polar and Smith plots take the original complex waveform as one element\&.
+The returned list contains the two waveform names in that order\&. Real input still returns one
+name\&. Polar and Smith plots take the original complex trace as one waveform\&.
 Recording keeps the original single command\&.
 .PP
 .RS 4n
@@ -2415,7 +2437,7 @@ Recording keeps the original single command\&.
 set source [data open test/ac_multiplot\&.raw]
 set path [list $source plot0 v(1)]
 lassign [trace add {Plot 1} $path] magnitude phase
-set item [element info {Plot 1} $magnitude]
+set item [waveform info {Plot 1} $magnitude]
 trace info [dict get $item xdata]
 trace info [dict get $item ydata]
 evaluate {derive kHz {[trace results {real(ac_multiplot\&.raw plot0 frequency)}] / 1000}}
@@ -2429,16 +2451,16 @@ axis of its own\&. Magnitude and phase use that trace as their axis\&. Another w
 from the same RAW plot reuses it\&. A different plot has its own frequency trace\&.
 .PP
 Real Y data with a complex RAW frequency axis uses the same calculation for X and adds
-just one element\&. The input retains its original axis\&. Inspect element info to see the
+just one waveform\&. The input retains its original axis\&. Inspect waveform info to see the
 actual plotted coordinates\&. Evaluator reads of the original frequency retain both components\&.
 Real axes require no conversion\&. For another complex axis, choose its real part, imaginary
 part, linear magnitude or phase in \fBChange axis\&.\&.\&.\fP or the Properties editor\&.
 .PP
-A complex polar element uses the real and imaginary parts of each sample as its Cartesian
+A complex polar waveform uses the real and imaginary parts of each sample as its Cartesian
 coordinates\&. Its sweep is the associated real axis or the chosen projection of a complex
 axis\&. RBC receives the original vector through -cdata and the sweep through -param\&.
-The param value from view closest identifies the sweep position\&. In element info,
-xdata identifies the sweep trace and ydata identifies the complex waveform\&. A polar
+The param value from view closest identifies the sweep position\&. In waveform info,
+xdata identifies the sweep trace and ydata identifies the complex trace\&. A polar
 plot alone does not generate a magnitude and phase pair\&.
 .PP
 .RS 4n
@@ -2446,7 +2468,7 @@ plot alone does not generate a magnitude and phase pair\&.
 set polar [plot add -type polar]
 set line [trace add $polar $path]
 trace axis $path [list $source plot0 v(2)] -representation mag
-element info $polar $line
+waveform info $polar $line
 trace axis $path default
 .fi
 .RE
@@ -2469,8 +2491,8 @@ trace add $p $y -xvector $x -representation mag
 .RE
 .PP
 For complex Y data, both Cartesian projections use the chosen X vector\&. A complex polar
-or Smith element uses it as its sweep parameter\&. The original trace and the default axes
-of its calculated projections keep their associations\&. Read xdata in element info
+or Smith waveform uses it as its sweep parameter\&. The original trace and the default axes
+of its calculated projections keep their associations\&. Read xdata in waveform info
 to find the effective coordinate\&. followaxis is false for a pinned copy, even when X
 equalled the configured axis at insertion\&. A compatible reload reconnects the binding\&.
 Losing the chosen input or reloading unequal sample counts removes the affected waveform\&.
@@ -2500,7 +2522,7 @@ reuses the corresponding current result, even after a rename\&.
 .nf
 prefs set -phaseUnits radians
 lassign [trace add {Plot 1} $path] magnitude phase
-set result [dict get [element info {Plot 1} $phase] ydata]
+set result [dict get [waveform info {Plot 1} $phase] ydata]
 dict get [trace info $result] phaseunits
 prefs set -phaseUnits degrees
 .fi
@@ -2521,7 +2543,7 @@ The data tree shows the stored name used in evaluator scripts\&.
 Stored names wrap the full Tcl list path in real(\&.\&.\&.), imag(\&.\&.\&.), mag(\&.\&.\&.), ph(\&.\&.\&.) or phRad(\&.\&.\&.)\&. The full
 legend shows calculation · mag(ac_multiplot\&.raw · plot0 · v(1))\&. Plot and short labels
 show mag(plot0 · v(1)) and mag(v(1))\&. Occupied names get a suffix starting at #2\&.
-Use the element's xdata and ydata paths for scripts when names collide\&.
+Use the waveform's xdata and ydata paths for scripts when names collide\&.
 .PP
 Repeated additions reuse current results by input identity, operation and phase units\&. Renaming an input
 updates automatic names\&. A manual rename keeps its chosen name and ordinary label formatting\&.
@@ -2535,7 +2557,7 @@ the expression inputs of earlier results\&. An arbitrary vector
 passed to publish or a vector command saved before derive carries no history of its own\&.
 .PP
 A successful reload (even with unchanged names or sample counts) or removal marks dependent
-calculations \fBStale\fP in the tree and removes their plotted elements\&. Renaming a source or
+calculations \fBStale\fP in the tree and removes their plotted waveforms\&. Renaming a source or
 failing to read a replacement file leaves results current\&. A surviving axis keeps its path for
 inspection\&. A missing axis leaves the cell blank\&.
 .PP
@@ -2548,7 +2570,7 @@ and deriving from stale inputs are blocked\&. Rename or remove a stale result to
 Choose \fBRename trace\&.\&.\&.\fP on a calculation row or run
 trace rename {calculation scaled} {scaled output}\&. Use ::app::trace rename in the evaluator
 context\&. File traces keep their imported names\&. Both stale and current results accept a nonblank
-name unique within the calculation source\&. The same vector, axis associations and plotted elements
+name unique within the calculation source\&. The same vector, axis associations and plotted waveforms
 survive\&. Use the new name in subsequent expressions, for example [trace results {scaled output}]\&.
 Existing scripts are unchanged\&.
 .PP
@@ -2683,9 +2705,9 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 │ Track separator drag            │ SampleWindow compares native sizes    │ track configure                          │
 │ Track scrollbar                 │ PlotAction submits track view         │ None, viewport only                      │
 │ Track and manual axis menus     │ PlotAction with live names            │ track add/remove, axis add/remove/rename │
-│ Ctrl+click and clear selection  │ PlotAction with hit test result       │ element select or clear                  │
-│ Ctrl+drag or Move to track      │ PlotAction with resolved targets      │ element move                             │
-│ Selected waveforms menu         │ PlotAction with explicit elements     │ element axis, reset, hide, show, remove  │
+│ Ctrl+click and clear selection  │ PlotAction with hit test result       │ waveform select or clear                 │
+│ Ctrl+drag or Move to track      │ PlotAction with resolved targets      │ waveform move                            │
+│ Selected waveforms menu         │ PlotAction with explicit waveforms    │ waveform axis, reset, hide, show, remove │
 │ Source or result name           │ RenameItem from either editor         │ data rename or trace rename              │
 │ Trace axis                      │ SetTraceAxis from dialog or inspector │ trace axis                               │
 │ File and calculated result menu │ Session callbacks with live paths     │ data reload/remove or trace remove       │
@@ -2697,7 +2719,7 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 .fi
 .RE
 .PP
-Selection toggles record the final selection\&. Explicit clearing records element clear\&.
+Selection toggles record the final selection\&. Explicit clearing records waveform clear\&.
 Hide and show commands record the names that actually changed, even for an implicit
 selection or Show all\&. A visibility command with no changed targets adds no entry\&.
 Removing selected waveforms captures their names before deletion\&. Changes to selection or
@@ -2716,9 +2738,9 @@ omit the target\&. Use the resulting sibling order and proportions to recover th
 For native legend clicks, SampleWindow reads the selected and hidden names together\&.
 Graphtoolbar owns the state\&. The recorder retains only the preceding snapshot for comparison\&.
 RecordLegend emits visibility changes before any remaining selection change\&. A click that
-takes an active waveform to hidden therefore records one element hide\&. Restoring it
-records element show even when the active selection stays empty\&. A transition directly
-from hidden to active needs only element select\&. Multiple queued clicks between samples
+takes an active waveform to hidden therefore records one waveform hide\&. Restoring it
+records waveform show even when the active selection stays empty\&. A transition directly
+from hidden to active needs only waveform select\&. Multiple queued clicks between samples
 reproduce the final state\&.
 .PP
 Graphtoolbar queues navigation, legend and crosshair notifications\&. On
@@ -2737,7 +2759,7 @@ earlier actions in place\&. A new recording replaces the old buffer\&.
 .PP
 Suppose the source is named tran\&.raw, its RAW plot is plot0, and the destination is an existing
 track named track2 in Plot 1\&. Dropping the waveform, choosing the same destination in the tree
-menu and typing the following command all create the same element\&.
+menu and typing the following command all create the same waveform\&.
 .PP
 .RS 4n
 .nf
@@ -2751,11 +2773,11 @@ trace add {Plot 1} {tran\&.raw plot0 v(vdd)} -track track2
 .IP [3]
 \fBEnter the shared execution point\&.\fP GuiAction calls Session Execute\&. TkCon and replay enter through the ::app::trace alias and commands::Invoke, which supplies the owning session and forwards the same words to Execute\&. While recording, the session first collects earlier tab and graph changes, then sets Executing and invokes the trace ensemble\&.
 .IP [4]
-\fBResolve and validate\&.\fP The trace add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. For complex coordinates, Session PlotProjections requests each needed projection from the evaluator\&. The evaluator resolves the real sweep, then PlotWindow addElement selects the RBC vector options\&. All insertions belong to one recording operation\&.
+\fBResolve and validate\&.\fP The trace add handler parses the public arguments, looks up the trace and plot, checks the track and associated axis, and calls PlotsPanel addTrace\&. For complex coordinates, Session PlotProjections requests each needed projection from the evaluator\&. The evaluator resolves the real sweep, then PlotWindow addWaveform selects the RBC vector options\&. All insertions belong to one recording operation\&.
 .IP [5]
-\fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addElement, which obtains the vectors, selects both scales and creates the pen and RBC element\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
+\fBUpdate the plot\&.\fP The panel locates the owning PlotWindow\&. Its addTrace builds the label and passes both traces to addWaveform, which obtains the vectors, selects both scales and creates the pen and RBC waveform\&. The panel handles <<PlotWindowTraceAdded>> according to the followTrace preference\&. The session supplies the focus exception for console input\&.
 .IP [6]
-\fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the element name or ordered pair\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. GuiAction reports the error once at the GUI boundary\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
+\fBFinish the command\&.\fP On success, Execute appends one command while recording and returns the waveform name or ordered pair\&. On error, it propagates the error without appending the command\&. In either case the recording guard is released and the baseline refreshed\&. GuiAction reports the error once at the GUI boundary\&. The drag handler restores the cursor in its own cleanup\&. Saving the successful operation produces this script line\&.
 .PP
 .RS 4n
 .nf
@@ -3052,7 +3074,7 @@ inheritance\&. Theme changes, automatic pen colours and named fonts remain indep
 Choose \fBScreen renderer\fP on the Plots page of Preferences\&. For a single plot, use
 \fBGraph preferences\fP · \fBRenderer\fP or edit \fBRenderer\fP in the Inspector\&.
 The choice applies to the whole graph, including every track\&. Cartesian, polar and
-Smith plots all support the same presets\&. The graph, its elements and its current
+Smith plots all support the same presets\&. The graph, its waveforms and its current
 view stay in place when the renderer changes\&.
 .PP
 .RS 4n
@@ -3115,7 +3137,7 @@ intact\&. For Cartesian graphs, trackLegendMode selects a shared legend (global)
 current settings, including local edits made while inheritance is disabled\&.
 .PP
 PlotsPanel resolves the separate Smith and polar defaults through GraphPreferenceOption
-for creation, propagation, reset and resuming inheritance\&. PlotWindow and element overrides
+for creation, propagation, reset and resuming inheritance\&. PlotWindow and waveform overrides
 use the same -datacoordinates and -angleunits switches for both plot types\&.
 .PP
 Keep the configured preferences in GraphPreferences alongside the inheritance flag\&.
@@ -3182,7 +3204,7 @@ format for the affected Y vector\&. This includes hidden, floating and locally c
 A direct change to -name emits no notification\&. Call $plotsPanel refreshTraceLabels $source to
 refresh one source or omit the argument for all labels\&. Each refresh uses a temporary Y vector index\&.
 It preserves fixed labels and unknown vectors\&. Direct RBC edits do not pin a label\&. Independent
-X vectors, element names and pen assignments do not participate in the lookup\&.
+X vectors, waveform names and pen assignments do not participate in the lookup\&.
 .SS "CHANGING A TRACE AXIS"
 .PP
 Right-click a trace and choose \fBChange axis\&.\&.\&.\fP\&. The single-selection dialog lists current
@@ -3242,12 +3264,12 @@ current first column or RAW vector\&. That first trace has no default axis of it
 For calculations, \fBDefault\fP restores the original association if it still exists\&.
 .PP
 The session records one trace axis operation with source, optional plot and trace names\&.
-It reconnects elements whose Y vector belongs to the edited trace and whose X vector matched
+It reconnects waveforms whose Y vector belongs to the edited trace and whose X vector matched
 its previous axis\&. This includes inactive tabs, hidden panes, floating windows and every track\&.
 Generated projections inherit the new coordinate, including when only the representation
 changes\&. A local axis override on a projection takes precedence\&. Resetting that projection
 to default restores the latest inherited axis\&. Polar plots follow through their parameter\&.
-A different X vector stays independent\&. Reconnecting preserves element names, labels, pens,
+A different X vector stays independent\&. Reconnecting preserves waveform names, labels, pens,
 selection and track assignments\&. Explicit overrides show their full paths in the tree\&.
 .PP
 Reload keeps a matching override even when columns move\&. If its target disappears, the trace
@@ -3266,10 +3288,10 @@ The data panel updates surviving rows in place, adds new traces and plots and re
 rows\&. Reload preserves selection and expansion on surviving rows\&. New traces are available in
 the tree without being added to graphs automatically\&.
 .PP
-Before reload, the plots panel identifies elements by their X and Y vectors across every tab,
-including floating and hidden panes\&. If X matched the Y trace's previous axis, the element
+Before reload, the plots panel identifies waveforms by their X and Y vectors across every tab,
+including floating and hidden panes\&. If X matched the Y trace's previous axis, the waveform
 follows that trace's new axis\&. A different X stays paired with the same trace\&. Surviving
-waveforms keep their element names, labels, pens, selection and track assignments\&. Elements
+waveforms keep their names, labels, pens, selection and track assignments\&. Waveforms
 with missing inputs, changed numeric types or incompatible axes are removed\&. Unused RAW traces remain lazy\&.
 .SS "REMOVING A SOURCE"
 .PP
@@ -3279,14 +3301,14 @@ source\&. Calculation sources and externally supplied rows are protected\&. Rena
 only to renaming\&.
 .PP
 The session checks for active evaluation and reload before touching the plots\&. Each plot removes
-elements whose Y vector belongs to the source\&. When only X disappears, an element following
-an override switches to a compatible default if available\&. Otherwise the element is removed\&.
-The plot retains tracks, default axes and unrelated elements\&. Recording captures one data remove
+waveforms whose Y vector belongs to the source\&. When only X disappears, a waveform following
+an override switches to a compatible default if available\&. Otherwise the waveform is removed\&.
+The plot retains tracks, default axes and unrelated waveforms\&. Recording captures one data remove
 command using the current name\&. Replay performs the same cleanup\&.
 .SS "CARTESIAN PLOTS AND TRACKS"
 .PP
 A new Cartesian plot starts with track1\&. Adding a second track keeps the same widget,
-elements, pens, axis mappings and selection\&. The last track is protected\&. A sole track
+waveforms, pens, axis mappings and selection\&. The last track is protected\&. A sole track
 can have any generated name\&. Read the current order from RBC instead of assuming that
 track1 survived\&. Do not store a separate single-track flag\&.
 .PP
@@ -3307,7 +3329,7 @@ set line [trace add $p {tran\&.raw plot0 v(vdd)}]
 set second [track add $p]
 trace add $p {tran\&.raw plot0 v(vdd)} -track $second
 track remove $p $second
-element info $p $line
+waveform info $p $line
 .fi
 .RE
 .PP
@@ -3315,12 +3337,12 @@ PlotWindow creates every Cartesian line with RBC's -decimate auto, including mag
 and phase projections\&. RBC selects the display geometry according to sample density\&.
 Closest-point searches still use the original samples and exports retain full geometry\&.
 This rendering choice has no preference, editor field or command switch and needs no
-recording\&. Polar and Smith elements use their native coordinate rendering\&.
+recording\&. Polar and Smith waveforms use their native coordinate rendering\&.
 .PP
 When migrating scripts, replace plot add -type trackgraph with plot add\&. Use
-element info or track info to find a local Y axis instead of assuming the native
+waveform info or track info to find a local Y axis instead of assuming the native
 graph-wide IDs y and y2\&. For pixel conversions use the RBC track transform with
-the owning track and the element's axis IDs\&.
+the owning track and the waveform's axis IDs\&.
 .SS "TRACK SIZES AND SCROLLING"
 .PP
 Cartesian plots start with draggable separators and fit all tracks into the plot\&.
@@ -3394,14 +3416,14 @@ applies to every quantity\&. Phase groups different quantities by angular unit\&
 .fi
 .RE
 .PP
-Inspect both keys after inserting a complex waveform\&.
+Inspect both keys after plotting a complex trace\&.
 .PP
 .RS 4n
 .nf
 set p [plot add -type graph]
 set lines [trace add $p {ac_multiplot\&.raw plot0 v(1)} -track track1]
 foreach line $lines {
-    set info [element info $p $line]
+    set info [waveform info $p $line]
     foreach field {mapx mapy} {
         set name [dict get $info $field]
         puts [list $line $field $name [dict get [axis info $p $name -track track1] key]]
@@ -3426,14 +3448,14 @@ their shared X mappings\&.
 .PP
 ManualMappings stores a separate xvector flag for an independent coordinate\&.
 x and y pin scale mappings only\&. Read live vector commands from RBC and resolve
-ownership through Trace findByVector\&. During source refresh, vectorElements
+ownership through Trace findByVector\&. During source refresh, vectorWaveforms
 excludes pinned copies from propagation even if the vector commands compare equal\&.
 .PP
 PlotWindow captures the drag set at press time and uses its selection bindtag before
-graphtoolbar zoom\&. Both the submenu and a successful drop submit element move through
+graphtoolbar zoom\&. Both the submenu and a successful drop submit waveform move through
 Session Execute\&. ApplyMappings supplies -track and -mapy together for each
-changed element\&. It keeps old tracks and axis IDs for rollback until all writes succeed,
-then releases unused axes and commits the new mapping policy\&. The same RBC elements
+changed waveform\&. It keeps old tracks and axis IDs for rollback until all writes succeed,
+then releases unused axes and commits the new mapping policy\&. The same RBC objects
 stay alive throughout the move\&.
 .SS "AXIS NAMES, TITLES AND IDS"
 .PP
@@ -3446,7 +3468,7 @@ and unmanaged axes use their RBC IDs\&. The toolbar requires RBC's -axislabelcom
 Names are literal, case-sensitive and unique within one track\&. A shared
 X name must be unique across all tracks\&. Empty names, auto, native IDs and generated
 ID families such as xExtra1 and yManual1 are reserved\&. If a quantity name is taken, allocation tries a numbered suffix such as Voltage 1\&.
-Renaming keeps the quantity key, existing elements and view history\&. A renamed axis remains
+Renaming keeps the quantity key, existing waveforms and view history\&. A renamed axis remains
 reserved when emptied\&. Its immutable ID is available in the id field of axis info\&.
 .PP
 .RS 4n
@@ -3460,8 +3482,8 @@ view autoscale $p -track $t -axes [list {Drain power}]
 .fi
 .RE
 .PP
-Use -track to disambiguate repeated names\&. The element axis command infers the track from
-the elements\&. Graph-wide axis list and view dictionaries use IDs for repeated names so that
+Use -track to disambiguate repeated names\&. The waveform axis command infers the track from
+the waveforms\&. Graph-wide axis list and view dictionaries use IDs for repeated names so that
 entries cannot overwrite each other\&. View results always use graph-wide references, even for
 a scoped request\&. Pass a snapshot to view set before renaming its axes or use IDs for
 long-lived references\&. IDs are accepted alongside names throughout the command interface\&.
@@ -3516,9 +3538,9 @@ The following example temporarily pins the Y scale of line1 and restores automat
 .nf
 set p {Plot 1}
 set a [axis add $p -side right -name Power -title {Power (W)}]
-element axis $p -y $a -elements line1
+waveform axis $p -y $a -waveforms line1
 axis info $p $a
-element axis $p -y auto -elements line1
+waveform axis $p -y auto -waveforms line1
 axis remove $p $a
 .fi
 .RE
@@ -3565,27 +3587,27 @@ effective trace again\&. Moving to a hidden axis reveals it\&.
 set p {Plot 1}
 axis add $p -side top -name Sweep
 set output [axis add $p -side right -name Output]
-element axis $p -x Sweep -y $output -elements {line1 line2}
-element axis $p -y auto -elements line1
-element info $p line1
-element axis $p -x auto -y auto -elements {line1 line2}
+waveform axis $p -x Sweep -y $output -waveforms {line1 line2}
+waveform axis $p -y auto -waveforms line1
+waveform info $p line1
+waveform axis $p -x auto -y auto -waveforms {line1 line2}
 .fi
 .RE
 .PP
-Supply either switch or both\&. Omitted dimensions keep their policy\&. Omitting -elements
-targets the selection\&. The recorder captures explicit element IDs so replay needs no selection\&.
+Supply either switch or both\&. Omitted dimensions keep their policy\&. Omitting -waveforms
+targets the selection\&. The recorder captures explicit waveform IDs so replay needs no selection\&.
 Inspect mapx and mapy for the scales and automapx and automapy for their policies\&.
 A move preserves the samples, track, selection, pen and destination key\&. A manually occupied
 unassigned slot stays unavailable to the allocator until vacant\&.
-.SS "FROM A TRACE TO A PLOTTED ELEMENT"
+.SS "FROM A TRACE TO A PLOTTED WAVEFORM"
 .PP
 Tree item IDs are model object commands\&. Display names need not identify a trace uniquely\&.
 Both menu selection and dragging resolve a graph and, for a Cartesian graph, a track name\&. The
-plot window obtains the axis and waveform vectors at insertion time and maps the element to
+plot window obtains the X and Y trace vectors at insertion time and maps the waveform to
 automatically selected X and Y axes\&. With followTrace enabled, the panel selects the docked destination
 tab after insertion\&. It also focuses the plot unless the docked or floating console currently
 holds keyboard focus\&. This depends on the focused pane, regardless of how the trace was added\&.
-Selection lives in each graph's legend state\&. Removing a plotted element leaves
+Selection lives in each graph's legend state\&. Removing a plotted waveform leaves
 the source trace and its vectors available for reuse\&.
 .SH COMMANDS
 .PP
@@ -6022,9 +6044,6 @@ Destructor for the class\&.
 \fIconfigure\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
 Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]\&.
 .TP
-addElement
-Delegate explicit vector pairing to the destination window\&.
-.TP
 AddGraph
 Create a plot window and connect the panel callbacks\&.
 .TP
@@ -6034,7 +6053,10 @@ Create and select a uniquely named tab containing a Cartesian graph\&.
 addTrace
 Plot a trace against its associated axis and optionally follow its docked destination\&.
 .TP
-axisElements
+addWaveform
+Delegate explicit vector pairing to the destination window\&.
+.TP
+axisWaveforms
 Find every plotted copy using this Y trace and its associated X vector\&.
 .TP
 CheckTitle
@@ -6175,7 +6197,7 @@ Enumerate live plot windows across all pages and detached panes\&.
 refreshTraceLabels
 Refresh trace labels after a source or trace rename, preserving each graph's format\&.
 .TP
-removeSourceElements
+removeSourceWaveforms
 Remove waveforms from all tabs and detached panes before their vectors are destroyed\&.
 .TP
 setFonts
@@ -6187,7 +6209,7 @@ Propagate a changed default and share one vector lookup across the batch\&.
 SetLayoutTheme
 Match the layout background to the plot surface during live resizing\&.
 .TP
-sourceElements
+sourceWaveforms
 Snapshot graph bindings before a source or trace changes\&.
 .TP
 TraceOwners
@@ -6300,39 +6322,6 @@ Release the navigation binding and dispose of the panel frame\&.
 .RE
 .PP
 .RS -4n
-\fBaddElement\fR (::spicetracesurfer::gui::PlotsPanel)
-.RE
-.PP
-Delegate explicit vector pairing to the destination window\&.
-.RS 4n
-\fBPLOTSPANELOBJ addElement\fP \fIlabel xTrace yTrace target ?track?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-label
-Element label\&.
-.TP
-xTrace
-Horizontal trace\&.
-.TP
-yTrace
-Vertical trace\&.
-.TP
-target
-Destination graph\&.
-.TP
-track
-Optional destination track\&. Optional, default ""\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-The created element name\&.
-.PP
-.RS -4n
 \fBAddGraph\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
@@ -6409,15 +6398,48 @@ focuses its pane unless the host preserves focus\&. Floating and hidden destinat
 .PP
 \fBReturn value\fR
 .PP
-The result of element creation\&.
+The result of waveform creation\&.
 .PP
 .RS -4n
-\fBaxisElements\fR (::spicetracesurfer::gui::PlotsPanel)
+\fBaddWaveform\fR (::spicetracesurfer::gui::PlotsPanel)
+.RE
+.PP
+Delegate explicit vector pairing to the destination window\&.
+.RS 4n
+\fBPLOTSPANELOBJ addWaveform\fP \fIlabel xTrace yTrace target ?track?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+label
+Waveform label\&.
+.TP
+xTrace
+Horizontal trace\&.
+.TP
+yTrace
+Vertical trace\&.
+.TP
+target
+Destination graph\&.
+.TP
+track
+Optional destination track\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The created waveform name\&.
+.PP
+.RS -4n
+\fBaxisWaveforms\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
 Find every plotted copy using this Y trace and its associated X vector\&.
 .RS 4n
-\fBPLOTSPANELOBJ axisElements\fP \fItrace\fP
+\fBPLOTSPANELOBJ axisWaveforms\fP \fItrace\fP
 .br
 .RE
 .PP
@@ -6780,20 +6802,20 @@ A source for full labels, a single trace for any format, or empty for all labels
 .PP
 \fBDescription\fR
 .PP
-Includes hidden, floating and locally configured graphs\&. Labels on elements without
-an identifiable Y trace and explicitly fixed labels are preserved\&. No graph or element is recreated\&.
+Includes hidden, floating and locally configured graphs\&. Labels on waveforms without
+an identifiable Y trace and explicitly fixed labels are preserved\&. No graph or waveform is recreated\&.
 .PP
 \fBReturn value\fR
 .PP
 The number of labels changed\&.
 .PP
 .RS -4n
-\fBremoveSourceElements\fR (::spicetracesurfer::gui::PlotsPanel)
+\fBremoveSourceWaveforms\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
 Remove waveforms from all tabs and detached panes before their vectors are destroyed\&.
 .RS 4n
-\fBPLOTSPANELOBJ removeSourceElements\fP \fIsource\fP
+\fBPLOTSPANELOBJ removeSourceWaveforms\fP \fIsource\fP
 .br
 .RE
 .PP
@@ -6852,12 +6874,12 @@ Match the layout background to the plot surface during live resizing\&.
 .RE
 .PP
 .RS -4n
-\fBsourceElements\fR (::spicetracesurfer::gui::PlotsPanel)
+\fBsourceWaveforms\fR (::spicetracesurfer::gui::PlotsPanel)
 .RE
 .PP
 Snapshot graph bindings before a source or trace changes\&.
 .RS 4n
-\fBPLOTSPANELOBJ sourceElements\fP \fIsource ?trace?\fP
+\fBPLOTSPANELOBJ sourceWaveforms\fP \fIsource ?trace?\fP
 .br
 .RE
 .PP
@@ -6868,7 +6890,7 @@ source
 Source to inspect\&.
 .TP
 trace
-Optional trace restricting the snapshot to elements using it on X or Y\&. Optional, default ""\&.
+Optional trace restricting the snapshot to waveforms using it on X or Y\&. Optional, default ""\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -6954,7 +6976,7 @@ the graph groups for cross-plot operations\&. Both callbacks run at global scope
 .PP
 \fBAutomatic X and Y axes\fR
 .PP
-Both \fIaddTrace\fP and \fIaddElement\fP use the same allocation rules\&. All tracks share X axes\&.
+Both \fIaddTrace\fP and \fIaddWaveform\fP use the same allocation rules\&. All tracks share X axes\&.
 Each track has its own Y pair\&. Use \fIaxisKey\fP to query
 an assignment independently of its display title\&. RBC stores -mapx and -mapy\&.
 Click the line of any visible managed axis to toggle between linear and logarithmic
@@ -6972,13 +6994,13 @@ Bind to the plot window itself\&. Each event carries a dictionary in %d with win
 pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded>> {report %d}\&.
 .TP
 \(bu
-<<PlotWindowProperties>> requests graph inspection by default\&. The optional element field selects a waveform\&. The optional axis field selects an RBC axis ID instead\&. The session resolves that ID to a name and track when editing\&.
+<<PlotWindowProperties>> requests graph inspection by default\&. The optional waveform field selects a waveform\&. The optional axis field selects an RBC axis ID instead\&. The session resolves that ID to a name and track when editing\&.
 .TP
 \(bu
-<<PlotWindowTraceAdded>> fires synchronously after successful insertion by addTrace or addElement\&. Additional keys are element, trace (Y), axis (X) and track (empty for polar and Smith plots)\&. The panel uses this event for focus and tab selection\&.
+<<PlotWindowTraceAdded>> fires synchronously after successful insertion by addTrace or addWaveform\&. Additional keys are waveform, trace (Y), axis (X) and track (empty for polar and Smith plots)\&. The panel uses this event for focus and tab selection\&.
 .TP
 \(bu
-<<PlotWindowSelectionChanged>> reports elements, the complete active selection\&. Queued legend notifications are reconciled against the live selection, so several changes in one event loop iteration can produce a single notification\&. Clearing or removing selected waveforms can produce an empty list\&.
+<<PlotWindowSelectionChanged>> reports waveforms, the complete active selection\&. Queued legend notifications are reconciled against the live selection, so several changes in one event loop iteration can produce a single notification\&. Clearing or removing selected waveforms can produce an empty list\&.
 .TP
 \(bu
 <<PlotWindowHeightsInitialized>> signals that deferred scroll sizes are ready\&. The recorder can now compare the first separator drag with the measured heights\&.
@@ -6987,7 +7009,7 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowTrackAdded>> reports track, anchor and side after adding a track\&.
 .TP
 \(bu
-<<PlotWindowTrackRemoved>> reports the removed track after its elements are gone\&.
+<<PlotWindowTrackRemoved>> reports the removed track after its waveforms are gone\&.
 .TP
 \(bu
 <<PlotWindowAxisRenamed>> reports the stable axis ID, track, old and new name\&.
@@ -6999,16 +7021,16 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowAxisRemoved>> reports axis after explicit removal\&. Automatic cleanup does not emit a separate axis event\&.
 .TP
 \(bu
-<<PlotWindowElementsAxisChanged>> reports elements and a mapping dictionary with the requested x and/or y IDs or auto\&. An unchanged mapping emits no event\&.
+<<PlotWindowWaveformsAxisChanged>> reports waveforms and a mapping dictionary with the requested x and/or y IDs or auto\&. An unchanged mapping emits no event\&.
 .TP
 \(bu
-<<PlotWindowElementsMoved>> reports changed elements and their destination track after a move\&.
+<<PlotWindowWaveformsMoved>> reports changed waveforms and their destination track after a move\&.
 .TP
 \(bu
-<<PlotWindowElementsReset>> reports elements after a successful nonempty batch reset\&.
+<<PlotWindowWaveformsReset>> reports waveforms after a successful nonempty batch reset\&.
 .TP
 \(bu
-<<PlotWindowElementsRemoved>> reports elements deleted by element remove, including menu requests\&.
+<<PlotWindowWaveformsRemoved>> reports waveforms deleted by waveform remove, including menu requests\&.
 .TP
 \(bu
 <<PlotWindowPreferencesChanged>> reports reason (local, inherited, reset or inheritance), changes (changed switches and new values) and inheritpreferences (the current flag)\&. A reset can include -crosshairs with the restored settings\&. Construction and unchanged values produce no notification\&.
@@ -7034,14 +7056,14 @@ Submit a gesture to the host, or perform it locally in a standalone plot\&.
 addAxis
 Append an axis reserved for explicit waveform assignments\&.
 .TP
-addElement
-Create an RBC element using a new automatic pen and two trace vectors\&.
-.TP
 addTrace
 Insert a trace using its associated axis and the window's current label format\&.
 .TP
 addTrack
 Create a track with two generated Y axes and optionally insert it beside another track\&.
+.TP
+addWaveform
+Create an RBC waveform using a new automatic pen and two trace vectors\&.
 .TP
 AllocateAxis
 Reuse the matching default, claim a vacant slot or extend the less populated margin\&.
@@ -7049,17 +7071,17 @@ Reuse the matching default, claim a vacant slot or extend the less populated mar
 AppendAxis
 Attach an extra or manual axis and discard the new resource if attachment fails\&.
 .TP
-ApplyElementEdits
-Prepare a complete batch before writing to RBC and roll back a failed application\&.
-.TP
 ApplyMappings
-Apply both coordinates as one edit\&. Restore earlier elements on a rejected RBC change\&.
+Apply both coordinates as one edit\&. Restore earlier waveforms on a rejected RBC change\&.
 .TP
 ApplyOptions
 Validate the batch, apply each affected visual once and report effective changes\&.
 .TP
 applyPreferences
 Apply a host title independently of preference inheritance\&.
+.TP
+ApplyWaveformEdits
+Prepare a complete batch before writing to RBC and roll back a failed application\&.
 .TP
 AutoMapping
 Test the mapping policy without caching RBC axis IDs\&.
@@ -7122,13 +7144,13 @@ CancelMove
 Abandon any pending click or active move without altering selection\&.
 .TP
 CanRemoveAxis
-Protect default slots, unmanaged axes and axes used by elements, markers or grids\&.
+Protect default slots, unmanaged axes and axes used by waveforms, markers or grids\&.
 .TP
 CanRemoveTrack
 Check whether the requested track can be removed safely\&.
 .TP
-ChangeElementsAxis
-Validate all margins before remapping any element\&. X may span several tracks\&.
+ChangeWaveformsAxis
+Validate all margins before remapping any waveform\&. X may span several tracks\&.
 .TP
 CheckAxisName
 Validate a new name before allocating or changing an axis\&.
@@ -7139,7 +7161,7 @@ Require a shared X axis or a plot-owned Y axis, including hidden slots\&.
 ClearMovePreview
 Release transient decorations, including on unmap and destruction\&.
 .TP
-ClearSelectedElements
+ClearSelectedWaveforms
 Submit the context menu request to clear the waveform selection\&.
 .TP
 clearSelection
@@ -7148,17 +7170,14 @@ Return all active legend entries in this graph to their normal state\&.
 ConfigureAxis
 Apply appearance options and a single undoable range change as one command\&.
 .TP
-ConfigureElement
-Edit the waveform and normal pen, retaining only names of explicit overrides\&.
-.TP
 ConfigureTrack
 Apply a validated track sizing batch without changing plot inheritance\&.
 .TP
+ConfigureWaveform
+Edit the waveform and normal pen, retaining only names of explicit overrides\&.
+.TP
 CoordinatePolicy
 Read one polar or Smith override without duplicating RBC settings\&.
-.TP
-CreateElementMenu
-Build the waveform context menu and record the requirements for each action\&.
 .TP
 CreateManualAxis
 Validate ownership and distinguish an omitted title from an explicitly blank one\&.
@@ -7166,14 +7185,17 @@ Validate ownership and distinguish an omitted title from an explicitly blank one
 CreatePreferencesMenu
 Create this window's checkbuttons and radio groups\&.
 .TP
+CreateWaveformMenu
+Build the waveform context menu and record the requirements for each action\&.
+.TP
 Defaults
 Resolve live host settings or the defaults of an independent plot\&.
 .TP
-DeleteElements
-Delete the requested elements and release unused automatic pens and axes\&.
-.TP
 DeleteOwnedAxes
 Delete only application-owned axes after RBC has detached them\&.
+.TP
+DeleteWaveforms
+Delete the requested waveforms and release unused automatic pens and axes\&.
 .TP
 destinations
 Ask the host for current cross-plot destinations\&.
@@ -7187,22 +7209,13 @@ Resolve a graph destination for trace insertion\&.
 EditAxisName
 Present the current name for validation and commit through the same method as the console\&.
 .TP
-EditElement
-Request inspection of exactly one selected waveform\&.
-.TP
 EditGraphPreference
 Route a menu edit through the same setters as a programmatic change\&.
 .TP
-ElementAxes
-Find the margins common to all requested elements\&.
+EditWaveform
+Request inspection of exactly one selected waveform\&.
 .TP
-ElementProperties
-Read current rendering values from RBC and combine them with local editing policies\&.
-.TP
-elementVectors
-Return the logical coordinate and waveform vector names for either RBC binding\&.
-.TP
-ExportElements
+ExportWaveforms
 Reserve the selected waveform export action\&. This callback currently does nothing\&.
 .TP
 FinishMove
@@ -7223,10 +7236,10 @@ Read graph-wide display values without scanning individual tracks when posting a
 GridUsesAxis
 Check the grid mapping even when the grid is hidden\&.
 .TP
-hiddenElements
+hiddenWaveforms
 Return the hidden waveforms in graph enumeration order\&.
 .TP
-HideElements
+HideWaveforms
 Capture the targets before hiding clears their active state\&.
 .TP
 InitializeHeights
@@ -7238,20 +7251,20 @@ Read the two disjoint name lists from the live graph in one pass\&.
 MarginAxes
 Read or replace one ordered margin without disturbing its opposite\&.
 .TP
-MoveElementsToPlot
-Reserve the action for moving waveforms between plots\&. This callback currently does nothing\&.
-.TP
-MoveElementsToTrack
-Preserve shared X mappings, pens and selection while reallocating local Y axes\&.
-.TP
 MoveInfo
 Expose semantic drag state without widget coordinates\&.
 .TP
 MovePointer
 Consume only motions and releases owned by this gesture, even after Ctrl is released\&.
 .TP
-MovingElements
-Return only the elements that need a new local Y mapping\&.
+MoveWaveformsToPlot
+Reserve the action for moving waveforms between plots\&. This callback currently does nothing\&.
+.TP
+MoveWaveformsToTrack
+Preserve shared X mappings, pens and selection while reallocating local Y axes\&.
+.TP
+MovingWaveforms
+Return only the waveforms that need a new local Y mapping\&.
 .TP
 namedView
 Translate an RBC view snapshot to unambiguous graph-wide references\&.
@@ -7350,7 +7363,7 @@ PopulateAxes
 Offer additions on either side and list the local axes with removal restrictions\&.
 .TP
 PopulateAxisMenu
-Offer an automatic policy and the axes common to the selected elements\&.
+Offer an automatic policy and the axes common to the selected waveforms\&.
 .TP
 PopulateHiddenMenu
 List hidden waveforms even when there is no selection\&. IDs distinguish duplicate labels\&.
@@ -7358,19 +7371,19 @@ List hidden waveforms even when there is no selection\&. IDs distinguish duplica
 PopulateMoveMenu
 Offer tracks in display order, excluding no-op moves from activation\&.
 .TP
-PostElementMenu
-Refresh the selection label and enable actions by graph type and selection count\&.
-.TP
 PostGraphPreferences
 Refresh this window's menu variables before posting\&.
 .TP
 PostTrackMenu
 Resolve the clicked track before posting and rebuild the insertion and removal choices\&.
 .TP
-PrepareElementEdit
+PostWaveformMenu
+Refresh the selection label and enable actions by graph type and selection count\&.
+.TP
+PrepareWaveformEdit
 Resolve one edit without changing the graph or override policy\&.
 .TP
-PressElement
+PressWaveform
 Defer Ctrl-click until release when the graph supports track moves\&.
 .TP
 PreviewMove
@@ -7379,17 +7392,17 @@ Draw four thin edges so traces beneath the preview remain visible\&.
 PropertyAxes
 List editable axes in menu order, including hidden slots\&.
 .TP
-RefreshElement
-Reconnect only coordinates whose vector command changed\&.
-.TP
-refreshSourceElements
-Keep compatible elements in place and release unusable ones through the normal pen cleanup\&.
+refreshSourceWaveforms
+Keep compatible waveforms in place and release unusable ones through the normal pen cleanup\&.
 .TP
 refreshTraceLabels
 Rebuild labels from live Y trace ownership without changing the local format\&.
 .TP
+RefreshWaveform
+Reconnect only coordinates whose vector command changed\&.
+.TP
 RegisterAxis
-Register only axes allocated by this window\&. RBC owns the element assignments\&.
+Register only axes allocated by this window\&. RBC owns the waveform assignments\&.
 .TP
 ReleaseAxes
 Recycle empty default slots and detach unused extra axes before deleting them\&.
@@ -7397,17 +7410,17 @@ Recycle empty default slots and detach unused extra axes before deleting them\&.
 removeAxis
 Delete an unused additional axis after rechecking its references\&.
 .TP
-RemoveElements
-Delete waveforms and notify observers after a successful command\&.
-.TP
-RemoveSelectedElements
+RemoveSelectedWaveforms
 Capture the selection before deletion changes it\&.
 .TP
 removeTrack
-Remove an eligible track, its plotted elements and all its generated Y axes\&.
+Remove an eligible track, its plotted waveforms and all its generated Y axes\&.
 .TP
-removeVectorElements
-Remove dependent elements as part of a source edit, without issuing another user action\&.
+removeVectorWaveforms
+Remove dependent waveforms as part of a source edit, without issuing another user action\&.
+.TP
+RemoveWaveforms
+Delete waveforms and notify observers after a successful command\&.
 .TP
 renameAxis
 Change a managed axis name, preserving explicit titles and automatic routing\&.
@@ -7418,14 +7431,14 @@ Read current RBC display values independently of the configured preferences\&.
 ResetAxis
 Restore the editable RBC defaults and release appearance protection on automatic axes\&.
 .TP
-ResetElements
-Restore styling, visibility, coordinates and labels without changing selection\&.
-.TP
 resetPreferences
 Restore the latest plot defaults and built-in crosshair settings, preserving inheritance\&.
 .TP
-ResetSelectedElements
+ResetSelectedWaveforms
 Reset the live selection from the waveform context menu\&.
+.TP
+ResetWaveforms
+Restore styling, visibility, coordinates and labels without changing selection\&.
 .TP
 resolveAxis
 Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
@@ -7436,11 +7449,11 @@ Wait for RBC to process the graph's initial layout, coalescing geometry changes\
 ScrollTracks
 Clamp the thumb position before submitting the gesture\&. Tk reports fractions outside the trough when the pointer moves past either end during a drag\&.
 .TP
-selectedElements
+selectedWaveforms
 Return the active waveforms in graph enumeration order\&.
 .TP
 SelectionChanged
-Reconcile queued legend changes and element removal with the current selection\&.
+Reconcile queued legend changes and waveform removal with the current selection\&.
 .TP
 SetGraphPreference
 Treat a direct edit as local, disabling inheritance after validation\&.
@@ -7472,7 +7485,7 @@ Resolve a child by role\&.
 SuggestedAxisName
 Generate a unique local name without claiming an existing manual name\&.
 .TP
-ToggleElementSelection
+ToggleWaveformSelection
 Switch one legend entry between active and normal states\&.
 .TP
 TrackAt
@@ -7485,13 +7498,22 @@ TrackView
 Move the entire track viewport independently of axis navigation\&.
 .TP
 UpdateTraceLabels
-Relabel recognised elements that still follow their Y trace\&.
+Relabel recognised waveforms that still follow their Y trace\&.
 .TP
 ValidatePenField
 Validate a manual pen field before changing any RBC settings\&.
 .TP
-vectorElements
+vectorWaveforms
 Capture dependencies before RBC loses any vector commands\&.
+.TP
+WaveformAxes
+Find the margins common to all requested waveforms\&.
+.TP
+WaveformProperties
+Read current rendering values from RBC and combine them with local editing policies\&.
+.TP
+waveformVectors
+Return the logical coordinate and waveform vector names for either RBC binding\&.
 .RE
 .PP
 \fBProperties\fR
@@ -7640,45 +7662,6 @@ Optional display title and public name, in that order\&.
 The graph-local RBC axis ID\&.
 .PP
 .RS -4n
-\fBaddElement\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Create an RBC element using a new automatic pen and two trace vectors\&.
-.RS 4n
-\fBPLOTWINDOWOBJ addElement\fP \fIlabel xTrace yTrace ?track? ?follow?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-label
-Literal display label\&.
-.TP
-xTrace
-Trace supplying the X vector\&.
-.TP
-yTrace
-Trace supplying the Y vector\&.
-.TP
-track
-Destination track\&. Omission selects the first track\&. Optional, default ""\&.
-.TP
-follow
-False for an explicit X vector, even if it equals the configured axis\&. Optional, default true\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Cartesian lines always use automatic decimation\&.
-Resolve both axes after loading both vectors\&. A failed insertion releases the new
-pen and any unused automatic axis\&.
-.PP
-\fBReturn value\fR
-.PP
-The result of the RBC element creation command\&.
-.PP
-.RS -4n
 \fBaddTrace\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -7692,7 +7675,7 @@ Insert a trace using its associated axis and the window's current label format\&
 .RS 4n
 .TP
 trace
-Waveform trace\&.
+Trace to plot\&.
 .TP
 track
 Destination track for a Cartesian graph\&. Optional, default ""\&.
@@ -7700,7 +7683,7 @@ Destination track for a Cartesian graph\&. Optional, default ""\&.
 .PP
 \fBReturn value\fR
 .PP
-Created element name\&.
+Created waveform name\&.
 .PP
 .RS -4n
 \fBaddTrack\fR (::spicetracesurfer::gui::PlotWindow)
@@ -7732,6 +7715,45 @@ settings\&.
 The new track name or an empty string for a stale anchor\&.
 .PP
 .RS -4n
+\fBaddWaveform\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Create an RBC waveform using a new automatic pen and two trace vectors\&.
+.RS 4n
+\fBPLOTWINDOWOBJ addWaveform\fP \fIlabel xTrace yTrace ?track? ?follow?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+label
+Literal display label\&.
+.TP
+xTrace
+Trace supplying the X vector\&.
+.TP
+yTrace
+Trace supplying the Y vector\&.
+.TP
+track
+Destination track\&. Omission selects the first track\&. Optional, default ""\&.
+.TP
+follow
+False for an explicit X vector, even if it equals the configured axis\&. Optional, default true\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Cartesian lines always use automatic decimation\&.
+Resolve both axes after loading both vectors\&. A failed insertion releases the new
+pen and any unused automatic axis\&.
+.PP
+\fBReturn value\fR
+.PP
+The result of the RBC waveform creation command\&.
+.PP
+.RS -4n
 \fBAllocateAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -7745,7 +7767,7 @@ Reuse the matching default, claim a vacant slot or extend the less populated mar
 .RS 4n
 .TP
 trace
-Waveform supplying the quantity and representation\&.
+Trace supplying the quantity and representation\&.
 .TP
 track
 Target track or empty for shared X axes\&.
@@ -7785,52 +7807,29 @@ Initial display title\&.
 .RE
 .PP
 .RS -4n
-\fBApplyElementEdits\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Prepare a complete batch before writing to RBC and roll back a failed application\&.
-.RS 4n
-\fBPLOTWINDOWOBJ ApplyElementEdits\fP \fIelements options ?reset?\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-elements
-Unique local element names\&.
-.TP
-options
-Shared edit fields without leading dashes\&.
-.TP
-reset
-Also clear coordinate overrides on eligible elements in a mixed batch\&. Optional, default false\&.
-.RE
-.PP
-.RS -4n
 \fBApplyMappings\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Apply both coordinates as one edit\&. Restore earlier elements on a rejected RBC change\&.
+Apply both coordinates as one edit\&. Restore earlier waveforms on a rejected RBC change\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ApplyMappings\fP \fIelements mapping ?inputs? ?options? ?destination?\fP
+\fBPLOTWINDOWOBJ ApplyMappings\fP \fIwaveforms mapping ?inputs? ?options? ?destination?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-elements
+waveforms
 Validated waveform names\&.
 .TP
 mapping
 Dimensions to change, each with an axis ID or auto\&.
 .TP
 inputs
-Effective traces supplied when refreshing one element after a source change\&. Optional, default ""\&.
+Effective traces supplied when refreshing one waveform after a source change\&. Optional, default ""\&.
 .TP
 options
-Coordinate vector updates for that same element\&. Optional, default ""\&.
+Coordinate vector updates for that same waveform\&. Optional, default ""\&.
 .TP
 destination
 For a move, change track and local Y mapping in one RBC call\&. Optional, default ""\&.
@@ -7885,19 +7884,42 @@ Use configure for local edits\&. A host update preserves inheritance and accepts
 the shared properties and the current title\&.
 .PP
 .RS -4n
-\fBAutoMapping\fR (::spicetracesurfer::gui::PlotWindow)
+\fBApplyWaveformEdits\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Test the mapping policy without caching RBC axis IDs\&.
+Prepare a complete batch before writing to RBC and roll back a failed application\&.
 .RS 4n
-\fBPLOTWINDOWOBJ AutoMapping\fP \fIelement dimension\fP
+\fBPLOTWINDOWOBJ ApplyWaveformEdits\fP \fIwaveforms options ?reset?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-element
+waveforms
+Unique local waveform names\&.
+.TP
+options
+Shared edit fields without leading dashes\&.
+.TP
+reset
+Also clear coordinate overrides on eligible waveforms in a mixed batch\&. Optional, default false\&.
+.RE
+.PP
+.RS -4n
+\fBAutoMapping\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Test the mapping policy without caching RBC axis IDs\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AutoMapping\fP \fIwaveform dimension\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveform
 Existing waveform name\&.
 .TP
 dimension
@@ -8228,14 +8250,14 @@ Candidate automatic axis\&.
 .PP
 Capture the selection once, without changing it\&.
 .RS 4n
-\fBPLOTWINDOWOBJ BeginMove\fP \fIelement ?origin?\fP
+\fBPLOTWINDOWOBJ BeginMove\fP \fIwaveform ?origin?\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-element
+waveform
 Grabbed visible waveform\&.
 .TP
 origin
@@ -8256,7 +8278,7 @@ Abandon any pending click or active move without altering selection\&.
 \fBCanRemoveAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Protect default slots, unmanaged axes and axes used by elements, markers or grids\&.
+Protect default slots, unmanaged axes and axes used by waveforms, markers or grids\&.
 .RS 4n
 \fBPLOTWINDOWOBJ CanRemoveAxis\fP \fIaxis track\fP
 .br
@@ -8294,19 +8316,19 @@ Track name within the graph\&.
 True for an existing track with no attached markers when another track would remain\&.
 .PP
 .RS -4n
-\fBChangeElementsAxis\fR (::spicetracesurfer::gui::PlotWindow)
+\fBChangeWaveformsAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Validate all margins before remapping any element\&. X may span several tracks\&.
+Validate all margins before remapping any waveform\&. X may span several tracks\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ChangeElementsAxis\fP \fIelements mapping\fP
+\fBPLOTWINDOWOBJ ChangeWaveformsAxis\fP \fIwaveforms mapping\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-elements
+waveforms
 Waveform names in the current graph\&.
 .TP
 mapping
@@ -8361,12 +8383,12 @@ Release transient decorations, including on unmap and destruction\&.
 .RE
 .PP
 .RS -4n
-\fBClearSelectedElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBClearSelectedWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Submit the context menu request to clear the waveform selection\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ClearSelectedElements\fP
+\fBPLOTWINDOWOBJ ClearSelectedWaveforms\fP
 .br
 .RE
 .PP
@@ -8401,26 +8423,6 @@ Parsed editable fields without leading dashes\&.
 .RE
 .PP
 .RS -4n
-\fBConfigureElement\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Edit the waveform and normal pen, retaining only names of explicit overrides\&.
-.RS 4n
-\fBPLOTWINDOWOBJ ConfigureElement\fP \fIelement options\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-element
-Local waveform name\&.
-.TP
-options
-Parsed fields without leading dashes\&.
-.RE
-.PP
-.RS -4n
 \fBConfigureTrack\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -8441,19 +8443,39 @@ Validated option and value pairs\&.
 .RE
 .PP
 .RS -4n
-\fBCoordinatePolicy\fR (::spicetracesurfer::gui::PlotWindow)
+\fBConfigureWaveform\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Read one polar or Smith override without duplicating RBC settings\&.
+Edit the waveform and normal pen, retaining only names of explicit overrides\&.
 .RS 4n
-\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIelement field\fP
+\fBPLOTWINDOWOBJ ConfigureWaveform\fP \fIwaveform options\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-element
+waveform
+Local waveform name\&.
+.TP
+options
+Parsed fields without leading dashes\&.
+.RE
+.PP
+.RS -4n
+\fBCoordinatePolicy\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read one polar or Smith override without duplicating RBC settings\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CoordinatePolicy\fP \fIwaveform field\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveform
 Graph-local waveform name\&.
 .TP
 field
@@ -8463,16 +8485,6 @@ Real pair coordinates, angle units, complex Smith quantity or reference impedanc
 \fBReturn value\fR
 .PP
 Empty for unsupported inputs, auto or the explicit setting\&.
-.PP
-.RS -4n
-\fBCreateElementMenu\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Build the waveform context menu and record the requirements for each action\&.
-.RS 4n
-\fBPLOTWINDOWOBJ CreateElementMenu\fP
-.br
-.RE
 .PP
 .RS -4n
 \fBCreateManualAxis\fR (::spicetracesurfer::gui::PlotWindow)
@@ -8508,6 +8520,16 @@ Create this window's checkbuttons and radio groups\&.
 .RE
 .PP
 .RS -4n
+\fBCreateWaveformMenu\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Build the waveform context menu and record the requirements for each action\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CreateWaveformMenu\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBDefaults\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -8520,23 +8542,6 @@ Resolve live host settings or the defaults of an independent plot\&.
 \fBReturn value\fR
 .PP
 Preference dictionary without the inheritance flag\&.
-.PP
-.RS -4n
-\fBDeleteElements\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Delete the requested elements and release unused automatic pens and axes\&.
-.RS 4n
-\fBPLOTWINDOWOBJ DeleteElements\fP \fIelements\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-elements
-List of graph element names\&.
-.RE
 .PP
 .RS -4n
 \fBDeleteOwnedAxes\fR (::spicetracesurfer::gui::PlotWindow)
@@ -8553,6 +8558,23 @@ Delete only application-owned axes after RBC has detached them\&.
 .TP
 axes
 IDs captured before track deletion or during partial construction\&.
+.RE
+.PP
+.RS -4n
+\fBDeleteWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Delete the requested waveforms and release unused automatic pens and axes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ DeleteWaveforms\fP \fIwaveforms\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveforms
+List of waveform names in this plot\&.
 .RE
 .PP
 .RS -4n
@@ -8638,16 +8660,6 @@ ID selected in either axes menu\&.
 .RE
 .PP
 .RS -4n
-\fBEditElement\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Request inspection of exactly one selected waveform\&.
-.RS 4n
-\fBPLOTWINDOWOBJ EditElement\fP
-.br
-.RE
-.PP
-.RS -4n
 \fBEditGraphPreference\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -8665,74 +8677,22 @@ Selected menu variable\&.
 .RE
 .PP
 .RS -4n
-\fBElementAxes\fR (::spicetracesurfer::gui::PlotWindow)
+\fBEditWaveform\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Find the margins common to all requested elements\&.
+Request inspection of exactly one selected waveform\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ElementAxes\fP \fIelements dimension\fP
+\fBPLOTWINDOWOBJ EditWaveform\fP
 .br
 .RE
 .PP
-\fBParameters\fR
-.RS 4n
-.TP
-elements
-Nonempty list of element IDs in this graph\&.
-.TP
-dimension
-Shared x or local y\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections\&.
-.PP
 .RS -4n
-\fBElementProperties\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Read current rendering values from RBC and combine them with local editing policies\&.
-.RS 4n
-\fBPLOTWINDOWOBJ ElementProperties\fP \fIelement\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-element
-Existing waveform name\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-Inspector fields for this element and its normal automatic pen\&.
-.PP
-.RS -4n
-\fBelementVectors\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Return the logical coordinate and waveform vector names for either RBC binding\&.
-.RS 4n
-\fBPLOTWINDOWOBJ elementVectors\fP \fIelement\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-element
-Graph-local element name\&.
-.RE
-.PP
-.RS -4n
-\fBExportElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBExportWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Reserve the selected waveform export action\&. This callback currently does nothing\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ExportElements\fP
+\fBPLOTWINDOWOBJ ExportWaveforms\fP
 .br
 .RE
 .PP
@@ -8752,15 +8712,15 @@ Commit only a valid destination through the same operation as the submenu\&.
 .PP
 Return whether changes to the associated trace axis should update this waveform\&.
 .RS 4n
-\fBPLOTWINDOWOBJ FollowsAxis\fP \fIelement\fP
+\fBPLOTWINDOWOBJ FollowsAxis\fP \fIwaveform\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-element
-Graph-local element name\&.
+waveform
+Graph-local waveform name\&.
 .RE
 .PP
 .RS -4n
@@ -8836,22 +8796,22 @@ Owning track or empty for shared X axes\&.
 .RE
 .PP
 .RS -4n
-\fBhiddenElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBhiddenWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Return the hidden waveforms in graph enumeration order\&.
 .RS 4n
-\fBPLOTWINDOWOBJ hiddenElements\fP
+\fBPLOTWINDOWOBJ hiddenWaveforms\fP
 .br
 .RE
 .PP
 .RS -4n
-\fBHideElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBHideWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Capture the targets before hiding clears their active state\&.
 .RS 4n
-\fBPLOTWINDOWOBJ HideElements\fP
+\fBPLOTWINDOWOBJ HideWaveforms\fP
 .br
 .RE
 .PP
@@ -8904,36 +8864,6 @@ Optional replacement list of axis IDs\&.
 .RE
 .PP
 .RS -4n
-\fBMoveElementsToPlot\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Reserve the action for moving waveforms between plots\&. This callback currently does nothing\&.
-.RS 4n
-\fBPLOTWINDOWOBJ MoveElementsToPlot\fP
-.br
-.RE
-.PP
-.RS -4n
-\fBMoveElementsToTrack\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Preserve shared X mappings, pens and selection while reallocating local Y axes\&.
-.RS 4n
-\fBPLOTWINDOWOBJ MoveElementsToTrack\fP \fIelements track\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-elements
-Waveforms in this plot\&.
-.TP
-track
-Destination track name\&.
-.RE
-.PP
-.RS -4n
 \fBMoveInfo\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -8967,19 +8897,49 @@ True on button release\&.
 .RE
 .PP
 .RS -4n
-\fBMovingElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBMoveWaveformsToPlot\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Return only the elements that need a new local Y mapping\&.
+Reserve the action for moving waveforms between plots\&. This callback currently does nothing\&.
 .RS 4n
-\fBPLOTWINDOWOBJ MovingElements\fP \fIelements track\fP
+\fBPLOTWINDOWOBJ MoveWaveformsToPlot\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBMoveWaveformsToTrack\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Preserve shared X mappings, pens and selection while reallocating local Y axes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ MoveWaveformsToTrack\fP \fIwaveforms track\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-elements
+waveforms
+Waveforms in this plot\&.
+.TP
+track
+Destination track name\&.
+.RE
+.PP
+.RS -4n
+\fBMovingWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Return only the waveforms that need a new local Y mapping\&.
+.RS 4n
+\fBPLOTWINDOWOBJ MovingWaveforms\fP \fIwaveforms track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveforms
 Requested waveform names\&.
 .TP
 track
@@ -9073,9 +9033,9 @@ Shared X or local Y margins\&.
 \fBPopulateAxisMenu\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Offer an automatic policy and the axes common to the selected elements\&.
+Offer an automatic policy and the axes common to the selected waveforms\&.
 .RS 4n
-\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu elements dimension\fP
+\fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu waveforms dimension\fP
 .br
 .RE
 .PP
@@ -9085,7 +9045,7 @@ Offer an automatic policy and the axes common to the selected elements\&.
 menu
 Destination submenu\&.
 .TP
-elements
+waveforms
 Selected waveform names\&.
 .TP
 dimension
@@ -9122,7 +9082,7 @@ True when at least one waveform can be restored\&.
 .PP
 Offer tracks in display order, excluding no-op moves from activation\&.
 .RS 4n
-\fBPLOTWINDOWOBJ PopulateMoveMenu\fP \fImenu elements\fP
+\fBPLOTWINDOWOBJ PopulateMoveMenu\fP \fImenu waveforms\fP
 .br
 .RE
 .PP
@@ -9132,31 +9092,8 @@ Offer tracks in display order, excluding no-op moves from activation\&.
 menu
 Track submenu\&.
 .TP
-elements
+waveforms
 Current selection, possibly spanning multiple tracks\&.
-.RE
-.PP
-.RS -4n
-\fBPostElementMenu\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Refresh the selection label and enable actions by graph type and selection count\&.
-.RS 4n
-\fBPLOTWINDOWOBJ PostElementMenu\fP \fImenu titleIndex requirements\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-menu
-Parent menu pathname\&.
-.TP
-titleIndex
-Index of the selection summary entry\&.
-.TP
-requirements
-Dictionary mapping menu indices to count rules, supported graph types and action methods\&.
 .RE
 .PP
 .RS -4n
@@ -9202,39 +9139,62 @@ Remaining arguments passed to the popup command\&.
 .RE
 .PP
 .RS -4n
-\fBPrepareElementEdit\fR (::spicetracesurfer::gui::PlotWindow)
+\fBPostWaveformMenu\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Resolve one edit without changing the graph or override policy\&.
+Refresh the selection label and enable actions by graph type and selection count\&.
 .RS 4n
-\fBPLOTWINDOWOBJ PrepareElementEdit\fP \fIelement options uses\fP
+\fBPLOTWINDOWOBJ PostWaveformMenu\fP \fImenu titleIndex requirements\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-element
+menu
+Parent menu pathname\&.
+.TP
+titleIndex
+Index of the selection summary entry\&.
+.TP
+requirements
+Dictionary mapping menu indices to count rules, supported graph types and action methods\&.
+.RE
+.PP
+.RS -4n
+\fBPrepareWaveformEdit\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve one edit without changing the graph or override policy\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PrepareWaveformEdit\fP \fIwaveform options uses\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveform
 Local waveform name\&.
 .TP
 options
 Parsed fields\&.
 .TP
 uses
-Current number of elements per normal pen for style edits\&.
+Current number of waveforms per normal pen for style edits\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-Pen name, pen changes, element changes and new override names\&.
+Pen name, pen changes, waveform changes and new override names\&.
 .PP
 .RS -4n
-\fBPressElement\fR (::spicetracesurfer::gui::PlotWindow)
+\fBPressWaveform\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Defer Ctrl-click until release when the graph supports track moves\&.
 .RS 4n
-\fBPLOTWINDOWOBJ PressElement\fP \fIx y\fP
+\fBPLOTWINDOWOBJ PressWaveform\fP \fIx y\fP
 .br
 .RE
 .PP
@@ -9296,50 +9256,20 @@ Y track on a Cartesian graph, otherwise empty\&.
 A dictionary mapping RBC IDs to margins\&.
 .PP
 .RS -4n
-\fBRefreshElement\fR (::spicetracesurfer::gui::PlotWindow)
+\fBrefreshSourceWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Reconnect only coordinates whose vector command changed\&.
+Keep compatible waveforms in place and release unusable ones through the normal pen cleanup\&.
 .RS 4n
-\fBPLOTWINDOWOBJ RefreshElement\fP \fIelement x y follow\fP
+\fBPLOTWINDOWOBJ refreshSourceWaveforms\fP \fIwaveforms\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-element
-Existing RBC element name\&.
-.TP
-x
-Original horizontal trace, or empty for a vector outside this source\&.
-.TP
-y
-Original vertical trace, or empty for a vector outside this source\&.
-.TP
-follow
-Whether the original X trace was the Y trace's associated axis\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-False when an input disappeared or no longer matches the element binding\&.
-.PP
-.RS -4n
-\fBrefreshSourceElements\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Keep compatible elements in place and release unusable ones through the normal pen cleanup\&.
-.RS 4n
-\fBPLOTWINDOWOBJ refreshSourceElements\fP \fIelements\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-elements
-Snapshot returned by vectorElements before the source was reloaded\&.
+waveforms
+Snapshot returned by vectorWaveforms before the source was reloaded\&.
 .RE
 .PP
 .RS -4n
@@ -9364,10 +9294,40 @@ Optional vector ownership dictionary shared by the calling panel\&.
 Number of changed labels\&.
 .PP
 .RS -4n
+\fBRefreshWaveform\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reconnect only coordinates whose vector command changed\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RefreshWaveform\fP \fIwaveform x y follow\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveform
+Existing RBC waveform name\&.
+.TP
+x
+Original horizontal trace, or empty for a vector outside this source\&.
+.TP
+y
+Original vertical trace, or empty for a vector outside this source\&.
+.TP
+follow
+Whether the original X trace was the Y trace's associated axis\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+False when an input disappeared or no longer matches the waveform binding\&.
+.PP
+.RS -4n
 \fBRegisterAxis\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Register only axes allocated by this window\&. RBC owns the element assignments\&.
+Register only axes allocated by this window\&. RBC owns the waveform assignments\&.
 .RS 4n
 \fBPLOTWINDOWOBJ RegisterAxis\fP \fIaxis kind\fP
 .br
@@ -9401,7 +9361,7 @@ Recycle empty default slots and detach unused extra axes before deleting them\&.
 .RS 4n
 .TP
 candidates
-Dictionary keyed by axes affected by element deletion or failed insertion\&.
+Dictionary keyed by axes affected by waveform deletion or failed insertion\&.
 .RE
 .PP
 .RS -4n
@@ -9422,29 +9382,12 @@ Graph-local name of a manual axis or an unused extra axis\&.
 .RE
 .PP
 .RS -4n
-\fBRemoveElements\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Delete waveforms and notify observers after a successful command\&.
-.RS 4n
-\fBPLOTWINDOWOBJ RemoveElements\fP \fIelements\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-elements
-Graph-local element names\&.
-.RE
-.PP
-.RS -4n
-\fBRemoveSelectedElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBRemoveSelectedWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Capture the selection before deletion changes it\&.
 .RS 4n
-\fBPLOTWINDOWOBJ RemoveSelectedElements\fP
+\fBPLOTWINDOWOBJ RemoveSelectedWaveforms\fP
 .br
 .RE
 .PP
@@ -9452,7 +9395,7 @@ Capture the selection before deletion changes it\&.
 \fBremoveTrack\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Remove an eligible track, its plotted elements and all its generated Y axes\&.
+Remove an eligible track, its plotted waveforms and all its generated Y axes\&.
 .RS 4n
 \fBPLOTWINDOWOBJ removeTrack\fP \fItrack\fP
 .br
@@ -9470,12 +9413,12 @@ Track name within the graph\&.
 Source vectors survive removal\&. A missing, protected or last track is left in place\&.
 .PP
 .RS -4n
-\fBremoveVectorElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBremoveVectorWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Remove dependent elements as part of a source edit, without issuing another user action\&.
+Remove dependent waveforms as part of a source edit, without issuing another user action\&.
 .RS 4n
-\fBPLOTWINDOWOBJ removeVectorElements\fP \fIowners\fP
+\fBPLOTWINDOWOBJ removeVectorWaveforms\fP \fIowners\fP
 .br
 .RE
 .PP
@@ -9484,6 +9427,23 @@ Remove dependent elements as part of a source edit, without issuing another user
 .TP
 owners
 Dictionary keyed by the vector commands that will be released\&.
+.RE
+.PP
+.RS -4n
+\fBRemoveWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Delete waveforms and notify observers after a successful command\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RemoveWaveforms\fP \fIwaveforms\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveforms
+Graph-local waveform names\&.
 .RE
 .PP
 .RS -4n
@@ -9543,27 +9503,6 @@ Resolved RBC ID\&. Placement determines the visibility of unused secondary slots
 .RE
 .PP
 .RS -4n
-\fBResetElements\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Restore styling, visibility, coordinates and labels without changing selection\&.
-.RS 4n
-\fBPLOTWINDOWOBJ ResetElements\fP \fIelements\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-elements
-Unique local waveform names, possibly on different tracks\&.
-.RE
-.PP
-\fBReturn value\fR
-.PP
-The reset names\&. An empty batch emits no notification\&.
-.PP
-.RS -4n
 \fBresetPreferences\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -9574,14 +9513,35 @@ Restore the latest plot defaults and built-in crosshair settings, preserving inh
 .RE
 .PP
 .RS -4n
-\fBResetSelectedElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBResetSelectedWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Reset the live selection from the waveform context menu\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ResetSelectedElements\fP
+\fBPLOTWINDOWOBJ ResetSelectedWaveforms\fP
 .br
 .RE
+.PP
+.RS -4n
+\fBResetWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Restore styling, visibility, coordinates and labels without changing selection\&.
+.RS 4n
+\fBPLOTWINDOWOBJ ResetWaveforms\fP \fIwaveforms\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveforms
+Unique local waveform names, possibly on different tracks\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The reset names\&. An empty batch emits no notification\&.
 .PP
 .RS -4n
 \fBresolveAxis\fR (::spicetracesurfer::gui::PlotWindow)
@@ -9638,12 +9598,12 @@ Units or pages for a relative request\&.
 .RE
 .PP
 .RS -4n
-\fBselectedElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBselectedWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Return the active waveforms in graph enumeration order\&.
 .RS 4n
-\fBPLOTWINDOWOBJ selectedElements\fP
+\fBPLOTWINDOWOBJ selectedWaveforms\fP
 .br
 .RE
 .PP
@@ -9651,7 +9611,7 @@ Return the active waveforms in graph enumeration order\&.
 \fBSelectionChanged\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Reconcile queued legend changes and element removal with the current selection\&.
+Reconcile queued legend changes and waveform removal with the current selection\&.
 .RS 4n
 \fBPLOTWINDOWOBJ SelectionChanged\fP
 .br
@@ -9750,14 +9710,14 @@ True to capture the current track extents and enable scrolling\&.
 .PP
 Coordinate curve visibility, legend relief and activation through graphtoolbar\&.
 .RS 4n
-\fBPLOTWINDOWOBJ SetVisibility\fP \fIelements hidden\fP
+\fBPLOTWINDOWOBJ SetVisibility\fP \fIwaveforms hidden\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-elements
+waveforms
 Graph-local names, possibly spanning several tracks\&.
 .TP
 hidden
@@ -9827,20 +9787,20 @@ Quantity label or empty for a numbered manual axis\&.
 .RE
 .PP
 .RS -4n
-\fBToggleElementSelection\fR (::spicetracesurfer::gui::PlotWindow)
+\fBToggleWaveformSelection\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Switch one legend entry between active and normal states\&.
 .RS 4n
-\fBPLOTWINDOWOBJ ToggleElementSelection\fP \fIelement\fP
+\fBPLOTWINDOWOBJ ToggleWaveformSelection\fP \fIwaveform\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-element
-Graph element name\&.
+waveform
+Graph waveform name\&.
 .RE
 .PP
 .RS -4n
@@ -9902,7 +9862,7 @@ Optional moveto fraction or scroll count units/pages\&.
 \fBUpdateTraceLabels\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Relabel recognised elements that still follow their Y trace\&.
+Relabel recognised waveforms that still follow their Y trace\&.
 .RS 4n
 \fBPLOTWINDOWOBJ UpdateTraceLabels\fP \fIformat ?args?\fP
 .br
@@ -9943,12 +9903,12 @@ Proposed manual setting\&.
 .RE
 .PP
 .RS -4n
-\fBvectorElements\fR (::spicetracesurfer::gui::PlotWindow)
+\fBvectorWaveforms\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
 Capture dependencies before RBC loses any vector commands\&.
 .RS 4n
-\fBPLOTWINDOWOBJ vectorElements\fP \fIowners ?source?\fP
+\fBPLOTWINDOWOBJ vectorWaveforms\fP \fIowners ?source?\fP
 .br
 .RE
 .PP
@@ -9965,6 +9925,68 @@ Optional source that must own at least one coordinate\&. Optional, default ""\&.
 \fBReturn value\fR
 .PP
 Both known traces and whether X follows Y's associated axis\&.
+.PP
+.RS -4n
+\fBWaveformAxes\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Find the margins common to all requested waveforms\&.
+.RS 4n
+\fBPLOTWINDOWOBJ WaveformAxes\fP \fIwaveforms dimension\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveforms
+Nonempty list of waveform IDs in this graph\&.
+.TP
+dimension
+Shared x or local y\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections\&.
+.PP
+.RS -4n
+\fBWaveformProperties\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read current rendering values from RBC and combine them with local editing policies\&.
+.RS 4n
+\fBPLOTWINDOWOBJ WaveformProperties\fP \fIwaveform\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveform
+Existing waveform name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Inspector fields for this waveform and its normal automatic pen\&.
+.PP
+.RS -4n
+\fBwaveformVectors\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Return the logical coordinate and waveform vector names for either RBC binding\&.
+.RS 4n
+\fBPLOTWINDOWOBJ waveformVectors\fP \fIwaveform\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveform
+Graph-local waveform name\&.
+.RE
 .PP
 .RS -4n
 \fBPreferencesWindow\fR (::spicetracesurfer::gui)
@@ -11034,9 +11056,6 @@ Check permission before revealing the tree and starting an inline edit\&.
 EditProperty
 Validate the field before revealing the sheet or replacing a draft\&.
 .TP
-ElementAxisChoices
-Resolve public axis names when the inspector opens the picker\&.
-.TP
 EvaluateScript
 Evaluate synchronously, keeping the current TkCon prompt and namespace\&.
 .TP
@@ -11307,6 +11326,9 @@ Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 WatchGraph
 Connect property requests, committed edits and graphtoolbar notifications to the session\&.
 .TP
+WaveformAxisChoices
+Resolve public axis names when the inspector opens the picker\&.
+.TP
 WindowState
 Query the window manager or request a state without caching asynchronous results\&.
 .RE
@@ -11489,7 +11511,7 @@ Enumerate each compatible path once without reading vector samples\&.
 .RS 4n
 .TP
 trace
-Waveform being edited\&.
+Trace being edited\&.
 .RE
 .PP
 .RS -4n
@@ -11965,29 +11987,6 @@ Validate the field before revealing the sheet or replacing a draft\&.
 .TP
 field
 Property key on the current sheet\&.
-.RE
-.PP
-.RS -4n
-\fBElementAxisChoices\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Resolve public axis names when the inspector opens the picker\&.
-.RS 4n
-\fBSESSIONOBJ ElementAxisChoices\fP \fIwindow element dimension\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-window
-Inspected plot window\&.
-.TP
-element
-Waveform whose track determines the Y margins\&.
-.TP
-dimension
-Shared x or local y\&.
 .RE
 .PP
 .RS -4n
@@ -12615,7 +12614,7 @@ Resolve complex coordinates within one recorded trace add operation\&.
 .RS 4n
 .TP
 trace
-Requested waveform\&.
+Trace to plot\&.
 .TP
 window
 Destination PlotWindow\&.
@@ -12624,7 +12623,7 @@ track
 Selected track, or empty for polar and Smith plots\&.
 .TP
 explicit
-Optional independent X trace for every resulting element\&. Optional, default ""\&.
+Optional independent X trace for every resulting waveform\&. Optional, default ""\&.
 .TP
 operation
 Projection for complex explicit coordinates\&. Optional, default ""\&.
@@ -12632,7 +12631,7 @@ Projection for complex explicit coordinates\&. Optional, default ""\&.
 .PP
 \fBReturn value\fR
 .PP
-One element for real, polar or Smith data, otherwise the magnitude and phase pair\&.
+One waveform for real, polar or Smith data, otherwise the magnitude and phase pair\&.
 .PP
 .RS -4n
 \fBPlotProperties\fR (::spicetracesurfer::gui::Session)
@@ -12684,7 +12683,7 @@ paths, object commands and the waveform label format\&.
 .PP
 \fBReturn value\fR
 .PP
-The created elements, or empty when opening the chooser\&.
+The created waveforms, or empty when opening the chooser\&.
 .PP
 .RS -4n
 \fBpreferences\fR (::spicetracesurfer::gui::Session)
@@ -12788,7 +12787,7 @@ A list suitable for session properties, including any track qualifier\&.
 .PP
 Resolve the current public address without retaining mutable display names\&.
 .RS 4n
-\fBSESSIONOBJ PropertyPath\fP \fIkind object element\fP
+\fBSESSIONOBJ PropertyPath\fP \fIkind object member\fP
 .br
 .RE
 .PP
@@ -12796,12 +12795,12 @@ Resolve the current public address without retaining mutable display names\&.
 .RS 4n
 .TP
 kind
-Source, RAW plot, trace, plot, element or axis identifier\&.
+Source, RAW plot, trace, plot, waveform or axis identifier\&.
 .TP
 object
 Model object or PlotWindow\&.
 .TP
-element
+member
 Local waveform name, RBC axis ID or empty\&.
 .RE
 .PP
@@ -12945,7 +12944,7 @@ Live legend snapshot\&.
 .PP
 \fBDescription\fR
 .PP
-Hiding deselects the affected elements\&. Selecting a hidden element makes it visible\&.
+Hiding deselects the affected waveforms\&. Selecting a hidden waveform makes it visible\&.
 Account for both effects before emitting any additional selection or show commands\&.
 .PP
 .RS -4n
@@ -12997,7 +12996,7 @@ Generated traces and the inputs supplying their default coordinates\&.
 .PP
 Resolve the real coordinate or polar parameter after an axis change\&.
 .RS 4n
-\fBSESSIONOBJ RefreshCoordinates\fP \fIwindow elements\fP
+\fBSESSIONOBJ RefreshCoordinates\fP \fIwindow waveforms\fP
 .br
 .RE
 .PP
@@ -13005,9 +13004,9 @@ Resolve the real coordinate or polar parameter after an axis change\&.
 .RS 4n
 .TP
 window
-PlotWindow containing the elements\&.
+PlotWindow containing the waveforms\&.
 .TP
-elements
+waveforms
 Coordinate bindings captured before an axis or source change\&.
 .RE
 .PP
@@ -13201,7 +13200,7 @@ File source captured when the menu was built\&.
 .PP
 Convert an explicit GUI request into a public session command\&.
 .RS 4n
-\fBSESSIONOBJ RequestProperties\fP \fIkind object ?element?\fP
+\fBSESSIONOBJ RequestProperties\fP \fIkind object ?member?\fP
 .br
 .RE
 .PP
@@ -13214,8 +13213,8 @@ Target kind\&.
 object
 Clicked model object or plot window\&.
 .TP
-element
-Optional element name or RBC axis ID\&. Optional, default ""\&.
+member
+Optional waveform name or RBC axis ID\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -13544,7 +13543,7 @@ Create the preferences window on first use and show it with the current session 
 .PP
 Pin the requested object and reveal the shared page, even in a hidden data pane\&.
 .RS 4n
-\fBSESSIONOBJ ShowProperties\fP \fIkind object element\fP
+\fBSESSIONOBJ ShowProperties\fP \fIkind object member\fP
 .br
 .RE
 .PP
@@ -13557,7 +13556,7 @@ Target kind\&.
 object
 Object resolved by the public command\&.
 .TP
-element
+member
 Local waveform name, RBC axis ID or empty\&.
 .RE
 .PP
@@ -13701,6 +13700,29 @@ Connect property requests, committed edits and graphtoolbar notifications to the
 .TP
 w
 PlotWindow widget to observe for the rest of its lifetime\&.
+.RE
+.PP
+.RS -4n
+\fBWaveformAxisChoices\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve public axis names when the inspector opens the picker\&.
+.RS 4n
+\fBSESSIONOBJ WaveformAxisChoices\fP \fIwindow waveform dimension\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+Inspected plot window\&.
+.TP
+waveform
+Waveform whose track determines the Y margins\&.
+.TP
+dimension
+Shared x or local y\&.
 .RE
 .PP
 .RS -4n

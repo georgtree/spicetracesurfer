@@ -222,13 +222,13 @@ namespace eval ::graphprefs {
         return $trace
     }
     proc labels {graph} {
-        return [lmap element [lsort [$graph element names]] {
-            $graph element cget $element -label
+        return [lmap waveform [lsort [$graph element names]] {
+            $graph element cget $waveform -label
         }]
     }
 }
 
-test graphPreferences-2.1 {label formats use Y ownership, omit absent plots and preserve unrelated elements} \
+test graphPreferences-2.1 {label formats use Y ownership, omit absent plots and preserve unrelated waveforms} \
         -constraints displayAvailable -setup {
     set a [::graphprefs::setup]
     set g [$a subwidget graph]
@@ -238,7 +238,7 @@ test graphPreferences-2.1 {label formats use Y ownership, omit absent plots and 
     set y [::graphprefs::waveform $ds $p {v(a) [2]}]
     $y configure -axis $x
     .plots addTrace $y $g
-    .plots addElement custom $y $x $g
+    .plots addWaveform custom $y $x $g
     $g element create other -track track1 -mapy yAuto1 -label Manual -x {1 2 3} -y {1 2 3}
 } -body {
     set pen [$g element cget line1 -pen]
@@ -319,7 +319,7 @@ test graphPreferences-2.3 {hidden and floating graphs refresh without changing p
 ### Follow trace
 
 namespace eval ::followtest {
-    # Use real graph elements and pane focus without loading the application themes or a RAW file.
+    # Use real graph waveforms and pane focus without loading the application themes or a RAW file.
     oo::class create Panel {
         superclass ::spicetracesurfer::gui::PlotsPanel
         method addPlot {m id} {
@@ -364,9 +364,9 @@ test followTrace-1.1 {adding to another tab selects it and focuses the target pa
         -constraints displayAvailable -setup {
     lassign [::followtest::setup] m from to id graph
 } -body {
-    set element [.panel addTrace ::followtest::trace $graph]
+    set waveform [.panel addTrace ::followtest::trace $graph]
     update
-    list [expr {[$m selecttab] eq $to}] [$m hasfocus $id] [expr {$element in [$graph element names]}]
+    list [expr {[$m selecttab] eq $to}] [$m hasfocus $id] [expr {$waveform in [$graph element names]}]
 } -cleanup ::followtest::cleanup -result {1 1 1}
 
 test followTrace-1.2 {constructor and runtime overrides preserve focus until following is enabled} \
