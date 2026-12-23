@@ -39,7 +39,7 @@ export TCLLIBPATH
 mkdir -p _ci/run
 cd _ci/run
 "$shell" "$(native "$root/.github/scripts/preflight.tcl")"
-"$shell" "$(native "$root/test/all.tcl")" -verbose start 2>&1 | tee ../test.log
+"$shell" "$(native "$root/test/all.tcl")" -verbose 'start body error' 2>&1 | tee ../test.log
 # tcltest can return success after failures, skipped GUIs or child process errors.
 grep -Eq '^all\.tcl:[[:space:]]+Total[[:space:]]+[0-9]+[[:space:]]+Passed[[:space:]]+[1-9][0-9]*[[:space:]]+Skipped[[:space:]]+[0-9]+[[:space:]]+Failed[[:space:]]+0[[:space:]]*$' ../test.log
 grep -q '^---- coverage-1.1 start' ../test.log

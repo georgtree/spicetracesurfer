@@ -815,6 +815,24 @@ proc ::app::press {trace} {
 }
 proc ::app::drop {trace g x y} {
     set tree [tree]
+    # WindowReveal maps a transparent window before its timer makes it hit-testable.
+    # Wait for the same native hit test as FindDropTarget, including over a track gap.
+    # Never retry the gesture or process events between motion and release.
+    set top [winfo toplevel $g]
+    set deadline [expr {[clock clicks -milliseconds]+2000}]
+    while {1} {
+        set X [expr {[winfo rootx $g]+$x}]
+        set Y [expr {[winfo rooty $g]+$y}]
+        set hit [winfo containing -displayof $tree $X $Y]
+        if {$hit eq $g && [wm attributes $top -alpha] > 0} {
+            break
+        }
+        if {[clock clicks -milliseconds] >= $deadline} {
+            error "Drop at ($X,$Y) expected $g, got '$hit', viewable=[winfo viewable $g], alpha=[wm attributes $top -alpha]"
+        }
+        after 5
+        update
+    }
     press $trace
     set X [expr {[winfo rootx $g]+$x}]
     set Y [expr {[winfo rooty $g]+$y}]
