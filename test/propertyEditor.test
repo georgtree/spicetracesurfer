@@ -234,9 +234,9 @@ test propertyEditor-1.5 {scroll through a value wider than the entire pane and s
 test propertyEditor-1.6 {identical display labels keep distinct command arguments} \
         -constraints displayAvailable -setup {
     ::sheettest::setup
-    set choices [dict create first {a → b → c} second {a → b → c}]
+    set choices [dict create first {a · b · c} second {a · b · c}]
     set spec [list mapped [list dict create {*}$choices] first first]
-    .sheet display Example [dict create axis [list Axis {a → b → c} $spec]] ::sheettest::submit
+    .sheet display Example [dict create axis [list Axis {a · b · c} $spec]] ::sheettest::submit
     update
 } -body {
     set input [.sheet edit axis]
@@ -247,7 +247,7 @@ test propertyEditor-1.6 {identical display labels keep distinct command argument
     list $::submitted [.sheet value axis]
 } -cleanup {
     destroy .sheet
-} -result {{axis second} {a → b → c}}
+} -result {{axis second} {a · b · c}}
 
 test propertyEditor-1.7 {a staged choice with a duplicate label reaches Return as its own key} \
         -constraints displayAvailable -setup {

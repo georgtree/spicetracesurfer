@@ -1166,7 +1166,7 @@ call <code class="docutils literal notranslate"><span class="pre">::app::plot</s
 Pass <code class="docutils literal notranslate"><span class="pre">--</span> <span class="pre">-help</span></code> if a single positional name is literally <code class="docutils literal notranslate"><span class="pre">-help</span></code>.</p>
 <p>Commands use visible source, tab and pane names. After a rename, use the returned name in subsequent
 calls. A trace path is a Tcl list of source, optional RAW plot and local trace name. Use <code class="docutils literal notranslate"><span class="pre">list</span></code> to
-construct it even when a name contains whitespace, brackets or an arrow. The <code class="docutils literal notranslate"><span class="pre">xdata</span></code> and <code class="docutils literal notranslate"><span class="pre">ydata</span></code>
+construct it even when a name contains whitespace, brackets or a middle dot. The <code class="docutils literal notranslate"><span class="pre">xdata</span></code> and <code class="docutils literal notranslate"><span class="pre">ydata</span></code>
 fields of <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">info</span></code> use the same representation. Track, axis and element names are local to a plot.
 A query returns Tcl values suitable for another command. No script needs to parse a waveform label.</p>
 <p>Run this example from the repository root in a fresh application console, or save it and use
@@ -1516,7 +1516,7 @@ its widget key and label alongside Data and Properties.</p>
 <p>The GUI requires Tktable 2.12 or later in the 2.x series. Loading the data model and generating
 documentation do not require the extension. Open <strong>Properties…</strong> on a data tree row, in
 <strong>Graph preferences</strong>, or under <strong>Selected waveforms</strong> with one waveform selected.
-Use <strong>Axes → X axes → Axis properties</strong> or <strong>Axes → Y axes → Axis properties</strong> on Cartesian plots.
+Use <strong>Axes · X axes · Axis properties</strong> or <strong>Axes · Y axes · Axis properties</strong> on Cartesian plots.
 An explicit request reveals the pane and selects the Properties page. Tree selection, waveform
 selection and returning to Data leave the inspected target unchanged. Deleting the object clears
 the sheet. Opening a file returns to Data.</p>
@@ -1794,7 +1794,7 @@ search open. Click outside or press Escape to restore the draft, then Escape to 
 editing. Search text never becomes a property value.</p>
 <p>The Axis row, its dropdown and the X and Y trace rows show the same Tcl list paths
 as commands and recordings, for example <code class="docutils literal notranslate"><span class="pre">tran.raw</span> <span class="pre">plot0</span> <span class="pre">v(vdd)</span></code>. Braces preserve names
-containing spaces. Only graph labels use arrows as separators.</p>
+containing spaces. Only graph labels use middle dots as separators.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 33.3%" />
@@ -1966,10 +1966,10 @@ The inspector stays on the same target even if the selection changes.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>Graph preferences → Reset to global preferences</strong> still applies the current defaults once.
+<p><strong>Graph preferences · Reset to global preferences</strong> still applies the current defaults once.
 Use <strong>Follow global preferences</strong> to resume inheritance. Plot reset leaves explicit waveform
 styles, custom labels and coordinate overrides intact.</p>
-<p><strong>Selected waveforms → Reset to defaults</strong> acts on the whole selection, including waveforms
+<p><strong>Selected waveforms · Reset to defaults</strong> acts on the whole selection, including waveforms
 on different tracks. The inspector resets just its pinned waveform. Both routes restore
 the current theme’s automatic style on the existing pen and use the plot’s label format.
 An empty selection or explicit empty list does nothing.</p>
@@ -2000,7 +2000,7 @@ explicit waveform names once, so replay does not depend on the selection.</p>
 </section>
 <section id="crosshairs">
 <span id="r-spicetracesurfer-gui-crosshairs"></span><span id="r-3a3aspicetracesurfer3a3aguiqzcrosshairs"></span><h4>Crosshairs<a class="headerlink" href="#crosshairs" title="Link to this heading"></a></h4>
-<p>Open <strong>Graph preferences → Properties…</strong> to edit the crosshairs of one plot. The mode
+<p>Open <strong>Graph preferences · Properties…</strong> to edit the crosshairs of one plot. The mode
 and closest format also appear in the graphtoolbar context menu. Changing either surface
 updates the other. Closest search settings can be prepared while another mode is active.</p>
 <table class="docutils align-default">
@@ -2062,8 +2062,8 @@ local defaults. Navigation history is independent of crosshair settings.</p>
 <section id="waveform-visibility">
 <span id="r-spicetracesurfer-gui-waveform-visibility"></span><span id="r-3a3aspicetracesurfer3a3aguiqzwaveform20visibility"></span><h4>Waveform visibility<a class="headerlink" href="#waveform-visibility" title="Link to this heading"></a></h4>
 <p>Cartesian graphs, polar plots and Smith charts share the same visibility commands.
-<strong>Selected waveforms → Hide</strong> hides all active curves. Their legend entries remain
-available. Open <strong>Selected waveforms → Show hidden</strong> to restore one curve or choose
+<strong>Selected waveforms · Hide</strong> hides all active curves. Their legend entries remain
+available. Open <strong>Selected waveforms · Show hidden</strong> to restore one curve or choose
 <strong>Show all</strong>. The submenu works with an empty selection. Each entry includes the
 element name so identical labels on different tracks remain distinguishable.</p>
 <table class="docutils align-default">
@@ -2113,7 +2113,7 @@ waveforms even when the plot legend itself is switched off.</p>
 </section>
 <section id="waveform-properties">
 <span id="r-spicetracesurfer-gui-waveform-properties"></span><span id="r-3a3aspicetracesurfer3a3aguiqzwaveform20properties"></span><h4>Waveform properties<a class="headerlink" href="#waveform-properties" title="Link to this heading"></a></h4>
-<p>On any plot, select one waveform with Ctrl+click and open <strong>Selected waveforms → Properties…</strong>.
+<p>On any plot, select one waveform with Ctrl+click and open <strong>Selected waveforms · Properties…</strong>.
 Cartesian graphs also offer shared X and local Y axis lists.
 Changing either one affects only the inspected waveform, even if the selection
 later changes. Hide waveform keeps its legend entry. Clear selection to see the normal pen
@@ -2399,7 +2399,7 @@ This does not convert the data or enable automatic naming. Inspect the represent
 <p>Select <strong>Smith chart</strong> in the Add pane menu or run <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">add</span> <span class="pre">-type</span> <span class="pre">smith</span></code>. The plot type
 is fixed for the lifetime of the pane. Internally PlotWindow creates an RBC polar widget
 with <code class="docutils literal notranslate"><span class="pre">-representation</span> <span class="pre">smith</span></code>. The application exposes <code class="docutils literal notranslate"><span class="pre">smith</span></code> in plot records and replay.</p>
-<p><strong>Graph preferences → Smith grid</strong> selects the impedance grid, the admittance grid or
+<p><strong>Graph preferences · Smith grid</strong> selects the impedance grid, the admittance grid or
 both. The initial grid is impedance. Changing the grid preserves every plotted reflection
 coefficient Γ. Use <strong>Complex input</strong> separately to tell RBC what each complex sample means.</p>
 <table class="docutils align-default">
@@ -2432,7 +2432,7 @@ coefficient Γ. Use <strong>Complex input</strong> separately to tell RBC what e
 <p>A complex trace creates one element and retains its X axis as the sweep parameter.
 Two real vectors always supply Γ. Choose <code class="docutils literal notranslate"><span class="pre">cartesian</span></code> for real and imaginary parts or
 <code class="docutils literal notranslate"><span class="pre">polar</span></code> for angle and magnitude. Set <code class="docutils literal notranslate"><span class="pre">smithDataCoordinates</span></code> (initially <code class="docutils literal notranslate"><span class="pre">cartesian</span></code>) and
-<code class="docutils literal notranslate"><span class="pre">smithAngleUnits</span></code> (initially <code class="docutils literal notranslate"><span class="pre">radians</span></code>) under Preferences → Plots. Smith angle units
+<code class="docutils literal notranslate"><span class="pre">smithAngleUnits</span></code> (initially <code class="docutils literal notranslate"><span class="pre">radians</span></code>) under Preferences · Plots. Smith angle units
 also control <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">closest</span></code> for complex Γ, impedance and admittance input.
 The complex input switch is unavailable for real pairs.</p>
 <p>Set <code class="docutils literal notranslate"><span class="pre">smithGrid</span></code>, <code class="docutils literal notranslate"><span class="pre">smithDataFormat</span></code> and <code class="docutils literal notranslate"><span class="pre">smithZ0</span></code> in Preferences under Plots. Use the plot
@@ -2457,8 +2457,8 @@ Plot reset and <code class="docutils literal notranslate"><span class="pre">plot
 </section>
 <section id="polar-coordinates-for-real-pairs">
 <span id="r-spicetracesurfer-gui-polar-coordinates-for-real-pairs"></span><span id="r-3a3aspicetracesurfer3a3aguiqzpolar20coordinates20for20real20pairs"></span><h4>Polar coordinates for real pairs<a class="headerlink" href="#polar-coordinates-for-real-pairs" title="Link to this heading"></a></h4>
-<p>Set <strong>Polar data coordinates</strong> under Preferences → Plots to choose the default for new and
-following polar plots. Use <strong>Graph preferences → Data coordinates</strong> or the plot inspector
+<p>Set <strong>Polar data coordinates</strong> under Preferences · Plots to choose the default for new and
+following polar plots. Use <strong>Graph preferences · Data coordinates</strong> or the plot inspector
 to make a local change. As with other local plot settings, this disables preference inheritance
 for the whole plot. Each waveform can still follow its plot or use an explicit override.</p>
 <table class="docutils align-default">
@@ -2505,8 +2505,8 @@ An explicit value remains pinned even if the plot currently uses the same mode.<
 </section>
 <section id="polar-angle-units">
 <span id="r-spicetracesurfer-gui-polar-angle-units"></span><span id="r-3a3aspicetracesurfer3a3aguiqzpolar20angle20units"></span><h4>Polar angle units<a class="headerlink" href="#polar-angle-units" title="Link to this heading"></a></h4>
-<p><strong>Polar angle units</strong> in Preferences → Plots defaults to <code class="docutils literal notranslate"><span class="pre">radians</span></code>. Choose <code class="docutils literal notranslate"><span class="pre">degrees</span></code> for
-angles such as 90 or 180. Set a plot default through <strong>Graph preferences → Angle units</strong>
+<p><strong>Polar angle units</strong> in Preferences · Plots defaults to <code class="docutils literal notranslate"><span class="pre">radians</span></code>. Choose <code class="docutils literal notranslate"><span class="pre">degrees</span></code> for
+angles such as 90 or 180. Set a plot default through <strong>Graph preferences · Angle units</strong>
 or the plot inspector. An element can inherit with <code class="docutils literal notranslate"><span class="pre">auto</span></code> or pin either unit independently
 of its coordinate mode. Resetting an element clears both overrides.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">-datacoordinates</span> <span class="pre">polar</span></code>, RBC interprets X in the selected units and Y as radius.
@@ -2569,7 +2569,7 @@ plot alone does not generate a magnitude and phase pair.</p>
 </section>
 <section id="units-of-automatic-phase-projections">
 <span id="r-spicetracesurfer-gui-units-of-automatic-phase-projections"></span><span id="r-3a3aspicetracesurfer3a3aguiqzunits20of20automatic20phase20projections"></span><h4>Units of automatic phase projections<a class="headerlink" href="#units-of-automatic-phase-projections" title="Link to this heading"></a></h4>
-<p><strong>New phase projections</strong> in Preferences → Plots controls the units of automatic phase
+<p><strong>New phase projections</strong> in Preferences · Plots controls the units of automatic phase
 results. The default <code class="docutils literal notranslate"><span class="pre">degrees</span></code> produces <code class="docutils literal notranslate"><span class="pre">ph(...)</span></code>. Choosing <code class="docutils literal notranslate"><span class="pre">radians</span></code> produces <code class="docutils literal notranslate"><span class="pre">phRad(...)</span></code>.
 Both use representation <code class="docutils literal notranslate"><span class="pre">ph</span></code>. The names are generated calculation names, not evaluator
 functions. The projection cache includes the units, so returning to an earlier preference
@@ -2592,8 +2592,8 @@ voltage has type <code class="docutils literal notranslate"><span class="pre">vo
 <p>All generated calculations support ordinary renaming, deletion and subsequent expressions.
 The data tree shows the stored name used in evaluator scripts.
 Stored names wrap the full Tcl list path in <code class="docutils literal notranslate"><span class="pre">real(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">imag(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">mag(...)</span></code>, <code class="docutils literal notranslate"><span class="pre">ph(...)</span></code> or <code class="docutils literal notranslate"><span class="pre">phRad(...)</span></code>. The full
-legend shows <code class="docutils literal notranslate"><span class="pre">calculation</span> <span class="pre">→</span> <span class="pre">mag(ac_multiplot.raw</span> <span class="pre">→</span> <span class="pre">plot0</span> <span class="pre">→</span> <span class="pre">v(1))</span></code>. Plot and short labels
-show <code class="docutils literal notranslate"><span class="pre">mag(plot0</span> <span class="pre">→</span> <span class="pre">v(1))</span></code> and <code class="docutils literal notranslate"><span class="pre">mag(v(1))</span></code>. Occupied names get a suffix starting at <code class="docutils literal notranslate"><span class="pre">#2</span></code>.
+legend shows <code class="docutils literal notranslate"><span class="pre">calculation</span> <span class="pre">·</span> <span class="pre">mag(ac_multiplot.raw</span> <span class="pre">·</span> <span class="pre">plot0</span> <span class="pre">·</span> <span class="pre">v(1))</span></code>. Plot and short labels
+show <code class="docutils literal notranslate"><span class="pre">mag(plot0</span> <span class="pre">·</span> <span class="pre">v(1))</span></code> and <code class="docutils literal notranslate"><span class="pre">mag(v(1))</span></code>. Occupied names get a suffix starting at <code class="docutils literal notranslate"><span class="pre">#2</span></code>.
 Use the element’s <code class="docutils literal notranslate"><span class="pre">xdata</span></code> and <code class="docutils literal notranslate"><span class="pre">ydata</span></code> paths for scripts when names collide.</p>
 <p>Repeated additions reuse current results by input identity, operation and phase units. Renaming an input
 updates automatic names. A manual rename keeps its chosen name and ordinary label formatting.
@@ -3183,7 +3183,7 @@ inheritance. Theme changes, automatic pen colours and named fonts remain indepen
 <section id="screen-renderer">
 <span id="r-spicetracesurfer-gui-screen-renderer"></span><span id="r-3a3aspicetracesurfer3a3aguiqzscreen20renderer"></span><h4>Screen renderer<a class="headerlink" href="#screen-renderer" title="Link to this heading"></a></h4>
 <p>Choose <strong>Screen renderer</strong> on the Plots page of Preferences. For a single plot, use
-<strong>Graph preferences</strong> → <strong>Renderer</strong> or edit <strong>Renderer</strong> in the Inspector.
+<strong>Graph preferences</strong> · <strong>Renderer</strong> or edit <strong>Renderer</strong> in the Inspector.
 The choice applies to the whole graph, including every track. Cartesian, polar and
 Smith plots all support the same presets. The graph, its elements and its current
 view stay in place when the renderer changes.</p>
@@ -3324,7 +3324,8 @@ A displayed label cannot recover <code class="docutils literal notranslate"><spa
 <span id="r-spicetracesurfer-gui-trace-labels"></span><span id="r-3a3aspicetracesurfer3a3aguiqztrace20labels"></span><h3>Trace labels<a class="headerlink" href="#trace-labels" title="Link to this heading"></a></h3>
 <p>The <code class="docutils literal notranslate"><span class="pre">traceLabelFormat</span></code> preference controls legend text. For a RAW trace, <code class="docutils literal notranslate"><span class="pre">short</span></code> shows the trace
 name, <code class="docutils literal notranslate"><span class="pre">plot</span></code> adds the plot name and <code class="docutils literal notranslate"><span class="pre">full</span></code> (the default) also includes the source name. A trace
-directly owned by a source omits the plot component. The arrow is a display separator only.</p>
+directly owned by a source omits the plot component. The middle dot in
+<code class="docutils literal notranslate"><span class="pre">run.raw</span> <span class="pre">·</span> <span class="pre">plot0</span> <span class="pre">·</span> <span class="pre">v(out)</span></code> separates display components only. Commands still accept Tcl lists.</p>
 <p>A format change updates automatic labels in following graphs. A local choice also applies to
 future additions to that graph. Right-click a source row and choose <strong>Rename source…</strong> to change
 its display name. Names must contain non-whitespace text and be unique within the session. Comparison
@@ -3643,10 +3644,10 @@ successful edit as one public command and omits opening the sheet.</p>
 </section>
 <section id="adding-and-removing-axes">
 <span id="r-spicetracesurfer-gui-adding-and-removing-axes"></span><span id="r-3a3aspicetracesurfer3a3aguiqzadding20and20removing20axes"></span><h3>Adding and removing axes<a class="headerlink" href="#adding-and-removing-axes" title="Link to this heading"></a></h3>
-<p>Use <strong>Axes → X axes</strong> to add a bottom or top scale. Use <strong>Axes → Y axes</strong> to add a left or right scale.
+<p>Use <strong>Axes · X axes</strong> to add a bottom or top scale. Use <strong>Axes · Y axes</strong> to add a left or right scale.
 Right-click inside the destination track for a local Y scale. X scales always span the graph.
 Each new axis gets a local name such as <code class="docutils literal notranslate"><span class="pre">Axis</span> <span class="pre">1</span></code>. Assign waveforms with
-<strong>Selected waveforms → Change X axis</strong> or <strong>Change Y axis</strong>. Click the axis line to toggle logarithmic scaling.</p>
+<strong>Selected waveforms · Change X axis</strong> or <strong>Change Y axis</strong>. Click the axis line to toggle logarithmic scaling.</p>
 <p>The following example temporarily pins the Y scale of <code class="docutils literal notranslate"><span class="pre">line1</span></code> and restores automatic mapping.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="k">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="k">}</span>
 <span class="k">set</span><span class="w"> </span>a<span class="w"> </span><span class="k">[</span><span class="nv">axis</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>side<span class="w"> </span>right<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Power<span class="w"> </span><span class="o">-</span>title<span class="w"> </span><span class="k">{</span><span class="nv">Power</span><span class="w"> </span><span class="k">(</span><span class="nv">W</span><span class="k">)}]</span>
@@ -3677,7 +3678,7 @@ additions and removals. Automatic axis creation and cleanup remain part of the w
 </section>
 <section id="changing-waveform-axes">
 <span id="r-spicetracesurfer-gui-changing-waveform-axes"></span><span id="r-3a3aspicetracesurfer3a3aguiqzchanging20waveform20axes"></span><h3>Changing waveform axes<a class="headerlink" href="#changing-waveform-axes" title="Link to this heading"></a></h3>
-<p>Select waveforms with Ctrl-click and use <strong>Selected waveforms → Change X axis</strong> or
+<p>Select waveforms with Ctrl-click and use <strong>Selected waveforms · Change X axis</strong> or
 <strong>Change Y axis</strong>. X accepts a selection spanning tracks. Y requires one track. Properties
 applies the same operation to the inspected waveform. A named choice pins the scale even
 when it already matches the automatic choice. Select automatic mapping to follow the

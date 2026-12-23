@@ -98,7 +98,7 @@ namespace eval ::spicetracesurfer::gui {
 
         Commands use visible source, tab and pane names. After a rename, use the returned name in subsequent
         calls. A trace path is a Tcl list of source, optional RAW plot and local trace name. Use `list` to
-        construct it even when a name contains whitespace, brackets or an arrow. The `xdata` and `ydata`
+        construct it even when a name contains whitespace, brackets or a middle dot. The `xdata` and `ydata`
         fields of `element info` use the same representation. Track, axis and element names are local to a plot.
         A query returns Tcl values suitable for another command. No script needs to parse a waveform label.
 
@@ -387,7 +387,7 @@ namespace eval ::spicetracesurfer::gui {
         The GUI requires Tktable 2.12 or later in the 2.x series. Loading the data model and generating
         documentation do not require the extension. Open **Properties...** on a data tree row, in
         **Graph preferences**, or under **Selected waveforms** with one waveform selected.
-        Use **Axes → X axes → Axis properties** or **Axes → Y axes → Axis properties** on Cartesian plots.
+        Use **Axes · X axes · Axis properties** or **Axes · Y axes · Axis properties** on Cartesian plots.
         An explicit request reveals the pane and selects the Properties page. Tree selection, waveform
         selection and returning to Data leave the inspected target unchanged. Deleting the object clears
         the sheet. Opening a file returns to Data.
@@ -597,7 +597,7 @@ namespace eval ::spicetracesurfer::gui {
 
         The Axis row, its dropdown and the X and Y trace rows show the same Tcl list paths
         as commands and recordings, for example `tran.raw plot0 v(vdd)`. Braces preserve names
-        containing spaces. Only graph labels use arrows as separators.
+        containing spaces. Only graph labels use middle dots as separators.
 
         | Target     | Editable fields                                        | Command used for edits                          |
         |------------|--------------------------------------------------------|-------------------------------------------------|
@@ -685,11 +685,11 @@ namespace eval ::spicetracesurfer::gui {
         | Element  | `element reset` | Label, pen, visibility and coordinate policy   | Selection, vectors, axes and track         |
         | Axis     | `axis reset`    | Title, tick appearance, direction, linear range | Name, placement, kind and quantity key     |
 
-        **Graph preferences → Reset to global preferences** still applies the current defaults once.
+        **Graph preferences · Reset to global preferences** still applies the current defaults once.
         Use **Follow global preferences** to resume inheritance. Plot reset leaves explicit waveform
         styles, custom labels and coordinate overrides intact.
 
-        **Selected waveforms → Reset to defaults** acts on the whole selection, including waveforms
+        **Selected waveforms · Reset to defaults** acts on the whole selection, including waveforms
         on different tracks. The inspector resets just its pinned waveform. Both routes restore
         the current theme's automatic style on the existing pen and use the plot's label format.
         An empty selection or explicit empty list does nothing.
@@ -724,7 +724,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Crosshairs
 
-        Open **Graph preferences → Properties...** to edit the crosshairs of one plot. The mode
+        Open **Graph preferences · Properties...** to edit the crosshairs of one plot. The mode
         and closest format also appear in the graphtoolbar context menu. Changing either surface
         updates the other. Closest search settings can be prepared while another mode is active.
 
@@ -759,8 +759,8 @@ namespace eval ::spicetracesurfer::gui {
         #### Waveform visibility
 
         Cartesian graphs, polar plots and Smith charts share the same visibility commands.
-        **Selected waveforms → Hide** hides all active curves. Their legend entries remain
-        available. Open **Selected waveforms → Show hidden** to restore one curve or choose
+        **Selected waveforms · Hide** hides all active curves. Their legend entries remain
+        available. Open **Selected waveforms · Show hidden** to restore one curve or choose
         **Show all**. The submenu works with an empty selection. Each entry includes the
         element name so identical labels on different tracks remain distinguishable.
 
@@ -793,7 +793,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Waveform properties
 
-        On any plot, select one waveform with Ctrl+click and open **Selected waveforms → Properties...**.
+        On any plot, select one waveform with Ctrl+click and open **Selected waveforms · Properties...**.
         Cartesian graphs also offer shared X and local Y axis lists.
         Changing either one affects only the inspected waveform, even if the selection
         later changes. Hide waveform keeps its legend entry. Clear selection to see the normal pen
@@ -1073,7 +1073,7 @@ namespace eval ::spicetracesurfer::gui {
         is fixed for the lifetime of the pane. Internally PlotWindow creates an RBC polar widget
         with `-representation smith`. The application exposes `smith` in plot records and replay.
 
-        **Graph preferences → Smith grid** selects the impedance grid, the admittance grid or
+        **Graph preferences · Smith grid** selects the impedance grid, the admittance grid or
         both. The initial grid is impedance. Changing the grid preserves every plotted reflection
         coefficient Γ. Use **Complex input** separately to tell RBC what each complex sample means.
 
@@ -1086,7 +1086,7 @@ namespace eval ::spicetracesurfer::gui {
         A complex trace creates one element and retains its X axis as the sweep parameter.
         Two real vectors always supply Γ. Choose `cartesian` for real and imaginary parts or
         `polar` for angle and magnitude. Set `smithDataCoordinates` (initially `cartesian`) and
-        `smithAngleUnits` (initially `radians`) under Preferences → Plots. Smith angle units
+        `smithAngleUnits` (initially `radians`) under Preferences · Plots. Smith angle units
         also control `view closest` for complex Γ, impedance and admittance input.
         The complex input switch is unavailable for real pairs.
 
@@ -1114,8 +1114,8 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Polar coordinates for real pairs
 
-        Set **Polar data coordinates** under Preferences → Plots to choose the default for new and
-        following polar plots. Use **Graph preferences → Data coordinates** or the plot inspector
+        Set **Polar data coordinates** under Preferences · Plots to choose the default for new and
+        following polar plots. Use **Graph preferences · Data coordinates** or the plot inspector
         to make a local change. As with other local plot settings, this disables preference inheritance
         for the whole plot. Each waveform can still follow its plot or use an explicit override.
 
@@ -1143,8 +1143,8 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Polar angle units
 
-        **Polar angle units** in Preferences → Plots defaults to `radians`. Choose `degrees` for
-        angles such as 90 or 180. Set a plot default through **Graph preferences → Angle units**
+        **Polar angle units** in Preferences · Plots defaults to `radians`. Choose `degrees` for
+        angles such as 90 or 180. Set a plot default through **Graph preferences · Angle units**
         or the plot inspector. An element can inherit with `auto` or pin either unit independently
         of its coordinate mode. Resetting an element clears both overrides.
 
@@ -1215,7 +1215,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Units of automatic phase projections
 
-        **New phase projections** in Preferences → Plots controls the units of automatic phase
+        **New phase projections** in Preferences · Plots controls the units of automatic phase
         results. The default `degrees` produces `ph(...)`. Choosing `radians` produces `phRad(...)`.
         Both use representation `ph`. The names are generated calculation names, not evaluator
         functions. The projection cache includes the units, so returning to an earlier preference
@@ -1242,8 +1242,8 @@ namespace eval ::spicetracesurfer::gui {
         All generated calculations support ordinary renaming, deletion and subsequent expressions.
         The data tree shows the stored name used in evaluator scripts.
         Stored names wrap the full Tcl list path in `real(...)`, `imag(...)`, `mag(...)`, `ph(...)` or `phRad(...)`. The full
-        legend shows `calculation → mag(ac_multiplot.raw → plot0 → v(1))`. Plot and short labels
-        show `mag(plot0 → v(1))` and `mag(v(1))`. Occupied names get a suffix starting at `#2`.
+        legend shows `calculation · mag(ac_multiplot.raw · plot0 · v(1))`. Plot and short labels
+        show `mag(plot0 · v(1))` and `mag(v(1))`. Occupied names get a suffix starting at `#2`.
         Use the element's `xdata` and `ydata` paths for scripts when names collide.
 
         Repeated additions reuse current results by input identity, operation and phase units. Renaming an input
@@ -1749,7 +1749,7 @@ namespace eval ::spicetracesurfer::gui {
         #### Screen renderer
 
         Choose **Screen renderer** on the Plots page of Preferences. For a single plot, use
-        **Graph preferences** → **Renderer** or edit **Renderer** in the Inspector.
+        **Graph preferences** · **Renderer** or edit **Renderer** in the Inspector.
         The choice applies to the whole graph, including every track. Cartesian, polar and
         Smith plots all support the same presets. The graph, its elements and its current
         view stay in place when the renderer changes.
@@ -1843,7 +1843,8 @@ namespace eval ::spicetracesurfer::gui {
 
         The `traceLabelFormat` preference controls legend text. For a RAW trace, `short` shows the trace
         name, `plot` adds the plot name and `full` (the default) also includes the source name. A trace
-        directly owned by a source omits the plot component. The arrow is a display separator only.
+        directly owned by a source omits the plot component. The middle dot in
+        `run.raw · plot0 · v(out)` separates display components only. Commands still accept Tcl lists.
 
         A format change updates automatic labels in following graphs. A local choice also applies to
         future additions to that graph. Right-click a source row and choose **Rename source...** to change
@@ -2163,10 +2164,10 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Adding and removing axes
 
-        Use **Axes → X axes** to add a bottom or top scale. Use **Axes → Y axes** to add a left or right scale.
+        Use **Axes · X axes** to add a bottom or top scale. Use **Axes · Y axes** to add a left or right scale.
         Right-click inside the destination track for a local Y scale. X scales always span the graph.
         Each new axis gets a local name such as `Axis 1`. Assign waveforms with
-        **Selected waveforms → Change X axis** or **Change Y axis**. Click the axis line to toggle logarithmic scaling.
+        **Selected waveforms · Change X axis** or **Change Y axis**. Click the axis line to toggle logarithmic scaling.
 
         The following example temporarily pins the Y scale of `line1` and restores automatic mapping.
 
@@ -2203,7 +2204,7 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Changing waveform axes
 
-        Select waveforms with Ctrl-click and use **Selected waveforms → Change X axis** or
+        Select waveforms with Ctrl-click and use **Selected waveforms · Change X axis** or
         **Change Y axis**. X accepts a selection spanning tracks. Y requires one track. Properties
         applies the same operation to the inspected waveform. A named choice pins the scale even
         when it already matches the automatic choice. Select automatic mapping to follow the
@@ -2292,7 +2293,7 @@ proc ::spicetracesurfer::gui::TraceDisplayName {trace format} {
 proc ::spicetracesurfer::gui::TracePathLabel {path} {
     # Render a public trace path without interpreting punctuation in its components.
     #  path - Source, optional RAW plot and local trace name as a Tcl list.
-    return [join $path " \u2192 "]
+    return [join $path " · "]
 }
 
 oo::abstract create ::spicetracesurfer::gui::LineStyle {

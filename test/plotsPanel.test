@@ -253,8 +253,8 @@ test graphPreferences-2.1 {label formats use Y ownership, omit absent plots and 
     destroy .plots
     $p destroy
     $ds destroy
-} -result [list full {{run / 1 → plot0 → v(a) [2]} custom Manual} {{v(a) [2]} time Manual} \
-        {{plot0 → v(a) [2]} time Manual} {{run / 1 → plot0 → v(a) [2]} {run / 1 → time} Manual} 1 1 1]
+} -result [list full {{run / 1 · plot0 · v(a) [2]} custom Manual} {{v(a) [2]} time Manual} \
+        {{plot0 · v(a) [2]} time Manual} {{run / 1 · plot0 · v(a) [2]} {run / 1 · time} Manual} 1 1 1]
 
 test graphPreferences-2.2 {local track labels survive global updates and refresh after source rename} \
         -constraints displayAvailable -setup {
@@ -286,7 +286,7 @@ test graphPreferences-2.2 {local track labels survive global updates and refresh
 } -cleanup {
     destroy .plots
     $ds destroy
-} -result {0 {signal signal} {signal signal} 2 {{renamed → signal} {renamed → signal}} signal 0 0}
+} -result {0 {signal signal} {signal signal} 2 {{renamed · signal} {renamed · signal}} signal 0 0}
 
 test graphPreferences-2.3 {hidden and floating graphs refresh without changing pane state} \
         -constraints displayAvailable -setup {
@@ -313,7 +313,7 @@ test graphPreferences-2.3 {hidden and floating graphs refresh without changing p
 } -cleanup {
     destroy .plots
     $ds destroy
-} -result {2 {new → signal} {new → signal} 1 1}
+} -result {2 {new · signal} {new · signal} 1 1}
 
 
 ### Follow trace

@@ -1034,7 +1034,7 @@ Pass -- -help if a single positional name is literally -help\&.
 .PP
 Commands use visible source, tab and pane names\&. After a rename, use the returned name in subsequent
 calls\&. A trace path is a Tcl list of source, optional RAW plot and local trace name\&. Use list to
-construct it even when a name contains whitespace, brackets or an arrow\&. The xdata and ydata
+construct it even when a name contains whitespace, brackets or a middle dot\&. The xdata and ydata
 fields of element info use the same representation\&. Track, axis and element names are local to a plot\&.
 A query returns Tcl values suitable for another command\&. No script needs to parse a waveform label\&.
 .PP
@@ -1358,7 +1358,7 @@ its widget key and label alongside Data and Properties\&.
 The GUI requires Tktable 2\&.12 or later in the 2\&.x series\&. Loading the data model and generating
 documentation do not require the extension\&. Open \fBProperties\&.\&.\&.\fP on a data tree row, in
 \fBGraph preferences\fP, or under \fBSelected waveforms\fP with one waveform selected\&.
-Use \fBAxes → X axes → Axis properties\fP or \fBAxes → Y axes → Axis properties\fP on Cartesian plots\&.
+Use \fBAxes · X axes · Axis properties\fP or \fBAxes · Y axes · Axis properties\fP on Cartesian plots\&.
 An explicit request reveals the pane and selects the Properties page\&. Tree selection, waveform
 selection and returning to Data leave the inspected target unchanged\&. Deleting the object clears
 the sheet\&. Opening a file returns to Data\&.
@@ -1598,7 +1598,7 @@ editing\&. Search text never becomes a property value\&.
 .PP
 The Axis row, its dropdown and the X and Y trace rows show the same Tcl list paths
 as commands and recordings, for example tran\&.raw plot0 v(vdd)\&. Braces preserve names
-containing spaces\&. Only graph labels use arrows as separators\&.
+containing spaces\&. Only graph labels use middle dots as separators\&.
 .PP
 .RS 4n
 .nf
@@ -1708,11 +1708,11 @@ The inspector stays on the same target even if the selection changes\&.
 .fi
 .RE
 .PP
-\fBGraph preferences → Reset to global preferences\fP still applies the current defaults once\&.
+\fBGraph preferences · Reset to global preferences\fP still applies the current defaults once\&.
 Use \fBFollow global preferences\fP to resume inheritance\&. Plot reset leaves explicit waveform
 styles, custom labels and coordinate overrides intact\&.
 .PP
-\fBSelected waveforms → Reset to defaults\fP acts on the whole selection, including waveforms
+\fBSelected waveforms · Reset to defaults\fP acts on the whole selection, including waveforms
 on different tracks\&. The inspector resets just its pinned waveform\&. Both routes restore
 the current theme's automatic style on the existing pen and use the plot's label format\&.
 An empty selection or explicit empty list does nothing\&.
@@ -1749,7 +1749,7 @@ explicit waveform names once, so replay does not depend on the selection\&.
 .PP
 \fBCrosshairs\fR
 .PP
-Open \fBGraph preferences → Properties\&.\&.\&.\fP to edit the crosshairs of one plot\&. The mode
+Open \fBGraph preferences · Properties\&.\&.\&.\fP to edit the crosshairs of one plot\&. The mode
 and closest format also appear in the graphtoolbar context menu\&. Changing either surface
 updates the other\&. Closest search settings can be prepared while another mode is active\&.
 .PP
@@ -1792,8 +1792,8 @@ local defaults\&. Navigation history is independent of crosshair settings\&.
 \fBWaveform visibility\fR
 .PP
 Cartesian graphs, polar plots and Smith charts share the same visibility commands\&.
-\fBSelected waveforms → Hide\fP hides all active curves\&. Their legend entries remain
-available\&. Open \fBSelected waveforms → Show hidden\fP to restore one curve or choose
+\fBSelected waveforms · Hide\fP hides all active curves\&. Their legend entries remain
+available\&. Open \fBSelected waveforms · Show hidden\fP to restore one curve or choose
 \fBShow all\fP\&. The submenu works with an empty selection\&. Each entry includes the
 element name so identical labels on different tracks remain distinguishable\&.
 .PP
@@ -1833,7 +1833,7 @@ waveforms even when the plot legend itself is switched off\&.
 .PP
 \fBWaveform properties\fR
 .PP
-On any plot, select one waveform with Ctrl+click and open \fBSelected waveforms → Properties\&.\&.\&.\fP\&.
+On any plot, select one waveform with Ctrl+click and open \fBSelected waveforms · Properties\&.\&.\&.\fP\&.
 Cartesian graphs also offer shared X and local Y axis lists\&.
 Changing either one affects only the inspected waveform, even if the selection
 later changes\&. Hide waveform keeps its legend entry\&. Clear selection to see the normal pen
@@ -2132,7 +2132,7 @@ Select \fBSmith chart\fP in the Add pane menu or run plot add -type smith\&. The
 is fixed for the lifetime of the pane\&. Internally PlotWindow creates an RBC polar widget
 with -representation smith\&. The application exposes smith in plot records and replay\&.
 .PP
-\fBGraph preferences → Smith grid\fP selects the impedance grid, the admittance grid or
+\fBGraph preferences · Smith grid\fP selects the impedance grid, the admittance grid or
 both\&. The initial grid is impedance\&. Changing the grid preserves every plotted reflection
 coefficient Γ\&. Use \fBComplex input\fP separately to tell RBC what each complex sample means\&.
 .PP
@@ -2151,7 +2151,7 @@ coefficient Γ\&. Use \fBComplex input\fP separately to tell RBC what each compl
 A complex trace creates one element and retains its X axis as the sweep parameter\&.
 Two real vectors always supply Γ\&. Choose cartesian for real and imaginary parts or
 polar for angle and magnitude\&. Set smithDataCoordinates (initially cartesian) and
-smithAngleUnits (initially radians) under Preferences → Plots\&. Smith angle units
+smithAngleUnits (initially radians) under Preferences · Plots\&. Smith angle units
 also control view closest for complex Γ, impedance and admittance input\&.
 The complex input switch is unavailable for real pairs\&.
 .PP
@@ -2181,8 +2181,8 @@ Plot reset and plot inherit $chart true resolve the latest defaults for that plo
 .PP
 \fBPolar coordinates for real pairs\fR
 .PP
-Set \fBPolar data coordinates\fP under Preferences → Plots to choose the default for new and
-following polar plots\&. Use \fBGraph preferences → Data coordinates\fP or the plot inspector
+Set \fBPolar data coordinates\fP under Preferences · Plots to choose the default for new and
+following polar plots\&. Use \fBGraph preferences · Data coordinates\fP or the plot inspector
 to make a local change\&. As with other local plot settings, this disables preference inheritance
 for the whole plot\&. Each waveform can still follow its plot or use an explicit override\&.
 .PP
@@ -2218,8 +2218,8 @@ plot inherit $p true
 .PP
 \fBPolar angle units\fR
 .PP
-\fBPolar angle units\fP in Preferences → Plots defaults to radians\&. Choose degrees for
-angles such as 90 or 180\&. Set a plot default through \fBGraph preferences → Angle units\fP
+\fBPolar angle units\fP in Preferences · Plots defaults to radians\&. Choose degrees for
+angles such as 90 or 180\&. Set a plot default through \fBGraph preferences · Angle units\fP
 or the plot inspector\&. An element can inherit with auto or pin either unit independently
 of its coordinate mode\&. Resetting an element clears both overrides\&.
 .PP
@@ -2296,7 +2296,7 @@ trace axis $path default
 .PP
 \fBUnits of automatic phase projections\fR
 .PP
-\fBNew phase projections\fP in Preferences → Plots controls the units of automatic phase
+\fBNew phase projections\fP in Preferences · Plots controls the units of automatic phase
 results\&. The default degrees produces ph(\&.\&.\&.)\&. Choosing radians produces phRad(\&.\&.\&.)\&.
 Both use representation ph\&. The names are generated calculation names, not evaluator
 functions\&. The projection cache includes the units, so returning to an earlier preference
@@ -2325,8 +2325,8 @@ mag and the frequency coordinate uses real\&. Imported traces use default\&.
 All generated calculations support ordinary renaming, deletion and subsequent expressions\&.
 The data tree shows the stored name used in evaluator scripts\&.
 Stored names wrap the full Tcl list path in real(\&.\&.\&.), imag(\&.\&.\&.), mag(\&.\&.\&.), ph(\&.\&.\&.) or phRad(\&.\&.\&.)\&. The full
-legend shows calculation → mag(ac_multiplot\&.raw → plot0 → v(1))\&. Plot and short labels
-show mag(plot0 → v(1)) and mag(v(1))\&. Occupied names get a suffix starting at #2\&.
+legend shows calculation · mag(ac_multiplot\&.raw · plot0 · v(1))\&. Plot and short labels
+show mag(plot0 · v(1)) and mag(v(1))\&. Occupied names get a suffix starting at #2\&.
 Use the element's xdata and ydata paths for scripts when names collide\&.
 .PP
 Repeated additions reuse current results by input identity, operation and phase units\&. Renaming an input
@@ -2854,7 +2854,7 @@ inheritance\&. Theme changes, automatic pen colours and named fonts remain indep
 \fBScreen renderer\fR
 .PP
 Choose \fBScreen renderer\fP on the Plots page of Preferences\&. For a single plot, use
-\fBGraph preferences\fP → \fBRenderer\fP or edit \fBRenderer\fP in the Inspector\&.
+\fBGraph preferences\fP · \fBRenderer\fP or edit \fBRenderer\fP in the Inspector\&.
 The choice applies to the whole graph, including every track\&. Cartesian, polar and
 Smith plots all support the same presets\&. The graph, its elements and its current
 view stay in place when the renderer changes\&.
@@ -2963,7 +2963,8 @@ list [dict get $state plotgrid] [dict get $state gridvisible]
 .PP
 The traceLabelFormat preference controls legend text\&. For a RAW trace, short shows the trace
 name, plot adds the plot name and full (the default) also includes the source name\&. A trace
-directly owned by a source omits the plot component\&. The arrow is a display separator only\&.
+directly owned by a source omits the plot component\&. The middle dot in
+run\&.raw · plot0 · v(out) separates display components only\&. Commands still accept Tcl lists\&.
 .PP
 A format change updates automatic labels in following graphs\&. A local choice also applies to
 future additions to that graph\&. Right-click a source row and choose \fBRename source\&.\&.\&.\fP to change
@@ -3294,10 +3295,10 @@ edits intact\&. A failed combined edit restores the old settings\&. Recording ca
 successful edit as one public command and omits opening the sheet\&.
 .SS "ADDING AND REMOVING AXES"
 .PP
-Use \fBAxes → X axes\fP to add a bottom or top scale\&. Use \fBAxes → Y axes\fP to add a left or right scale\&.
+Use \fBAxes · X axes\fP to add a bottom or top scale\&. Use \fBAxes · Y axes\fP to add a left or right scale\&.
 Right-click inside the destination track for a local Y scale\&. X scales always span the graph\&.
 Each new axis gets a local name such as Axis 1\&. Assign waveforms with
-\fBSelected waveforms → Change X axis\fP or \fBChange Y axis\fP\&. Click the axis line to toggle logarithmic scaling\&.
+\fBSelected waveforms · Change X axis\fP or \fBChange Y axis\fP\&. Click the axis line to toggle logarithmic scaling\&.
 .PP
 The following example temporarily pins the Y scale of line1 and restores automatic mapping\&.
 .PP
@@ -3343,7 +3344,7 @@ Reassign or remove those references before deleting an axis\&. Recording capture
 additions and removals\&. Automatic axis creation and cleanup remain part of the waveform operation\&.
 .SS "CHANGING WAVEFORM AXES"
 .PP
-Select waveforms with Ctrl-click and use \fBSelected waveforms → Change X axis\fP or
+Select waveforms with Ctrl-click and use \fBSelected waveforms · Change X axis\fP or
 \fBChange Y axis\fP\&. X accepts a selection spanning tracks\&. Y requires one track\&. Properties
 applies the same operation to the inspected waveform\&. A named choice pins the scale even
 when it already matches the automatic choice\&. Select automatic mapping to follow the
