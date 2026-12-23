@@ -3185,10 +3185,10 @@ test commands-2.5 {theme updates an existing automatic pen and preserves selecti
     foreach theme {light dark} {
         ::app::prefs set -theme $theme
         update
-        set colors($theme) [list [$g cget -plotbackground] [$g pen cget $pen -color]]
+        set themeColors($theme) [list [$g cget -plotbackground] [$g pen cget $pen -color]]
     }
-    list [expr {[lindex $colors(light) 0] ne [lindex $colors(dark) 0]}] \
-            [expr {[lindex $colors(light) 1] ne [lindex $colors(dark) 1]}] \
+    list [expr {[lindex $themeColors(light) 0] ne [lindex $themeColors(dark) 0]}] \
+            [expr {[lindex $themeColors(light) 1] ne [lindex $themeColors(dark) 1]}] \
             [$g pen cget manual -color] [::app::waveform selected $p]
 } -cleanup ::app::cleanup -result {1 1 #123456 line1}
 

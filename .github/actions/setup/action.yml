@@ -1,0 +1,71 @@
+name: Prepare SpiceTraceSurfer tests
+description: Install the toolchain and restore the shared Tcl/Tk test runtime
+inputs:
+  mode:
+    description: tests for rolling packages or build for a full source build
+    required: true
+outputs:
+  toolkey:
+    value: ${{ steps.keys.outputs.toolkey }}
+    description: Native build cache identity
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: revisions
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y build-essential binutils pkg-config zip xvfb xauth zlib1g-dev \
+          libx11-dev libxext-dev libxrender-dev libxft-dev libfontconfig1-dev \
+          libfreetype-dev libxss-dev libxrandr-dev libxcursor-dev libxi-dev \
+          libfribidi-dev libharfbuzz-dev fonts-dejavu-core fonts-liberation
+    - if: runner.os == 'Windows'
+      uses: msys2/setup-msys2@v2
+      with:
+        msystem: UCRT64
+        update: true
+        install: >-
+          make zip unzip tar git diffutils
+          mingw-w64-ucrt-x86_64-gcc
+          mingw-w64-ucrt-x86_64-binutils
+          mingw-w64-ucrt-x86_64-zlib
+          mingw-w64-ucrt-x86_64-pkgconf
+          ${{ inputs.mode == 'build' && 'mingw-w64-ucrt-x86_64-libiconv mingw-w64-ucrt-x86_64-winpthreads mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-meson mingw-w64-ucrt-x86_64-ninja' || '' }}
+    - id: keys
+      shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'bash' }}
+      env:
+        MODE: ${{ inputs.mode }}
+      run: |
+        set -euo pipefail
+        mkdir -p _ci
+        if [[ $MODE == build ]]; then
+            grep -E '^(tcl|tk) ' sources.lock > _ci/runtime.lock
+        else
+            cp sources.lock _ci/runtime.lock
+        fi
+        {
+            gcc -dumpmachine
+            gcc -dumpfullversion
+            echo "$PWD"
+            grep -E '^(tcl|tk) ' _ci/runtime.lock
+            if [[ $MODE == build && ${MSYSTEM:-} == UCRT64 ]]; then
+                pacman -Q mingw-w64-ucrt-x86_64-{meson,ninja,winpthreads,libiconv,binutils}
+            elif [[ ${MSYSTEM:-} != UCRT64 ]]; then
+                dpkg-query -W libx11-dev libxrender-dev libxext-dev libxft-dev libharfbuzz-dev zlib1g-dev
+            fi
+        } > _ci/toolchain
+        echo "toolkey=$(sha256sum _ci/toolchain | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+    - id: runtime
+      uses: actions/cache@v4
+      with:
+        path: _ci/shared
+        key: runtime-${{ runner.os }}-${{ steps.keys.outputs.toolkey }}-${{ hashFiles('_ci/runtime.lock', '.github/scripts/runtime.sh', '.github/actions/setup/action.yml') }}
+    - if: steps.runtime.outputs.cache-hit != 'true'
+      shell: ${{ runner.os == 'Windows' && 'msys2 {0}' || 'bash' }}
+      run: bash .github/scripts/runtime.sh ${{ inputs.mode }}

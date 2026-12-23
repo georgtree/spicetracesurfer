@@ -1,0 +1,75 @@
+name: Tests
+on: push
+permissions:
+  contents: read
+jobs:
+  dependencies:
+    name: Resolve rolling packages
+    outputs:
+      linux-gcc: ${{ steps.resolve.outputs.linux-gcc }}
+      windows-ucrt64: ${{ steps.resolve.outputs.windows-ucrt64 }}
+      linux-gcc-key: ${{ steps.resolve.outputs.linux-gcc-key }}
+      windows-ucrt64-key: ${{ steps.resolve.outputs.windows-ucrt64-key }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python .github/scripts/test-ci.py
+      - id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python .github/scripts/dependencies.py tests
+      - uses: actions/upload-artifact@v4
+        with:
+          name: revisions
+          path: sources.lock
+          if-no-files-found: error
+  test:
+    name: ${{ matrix.toolchain }} / library
+    timeout-minutes: 45
+    needs: dependencies
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: ${{ matrix.toolchain == 'windows-ucrt64' && 'msys2 {0}' || 'bash' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            toolchain: linux-gcc
+          - os: windows-2022
+            toolchain: windows-ucrt64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        id: setup
+        with:
+          mode: tests
+      - uses: actions/cache@v4
+        with:
+          path: _ci/downloads
+          key: releases-${{ matrix.toolchain }}-${{ needs.dependencies.outputs[format('{0}-key', matrix.toolchain)] }}
+          restore-keys: |
+            releases-${{ matrix.toolchain }}-
+      - name: Verify and install rolling packages
+        shell: bash
+        env:
+          PACKAGES: ${{ needs.dependencies.outputs[matrix.toolchain] }}
+        run: python .github/scripts/dependencies.py install
+      - name: Run library tests
+        run: bash .github/scripts/test.sh tests
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-${{ matrix.toolchain }}-${{ github.run_attempt }}
+          path: |
+            _ci/test.log
+            _build/standalone/build/logs/
+          if-no-files-found: ignore

@@ -225,3 +225,55 @@ Run `bash distribution/test-library.sh` to check flat and platform-specific
 library layouts. The stage records each shared library relative to the directory
 containing its package index. For example, TclCSV on UCRT64 installs its DLL
 under `win32-x86_64/`. Preserve this directory in the ZIP.
+
+## GitHub Actions
+
+Both workflows use Ubuntu 24.04 with GCC and Windows Server 2022 with MSYS2
+UCRT64. Linux GUI tests use Xvfb. MSVC is outside the current build matrix.
+
+| Workflow       | Trigger               | Dependency source                      | Output                           |
+|----------------|-----------------------|----------------------------------------|----------------------------------|
+| Tests          | Every push            | Rolling packages and cached runtime    | Library test results             |
+| Build packages | Manual workflow run   | Locked sources and static Cairo recipe | Four archives and SHA256SUMS.txt |
+
+### Push tests
+
+The resolver selects the matching `latest` assets for argparse, RBC
+(`static-cairo`), TclMeasure, TclSimRawReader and splitlayout once for both
+runners. A release cache key includes the asset names, URLs and SHA-256
+digests. Restoring an earlier cache can save unchanged downloads. Each file
+must match its resolved digest before extraction, even on a cache hit. A
+replacement under the same filename triggers a new download. Only the requested
+package directory is installed from each archive, so RBC's bundled argparse
+cannot shadow the selected native package.
+
+The shared Tcl/Tk test runtime includes TkTable, TclCSV, ttkmenu, tooltip and
+textutil built or copied from the manifest on a cache miss. Compiler, platform,
+installation path, resolved revisions and setup scripts contribute to the key.
+The application is installed fresh for each run. The tests require a working Tk
+display and the integration coverage check. An old rolling dependency should
+be republished in its own repository before retrying the workflow. The push
+workflow never builds an executable or publishes assets.
+
+### Publishing a rolling build
+
+Run **Actions → Build packages → Run workflow** on the revision to release.
+Both workers receive the same `sources.lock`. They fetch those commits and
+run the local stage driver offline, compiling Tcl, Tk and all extensions.
+CI prepares the static Cairo and Pixman prefix with the locked RBC revision's
+verified build recipe. The prefix and notices are cached separately. Local
+builds continue to use the builder's preinstalled libraries.
+
+Each worker runs the strict import audit, standalone self-test and image
+regression checks. It creates the ordinary installation archive with
+`make dist` or `make dist-zip`, extracts it, and runs the library suite using
+shared Tcl/Tk and the newly compiled extensions. The static tclsh alone would
+skip display-dependent tests. Test logs and available build logs are retained
+as workflow artifacts on failure.
+
+The publication job alone has write permission. It checks the four archive
+names, package indexes, matching embedded source locks and Linux executable
+permission before updating the mutable `latest` tag and release. The
+`-standalone-` archives contain one executable. The other two archives use
+the standard Tcl installation layout and require separate dependencies.
+Verify downloaded archives with `sha256sum -c SHA256SUMS.txt --ignore-missing`.
