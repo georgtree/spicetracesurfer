@@ -2251,6 +2251,44 @@ namespace eval ::spicetracesurfer::gui {
         graph-wide IDs `y` and `y2`. For pixel conversions use the RBC track transform with
         the owning track and the waveform's axis IDs.
 
+        ### Individual track legends
+
+        A Cartesian track draws its local legend inside its own plotting rectangle. Use
+        `trackLegendMode` set to `perTrack` or `both` to see local legends. Changing positions
+        while they are hidden preserves the new placement until they are shown again.
+
+        | Scope           | Control                                      | Command                                        |
+        |-----------------|----------------------------------------------|------------------------------------------------|
+        | Session default | Preferences · Plots · Graph                  | `prefs set -trackLegendPosition ne`            |
+        | Plot default    | Graph preferences · Track legend position    | `plot configure $p -tracklegendposition nw`    |
+        | Clicked track   | Tracks · Legend position                     | `track configure $p $id -legendposition s`     |
+        | Follow graph    | Tracks · Legend position · Follow graph      | `track configure $p $id -legendposition auto`  |
+
+        The anchor names are `nw`, `n`, `ne`, `w`, `center`, `e`, `sw`, `s` and `se`.
+        The initial default is `ne` (top right). The plot Inspector also edits the plot
+        default. As with other plot edits, this suspends inheritance for that plot.
+        A track edit leaves plot inheritance unchanged. Setting an explicit anchor pins
+        the track even when the anchor matches its current default. Plot reset and
+        changes to the global legend preserve these pins.
+
+        ```tcl
+        set p {Plot 1}
+        prefs set -trackLegendMode both -trackLegendPosition ne
+        set id [track add $p]
+        track configure $p $id -legendposition sw
+        plot configure $p -tracklegendposition nw
+        track configure $p $id -legendposition auto
+        set policy [track configure $p $id -legendposition]
+        set anchor [dict get [track info $p $id] legendposition]
+        ```
+
+        In this example `policy` is `auto` and `anchor` is `nw`. `track info` also returns
+        `legendpositionpolicy` for callers reading both values together. PlotWindow keeps
+        only the names of pinned tracks in `TrackLegendOverrides`. RBC owns the effective
+        anchors. New tracks start in automatic mode and deletion releases the pin before
+        a name can be reused. Session records the plot title, track name and chosen policy.
+        Replaying a placement therefore needs no menu or pointer coordinates.
+
         ### Track sizes and scrolling
 
         Cartesian plots start with draggable separators and fit all tracks into the plot.
@@ -4720,6 +4758,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     trackScroll       {label {Scroll tracks} type boolean default false targets {plotsPanel -trackscroll}}
                     trackLegendMode   {label {Track legends} type enum default global values {global perTrack both}
                                        targets {plotsPanel -tracklegendmode}}
+                    trackLegendPosition {label {Track legend position} type enum default ne
+                                         values {nw n ne w center e sw s se} targets {plotsPanel -tracklegendposition}}
                     graphLegendPosition {label {Legend position} type enum default right
                                          values {left right top bottom} targets {plotsPanel -legendposition}}
                     graphLegendRows     {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000
@@ -5691,6 +5731,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 if {[dict get $values type] eq {graph}} {
                     dict set editors trackresize {choice false true}
                     dict set editors trackscroll {choice false true}
+                    dict set editors tracklegendposition [list choice {*}[dict keys [PlotPreferences legendAnchors]]]
                     dict set editors tracklegendmode {choice global perTrack both}
                 } else {
                     dict unset values tracklegendmode
@@ -5771,6 +5812,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
             trackresize {Resize tracks by dragging} trackscroll {Scroll tracks}
             legendposition {Legend position} legendrows {Top/bottom rows (0 = auto)}
+            tracklegendposition {Track legend position}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
             color {Line colour} pixels {Symbol size} outline {Symbol outline} fill {Symbol fill}
@@ -5871,7 +5913,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 plot.renderer - plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
                 plot.smithgrid - plot.cdataformat - plot.z0 -
-                plot.legendposition - plot.legendrows - plot.trackresize - plot.trackscroll -
+                plot.legendposition - plot.legendrows - plot.tracklegendposition - plot.trackresize - plot.trackscroll -
                 plot.angleunits - plot.datacoordinates - plot.tracklegendmode {
                     my Execute plot configure {*}$path -$key $value
                 }
@@ -7579,6 +7621,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 resetPreferences {
                     return [my Execute plot reset {*}$path]
                 }
+                ConfigureTrack {
+                    lassign $args track options
+                    return [my Execute track configure $title $track {*}$options]
+                }
                 TrackView {
                     return [my Execute track view $title {*}$args]
                 }
@@ -9143,6 +9189,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                 -legendrows {
                     Rows in the top or bottom margin. Zero requests automatic layout.
                 }
+                -tracklegendposition {
+                    Default anchor inside each Cartesian track. Initially ne (top right).
+                }
                 -tracklegendmode {
                     Choose `global`, `perTrack` or `both` for track legends.
                 }
@@ -9153,13 +9202,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         }
     }
     variable GraphPreferences
+    self method legendAnchors {} {
+        # Map Tk anchors to the labels shared by chart and track legend menus.
+        return {nw {Top left} n Top ne {Top right} w Left center Center e Right
+                sw {Bottom left} s Bottom se {Bottom right}}
+    }
     self method legendPositions {type} {
         # Return the four outside margins plus the supported inside anchors.
         #  type - Application plot type.
         if {$type eq {graph}} {
             return {left right top bottom}
         }
-        return {left right top bottom nw n ne w center e sw s se}
+        return [list left right top bottom {*}[dict keys [my legendAnchors]]]
     }
     self method defaultRenderer {} {
         # Prefer fast Cairo drawing when available. Keep native-only builds on RBC defaults.
@@ -9188,7 +9242,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
     method InitializeGraphPreferences {} {
         # Initialise the shared preferences before a panel or window applies its options.
         set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -trackresize 1 -trackscroll 0\
-                                      -tracklegendmode global -legendposition right -legendrows 0 -renderer default\
+                                      -tracklegendmode global -tracklegendposition ne\
+                                      -legendposition right -legendrows 0 -renderer default\
                                       -plotgrid default -tracelabelformat full -datacoordinates cartesian -angleunits radians\
                                       -smithgrid impedance -cdataformat gamma -z0 50.0]
     }
@@ -9251,6 +9306,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         return [dict get $GraphPreferences -legendrows]
     } -set {
         my SetGraphPreference -legendrows $value
+    }
+    property tracklegendposition -get {
+        return [dict get $GraphPreferences -tracklegendposition]
+    } -set {
+        my SetGraphPreference -tracklegendposition $value
     }
     property tracklegendmode -get {
         return [dict get $GraphPreferences -tracklegendmode]
@@ -9329,6 +9389,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                     error "Expected a row count from 0 to 10000 for $key"
                 }
                 return [expr {int($value)}]
+            }
+            -tracklegendposition {
+                if {![dict exists [::spicetracesurfer::gui::PlotPreferences legendAnchors] $value]} {
+                    error "Invalid track legend position '$value'"
+                }
             }
             -tracklegendmode {
                 if {$value ni {global perTrack both}} {
@@ -9756,7 +9821,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 }
                 return [string map [list -$type -] $key]
             }
-            -legendposition - -legendrows - -trackresize - -trackscroll {
+            -legendposition - -legendrows - -tracklegendposition - -trackresize - -trackscroll {
                 if {$type ne {graph}} {
                     return {}
                 }
@@ -10168,7 +10233,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences Selection
     variable MoveState
-    variable WaveformOverrides ManualMappings TrackScrollbar PendingHeights
+    variable WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackLegendOverrides
     variable Title Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
     property type -kind readable -get {
         if {[$Graphtoolbar configure -type] eq {trackgraph}} {
@@ -10252,6 +10317,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {![catch {$Graph cget -trackgap}]} {
                 $Graph configure -trackgap 6 -trackseparatorwidth 5
             }
+            set TrackLegendOverrides {}
             set PendingHeights {}
             set TrackScrollbar [ttk::scrollbar $Path.tracks -command [namespace code {my ScrollTracks}]]
             foreach event {<Map> <Configure>} {
@@ -10275,6 +10341,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my addTrack
             set tracks [$Graphtoolbar addContextMenu Tracks]
             menu $tracks.add -tearoff 0
+            menu $tracks.position -tearoff 0
             $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks $axes.y]]
         }
         my CreateWaveformMenu
@@ -10421,6 +10488,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $Graph configure -title $title
         }
         if {[my configure -type] eq {graph}} {
+            if {[dict exists $options -tracklegendposition]} {
+                foreach track [$Graph track order] {
+                    if {![dict exists $TrackLegendOverrides $track]} {
+                        $Graph track legend $track configure -anchor [dict get $settings -tracklegendposition]
+                    }
+                }
+            }
             if {[dict exists $options -trackresize]} {
                 $Graph configure -trackresize [dict get $settings -trackresize]
             }
@@ -10528,8 +10602,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 if {$position eq {nw}} {
                     $menu.position add separator
                 }
-                set anchor [dict get {nw {Top left} n Top ne {Top right} w Left center Center e Right
-                                      sw {Bottom left} s Bottom se {Bottom right}} $position]
+                set anchor [dict get [PlotPreferences legendAnchors] $position]
                 set label "Inside · $anchor"
             }
             $menu.position add radiobutton -label $label -value $position -variable [my varname GraphMenu](position)\
@@ -10586,6 +10659,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
                         -command [namespace code [list my EditGraphPreference $key]]
             }
+            menu $menu.trackposition -tearoff 0
+            $menu add cascade -label {Track legend position} -menu $menu.trackposition
+            dict for {anchor label} [PlotPreferences legendAnchors] {
+                $menu.trackposition add radiobutton -label $label -value $anchor\
+                        -variable [my varname GraphMenu](trackposition)\
+                        -command [namespace code {my EditGraphPreference trackposition}]
+            }
             menu $menu.mode -tearoff 0
             $menu add cascade -label {Track legends} -menu $menu.mode
             foreach {mode label} {global Global perTrack {Per track} both Both} {
@@ -10638,6 +10718,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set GraphMenu(rows) [my configure -legendrows]
         set GraphMenu(mode) [my configure -tracklegendmode]
         if {[my configure -type] eq {graph}} {
+            set GraphMenu(trackposition) [my configure -tracklegendposition]
             set GraphMenu(trackresize) [my configure -trackresize]
             set GraphMenu(trackscroll) [my configure -trackscroll]
             set GraphMenu(legend) [my configure -showplotlegend]
@@ -10660,7 +10741,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Route a menu edit through the same setters as a programmatic change.
         #  key - Selected menu variable.
         set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
-                                      trackresize -trackresize trackscroll -trackscroll\
+                                      trackposition -tracklegendposition trackresize -trackresize trackscroll -trackscroll\
                                       position -legendposition rows -legendrows\
                                       renderer -renderer grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
                                       coordinates -datacoordinates units -angleunits\
@@ -10882,11 +10963,40 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my Notify <<PlotWindowHeightsInitialized>> {}
         }
     }
+    method TrackLegendPolicy {track} {
+        # Read a pinned anchor from RBC or return auto for a track following the plot.
+        #  track - Existing Cartesian track.
+        if {[dict exists $TrackLegendOverrides $track]} {
+            return [$Graph track legend $track cget -anchor]
+        }
+        return auto
+    }
     method ConfigureTrack {track options} {
-        # Apply a validated track sizing batch without changing plot inheritance.
+        # Edit sizing and local legend placement without changing plot inheritance.
         #  track - Existing track name.
-        #  options - Validated option and value pairs.
-        $Graph track configure $track {*}$options
+        #  options - Option and value pairs. An auto anchor resumes following the plot.
+        if {$track ni [$Graph track order]} {
+            error "Unknown track '$track'"
+        }
+        if {[dict exists $options -legendposition]} {
+            set position [dict get $options -legendposition]
+            if {$position ne {auto}} {
+                my ValidatePreference -tracklegendposition $position
+            }
+            dict unset options -legendposition
+        }
+        if {[dict size $options]} {
+            $Graph track configure $track {*}$options
+        }
+        if {[info exists position]} {
+            if {$position eq {auto}} {
+                $Graph track legend $track configure -anchor [my configure -tracklegendposition]
+                dict unset TrackLegendOverrides $track
+            } else {
+                $Graph track legend $track configure -anchor $position
+                dict set TrackLegendOverrides $track 1
+            }
+        }
         if {[dict exists $options -height]} {
             dict unset PendingHeights $track
         }
@@ -10951,7 +11061,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return [list $track]
     }
     method PostTrackMenu {tracks axes menu X Y args} {
-        # Resolve the clicked track before posting and rebuild the insertion and removal choices.
+        # Resolve the clicked track before rebuilding insertion, removal and legend choices.
         #  tracks - Tracks submenu pathname.
         #  axes - Y axes submenu pathname.
         #  menu - Parent menu pathname.
@@ -10962,11 +11072,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my PopulateAxes $axes $track y
         $tracks delete 0 end
         $tracks.add delete 0 end
+        $tracks.position delete 0 end
         if {$track eq {}} {
             $tracks add command -label {No track at pointer} -state disabled
         } else {
             if {[llength [$Graph track order]] > 1} {
                 $tracks add command -label $track -state disabled
+            }
+            set GraphMenu(localposition) [my TrackLegendPolicy $track]
+            dict for {anchor label} [dict merge {auto {Follow graph}} [PlotPreferences legendAnchors]] {
+                $tracks.position add radiobutton -label $label -value $anchor\
+                        -variable [my varname GraphMenu](localposition)\
+                        -command [namespace code [list my Action ConfigureTrack $track [list -legendposition $anchor]]]
             }
             foreach side {before after} {
                 $tracks.add add command -label "[string totitle $side] $track"\
@@ -10980,6 +11097,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 -state [expr {$track eq {} ? {disabled} : {normal}}]
         $tracks add command -label {Remove track} -command [namespace code [list my Action removeTrack $track]]\
                 -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
+        $tracks add cascade -label {Legend position} -menu $tracks.position\
+                -state [expr {$track eq {} ? {disabled} : {normal}}]
         ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
     }
     ### Axis property inspection
@@ -11728,7 +11847,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             lappend created $right
             $Graph track create $track -yaxes [list $left] -y2axes [list $right]
             my StyleTrackLegend $track
-            $Graph track legend $track configure -hide\
+            $Graph track legend $track configure -anchor [my configure -tracklegendposition] -hide\
                     [expr {![my configure -showplotlegend] || [my configure -tracklegendmode] eq {global}}]
             if {$anchor ne {}} {
                 set index [lsearch -exact $order $anchor]
@@ -11787,6 +11906,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set axes [concat [my MarginAxes $track left] [my MarginAxes $track right]]
         $Graph track delete $track
         dict unset PendingHeights $track
+        dict unset TrackLegendOverrides $track
         my DeleteOwnedAxes $axes
         my Notify <<PlotWindowTrackRemoved>> [dict create track $track]
     }

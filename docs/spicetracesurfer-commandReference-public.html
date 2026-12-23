@@ -561,6 +561,7 @@
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#reloading-a-source">Reloading a source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#removing-a-source">Removing a source</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#cartesian-plots-and-tracks">Cartesian plots and tracks</a></li>
+<li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#individual-track-legends">Individual track legends</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#track-sizes-and-scrolling">Track sizes and scrolling</a></li>
 <li class="toctree-l3"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automatic-x-and-y-axes">Automatic X and Y axes</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#waveform-binding-and-move-policy">Waveform binding and move policy</a></li>
@@ -879,6 +880,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#suggestedaxisname"><code class="docutils literal notranslate"><span class="pre">SuggestedAxisName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#togglewaveformselection"><code class="docutils literal notranslate"><span class="pre">ToggleWaveformSelection</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#trackat"><code class="docutils literal notranslate"><span class="pre">TrackAt</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#tracklegendpolicy"><code class="docutils literal notranslate"><span class="pre">TrackLegendPolicy</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#tracksizes"><code class="docutils literal notranslate"><span class="pre">trackSizes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#trackview"><code class="docutils literal notranslate"><span class="pre">TrackView</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#updatetracelabels"><code class="docutils literal notranslate"><span class="pre">UpdateTraceLabels</span></code></a></li>
@@ -2935,6 +2937,8 @@ split the same plot into additional tracks without recreating its waveforms.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span> <span class="pre">mode</span></code></dt><dd><p>Track legend placement. Choose from <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code>, <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendposition</span> <span class="pre">anchor</span></code></dt><dd><p>Default inside anchor for unpinned Cartesian tracks. Choose <code class="docutils literal notranslate"><span class="pre">nw</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">ne</span></code>, <code class="docutils literal notranslate"><span class="pre">w</span></code>, <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">e</span></code>, <code class="docutils literal notranslate"><span class="pre">sw</span></code>, <code class="docutils literal notranslate"><span class="pre">s</span></code> or <code class="docutils literal notranslate"><span class="pre">se</span></code>.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-trackresize</span> <span class="pre">boolean</span></code></dt><dd><p>Enable separator dragging on a Cartesian plot.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-trackscroll</span> <span class="pre">boolean</span></code></dt><dd><p>Capture current track heights and scroll the stack. False restores fit.</p>
@@ -3624,6 +3628,8 @@ their current text, including incomplete input. Apply or accept to commit.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">-traceLabelFormat</span> <span class="pre">format</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">short</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span></code> or <code class="docutils literal notranslate"><span class="pre">full</span></code> waveform labels.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-trackLegendMode</span> <span class="pre">mode</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> for track legends.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackLegendPosition</span> <span class="pre">anchor</span></code></dt><dd><p>Default anchor inside Cartesian tracks, initially <code class="docutils literal notranslate"><span class="pre">ne</span></code> (top right).</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-trackResize</span> <span class="pre">boolean</span></code></dt><dd><p>Allow interactive Cartesian track resizing. Defaults to true.</p>
 </dd>
@@ -4559,7 +4565,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrack20bbox"><span class="std std-ref">bbox</span></a></dt><dd><p>Read the visible part of a track in widget coordinates.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrack20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit the sizing of one track without changing graph preference inheritance.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrack20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read or edit track size and legend placement without changing plot inheritance.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acommandreference3a3apublic3a3atrack20identify"><span class="std std-ref">identify</span></a></dt><dd><p>Return the track at graph-local pixels, including data within the resize handle.</p>
 </dd>
@@ -4622,7 +4628,7 @@ defaults.</p>
 </section>
 <section id="track-configure">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3atrack20configure"></span><span id="index-481"></span><span id="index-480"></span><h3><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span></code><a class="headerlink" href="#track-configure" title="Link to this heading"></a></h3>
-<p>Read or edit the sizing of one track without changing graph preference inheritance.</p>
+<p>Read or edit track size and legend placement without changing plot inheritance.</p>
 <pre class="literal-block"><strong>track configure</strong> <em>plot track ?option?</em>
 <strong>track configure</strong> <em>plot track option value ?option value ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -4632,6 +4638,8 @@ defaults.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Local track name.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-height</span> <span class="pre">pixels</span></code></dt><dd><p>Requested extent in scroll mode. Entering scroll mode captures the fitted extent.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-legendposition</span> <span class="pre">anchor</span></code></dt><dd><p>Use <code class="docutils literal notranslate"><span class="pre">auto</span></code> to follow the plot or pin the legend to <code class="docutils literal notranslate"><span class="pre">nw</span></code>, <code class="docutils literal notranslate"><span class="pre">n</span></code>, <code class="docutils literal notranslate"><span class="pre">ne</span></code>, <code class="docutils literal notranslate"><span class="pre">w</span></code>, <code class="docutils literal notranslate"><span class="pre">center</span></code>, <code class="docutils literal notranslate"><span class="pre">e</span></code>, <code class="docutils literal notranslate"><span class="pre">sw</span></code>, <code class="docutils literal notranslate"><span class="pre">s</span></code> or <code class="docutils literal notranslate"><span class="pre">se</span></code>. A query returns the policy. Read <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">info</span></code> for the live anchor.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-minheight</span> <span class="pre">pixels</span></code></dt><dd><p>Minimum extent in either layout, subject to available space in fit mode.</p>
 </dd>
@@ -4667,7 +4675,8 @@ defaults.</p>
 </dd>
 </dl>
 <p class="rubric">Return value</p>
-<p>A dictionary with name, yaxes (left), y2axes (right), weight, height and minheight.
+<p>A dictionary with name, yaxes (left), y2axes (right), weight, height, minheight,
+the current <code class="docutils literal notranslate"><span class="pre">legendposition</span></code> and <code class="docutils literal notranslate"><span class="pre">legendpositionpolicy</span></code> (<code class="docutils literal notranslate"><span class="pre">auto</span></code> or a pinned anchor).
 Use <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">bbox</span></code> for the visible rectangle, which can be shorter than the requested height.</p>
 </section>
 <section id="track-list">

@@ -2015,6 +2015,80 @@ test prefsSections-1.1 {live navigation and filtering share a draft across plot 
     lappend result [::app::prefs get -key graphLegendRows] [::app::record stop]
 } -cleanup ::app::cleanup -result {{general graph polar smith} {} 0 1 1 {} 1 general graph smith {nw n ne} polar 1 polar 2 0 2 {{prefs set -graphLegendRows 2}}}
 
+test trackLegend-1.1 {explicit positions survive propagation, insertion, visibility and reset until auto} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [::app::graph]
+} -body {
+    set result [list [::app::prefs get -key trackLegendPosition] [::app::track configure $p track1 -legendposition]]
+    ::app::track configure $p track1 -legendposition ne
+    ::app::prefs set -trackLegendPosition sw -trackLegendMode both
+    set other [::app::track add $p -relative track1 -side before]
+    lappend result [dict get [::app::plot info $p] inheritpreferences] \
+            [lmap id [::app::track list $p] {dict get [::app::track info $p $id] legendposition}]
+    ::app::plot configure $p -tracklegendposition center -legendposition left -showplotlegend false
+    ::app::prefs set -trackLegendPosition s
+    lappend result [$g track legend $other cget -anchor] [$g track legend track1 cget -anchor]
+    ::app::plot reset $p
+    lappend result [$g track legend $other cget -anchor] [dict get [::app::track info $p track1] legendpositionpolicy]
+    ::app::track configure $p track1 -legendposition auto -weight 2
+    lappend result [dict get [::app::track configure $p track1] -legendposition] [$g track legend track1 cget -anchor]
+    ::app::track configure $p $other -legendposition w
+    ::app::track remove $p $other
+    set fresh [::app::track add $p]
+    lappend result [::app::track configure $p $fresh -legendposition] [$g track legend $fresh cget -anchor]
+} -cleanup ::app::cleanup -result {ne auto 1 {sw ne} center ne s ne auto s auto s}
+
+test trackLegend-1.2 {menu targets the clicked track and records replayable edits from all three levels} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set id [::app::track add $p]
+    update
+    ::app::record start
+} -body {
+    ::app::prefs show
+    ::app::prefs page plots
+    ::app::prefs section graph
+    ::app::prefs draft -trackLegendPosition n
+    ::app::prefs accept
+    ::app::session properties plot $p
+    update
+    ::app::session editproperty tracklegendposition
+    ::app::session commitproperty w
+    update
+    lassign [::app::track bbox $p $id] l top r b
+    ::app::menu post plot -plot $p -x [expr {($l+$r)/2}] -y [expr {($top+$b)/2}]
+    ::app::menu invoke {Tracks {Legend position} {Bottom right}}
+    set edits [::app::record stop]
+    ::app::track configure $p $id -legendposition auto
+    ::app::plot inherit $p true
+    foreach edit $edits {
+        ::tkcon::EmbeddedEval $edit
+    }
+    set result [list $edits [dict get [::app::track info $p track1] legendposition] \
+            [::app::track configure $p $id -legendposition]]
+    ::app::menu post plot -plot $p -x [expr {($l+$r)/2}] -y [expr {($top+$b)/2}]
+    ::app::menu invoke {Tracks {Legend position} {Follow graph}}
+    lappend result [::app::track configure $p $id -legendposition] [dict get [::app::track info $p $id] legendposition]
+} -cleanup ::app::cleanup -result [list {{prefs set -trackLegendPosition n} {plot configure {Plot 1} -tracklegendposition w} {track configure {Plot 1} track2 -legendposition se}} w se auto w]
+
+test trackLegend-1.3 {invalid settings have no side effects and charts omit track defaults} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set chart [::app::plot add -type polar]
+    ::app::record start
+} -body {
+    list [catch {::app::prefs set -trackLegendPosition auto}] [catch {::app::plot configure $chart -tracklegendposition n}] \
+            [dict exists [::app::plot info $chart] tracklegendposition] \
+            [catch {::app::track configure $p missing -legendposition nw}] \
+            [catch {::app::track configure $p track1 -legendposition right}] \
+            [catch {::app::track configure $p track1 -weight -1 -legendposition sw}] \
+            [::app::track configure $p track1 -legendposition] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 0 1 1 1 auto {}}
+
 test legendPlacement-1.1 {independent chart defaults, manual placement, inheritance and reset} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -3412,7 +3486,7 @@ test configuration-1.1 {TkCon reads configurable fields and leaves no replay or 
                 [dict exists $saved view halo] [axis configure $p x -min] [dict get [plot info $p] inheritpreferences]
     }]
     lappend result [namespace eval $ns {info exists PropertyAfter}] [::app::record stop]
-} -cleanup ::app::cleanup -result {{-legendposition -legendrows -plotgrid -renderer -showplotlegend -showplottitles -tracelabelformat -tracklegendmode -trackresize -trackscroll} 1 0 1 1 {} 1 0 {}}
+} -cleanup ::app::cleanup -result {{-legendposition -legendrows -plotgrid -renderer -showplotlegend -showplottitles -tracelabelformat -tracklegendmode -tracklegendposition -trackresize -trackscroll} 1 0 1 1 {} 1 0 {}}
 
 test configuration-1.2 {track is an address and repeated axis names resolve independently} \
         -constraints displayAvailable -setup {

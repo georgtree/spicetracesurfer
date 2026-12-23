@@ -43,7 +43,7 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
             [dict get $parsed polarAngleUnits] [dict get $parsed theme] [dict get $parsed winWidth] \
             [dict get $parsed smithDataCoordinates] [dict get $parsed smithAngleUnits] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {36 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
+} -result {37 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
@@ -198,6 +198,9 @@ test preferenceSpec-2.1b {plot sections share a draft and expose only supported 
         set input $book.$name.${name}LegendPosition
         lappend result [$input get] [llength [$input cget -values]]
     }
+    set local $book.graph.trackLegendPosition
+    lappend result [$local get] [$local cget -values]
+    $local set center
     $book.graph.graphLegendPosition set bottom
     $book.graph.graphLegendRows set 2
     $book select $book.polar
@@ -205,13 +208,13 @@ test preferenceSpec-2.1b {plot sections share a draft and expose only supported 
     $book select $book.smith
     $book.smith.smithLegendPosition set se
     $buttons.apply invoke
-    foreach key {graphLegendPosition graphLegendRows polarLegendPosition smithLegendPosition} {
+    foreach key {trackLegendPosition graphLegendPosition graphLegendRows polarLegendPosition smithLegendPosition} {
         lappend result [dict get $::preftest::committed $key]
     }
     set result
 } -cleanup {
     destroy .prefs
-} -result {{General Graph Polar Smith} right 4 top 13 top 13 bottom 2 nw se}
+} -result {{General Graph Polar Smith} right 4 top 13 top 13 ne {nw n ne w center e sw s se} center bottom 2 nw se}
 
 test preferenceSpec-2.2 {font selectors share installed families and preserve a configured family} \
         -constraints displayAvailable -setup {

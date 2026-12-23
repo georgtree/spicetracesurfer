@@ -3693,6 +3693,9 @@ Label depth\&. Use short for the trace, plot to include its RAW plot, or full to
 -tracklegendmode mode
 Track legend placement\&. Choose from global, perTrack, both\&.
 .TP
+-tracklegendposition anchor
+Default inside anchor for unpinned Cartesian tracks\&. Choose nw, n, ne, w, center, e, sw, s or se\&.
+.TP
 -trackresize boolean
 Enable separator dragging on a Cartesian plot\&.
 .TP
@@ -4864,6 +4867,9 @@ Use short, plot or full waveform labels\&.
 .TP
 -trackLegendMode mode
 Use global, perTrack or both for track legends\&.
+.TP
+-trackLegendPosition anchor
+Default anchor inside Cartesian tracks, initially ne (top right)\&.
 .TP
 -trackResize boolean
 Allow interactive Cartesian track resizing\&. Defaults to true\&.
@@ -6493,7 +6499,7 @@ Add a track and return its name\&.
 Read the visible part of a track in widget coordinates\&.
 .TP
 \fIconfigure\fP
-Read or edit the sizing of one track without changing graph preference inheritance\&.
+Read or edit track size and legend placement without changing plot inheritance\&.
 .TP
 \fIidentify\fP
 Return the track at graph-local pixels, including data within the resize handle\&.
@@ -6597,7 +6603,7 @@ Left, top, right and bottom in pixels\&. Offscreen tracks have zero visible exte
 \fBtrack configure\fR (::commandReference::public)
 .RE
 .PP
-Read or edit the sizing of one track without changing graph preference inheritance\&.
+Read or edit track size and legend placement without changing plot inheritance\&.
 .RS 4n
 \fBtrack configure\fP \fIplot track ?option?\fP
 .br
@@ -6616,6 +6622,9 @@ Local track name\&.
 .TP
 -height pixels
 Requested extent in scroll mode\&. Entering scroll mode captures the fitted extent\&.
+.TP
+-legendposition anchor
+Use auto to follow the plot or pin the legend to nw, n, ne, w, center, e, sw, s or se\&. A query returns the policy\&. Read track info for the live anchor\&.
 .TP
 -minheight pixels
 Minimum extent in either layout, subject to available space in fit mode\&.
@@ -6673,7 +6682,8 @@ Track name\&.
 .PP
 \fBReturn value\fR
 .PP
-A dictionary with name, yaxes (left), y2axes (right), weight, height and minheight\&.
+A dictionary with name, yaxes (left), y2axes (right), weight, height, minheight,
+the current legendposition and legendpositionpolicy (auto or a pinned anchor)\&.
 Use track bbox for the visible rectangle, which can be shorter than the requested height\&.
 .PP
 .RS -4n

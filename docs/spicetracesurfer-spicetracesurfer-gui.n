@@ -575,6 +575,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
 .br
+\fBPLOTWINDOWOBJ TrackLegendPolicy\fP \fItrack\fP
+.br
 \fBPLOTWINDOWOBJ trackSizes\fP
 .br
 \fBPLOTWINDOWOBJ TrackView\fP \fI?args?\fP
@@ -3449,6 +3451,51 @@ When migrating scripts, replace plot add -type trackgraph with plot add\&. Use
 waveform info or track info to find a local Y axis instead of assuming the native
 graph-wide IDs y and y2\&. For pixel conversions use the RBC track transform with
 the owning track and the waveform's axis IDs\&.
+.SS "INDIVIDUAL TRACK LEGENDS"
+.PP
+A Cartesian track draws its local legend inside its own plotting rectangle\&. Use
+trackLegendMode set to perTrack or both to see local legends\&. Changing positions
+while they are hidden preserves the new placement until they are shown again\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────┬───────────────────────────────────────────┬─────────────────────────────────────────────┐
+│ Scope           │ Control                                   │ Command                                     │
+├─────────────────┼───────────────────────────────────────────┼─────────────────────────────────────────────┤
+│ Session default │ Preferences · Plots · Graph               │ prefs set -trackLegendPosition ne           │
+│ Plot default    │ Graph preferences · Track legend position │ plot configure $p -tracklegendposition nw   │
+│ Clicked track   │ Tracks · Legend position                  │ track configure $p $id -legendposition s    │
+│ Follow graph    │ Tracks · Legend position · Follow graph   │ track configure $p $id -legendposition auto │
+└─────────────────┴───────────────────────────────────────────┴─────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+The anchor names are nw, n, ne, w, center, e, sw, s and se\&.
+The initial default is ne (top right)\&. The plot Inspector also edits the plot
+default\&. As with other plot edits, this suspends inheritance for that plot\&.
+A track edit leaves plot inheritance unchanged\&. Setting an explicit anchor pins
+the track even when the anchor matches its current default\&. Plot reset and
+changes to the global legend preserve these pins\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+prefs set -trackLegendMode both -trackLegendPosition ne
+set id [track add $p]
+track configure $p $id -legendposition sw
+plot configure $p -tracklegendposition nw
+track configure $p $id -legendposition auto
+set policy [track configure $p $id -legendposition]
+set anchor [dict get [track info $p $id] legendposition]
+.fi
+.RE
+.PP
+In this example policy is auto and anchor is nw\&. track info also returns
+legendpositionpolicy for callers reading both values together\&. PlotWindow keeps
+only the names of pinned tracks in TrackLegendOverrides\&. RBC owns the effective
+anchors\&. New tracks start in automatic mode and deletion releases the pin before
+a name can be reused\&. Session records the plot title, track name and chosen policy\&.
+Replaying a placement therefore needs no menu or pointer coordinates\&.
 .SS "TRACK SIZES AND SCROLLING"
 .PP
 Cartesian plots start with draggable separators and fit all tracks into the plot\&.
@@ -6089,6 +6136,9 @@ Readable, writable\&. Choose short, plot or full for new traces and existing fol
 -tracklegendmode
 Readable, writable\&. Choose global, perTrack or both for track legends\&.
 .TP
+-tracklegendposition
+Readable, writable\&. Default anchor inside each Cartesian track\&. Initially ne (top right)\&.
+.TP
 -trackresize
 Readable, writable\&. Enable native separator dragging on Cartesian graphs\&. Defaults to true\&.
 .TP
@@ -6258,6 +6308,9 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<ReadProp-tracklegendmode>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-tracklegendposition>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-trackresize>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -6301,6 +6354,9 @@ PlotPreferences\&.<WriteProp-tracelabelformat>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-tracklegendmode>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
+PlotPreferences\&.<WriteProp-tracklegendposition>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
 PlotPreferences\&.<WriteProp-trackresize>
@@ -6413,6 +6469,9 @@ Readable, writable\&. Enable the nested layout tooltips\&.
 Readable, writable\&. Inherited\&.
 .TP
 -tracklegendmode
+Readable, writable\&. Inherited\&.
+.TP
+-tracklegendposition
 Readable, writable\&. Inherited\&.
 .TP
 -trackresize
@@ -7326,7 +7385,7 @@ ConfigureAxis
 Apply appearance options and a single undoable range change as one command\&.
 .TP
 ConfigureTrack
-Apply a validated track sizing batch without changing plot inheritance\&.
+Edit sizing and local legend placement without changing plot inheritance\&.
 .TP
 ConfigureWaveform
 Edit the waveform and normal pen, retaining only names of explicit overrides\&.
@@ -7472,6 +7531,9 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<ReadProp-tracklegendmode>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<ReadProp-tracklegendposition>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<ReadProp-trackresize>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -7517,6 +7579,9 @@ Inherited from \fIPlotPreferences\fP\&.
 PlotPreferences\&.<WriteProp-tracklegendmode>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
+PlotPreferences\&.<WriteProp-tracklegendposition>
+Inherited from \fIPlotPreferences\fP\&.
+.TP
 PlotPreferences\&.<WriteProp-trackresize>
 Inherited from \fIPlotPreferences\fP\&.
 .TP
@@ -7548,7 +7613,7 @@ PostGraphPreferences
 Refresh this window's menu variables before posting\&.
 .TP
 PostTrackMenu
-Resolve the clicked track before posting and rebuild the insertion and removal choices\&.
+Resolve the clicked track before rebuilding insertion, removal and legend choices\&.
 .TP
 PostWaveformMenu
 Refresh the selection label and enable actions by graph type and selection count\&.
@@ -7664,6 +7729,9 @@ Switch one legend entry between active and normal states\&.
 TrackAt
 Identify the track under a screen position, accounting for inverted axes\&.
 .TP
+TrackLegendPolicy
+Read a pinned anchor from RBC or return auto for a track following the plot\&.
+.TP
 trackSizes
 Read the sizes used for native separator recording from the owning graph\&.
 .TP
@@ -7738,6 +7806,9 @@ Readable, writable\&. Logical name used when title display is enabled\&. Changin
 Readable, writable\&. Inherited\&.
 .TP
 -tracklegendmode
+Readable, writable\&. Inherited\&.
+.TP
+-tracklegendposition
 Readable, writable\&. Inherited\&.
 .TP
 -trackresize
@@ -8605,7 +8676,7 @@ Parsed editable fields without leading dashes\&.
 \fBConfigureTrack\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Apply a validated track sizing batch without changing plot inheritance\&.
+Edit sizing and local legend placement without changing plot inheritance\&.
 .RS 4n
 \fBPLOTWINDOWOBJ ConfigureTrack\fP \fItrack options\fP
 .br
@@ -8618,7 +8689,7 @@ track
 Existing track name\&.
 .TP
 options
-Validated option and value pairs\&.
+Option and value pairs\&. An auto anchor resumes following the plot\&.
 .RE
 .PP
 .RS -4n
@@ -9319,7 +9390,7 @@ Refresh this window's menu variables before posting\&.
 \fBPostTrackMenu\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Resolve the clicked track before posting and rebuild the insertion and removal choices\&.
+Resolve the clicked track before rebuilding insertion, removal and legend choices\&.
 .RS 4n
 \fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes menu X Y ?args?\fP
 .br
@@ -10035,6 +10106,23 @@ Vertical screen coordinate\&.
 \fBReturn value\fR
 .PP
 The sole track anywhere on the widget, or the track under the pointer\&.
+.PP
+.RS -4n
+\fBTrackLegendPolicy\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read a pinned anchor from RBC or return auto for a track following the plot\&.
+.RS 4n
+\fBPLOTWINDOWOBJ TrackLegendPolicy\fP \fItrack\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Existing Cartesian track\&.
+.RE
 .PP
 .RS -4n
 \fBtrackSizes\fR (::spicetracesurfer::gui::PlotWindow)

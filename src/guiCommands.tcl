@@ -242,6 +242,9 @@ namespace eval ::spicetracesurfer::gui::commands {
             set values [Call [Widget $session dataPanel] ColumnSettings [dict get $opts column]]
         } else {
             set values [${group}::Info $session {*}$address]
+            if {$group eq {track}} {
+                dict set values legendposition [dict get $values legendpositionpolicy]
+            }
             if {$group eq {waveform}} {
                 foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy z0 z0policy} {
                     if {[dict exists $values $key]} {
@@ -1324,6 +1327,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -traceLabelFormat format - Use `short`, `plot` or `full` waveform labels.
         #  -trackResize boolean - Allow interactive Cartesian track resizing. Defaults to true.
         #  -trackScroll boolean - Scroll fixed-height tracks. Defaults to false.
+        #  -trackLegendPosition anchor - Default anchor inside Cartesian tracks, initially `ne` (top right).
         #  -trackLegendMode mode - Use `global`, `perTrack` or `both` for track legends.
         #  -plotRenderer preset - Screen renderer for following plots. Starts at cairo-fast when available.
         #    Use default to restore the original RBC and Tk settings.
@@ -3406,7 +3410,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             set result [dict merge $result [Properties $w {smithgrid cdataformat z0}]]
         }
         if {[$w configure -type] eq {graph}} {
-            set result [dict merge $result [Properties $w {trackresize trackscroll}]]
+            set result [dict merge $result [Properties $w {trackresize trackscroll tracklegendposition}]]
         }
         return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
                                                   renderer plotgrid legendposition legendrows tracklegendmode tracelabelformat}] [$w rendering]]
@@ -3546,6 +3550,8 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         #  -plotgrid mode - Grid visibility. Choose from `on`, `off`, `default`.
         #  -trackresize boolean - Enable separator dragging on a Cartesian plot.
         #  -trackscroll boolean - Capture current track heights and scroll the stack. False restores fit.
+        #  -tracklegendposition anchor - Default inside anchor for unpinned Cartesian tracks.
+        #    Choose `nw`, `n`, `ne`, `w`, `center`, `e`, `sw`, `s` or `se`.
         #  -tracklegendmode mode - Track legend placement. Choose from `global`, `perTrack`, `both`.
         #  -smithgrid mode - Smith grid family, impedance, admittance or both. Preserves input quantities.
         #  -cdataformat quantity - Complex Smith input, gamma, impedance (ohms) or admittance (siemens).
@@ -3573,6 +3579,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {-plotgrid= -enum {on off default} -help {Grid visibility}}
             {-trackresize= -type boolean -help {Resize tracks by dragging separators}}
             {-trackscroll= -type boolean -help {Scroll tracks instead of fitting them}}
+            {-tracklegendposition= -enum {nw n ne w center e sw s se} -help {Default anchor inside each track}}
             {-tracklegendmode= -enum {global perTrack both} -help {Track legend placement}}
             {-smithgrid= -enum {impedance admittance both} -help {Smith grid family}}
             {-cdataformat= -enum {gamma impedance admittance} -help {Smith complex input quantity}}
@@ -3592,6 +3599,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         if {[dict exists $opts legendposition] && [dict get $opts legendposition] ni
                 [::spicetracesurfer::gui::PlotPreferences legendPositions [$w configure -type]]} {
             error {Inside legend positions require a polar plot or Smith chart}
+        }
+        if {[$w configure -type] ne {graph} && [dict exists $opts tracklegendposition]} {
+            error {Track legend positions require a Cartesian graph}
         }
         if {[$w configure -type] ne {graph} && ([dict exists $opts trackresize] || [dict exists $opts trackscroll])} {
             error {Track resizing and scrolling require a Cartesian graph}
@@ -3820,7 +3830,8 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         #  track - Track name.
         #
         # Synopsis: plot track
-        # Returns: A dictionary with name, yaxes (left), y2axes (right), weight, height and minheight.
+        # Returns: A dictionary with name, yaxes (left), y2axes (right), weight, height, minheight,
+        # the current `legendposition` and `legendpositionpolicy` (`auto` or a pinned anchor).
         # Use `track bbox` for the visible rectangle, which can be shorter than the requested height.
         set opts [Parse {track info} {Read track properties} {
             {plot -help {Plot title}}
@@ -3832,16 +3843,19 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         if {$track ni $order} {
             error "Unknown track '$track'"
         }
-        return [dict create name $track weight [$w graph track cget $track -weight]\
+        return [dict create name $track legendposition [$w graph track legend $track cget -anchor]\
+                legendpositionpolicy [Call $w TrackLegendPolicy $track] weight [$w graph track cget $track -weight]\
                 height [$w graph track cget $track -height] minheight [$w graph track cget $track -minheight]\
                 yaxes [lmap id [$w graph track cget $track -yaxes] {$w axisName $id}]\
                 y2axes [lmap id [$w graph track cget $track -y2axes] {$w axisName $id}]]
     }
 
     proc Configure {session args} {
-        # Read or edit the sizing of one track without changing graph preference inheritance.
+        # Read or edit track size and legend placement without changing plot inheritance.
         #  plot - Cartesian graph title.
         #  track - Local track name.
+        #  -legendposition anchor - Use `auto` to follow the plot or pin the legend to `nw`, `n`, `ne`,
+        #    `w`, `center`, `e`, `sw`, `s` or `se`. A query returns the policy. Read `track info` for the live anchor.
         #  -weight number - Relative share of spare space in fit mode.
         #  -height pixels - Requested extent in scroll mode. Entering scroll mode captures the fitted extent.
         #  -minheight pixels - Minimum extent in either layout, subject to available space in fit mode.
@@ -3849,9 +3863,10 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         # Synopsis: plot track ?option?
         # Synopsis: plot track option value ?option value ...?
         # Returns: A dictionary of settings, one setting or an empty string after an edit.
-        lassign [ParseConfiguration $session {track configure} {Read or edit track sizing} {
+        lassign [ParseConfiguration $session {track configure} {Track size and legend} {
             {plot -help {Cartesian graph title}}
             {track -help {Track name}}
+            {-legendposition= -enum {auto nw n ne w center e sw s se} -help {Inside anchor or auto to follow the plot}}
             {-weight= -type double -help {Positive fit weight}}
             {-height= -type integer -help {Scroll height in pixels}}
             {-minheight= -type integer -help {Minimum height in pixels}}

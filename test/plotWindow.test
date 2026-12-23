@@ -302,6 +302,29 @@ namespace eval ::tracktest {
     }
 }
 
+test trackLegend-1.1 {standalone placement menus keep local anchors independent of the global legend} \
+        -constraints displayAvailable -setup {
+    lassign [::tracktest::setup] g tracks
+    set m [[.plot subwidget contextMenu] entrycget {Graph preferences} -menu]
+} -body {
+    ::tracktest::post $g track1
+    set local [$tracks entrycget {Legend position} -menu]
+    set result {}
+    foreach anchor {nw n ne w center e sw s se} index {1 2 3 4 5 6 7 8 9} {
+        $local invoke $index
+        lappend result [$g track legend track1 cget -anchor]
+    }
+    [.plot subwidget graph] legend configure -position bottommargin
+    [$m entrycget {Track legend position} -menu] invoke {Bottom left}
+    lappend result [$g track legend track1 cget -anchor]
+    $local invoke {Follow graph}
+    lappend result [$g track legend track1 cget -anchor] [$g legend cget -position]
+    ::tracktest::add $g $tracks track1 After
+    ::testPopup $g <ButtonPress-3> -x 0 -y 0
+    update
+    lappend result [$tracks entrycget {Legend position} -state]
+} -cleanup ::tracktest::cleanup -result {nw n ne w center e sw s se se sw bottommargin disabled}
+
 test trackGraph-1.1 {insert around the clicked track, protect the last track and reject margin clicks} \
         -constraints displayAvailable -setup {
     lassign [::tracktest::setup] g tracks
