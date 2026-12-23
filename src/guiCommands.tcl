@@ -730,22 +730,25 @@ namespace eval ::spicetracesurfer::gui::commands::session {
 
     proc Inspect {session args} {
         # Show an object in the fixed Properties page without changing the tree or waveform selection.
-        #  kind - One of source, rawplot, trace, plot, waveform or axis.
+        #  kind - One of source, rawplot, trace, plot, track, waveform or axis.
         #  target - Source name, trace path or plot title.
-        #  member - RAW plot name for rawplot or a waveform or axis reference.
+        #  member - RAW plot, track, waveform or axis name.
         #  -track track - Track scope for a local Y axis name.
+        #
+        # `session properties track {Plot 1} track1` opens the track sheet.
+        # Edits use `track configure` and preserve plot inheritance.
         #
         # Synopsis: kind target ?member? ?-track track?
         # Returns: An empty string.
         set opts [Parse {session properties} {Open the property editor} {
-            {kind -enum {source rawplot trace plot waveform axis} -help {Object kind}}
+            {kind -enum {source rawplot trace plot track waveform axis} -help {Object kind}}
             {target -help {Source name, trace path or plot title}}
-            {member -optional -help {RAW plot, waveform or axis name}}
+            {member -optional -help {RAW plot, track, waveform or axis name}}
             {-track= -help {Track scope for an axis}}
         } $args]
         dict with opts {}
-        if {($kind in {rawplot waveform axis}) != [dict exists $opts member]} {
-            error {Supply a member name only for rawplot, waveform and axis}
+        if {($kind in {rawplot track waveform axis}) != [dict exists $opts member]} {
+            error {Supply a member name only for rawplot, track, waveform and axis}
         }
         if {$kind ne {axis} && [dict exists $opts track]} {
             error {-track requires an axis target}
@@ -762,11 +765,16 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             trace {
                 set object [ResolveTrace $session $target]
             }
-            plot - waveform - axis {
+            plot - track - waveform - axis {
                 set object [dict get [Graph $session [dict create plot $target]] window]
                 if {$kind eq {axis}} {
                     set reference [$object resolveAxis $member [dict getdef $opts track {}]]
                     Call $object CheckEditableAxis $reference
+                } elseif {$kind eq {track}} {
+                    if {$member ni [::spicetracesurfer::gui::commands::track::Order $object]} {
+                        error "Unknown track '$member'"
+                    }
+                    set reference $member
                 } elseif {$kind eq {waveform}} {
                     set reference $member
                     if {$reference ni [$object graph element names]} {
@@ -3910,7 +3918,11 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         } $args]
         set w [dict get [Graph $session $opts] window]
         Order $w
-        return [$w graph track sashpos [dict get $opts track] {*}[dict getdef $opts position {}]]
+        set result [$w graph track sashpos [dict get $opts track] {*}[dict getdef $opts position {}]]
+        if {[dict exists $opts position]} {
+            Call $session RefreshTrackSize $w
+        }
+        return $result
     }
 
     proc View {session args} {

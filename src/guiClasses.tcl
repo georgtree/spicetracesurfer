@@ -692,6 +692,7 @@ namespace eval ::spicetracesurfer::gui {
         session properties rawplot tran.raw plot0
         session properties trace {tran.raw plot0 v(vdd)}
         session properties plot {Plot 1}
+        session properties track {Plot 1} track1
         set line [waveform add {Plot 1} {tran.raw plot0 v(vdd)}]
         session properties waveform {Plot 1} $line
         session properties axis {Plot 1} [dict get [waveform info {Plot 1} $line] mapy]
@@ -728,6 +729,7 @@ namespace eval ::spicetracesurfer::gui {
         | Trace      | Calculation name, axis and complex X representation    | `trace rename`, `trace axis`                    |
         | Plot       | Title, inheritance, legend, grid and label settings    | `plot rename`, `plot inherit`, `plot configure` |
         | Plot       | Crosshair mode, closest format and search options      | `view crosshairs`                               |
+        | Track      | Legend position, weight, height and minimum height     | `track configure`                               |
         | Waveform   | Legend label, visibility, line and symbol style        | `waveform configure`                            |
         | Waveform   | Selection, shared X axis and track Y axis              | `waveform select`, `waveform axis`              |
         | Axis       | Name, title, scale, limits, visibility and ticks       | `axis rename`, `axis configure`                 |
@@ -2288,6 +2290,38 @@ namespace eval ::spicetracesurfer::gui {
         anchors. New tracks start in automatic mode and deletion releases the pin before
         a name can be reused. Session records the plot title, track name and chosen policy.
         Replaying a placement therefore needs no menu or pointer coordinates.
+
+        ### Track properties
+
+        Right-click inside a Cartesian track and choose **Tracks · Properties...**. The
+        same action works in a single-track plot. The sheet follows plot renames and
+        stays on the chosen track when other tracks are inserted. Removing the track
+        clears the sheet and its draft, even if a new track reuses the name.
+
+        | Inspector field     | Option            | Effect                                                        |
+        |---------------------|-------------------|---------------------------------------------------------------|
+        | Legend position     | `-legendposition` | Choose an anchor or `auto` to follow the plot.                |
+        | Fit weight          | `-weight`         | Share of available space after minimum heights in fit mode.   |
+        | Scroll height (px)  | `-height`         | Requested track height in scroll mode.                        |
+        | Minimum height (px) | `-minheight`      | Lower bound in either mode, subject to available space.       |
+
+        The left and right Y axis lists are read-only. Use the axis Inspector to edit
+        an axis. Both sizing fields remain editable. Entering scroll mode captures the
+        current fitted heights, so set a specific scroll height after enabling scrolling.
+        Moving a separator updates the displayed settings.
+
+        ```tcl
+        set p {Plot 1}
+        set id [track add $p]
+        session properties track $p $id
+        session editproperty weight
+        session commitproperty 2
+        track configure $p $id -legendposition sw
+        ```
+
+        The first edit records `track configure {Plot 1} track2 -weight 2` when the new
+        track is named `track2`. Both edits preserve the plot's preference inheritance.
+        Opening the sheet and changing an uncommitted draft are interface actions.
 
         ### Track sizes and scrolling
 
@@ -5507,9 +5541,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     ### Fixed data pane and property inspection
     method PropertyPath {kind object member} {
         # Resolve the current public address without retaining mutable display names.
-        #  kind - Source, RAW plot, trace, plot, waveform or axis identifier.
+        #  kind - Source, RAW plot, trace, plot, track, waveform or axis identifier.
         #  object - Model object or PlotWindow.
-        #  member - Local waveform name, RBC axis ID or empty.
+        #  member - Track name, waveform name, RBC axis ID or empty.
         switch -- $kind {
             source {
                 return [list [$object configure -name]]
@@ -5520,11 +5554,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             trace {
                 return [list [::spicetracesurfer::gui::commands::TracePath $object]]
             }
-            plot - waveform - axis {
+            plot - track - waveform - axis {
                 dict for {title record} [::spicetracesurfer::gui::commands::Graphs $WidgetsPaths(plotsPanel)] {
                     if {[dict get $record window] eq $object} {
                         if {$kind eq {plot}} {
                             return [list $title]
+                        }
+                        if {$kind eq {track}} {
+                            if {$member ni [$object graph track order]} {
+                                return {}
+                            }
+                            return [list $title $member]
                         }
                         if {$kind eq {axis}} {
                             if {$member ni [$object graph axis names]} {
@@ -5550,7 +5590,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Convert an explicit GUI request into a public session command.
         #  kind - Target kind.
         #  object - Clicked model object or plot window.
-        #  member - Optional waveform name or RBC axis ID.
+        #  member - Optional track name, waveform name or RBC axis ID.
         set path [my PropertyPath $kind $object $member]
         if {[llength $path]} {
             my GuiAction session properties $kind {*}$path
@@ -5560,7 +5600,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Pin the requested object and reveal the shared page, even in a hidden data pane.
         #  kind - Target kind.
         #  object - Object resolved by the public command.
-        #  member - Local waveform name, RBC axis ID or empty.
+        #  member - Track name, waveform name, RBC axis ID or empty.
         set PropertyTarget [list $kind $object $member [info object creationid $object]]
         if {$kind eq {axis}} {
             lappend PropertyTarget [::spicetracesurfer::gui::commands::Call $object AxisSerial $member]
@@ -5702,6 +5742,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 dict set editors axis [list mapped [namespace code [list my AxisChoices $object]]\
                         $axis $override]
             }
+            track {
+                set path [join $path { · }]
+                dict set values legendposition [dict get $values legendpositionpolicy]
+                set values [dict remove $values name legendpositionpolicy]
+                dict set editors legendposition [list choice auto {*}[dict keys [PlotPreferences legendAnchors]]]
+                foreach field {weight height minheight} {
+                    dict set editors $field text
+                }
+            }
             plot {
                 set values [dict remove $values displaytitle titlevisible gridvisible legendvisible\
                         visibletrackgrids visibletracklegends screenrenderer antialias]
@@ -5812,6 +5861,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
             trackresize {Resize tracks by dragging} trackscroll {Scroll tracks}
             legendposition {Legend position} legendrows {Top/bottom rows (0 = auto)}
+            weight {Fit weight} height {Scroll height (px)} minheight {Minimum height (px)}
+            yaxes {Left Y axes} y2axes {Right Y axes}
             tracklegendposition {Track legend position}
             tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
             xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
@@ -5904,6 +5955,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 plot.mode - plot.format - plot.interpolate - plot.halo - plot.single - plot.hide {
                     my Execute view crosshairs {*}$path -$key $value
+                }
+                track.legendposition - track.weight - track.height - track.minheight {
+                    my Execute track configure {*}$path -$key $value
                 }
                 plot.title {
                     my Execute plot rename {*}$path $value
@@ -7706,10 +7760,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
 
     method PlotProperties {data} {
-        # Inspect the graph, axis or waveform identified by its menu.
+        # Inspect the graph, track, axis or waveform identified by its menu.
         #  data - PlotWindowProperties dictionary.
         set window [dict get $data window]
-        if {[dict exists $data axis]} {
+        if {[dict exists $data track]} {
+            my RequestProperties track $window [dict get $data track]
+        } elseif {[dict exists $data axis]} {
             my RequestProperties axis $window [dict get $data axis]
         } elseif {[dict exists $data waveform]} {
             my RequestProperties waveform $window [dict get $data waveform]
@@ -7717,11 +7773,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my RequestProperties plot $window
         }
     }
-    method CheckReplacement {data} {
+    method RefreshTrackSize {window} {
+        # Refresh the active track after a native or scripted separator movement.
+        #  window - PlotWindow that owns the separator.
+        if {[info exists PropertyTarget] && [lrange $PropertyTarget 0 1] eq [list track $window]} {
+            my QueueProperties
+        }
+    }
+    method CheckReplacement {kind data} {
         # Clear a deleted target even when its name is reused before idle.
-        #  data - PlotWindowTraceAdded dictionary.
+        #  kind - Track or waveform.
+        #  data - Track removal or waveform insertion event dictionary.
         if {[info exists PropertyTarget] && [lrange $PropertyTarget 0 2] eq
-                [list waveform [dict get $data window] [dict get $data waveform]]} {
+                [list $kind [dict get $data window] [dict get $data $kind]]} {
             my ClearProperties
         }
     }
@@ -7729,7 +7793,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Connect property requests, committed edits and graphtoolbar notifications to the session.
         #  w - PlotWindow widget to observe for the rest of its lifetime.
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
-        bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement %d}]
+        bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement waveform %d}]
+        if {[$w configure -type] eq {graph}} {
+            bind $w <<PlotWindowTrackRemoved>> +[namespace code {my CheckReplacement track %d}]
+            bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my RefreshTrackSize $w]]
+            bind [$w subwidget graph] <ButtonRelease-1> +[namespace code [list my RefreshTrackSize $w]]
+        }
         bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my SampleWindow $w 1]]
         foreach event {SelectionChanged TrackAdded TrackRemoved WaveformsRemoved WaveformsReset WaveformsAxisChanged
                 AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
@@ -10157,9 +10226,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 Bind to the plot window itself. Each event carries a dictionary in `%d` with `window` and `graph`
                 pathnames. Use a list-safe binding such as `bind .plot <<PlotWindowTraceAdded>> {report %d}`.
 
-                * `<<PlotWindowProperties>>` requests graph inspection by default. The optional
-                  `waveform` field selects a waveform. The optional `axis` field selects an RBC axis ID
-                  instead. The session resolves that ID to a name and track when editing.
+                * `<<PlotWindowProperties>>` requests graph inspection by default. A `track` or
+                  `waveform` field identifies the requested member by name. An `axis` field selects
+                  an RBC axis ID. The session resolves that ID to a name and track when editing.
                 * `<<PlotWindowTraceAdded>>` fires synchronously after successful insertion by addTrace or
                   addWaveform. Additional keys are `waveform`, `trace` (Y), `axis` (X) and `track` (empty for
                   polar and Smith plots). The panel uses this event for focus and tab selection.
@@ -11046,7 +11115,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return [list $track]
     }
     method PostTrackMenu {tracks axes menu X Y args} {
-        # Resolve the clicked track before rebuilding insertion, removal and legend choices.
+        # Resolve the clicked track for inspection, insertion, removal and legend placement.
         #  tracks - Tracks submenu pathname.
         #  axes - Y axes submenu pathname.
         #  menu - Parent menu pathname.
@@ -11078,6 +11147,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[$tracks index end] ne {none}} {
             $tracks add separator
         }
+        $tracks add command -label Properties... -state [expr {$track eq {} ? {disabled} : {normal}}]\
+                -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create track $track]]]
         $tracks add cascade -label {Add track} -menu $tracks.add\
                 -state [expr {$track eq {} ? {disabled} : {normal}}]
         $tracks add command -label {Remove track} -command [namespace code [list my Action removeTrack $track]]\

@@ -336,8 +336,9 @@ test trackGraph-1.1 {insert around the clicked track, protect the last track and
     lappend result [$g track order] [$g track cget track3 -yaxes]
     ::testPopup $g <ButtonPress-3> -x 0 -y 0
     update
-    lappend result [$tracks entrycget {Add track} -state] [$tracks entrycget {Remove track} -state]
-} -cleanup ::tracktest::cleanup -result {disabled {track2 track3 track1} yAuto3 disabled disabled}
+    lappend result [$tracks entrycget {Add track} -state] [$tracks entrycget {Remove track} -state] \
+            [$tracks entrycget Properties... -state]
+} -cleanup ::tracktest::cleanup -result {disabled {track2 track3 track1} yAuto3 disabled disabled disabled}
 
 test trackGraph-1.4 {Ctrl-click selects only the waveform in the clicked track and supports multiple selection} \
         -constraints displayAvailable -setup {

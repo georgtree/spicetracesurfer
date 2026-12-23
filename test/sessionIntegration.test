@@ -2015,6 +2015,91 @@ test prefsSections-1.1 {live navigation and filtering share a draft across plot 
     lappend result [::app::prefs get -key graphLegendRows] [::app::record stop]
 } -cleanup ::app::cleanup -result {{general graph polar smith} {} 0 1 1 {} 1 general graph smith {nw n ne} polar 1 polar 2 0 2 {{prefs set -graphLegendRows 2}}}
 
+test trackProperties-1.1 {clicked track edits record once and replay independently of the Inspector} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set id [::app::track add $p]
+    update
+    lassign [::app::track bbox $p $id] l top r bottom
+    ::app::record start
+} -body {
+    ::app::menu post plot -plot $p -x [expr {($l+$r)/2}] -y [expr {($top+$bottom)/2}]
+    ::app::menu invoke {Tracks Properties...}
+    update
+    set result [list [::app::session propertytarget] [::app::session propertylist] \
+            [dict get [::app::session propertyinfo legendposition] choices] [::app::propertyValue legendposition]]
+    foreach key {yaxes y2axes} {
+        lappend result [expr {[::app::propertyValue $key] eq [dict get [::app::track info $p $id] $key]}] \
+                [catch {::app::session editproperty $key}]
+    }
+    foreach {field value} {weight 2 height 340 minheight 45 legendposition sw} {
+        ::app::session editproperty $field
+        ::app::session commitproperty $value
+    }
+    set edits [::app::record stop]
+    lappend result $edits [dict get [::app::plot info $p] inheritpreferences]
+    ::app::session properties plot $p
+    ::app::track configure $p $id -weight 1 -height 200 -minheight 20 -legendposition auto
+    foreach edit $edits {
+        ::tkcon::EmbeddedEval $edit
+    }
+    set settings [::app::track configure $p $id]
+    lappend result [expr {[dict get $settings -weight] == 2}] [dict get $settings -height] \
+            [dict get $settings -minheight] [dict get $settings -legendposition] \
+            [::app::track configure $p track1 -legendposition]
+} -cleanup ::app::cleanup -result [list {track {Plot 1} track2} {legendposition weight height minheight yaxes y2axes} \
+        {auto nw n ne w center e sw s se} auto 1 1 1 1 [list {track configure {Plot 1} track2 -weight 2} \
+        {track configure {Plot 1} track2 -height 340} {track configure {Plot 1} track2 -minheight 45} \
+        {track configure {Plot 1} track2 -legendposition sw}] 1 1 340 45 sw auto]
+
+test trackProperties-1.2 {invalid targets preserve the sheet and track reuse cannot inherit a rejected draft} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set chart [::app::plot add -type smith]
+    set id [::app::track add $p]
+    ::app::session properties track $p $id
+    update
+} -body {
+    set result [list [catch {::app::session properties track $p}] [catch {::app::session properties track $chart $id}] \
+            [catch {::app::session properties track $p missing}] [catch {::app::session properties track $p $id -track $id}]]
+    ::app::plot rename $p Scope
+    lappend result [::app::session propertytarget]
+    ::app::record start
+    ::app::session editproperty weight
+    lappend result [catch {::app::session commitproperty -1}] [::app::session propertydraft] [::app::record stop]
+    ::app::track remove Scope $id
+    lappend result [::app::track add Scope] [::app::session propertytarget] [::app::session propertylist] \
+            [catch {::app::session commitproperty 2}]
+} -cleanup ::app::cleanup -result {1 1 1 1 {track Scope track2} 1 -1 {} track2 {} {} 1}
+
+test trackProperties-1.3 {a single track can be inspected and separator movement refreshes the live sheet} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::session properties track $p track1
+    ::app::track add $p
+    update
+} -body {
+    set before [::app::propertyValue weight]
+    ::app::track sashpos $p track1 [expr {[::app::track sashpos $p track1]+20}]
+    set weight [::app::propertyValue weight]
+    set result [list [expr {$weight != $before}] [expr {$weight == [::app::track configure $p track1 -weight]}]]
+    set g [::app::graph]
+    set x [expr {[winfo width $g]/2}]
+    set y [::app::track sashpos $p track1]
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x $x -y [expr {$y-20}]
+    event generate $g <ButtonRelease-1> -x $x -y [expr {$y-20}]
+    update
+    lappend result [expr {[::app::propertyValue weight] != $weight}] \
+            [expr {[::app::propertyValue weight] == [::app::track configure $p track1 -weight]}]
+    ::app::plot configure $p -trackscroll true
+    update
+    lappend result [expr {[::app::propertyValue height] == [::app::track configure $p track1 -height]}]
+} -cleanup ::app::cleanup -result {1 1 1 1 1}
+
 test trackLegend-1.1 {explicit positions survive propagation, insertion, visibility and reset until auto} \
         -constraints displayAvailable -setup {
     ::app::setup

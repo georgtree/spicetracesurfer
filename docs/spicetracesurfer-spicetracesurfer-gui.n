@@ -731,7 +731,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ CheckFocusRequest\fP
 .br
-\fBSESSIONOBJ CheckReplacement\fP \fIdata\fP
+\fBSESSIONOBJ CheckReplacement\fP \fIkind data\fP
 .br
 \fBSESSIONOBJ ClearProperties\fP
 .br
@@ -876,6 +876,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RefreshProjectionNames\fP
 .br
 \fBSESSIONOBJ RefreshProperties\fP \fI?force?\fP
+.br
+\fBSESSIONOBJ RefreshTrackSize\fP \fIwindow\fP
 .br
 \fBSESSIONOBJ ReloadFileSource\fP \fIsource\fP
 .br
@@ -1751,6 +1753,7 @@ session properties source tran\&.raw
 session properties rawplot tran\&.raw plot0
 session properties trace {tran\&.raw plot0 v(vdd)}
 session properties plot {Plot 1}
+session properties track {Plot 1} track1
 set line [waveform add {Plot 1} {tran\&.raw plot0 v(vdd)}]
 session properties waveform {Plot 1} $line
 session properties axis {Plot 1} [dict get [waveform info {Plot 1} $line] mapy]
@@ -1791,6 +1794,7 @@ containing spaces\&. Only graph labels use middle dots as separators\&.
 │ Trace    │ Calculation name, axis and complex X representation │ trace rename, trace axis                  │
 │ Plot     │ Title, inheritance, legend, grid and label settings │ plot rename, plot inherit, plot configure │
 │ Plot     │ Crosshair mode, closest format and search options   │ view crosshairs                           │
+│ Track    │ Legend position, weight, height and minimum height  │ track configure                           │
 │ Waveform │ Legend label, visibility, line and symbol style     │ waveform configure                        │
 │ Waveform │ Selection, shared X axis and track Y axis           │ waveform select, waveform axis            │
 │ Axis     │ Name, title, scale, limits, visibility and ticks    │ axis rename, axis configure               │
@@ -3496,6 +3500,45 @@ only the names of pinned tracks in TrackLegendOverrides\&. RBC owns the effectiv
 anchors\&. New tracks start in automatic mode and deletion releases the pin before
 a name can be reused\&. Session records the plot title, track name and chosen policy\&.
 Replaying a placement therefore needs no menu or pointer coordinates\&.
+.SS "TRACK PROPERTIES"
+.PP
+Right-click inside a Cartesian track and choose \fBTracks · Properties\&.\&.\&.\fP\&. The
+same action works in a single-track plot\&. The sheet follows plot renames and
+stays on the chosen track when other tracks are inserted\&. Removing the track
+clears the sheet and its draft, even if a new track reuses the name\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────────┬─────────────────┬─────────────────────────────────────────────────────────────┐
+│ Inspector field     │ Option          │ Effect                                                      │
+├─────────────────────┼─────────────────┼─────────────────────────────────────────────────────────────┤
+│ Legend position     │ -legendposition │ Choose an anchor or auto to follow the plot\&.                │
+│ Fit weight          │ -weight         │ Share of available space after minimum heights in fit mode\&. │
+│ Scroll height (px)  │ -height         │ Requested track height in scroll mode\&.                      │
+│ Minimum height (px) │ -minheight      │ Lower bound in either mode, subject to available space\&.     │
+└─────────────────────┴─────────────────┴─────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+The left and right Y axis lists are read-only\&. Use the axis Inspector to edit
+an axis\&. Both sizing fields remain editable\&. Entering scroll mode captures the
+current fitted heights, so set a specific scroll height after enabling scrolling\&.
+Moving a separator updates the displayed settings\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set id [track add $p]
+session properties track $p $id
+session editproperty weight
+session commitproperty 2
+track configure $p $id -legendposition sw
+.fi
+.RE
+.PP
+The first edit records track configure {Plot 1} track2 -weight 2 when the new
+track is named track2\&. Both edits preserve the plot's preference inheritance\&.
+Opening the sheet and changing an uncommitted draft are interface actions\&.
 .SS "TRACK SIZES AND SCROLLING"
 .PP
 Cartesian plots start with draggable separators and fit all tracks into the plot\&.
@@ -7208,7 +7251,7 @@ Bind to the plot window itself\&. Each event carries a dictionary in %d with win
 pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded>> {report %d}\&.
 .TP
 \(bu
-<<PlotWindowProperties>> requests graph inspection by default\&. The optional waveform field selects a waveform\&. The optional axis field selects an RBC axis ID instead\&. The session resolves that ID to a name and track when editing\&.
+<<PlotWindowProperties>> requests graph inspection by default\&. A track or waveform field identifies the requested member by name\&. An axis field selects an RBC axis ID\&. The session resolves that ID to a name and track when editing\&.
 .TP
 \(bu
 <<PlotWindowTraceAdded>> fires synchronously after successful insertion by addTrace or addWaveform\&. Additional keys are waveform, trace (Y), axis (X) and track (empty for polar and Smith plots)\&. The panel uses this event for focus and tab selection\&.
@@ -7613,7 +7656,7 @@ PostGraphPreferences
 Refresh this window's menu variables before posting\&.
 .TP
 PostTrackMenu
-Resolve the clicked track before rebuilding insertion, removal and legend choices\&.
+Resolve the clicked track for inspection, insertion, removal and legend placement\&.
 .TP
 PostWaveformMenu
 Refresh the selection label and enable actions by graph type and selection count\&.
@@ -9390,7 +9433,7 @@ Refresh this window's menu variables before posting\&.
 \fBPostTrackMenu\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Resolve the clicked track before rebuilding insertion, removal and legend choices\&.
+Resolve the clicked track for inspection, insertion, removal and legend placement\&.
 .RS 4n
 \fBPLOTWINDOWOBJ PostTrackMenu\fP \fItracks axes menu X Y ?args?\fP
 .br
@@ -11498,7 +11541,7 @@ PlotAction
 Translate a plot gesture before the widget changes state\&.
 .TP
 PlotProperties
-Inspect the graph, axis or waveform identified by its menu\&.
+Inspect the graph, track, axis or waveform identified by its menu\&.
 .TP
 PlotTrace
 Translate a drop or menu choice using the live graph address\&.
@@ -11556,6 +11599,9 @@ Update generated names and any plotted copies following an input rename\&.
 .TP
 RefreshProperties
 Read metadata without loading trace samples\&. Keep an unchanged edit in progress\&.
+.TP
+RefreshTrackSize
+Refresh the active track after a native or scripted separator movement\&.
 .TP
 ReloadFileSource
 Capture vector dependencies before the model can replace or destroy them\&.
@@ -12018,15 +12064,18 @@ Avoid switching pages or moving focus away from an active grab\&.
 .PP
 Clear a deleted target even when its name is reused before idle\&.
 .RS 4n
-\fBSESSIONOBJ CheckReplacement\fP \fIdata\fP
+\fBSESSIONOBJ CheckReplacement\fP \fIkind data\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
+kind
+Track or waveform\&.
+.TP
 data
-PlotWindowTraceAdded dictionary\&.
+Track removal or waveform insertion event dictionary\&.
 .RE
 .PP
 .RS -4n
@@ -12958,7 +13007,7 @@ The rename dialog handles validation errors itself and stays open for correction
 \fBPlotProperties\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Inspect the graph, axis or waveform identified by its menu\&.
+Inspect the graph, track, axis or waveform identified by its menu\&.
 .RS 4n
 \fBSESSIONOBJ PlotProperties\fP \fIdata\fP
 .br
@@ -13149,13 +13198,13 @@ Resolve the current public address without retaining mutable display names\&.
 .RS 4n
 .TP
 kind
-Source, RAW plot, trace, plot, waveform or axis identifier\&.
+Source, RAW plot, trace, plot, track, waveform or axis identifier\&.
 .TP
 object
 Model object or PlotWindow\&.
 .TP
 member
-Local waveform name, RBC axis ID or empty\&.
+Track name, waveform name, RBC axis ID or empty\&.
 .RE
 .PP
 .RS -4n
@@ -13392,6 +13441,23 @@ Start a new sheet even if another target had identical values\&. Optional, defau
 .RE
 .PP
 .RS -4n
+\fBRefreshTrackSize\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Refresh the active track after a native or scripted separator movement\&.
+.RS 4n
+\fBSESSIONOBJ RefreshTrackSize\fP \fIwindow\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+PlotWindow that owns the separator\&.
+.RE
+.PP
+.RS -4n
 \fBReloadFileSource\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -13568,7 +13634,7 @@ object
 Clicked model object or plot window\&.
 .TP
 member
-Optional waveform name or RBC axis ID\&. Optional, default ""\&.
+Optional track name, waveform name or RBC axis ID\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -13911,7 +13977,7 @@ object
 Object resolved by the public command\&.
 .TP
 member
-Local waveform name, RBC axis ID or empty\&.
+Track name, waveform name, RBC axis ID or empty\&.
 .RE
 .PP
 .RS -4n
