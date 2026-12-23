@@ -2366,9 +2366,9 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {element configure} {axis configure} {view crosshairs}} \
-        {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy} 1 1]
+        {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
         -constraints displayAvailable -setup {
@@ -7516,6 +7516,198 @@ test trackLayout-1.4 {a new scrolling plot preserves explicit heights and record
     list [::app::track configure $p $t -height] [llength $edits] [lrange [lindex $edits end] 3 4] \
             [expr {[lindex $edits end end] == [::app::track configure $p track1 -height]}]
 } -cleanup ::app::cleanup -result {337 2 {track1 -height} 1}
+
+test interfaceParity-1.1 {track hits within handles agree with the actual sample and the divider} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    ::app::track add $p
+    set line [::app::trace add $p {sample.csv signal} -track track1]
+    set g [::app::graph]
+    $g axis configure [$g element cget $line -mapy] -min 1 -max 3
+    update
+} -body {
+    set x [expr {round([lindex [$g track transform track1 1 1] 0])+1}]
+    set y [::app::track sashpos $p track1]
+    set at [expr {$y-4}]
+    list [::app::track identify $p $x $at] [::app::track separator $p $x $at] \
+            [::app::track identify $p $x $y] [::app::track separator $p $x $y] \
+            [::app::element identify $p $x $at -halo 10 -interpolate true] \
+            [dict get [::app::view coordinates $p $x $at] track]
+} -cleanup ::app::cleanup -result {track1 track1 {} track1 line1 track1}
+
+test interfaceParity-1.2 {menu actions use live callbacks, disable stubs and record only the resulting edit} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    ::app::track add $p
+    set line [::app::trace add $p {sample.csv signal} -track track1]
+    ::app::element select $p $line
+    update
+    lassign [::app::track bbox $p track1] left top right bottom
+    set x [expr {($left+$right)/2}]
+    set y [expr {($top+$bottom)/2}]
+} -body {
+    ::app::record start
+    ::app::menu post plot -plot $p -x $x -y $y
+    set result [list [::app::menu posted] [dict get [lindex [::app::menu entries Autoscale] 0] label]]
+    set states {}
+    foreach row [::app::menu entries {{Selected waveforms}}] {
+        dict set states [dict get $row label] [dict get $row state]
+    }
+    foreach label {{Change X vector...} {Move to plot...} {Move to track...} Export...} {
+        lappend result [dict get $states $label]
+    }
+    lappend result [catch {::app::menu invoke {{Selected waveforms} Export...}}]
+    ::app::menu invoke {{Selected waveforms} Hide}
+    update
+    lappend result [::app::menu posted] [::app::element hidden $p] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 track1 disabled disabled disabled disabled 1 0 line1 {{element hide {Plot 1} -elements line1}}}
+
+test interfaceParity-1.3 {application, data and console menus share inspection and dismissal} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data see sample.csv
+    update
+} -body {
+    set result {}
+    foreach args {{main -section File} {console} {data -path sample.csv}} {
+        ::app::menu post {*}$args
+        lappend result [expr {[llength [::app::menu entries]] > 0}]
+        ::app::menu close
+        update
+    }
+    lappend result [::app::menu posted] [catch {::app::menu entries}]
+} -cleanup ::app::cleanup -result {1 1 1 0 1}
+
+test interfaceParity-1.4 {focus and tree drag inspection use public names and cancellation prevents a drop} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set trace [::app::sampleTrace]
+    set tree [::app::tree]
+    focus -force $tree
+    update
+} -body {
+    set result [list [dict get [::app::session focus] control]]
+    ::app::press $trace
+    lappend result [dict get [::app::data draginfo] state]
+    event generate $tree <B1-Motion> -rootx [winfo rootx $tree] -rooty [winfo rooty $tree]
+    set info [::app::data draginfo]
+    lappend result [dict get $info state] [dict get $info path]
+    ::app::data dragcancel
+    event generate $tree <ButtonRelease-1>
+    lappend result [::app::data draginfo] [::app::element list {Plot 1}]
+} -cleanup ::app::cleanup -result {tree pending dragging {sample.csv signal} {} {}}
+
+test interfaceParity-1.5 {console viewport, cursor and completion preserve output} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::app::console draft {::app::sessio}
+    set pos [::app::console cursor end-1c]
+    set result [list [expr {$pos eq [::app::console cursor]}] [::app::console complete command]]
+    ::app::console see 1.0
+    lappend result [llength [::app::console yview moveto 0]] [catch {::app::console cursor 1.0}]
+} -cleanup ::app::cleanup -result {1 ::app::session 2 1}
+
+test interfaceParity-1.6 {dropdown navigation and acceptance edit the preference draft alone} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::prefs show
+    ::app::prefs page appearance
+    update
+} -body {
+    set before [::app::prefs get -key theme]
+    ::app::prefs draft -theme light
+    ::app::dropdown post preference -option -theme
+    set result [list [dict get [::app::dropdown info] candidate label]]
+    ::app::dropdown step next
+    ::app::dropdown close
+    lappend result [::app::prefs draft -theme] [::app::dropdown info]
+    ::app::prefs filter -theme dark
+    ::app::dropdown post preference -option -theme
+    ::app::dropdown accept
+    lappend result [::app::prefs draft -theme] [expr {[::app::prefs get -key theme] eq $before}]
+    ::app::prefs hide
+    set result
+} -cleanup ::app::cleanup -result {light light {} dark 1}
+
+test interfaceParity-1.7 {list navigation leaves selection alone and representation uses the same dropdown} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data open [makeFile "t,z\n1,3 4\n2,0 -2\n3,-1 0\n" ref.csv]
+    ::app::trace editaxis {sample.csv signal}
+    update
+} -body {
+    set initial [::app::dialog draft]
+    ::app::dialog activate {ref.csv z}
+    ::app::dialog see {sample.csv time}
+    set result [list [::app::dialog active] [expr {[::app::dialog draft] eq $initial}] \
+            [llength [::app::dialog view y scroll 1 units]] [llength [::app::dialog view x]]]
+    ::app::dialog filter ref*
+    lappend result [catch {::app::dialog activate {sample.csv time}}]
+    ::app::dialog select {ref.csv z}
+    ::app::dialog representationfilter mag*
+    update
+    ::app::dropdown post representation
+    ::app::dropdown accept
+    lappend result [::app::dialog representation]
+    ::app::dialog cancel
+    set result
+} -cleanup {
+    ::app::cleanup
+    removeFile ref.csv
+} -result {{ref.csv z} 1 2 2 1 mag}
+
+test interfaceParity-1.8 {a property selection commits through the editor exactly once} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::session properties trace {sample.csv signal}
+    ::app::session editproperty axis
+    update
+} -body {
+    ::app::record start
+    ::app::dropdown post property
+    ::app::dropdown step next
+    ::app::dropdown accept
+    update
+    list [::app::dropdown info] [llength [::app::record stop]] [dict get [::app::session propertyinfo axis] editing]
+} -cleanup ::app::cleanup -result {{} 1 0}
+
+test interfaceParity-1.9 {add-pane cascade invokes its real callback and records the new plot once} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    update
+} -body {
+    ::app::record start
+    ::app::menu post addpane -plot {Plot 1}
+    set rows [::app::menu entries {{Right of this pane}}]
+    set result [list [lmap row $rows {dict get $row label}]]
+    ::app::menu invoke {{Right of this pane} {Polar graph}}
+    update
+    lappend result [llength [::app::plot list]] [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
+} -cleanup ::app::cleanup -result {{Graph {Polar graph} {Smith chart}} 2 {{plot add}}}
+
+test interfaceParity-1.10 {RAW dropdown acceptance and cancellation are independent of opening a file} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set ::app::picker $::app::fixture
+    ::app::data browse
+    update
+} -body {
+    ::app::dialog filter lt*
+    ::app::dropdown post dialog
+    set result [list [dict get [::app::dropdown info] candidate label]]
+    ::app::dropdown accept
+    lappend result [::app::dialog draft]
+    ::app::dialog cancel
+    lappend result [::app::data list]
+} -cleanup ::app::cleanup -result {ltspice ltspice calculation}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove

@@ -532,6 +532,53 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         propertycolumn    PropertyColumn          interface
         propertyautofit   PropertyAutoFit         interface
         propertyview      PropertyView            interface
+        focus             Focus                   query
+    }
+
+    proc Focus {session args} {
+        # Inspect keyboard focus without transferring it. Return control, class, panel and plot.
+        Parse {session focus} {Identify the focused control and its enclosing panes} {} $args
+        set w [focus -displayof [Widget $session topWinPath]]
+        if {$w eq {}} {
+            return {}
+        }
+        set panel [::spicetracesurfer::gui::commands::pane::Focused panel $session]
+        set plot [::spicetracesurfer::gui::commands::pane::Focused plot $session]
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        set sheet [Widget $session properties]
+        set prefs [Call $session OpenPreferencesWindow]
+        set form [Call $session ActiveDialog]
+        set control other
+        if {[::spicetracesurfer::gui::commands::menu::Root $session] ne {}} {
+            set control menu
+        } elseif {[::spicetracesurfer::gui::commands::dropdown::Current $session] ne {}} {
+            set control dropdown
+        } elseif {$w eq $::tkcon::PRIV(console)} {
+            set control console
+        } elseif {$w eq $tree} {
+            set control tree
+        } elseif {$w eq "$sheet.table"} {
+            set control properties
+        } elseif {$w eq "$sheet.table.input"} {
+            set control property
+        } elseif {$form ne {} && [winfo toplevel $w] eq $form} {
+            set control dialog
+        } elseif {$prefs ne {} && [winfo toplevel $w] eq $prefs} {
+            set control preference
+        } elseif {[winfo class $w] in {Entry TEntry} && [Call $session NameEdit] ne {}} {
+            set control name
+        } elseif {$plot ne {}} {
+            set control plot
+        } elseif {$panel ne {}} {
+            set control panel
+        }
+        set result [dict create control $control class [winfo class $w] panel $panel plot $plot]
+        if {$control in {dialog preference}} {
+            dict set result field [winfo name $w]
+        } elseif {$control eq {property}} {
+            dict set result field [Call $sheet ActiveField]
+        }
+        return $result
     }
 
     proc PropertyActive {session args} {
@@ -946,6 +993,51 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         clear                 Clear                 interface
         accept                Accept                interface
         cancel                Cancel                interface
+        active                ActiveRow               query
+        activate              Activate                interface
+        see                   See                     interface
+        view                  View                    interface
+    }
+
+    proc ActiveRow {session args} {
+        # Return the active selection-list key independently of the selection.
+        Parse {dialog active} {Read the active list key} {} $args
+        return [Call [Active $session] NavigateList active]
+    }
+
+    proc Activate {session args} {
+        # Reveal and activate a visible choice without selecting it.
+        #  key - Public choice key.
+        set opts [Parse {dialog activate} {Activate a visible choice} {
+            {key -help {Visible choice key}}
+        } $args]
+        Call [Active $session] NavigateList activate [dict get $opts key]
+    }
+
+    proc See {session args} {
+        # Scroll to a visible choice without activating it.
+        #  key - Public choice key.
+        set opts [Parse {dialog see} {Reveal a visible choice} {
+            {key -help {Visible choice key}}
+        } $args]
+        Call [Active $session] NavigateList see [dict get $opts key]
+    }
+
+    proc View {session args} {
+        # Inspect or scroll the selection list.
+        #  axis - x or y.
+        #  operation - Optional moveto or scroll.
+        #  amount - Fraction or signed count.
+        #  units - Units or pages for scroll.
+        #
+        # Synopsis: axis ?moveto fraction|scroll count units|pages?
+        set opts [Parse {dialog view} {Read or move the selection viewport} {
+            {axis -enum {x y} -help {Direction}}
+            {operation -optional -enum {moveto scroll} -help {Viewport operation}}
+            {amount -optional -type double -help {Fraction or signed scroll count}}
+            {units -optional -enum {units pages} -help {Scroll distance unit}}
+        } $args]
+        return [Call [Active $session] NavigateList view [dict get $opts axis] {*}[ScrollArguments $opts]]
     }
 
     proc Active {session} {
@@ -1416,6 +1508,71 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         about             About                   interface
         inspect           Inspect                 interface
         zoom              Zoom                    configuration
+        yview             YView                   interface
+        see               See                     interface
+        cursor            Cursor                  interface
+        complete          Complete                interface
+    }
+
+    proc YView {session args} {
+        # Inspect or scroll the console viewport.
+        #  operation - Optional moveto or scroll.
+        #  amount - Fraction or signed count.
+        #  units - Units or pages for scroll.
+        #
+        # Synopsis: ?moveto fraction|scroll count units|pages?
+        set opts [Parse {console yview} {Read or move the console viewport} {
+            {operation -optional -enum {moveto scroll} -help {Viewport operation}}
+            {amount -optional -type double -help {Fraction or signed scroll count}}
+            {units -optional -enum {units pages} -help {Scroll distance unit}}
+        } $args]
+        set w $::tkcon::PRIV(console)
+        $w yview {*}[ScrollArguments $opts]
+        return [$w yview]
+    }
+
+    proc See {session args} {
+        # Reveal a Tk text index without moving the insertion cursor.
+        #  index - Text index, including insert or end.
+        set opts [Parse {console see} {Reveal a console text index} {
+            {index -help {Tk text index}}
+        } $args]
+        $::tkcon::PRIV(console) see [dict get $opts index]
+    }
+
+    proc Cursor {session args} {
+        # Read or move the insertion point within the editable draft.
+        #  index - Optional Tk text index. The draft begins at limit.
+        #
+        # Synopsis: ?index?
+        set opts [Parse {console cursor} {Read or position the console insertion cursor} {
+            {index -optional -help {Text index from limit to end-1c}}
+        } $args]
+        set w $::tkcon::PRIV(console)
+        if {[dict exists $opts index]} {
+            set index [$w index [dict get $opts index]]
+            if {[$w compare $index < limit] || [$w compare $index > end-1c]} {
+                error {Expected a position within the console draft}
+            }
+            $w mark set insert $index
+            $w see insert
+        }
+        return [$w index insert]
+    }
+
+    proc Complete {session args} {
+        # Apply TkCon completion at the insertion point and return the draft.
+        #  kind - auto, command, variable or file.
+        #
+        # Synopsis: ?kind?
+        set opts [Parse {console complete} {Complete the current console token} {
+            {kind -optional -enum {auto command variable file} -default auto -help {Completion source}}
+        } $args]
+        set w $::tkcon::PRIV(console)
+        if {[$w compare insert > limit] && [$w compare insert <= end-1c]} {
+            ::tkcon::Expand $w [dict get {auto {} command proc variable var file path} [dict get $opts kind]]
+        }
+        return [$w get limit end-1c]
     }
 
     proc Namespace {session args} {
@@ -1834,6 +1991,20 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         selectall         SelectAll               interface
         invert            Invert                  interface
         copy              Copy                    interface
+        draginfo          DragInfo                query
+        dragcancel        DragCancel              interface
+    }
+
+    proc DragInfo {session args} {
+        # Return state, item path, destination plot and track, or empty when idle.
+        Parse {data draginfo} {Inspect a pending or active tree drag} {} $args
+        return [Call $session DragInfo]
+    }
+
+    proc DragCancel {session args} {
+        # Cancel a pending press or drag and restore the tree cursor.
+        Parse {data dragcancel} {Cancel a trace drag without adding a waveform} {} $args
+        Call $session TraceDrag cancel
     }
 
     proc XView {session args} {
@@ -3584,6 +3755,43 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         bbox          Bbox          query
         sashpos       Sashpos       interface
         view          View          interface
+        identify      Identify      query
+        separator     Separator     query
+    }
+
+    proc Identify {session args} {
+        # Return the track at graph-local pixels, including data within the resize handle.
+        #  plot - Cartesian plot title.
+        #  x - Horizontal pixel.
+        #  y - Vertical pixel.
+        set opts [Parse {track identify} {Identify a track at a graph pixel} {
+            {plot -help {Cartesian plot title}}
+            {x -type integer -help {Horizontal pixel}}
+            {y -type integer -help {Vertical pixel}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        Order $w
+        set x [dict get $opts x]
+        set y [dict get $opts y]
+        if {![$w graph inside $x $y]} {
+            return
+        }
+        return [$w graph track identify [expr {[$w graph cget -invertxy] ? $x : $y}]]
+    }
+
+    proc Separator {session args} {
+        # Identify the track preceding a divider or its extended resize handle.
+        #  plot - Cartesian plot title.
+        #  x - Horizontal pixel.
+        #  y - Vertical pixel.
+        set opts [Parse {track separator} {Identify a track divider at a graph pixel} {
+            {plot -help {Cartesian plot title}}
+            {x -type integer -help {Horizontal pixel}}
+            {y -type integer -help {Vertical pixel}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        Order $w
+        return [$w graph track separator [dict get $opts x] [dict get $opts y]]
     }
 
     proc Order {w} {
@@ -4780,5 +4988,340 @@ namespace eval ::spicetracesurfer::gui::commands::record {
             {-force= -type boolean -default false -help {Overwrite an existing script}}
         } $args]
         return [Call $session RecordingControl save [dict get $opts file] [dict get $opts force]]
+    }
+}
+
+namespace eval ::spicetracesurfer::gui::commands::dropdown {
+    namespace path [namespace parent]
+    Register {
+        post      Post      interface
+        info      Info      query
+        step      Step      interface
+        accept    Accept    interface
+        close     Close     interface
+    }
+
+    proc Current {session} {
+        # Resolve the active FilterCombobox belonging to this session.
+        #  session - Owning session.
+        set top [Widget $session topWinPath]
+        set input [::spicetracesurfer::gui::FilterCombobox postedIn $top]
+        for {set w $input} {$w ne {}} {set w [winfo parent $w]} {
+            if {$w eq $top} {
+                return $input
+            }
+        }
+        return {}
+    }
+
+    proc Require {session} {
+        # Require an open dropdown before navigation or acceptance.
+        set input [Current $session]
+        if {$input eq {}} {
+            error {No dropdown is open}
+        }
+        return $input
+    }
+
+    proc Post {session args} {
+        # Open a visible choice editor. Select the preference page or start property editing first.
+        #  target - preference, property, dialog or representation.
+        #  -option name - Preference switch, required only for preference.
+        #
+        # Synopsis: preference -option switch
+        # Synopsis: property|dialog|representation
+        set opts [Parse {dropdown post} {Open a visible choice editor} {
+            {target -enum {preference property dialog representation} -help {Editor to open}}
+            {-option= -help {Preference switch, for example -theme}}
+        } $args]
+        set target [dict get $opts target]
+        if {$target eq {preference} && ![dict exists $opts option]} {
+            error {A preference dropdown requires -option}
+        }
+        if {$target ne {preference} && [dict exists $opts option]} {
+            error {-option applies only to a preference dropdown}
+        }
+        switch -- $target {
+            preference {
+                set owner [::spicetracesurfer::gui::commands::prefs::Window $session]
+                set input [Call $owner FilterChoices [dict create option [dict get $opts option] widget true]]
+            }
+            property {
+                set input [Call [Widget $session properties] FilterChoices {widget true}]
+            }
+            default {
+                set form [::spicetracesurfer::gui::commands::dialog::Active $session]
+                set input [Call $form Dropdown $target]
+            }
+        }
+        set current [Current $session]
+        if {$current eq $input} {
+            return
+        }
+        set grab [grab current $input]
+        if {$grab ne {} && $grab ne [winfo toplevel $input]} {
+            error {Close the current popup first}
+        }
+        update idletasks
+        if {![winfo exists $input] || ![winfo viewable $input] || [$input instate disabled]} {
+            error {The requested dropdown is hidden or disabled}
+        }
+        $input post
+        return
+    }
+
+    proc Info {session args} {
+        # Return the open dropdown's filter and candidate (original zero-based index and label).
+        # Returns: Empty when closed. A missing candidate is an empty dictionary.
+        Parse {dropdown info} {Inspect the open choice list} {} $args
+        set input [Current $session]
+        if {$input eq {}} {
+            return {}
+        }
+        return [dict create filter [$input filter] candidate [$input candidate]]
+    }
+
+    proc Step {session args} {
+        # Highlight a visible neighbour without committing the draft.
+        #  direction - next or previous.
+        set opts [Parse {dropdown step} {Move the highlighted candidate} {
+            {direction -enum {next previous} -help {Navigation direction}}
+        } $args]
+        set input [Require $session]
+        Call $input Step [expr {[dict get $opts direction] eq {next} ? 1 : -1}]
+        return [$input candidate]
+    }
+
+    proc Accept {session args} {
+        # Commit the candidate through the editor's normal selection binding.
+        Parse {dropdown accept} {Accept the highlighted candidate} {} $args
+        set input [Require $session]
+        if {[$input candidate] eq {}} {
+            error {No matching candidate}
+        }
+        $input accept
+        return
+    }
+
+    proc Close {session args} {
+        # Dismiss the list and keep the original draft.
+        Parse {dropdown close} {Dismiss the open choice list} {} $args
+        set input [Current $session]
+        if {$input ne {}} {
+            $input unpost
+        }
+        return
+    }
+}
+
+namespace eval ::spicetracesurfer::gui::commands::menu {
+    namespace path [namespace parent]
+    Register {
+        post       Post       interface
+        posted     Posted     query
+        entries    Entries    query
+        invoke     Invoke     interface
+        close      Close      interface
+    }
+
+    proc Root {session} {
+        # Restrict menu operations to models owned by the session.
+        set top [Widget $session topWinPath]
+        set root [::ttkmenu::posted]
+        for {set w $root} {$w ne {} && [winfo exists $w]} {set w [winfo parent $w]} {
+            if {$w eq $top} {
+                return $root
+            }
+        }
+        return {}
+    }
+
+    proc Post {session args} {
+        # Open an application menu without waiting for dismissal.
+        #  target - main, console, data, plot or addpane.
+        #  -section name - File, View or Record for main.
+        #  -path list - Public data path for data.
+        #  -plot title - Plot name for plot or addpane.
+        #  -x pixel - Graph-local click X for plot.
+        #  -y pixel - Graph-local click Y for plot.
+        #
+        # Synopsis: main -section File|View|Record
+        # Synopsis: console
+        # Synopsis: data -path path
+        # Synopsis: plot -plot title -x x -y y
+        # Synopsis: addpane -plot title
+        set opts [Parse {menu post} {Open a live menu at a logical target} {
+            {target -enum {main console data plot addpane} -help {Menu source}}
+            {-section= -enum {File View Record} -help {Main menu heading}}
+            {-path= -type list -help {Data tree path}}
+            {-plot= -help {Plot title}}
+            {-x= -type integer -help {Graph-local horizontal pixel}}
+            {-y= -type integer -help {Graph-local vertical pixel}}
+        } $args]
+        set target [dict get $opts target]
+        set required [dict get {main section console {} data path addpane plot plot {plot x y}} $target]
+        if {[lsort [dict keys [dict remove $opts target]]] ne $required} {
+            if {![llength $required]} {
+                error {The console menu takes no options}
+            }
+            error "Expected $target options -[join $required { -}]"
+        }
+        if {[Root $session] ne {}} {
+            ::ttkmenu::unpost
+        }
+        Call $session CheckFocusRequest
+        switch -- $target {
+            addpane {
+                set record [Graph $session $opts]
+                if {[dict get $record state] ne {docked} || ![winfo viewable [dict get $record window]]} {
+                    error {The Add pane menu requires a visible docked plot}
+                }
+                Call [PlotLayout $session] PostAddMenu [dict get $record id]
+            }
+            plot {
+                set toolbar [dict get [Graph $session $opts] path]
+                $toolbar postcontext [dict get $opts x] [dict get $opts y]
+            }
+            data {
+                set panel [Widget $session dataPanel]
+                set tree [$panel subwidget treeview]
+                set item [::spicetracesurfer::gui::commands::data::Item [Sources $session] [dict get $opts path]]
+                set tags [Call $panel GetItemTags $item]
+                set box [$tree bbox $item]
+                if {![winfo viewable $tree] || ![llength $box]} {
+                    error {Reveal the data row with data see first}
+                }
+                lassign $box x y width height
+                Call $session DataContextMenu [dict create item $item tags $tags \
+                        X [expr {[winfo rootx $tree]+$x+10}] Y [expr {[winfo rooty $tree]+$y+$height}]]
+            }
+            main - console {
+                if {$target eq {main}} {
+                    set anchor [Widget $session menubarPath]
+                    set model [$anchor cget -menu]
+                    set root [$model entrycget [dict get $opts section] -menu]
+                } else {
+                    set anchor $::tkcon::PRIV(console)
+                    set root $::tkcon::PRIV(popup)
+                }
+                if {![winfo viewable $anchor]} {
+                    error "The $target menu is not visible"
+                }
+                ::spicetracesurfer::gui::PresentMenu $root [winfo rootx $anchor] [winfo rooty $anchor]
+            }
+        }
+        return
+    }
+
+    proc Posted {session args} {
+        # Report whether a session menu is open.
+        Parse {menu posted} {Check for an open menu} {} $args
+        return [expr {[Root $session] ne {}}]
+    }
+
+    proc Index {model key} {
+        # Resolve an exact label or a numeric selector such as #2 without Tk glob matching.
+        #  model - Current Tk menu.
+        #  key - Label or selector.
+        set last [$model index end]
+        if {$last eq {none}} {
+            error {Empty menu}
+        }
+        if {[regexp {^#(0|[1-9][0-9]*)$} $key -> index] && $index <= $last} {
+            return $index
+        }
+        set found {}
+        for {set i 0} {$i <= $last} {incr i} {
+            if {[$model type $i] ni {separator tearoff} && [$model entrycget $i -label] eq $key} {
+                if {$found ne {}} {
+                    error "Ambiguous menu label '$key', use #index"
+                }
+                set found $i
+            }
+        }
+        if {$found eq {}} {
+            error "Unknown menu entry '$key'"
+        }
+        return $found
+    }
+
+    proc Resolve {session path} {
+        # Follow an exact cascade path and run lazy menu builders in posting order.
+        #  path - List of labels or numeric selectors.
+        set model [Root $session]
+        if {$model eq {}} {
+            error {No menu is posted}
+        }
+        foreach key $path {
+            set index [Index $model $key]
+            if {[$model type $index] ne {cascade} || [$model entrycget $index -state] eq {disabled}} {
+                error "Expected an enabled submenu at '$key'"
+            }
+            set model [$model entrycget $index -menu]
+            set script [$model cget -postcommand]
+            if {$script ne {}} {
+                uplevel #0 $script
+            }
+        }
+        return $model
+    }
+
+    proc Entries {session args} {
+        # List index, type, label, state and selected flag for each menu row.
+        #  path - Optional list of cascade labels or #index selectors.
+        #
+        # Synopsis: ?path?
+        set opts [Parse {menu entries} {Inspect a menu or submenu} {
+            {path -optional -type list -help {Cascade path from the open menu}}
+        } $args]
+        set model [Resolve $session [dict getdef $opts path {}]]
+        set result {}
+        set last [$model index end]
+        for {set i 0} {$last ne {none} && $i <= $last} {incr i} {
+            set type [$model type $i]
+            set row [dict create index $i type $type label {} state disabled selected 0]
+            if {$type ni {separator tearoff}} {
+                dict set row label [$model entrycget $i -label]
+                dict set row state [$model entrycget $i -state]
+                if {$type in {radiobutton checkbutton}} {
+                    set var [$model entrycget $i -variable]
+                    set option [expr {$type eq {radiobutton} ? {-value} : {-onvalue}}]
+                    set value [$model entrycget $i $option]
+                    dict set row selected [expr {[uplevel #0 [list info exists $var]] &&
+                            [uplevel #0 [list set $var]] eq $value}]
+                }
+            }
+            lappend result $row
+        }
+        return $result
+    }
+
+    proc Invoke {session args} {
+        # Dismiss the popup before invoking the enabled action, preserving ordinary recording.
+        #  path - Nonempty list of labels or #index selectors ending at an action.
+        set opts [Parse {menu invoke} {Invoke a menu action by exact path} {
+            {path -type list -help {Cascade labels followed by an action}}
+        } $args]
+        set path [dict get $opts path]
+        if {![llength $path]} {
+            error {Expected a nonempty action path}
+        }
+        set model [Resolve $session [lrange $path 0 end-1]]
+        set index [Index $model [lindex $path end]]
+        if {[$model type $index] ni {command checkbutton radiobutton} ||
+                [$model entrycget $index -state] eq {disabled}} {
+            error {Expected an enabled menu action}
+        }
+        ::ttkmenu::unpost
+        return [$model invoke $index]
+    }
+
+    proc Close {session args} {
+        # Dismiss the session popup and all cascades.
+        Parse {menu close} {Close the open menu} {} $args
+        if {[Root $session] ne {}} {
+            ::ttkmenu::unpost
+        }
+        return
     }
 }

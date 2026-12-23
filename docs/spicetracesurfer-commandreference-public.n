@@ -37,11 +37,15 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBconsole clear\fP
 .br
+\fBconsole complete\fP \fI?kind?\fP
+.br
 \fBconsole configure\fP \fI?-option?\fP
 .br
 \fBconsole configure\fP \fI?-option value \&.\&.\&.?\fP
 .br
 \fBconsole copy\fP
+.br
+\fBconsole cursor\fP \fI?index?\fP
 .br
 \fBconsole cut\fP
 .br
@@ -75,11 +79,15 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBconsole searchhistory\fP \fItext ?-direction previous|next?\fP
 .br
+\fBconsole see\fP \fIindex\fP
+.br
 \fBconsole select\fP \fI?all|none|first last?\fP
 .br
 \fBconsole submit\fP
 .br
 \fBconsole text\fP
+.br
+\fBconsole yview\fP \fI?moveto fraction|scroll count units|pages?\fP
 .br
 \fBconsole zoom\fP \fI?size?\fP
 .br
@@ -104,6 +112,10 @@ commandReference::public - Commands in namespace commandReference::public
 \fBdata columns\fP \fI?order?\fP
 .br
 \fBdata copy\fP
+.br
+\fBdata dragcancel\fP
+.br
+\fBdata draginfo\fP
 .br
 \fBdata editname\fP \fIsource\fP
 .br
@@ -147,6 +159,10 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdialog accept\fP
 .br
+\fBdialog activate\fP \fIkey\fP
+.br
+\fBdialog active\fP
+.br
 \fBdialog cancel\fP
 .br
 \fBdialog choices\fP
@@ -167,13 +183,33 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdialog representationfilter\fP \fI?pattern?\fP
 .br
+\fBdialog see\fP \fIkey\fP
+.br
 \fBdialog select\fP \fIkey\fP
 .br
 \fBdialog selectall\fP
 .br
 \fBdialog toggle\fP \fIkey\fP
 .br
+\fBdialog view\fP \fIaxis ?moveto fraction|scroll count units|pages?\fP
+.br
 \fBdialog visible\fP
+.br
+\fBdropdown\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBdropdown -help\fP
+.br
+\fBdropdown accept\fP
+.br
+\fBdropdown close\fP
+.br
+\fBdropdown info\fP
+.br
+\fBdropdown post\fP \fIpreference -option switch\fP
+.br
+\fBdropdown post\fP \fIproperty|dialog|representation\fP
+.br
+\fBdropdown step\fP \fIdirection\fP
 .br
 \fBelement\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -206,6 +242,28 @@ commandReference::public - Commands in namespace commandReference::public
 \fBelement selected\fP \fIplot\fP
 .br
 \fBelement show\fP \fIplot ?-elements names?\fP
+.br
+\fBmenu\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBmenu -help\fP
+.br
+\fBmenu close\fP
+.br
+\fBmenu entries\fP \fI?path?\fP
+.br
+\fBmenu invoke\fP \fIpath\fP
+.br
+\fBmenu post\fP \fImain -section File|View|Record\fP
+.br
+\fBmenu post\fP \fIconsole\fP
+.br
+\fBmenu post\fP \fIdata -path path\fP
+.br
+\fBmenu post\fP \fIplot -plot title -x x -y y\fP
+.br
+\fBmenu post\fP \fIaddpane -plot title\fP
+.br
+\fBmenu posted\fP
 .br
 \fBpanel\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -383,6 +441,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession evaluate\fP \fIscript\fP
 .br
+\fBsession focus\fP
+.br
 \fBsession geometry\fP \fI?geometry?\fP
 .br
 \fBsession inspector\fP \fI?page?\fP
@@ -477,6 +537,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtrack configure\fP \fIplot track option value ?option value \&.\&.\&.?\fP
 .br
+\fBtrack identify\fP \fIplot x y\fP
+.br
 \fBtrack info\fP \fIplot track\fP
 .br
 \fBtrack list\fP \fIplot\fP
@@ -484,6 +546,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBtrack remove\fP \fIplot track\fP
 .br
 \fBtrack sashpos\fP \fIplot track ?position?\fP
+.br
+\fBtrack separator\fP \fIplot x y\fP
 .br
 \fBtrack view\fP \fIplot ?moveto fraction|scroll count units|pages?\fP
 .br
@@ -927,11 +991,17 @@ Discard pending input\&.
 \fIclear\fP
 Clear the transcript and retain pending input\&.
 .TP
+\fIcomplete\fP
+Apply TkCon completion at the insertion point and return the draft\&.
+.TP
 \fIconfigure\fP
 Query or edit the embedded console's Prefs menu settings\&.
 .TP
 \fIcopy\fP
 Copy selected text\&.
+.TP
+\fIcursor\fP
+Read or move the insertion point within the editable draft\&.
 .TP
 \fIcut\fP
 Cut selected input or copy protected output\&.
@@ -981,6 +1051,9 @@ Choose a console transcript destination\&.
 \fIsearchhistory\fP
 Search history by literal substring and return matching input\&.
 .TP
+\fIsee\fP
+Reveal a Tk text index without moving the insertion cursor\&.
+.TP
 \fIselect\fP
 Query or change the console text selection\&.
 .TP
@@ -989,6 +1062,9 @@ Submit pending input through TkCon in the active context\&.
 .TP
 \fItext\fP
 Return the complete transcript including pending input\&.
+.TP
+\fIyview\fP
+Inspect or scroll the console viewport\&.
 .TP
 \fIzoom\fP
 Read or adjust the local TkCon font size\&.
@@ -1046,6 +1122,23 @@ Clear the transcript and retain pending input\&.
 .RE
 .PP
 .RS -4n
+\fBconsole complete\fR (::commandReference::public)
+.RE
+.PP
+Apply TkCon completion at the insertion point and return the draft\&.
+.RS 4n
+\fBconsole complete\fP \fI?kind?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Auto, command, variable or file\&.
+.RE
+.PP
+.RS -4n
 \fBconsole configure\fR (::commandReference::public)
 .RE
 .PP
@@ -1097,6 +1190,23 @@ Copy selected text\&.
 .RS 4n
 \fBconsole copy\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBconsole cursor\fR (::commandReference::public)
+.RE
+.PP
+Read or move the insertion point within the editable draft\&.
+.RS 4n
+\fBconsole cursor\fP \fI?index?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Optional Tk text index\&. The draft begins at limit\&.
 .RE
 .PP
 .RS -4n
@@ -1344,6 +1454,23 @@ Search direction\&.
 .RE
 .PP
 .RS -4n
+\fBconsole see\fR (::commandReference::public)
+.RE
+.PP
+Reveal a Tk text index without moving the insertion cursor\&.
+.RS 4n
+\fBconsole see\fP \fIindex\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Text index, including insert or end\&.
+.RE
+.PP
+.RS -4n
 \fBconsole select\fR (::commandReference::public)
 .RE
 .PP
@@ -1381,6 +1508,29 @@ Return the complete transcript including pending input\&.
 .RS 4n
 \fBconsole text\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBconsole yview\fR (::commandReference::public)
+.RE
+.PP
+Inspect or scroll the console viewport\&.
+.RS 4n
+\fBconsole yview\fP \fI?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Optional moveto or scroll\&.
+.TP
+amount
+Fraction or signed count\&.
+.TP
+units
+Units or pages for scroll\&.
 .RE
 .PP
 .RS -4n
@@ -1443,6 +1593,12 @@ Read or replace the visible tree columns in display order\&.
 .TP
 \fIcopy\fP
 Copy selected rows in visible column order using Tk clipboard formatting\&.
+.TP
+\fIdragcancel\fP
+Cancel a pending press or drag and restore the tree cursor\&.
+.TP
+\fIdraginfo\fP
+Return state, item path, destination plot and track, or empty when idle\&.
 .TP
 \fIeditname\fP
 Open the source name editor\&. Acceptance uses the normal data rename recording path\&.
@@ -1700,6 +1856,26 @@ The visible column names in order\&.
 Copy selected rows in visible column order using Tk clipboard formatting\&.
 .RS 4n
 \fBdata copy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBdata dragcancel\fR (::commandReference::public)
+.RE
+.PP
+Cancel a pending press or drag and restore the tree cursor\&.
+.RS 4n
+\fBdata dragcancel\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBdata draginfo\fR (::commandReference::public)
+.RE
+.PP
+Return state, item path, destination plot and track, or empty when idle\&.
+.RS 4n
+\fBdata draginfo\fP
 .br
 .RE
 .PP
@@ -2114,6 +2290,12 @@ List the operations available in this command group\&.
 \fIaccept\fP
 Submit the current draft through the OK callback\&.
 .TP
+\fIactivate\fP
+Reveal and activate a visible choice without selecting it\&.
+.TP
+\fIactive\fP
+Return the active selection-list key independently of the selection\&.
+.TP
 \fIcancel\fP
 Close the active application form without invoking the callback\&.
 .TP
@@ -2144,6 +2326,9 @@ List matches in the enabled representation dropdown without opening it\&.
 \fIrepresentationfilter\fP
 Read or change the enabled representation filter without staging a choice\&.
 .TP
+\fIsee\fP
+Scroll to a visible choice without activating it\&.
+.TP
 \fIselect\fP
 Replace the selection with one choice\&.
 .TP
@@ -2152,6 +2337,9 @@ Select all visible choices on a multiple-selection form\&.
 .TP
 \fItoggle\fP
 Toggle a choice\&. Adding a key in single-selection mode replaces the previous one\&.
+.TP
+\fIview\fP
+Inspect or scroll the selection list\&.
 .TP
 \fIvisible\fP
 Read the filtered subset of dialog choices\&.
@@ -2191,6 +2379,33 @@ Submit the current draft through the OK callback\&.
 \fBReturn value\fR
 .PP
 An empty string on success\&. Validation errors leave the form open\&.
+.PP
+.RS -4n
+\fBdialog activate\fR (::commandReference::public)
+.RE
+.PP
+Reveal and activate a visible choice without selecting it\&.
+.RS 4n
+\fBdialog activate\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Public choice key\&.
+.RE
+.PP
+.RS -4n
+\fBdialog active\fR (::commandReference::public)
+.RE
+.PP
+Return the active selection-list key independently of the selection\&.
+.RS 4n
+\fBdialog active\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBdialog cancel\fR (::commandReference::public)
@@ -2369,6 +2584,23 @@ Optional case-insensitive substring or wildcard pattern\&. Empty restores all va
 The current pattern, independent of the main selection filter\&.
 .PP
 .RS -4n
+\fBdialog see\fR (::commandReference::public)
+.RE
+.PP
+Scroll to a visible choice without activating it\&.
+.RS 4n
+\fBdialog see\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Public choice key\&.
+.RE
+.PP
+.RS -4n
 \fBdialog select\fR (::commandReference::public)
 .RE
 .PP
@@ -2425,6 +2657,32 @@ Literal key from dialog choices\&.
 Selected keys in display order\&.
 .PP
 .RS -4n
+\fBdialog view\fR (::commandReference::public)
+.RE
+.PP
+Inspect or scroll the selection list\&.
+.RS 4n
+\fBdialog view\fP \fIaxis ?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+X or y\&.
+.TP
+operation
+Optional moveto or scroll\&.
+.TP
+amount
+Fraction or signed count\&.
+.TP
+units
+Units or pages for scroll\&.
+.RE
+.PP
+.RS -4n
 \fBdialog visible\fR (::commandReference::public)
 .RE
 .PP
@@ -2437,6 +2695,136 @@ Read the filtered subset of dialog choices\&.
 \fBReturn value\fR
 .PP
 Ordered dictionary of matching keys and labels\&.
+.PP
+.RS -4n
+\fBdropdown\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBdropdown\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIaccept\fP
+Commit the candidate through the editor's normal selection binding\&.
+.TP
+\fIclose\fP
+Dismiss the list and keep the original draft\&.
+.TP
+\fIinfo\fP
+Return the open dropdown's filter and candidate (original zero-based index and label)\&.
+.TP
+\fIpost\fP
+Open a visible choice editor\&. Select the preference page or start property editing first\&.
+.TP
+\fIstep\fP
+Highlight a visible neighbour without committing the draft\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBdropdown -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBdropdown -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBdropdown accept\fR (::commandReference::public)
+.RE
+.PP
+Commit the candidate through the editor's normal selection binding\&.
+.RS 4n
+\fBdropdown accept\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBdropdown close\fR (::commandReference::public)
+.RE
+.PP
+Dismiss the list and keep the original draft\&.
+.RS 4n
+\fBdropdown close\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBdropdown info\fR (::commandReference::public)
+.RE
+.PP
+Return the open dropdown's filter and candidate (original zero-based index and label)\&.
+.RS 4n
+\fBdropdown info\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Empty when closed\&. A missing candidate is an empty dictionary\&.
+.PP
+.RS -4n
+\fBdropdown post\fR (::commandReference::public)
+.RE
+.PP
+Open a visible choice editor\&. Select the preference page or start property editing first\&.
+.RS 4n
+\fBdropdown post\fP \fIpreference -option switch\fP
+.br
+\fBdropdown post\fP \fIproperty|dialog|representation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Preference, property, dialog or representation\&.
+.TP
+-option name
+Preference switch, required only for preference\&.
+.RE
+.PP
+.RS -4n
+\fBdropdown step\fR (::commandReference::public)
+.RE
+.PP
+Highlight a visible neighbour without committing the draft\&.
+.RS 4n
+\fBdropdown step\fP \fIdirection\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+direction
+Next or previous\&.
+.RE
 .PP
 .RS -4n
 \fBelement\fR (::commandReference::public)
@@ -2931,6 +3319,157 @@ Visible elements keep their selection state\&. An explicit empty list changes no
 \fBReturn value\fR
 .PP
 The element names that changed\&.
+.PP
+.RS -4n
+\fBmenu\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBmenu\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIclose\fP
+Dismiss the session popup and all cascades\&.
+.TP
+\fIentries\fP
+List index, type, label, state and selected flag for each menu row\&.
+.TP
+\fIinvoke\fP
+Dismiss the popup before invoking the enabled action, preserving ordinary recording\&.
+.TP
+\fIpost\fP
+Open an application menu without waiting for dismissal\&.
+.TP
+\fIposted\fP
+Report whether a session menu is open\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBmenu -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBmenu -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBmenu close\fR (::commandReference::public)
+.RE
+.PP
+Dismiss the session popup and all cascades\&.
+.RS 4n
+\fBmenu close\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBmenu entries\fR (::commandReference::public)
+.RE
+.PP
+List index, type, label, state and selected flag for each menu row\&.
+.RS 4n
+\fBmenu entries\fP \fI?path?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Optional list of cascade labels or #index selectors\&.
+.RE
+.PP
+.RS -4n
+\fBmenu invoke\fR (::commandReference::public)
+.RE
+.PP
+Dismiss the popup before invoking the enabled action, preserving ordinary recording\&.
+.RS 4n
+\fBmenu invoke\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Nonempty list of labels or #index selectors ending at an action\&.
+.RE
+.PP
+.RS -4n
+\fBmenu post\fR (::commandReference::public)
+.RE
+.PP
+Open an application menu without waiting for dismissal\&.
+.RS 4n
+\fBmenu post\fP \fImain -section File|View|Record\fP
+.br
+\fBmenu post\fP \fIconsole\fP
+.br
+\fBmenu post\fP \fIdata -path path\fP
+.br
+\fBmenu post\fP \fIplot -plot title -x x -y y\fP
+.br
+\fBmenu post\fP \fIaddpane -plot title\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Main, console, data, plot or addpane\&.
+.TP
+-path list
+Public data path for data\&.
+.TP
+-plot title
+Plot name for plot or addpane\&.
+.TP
+-section name
+File, View or Record for main\&.
+.TP
+-x pixel
+Graph-local click X for plot\&.
+.TP
+-y pixel
+Graph-local click Y for plot\&.
+.RE
+.PP
+.RS -4n
+\fBmenu posted\fR (::commandReference::public)
+.RE
+.PP
+Report whether a session menu is open\&.
+.RS 4n
+\fBmenu posted\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBpanel\fR (::commandReference::public)
@@ -5112,6 +5651,9 @@ Reveal the pinned sheet and start editing a writable field\&.
 \fIevaluate\fP
 Run a synchronous calculation without changing the console context\&.
 .TP
+\fIfocus\fP
+Inspect keyboard focus without transferring it\&. Return control, class, panel and plot\&.
+.TP
 \fIgeometry\fP
 Read or request the main window geometry without changing startup preferences\&.
 .TP
@@ -5391,6 +5933,16 @@ publications survive errors\&. Use braces to defer command substitution to the e
 \fBReturn value\fR
 .PP
 The script result\&.
+.PP
+.RS -4n
+\fBsession focus\fR (::commandReference::public)
+.RE
+.PP
+Inspect keyboard focus without transferring it\&. Return control, class, panel and plot\&.
+.RS 4n
+\fBsession focus\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBsession geometry\fR (::commandReference::public)
@@ -6391,6 +6943,9 @@ Read the visible part of a track in widget coordinates\&.
 \fIconfigure\fP
 Read or edit the sizing of one track without changing graph preference inheritance\&.
 .TP
+\fIidentify\fP
+Return the track at graph-local pixels, including data within the resize handle\&.
+.TP
 \fIinfo\fP
 Read track properties\&.
 .TP
@@ -6402,6 +6957,9 @@ Remove a track and its plotted waveforms\&.
 .TP
 \fIsashpos\fP
 Read or move the separator following a track\&. Recording captures the resulting sizes\&.
+.TP
+\fIseparator\fP
+Identify the track preceding a divider or its extended resize handle\&.
 .TP
 \fIview\fP
 Inspect or scroll the track stack without changing data ranges or navigation history\&.
@@ -6519,6 +7077,29 @@ Relative share of spare space in fit mode\&.
 A dictionary of settings, one setting or an empty string after an edit\&.
 .PP
 .RS -4n
+\fBtrack identify\fR (::commandReference::public)
+.RE
+.PP
+Return the track at graph-local pixels, including data within the resize handle\&.
+.RS 4n
+\fBtrack identify\fP \fIplot x y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+x
+Horizontal pixel\&.
+.TP
+y
+Vertical pixel\&.
+.RE
+.PP
+.RS -4n
 \fBtrack info\fR (::commandReference::public)
 .RE
 .PP
@@ -6623,6 +7204,29 @@ Optional widget coordinate in pixels along the stacking direction\&.
 \fBReturn value\fR
 .PP
 The actual separator position after clamping\&.
+.PP
+.RS -4n
+\fBtrack separator\fR (::commandReference::public)
+.RE
+.PP
+Identify the track preceding a divider or its extended resize handle\&.
+.RS 4n
+\fBtrack separator\fP \fIplot x y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+x
+Horizontal pixel\&.
+.TP
+y
+Vertical pixel\&.
+.RE
 .PP
 .RS -4n
 \fBtrack view\fR (::commandReference::public)

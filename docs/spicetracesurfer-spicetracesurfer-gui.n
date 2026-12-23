@@ -5,6 +5,8 @@
 .SH NAME
 spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .SH SYNOPSIS
+\fBPresentMenu\fP \fImenu X Y ?args?\fP
+.br
 \fBTraceDisplayName\fP \fItrace format\fP
 .br
 \fBTraceLabel\fP \fItrace format\fP
@@ -102,6 +104,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBFILTERCOMBOBOXOBJ destroy\fP
 .br
 \fBFILTERCOMBOBOXOBJ accept\fP
+.br
+\fBFILTERCOMBOBOXOBJ candidate\fP
 .br
 \fBFILTERCOMBOBOXOBJ cget\fP \fIoption\fP
 .br
@@ -213,7 +217,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBMODALDIALOGOBJ draft\fP \fIvalue\fP
 .br
+\fBMODALDIALOGOBJ Dropdown\fP \fItarget\fP
+.br
 \fBMODALDIALOGOBJ filter\fP \fI?args?\fP
+.br
+\fBMODALDIALOGOBJ NavigateList\fP \fIoperation ?args?\fP
 .br
 \fBMODALDIALOGOBJ remember\fP \fI?args?\fP
 .br
@@ -725,6 +733,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ destroy\fP
 .br
+\fBSESSIONOBJ DragInfo\fP
+.br
 \fBSESSIONOBJ EditAxis\fP \fItrace\fP
 .br
 \fBSESSIONOBJ EditName\fP \fIitem\fP
@@ -1069,6 +1079,89 @@ prefs set -plotGrid on updates following plots\&. plot configure $scope -plotgri
 .TP
 \(bu
 axis list, track list and element list take a plot title\&. Supply a local name as the next argument to the corresponding info operation\&. view get returns a dictionary accepted by view set\&. Navigation shares history with the toolbar\&. Use plot export for file output\&.
+.SS "INSPECTING AND OPERATING THE INTERFACE"
+.PP
+Use the public commands to exercise a workflow without generating pointer events\&.
+Tests of actual bindings should still send the event\&. A menu or dropdown command is
+transient\&. When its callback makes a change, the normal action records that change once\&.
+For example, invoking \fBHide\fP records element hide and omits menu navigation\&.
+Within ::app, use ::menu to create a native Tk menu\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────┬─────────────────────────────────┬────────────────────────────────────────┐
+│ Surface          │ Inspect                         │ Operate                                │
+├──────────────────┼─────────────────────────────────┼────────────────────────────────────────┤
+│ Keyboard         │ session focus                   │ data activate, panel focus, plot focus │
+│ Tree drag        │ data draginfo                   │ data dragcancel                        │
+│ Cartesian tracks │ track identify, track separator │ track sashpos, track view              │
+│ Popup menu       │ menu posted, menu entries       │ menu post, menu invoke, menu close     │
+│ Choice editor    │ dropdown info                   │ dropdown post, step, accept, close     │
+│ Selection list   │ dialog active, dialog view      │ dialog activate, dialog see            │
+│ Console          │ console cursor, console yview   │ console see, console complete          │
+└──────────────────┴─────────────────────────────────┴────────────────────────────────────────┘
+.fi
+.RE
+.PP
+\fBMenus\&.\fP Post a visible target, then pass a Tcl list of exact labels to inspect a
+submenu or invoke an action\&. A row dictionary contains index, type, label, state
+and selected\&. Use a zero-based selector such as #3 for duplicate labels\&. Read
+indices afresh after a change\&. Lazy submenus rebuild on access\&. Disabled actions and
+cascades cannot be invoked\&. Posting returns immediately on Windows too\&. Invoking a
+command can still open a blocking native file chooser or export form\&.
+.PP
+.RS 4n
+.nf
+menu post main -section View
+set rows [menu entries]
+menu close
+menu post console
+menu close
+set source [lindex [data list] 0]
+data see [list $source]
+menu post data -path [list $source]
+menu invoke Properties\&.\&.\&.
+set plot [lindex [plot list -tab [tab current]] 0]
+menu post addpane -plot $plot
+menu close
+menu post plot -plot $plot -x 100 -y 100
+set choices [menu entries {Axes {Y axes}}]
+menu close
+.fi
+.RE
+.PP
+Use graph-local integer pixels for menu post plot, track identify and
+track separator\&. The latter returns the preceding track at a resize handle\&.
+A handle can overlap data, so both queries can return a track at one point\&.
+The actual gap has no data owner\&. Axis inversion swaps the stacking direction\&.
+data draginfo reports a pending press or active drag using the trace path and
+destination names\&. Cancelling restores the previous cursor without adding a trace\&.
+.PP
+\fBChoice editors\&.\fP Open a visible field with dropdown post preference -option -theme,
+dropdown post property, dropdown post dialog (RAW dialect) or
+dropdown post representation\&. One popup owns the grab\&. Its candidate includes
+the original zero-based index and display label\&. Stepping changes only the highlight\&.
+Acceptance uses the same selection binding as a click\&. A property can commit immediately,
+while preferences and dialogs still require their own Apply or OK action\&.
+.PP
+.RS 4n
+.nf
+prefs show
+prefs page appearance
+prefs filter -theme dark
+dropdown post preference -option -theme
+set candidate [dict get [dropdown info] candidate]
+dropdown accept
+prefs hide
+.fi
+.RE
+.PP
+On a selection form, dialog activate moves the active row independently of
+dialog select\&. Both dialog activate and dialog see expect a visible key\&.
+Use dialog view y scroll 1 pages to scroll vertically\&. The console accepts Tk
+text indices\&. For scripts driving the idle input, console cursor limit moves to
+the start of the draft\&. Use console complete with auto, command, variable
+or file to apply TkCon completion at the insertion point\&.
 .SS "WINDOW GEOMETRY AND STATE"
 .PP
 .RS 4n
@@ -3380,6 +3473,32 @@ the source trace and its vectors available for reuse\&.
 .SH COMMANDS
 .PP
 .RS -4n
+\fBPresentMenu\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Present an application menu without blocking the calling script on Windows\&.
+.RS 4n
+\fBPresentMenu\fP \fImenu X Y ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Tk menu model\&.
+.TP
+X
+Root X coordinate\&.
+.TP
+Y
+Root Y coordinate\&.
+.TP
+args
+Presenter options including the owner's dismissal callback\&.
+.RE
+.PP
+.RS -4n
 \fBTraceDisplayName\fR (::spicetracesurfer::gui)
 .RE
 .PP
@@ -4290,6 +4409,9 @@ Destructor for the class\&.
 accept
 Accept the highlighted match, if any\&.
 .TP
+candidate
+Return the highlighted original index and label without committing a choice\&.
+.TP
 cget
 Return the public variable name or the native ttk option\&.
 .TP
@@ -4402,6 +4524,16 @@ Release the variable trace and grab when the owner removes its editor\&.
 Accept the highlighted match, if any\&.
 .RS 4n
 \fBFILTERCOMBOBOXOBJ accept\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBcandidate\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Return the highlighted original index and label without committing a choice\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ candidate\fP
 .br
 .RE
 .PP
@@ -5185,8 +5317,14 @@ Return public form metadata and the current draft without changing focus\&.
 draft
 Replace the live draft without invoking the application callback\&.
 .TP
+Dropdown
+Resolve a standalone choice or the representation editor on a selection form\&.
+.TP
 filter
 Read or change a selection filter without changing the draft\&.
+.TP
+NavigateList
+Move within visible choices without changing the selected keys\&.
 .TP
 remember
 Inspect or toggle the optional checkbox independently of the selected value\&.
@@ -5405,6 +5543,23 @@ Literal text, one choice value or a list of selection keys\&.
 The new text or selected keys in display order\&.
 .PP
 .RS -4n
+\fBDropdown\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Resolve a standalone choice or the representation editor on a selection form\&.
+.RS 4n
+\fBMODALDIALOGOBJ Dropdown\fP \fItarget\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Dialog or representation\&.
+.RE
+.PP
+.RS -4n
 \fBfilter\fR (::spicetracesurfer::gui::ModalDialog)
 .RE
 .PP
@@ -5419,6 +5574,26 @@ Read or change a selection filter without changing the draft\&.
 .TP
 args
 Optional pattern\&.
+.RE
+.PP
+.RS -4n
+\fBNavigateList\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Move within visible choices without changing the selected keys\&.
+.RS 4n
+\fBMODALDIALOGOBJ NavigateList\fP \fIoperation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Active, activate, see or view\&.
+.TP
+args
+Public key or validated viewport arguments\&.
 .RE
 .PP
 .RS -4n
@@ -10528,6 +10703,9 @@ Post the menu for the source, RAW plot or trace under the pointer\&.
 destroy
 Keep the evaluator and its result source alive until the running script returns\&.
 .TP
+DragInfo
+Describe the current tree drag using replayable names instead of object paths\&.
+.TP
 EditAxis
 Offer plain paths and a separate projection selector for complex candidates\&.
 .TP
@@ -11365,6 +11543,16 @@ Event dictionary with item, tags, X and Y fields\&.
 Keep the evaluator and its result source alive until the running script returns\&.
 .RS 4n
 \fBSESSIONOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBDragInfo\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Describe the current tree drag using replayable names instead of object paths\&.
+.RS 4n
+\fBSESSIONOBJ DragInfo\fP
 .br
 .RE
 .PP

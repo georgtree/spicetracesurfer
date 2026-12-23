@@ -134,6 +134,80 @@ namespace eval ::spicetracesurfer::gui {
           argument to the corresponding `info` operation. `view get` returns a dictionary accepted by
           `view set`. Navigation shares history with the toolbar. Use `plot export` for file output.
 
+        ### Inspecting and operating the interface
+
+        Use the public commands to exercise a workflow without generating pointer events.
+        Tests of actual bindings should still send the event. A menu or dropdown command is
+        transient. When its callback makes a change, the normal action records that change once.
+        For example, invoking **Hide** records `element hide` and omits menu navigation.
+        Within `::app`, use `::menu` to create a native Tk menu.
+
+        | Surface            | Inspect                               | Operate                                      |
+        |--------------------|---------------------------------------|----------------------------------------------|
+        | Keyboard           | `session focus`                       | `data activate`, `panel focus`, `plot focus` |
+        | Tree drag          | `data draginfo`                       | `data dragcancel`                            |
+        | Cartesian tracks   | `track identify`, `track separator`   | `track sashpos`, `track view`                |
+        | Popup menu         | `menu posted`, `menu entries`         | `menu post`, `menu invoke`, `menu close`     |
+        | Choice editor      | `dropdown info`                       | `dropdown post`, `step`, `accept`, `close`   |
+        | Selection list     | `dialog active`, `dialog view`        | `dialog activate`, `dialog see`              |
+        | Console            | `console cursor`, `console yview`     | `console see`, `console complete`            |
+
+        **Menus.** Post a visible target, then pass a Tcl list of exact labels to inspect a
+        submenu or invoke an action. A row dictionary contains `index`, `type`, `label`, `state`
+        and `selected`. Use a zero-based selector such as `#3` for duplicate labels. Read
+        indices afresh after a change. Lazy submenus rebuild on access. Disabled actions and
+        cascades cannot be invoked. Posting returns immediately on Windows too. Invoking a
+        command can still open a blocking native file chooser or export form.
+
+        ```tcl
+        menu post main -section View
+        set rows [menu entries]
+        menu close
+        menu post console
+        menu close
+        set source [lindex [data list] 0]
+        data see [list $source]
+        menu post data -path [list $source]
+        menu invoke Properties...
+        set plot [lindex [plot list -tab [tab current]] 0]
+        menu post addpane -plot $plot
+        menu close
+        menu post plot -plot $plot -x 100 -y 100
+        set choices [menu entries {Axes {Y axes}}]
+        menu close
+        ```
+
+        Use graph-local integer pixels for `menu post plot`, `track identify` and
+        `track separator`. The latter returns the preceding track at a resize handle.
+        A handle can overlap data, so both queries can return a track at one point.
+        The actual gap has no data owner. Axis inversion swaps the stacking direction.
+        `data draginfo` reports a pending press or active drag using the trace path and
+        destination names. Cancelling restores the previous cursor without adding a trace.
+
+        **Choice editors.** Open a visible field with `dropdown post preference -option -theme`,
+        `dropdown post property`, `dropdown post dialog` (RAW dialect) or
+        `dropdown post representation`. One popup owns the grab. Its candidate includes
+        the original zero-based index and display label. Stepping changes only the highlight.
+        Acceptance uses the same selection binding as a click. A property can commit immediately,
+        while preferences and dialogs still require their own Apply or OK action.
+
+        ```tcl
+        prefs show
+        prefs page appearance
+        prefs filter -theme dark
+        dropdown post preference -option -theme
+        set candidate [dict get [dropdown info] candidate]
+        dropdown accept
+        prefs hide
+        ```
+
+        On a selection form, `dialog activate` moves the active row independently of
+        `dialog select`. Both `dialog activate` and `dialog see` expect a visible key.
+        Use `dialog view y scroll 1 pages` to scroll vertically. The console accepts Tk
+        text indices. For scripts driving the idle input, `console cursor limit` moves to
+        the start of the draft. Use `console complete` with `auto`, `command`, `variable`
+        or `file` to apply TkCon completion at the insertion point.
+
         ### Window geometry and state
 
         | Window           | Geometry command                 | State command              |
@@ -2242,6 +2316,15 @@ namespace eval ::spicetracesurfer::gui {
 source [file join [file dirname [info script]] guiIcons.tcl]
 source [file join [file dirname [info script]] guiCommands.tcl]
 
+proc ::spicetracesurfer::gui::PresentMenu {menu X Y args} {
+    # Present an application menu without blocking the calling script on Windows.
+    #  menu - Tk menu model.
+    #  X - Root X coordinate.
+    #  Y - Root Y coordinate.
+    #  args - Presenter options including the owner's dismissal callback.
+    return [::ttkmenu::popup $menu $X $Y {*}$args -wait false]
+}
+
 proc ::spicetracesurfer::gui::TraceLabel {trace format} {
     # Format the current trace hierarchy without parsing names or existing labels.
     # trace - Trace object command.
@@ -3124,6 +3207,15 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         # Return whether the live choice list is open.
         return $Posted
     }
+    method candidate {} {
+        # Return the highlighted original index and label without committing a choice.
+        set row [$Tree focus]
+        if {!$Posted || $row eq {} || [$Tree item $row -hidden]} {
+            return {}
+        }
+        set index [dict get [$List rows] $row]
+        return [dict create index $index label [lindex [$Input cget -values] $index]]
+    }
     method hasCandidate {} {
         # Opening the list alone must not pin an inherited property on Return.
         return [expr {$Posted && ($Searching || $Navigated)}]
@@ -3501,6 +3593,47 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             dict set choices $id [$Input set $row label]
         }
         return $choices
+    }
+    method Dropdown {target} {
+        # Resolve a standalone choice or the representation editor on a selection form.
+        #  target - dialog or representation.
+        if {$target eq {dialog} && [info exists Choice]} {
+            return $Choice
+        }
+        if {$target eq {representation} && [info exists Representation]} {
+            return $Representation
+        }
+        error "No $target dropdown is available"
+    }
+    method NavigateList {operation args} {
+        # Move within visible choices without changing the selected keys.
+        #  operation - active, activate, see or view.
+        #  args - Public key or validated viewport arguments.
+        if {![info exists RowIds]} {
+            error {Expected a selection dialog}
+        }
+        switch -- $operation {
+            view {
+                lassign $args axis
+                $Input ${axis}view {*}[lrange $args 1 end]
+                return [$Input ${axis}view]
+            }
+            active {
+                return [dict getdef $RowIds [$Input focus] {}]
+            }
+            activate - see {
+                set key [lindex $args 0]
+                if {![dict exists [my visible] $key]} {
+                    error "No visible choice '$key'"
+                }
+                set row [lindex [dict keys $RowIds] [lsearch -exact [dict values $RowIds] $key]]
+                $Input see $row
+                if {$operation eq {activate}} {
+                    $Input focus $row
+                }
+                return
+            }
+        }
     }
     method ChoiceLabels {values} {
         # Map each combobox value to its own display label.
@@ -3935,6 +4068,9 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             error "Preference '$option' has no dropdown"
         }
         set input $Subwidgets(choice,$key)
+        if {[dict exists $opts widget]} {
+            return $input
+        }
         if {[dict exists $opts visible]} {
             return [$input matches]
         }
@@ -4787,7 +4923,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                          -resizeinterval 32 -draghandles true -showstructure true -tabmanagement independent\
                          -tooltips true -lockbuttonmode outer -protectlastpane true\
                          -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1}\
-                         -menupostcommand ::ttkmenu::popup\
+                         -menupostcommand ::spicetracesurfer::gui::PresentMenu\
                          -headeropts {-titlealign left -closeaction hide -buttons {lock dock close} -borderwidth 1\
                                               -relief flat} {*}[dict getdef $options topLayout {}]]
         set manager $WidgetsPaths(topLayout)
@@ -5526,15 +5662,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  data - Event dictionary with `item`, `tags`, `X` and `Y` fields.
         dict with data {}
         if {{source} in $tags} {
-            ttkmenu::popup [my BuildSourceMenu $item] $X $Y
+            ::spicetracesurfer::gui::PresentMenu [my BuildSourceMenu $item] $X $Y
         } elseif {{trace} in $tags} {
-            ttkmenu::popup [my BuildTraceMenu $item] $X $Y
+            ::spicetracesurfer::gui::PresentMenu [my BuildTraceMenu $item] $X $Y
         } elseif {{rawplot} in $tags} {
             set menu $WidgetsPaths(dataPanel).rawMenu
             destroy $menu
             menu $menu -tearoff 0
             $menu add command -label Properties... -command [namespace code [list my RequestProperties rawplot $item]]
-            ttkmenu::popup $menu $X $Y
+            ::spicetracesurfer::gui::PresentMenu $menu $X $Y
         }
     }
     method sourceRenameEnabled {args} {
@@ -6504,6 +6640,28 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 return -code error "unknown drag action '$action'"
             }
         }
+    }
+    method DragInfo {} {
+        # Describe the current tree drag using replayable names instead of object paths.
+        if {$DragState eq {}} {
+            return {}
+        }
+        set result [dict create state [dict get $DragState state] plot {} track {}]
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set item [dict get $DragState item]
+        if {[$tree exists $item]} {
+            dict set result path [::spicetracesurfer::gui::commands::data::ItemPath $tree $item]
+        }
+        lassign [dict getdef $DragState target {}] graph track
+        if {$graph ne {} && [winfo exists $graph]} {
+            set manager [dict get $Managers plot]
+            set id [$manager locate $graph -state {docked floating}]
+            if {$id ne {}} {
+                dict set result plot [$manager header $id -title]
+                dict set result track $track
+            }
+        }
+        return $result
     }
     method FindDropTarget {X Y} {
         # Check the widget under the pointer for the trace drop bindtag.
@@ -7739,6 +7897,9 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         if {$Key eq {} || [lindex [dict get $Rows $Key] 2] eq {text}} {
             error {No choice property is being edited}
         }
+        if {[dict exists $opts widget]} {
+            return $Table.input
+        }
         if {[dict exists $opts visible]} {
             set keys [dict get [my FieldInfo $Key] choices]
             return [lmap index [$Table.input visible] {lindex $keys $index}]
@@ -8851,7 +9012,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 [::splitlayout::splitlayout $frameName.topLayout -draghandles true\
                          -lockbuttonmode outer -protectlastpane true\
                          -panerename true -resizeinterval 8 -tabmanagement independent\
-                         -menupostcommand ::ttkmenu::popup\
+                         -menupostcommand ::spicetracesurfer::gui::PresentMenu\
                          -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1 -focusonclick true}\
                          -headeropts {-titlealign left -borderwidth 1 -relief flat}]
         if {[llength $args]} {
@@ -9566,7 +9727,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             default {error "Unknown plot type '$type': expected graph, polar or smith"}
         }
         set Graphtoolbar [::rbc::graphtoolbar::graphtoolbar $Path.graphtoolbar {*}$factory -controlmode context\
-                                  -interactive -menupostcommand ::ttkmenu::popup]
+                                  -interactive -menupostcommand ::spicetracesurfer::gui::PresentMenu]
         if {$ActionCommand ne {}} {
             # Use the application snapshot writer for literal paths and photo cleanup.
             [$Graphtoolbar subwidget exportMenu] entryconfigure {PNG snapshot...} \
@@ -10264,7 +10425,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 -state [expr {$track eq {} ? {disabled} : {normal}}]
         $tracks add command -label {Remove track} -command [namespace code [list my Action removeTrack $track]]\
                 -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
-        ttkmenu::popup $menu $X $Y {*}$args
+        ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
     }
     ### Axis property inspection
     method PropertyAxes {dimension track} {
@@ -11123,7 +11284,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu entryconfigure $titleIndex -label $title
         dict for {index requirement} $requirements {
             lassign $requirement number graphtype method
-            if {[my configure -type] in $graphtype} {
+            if {$method in {ChangeElementsX MoveElementsToPlot MoveElementsToTrack ExportElements}} {
+                # Reserved entries have no action yet.
+                set enabled false
+            } elseif {[my configure -type] in $graphtype} {
                 if {[string index $number end] eq {+}} {
                     set enabled [expr {$count >= [string range $number 0 end-1]}]
                 } else {
