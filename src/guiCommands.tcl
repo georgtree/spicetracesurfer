@@ -243,7 +243,9 @@ namespace eval ::spicetracesurfer::gui::commands {
         } else {
             set values [${group}::Info $session {*}$address]
             if {$group eq {track}} {
-                dict set values legendposition [dict get $values legendpositionpolicy]
+                foreach key {grid legend gridx gridy legendposition} {
+                    dict set values $key [dict get $values ${key}policy]
+                }
             }
             if {$group eq {waveform}} {
                 foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy z0 z0policy} {
@@ -3839,7 +3841,8 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         #
         # Synopsis: plot track
         # Returns: A dictionary with name, yaxes (left), y2axes (right), weight, height, minheight,
-        # the current `legendposition` and `legendpositionpolicy` (`auto` or a pinned anchor).
+        # effective `grid` and `legend` (`on` or `off`), grid axis names `gridx` and `gridy`, and `legendposition`.
+        # Each appearance field also has a `policy` suffix for the requested value, for example `gridypolicy`.
         # Use `track bbox` for the visible rectangle, which can be shorter than the requested height.
         set opts [Parse {track info} {Read track properties} {
             {plot -help {Plot title}}
@@ -3851,17 +3854,21 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         if {$track ni $order} {
             error "Unknown track '$track'"
         }
-        return [dict create name $track legendposition [$w graph track legend $track cget -anchor]\
-                legendpositionpolicy [Call $w TrackLegendPolicy $track] weight [$w graph track cget $track -weight]\
+        return [dict create name $track {*}[Call $w TrackAppearance $track]\
+                weight [$w graph track cget $track -weight]\
                 height [$w graph track cget $track -height] minheight [$w graph track cget $track -minheight]\
                 yaxes [lmap id [$w graph track cget $track -yaxes] {$w axisName $id}]\
                 y2axes [lmap id [$w graph track cget $track -y2axes] {$w axisName $id}]]
     }
 
     proc Configure {session args} {
-        # Read or edit track size and legend placement without changing plot inheritance.
+        # Read or edit track size, grid and local legend without changing plot inheritance.
         #  plot - Cartesian graph title.
         #  track - Local track name.
+        #  -grid mode - Use `on`, `off` or `auto` to follow plot grid visibility.
+        #  -legend mode - Use `on` or `off` to override local legend visibility, or `auto` to follow plot settings.
+        #  -gridx axis - Shared X axis for vertical lines. Use `auto` for the primary X axis.
+        #  -gridy axis - Local Y axis for horizontal lines. Use `auto` for the first left axis.
         #  -legendposition anchor - Use `auto` to follow the plot or pin the legend to `nw`, `n`, `ne`,
         #    `w`, `center`, `e`, `sw`, `s` or `se`. A query returns the policy. Read `track info` for the live anchor.
         #  -weight number - Relative share of spare space in fit mode.
@@ -3871,9 +3878,13 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         # Synopsis: plot track ?option?
         # Synopsis: plot track option value ?option value ...?
         # Returns: A dictionary of settings, one setting or an empty string after an edit.
-        lassign [ParseConfiguration $session {track configure} {Track size and legend} {
+        lassign [ParseConfiguration $session {track configure} {Track settings} {
             {plot -help {Cartesian graph title}}
             {track -help {Track name}}
+            {-grid= -enum {auto on off} -help {Track grid visibility or auto to follow the plot}}
+            {-legend= -enum {auto on off} -help {Local legend visibility or auto to follow the plot}}
+            {-gridx= -help {Shared X axis for grid ticks or auto}}
+            {-gridy= -help {Track Y axis for grid ticks or auto}}
             {-legendposition= -enum {auto nw n ne w center e sw s se} -help {Inside anchor or auto to follow the plot}}
             {-weight= -type double -help {Positive fit weight}}
             {-height= -type integer -help {Scroll height in pixels}}

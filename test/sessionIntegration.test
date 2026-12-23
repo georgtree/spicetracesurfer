@@ -2048,7 +2048,7 @@ test trackProperties-1.1 {clicked track edits record once and replay independent
     lappend result [expr {[dict get $settings -weight] == 2}] [dict get $settings -height] \
             [dict get $settings -minheight] [dict get $settings -legendposition] \
             [::app::track configure $p track1 -legendposition]
-} -cleanup ::app::cleanup -result [list {track {Plot 1} track2} {legendposition weight height minheight yaxes y2axes} \
+} -cleanup ::app::cleanup -result [list {track {Plot 1} track2} {grid legend gridx gridy legendposition weight height minheight yaxes y2axes} \
         {auto nw n ne w center e sw s se} auto 1 1 1 1 [list {track configure {Plot 1} track2 -weight 2} \
         {track configure {Plot 1} track2 -height 340} {track configure {Plot 1} track2 -minheight 45} \
         {track configure {Plot 1} track2 -legendposition sw}] 1 1 340 45 sw auto]
@@ -2099,6 +2099,108 @@ test trackProperties-1.3 {a single track can be inspected and separator movement
     update
     lappend result [expr {[::app::propertyValue height] == [::app::track configure $p track1 -height]}]
 } -cleanup ::app::cleanup -result {1 1 1 1 1}
+
+test trackGrid-1.1 {the track Inspector records public axis names and independent visibility edits} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set id [::app::track add $p]
+    ::app::axis add $p -name Sweep -side top
+    ::app::axis add $p -name {Drain current} -track $id -side right
+    ::app::axis add $p -name Other -track track1
+    ::app::session properties track $p $id
+    ::app::record start
+} -body {
+    set result {}
+    set expected {}
+    foreach {field value} {grid on legend off gridx Sweep gridy {Drain current}} {
+        ::app::session editproperty $field
+        set choices [::app::session propertychoices]
+        lappend result [expr {$value in $choices && {auto} in $choices && {Other} ni $choices}]
+        ::app::session commitproperty $value
+        lappend expected [list track configure $p $id -$field $value]
+    }
+    set edits [::app::record stop]
+    lappend result [expr {$edits eq $expected}] [dict get [::app::plot info $p] inheritpreferences]
+    ::app::track configure $p $id -grid auto -legend auto -gridx auto -gridy auto
+    foreach edit $edits {
+        ::tkcon::EmbeddedEval $edit
+    }
+    ::app::axis rename $p {Drain current} Current -track $id
+    set g [::app::graph]
+    foreach dim {x y} {
+        set axis [$g track grid $id cget -map$dim]
+        lappend result [[::app::plotWindow $p] axisName $axis] [::app::track configure $p $id -grid$dim]
+    }
+    lappend result [catch {::app::axis remove $p Current -track $id}] [catch {::app::axis remove $p Sweep}]
+    ::app::track configure $p $id -gridx auto -gridy auto
+    ::app::axis remove $p Current -track $id
+    ::app::axis remove $p Sweep
+    set info [::app::track info $p $id]
+    lappend result [dict get $info gridx] [dict get $info gridy]
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1 Sweep Sweep Current Current 1 1 x yAuto2}
+
+test trackGrid-1.2 {track pins survive plot changes, auto resumes following and reused names start clean} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set id [::app::track add $p]
+} -body {
+    ::app::track configure $p track1 -gridx x2
+    ::app::track configure $p $id -grid on -legend on
+    set result {}
+    foreach mode {off on off} {
+        ::app::plot configure $p -plotgrid $mode -showplotlegend $mode -tracklegendmode both
+        set info [::app::plot info $p]
+        lappend result [dict get $info visibletrackgrids] [dict get $info visibletracklegends]
+    }
+    ::app::track configure $p $id -grid auto -legend auto
+    set info [::app::track info $p $id]
+    lappend result [dict get $info grid] [dict get $info legend]
+    ::app::track configure $p $id -grid off -legend off
+    ::app::plot configure $p -plotgrid on -showplotlegend true
+    set info [::app::plot info $p]
+    lappend result [dict get $info visibletrackgrids] [dict get $info visibletracklegends]
+    ::app::track remove $p $id
+    set fresh [::app::track add $p]
+    lappend result [::app::track configure $p $fresh -grid] [::app::track configure $p $fresh -legend]
+} -cleanup ::app::cleanup -result {track2 track2 {track1 track2} {track1 track2} track2 track2 off off track1 track1 auto auto}
+
+test trackGrid-1.3 {reject unrelated axes before editing or recording and keep queries silent} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set id [::app::track add $p]
+    ::app::axis add $p -name Other -track track1
+    ::app::record start
+} -body {
+    set before [::app::track configure $p $id]
+    set result {}
+    foreach pair {{-gridx yAuto2} {-gridy x} {-gridy Other} {-gridx unknown} {-legend invalid}} {
+        lappend result [catch {::app::track configure $p $id -grid on -height 400 {*}$pair}]
+    }
+    lappend result [expr {$before eq [::app::track configure $p $id]}] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1 {}}
+
+test trackGrid-1.4 {a grid with an explicit X axis still follows the theme and plot visibility} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [::app::graph]
+    ::app::track configure $p track1 -gridx x2
+} -body {
+    set result {}
+    set colors {}
+    foreach theme {light dark} mode {on off} {
+        ::app::prefs set -theme $theme -plotGrid $mode
+        update
+        set color [$g track grid track1 cget -color]
+        lappend result [expr {$color eq [$g grid cget -color]}] [::app::track configure $p track1 -gridx] \
+                [dict get [::app::track info $p track1] grid]
+        lappend colors $color
+    }
+    lappend result [llength [lsort -unique $colors]]
+} -cleanup ::app::cleanup -result {1 x2 on 1 x2 off 2}
 
 test trackLegend-1.1 {explicit positions survive propagation, insertion, visibility and reset until auto} \
         -constraints displayAvailable -setup {

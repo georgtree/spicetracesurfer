@@ -455,6 +455,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ GraphRendering\fP
 .br
+\fBPLOTWINDOWOBJ GridAxes\fP \fItrack dimension\fP
+.br
 \fBPLOTWINDOWOBJ GridUsesAxis\fP \fIaxis track\fP
 .br
 \fBPLOTWINDOWOBJ hiddenWaveforms\fP
@@ -573,9 +575,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ ToggleWaveformSelection\fP \fIwaveform\fP
 .br
-\fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
+\fBPLOTWINDOWOBJ TrackAppearance\fP \fItrack\fP
 .br
-\fBPLOTWINDOWOBJ TrackLegendPolicy\fP \fItrack\fP
+\fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
 .br
 \fBPLOTWINDOWOBJ trackSizes\fP
 .br
@@ -796,6 +798,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ GetDataSourcesNames\fP \fI?args?\fP
 .br
 \fBSESSIONOBJ GraphAdded\fP \fIdata\fP
+.br
+\fBSESSIONOBJ GridAxisChoices\fP \fIwindow track dimension\fP
 .br
 \fBSESSIONOBJ GuiAction\fP \fIgroup operation ?args?\fP
 .br
@@ -1794,7 +1798,7 @@ containing spaces\&. Only graph labels use middle dots as separators\&.
 │ Trace    │ Calculation name, axis and complex X representation │ trace rename, trace axis                  │
 │ Plot     │ Title, inheritance, legend, grid and label settings │ plot rename, plot inherit, plot configure │
 │ Plot     │ Crosshair mode, closest format and search options   │ view crosshairs                           │
-│ Track    │ Legend position, weight, height and minimum height  │ track configure                           │
+│ Track    │ Grid visibility and axes, local legend and sizing   │ track configure                           │
 │ Waveform │ Legend label, visibility, line and symbol style     │ waveform configure                        │
 │ Waveform │ Selection, shared X axis and track Y axis           │ waveform select, waveform axis            │
 │ Axis     │ Name, title, scale, limits, visibility and ticks    │ axis rename, axis configure               │
@@ -3203,9 +3207,9 @@ for inheritance\&. Read effective settings directly from RBC through plot info\&
 .PP
 \fBGraph visibility and diagnostics\fR
 .PP
-The grid setting default restores the visibility recorded at graph creation\&. Tracks use the
-graph grid until explicitly configured in RBC\&. Changing the graph grid leaves such overrides
-intact\&. For Cartesian graphs, trackLegendMode selects a shared legend (global), local legends
+The grid setting default restores the visibility recorded at graph creation\&. Each track
+inherits grid and local legend visibility independently until explicitly overridden\&.
+For Cartesian graphs, trackLegendMode selects a shared legend (global), local legends
 (perTrack) or both\&. Hiding legends preserves this choice\&. A new track uses the graph's
 current settings, including local edits made while inheritance is disabled\&.
 .PP
@@ -3263,16 +3267,16 @@ directly from RBC\&. These diagnostic fields are omitted from the inspector\&.
 .PP
 .RS 4n
 .nf
-┌─────────────────────────────────┬────────────────────────────┬─────────────────────────────────────────┐
-│ Configured choice               │ Current rendering          │ Meaning                                 │
-├─────────────────────────────────┼────────────────────────────┼─────────────────────────────────────────┤
-│ title, showplottitles           │ displaytitle, titlevisible │ Current text and whether it is nonempty │
-│ renderer                        │ screenrenderer, antialias  │ Live RBC renderer and antialias option  │
-│ plotgrid                        │ gridvisible                │ Graph grid before track overrides       │
-│ showplotlegend                  │ legendvisible              │ Global legend only                      │
-│ tracklegendmode, showplotlegend │ visibletracklegends        │ Tracks showing a local legend, in order │
-│ plotgrid and track overrides    │ visibletrackgrids          │ Tracks showing a grid, in order         │
-└─────────────────────────────────┴────────────────────────────┴─────────────────────────────────────────┘
+┌───────────────────────────────┬────────────────────────────┬─────────────────────────────────────────┐
+│ Configured choice             │ Current rendering          │ Meaning                                 │
+├───────────────────────────────┼────────────────────────────┼─────────────────────────────────────────┤
+│ title, showplottitles         │ displaytitle, titlevisible │ Current text and whether it is nonempty │
+│ renderer                      │ screenrenderer, antialias  │ Live RBC renderer and antialias option  │
+│ plotgrid                      │ gridvisible                │ Graph grid before track overrides       │
+│ showplotlegend                │ legendvisible              │ Global legend only                      │
+│ Legend settings and overrides │ visibletracklegends        │ Tracks showing a local legend, in order │
+│ plotgrid and track overrides  │ visibletrackgrids          │ Tracks showing a grid, in order         │
+└───────────────────────────────┴────────────────────────────┴─────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -3495,9 +3499,11 @@ set anchor [dict get [track info $p $id] legendposition]
 .RE
 .PP
 In this example policy is auto and anchor is nw\&. track info also returns
-legendpositionpolicy for callers reading both values together\&. PlotWindow keeps
-only the names of pinned tracks in TrackLegendOverrides\&. RBC owns the effective
-anchors\&. New tracks start in automatic mode and deletion releases the pin before
+legendpositionpolicy for callers reading both values together\&. PlotWindow stores
+pin flags in TrackOverrides\&. RBC owns the effective anchor, visibility and axis IDs\&.
+The first grid edit creates an RBC grid with a snapshot of the plot defaults\&.
+The localgrid flag identifies these grids for theme changes and visibility updates,
+even after all pins are cleared\&. New tracks start in automatic mode and deletion releases the pin before
 a name can be reused\&. Session records the plot title, track name and chosen policy\&.
 Replaying a placement therefore needs no menu or pointer coordinates\&.
 .SS "TRACK PROPERTIES"
@@ -3512,11 +3518,40 @@ clears the sheet and its draft, even if a new track reuses the name\&.
 ┌─────────────────────┬─────────────────┬─────────────────────────────────────────────────────────────┐
 │ Inspector field     │ Option          │ Effect                                                      │
 ├─────────────────────┼─────────────────┼─────────────────────────────────────────────────────────────┤
+│ Grid visibility     │ -grid           │ Follow the plot (auto), force on or force off\&.              │
+│ Grid X axis         │ -gridx          │ Choose a shared bottom or top X axis by name, or auto\&.      │
+│ Grid Y axis         │ -gridy          │ Choose a left or right Y axis on this track, or auto\&.       │
+│ Legend visibility   │ -legend         │ Follow the plot (auto), force on or force off\&.              │
 │ Legend position     │ -legendposition │ Choose an anchor or auto to follow the plot\&.                │
 │ Fit weight          │ -weight         │ Share of available space after minimum heights in fit mode\&. │
 │ Scroll height (px)  │ -height         │ Requested track height in scroll mode\&.                      │
 │ Minimum height (px) │ -minheight      │ Lower bound in either mode, subject to available space\&.     │
 └─────────────────────┴─────────────────┴─────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+auto follows the plot grid or the combination of showplotlegend and
+tracklegendmode\&. A local on shows the track legend even when the plot hides
+legends\&. It leaves the shared legend unchanged\&. Plot reset preserves individual
+pins\&. Clear each pin with auto to resume inheritance\&.
+.PP
+The X axis supplies vertical grid lines and the Y axis supplies horizontal lines\&.
+auto uses the primary shared X axis and the track's first left Y axis\&. Choosing
+a grid axis leaves waveform mappings and grid visibility unchanged\&. A hidden grid
+still retains its axes\&. Select a different axis before removing one in use\&.
+Renaming an axis updates its public name in queries and the Inspector\&.
+.PP
+track configure reports policies\&. track info reports effective values alongside
+gridpolicy, legendpolicy, gridxpolicy, gridypolicy and legendpositionpolicy\&.
+Inspector commits record the same commands as console edits\&. Queries are silent\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+axis add $p -side right -track track1 -name Current
+track configure $p track1 -grid on -gridy Current -legend off
+set axis [dict get [track info $p track1] gridy]
+track configure $p track1 -grid auto -gridy auto -legend auto
 .fi
 .RE
 .PP
@@ -7428,7 +7463,7 @@ ConfigureAxis
 Apply appearance options and a single undoable range change as one command\&.
 .TP
 ConfigureTrack
-Edit sizing and local legend placement without changing plot inheritance\&.
+Validate grid mappings before changing sizing or local appearance\&.
 .TP
 ConfigureWaveform
 Edit the waveform and normal pen, retaining only names of explicit overrides\&.
@@ -7489,6 +7524,9 @@ Forward an RBC graph operation without altering the inheritance flag\&.
 .TP
 GraphRendering
 Read graph-wide display values without scanning individual tracks when posting a menu\&.
+.TP
+GridAxes
+Return selectable axis names indexed by RBC ID in margin order\&.
 .TP
 GridUsesAxis
 Check the grid mapping even when the grid is hidden\&.
@@ -7769,11 +7807,11 @@ Generate a unique local name without claiming an existing manual name\&.
 ToggleWaveformSelection
 Switch one legend entry between active and normal states\&.
 .TP
+TrackAppearance
+Read effective settings from RBC and distinguish explicit choices from inheritance\&.
+.TP
 TrackAt
 Identify the track under a screen position, accounting for inverted axes\&.
-.TP
-TrackLegendPolicy
-Read a pinned anchor from RBC or return auto for a track following the plot\&.
 .TP
 trackSizes
 Read the sizes used for native separator recording from the owning graph\&.
@@ -8719,7 +8757,7 @@ Parsed editable fields without leading dashes\&.
 \fBConfigureTrack\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Edit sizing and local legend placement without changing plot inheritance\&.
+Validate grid mappings before changing sizing or local appearance\&.
 .RS 4n
 \fBPLOTWINDOWOBJ ConfigureTrack\fP \fItrack options\fP
 .br
@@ -8732,7 +8770,7 @@ track
 Existing track name\&.
 .TP
 options
-Option and value pairs\&. An auto anchor resumes following the plot\&.
+Option and value pairs\&. Each auto value clears just its own pin\&.
 .RE
 .PP
 .RS -4n
@@ -9066,6 +9104,26 @@ Read graph-wide display values without scanning individual tracks when posting a
 .RS 4n
 \fBPLOTWINDOWOBJ GraphRendering\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBGridAxes\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Return selectable axis names indexed by RBC ID in margin order\&.
+.RS 4n
+\fBPLOTWINDOWOBJ GridAxes\fP \fItrack dimension\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Track owning the Y axes\&.
+.TP
+dimension
+Shared x or local y\&.
 .RE
 .PP
 .RS -4n
@@ -10127,6 +10185,23 @@ Graph waveform name\&.
 .RE
 .PP
 .RS -4n
+\fBTrackAppearance\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Read effective settings from RBC and distinguish explicit choices from inheritance\&.
+.RS 4n
+\fBPLOTWINDOWOBJ TrackAppearance\fP \fItrack\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Existing Cartesian track\&.
+.RE
+.PP
+.RS -4n
 \fBTrackAt\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -10149,23 +10224,6 @@ Vertical screen coordinate\&.
 \fBReturn value\fR
 .PP
 The sole track anywhere on the widget, or the track under the pointer\&.
-.PP
-.RS -4n
-\fBTrackLegendPolicy\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Read a pinned anchor from RBC or return auto for a track following the plot\&.
-.RS 4n
-\fBPLOTWINDOWOBJ TrackLegendPolicy\fP \fItrack\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-track
-Existing Cartesian track\&.
-.RE
 .PP
 .RS -4n
 \fBtrackSizes\fR (::spicetracesurfer::gui::PlotWindow)
@@ -11480,6 +11538,9 @@ Collect registered names for the requested source category\&.
 GraphAdded
 Observe a newly populated pane and complete any pending interactive plot addition\&.
 .TP
+GridAxisChoices
+Refresh grid choices when the Inspector opens the picker\&.
+.TP
 GuiAction
 Run a GUI action that needs no local recovery\&. Editors handle rejection themselves\&.
 .TP
@@ -12630,6 +12691,29 @@ PlotsPanelGraphAdded pair containing the splitlayout leaf ID and PlotWindow path
 .PP
 Install bindings even when recording is off\&. During recording, combine the saved placement
 with the new graph type and remember its initial state\&.
+.PP
+.RS -4n
+\fBGridAxisChoices\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Refresh grid choices when the Inspector opens the picker\&.
+.RS 4n
+\fBSESSIONOBJ GridAxisChoices\fP \fIwindow track dimension\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+Inspected plot window\&.
+.TP
+track
+Track owning the grid\&.
+.TP
+dimension
+Shared x or local y\&.
+.RE
 .PP
 .RS -4n
 \fBGuiAction\fR (::spicetracesurfer::gui::Session)

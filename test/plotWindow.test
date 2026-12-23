@@ -611,6 +611,25 @@ test plotWindow-xy-1.4 {a second track grid retains its shared X axis after wave
     lappend result [$g xaxis use]
 } -cleanup ::pwtest::cleanup -result {current 1 x}
 
+test plotWindow-xy-1.5 {an automatic X axis survives until its last grid releases it} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type graph]
+    set track [.plot addTrack]
+    foreach quantity {time voltage current} {
+        ::pwtest::add $g $quantity
+    }
+} -body {
+    namespace eval [info object namespace .plot] {
+        my ConfigureTrack track1 {-gridx xExtra1}
+        my ConfigureTrack track2 {-gridx xExtra1 -grid off}
+        my DeleteWaveforms [$Graph element names]
+        my ConfigureTrack track1 {-gridx auto}
+    }
+    set result [list [.plot axisKey xExtra1]]
+    .plot removeTrack $track
+    lappend result [expr {{xExtra1} in [$g axis names]}]
+} -cleanup ::pwtest::cleanup -result {current 0}
+
 test manualAxis-1.1 {manual slots keep styling, interactive scaling and ownership when emptied} \
         -constraints displayAvailable -setup {
     set g [::pwtest::make]

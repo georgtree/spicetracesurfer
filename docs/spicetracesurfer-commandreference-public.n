@@ -6504,7 +6504,7 @@ Add a track and return its name\&.
 Read the visible part of a track in widget coordinates\&.
 .TP
 \fIconfigure\fP
-Read or edit track size and legend placement without changing plot inheritance\&.
+Read or edit track size, grid and local legend without changing plot inheritance\&.
 .TP
 \fIidentify\fP
 Return the track at graph-local pixels, including data within the resize handle\&.
@@ -6608,7 +6608,7 @@ Left, top, right and bottom in pixels\&. Offscreen tracks have zero visible exte
 \fBtrack configure\fR (::commandReference::public)
 .RE
 .PP
-Read or edit track size and legend placement without changing plot inheritance\&.
+Read or edit track size, grid and local legend without changing plot inheritance\&.
 .RS 4n
 \fBtrack configure\fP \fIplot track ?option?\fP
 .br
@@ -6625,8 +6625,20 @@ Cartesian graph title\&.
 track
 Local track name\&.
 .TP
+-grid mode
+Use on, off or auto to follow plot grid visibility\&.
+.TP
+-gridx axis
+Shared X axis for vertical lines\&. Use auto for the primary X axis\&.
+.TP
+-gridy axis
+Local Y axis for horizontal lines\&. Use auto for the first left axis\&.
+.TP
 -height pixels
 Requested extent in scroll mode\&. Entering scroll mode captures the fitted extent\&.
+.TP
+-legend mode
+Use on or off to override local legend visibility, or auto to follow plot settings\&.
 .TP
 -legendposition anchor
 Use auto to follow the plot or pin the legend to nw, n, ne, w, center, e, sw, s or se\&. A query returns the policy\&. Read track info for the live anchor\&.
@@ -6688,7 +6700,8 @@ Track name\&.
 \fBReturn value\fR
 .PP
 A dictionary with name, yaxes (left), y2axes (right), weight, height, minheight,
-the current legendposition and legendpositionpolicy (auto or a pinned anchor)\&.
+effective grid and legend (on or off), grid axis names gridx and gridy, and legendposition\&.
+Each appearance field also has a policy suffix for the requested value, for example gridypolicy\&.
 Use track bbox for the visible rectangle, which can be shorter than the requested height\&.
 .PP
 .RS -4n

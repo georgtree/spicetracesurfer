@@ -729,7 +729,7 @@ namespace eval ::spicetracesurfer::gui {
         | Trace      | Calculation name, axis and complex X representation    | `trace rename`, `trace axis`                    |
         | Plot       | Title, inheritance, legend, grid and label settings    | `plot rename`, `plot inherit`, `plot configure` |
         | Plot       | Crosshair mode, closest format and search options      | `view crosshairs`                               |
-        | Track      | Legend position, weight, height and minimum height     | `track configure`                               |
+        | Track      | Grid visibility and axes, local legend and sizing      | `track configure`                               |
         | Waveform   | Legend label, visibility, line and symbol style        | `waveform configure`                            |
         | Waveform   | Selection, shared X axis and track Y axis              | `waveform select`, `waveform axis`              |
         | Axis       | Name, title, scale, limits, visibility and ticks       | `axis rename`, `axis configure`                 |
@@ -2017,9 +2017,9 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Graph visibility and diagnostics
 
-        The grid setting `default` restores the visibility recorded at graph creation. Tracks use the
-        graph grid until explicitly configured in RBC. Changing the graph grid leaves such overrides
-        intact. For Cartesian graphs, `trackLegendMode` selects a shared legend (`global`), local legends
+        The grid setting `default` restores the visibility recorded at graph creation. Each track
+        inherits grid and local legend visibility independently until explicitly overridden.
+        For Cartesian graphs, `trackLegendMode` selects a shared legend (`global`), local legends
         (`perTrack`) or `both`. Hiding legends preserves this choice. A new track uses the graph's
         current settings, including local edits made while inheritance is disabled.
 
@@ -2073,7 +2073,7 @@ namespace eval ::spicetracesurfer::gui {
         | renderer                        | screenrenderer, antialias             | Live RBC renderer and antialias option   |
         | plotgrid                        | gridvisible                           | Graph grid before track overrides        |
         | showplotlegend                  | legendvisible                         | Global legend only                       |
-        | tracklegendmode, showplotlegend | visibletracklegends                   | Tracks showing a local legend, in order  |
+        | Legend settings and overrides   | visibletracklegends                   | Tracks showing a local legend, in order  |
         | plotgrid and track overrides    | visibletrackgrids                     | Tracks showing a grid, in order          |
 
         Only Cartesian graphs include the two track lists. The Cartesian graph menu uses the master legend
@@ -2285,9 +2285,11 @@ namespace eval ::spicetracesurfer::gui {
         ```
 
         In this example `policy` is `auto` and `anchor` is `nw`. `track info` also returns
-        `legendpositionpolicy` for callers reading both values together. PlotWindow keeps
-        only the names of pinned tracks in `TrackLegendOverrides`. RBC owns the effective
-        anchors. New tracks start in automatic mode and deletion releases the pin before
+        `legendpositionpolicy` for callers reading both values together. PlotWindow stores
+        pin flags in `TrackOverrides`. RBC owns the effective anchor, visibility and axis IDs.
+        The first grid edit creates an RBC grid with a snapshot of the plot defaults.
+        The `localgrid` flag identifies these grids for theme changes and visibility updates,
+        even after all pins are cleared. New tracks start in automatic mode and deletion releases the pin before
         a name can be reused. Session records the plot title, track name and chosen policy.
         Replaying a placement therefore needs no menu or pointer coordinates.
 
@@ -2300,10 +2302,37 @@ namespace eval ::spicetracesurfer::gui {
 
         | Inspector field     | Option            | Effect                                                        |
         |---------------------|-------------------|---------------------------------------------------------------|
+        | Grid visibility     | `-grid`           | Follow the plot (`auto`), force `on` or force `off`.          |
+        | Grid X axis         | `-gridx`          | Choose a shared bottom or top X axis by name, or `auto`.      |
+        | Grid Y axis         | `-gridy`          | Choose a left or right Y axis on this track, or `auto`.       |
+        | Legend visibility   | `-legend`         | Follow the plot (`auto`), force `on` or force `off`.          |
         | Legend position     | `-legendposition` | Choose an anchor or `auto` to follow the plot.                |
         | Fit weight          | `-weight`         | Share of available space after minimum heights in fit mode.   |
         | Scroll height (px)  | `-height`         | Requested track height in scroll mode.                        |
         | Minimum height (px) | `-minheight`      | Lower bound in either mode, subject to available space.       |
+
+        `auto` follows the plot grid or the combination of `showplotlegend` and
+        `tracklegendmode`. A local `on` shows the track legend even when the plot hides
+        legends. It leaves the shared legend unchanged. Plot reset preserves individual
+        pins. Clear each pin with `auto` to resume inheritance.
+
+        The X axis supplies vertical grid lines and the Y axis supplies horizontal lines.
+        `auto` uses the primary shared X axis and the track's first left Y axis. Choosing
+        a grid axis leaves waveform mappings and grid visibility unchanged. A hidden grid
+        still retains its axes. Select a different axis before removing one in use.
+        Renaming an axis updates its public name in queries and the Inspector.
+
+        `track configure` reports policies. `track info` reports effective values alongside
+        `gridpolicy`, `legendpolicy`, `gridxpolicy`, `gridypolicy` and `legendpositionpolicy`.
+        Inspector commits record the same commands as console edits. Queries are silent.
+
+        ```tcl
+        set p {Plot 1}
+        axis add $p -side right -track track1 -name Current
+        track configure $p track1 -grid on -gridy Current -legend off
+        set axis [dict get [track info $p track1] gridy]
+        track configure $p track1 -grid auto -gridy auto -legend auto
+        ```
 
         The left and right Y axis lists are read-only. Use the axis Inspector to edit
         an axis. Both sizing fields remain editable. Entering scroll mode captures the
@@ -5744,8 +5773,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             track {
                 set path [join $path { · }]
-                dict set values legendposition [dict get $values legendpositionpolicy]
-                set values [dict remove $values name legendpositionpolicy]
+                dict unset values name
+                foreach key {grid legend gridx gridy legendposition} {
+                    dict set values $key [dict get $values ${key}policy]
+                    dict unset values ${key}policy
+                }
+                foreach key {grid legend} {
+                    dict set editors $key {choice auto on off}
+                }
+                foreach dimension {x y} {
+                    set choices [namespace code [list my GridAxisChoices $object $member $dimension]]
+                    dict set editors grid$dimension [list dynamic $choices [dict get $values grid$dimension]]
+                }
                 dict set editors legendposition [list choice auto {*}[dict keys [PlotPreferences legendAnchors]]]
                 foreach field {weight height minheight} {
                     dict set editors $field text
@@ -5861,6 +5900,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
             trackresize {Resize tracks by dragging} trackscroll {Scroll tracks}
             legendposition {Legend position} legendrows {Top/bottom rows (0 = auto)}
+            grid {Grid visibility} legend {Legend visibility} gridx {Grid X axis} gridy {Grid Y axis}
             weight {Fit weight} height {Scroll height (px)} minheight {Minimum height (px)}
             yaxes {Left Y axes} y2axes {Right Y axes}
             tracklegendposition {Track legend position}
@@ -5956,6 +5996,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 plot.mode - plot.format - plot.interpolate - plot.halo - plot.single - plot.hide {
                     my Execute view crosshairs {*}$path -$key $value
                 }
+                track.grid - track.legend - track.gridx - track.gridy -
                 track.legendposition - track.weight - track.height - track.minheight {
                     my Execute track configure {*}$path -$key $value
                 }
@@ -6281,6 +6322,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         my GuiAction trace remove [::spicetracesurfer::gui::commands::TracePath $trace]
+    }
+    method GridAxisChoices {window track dimension} {
+        # Refresh grid choices when the Inspector opens the picker.
+        #  window - Inspected plot window.
+        #  track - Track owning the grid.
+        #  dimension - Shared x or local y.
+        set axes [::spicetracesurfer::gui::commands::Call $window GridAxes $track $dimension]
+        return [linsert [dict values $axes] 0 auto]
     }
     method WaveformAxisChoices {window waveform dimension} {
         # Resolve public axis names when the inspector opens the picker.
@@ -10302,7 +10351,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences Selection
     variable MoveState
-    variable WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackLegendOverrides
+    variable WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides
     variable Title Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
     property type -kind readable -get {
         if {[$Graphtoolbar configure -type] eq {trackgraph}} {
@@ -10386,7 +10435,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {![catch {$Graph cget -trackgap}]} {
                 $Graph configure -trackgap 6 -trackseparatorwidth 5
             }
-            set TrackLegendOverrides {}
+            set TrackOverrides {}
             set PendingHeights {}
             set TrackScrollbar [ttk::scrollbar $Path.tracks -command [namespace code {my ScrollTracks}]]
             foreach event {<Map> <Configure>} {
@@ -10559,7 +10608,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[my configure -type] eq {graph}} {
             if {[dict exists $options -tracklegendposition]} {
                 foreach track [$Graph track order] {
-                    if {![dict exists $TrackLegendOverrides $track]} {
+                    if {![dict exists $TrackOverrides $track legendposition]} {
                         $Graph track legend $track configure -anchor [dict get $settings -tracklegendposition]
                     }
                 }
@@ -10577,6 +10626,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set grid $DefaultGrid
             }
             $Graph grid configure -hide [expr {!$grid}]
+            if {[my configure -type] eq {graph}} {
+                dict for {track flags} $TrackOverrides {
+                    if {[dict exists $flags localgrid] && ![dict exists $flags grid]} {
+                        $Graph track grid $track configure -hide [expr {!$grid}]
+                    }
+                }
+            }
         }
         if {[dict exists $options -legendposition] || [dict exists $options -legendrows]} {
             my PlaceLegend [dict get $settings -legendposition] [dict get $settings -legendrows]
@@ -10645,7 +10701,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $Graph legend configure -hide [expr {!$visible || ($tracks && $mode eq {perTrack})}]
         if {$tracks} {
             foreach track [$Graph track order] {
-                $Graph track legend $track configure -hide [expr {!$visible || $mode eq {global}}]
+                if {![dict exists $TrackOverrides $track legend]} {
+                    $Graph track legend $track configure -hide [expr {!$visible || $mode eq {global}}]
+                }
             }
         }
     }
@@ -10915,6 +10973,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 -activeforeground $legendActiveFg -activerelief flat
         if {[my configure -type] eq {graph}} {
             foreach track [$Graph track order] {
+                if {[dict exists $TrackOverrides $track localgrid]} {
+                    $Graph track grid $track configure -color $grid
+                }
                 my StyleTrackLegend $track
             }
         }
@@ -11017,40 +11078,108 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my Notify <<PlotWindowHeightsInitialized>> {}
         }
     }
-    method TrackLegendPolicy {track} {
-        # Read a pinned anchor from RBC or return auto for a track following the plot.
+    method TrackAppearance {track} {
+        # Read effective settings from RBC and distinguish explicit choices from inheritance.
         #  track - Existing Cartesian track.
-        if {[dict exists $TrackLegendOverrides $track]} {
-            return [$Graph track legend $track cget -anchor]
+        set result {}
+        foreach key {grid legend} {
+            dict set result $key [expr {[$Graph track $key $track cget -hide] ? {off} : {on}}]
         }
-        return auto
+        foreach dimension {x y} {
+            dict set result grid$dimension [my axisName [$Graph track grid $track cget -map$dimension]]
+        }
+        dict set result legendposition [$Graph track legend $track cget -anchor]
+        dict for {key value} $result {
+            if {![dict exists $TrackOverrides $track $key]} {
+                set value auto
+            }
+            dict set result ${key}policy $value
+        }
+        return $result
+    }
+    method GridAxes {track dimension} {
+        # Return selectable axis names indexed by RBC ID in margin order.
+        #  track - Track owning the Y axes.
+        #  dimension - Shared x or local y.
+        if {$dimension eq {x}} {
+            set track {}
+        }
+        set axes {}
+        foreach axis [dict keys [my PropertyAxes $dimension $track]] {
+            dict set axes $axis [my axisName $axis]
+        }
+        return $axes
     }
     method ConfigureTrack {track options} {
-        # Edit sizing and local legend placement without changing plot inheritance.
+        # Validate grid mappings before changing sizing or local appearance.
         #  track - Existing track name.
-        #  options - Option and value pairs. An auto anchor resumes following the plot.
+        #  options - Option and value pairs. Each auto value clears just its own pin.
         if {$track ni [$Graph track order]} {
             error "Unknown track '$track'"
         }
-        if {[dict exists $options -legendposition]} {
-            set position [dict get $options -legendposition]
-            if {$position ne {auto}} {
-                my ValidatePreference -tracklegendposition $position
+        set flags [dict getdef $TrackOverrides $track {}]
+        set grid {}
+        set legend {}
+        set released {}
+        foreach key {grid legend gridx gridy legendposition} {
+            if {![dict exists $options -$key]} {
+                continue
             }
-            dict unset options -legendposition
+            set value [dict get $options -$key]
+            dict unset options -$key
+            if {$value eq {auto}} {
+                dict unset flags $key
+            } else {
+                dict set flags $key 1
+            }
+            switch $key {
+                grid {
+                    dict set grid -hide [expr {$value eq {auto} ? [$Graph grid cget -hide] : !$value}]
+                }
+                legend {
+                    dict set legend -hide [expr {$value eq {auto} ?
+                            (![my configure -showplotlegend] || [my configure -tracklegendmode] eq {global}) : !$value}]
+                }
+                legendposition {
+                    if {$value eq {auto}} {
+                        set value [my configure -tracklegendposition]
+                    } else {
+                        my ValidatePreference -tracklegendposition $value
+                    }
+                    dict set legend -anchor $value
+                }
+                gridx - gridy {
+                    set dimension [string index $key end]
+                    set axes [my GridAxes $track $dimension]
+                    if {$value eq {auto}} {
+                        set axis [lindex [dict keys $axes] 0]
+                    } else {
+                        set axis [my resolveAxis $value $track]
+                        if {![dict exists $axes $axis]} {
+                            error "Invalid $key axis '$value' for '$track'"
+                        }
+                    }
+                    set old [$Graph track grid $track cget -map$dimension]
+                    if {$old ne $axis && [dict getdef $AxisSettings $old kind {}] eq {extra}} {
+                        dict set released $old 1
+                    }
+                    dict set grid -map$dimension $axis
+                }
+            }
         }
         if {[dict size $options]} {
             $Graph track configure $track {*}$options
         }
-        if {[info exists position]} {
-            if {$position eq {auto}} {
-                $Graph track legend $track configure -anchor [my configure -tracklegendposition]
-                dict unset TrackLegendOverrides $track
-            } else {
-                $Graph track legend $track configure -anchor $position
-                dict set TrackLegendOverrides $track 1
-            }
+        if {[dict size $grid]} {
+            # RBC snapshots the inherited grid on the first write, even for an axis-only edit.
+            $Graph track grid $track configure {*}$grid
+            dict set flags localgrid 1
         }
+        if {[dict size $legend]} {
+            $Graph track legend $track configure {*}$legend
+        }
+        dict set TrackOverrides $track $flags
+        my ReleaseAxes $released
         if {[dict exists $options -height]} {
             dict unset PendingHeights $track
         }
@@ -11133,7 +11262,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {[llength [$Graph track order]] > 1} {
                 $tracks add command -label $track -state disabled
             }
-            set GraphMenu(localposition) [my TrackLegendPolicy $track]
+            set GraphMenu(localposition) [dict get [my TrackAppearance $track] legendpositionpolicy]
             dict for {anchor label} [dict merge {auto {Follow graph}} [PlotPreferences legendAnchors]] {
                 $tracks.position add radiobutton -label $label -value $anchor\
                         -variable [my varname GraphMenu](localposition)\
@@ -11960,10 +12089,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         my DeleteWaveforms $waveforms
         set axes [concat [my MarginAxes $track left] [my MarginAxes $track right]]
+        set gridX [$Graph track grid $track cget -mapx]
         $Graph track delete $track
         dict unset PendingHeights $track
-        dict unset TrackLegendOverrides $track
+        dict unset TrackOverrides $track
         my DeleteOwnedAxes $axes
+        if {[dict getdef $AxisSettings $gridX kind {}] eq {extra}} {
+            my ReleaseAxes [dict create $gridX 1]
+        }
         my Notify <<PlotWindowTrackRemoved>> [dict create track $track]
     }
 
