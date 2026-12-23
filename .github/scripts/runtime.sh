@@ -4,8 +4,10 @@ set -euo pipefail
 root=$PWD
 prefix=$root/_ci/shared
 platform=unix
+arch=()
 if [[ ${MSYSTEM:-} == UCRT64 ]]; then
     platform=win
+    arch=(--enable-64bit)
 fi
 export PATH="$prefix/bin:$PATH" LD_LIBRARY_PATH="$prefix/lib:${LD_LIBRARY_PATH:-}"
 work=$root/_ci/support
@@ -20,9 +22,9 @@ done < _ci/runtime.lock
 
 for name in tcl tk; do
     cd "$work/$name/$platform"
-    args=(--prefix="$prefix" --enable-shared)
+    args=(--prefix="$prefix" --enable-shared "${arch[@]}")
     if [[ $platform == win ]]; then
-        args+=(--enable-64bit --exec-prefix="$prefix")
+        args+=(--exec-prefix="$prefix")
     fi
     if [[ $name == tk ]]; then
         args+=(--with-tcl="$prefix/lib")
@@ -40,7 +42,8 @@ if [[ $1 == build ]]; then
 fi
 for name in TkTable tcl-csv ttkmenu; do
     cd "$work/$name"
-    args=(--prefix="$prefix" --exec-prefix="$prefix" --with-tcl="$prefix/lib")
+    # TclCSV uses the configured architecture to choose its DLL subdirectory.
+    args=(--prefix="$prefix" --exec-prefix="$prefix" --with-tcl="$prefix/lib" "${arch[@]}")
     if [[ $name != tcl-csv ]]; then
         args+=(--with-tk="$prefix/lib")
     fi
@@ -52,3 +55,18 @@ for name in TkTable tcl-csv ttkmenu; do
     make install-libraries
 done
 cp -R "$work/tklib/modules/tooltip" "$work/tcllib/modules/textutil" "$prefix/lib/"
+
+# Check the installed index and native library with the same shell used by tcltest.
+shell=$prefix/bin/tclsh9.1
+if [[ $platform == win ]]; then
+    shell=$prefix/bin/tclsh91.exe
+fi
+cd "$prefix"
+"$shell" <<'TCL'
+set auto_path [list [file normalize lib] [info library]]
+if {[catch {package require tclcsv} message]} {
+    puts stderr $message
+    exit 1
+}
+puts "Loaded TclCSV from $::tclcsv::dll_path"
+TCL
