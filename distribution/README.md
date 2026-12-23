@@ -1,17 +1,18 @@
-# Standalone build, stage 1
+# Standalone build
 
 The application stays a normal Tcl package. The distribution builder installs
 a separate copy of the checkout and its dependencies into a private prefix.
 It does not modify the developer's Tcl installation or require Git submodules.
 
-The intended release is one platform-specific executable. Its native part
+The image builder produces one platform-specific executable. Its native part
 contains Tcl and Tk. Its attached ZIP contains Tcl scripts, themes, images and
 **separate shared libraries** for argparse (C), RBC, TclMeasure, TclSimRawReader,
 TclCSV and TkTable. Static Tcl and Tk can load these extensions through stubs.
 
-This stage builds the inputs and tests loading them. It does not yet create the
-release executable. The test ZIP is disposable and includes development files.
-Do not distribute the entire prefix.
+Stage 1 compiles and installs into a private prefix. Stage 2 assembles the
+executable from this prefix. Users do not need a separate Tcl/Tk installation.
+The OS still needs the system libraries linked by wish and the extensions,
+including Cairo. On Windows keep the required UCRT64 DLLs on PATH for now.
 
 ## Build from a checkout
 
@@ -29,10 +30,11 @@ No prior SpiceTraceSurfer configure step is needed.
 
 ```sh
 bash distribution/stage.sh stage --jobs 6
-bash distribution/check.sh
+bash distribution/image.sh build
+bash distribution/image.sh check
 ```
 
-On headless Linux run `xvfb-run -a bash distribution/check.sh`.
+For the last command on headless Linux use `xvfb-run -a bash distribution/image.sh check`.
 `TK_CONFIGURE_FLAGS` accepts extra whitespace-separated Tk configure arguments.
 For example `TK_CONFIGURE_FLAGS=--disable-bidi` disables optional bidi support.
 
@@ -40,15 +42,62 @@ After configuring the normal package, equivalent targets are available.
 Regenerate the Makefile with `./config.status` after updating Makefile.in.
 
 ```sh
-make standalone-stage STAGE_FLAGS="--jobs 6"
-make standalone-check
-make test-standalone-fetch
+make standalone STAGE_FLAGS="--jobs 6"
+make standalone-image-check
 ```
 
 The direct driver works relative to the current directory. Make defaults to
 the configured build directory. Use `--work DIR` with the driver, pass that
 directory to `bash distribution/check.sh DIR`, or use `STAGE_DIR=DIR` with Make.
 The normal `make`, `make install`, `make test` and `make dist` remain independent.
+
+## Assemble an executable
+
+If you have already built the stage, run `make standalone-image` or
+`bash distribution/image.sh build`. These commands use the staged copy of
+SpiceTraceSurfer. Rerun staging to pick up changes to the application or its
+dependencies. Changes to the launcher itself take effect on the next assembly.
+
+| Make target                   | Action                                                    |
+|-------------------------------|-----------------------------------------------------------|
+| `standalone`                  | Refresh sources, build the stage and assemble the image.  |
+| `standalone-stage`            | Refresh sources and build the private installation.       |
+| `standalone-check`            | Test the stage with an independent temporary ZIP.         |
+| `standalone-image`            | Assemble from the current stage without fetching.         |
+| `standalone-image-check`      | Run the existing image in an empty working directory.     |
+| `test-standalone-image`       | Exercise nested library paths and failed rebuilds.        |
+
+The output is `dist/SpiceTraceSurfer.exe` on Windows or
+`dist/SpiceTraceSurfer` on Linux. Run it directly. Change the output directory
+with `DIST_ROOT` in Make or supply both directories to the script.
+
+```sh
+bash distribution/image.sh build _build/standalone dist
+bash distribution/image.sh check _build/standalone dist
+```
+
+Assembly needs no display. The GUI checks need a display and GNU timeout.
+They copy just the executable into a temporary directory, start it with
+`--self-test` and check the success log. The self-test uses the same startup
+path as normal operation, confirms the core script libraries and application
+are embedded, checks six native load paths and verifies the initial plot.
+The test switch creates `self-test.log` in the working directory and exits.
+Use a fresh directory when running this switch manually.
+
+### Image layout
+
+Tcl's `zipfs lmkimg` replaces the ZIP attached to the static wish template.
+The builder first mounts wish and takes `tcl_library/` and `tk_library/`
+from that archive. It includes the staged Tcl modules under `tcl9/` and the
+indexed packages under `lib/`, retaining platform subdirectories. It omits
+static archives, import libraries and build objects. The image also includes
+`licenses/` and the stage's own `sources.lock`. Assembly verifies the entries
+and their sizes before publishing the new executable.
+
+At startup wish mounts the archive at `//zipfs:/app` and runs `main.tcl`.
+The launcher withdraws the root, limits the initial search paths to bundled
+packages and calls `::spicetracesurfer::launchGui`. Wish owns the event loop.
+No launcher code runs when another program loads the normal Tcl package.
 
 ## Select revisions
 
@@ -114,8 +163,8 @@ handling and offline rebuilds against a disposable local Git repository.
 Tcl can extract an extension to temporary storage when loading it from ZIPFS.
 The OS loader still needs access to its dependent libraries. This stage uses
 the build host's system libraries, including Cairo. Bundling those dependencies,
-optional Windows TWAPI integration, release packaging and testing on a clean
-machine remain separate work.
+optional Windows TWAPI integration, signing and testing on a clean machine
+remain separate work.
 
 Run `bash distribution/test-library.sh` to check flat and platform-specific
 library layouts. The stage records each shared library relative to the directory

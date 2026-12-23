@@ -149,6 +149,7 @@ DIST_DIR = $(DIST_ROOT)/$(DIST_NAME)
 STAGE_DIR = $(top_builddir)/_build/standalone
 STAGE_FLAGS =
 .PHONY: standalone-fetch standalone-stage standalone-check test-standalone-fetch
+.PHONY: standalone standalone-image standalone-image-check test-standalone-image
 
 standalone-fetch:
 	bash "$(srcdir)/distribution/stage.sh" fetch --work "$(STAGE_DIR)" $(STAGE_FLAGS)
@@ -158,6 +159,17 @@ standalone-stage:
 
 standalone-check:
 	bash "$(srcdir)/distribution/check.sh" "$(STAGE_DIR)"
+
+# Only the full target rebuilds dependencies. Image assembly needs no display.
+standalone: standalone-stage
+standalone standalone-image:
+	bash "$(srcdir)/distribution/image.sh" build "$(STAGE_DIR)" "$(DIST_ROOT)"
+
+standalone-image-check:
+	bash "$(srcdir)/distribution/image.sh" check "$(STAGE_DIR)" "$(DIST_ROOT)"
+
+test-standalone-image:
+	bash "$(srcdir)/distribution/test-image.sh" "$(STAGE_DIR)"
 
 test-standalone-fetch:
 	bash "$(srcdir)/distribution/test-fetch.sh"
