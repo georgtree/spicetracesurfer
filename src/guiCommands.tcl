@@ -2553,6 +2553,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         list          List          query
         info          Info          query
         add           Add           mutation
+        adddialog     AddDialog     interface
         editaxis      EditAxis      interface
         axis          Axis          mutation
         editname      EditName      interface
@@ -2701,13 +2702,50 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         return [TracePath [$trace configure -axis]]
     }
 
+    proc Destination {session opts} {
+        # Validate the Y trace and resolve the current plot and track for both insertion paths.
+        #  session - Owning application session.
+        #  opts - Parsed arguments with plot, path and optional track.
+        set trace [ResolveTrace $session [dict get $opts path]]
+        set record [Graph $session $opts]
+        set tracks [dict getdef $record tracks {}]
+        set track [dict getdef $opts track [lindex $tracks 0]]
+        if {[dict exists $opts track] && $track ni $tracks} {
+            error "Unknown track '$track'"
+        }
+        if {[$trace configure -stale]} {
+            return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
+        }
+        return [list $trace [dict get $record window] $track]
+    }
+
+    proc AddDialog {session args} {
+        # Choose an independent X vector for one insertion. Acceptance submits trace add.
+        #  plot - Destination plot title.
+        #  path - Y trace path.
+        #  -track name - Destination track, defaults to the first.
+        #
+        # Synopsis: plot path ?-track name?
+        # Returns: An empty string while the dialog is open.
+        set opts [Parse {trace adddialog} {Choose the X vector for a new waveform} {
+            {plot -help {Plot title}}
+            {path -type list -help {Y trace path}}
+            {-track= -help {Destination track}}
+        } $args]
+        lassign [Destination $session $opts] trace window track
+        Call $session EditAxis $trace $window $track
+        return
+    }
+
     proc Add {session args} {
         # Plot a trace and return its element name or the magnitude and phase pair.
         #  plot - Plot title.
         #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
         #  -track name - Destination track, defaults to the first.
+        #  -xvector path - Independent X trace, also used for the parameter of complex polar and Smith data.
+        #  -representation mode - real (default), imag, mag or ph for a complex X vector.
         #
-        # Uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
+        # By default uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
         # by quantity and representation. Omitting -track selects the first track in display order.
         # All Cartesian waveforms use automatic display decimation. The original samples remain available.
         # Use `element info` to query its path in xdata. A stale result, incompatible axis or invalid
@@ -2720,33 +2758,41 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
         # ```
         #
-        # Synopsis: plot path ?-track name?
+        # Synopsis: plot path ?-track name? ?-xvector path ?-representation mode??
         # Returns: One local element name for real data or a polar or Smith plot. For complex data on Cartesian plots,
         # returns two element names in magnitude and phase order. Phase uses phaseUnits.
         set opts [Parse {trace add} {Plot a trace and return its element name or the magnitude and phase pair} {
             {plot -help {Plot title}}
             {path -type list -help {List of source, optional RAW plot and trace}}
             {-track= -help {Destination track, defaults to the first}}
+            {-xvector= -type list -help {Independent X trace path for this insertion}}
+            {-representation= -enum {real imag mag ph} -help {Complex X projection, defaults to real}}
         } $args]
-        set trace [ResolveTrace $session [dict get $opts path]]
-        set panel [Widget $session plotsPanel]
-        set record [Lookup [Graphs $panel] [dict get $opts plot] plot]
-        set tracks [dict getdef $record tracks {}]
-        set track [dict getdef $opts track [lindex $tracks 0]]
-        if {[dict exists $opts track] && $track ni $tracks} {
-            error "Unknown track '$track'"
+        lassign [Destination $session $opts] trace window track
+        if {[dict exists $opts xvector]} {
+            set x [ResolveTrace $session [dict get $opts xvector]]
+            set operation {}
+            if {[$x configure -numtype] eq {complex}} {
+                set operation [dict getdef $opts representation real]
+            } elseif {[dict exists $opts representation]} {
+                error {-representation requires a complex X vector}
+            }
+            set status [$trace axisStatus $x $operation]
+            if {$status ne {valid}} {
+                error "Incompatible X vector ($status)"
+            }
+            return [Call $session PlotProjections $trace $window $track $x $operation]
         }
-        if {[$trace configure -stale]} {
-            return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
+        if {[dict exists $opts representation]} {
+            error {-representation requires -xvector}
         }
         if {[$trace configure -axis] eq {}} {
             error {This trace has no associated axis}
         }
-        set window [dict get $record window]
         if {[$trace configure -numtype] eq {complex} || [[$trace configure -axis] configure -numtype] eq {complex}} {
             return [Call $session PlotProjections $trace $window $track]
         }
-        return [$panel addTrace $trace [$window subwidget graph] $track]
+        return [[Widget $session plotsPanel] addTrace $trace [$window subwidget graph] $track]
     }
 }
 
@@ -3978,6 +4024,12 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         list          List          query
         info          Info          query
         axis          Axis          mutation
+        move          Move          mutation
+        dragstart     DragStart     interface
+        dragto        DragTo        interface
+        draginfo      DragInfo      query
+        dragcancel    DragCancel    interface
+        drop          Drop          interface
         configure     Configure     configuration
         reset         Reset         mutation
         selected      Selected      query
@@ -3988,6 +4040,82 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         select        Select        mutation
         remove        Remove        mutation
         identify          Identify                query
+    }
+
+    proc Move {session args} {
+        # Move waveforms within a Cartesian graph. Only local Y mappings are reassigned.
+        #  plot - Destination and source plot title.
+        #  -track name - Existing destination track.
+        #  -elements names - Waveforms to move, defaulting to the current selection.
+        #
+        # Synopsis: plot -track name ?-elements names?
+        # Returns: Names actually moved. Elements already there keep their manual axes.
+        set opts [Parse {element move} {Move waveforms and resolve local Y axes automatically} {
+            {plot -help {Cartesian plot title}}
+            {-track= -required -help {Destination track}}
+            {-elements= -type list -help {Waveform names, defaults to the selection}}
+        } $args]
+        set w [dict get [Graph $session $opts] window]
+        return [Call $w MoveElementsToTrack [Elements $w $opts] [dict get $opts track]]
+    }
+
+    proc DragStart {session args} {
+        # Begin a move preview using the selection if it contains the grabbed waveform.
+        #  plot - Cartesian plot title.
+        #  element - Visible waveform name.
+        #
+        # Synopsis: plot element
+        set opts [Parse {element dragstart} {Begin a waveform move preview} {
+            {plot -help {Cartesian plot title}}
+            {element -help {Grabbed waveform}}
+        } $args]
+        return [Call [dict get [Graph $session $opts] window] BeginMove [dict get $opts element]]
+    }
+
+    proc DragTo {session args} {
+        # Preview the destination without moving any waveforms.
+        #  plot - Cartesian plot title.
+        #  track - Existing target in this plot.
+        #
+        # Synopsis: plot track
+        set opts [Parse {element dragto} {Preview a track destination} {
+            {plot -help {Cartesian plot title}}
+            {track -help {Destination track}}
+        } $args]
+        return [Call [dict get [Graph $session $opts] window] PreviewMove [dict get $opts track]]
+    }
+
+    proc DragInfo {session args} {
+        # Return the pending or active drag state, elements and track, or empty when idle.
+        #  plot - Plot title.
+        #
+        # Synopsis: plot
+        set opts [Parse {element draginfo} {Return the pending or active drag state, elements and track, or empty when idle} {
+            {plot -help {Plot title}}
+        } $args]
+        return [Call [dict get [Graph $session $opts] window] MoveInfo]
+    }
+
+    proc DragCancel {session args} {
+        # Discard a move preview without changing selection.
+        #  plot - Plot title.
+        #
+        # Synopsis: plot
+        set opts [Parse {element dragcancel} {Discard a move preview without changing selection} {
+            {plot -help {Plot title}}
+        } $args]
+        return [Call [dict get [Graph $session $opts] window] CancelMove]
+    }
+
+    proc Drop {session args} {
+        # Commit the preview through element move, or discard an invalid drop.
+        #  plot - Plot title.
+        #
+        # Synopsis: plot
+        set opts [Parse {element drop} {Commit the preview through element move, or discard an invalid drop} {
+            {plot -help {Plot title}}
+        } $args]
+        return [Call [dict get [Graph $session $opts] window] FinishMove]
     }
 
     proc Identify {session args} {
@@ -4131,6 +4259,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
         # Cartesian elements also report automapx and automapy. A false flag pins that scale
         # across trace coordinate changes without fixing the underlying data vector.
         # Returns: A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata.
+        # followaxis is false for a pinned X vector, independent of automatic scale mappings.
         # Cartesian graphs also report track. All three plot types include followlabel, normal pen values
         # and explicit overrides. Real polar pairs report effective datacoordinates and coordinatepolicy.
         # Polar and Smith elements report effective angleunits and the separate angleunitpolicy.
@@ -4147,6 +4276,7 @@ namespace eval ::spicetracesurfer::gui::commands::element {
             error "Unknown element '$name'"
         }
         set result [dict create name $name selected [expr {$name in [$w selectedElements]}]]
+        dict set result followaxis [Call $w FollowsAxis $name]
         foreach dimension {x y} {
             dict set result map$dimension [$w axisName [$w graph element cget $name -map$dimension]]
             if {[$w configure -type] eq {graph}} {

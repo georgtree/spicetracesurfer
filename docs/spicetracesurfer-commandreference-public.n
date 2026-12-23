@@ -223,6 +223,16 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBelement configure\fP \fIplot element option value ?option value \&.\&.\&.?\fP
 .br
+\fBelement dragcancel\fP \fIplot\fP
+.br
+\fBelement draginfo\fP \fIplot\fP
+.br
+\fBelement dragstart\fP \fIplot element\fP
+.br
+\fBelement dragto\fP \fIplot track\fP
+.br
+\fBelement drop\fP \fIplot\fP
+.br
 \fBelement hidden\fP \fIplot\fP
 .br
 \fBelement hide\fP \fIplot ?-elements names?\fP
@@ -232,6 +242,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBelement info\fP \fIplot element Cartesian elements also report automapx and automapy\&. A false flag pins that scale across trace coordinate changes without fixing the underlying data vector\&.\fP
 .br
 \fBelement list\fP \fIplot\fP
+.br
+\fBelement move\fP \fIplot -track name ?-elements names?\fP
 .br
 \fBelement remove\fP \fIplot ?-elements names?\fP
 .br
@@ -509,7 +521,9 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtrace -help\fP
 .br
-\fBtrace add\fP \fIplot path ?-track name?\fP
+\fBtrace add\fP \fIplot path ?-track name? ?-xvector path ?-representation mode??\fP
+.br
+\fBtrace adddialog\fP \fIplot path ?-track name?\fP
 .br
 \fBtrace axis\fP \fIpath axis ?-representation operation?\fP
 .br
@@ -2855,6 +2869,21 @@ Clear the selection\&.
 \fIconfigure\fP
 Read or edit a waveform on a Cartesian, polar or Smith plot\&.
 .TP
+\fIdragcancel\fP
+Discard a move preview without changing selection\&.
+.TP
+\fIdraginfo\fP
+Return the pending or active drag state, elements and track, or empty when idle\&.
+.TP
+\fIdragstart\fP
+Begin a move preview using the selection if it contains the grabbed waveform\&.
+.TP
+\fIdragto\fP
+Preview the destination without moving any waveforms\&.
+.TP
+\fIdrop\fP
+Commit the preview through element move, or discard an invalid drop\&.
+.TP
 \fIhidden\fP
 List hidden waveforms in graph enumeration order\&.
 .TP
@@ -2869,6 +2898,9 @@ Read element properties\&.
 .TP
 \fIlist\fP
 List element names\&.
+.TP
+\fImove\fP
+Move waveforms within a Cartesian graph\&. Only local Y mappings are reassigned\&.
 .TP
 \fIremove\fP
 Remove elements, defaulting to the current selection\&.
@@ -3044,6 +3076,97 @@ Omit settings to read all available options\&. Give one switch to read its value
 A dictionary with dash-prefixed keys, one value, or an empty string after editing\&.
 .PP
 .RS -4n
+\fBelement dragcancel\fR (::commandReference::public)
+.RE
+.PP
+Discard a move preview without changing selection\&.
+.RS 4n
+\fBelement dragcancel\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
+\fBelement draginfo\fR (::commandReference::public)
+.RE
+.PP
+Return the pending or active drag state, elements and track, or empty when idle\&.
+.RS 4n
+\fBelement draginfo\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
+\fBelement dragstart\fR (::commandReference::public)
+.RE
+.PP
+Begin a move preview using the selection if it contains the grabbed waveform\&.
+.RS 4n
+\fBelement dragstart\fP \fIplot element\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+element
+Visible waveform name\&.
+.RE
+.PP
+.RS -4n
+\fBelement dragto\fR (::commandReference::public)
+.RE
+.PP
+Preview the destination without moving any waveforms\&.
+.RS 4n
+\fBelement dragto\fP \fIplot track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+track
+Existing target in this plot\&.
+.RE
+.PP
+.RS -4n
+\fBelement drop\fR (::commandReference::public)
+.RE
+.PP
+Commit the preview through element move, or discard an invalid drop\&.
+.RS 4n
+\fBelement drop\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
 \fBelement hidden\fR (::commandReference::public)
 .RE
 .PP
@@ -3149,6 +3272,7 @@ owner\&. For complex polar or Smith elements xdata is the sweep parameter and yd
 \fBReturn value\fR
 .PP
 A dictionary with name, selected, hideplot, label, pen, mapx, mapy, xdata and ydata\&.
+followaxis is false for a pinned X vector, independent of automatic scale mappings\&.
 Cartesian graphs also report track\&. All three plot types include followlabel, normal pen values
 and explicit overrides\&. Real polar pairs report effective datacoordinates and coordinatepolicy\&.
 Polar and Smith elements report effective angleunits and the separate angleunitpolicy\&.
@@ -3180,6 +3304,33 @@ independently\&.
 \fBReturn value\fR
 .PP
 A list of element names in graph enumeration order\&.
+.PP
+.RS -4n
+\fBelement move\fR (::commandReference::public)
+.RE
+.PP
+Move waveforms within a Cartesian graph\&. Only local Y mappings are reassigned\&.
+.RS 4n
+\fBelement move\fP \fIplot -track name ?-elements names?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Destination and source plot title\&.
+.TP
+-elements names
+Waveforms to move, defaulting to the current selection\&.
+.TP
+-track name
+Existing destination track\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Names actually moved\&. Elements already there keep their manual axes\&.
 .PP
 .RS -4n
 \fBelement remove\fR (::commandReference::public)
@@ -6625,6 +6776,9 @@ List the operations available in this command group\&.
 \fIadd\fP
 Plot a trace and return its element name or the magnitude and phase pair\&.
 .TP
+\fIadddialog\fP
+Choose an independent X vector for one insertion\&. Acceptance submits trace add\&.
+.TP
 \fIaxis\fP
 Change a trace's display axis and update its existing waveforms\&.
 .TP
@@ -6674,7 +6828,7 @@ An empty string\&.
 .PP
 Plot a trace and return its element name or the magnitude and phase pair\&.
 .RS 4n
-\fBtrace add\fP \fIplot path ?-track name?\fP
+\fBtrace add\fP \fIplot path ?-track name? ?-xvector path ?-representation mode??\fP
 .br
 .RE
 .PP
@@ -6687,13 +6841,19 @@ Plot title\&.
 path
 Tcl list of source and trace names, with the RAW plot name between them for RAW files\&.
 .TP
+-representation mode
+Real (default), imag, mag or ph for a complex X vector\&.
+.TP
 -track name
 Destination track, defaults to the first\&.
+.TP
+-xvector path
+Independent X trace, also used for the parameter of complex polar and Smith data\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
-Uses the associated trace for X and the selected trace for Y\&. The plot assigns shared X and local Y axes
+By default uses the associated trace for X and the selected trace for Y\&. The plot assigns shared X and local Y axes
 by quantity and representation\&. Omitting -track selects the first track in display order\&.
 All Cartesian waveforms use automatic display decimation\&. The original samples remain available\&.
 Use element info to query its path in xdata\&. A stale result, incompatible axis or invalid
@@ -6712,6 +6872,33 @@ trace add $scope [list $source plot0 v(vdd)] -track [track add $scope]
 .PP
 One local element name for real data or a polar or Smith plot\&. For complex data on Cartesian plots,
 returns two element names in magnitude and phase order\&. Phase uses phaseUnits\&.
+.PP
+.RS -4n
+\fBtrace adddialog\fR (::commandReference::public)
+.RE
+.PP
+Choose an independent X vector for one insertion\&. Acceptance submits trace add\&.
+.RS 4n
+\fBtrace adddialog\fP \fIplot path ?-track name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Destination plot title\&.
+.TP
+path
+Y trace path\&.
+.TP
+-track name
+Destination track, defaults to the first\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+An empty string while the dialog is open\&.
 .PP
 .RS -4n
 \fBtrace axis\fR (::commandReference::public)
