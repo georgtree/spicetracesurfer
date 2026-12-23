@@ -3,6 +3,8 @@ package require Tcl 9.1
 lassign $argv wish output
 set here [file dirname [file normalize [info script]]]
 
+source [file join $here audit.tcl]
+
 proc addTree {filesVar directory target} {
     # Preserve relative names, including platform subdirectories in TclCSV.
     upvar 1 $filesVar files
@@ -68,6 +70,7 @@ proc writeImage {wish output files} {
         zipfs lmkimg $temp $pairs {} $wish
         set mount [zipfs mount $temp /inspect]
         try {
+            ::audit::check $temp $mount
             dict for {name path} $files {
                 set entry [file join $mount $name]
                 if {![file isfile $entry] || [file size $entry] != [file size $path]} {

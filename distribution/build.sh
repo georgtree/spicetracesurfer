@@ -79,7 +79,12 @@ build_package() {
     case $name in
         spicetracesurfer) config=$root/configure ;;
         argparse) args+=(--disable-tcl-only) ;;
-        rbc-tk9) args+=(--enable-cairo) ;;
+        rbc-tk9)
+            args+=(--enable-cairo-static)
+            if [[ $platform == win ]]; then
+                args+=(--enable-winpthreads-static)
+            fi
+            ;;
         tclmeasure|tclsimrawreader) args+=(--with-rbc="$prefix") ;;
     esac
     case $name in

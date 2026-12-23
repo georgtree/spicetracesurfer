@@ -11,20 +11,40 @@ TclCSV and TkTable. Static Tcl and Tk can load these extensions through stubs.
 
 Stage 1 compiles and installs into a private prefix. Stage 2 assembles the
 executable from this prefix. Users do not need a separate Tcl/Tk installation.
-The OS still needs the system libraries linked by wish and the extensions,
-including Cairo. On Windows keep the required UCRT64 DLLs on PATH for now.
+RBC links Cairo statically on both platforms and winpthreads statically on
+Windows. The six extensions keep their own shared libraries in the ZIP.
 
 ## Build from a checkout
 
-Use Bash 5, Git, GNU Make, tar, zip, a C compiler, pkg-config and the platform
-development libraries. Use a short path without spaces. Build on the target OS.
+Use Bash 5, Git, GNU Make, tar, zip, a C compiler, pkg-config, GNU binutils
+and the platform development libraries. Use a short path without spaces.
+Build on the target OS. Install Cairo and its static dependencies beforehand.
+The builder neither fetches nor compiles them.
 
-- Linux needs zlib, X11 development headers and libraries, Fontconfig and Cairo.
-  Install the dependencies for the Tk options you select, including Xft for
-  antialiased fonts. The GUI check needs a display or Xvfb.
-- On Windows use the MSYS2 UCRT64 shell, MSYS build utilities and the UCRT64
-  compiler, zlib, pkgconf and Cairo packages. Keep UCRT64 bin on PATH for
-  dependent DLLs. Do not mix MSYS and UCRT64 builds of the native packages.
+- Linux needs zlib, X11 development headers and libraries, Fontconfig and
+  the dependencies of the selected Tk options, including Xft for antialiased
+  fonts. Supply PIC archives for Cairo, Pixman and other static dependencies
+  linked into the RBC shared object. The GUI check needs a display or Xvfb.
+- On Windows use the MSYS2 UCRT64 shell, MSYS build utilities and UCRT64
+  compiler, zlib, pkgconf and Cairo. Install matching static archives including
+  `libwinpthread.a`, `libstdc++.a` and `libiconv.a`. DLL import libraries
+  (`.dll.a`) cannot substitute for static archives.
+
+RBC's `--enable-cairo-static` uses the platform pkg-config module and probes
+the shared library link. Windows also uses `--enable-winpthreads-static`.
+For a private installation, point pkg-config at the matching metadata before
+staging. Check the link flags for your platform.
+
+```sh
+export PKG_CONFIG_PATH="/opt/cairo-static/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+pkg-config --static --libs cairo-xlib   # Linux
+pkg-config --static --libs cairo-win32  # UCRT64
+```
+
+The flags alone cannot confirm PIC or archive availability. If the probe fails,
+inspect `_build/standalone/build/rbc-tk9/config.log`. RBC also accepts explicit
+`CAIRO_CFLAGS` and `CAIRO_LIBS`. Rebuild the stage when switching from a dynamic
+Cairo build. Reassembling an existing stage leaves its RBC binary unchanged.
 
 No prior SpiceTraceSurfer configure step is needed.
 
@@ -64,6 +84,8 @@ dependencies. Changes to the launcher itself take effect on the next assembly.
 | `standalone-stage`            | Refresh sources and build the private installation.       |
 | `standalone-check`            | Test the stage with an independent temporary ZIP.         |
 | `standalone-image`            | Assemble from the current stage without fetching.         |
+| `standalone-audit`            | Inspect the existing executable and embedded libraries.   |
+| `test-standalone-audit`       | Test both import formats and dependency policies.         |
 | `standalone-image-check`      | Run the existing image in an empty working directory.     |
 | `test-standalone-image`       | Exercise nested library paths and failed rebuilds.        |
 
@@ -83,6 +105,41 @@ path as normal operation, confirms the core script libraries and application
 are embedded, checks six native load paths and verifies the initial plot.
 The test switch creates `self-test.log` in the working directory and exits.
 Use a fresh directory when running this switch manually.
+
+### Dependency audit
+
+Assembly checks the finished temporary image before replacing the previous
+executable. The audit reads the executable and every embedded `.dll`, `.so`
+and versioned `.so.N`, including nested directories. It extracts one library
+at a time to a temporary file. It runs GNU `objdump -p` on Windows and
+`readelf -W -d` on Linux. Override the tool path with `OBJDUMP` or `READELF`.
+The audit runs without a display and never starts the application.
+
+```sh
+make standalone-audit
+AUDIT_STRICT=1 make standalone-audit
+make test-standalone-audit
+make test-standalone-image
+```
+
+The last target needs a display and tests failed publication using a damaged
+library. To inspect an existing image without a stage, use a local Tcl 9.1
+shell with `AUDIT_TCLSH=tclsh9.1 bash distribution/image.sh audit`.
+
+Each line identifies the importing binary and its direct dependencies.
+Missing required extensions, failed inspections, empty import lists and
+dynamic Cairo, Pixman, winpthreads or Tcl/Tk imports fail the audit.
+Windows also rejects MinGW GCC and C++ runtime DLLs and MSYS or Cygwin
+runtime imports. Known system dependencies are allowed. Other imports
+such as `zlib1.dll` produce a review warning. Set `AUDIT_STRICT=1` during
+assembly or reinspection to reject these too. Review the platform lists
+in `audit.tcl` before accepting additional dependencies.
+
+The audit does not follow transitive system dependencies, detect runtime
+library loading or verify availability on a target machine. Test the image
+on a clean installation. Record the versions and include the applicable
+notices for preinstalled static libraries separately. The source lock and
+license collector cover only the staged source trees.
 
 ### Image layout
 
@@ -161,10 +218,8 @@ initial plot and verifies the six native load paths point into the ZIP.
 handling and offline rebuilds against a disposable local Git repository.
 
 Tcl can extract an extension to temporary storage when loading it from ZIPFS.
-The OS loader still needs access to its dependent libraries. This stage uses
-the build host's system libraries, including Cairo. Bundling those dependencies,
-optional Windows TWAPI integration, signing and testing on a clean machine
-remain separate work.
+The OS loader still needs access to any remaining dynamic dependencies.
+Assembly does not bundle external runtime libraries automatically.
 
 Run `bash distribution/test-library.sh` to check flat and platform-specific
 library layouts. The stage records each shared library relative to the directory

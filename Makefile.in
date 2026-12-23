@@ -149,6 +149,7 @@ DIST_DIR = $(DIST_ROOT)/$(DIST_NAME)
 STAGE_DIR = $(top_builddir)/_build/standalone
 STAGE_FLAGS =
 .PHONY: standalone-fetch standalone-stage standalone-check test-standalone-fetch
+.PHONY: standalone-audit test-standalone-audit
 .PHONY: standalone standalone-image standalone-image-check test-standalone-image
 
 standalone-fetch:
@@ -164,6 +165,12 @@ standalone-check:
 standalone: standalone-stage
 standalone standalone-image:
 	bash "$(srcdir)/distribution/image.sh" build "$(STAGE_DIR)" "$(DIST_ROOT)"
+
+standalone-audit:
+	bash "$(srcdir)/distribution/image.sh" audit "$(STAGE_DIR)" "$(DIST_ROOT)"
+
+test-standalone-audit:
+	bash "$(srcdir)/distribution/image.sh" test-audit "$(STAGE_DIR)"
 
 standalone-image-check:
 	bash "$(srcdir)/distribution/image.sh" check "$(STAGE_DIR)" "$(DIST_ROOT)"

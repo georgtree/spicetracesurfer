@@ -25,6 +25,14 @@ case $action in
         cd "$work/build"
         "prefix/bin/$shell" "$here/image.tcl" "prefix/bin/$wish" "$out/$app"
         ;;
+    audit|test-audit)
+        tclsh=${AUDIT_TCLSH:-$work/build/prefix/bin/$shell}
+        if [[ $action == audit ]]; then
+            "$tclsh" "$here/audit.tcl" "$out/$app"
+        else
+            "$tclsh" "$here/test-audit.tcl"
+        fi
+        ;;
     check)
         # Only the executable travels to the test directory.
         tmp=$(mktemp -d)
@@ -40,5 +48,5 @@ case $action in
         fi
         grep -Fx 'SpiceTraceSurfer image OK' self-test.log
         ;;
-    *) echo "Usage: bash distribution/image.sh [build|check] [work-directory] [output-directory]" >&2; exit 1 ;;
+    *) echo "Usage: bash distribution/image.sh [build|audit|check|test-audit] [work-directory] [output-directory]" >&2; exit 1 ;;
 esac

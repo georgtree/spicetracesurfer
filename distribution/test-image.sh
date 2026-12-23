@@ -38,6 +38,20 @@ fi
 bash "$here/image.sh" build "$tmp" "$out"
 bash "$here/image.sh" check "$tmp" "$out"
 cp "$out/$app" "$tmp/previous"
+bash "$here/image.sh" audit "$tmp" "$out"
+# Every native member is checked, including files outside the six known packages.
+bad=$build/prefix/lib/tooltip/broken.so
+if [[ $app == *.exe ]]; then
+    bad=$build/prefix/lib/tooltip/broken.dll
+fi
+echo invalid > "$bad"
+if bash "$here/image.sh" build "$tmp" "$out" > "$tmp/audit.log" 2>&1; then
+    echo "Image build accepted an unreadable native library" >&2
+    exit 1
+fi
+grep -Fq "Cannot inspect lib/tooltip/${bad##*/}" "$tmp/audit.log"
+cmp "$out/$app" "$tmp/previous"
+rm "$bad"
 rm "$dir/$library"
 if bash "$here/image.sh" build "$tmp" "$out" > "$tmp/failure.log" 2>&1; then
     echo "Image build accepted a missing native library" >&2
