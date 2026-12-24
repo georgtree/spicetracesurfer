@@ -1026,11 +1026,18 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preferences"><code class="docutils literal notranslate"><span class="pre">preferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preferencespec"><code class="docutils literal notranslate"><span class="pre">preferenceSpec</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preferenceupdates"><code class="docutils literal notranslate"><span class="pre">preferenceUpdates</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#prepareproperties"><code class="docutils literal notranslate"><span class="pre">PrepareProperties</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preparetraceproperties"><code class="docutils literal notranslate"><span class="pre">PrepareTraceProperties</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#preparewaveformproperties"><code class="docutils literal notranslate"><span class="pre">PrepareWaveformProperties</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#propagatepreferences"><code class="docutils literal notranslate"><span class="pre">PropagatePreferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#propertyaddress"><code class="docutils literal notranslate"><span class="pre">PropertyAddress</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#propertypath"><code class="docutils literal notranslate"><span class="pre">PropertyPath</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#propertypreference"><code class="docutils literal notranslate"><span class="pre">PropertyPreference</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#propertyrows"><code class="docutils literal notranslate"><span class="pre">PropertyRows</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#propertytitle"><code class="docutils literal notranslate"><span class="pre">PropertyTitle</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#publishresult"><code class="docutils literal notranslate"><span class="pre">PublishResult</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#queueproperties"><code class="docutils literal notranslate"><span class="pre">QueueProperties</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#readpropertyvalues"><code class="docutils literal notranslate"><span class="pre">ReadPropertyValues</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#recorddock"><code class="docutils literal notranslate"><span class="pre">RecordDock</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#recordingcontrol"><code class="docutils literal notranslate"><span class="pre">RecordingControl</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#recordingmenustate"><code class="docutils literal notranslate"><span class="pre">RecordingMenuState</span></code></a></li>
@@ -2256,8 +2263,9 @@ defaults.</p>
 <p>Inspect the active application form without changing its grab or focus.</p>
 <pre class="literal-block"><strong>dialog info</strong></pre>
 <p class="rubric">Return value</p>
-<p>An empty dictionary when idle. Otherwise type, title, label, draft, message,
-oktext and canceltext. Choice forms expose choices and an optional remember flag. List forms include multiple and choices.</p>
+<p>An empty dictionary when idle. Otherwise type, title, label, draft, message, oktext and
+canceltext. Choice forms expose choices and an optional remember flag. List forms include multiple and
+choices.</p>
 </section>
 <section id="dialog-remember">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3adialog20remember"></span><span id="index-165"></span><span id="index-164"></span><h3><code class="docutils literal notranslate"><span class="pre">dialog</span> <span class="pre">remember</span></code><a class="headerlink" href="#dialog-remember" title="Link to this heading"></a></h3>
@@ -5179,11 +5187,10 @@ defaults.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>By default uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
-by quantity and representation. Omitting -track selects the first track in display order.
-All Cartesian waveforms use automatic display decimation. The original samples remain available.
-Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> to query its path in xdata. A stale result, incompatible axis or invalid
-track raises an error. The <code class="docutils literal notranslate"><span class="pre">followTrace</span></code>
+<p>By default uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y
+axes by quantity and representation. Omitting -track selects the first track in display order.  All Cartesian
+waveforms use automatic display decimation. The original samples remain available.  Use <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">info</span></code> to
+query its path in xdata. A stale result, incompatible axis or invalid track raises an error. The <code class="docutils literal notranslate"><span class="pre">followTrace</span></code>
 preference reveals a docked destination and leaves keyboard focus in the console when typing there.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>source<span class="w"> </span><span class="k">[</span><span class="nv">data</span><span class="w"> </span>open<span class="w"> </span>test<span class="o">/</span>tran.raw<span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>scope<span class="w"> </span><span class="k">[</span><span class="nv">plot</span><span class="w"> </span>add<span class="w"> </span><span class="o">-</span>type<span class="w"> </span>graph<span class="k">]</span>

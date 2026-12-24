@@ -853,15 +853,29 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ preferenceUpdates\fP \fIfields preferences\fP
 .br
+\fBSESSIONOBJ PrepareProperties\fP \fIkind object member values\fP
+.br
+\fBSESSIONOBJ PrepareTraceProperties\fP \fIobject values fields\fP
+.br
+\fBSESSIONOBJ PrepareWaveformProperties\fP \fIobject member values fields\fP
+.br
 \fBSESSIONOBJ PropagatePreferences\fP \fIchanged\fP
 .br
 \fBSESSIONOBJ PropertyAddress\fP
 .br
 \fBSESSIONOBJ PropertyPath\fP \fIkind object member\fP
 .br
+\fBSESSIONOBJ PropertyPreference\fP \fIfield type\fP
+.br
+\fBSESSIONOBJ PropertyRows\fP \fIvalues fields type\fP
+.br
+\fBSESSIONOBJ PropertyTitle\fP \fIkind path values\fP
+.br
 \fBSESSIONOBJ PublishResult\fP \fIoperation ?args?\fP
 .br
 \fBSESSIONOBJ QueueProperties\fP
+.br
+\fBSESSIONOBJ ReadPropertyValues\fP \fIkind path\fP
 .br
 \fBSESSIONOBJ RecordDock\fP \fIkind manager name leaf\fP
 .br
@@ -1070,12 +1084,11 @@ A missing entry means that the label, pen, coordinate mode and angle units follo
 On a polar plot or Smith chart, angleunits pins the angle unit and datacoordinates pins the mode for
 a real pair\&. Smith charts also track z0 for all waveforms and cdataformat for complex
 samples\&. Each override can match the current plot setting and remain independent\&.
-RBC owns the effective values\&. The normal pen name autoN already encodes the palette slot\&. Read the pen from the waveform and the
-values from that pen, including during selection\&. A user may deliberately choose the current
-automatic colour, so comparing colours cannot recover that intent\&. Theme changes skip pinned
-fields\&. Deletion drops the entry before the name can be reused\&. Read the explicitly overridden
-values at transfer time\&. Keep selection, track membership, visibility, axis mappings and
-vector bindings in RBC\&.
+RBC owns the effective values\&. The normal pen name autoN already encodes the palette slot\&. Read the pen from
+the waveform and the values from that pen, including during selection\&. A user may deliberately choose the
+current automatic colour, so comparing colours cannot recover that intent\&. Theme changes skip pinned
+fields\&. Deletion drops the entry before the name can be reused\&. Read the explicitly overridden values at
+transfer time\&. Keep selection, track membership, visibility, axis mappings and vector bindings in RBC\&.
 .SS "APPLICATION COMMANDS"
 .PP
 The embedded console starts in ::app\&. Return there with Application context after inspecting
@@ -1873,9 +1886,20 @@ Invalid edits raise a Tcl error and leave the editor open for correction\&. The 
 captures only the underlying mutation, such as plot configure or waveform reset\&.
 Use those commands directly for scripts that should run independently of the Inspector\&.
 .PP
-To support another target, add its public address to session properties, resolve the current
-address in PropertyPath, then describe the editable fields in RefreshProperties and dispatch
-them in ApplyProperty\&. Additional fields from the info command are read-only by default\&.
+The GUI and the session commands use the same ordered rows, choices and edit actions\&.
+A property can show a policy such as auto even when the corresponding info command
+reports an effective value\&. For example, the track Grid visibility row shows gridpolicy\&.
+Plot settings share choices with Preferences\&. Editing a plot changes that plot only\&.
+.PP
+To extend the Inspector, add the target address to session properties and PropertyPath\&.
+Declare captions, editors and actions in the Session class constant PropertySpec\&.
+Additional info fields appear in command order and are read-only by default\&.
+A preference reference reuses the field type, caption and choices from PreferenceSpec\&.
+Use @ for the plot type prefix and label for a shorter Inspector caption\&. A policy
+identifies the stored setting and adds auto to inherited enumeration choices\&.
+PrepareProperties handles live availability and lazy axis choices\&. ApplyProperty sends
+writable fields to the target's configure command unless an explicit action is specified\&.
+Keep validation and recording in the underlying commands\&.
 .PP
 \fBResetting properties\fR
 .PP
@@ -1960,8 +1984,8 @@ updates the other\&. Closest search settings can be prepared while another mode 
 The graphtoolbar owns these settings\&. The inspector queries crosshairs formats for the
 available choices\&. Cartesian graphs use axis\&. Polar plots also offer complex,
 polar and polardegrees\&. Smith charts offer gamma, impedance, admittance,
-normalizedimpedance and normalizedadmittance in addition to axis\&. The default search interpolates within 10 pixels, shows one
-result and hides the ordinary lines\&. It is independent of Ctrl-click selection\&.
+normalizedimpedance and normalizedadmittance in addition to axis\&. The default search interpolates within
+10 pixels, shows one result and hides the ordinary lines\&. It is independent of Ctrl-click selection\&.
 .PP
 .RS 4n
 .nf
@@ -2592,8 +2616,8 @@ mag and the frequency coordinate uses real\&. Imported traces use default\&.
 .PP
 All generated calculations support ordinary renaming, deletion and subsequent expressions\&.
 The data tree shows the stored name used in evaluator scripts\&.
-Stored names wrap the full Tcl list path in real(\&.\&.\&.), imag(\&.\&.\&.), mag(\&.\&.\&.), ph(\&.\&.\&.) or phRad(\&.\&.\&.)\&. The full
-legend shows calculation · mag(ac_multiplot\&.raw · plot0 · v(1))\&. Plot and short labels
+Stored names wrap the full Tcl list path in real(\&.\&.\&.), imag(\&.\&.\&.), mag(\&.\&.\&.), ph(\&.\&.\&.) or phRad(\&.\&.\&.)\&.
+The full legend shows calculation · mag(ac_multiplot\&.raw · plot0 · v(1))\&. Plot and short labels
 show mag(plot0 · v(1)) and mag(v(1))\&. Occupied names get a suffix starting at #2\&.
 Use the waveform's xdata and ydata paths for scripts when names collide\&.
 .PP
@@ -2967,10 +2991,10 @@ Native file choosers, TkCon windows and Graphtoolbar export dialogs have their o
 dialog info returns type, title, label, draft, message, oktext and canceltext\&.
 A choice form reports a single value, choices, filter, visible and, when enabled,
 remember\&. Use dialog select or dialog draft for its value\&. Toggle and bulk operations
-apply only to list forms\&. A selection form also reports multiple, choices, filter and visible\&. Forms with
-a secondary selector report representations and the current representation\&.
-Use the dictionary keys to select rows, since labels may repeat\&. A selection draft is always a list of keys in display order,
-even for one choice\&. Invalid keys and excess choices leave the previous selection intact\&.
+apply only to list forms\&. A selection form also reports multiple, choices, filter and visible\&. Forms
+with a secondary selector report representations and the current representation\&.  Use the dictionary keys
+to select rows, since labels may repeat\&. A selection draft is always a list of keys in display order, even for
+one choice\&. Invalid keys and excess choices leave the previous selection intact\&.
 .PP
 The two representation search commands require an enabled selector\&. They work even
 with the dropdown closed\&. Searches ignore case and match substrings, or the whole value
@@ -3696,11 +3720,11 @@ or axis rename to change it\&. The title follows the name unless supplied explic
 an empty title\&. Automatic phase axes initially display the unit in their title\&. Unnamed slots
 and unmanaged axes use their RBC IDs\&. The toolbar requires RBC's -axislabelcommand\&.
 .PP
-Names are literal, case-sensitive and unique within one track\&. A shared
-X name must be unique across all tracks\&. Empty names, auto, native IDs and generated
-ID families such as xExtra1 and yManual1 are reserved\&. If a quantity name is taken, allocation tries a numbered suffix such as Voltage 1\&.
-Renaming keeps the quantity key, existing waveforms and view history\&. A renamed axis remains
-reserved when emptied\&. Its immutable ID is available in the id field of axis info\&.
+Names are literal, case-sensitive and unique within one track\&. A shared X name must be unique across all
+tracks\&. Empty names, auto, native IDs and generated ID families such as xExtra1 and yManual1 are
+reserved\&. If a quantity name is taken, allocation tries a numbered suffix such as Voltage 1\&.  Renaming keeps
+the quantity key, existing waveforms and view history\&. A renamed axis remains reserved when emptied\&. Its
+immutable ID is available in the id field of axis info\&.
 .PP
 .RS 4n
 .nf
@@ -3975,20 +3999,20 @@ An RGB colour in hexadecimal notation\&.
 .RE
 .PP
 Displays sources, raw plots and traces in a tree\&. Object commands identify rows\&. The panel reports
-context requests through <<DataPanelContext>> and leaves destination selection to the session\&.
-The Axis column shows local names for file defaults\&. For calculated traces and overridden
-file traces it shows the full path of the axis, independent of the legend format\&.
-For example, input\&.raw plot0 time and input\&.csv time identify different axes\&.
-A projected axis appears as calculation {real(ac\&.raw plot0 FREQUENCY)}\&.
-The column grows to fit calculated paths until manually resized\&. Missing axes leave it blank\&.
+context requests through <<DataPanelContext>> and leaves destination selection to the session\&.  The
+Axis column shows local names for file defaults\&. For calculated traces and overridden file traces it
+shows the full path of the axis, independent of the legend format\&.  For example, input\&.raw plot0 time
+and input\&.csv time identify different axes\&.  A projected axis appears as calculation {real(ac\&.raw
+plot0 FREQUENCY)}\&.  The column grows to fit calculated paths until manually resized\&. Missing axes
+leave it blank\&.
 .PP
 Use data columns to show, hide or reorder metadata and data column to configure individual
-columns\&. The hierarchy is always first\&. Setting data column axis -autowidth true restores
-automatic sizing after a manual resize\&.
+columns\&. The hierarchy is always first\&. Setting data column axis -autowidth true restores automatic
+sizing after a manual resize\&.
 .PP
-The toolbar button shows the next action\&. A plus expands every source and RAW plot\&. A minus
-collapses them when any source is open\&. Plots hidden under closed sources do not affect the
-action\&. The tooltip follows the icon\&. Both \fIexpandAll\fP and \fIcollapseAll\fP preserve selection\&.
+The toolbar button shows the next action\&. A plus expands every source and RAW plot\&. A minus collapses
+them when any source is open\&. Plots hidden under closed sources do not affect the action\&. The tooltip
+follows the icon\&. Both \fIexpandAll\fP and \fIcollapseAll\fP preserve selection\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -4740,23 +4764,22 @@ The result of the treeview command\&.
 \fBFilterCombobox\fR (::spicetracesurfer::gui)
 .RE
 .PP
-This inline choice editor combines a ttk field with a \fIFilteredList\fP popup\&.
-Supply -values at construction or refresh the choices with configure -values\&.
-Refreshing clears the filter and preserves the draft even when its label is absent\&.
-current returns the original list index, or -1 for a value outside the list\&.
+This inline choice editor combines a ttk field with a \fIFilteredList\fP popup\&.  Supply -values at
+construction or refresh the choices with configure -values\&.  Refreshing clears the filter and
+preserves the draft even when its label is absent\&.  current returns the original list index, or -1
+for a value outside the list\&.
 .PP
-The optional -textvariable names a global or namespace-qualified variable,
-including an array element\&. External writes update the draft\&. Selecting a row
-or calling set or current index updates the variable\&. get reads the field
-during a search, while draft reads the last accepted label\&. Typing, filtering
-and dismissing the popup never publish the pattern\&.
+The optional -textvariable names a global or namespace-qualified variable, including an array
+element\&. External writes update the draft\&. Selecting a row or calling set or current index updates
+the variable\&. get reads the field during a search, while draft reads the last accepted
+label\&. Typing, filtering and dismissing the popup never publish the pattern\&.
 .PP
-Only the focused field selects its draft for replacement\&. Moving focus away
-clears the text selection without changing the draft or filter\&.
+Only the focused field selects its draft for replacement\&. Moving focus away clears the text selection
+without changing the draft or filter\&.
 .PP
-Return accepts a highlighted match after typing or navigating\&. Escape and Tab
-dismiss the popup and restore any previous grab\&. A user selection emits
-<<ComboboxSelected>>\&. The host decides when to commit it\&.
+Return accepts a highlighted match after typing or navigating\&. Escape and Tab dismiss the popup and
+restore any previous grab\&. A user selection emits <<ComboboxSelected>>\&. The host decides when to
+commit it\&.
 .PP
 .RS 4n
 .nf
@@ -5264,10 +5287,9 @@ Return matching original indices\&.
 \fBFilteredList\fR (::spicetracesurfer::gui)
 .RE
 .PP
-Supply an ordered -choices dictionary of IDs to labels\&. The tree keeps one
-stable row per ID, including when labels repeat\&. filter changes row visibility
-and visible returns matching IDs\&. Set -multiple true for toggle selection
-or -filter false for a compact list without a search entry\&.
+Supply an ordered -choices dictionary of IDs to labels\&. The tree keeps one stable row per ID,
+including when labels repeat\&. filter changes row visibility and visible returns matching IDs\&. Set
+-multiple true for toggle selection or -filter false for a compact list without a search entry\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -5626,30 +5648,28 @@ Linear intensity in the range zero to one\&.
 \fBModalDialog\fR (::spicetracesurfer::gui)
 .RE
 .PP
-Construct a one-shot dialog with a widget pathname, -spec dictionary and -applycommand
-command prefix\&. Call show to open it\&. The first callback argument is the entry text,
-a single choice value or a list of selected IDs in display order\&. Return normally to accept\&. Raise a Tcl error
-to display its message and keep the draft open\&. Cancel, Escape and the window close button
-discard the draft without calling the prefix\&. Closing destroys the dialog\&.
+Construct a one-shot dialog with a widget pathname, -spec dictionary and -applycommand command
+prefix\&. Call show to open it\&. The first callback argument is the entry text, a single choice value or
+a list of selected IDs in display order\&. Return normally to accept\&. Raise a Tcl error to display its
+message and keep the draft open\&. Cancel, Escape and the window close button discard the draft without
+calling the prefix\&. Closing destroys the dialog\&.
 .PP
 All forms require type and title\&. Optional keys are label, initial, oktext and
 canceltext\&. For entry, the initial value is literal text\&.
 .PP
-For choice, supply a nonempty list of values for \fIFilterCombobox\fP\&. The optional
-caption labels the field\&. The initial value defaults to the first item\&. Set
-remember true to show an unchecked checkbox and pass its boolean value as a
-second callback argument\&. The caller decides how to store the choice\&.
+For choice, supply a nonempty list of values for \fIFilterCombobox\fP\&. The optional caption labels
+the field\&. The initial value defaults to the first item\&. Set remember true to show an unchecked
+checkbox and pass its boolean value as a second callback argument\&. The caller decides how to store the
+choice\&.
 .PP
-For selection, supply
-choices as an ordered dictionary of IDs to labels and initial as a list of IDs\&.
-Labels may repeat\&. By default a click toggles a row\&. Set multiple to false for single
-selection without bulk actions\&. An empty selection is valid unless the callback rejects it\&.
-Use describe to inspect the form and value to read its draft\&. The draft method
-replaces the input without submitting it\&. Use choose for selection gestures\&.
-filter defaults to true for selection forms\&. Optional representation on a
-single-selection form takes a dictionary with values, enabled (eligible IDs)
-and optional initial\&. This adds a second callback argument, the current option
-or an empty string for an ineligible ID\&. A new eligible ID selects the first value\&.
+For selection, supply choices as an ordered dictionary of IDs to labels and initial as a list of
+IDs\&.  Labels may repeat\&. By default a click toggles a row\&. Set multiple to false for single selection
+without bulk actions\&. An empty selection is valid unless the callback rejects it\&.  Use describe to
+inspect the form and value to read its draft\&. The draft method replaces the input without
+submitting it\&. Use choose for selection gestures\&. filter defaults to true for selection
+forms\&. Optional representation on a single-selection form takes a dictionary with values, enabled
+(eligible IDs) and optional initial\&. This adds a second callback argument, the current option or an
+empty string for an ineligible ID\&. A new eligible ID selects the first value\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -6156,11 +6176,10 @@ The prefix followed by the first available integer, starting at one\&.
 \fBPlotPreferences\fR (::spicetracesurfer::gui)
 .RE
 .PP
-TclOO mixin for the shared plot properties, their defaults and validation\&.
-Each host calls my InitializeGraphPreferences in its constructor and implements
-SetGraphPreference to handle writes\&. \fIPlotsPanel\fP propagates changed defaults to
-following windows\&. \fIPlotWindow\fP applies local changes to a single graph and stops
-following the panel\&. Each object has its own values\&.
+TclOO mixin for the shared plot properties, their defaults and validation\&.  Each host calls my
+InitializeGraphPreferences in its constructor and implements SetGraphPreference to handle
+writes\&. \fIPlotsPanel\fP propagates changed defaults to following windows\&. \fIPlotWindow\fP applies local
+changes to a single graph and stops following the panel\&. Each object has its own values\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -7307,7 +7326,7 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowAxisRenamed>> reports the stable axis ID, track, old and new name\&.
 .TP
 \(bu
-<<PlotWindowAxisAdded>> reports axis, name, side, track, follow and title for a manual addition\&. The track field is empty for shared X axes\&.
+<<PlotWindowAxisAdded>> reports axis, name, side, track, follow and title for a manual addition\&.  The track field is empty for shared X axes\&.
 .TP
 \(bu
 <<PlotWindowAxisRemoved>> reports axis after explicit removal\&. Automatic cleanup does not emit a separate axis event\&.
@@ -10391,10 +10410,9 @@ Graph-local waveform name\&.
 .RE
 .PP
 A reusable modal editor generated from the session preference specification\&. The apply callback
-receives option/value pairs and must return the committed dictionary\&.
-Pages may contain a top notebook of sections\&. Navigation never reloads the draft\&.
-Choice controls bind \fIFilterCombobox\fP to the draft array\&. On reopening,
-refresh each distinct values provider once before loading the draft\&.
+receives option/value pairs and must return the committed dictionary\&.  Pages may contain a top notebook
+of sections\&. Navigation never reloads the draft\&.  Choice controls bind \fIFilterCombobox\fP to the draft
+array\&. On reopening, refresh each distinct values provider once before loading the draft\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -11619,6 +11637,15 @@ Read the shared definition used to build and validate the preferences dialog\&.
 preferenceUpdates
 Group changed values by target widget and deduplicate actions in specification order\&.
 .TP
+PrepareProperties
+Project live info onto the fields supported by this particular target\&.
+.TP
+PrepareTraceProperties
+Keep the effective axis visible while editing the stored override\&.
+.TP
+PrepareWaveformProperties
+Defer axis enumeration until the user or a command requests choices\&.
+.TP
 PropagatePreferences
 Run the affected session actions, then configure each target with its grouped options\&.
 .TP
@@ -11628,11 +11655,23 @@ Synchronize pending changes before exposing the pinned address or reading rows\&
 PropertyPath
 Resolve the current public address without retaining mutable display names\&.
 .TP
+PropertyPreference
+Share preference presentation only\&. Validation and defaults belong to the target command\&.
+.TP
+PropertyRows
+Build the same ordered rows for PropertyEditor and session propertyinfo\&.
+.TP
+PropertyTitle
+Format a caption without changing the address used by commands\&.
+.TP
 PublishResult
 Add a completed calculation to the tree before returning control to the script\&.
 .TP
 QueueProperties
 Coalesce command and widget notifications until the current action finishes\&.
+.TP
+ReadPropertyValues
+Read metadata through the public command without loading samples\&.
 .TP
 RecordDock
 Recover a dock destination from the resulting sibling order and split orientation\&.
@@ -13238,6 +13277,85 @@ Dictionary of preference keys and values\&.
 A two-element list containing action names and a dictionary of widget option lists\&.
 .PP
 .RS -4n
+\fBPrepareProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Project live info onto the fields supported by this particular target\&.
+.RS 4n
+\fBSESSIONOBJ PrepareProperties\fP \fIkind object member values\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Target kind\&.
+.TP
+object
+Pinned model object or plot window\&.
+.TP
+member
+Optional track, waveform or axis\&.
+.TP
+values
+Current info dictionary in public display order\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Values and sheet-local field definitions\&.
+.PP
+.RS -4n
+\fBPrepareTraceProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Keep the effective axis visible while editing the stored override\&.
+.RS 4n
+\fBSESSIONOBJ PrepareTraceProperties\fP \fIobject values fields\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+object
+Trace object\&.
+.TP
+values
+Trace info dictionary\&.
+.TP
+fields
+Local copy of the trace definitions\&.
+.RE
+.PP
+.RS -4n
+\fBPrepareWaveformProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Defer axis enumeration until the user or a command requests choices\&.
+.RS 4n
+\fBSESSIONOBJ PrepareWaveformProperties\fP \fIobject member values fields\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+object
+Plot window\&.
+.TP
+member
+Waveform name\&.
+.TP
+values
+Waveform info dictionary\&.
+.TP
+fields
+Local copy of the waveform definitions\&.
+.RE
+.PP
+.RS -4n
 \fBPropagatePreferences\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -13292,6 +13410,72 @@ Track name, waveform name, RBC axis ID or empty\&.
 .RE
 .PP
 .RS -4n
+\fBPropertyPreference\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Share preference presentation only\&. Validation and defaults belong to the target command\&.
+.RS 4n
+\fBSESSIONOBJ PropertyPreference\fP \fIfield type\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Inspector definition referencing a preference\&.
+.TP
+type
+Plot type for type-specific preference names\&.
+.RE
+.PP
+.RS -4n
+\fBPropertyRows\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Build the same ordered rows for PropertyEditor and session propertyinfo\&.
+.RS 4n
+\fBSESSIONOBJ PropertyRows\fP \fIvalues fields type\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+values
+Visible metadata in display order\&.
+.TP
+fields
+Target-specific field definitions\&.
+.TP
+type
+Plot type or empty for unrelated targets\&.
+.RE
+.PP
+.RS -4n
+\fBPropertyTitle\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Format a caption without changing the address used by commands\&.
+.RS 4n
+\fBSESSIONOBJ PropertyTitle\fP \fIkind path values\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Target kind\&.
+.TP
+path
+Current public address\&.
+.TP
+values
+Visible metadata\&.
+.RE
+.PP
+.RS -4n
 \fBPublishResult\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -13323,6 +13507,26 @@ Coalesce command and widget notifications until the current action finishes\&.
 .RS 4n
 \fBSESSIONOBJ QueueProperties\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBReadPropertyValues\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Read metadata through the public command without loading samples\&.
+.RS 4n
+\fBSESSIONOBJ ReadPropertyValues\fP \fIkind path\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Inspector target kind\&.
+.TP
+path
+Current public address\&.
 .RE
 .PP
 .RS -4n

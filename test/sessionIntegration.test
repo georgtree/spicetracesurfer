@@ -2690,6 +2690,103 @@ test inlineDraft-1.5 {static and dynamic lists change only the active combobox u
     lappend result [dict get [::app::session propertyinfo mapy] value] [::app::record stop]
 } -cleanup ::app::cleanup -result [list on 1 on 1 Power {} Power {{waveform axis {Plot 1} -y Power -waveforms line1}}]
 
+test propertySpec-1.1 {shared choices follow the plot type and preserve Inspector captions} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set class ::spicetracesurfer::gui::Session
+    set fields [$class preferenceFields [$class preferenceSpec]]
+} -body {
+    set failures {}
+    foreach type {graph polar smith} {
+        set p [::app::plot add -type $type]
+        ::app::session properties plot $p
+        set shared [dict create legendposition ${type}LegendPosition plotgrid plotGrid tracelabelformat traceLabelFormat]
+        if {$type eq {graph}} {
+            dict set shared tracklegendmode trackLegendMode
+            dict set shared tracklegendposition trackLegendPosition
+        } else {
+            dict set shared angleunits ${type}AngleUnits
+            dict set shared datacoordinates ${type}DataCoordinates
+        }
+        if {$type eq {smith}} {
+            dict set shared smithgrid smithGrid
+            dict set shared cdataformat smithDataFormat
+        }
+        dict for {key preference} $shared {
+            set row [::app::session propertyinfo $key]
+            if {![dict get $row editable] || [dict get $row choices] ne [dict get $fields $preference values]} {
+                lappend failures $type $key
+            }
+        }
+        set command [dict get $fields plotRenderer valuescommand]
+        if {[dict get [::app::session propertyinfo renderer] choices] ne [{*}$command]} {
+            lappend failures $type renderer
+        }
+        foreach {key label} {plotgrid {Grid mode} hide {Hide crosshair lines} showplottitles {Show title}} {
+            if {[dict get [::app::session propertyinfo $key] label] ne $label} {
+                lappend failures $type $key
+            }
+        }
+    }
+    set failures
+} -cleanup ::app::cleanup -result {}
+
+test propertySpec-1.2 {widget and session submissions produce identical mutations and recordings} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set editor [::app::widget properties]
+    ::app::session properties plot $p
+    update
+} -body {
+    set result {}
+    foreach route {widget session} {
+        ::app::plot configure $p -plotgrid off
+        ::app::view crosshairs $p -halo 10
+        update
+        ::app::record start
+        if {$route eq {widget}} {
+            set combo [$editor edit plotgrid]
+            $combo set on
+            $editor commit
+            update
+            set input [$editor edit halo]
+            $input delete 0 end
+            $input insert 0 23
+            $editor commit
+        } else {
+            ::app::session editproperty plotgrid
+            ::app::session commitproperty on
+            ::app::session editproperty halo
+            ::app::session commitproperty 23
+        }
+        update
+        lappend result [::app::record stop] [::app::plot configure $p -plotgrid] [::app::view crosshairs $p -halo] \
+                [$editor value plotgrid] [::app::propertyValue halo]
+    }
+    set result
+} -cleanup ::app::cleanup -result [lrepeat 2 {*}[list \
+        {{plot configure {Plot 1} -plotgrid on} {view crosshairs {Plot 1} -halo 23}} on 23 on 23]]
+
+test propertySpec-1.3 {waveform policies extend plot choices without modifying shared definitions} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p [::app::plot add -type polar]
+    set line [::app::waveform add $p {sample.csv signal}]
+} -body {
+    ::app::session properties waveform $p $line
+    set result [list [::app::propertyValue angleunits] [dict get [::app::session propertyinfo angleunits] choices] \
+            [::app::readOnly mapx] [expr {{angleunitpolicy} ni [::app::session propertylist]}]]
+    ::app::record start
+    ::app::session editproperty angleunits
+    ::app::session commitproperty degrees
+    lappend result [dict get [::app::waveform info $p $line] angleunitpolicy] [::app::record stop]
+    ::app::session properties plot $p
+    lappend result [dict get [::app::session propertyinfo angleunits] choices] [::app::propertyValue angleunits]
+} -cleanup ::app::cleanup -result [list auto {auto radians degrees} 1 1 degrees \
+        {{waveform configure {Plot 2} line1 -angleunits degrees}} {radians degrees} radians]
+
 test propertyCommands-1.1 {query without revealing, reject invalid edits, follow names and forget deletion} \
         -constraints displayAvailable -setup {
     ::app::setup

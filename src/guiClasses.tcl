@@ -792,9 +792,20 @@ namespace eval ::spicetracesurfer::gui {
         captures only the underlying mutation, such as `plot configure` or `waveform reset`.
         Use those commands directly for scripts that should run independently of the Inspector.
 
-        To support another target, add its public address to `session properties`, resolve the current
-        address in PropertyPath, then describe the editable fields in RefreshProperties and dispatch
-        them in ApplyProperty. Additional fields from the info command are read-only by default.
+        The GUI and the session commands use the same ordered rows, choices and edit actions.
+        A property can show a policy such as `auto` even when the corresponding `info` command
+        reports an effective value. For example, the track Grid visibility row shows `gridpolicy`.
+        Plot settings share choices with Preferences. Editing a plot changes that plot only.
+
+        To extend the Inspector, add the target address to `session properties` and PropertyPath.
+        Declare captions, editors and actions in the Session class constant `PropertySpec`.
+        Additional `info` fields appear in command order and are read-only by default.
+        A `preference` reference reuses the field type, caption and choices from `PreferenceSpec`.
+        Use `@` for the plot type prefix and `label` for a shorter Inspector caption. A `policy`
+        identifies the stored setting and adds `auto` to inherited enumeration choices.
+        PrepareProperties handles live availability and lazy axis choices. ApplyProperty sends
+        writable fields to the target's `configure` command unless an explicit action is specified.
+        Keep validation and recording in the underlying commands.
 
         #### Resetting properties
 
@@ -4854,6 +4865,119 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             dict get $field default
         }]
         const PreferencesArgDefinition [my preferenceArguments $PreferenceFields]
+
+        # Each target maps public info keys to Inspector metadata. Missing fields are read-only.
+        # A preference supplies the editor and default caption. @ expands to the plot type.
+        # A policy replaces the effective value. An editable row defaults to configure.
+        variable PropertySpec
+        const PropertySpec {
+            source {
+                name            {editor text action rename}
+                filepath        {label File}
+                filetype        {label Format}
+                csvdelimiter    {label Delimiter}
+                csvheader       {label Header type boolean}
+                csvencoding     {label Encoding}
+                csvbatchsize    {label {Batch size}}
+                csvnametemplate {label {Name template}}
+                renameEnabled   {label Renamable type boolean}
+            }
+            rawplot {
+                plotname {label Analysis}
+            }
+            trace {
+                name               {editor text action rename}
+                numtype            {label {Number type}}
+                stale              {type boolean}
+                axisstatus         {label {Axis status}}
+                axisoverride       {label {Axis mode}}
+                axis               {action traceAxis}
+                axisrepresentation {label {X representation} editor {choice real imag mag ph} action representation}
+                phaseunits         {label {Phase units}}
+                axisphaseunits     {label {X phase units}}
+            }
+            plot {
+                locked              {type boolean}
+                title               {editor text action plotRename}
+                inheritpreferences  {label Inherit editor boolean action inherit}
+                showplottitles      {label {Show title} preference showPlotTitles}
+                showplotlegend      {label {Show legends} preference showPlotLegend}
+                renderer            {label Renderer preference plotRenderer}
+                plotgrid            {label {Grid mode} preference plotGrid}
+                tracelabelformat    {label Labels preference traceLabelFormat}
+                legendposition      {preference @LegendPosition}
+                legendrows          {preference @LegendRows}
+                trackresize         {preference trackResize}
+                trackscroll         {preference trackScroll}
+                tracklegendposition {preference trackLegendPosition}
+                tracklegendmode     {preference trackLegendMode}
+                datacoordinates     {label {Data coordinates} preference @DataCoordinates}
+                angleunits          {label {Angle units} preference @AngleUnits}
+                smithgrid           {preference smithGrid}
+                cdataformat         {label {Complex input} preference smithDataFormat}
+                z0                  {label {Reference impedance (Ω)} preference smithZ0}
+                mode                {label {Crosshairs mode} editor {choice current closest none disabled} action crosshairs}
+                format              {label {Closest format} action crosshairs}
+                halo                {label {Search halo (px)} editor text action crosshairs}
+                interpolate         {editor boolean action crosshairs}
+                single              {label {Single closest waveform} editor boolean action crosshairs}
+                hide                {label {Hide crosshair lines} editor boolean action crosshairs}
+            }
+            track {
+                grid           {label {Grid visibility} editor {choice auto on off} policy gridpolicy}
+                legend         {label {Legend visibility} editor {choice auto on off} policy legendpolicy}
+                gridx          {label {Grid X axis} policy gridxpolicy}
+                gridy          {label {Grid Y axis} policy gridypolicy}
+                legendposition {label {Legend position} preference trackLegendPosition policy legendpositionpolicy}
+                weight         {label {Fit weight} editor text}
+                height         {label {Scroll height (px)} editor text}
+                minheight      {label {Minimum height (px)} editor text}
+                yaxes          {label {Left Y axes}}
+                y2axes         {label {Right Y axes}}
+            }
+            axis {
+                id             {label {Axis ID}}
+                key            {label {Quantity key}}
+                name           {editor text action axisRename}
+                followname     {label {Title follows name} editor boolean}
+                title          {editor text}
+                limits         {label {Displayed limits}}
+                min            {label Minimum editor text}
+                max            {label Maximum editor text}
+                logscale       {label Logarithmic editor boolean}
+                descending     {label Reversed editor boolean}
+                hide           {label Hidden editor boolean}
+                loose          {label {Round limits} editor {choice false true always}}
+                showticks      {label {Show ticks} editor boolean}
+                stepsize       {label {Major step} editor text}
+                subdivisions   {editor text}
+                rotate         {label {Label angle} editor text}
+                ticklength     {label {Tick length} editor text}
+                linewidth      {label {Line width} editor text}
+                titlealternate {label {Alternate title} editor boolean}
+            }
+            waveform {
+                selected        {editor boolean action selection}
+                hideplot        {label {Hide waveform} editor boolean}
+                label           {editor text}
+                followlabel     {label {Follow trace label} editor boolean}
+                mapx            {label {X axis} action waveformAxis}
+                mapy            {label {Y axis} action waveformAxis}
+                xdata           {label {X trace}}
+                ydata           {label {Y trace}}
+                datacoordinates {label {Data coordinates} preference @DataCoordinates policy coordinatepolicy}
+                angleunits      {label {Angle units} preference @AngleUnits policy angleunitpolicy}
+                cdataformat     {label {Complex input} preference smithDataFormat policy cdataformatpolicy}
+                z0              {label {Reference impedance (Ω)} preference smithZ0 policy z0policy}
+                color           {label {Line colour} editor text}
+                linewidth       {label {Line width} editor text}
+                dashes          {editor text}
+                pixels          {label {Symbol size} editor text}
+                outline         {label {Symbol outline} editor text}
+                fill            {label {Symbol fill} editor text}
+                symbol          {editor {choice auto none circle square triangle diamond plus cross arrow splus scross}}
+            }
+        }
     }
     constructor {path} {
         # Initialise appearance, construct the panel layout and install the trace drag bindings.
@@ -5714,6 +5838,192 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return [my PropertyPath $kind $object $member]
     }
+    method ReadPropertyValues {kind path} {
+        # Read metadata through the public command without loading samples.
+        #  kind - Inspector target kind.
+        #  path - Current public address.
+        set group [expr {$kind eq {source} ? {data} : $kind}]
+        if {$path eq {-help}} {
+            set path [list -- -help]
+        }
+        return [my Execute $group info {*}$path]
+    }
+    method PrepareTraceProperties {object values fields} {
+        # Keep the effective axis visible while editing the stored override.
+        #  object - Trace object.
+        #  values - Trace info dictionary.
+        #  fields - Local copy of the trace definitions.
+        if {[$object getOwner] ne $CalculationDataSource} {
+            dict unset fields name editor
+        }
+        set override [dict get $values axisoverride]
+        set operation [dict get $values axisrepresentation]
+        dict unset values axisrepresentation
+        dict set values axisrepresentation $operation
+        dict set values axisoverride [expr {$override eq {} ? {Default} : {Explicit}}]
+        if {$override eq {} || $operation eq {}} {
+            dict unset fields axisrepresentation editor
+        }
+        if {$override eq {}} {
+            set override default
+        }
+        dict set fields axis editor [list mapped [namespace code [list my AxisChoices $object]]\
+                [dict get $values axis] $override]
+        return [list $values $fields]
+    }
+    method PrepareWaveformProperties {object member values fields} {
+        # Defer axis enumeration until the user or a command requests choices.
+        #  object - Plot window.
+        #  member - Waveform name.
+        #  values - Waveform info dictionary.
+        #  fields - Local copy of the waveform definitions.
+        set values [dict remove $values pen overrides]
+        if {![dict exists $values followlabel]} {
+            dict unset fields label editor
+        } elseif {[$object configure -type] eq {graph}} {
+            foreach dimension {x y} {
+                set current [dict get $values map$dimension]
+                if {[dict get $values automap$dimension]} {
+                    set current auto
+                }
+                dict unset values automap$dimension
+                set choices [namespace code [list my WaveformAxisChoices $object $member $dimension]]
+                dict set fields map$dimension editor [list dynamic $choices $current]
+            }
+        }
+        return [list $values $fields]
+    }
+    method PrepareProperties {kind object member values} {
+        # Project live info onto the fields supported by this particular target.
+        #  kind - Target kind.
+        #  object - Pinned model object or plot window.
+        #  member - Optional track, waveform or axis.
+        #  values - Current info dictionary in public display order.
+        #
+        # Returns: Values and sheet-local field definitions.
+        classvariable PropertySpec
+        set fields [dict get $PropertySpec $kind]
+        dict for {key field} $fields {
+            if {[dict exists $field policy] && [dict exists $values $key]} {
+                set policy [dict get $field policy]
+                dict set values $key [dict get $values $policy]
+                dict unset values $policy
+            }
+        }
+        switch -- $kind {
+            source {
+                if {![dict get $values renameEnabled]} {
+                    dict unset fields name editor
+                }
+            }
+            trace {
+                return [my PrepareTraceProperties $object $values $fields]
+            }
+            track {
+                dict unset values name
+                foreach dimension {x y} {
+                    set choices [namespace code [list my GridAxisChoices $object $member $dimension]]
+                    dict set fields grid$dimension editor [list dynamic $choices [dict get $values grid$dimension]]
+                }
+            }
+            plot {
+                set values [dict remove $values displaytitle titlevisible gridvisible legendvisible\
+                        visibletrackgrids visibletracklegends screenrenderer antialias]
+                set values [dict merge [dict remove $values crosshairs] [dict get $values crosshairs]]
+                set toolbar [$object subwidget graphtoolbar]
+                dict set fields format editor [list choice {*}[$toolbar crosshairs formats]]
+                if {[dict get $values type] ne {graph}} {
+                    dict unset values tracklegendmode
+                }
+            }
+            axis {
+                if {![dict exists $values followname]} {
+                    dict unset fields name editor
+                }
+                set loose [dict get $values loose]
+                if {[string is boolean -strict $loose]} {
+                    dict set values loose [expr {$loose ? {true} : {false}}]
+                }
+            }
+            waveform {
+                return [my PrepareWaveformProperties $object $member $values $fields]
+            }
+        }
+        return [list $values $fields]
+    }
+    method PropertyPreference {field type} {
+        # Share preference presentation only. Validation and defaults belong to the target command.
+        #  field - Inspector definition referencing a preference.
+        #  type - Plot type for type-specific preference names.
+        classvariable PreferenceFields
+        set name [string map [list @ $type] [dict get $field preference]]
+        set preference [dict get $PreferenceFields $name]
+        if {![dict exists $field label]} {
+            dict set field label [dict get $preference label]
+        }
+        switch -- [dict get $preference type] {
+            boolean {set editor boolean}
+            enum {
+                set choices [dict get $preference values]
+                if {[dict exists $field policy]} {
+                    set choices [linsert $choices 0 auto]
+                }
+                set editor [list choice {*}$choices]
+            }
+            string {
+                set editor text
+                if {[dict exists $preference valuescommand]} {
+                    set command [dict get $preference valuescommand]
+                    set editor [list choice {*}[{*}$command]]
+                }
+            }
+            integer - double {set editor text}
+        }
+        dict set field editor $editor
+        return $field
+    }
+    method PropertyRows {values fields type} {
+        # Build the same ordered rows for PropertyEditor and session propertyinfo.
+        #  values - Visible metadata in display order.
+        #  fields - Target-specific field definitions.
+        #  type - Plot type or empty for unrelated targets.
+        set rows {}
+        dict for {key value} $values {
+            set field [dict getdef $fields $key {}]
+            if {[dict exists $field preference]} {
+                set field [my PropertyPreference $field $type]
+            }
+            set editor [dict getdef $field editor {}]
+            if {[dict getdef $field type $editor] eq {boolean}} {
+                set value [expr {$value ? {true} : {false}}]
+            }
+            if {$editor eq {boolean}} {
+                set editor {choice false true}
+            }
+            set label [dict getdef $field label [string totitle $key]]
+            dict set rows $key [list $label $value $editor]
+        }
+        return $rows
+    }
+    method PropertyTitle {kind path values} {
+        # Format a caption without changing the address used by commands.
+        #  kind - Target kind.
+        #  path - Current public address.
+        #  values - Visible metadata.
+        switch -- $kind {
+            trace {set path [lindex $path 0]}
+            track {set path [join $path { · }]}
+            axis {
+                set parts [list [lindex $path 0]]
+                if {[dict get $values track] ne {}} {
+                    lappend parts [dict get $values track]
+                }
+                lappend parts [dict get $values name]
+                set path [join $parts { · }]
+            }
+        }
+        return "[string totitle $kind] · $path"
+    }
     method RefreshProperties {{force false}} {
         # Read metadata without loading trace samples. Keep an unchanged edit in progress.
         #  force - Start a new sheet even if another target had identical values.
@@ -5721,220 +6031,25 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             after cancel $PropertyAfter
             unset PropertyAfter
         }
-        set editor $WidgetsPaths(properties)
         set path [my CurrentPropertyPath]
         if {![llength $path]} {
             my ClearProperties
             return
         }
         lassign $PropertyTarget kind object member
-        set group [expr {$kind eq {source} ? {data} : $kind}]
-        set address $path
-        if {$path eq {-help}} {
-            set address [list -- -help]
+        set values [my ReadPropertyValues $kind $path]
+        lassign [my PrepareProperties $kind $object $member $values] values fields
+        set type {}
+        if {$kind in {plot waveform}} {
+            set type [$object configure -type]
         }
-        set values [my Execute $group info {*}$address]
-        set editors {}
-        switch -- $kind {
-            source {
-                if {[dict get $values renameEnabled]} {
-                    dict set editors name text
-                }
-            }
-            trace {
-                if {[$object getOwner] eq $CalculationDataSource} {
-                    dict set editors name text
-                }
-                set override [dict get $values axisoverride]
-                dict set values axisoverride [expr {$override eq {} ? {Default} : {Explicit}}]
-                set axis [dict get $values axis]
-                set operation [dict get $values axisrepresentation]
-                dict unset values axisrepresentation
-                dict set values axisrepresentation $operation
-                if {$override eq {}} {
-                    set override default
-                } elseif {$operation ne {}} {
-                    dict set editors axisrepresentation {choice real imag mag ph}
-                }
-                dict set editors axis [list mapped [namespace code [list my AxisChoices $object]]\
-                        $axis $override]
-            }
-            track {
-                set path [join $path { · }]
-                dict unset values name
-                foreach key {grid legend gridx gridy legendposition} {
-                    dict set values $key [dict get $values ${key}policy]
-                    dict unset values ${key}policy
-                }
-                foreach key {grid legend} {
-                    dict set editors $key {choice auto on off}
-                }
-                foreach dimension {x y} {
-                    set choices [namespace code [list my GridAxisChoices $object $member $dimension]]
-                    dict set editors grid$dimension [list dynamic $choices [dict get $values grid$dimension]]
-                }
-                dict set editors legendposition [list choice auto {*}[dict keys [PlotPreferences legendAnchors]]]
-                foreach field {weight height minheight} {
-                    dict set editors $field text
-                }
-            }
-            plot {
-                set values [dict remove $values displaytitle titlevisible gridvisible legendvisible\
-                                    visibletrackgrids visibletracklegends screenrenderer antialias]
-                set values [dict merge [dict remove $values crosshairs] [dict get $values crosshairs]]
-                set toolbar [$object subwidget graphtoolbar]
-                dict set editors mode {choice current closest none disabled}
-                dict set editors format [list choice {*}[$toolbar crosshairs formats]]
-                dict set editors halo text
-                dict set editors title text
-                foreach key {inheritpreferences showplottitles showplotlegend interpolate single hide} {
-                    dict set editors $key {choice false true}
-                }
-                dict set editors renderer [list choice {*}[PlotPreferences renderers]]
-                dict set editors legendposition [list choice {*}[PlotPreferences legendPositions\
-                                                                         [dict get $values type]]]
-                dict set editors legendrows text
-                dict set editors plotgrid {choice default on off}
-                if {[dict exists $values datacoordinates]} {
-                    dict set editors datacoordinates {choice cartesian polar}
-                    dict set editors angleunits {choice radians degrees}
-                }
-                if {[dict exists $values smithgrid]} {
-                    dict set editors smithgrid {choice impedance admittance both}
-                    dict set editors cdataformat {choice gamma impedance admittance}
-                    dict set editors z0 text
-                }
-                dict set editors tracelabelformat {choice short plot full}
-                if {[dict get $values type] eq {graph}} {
-                    dict set editors trackresize {choice false true}
-                    dict set editors trackscroll {choice false true}
-                    dict set editors tracklegendposition [list choice {*}[dict keys [PlotPreferences legendAnchors]]]
-                    dict set editors tracklegendmode {choice global perTrack both}
-                } else {
-                    dict unset values tracklegendmode
-                }
-            }
-            axis {
-                if {[dict exists $values followname]} {
-                    dict set editors name text
-                    dict set editors followname {choice false true}
-                }
-                foreach key {title min max stepsize subdivisions rotate ticklength linewidth} {
-                    dict set editors $key text
-                }
-                foreach key {logscale descending hide showticks titlealternate} {
-                    dict set editors $key {choice false true}
-                }
-                set loose [dict get $values loose]
-                if {[string is boolean -strict $loose]} {
-                    dict set values loose [expr {$loose ? {true} : {false}}]
-                }
-                dict set editors loose {choice false true always}
-            }
-            waveform {
-                dict set editors selected {choice false true}
-                dict set editors hideplot {choice false true}
-                if {[dict exists $values followlabel]} {
-                    dict set editors label text
-                    dict set editors followlabel {choice false true}
-                    if {[$object configure -type] ni {polar smith}} {
-                        foreach dimension {x y} {
-                            set current [dict get $values map$dimension]
-                            if {[dict get $values automap$dimension]} {
-                                set current auto
-                            }
-                            dict unset values automap$dimension
-                            set choices [namespace code [list my WaveformAxisChoices $object $member $dimension]]
-                            dict set editors map$dimension [list dynamic $choices $current]
-                        }
-                    }
-                }
-                if {[dict exists $values datacoordinates]} {
-                    dict set values datacoordinates [dict get $values coordinatepolicy]
-                    dict unset values coordinatepolicy
-                    dict set editors datacoordinates {choice auto cartesian polar}
-                }
-                if {[dict exists $values cdataformat]} {
-                    dict set values cdataformat [dict get $values cdataformatpolicy]
-                    dict unset values cdataformatpolicy
-                    dict set editors cdataformat {choice auto gamma impedance admittance}
-                }
-                if {[dict exists $values z0]} {
-                    dict set values z0 [dict get $values z0policy]
-                    dict unset values z0policy
-                    dict set editors z0 text
-                }
-                if {[dict exists $values angleunits]} {
-                    dict set values angleunits [dict get $values angleunitpolicy]
-                    dict unset values angleunitpolicy
-                    dict set editors angleunits {choice auto radians degrees}
-                }
-                set values [dict remove $values pen overrides]
-                if {[dict exists $values color]} {
-                    foreach key {color linewidth dashes pixels outline fill} {
-                        dict set editors $key text
-                    }
-                    dict set editors symbol {choice auto none circle square triangle diamond plus cross arrow
-                            splus scross}
-                }
-            }
-        }
-        set labels {
-            filepath File filetype Format csvdelimiter Delimiter csvheader Header csvencoding Encoding
-            csvbatchsize {Batch size} csvnametemplate {Name template} renameEnabled Renamable
-            plotname Analysis numtype {Number type} axisstatus {Axis status} axisoverride {Axis mode}
-            axisrepresentation {X representation}
-            inheritpreferences Inherit showplottitles {Show title} showplotlegend {Show legends} plotgrid {Grid mode}
-            smithgrid {Smith grid} cdataformat {Complex input} z0 {Reference impedance (Ω)}
-            angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units}
-            axisphaseunits {X phase units}
-            trackresize {Resize tracks by dragging} trackscroll {Scroll tracks}
-            legendposition {Legend position} legendrows {Top/bottom rows (0 = auto)}
-            grid {Grid visibility} legend {Legend visibility} gridx {Grid X axis} gridy {Grid Y axis}
-            weight {Fit weight} height {Scroll height (px)} minheight {Minimum height (px)}
-            yaxes {Left Y axes} y2axes {Right Y axes}
-            tracklegendposition {Track legend position}
-            tracelabelformat Labels tracklegendmode {Track legends} mapx {X axis} mapy {Y axis}
-            xdata {X trace} ydata {Y trace} followlabel {Follow trace label} hideplot {Hide waveform}
-            color {Line colour} pixels {Symbol size} outline {Symbol outline} fill {Symbol fill}
-            id {Axis ID} key {Quantity key} followname {Title follows name} limits {Displayed limits}
-            min Minimum max Maximum logscale Logarithmic descending Reversed hide Hidden loose {Round limits}
-            showticks {Show ticks} stepsize {Major step} rotate {Label angle} ticklength {Tick length}
-            linewidth {Line width} titlealternate {Alternate title}
-        }
-        if {$kind eq {plot}} {
-            set labels [dict merge $labels {
-                mode {Crosshairs mode} format {Closest format} halo {Search halo (px)}
-                interpolate Interpolate single {Single closest waveform} hide {Hide crosshair lines}
-            }]
-        }
-        set rows [dict create]
-        dict for {key value} $values {
-            if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend\
-                                 trackresize trackscroll selected followlabel hideplot followname logscale descending\
-                                 hide showticks titlealternate interpolate single}} {
-                set value [expr {$value ? {true} : {false}}]
-            }
-            set label [dict getdef $labels $key [string totitle $key]]
-            dict set rows $key [list $label $value [dict getdef $editors $key {}]]
-        }
-        if {$kind eq {trace}} {
-            set path [lindex $path 0]
-        }
-        if {$kind eq {axis}} {
-            set parts [list [lindex $path 0]]
-            if {[dict get $values track] ne {}} {
-                lappend parts [dict get $values track]
-            }
-            lappend parts [dict get $values name]
-            set path [join $parts { · }]
-        }
-        set title "[string totitle $kind] · $path"
+        set rows [my PropertyRows $values $fields $type]
+        set title [my PropertyTitle $kind $path $values]
         set reset {}
         if {$kind in {plot axis} || ($kind eq {waveform} && [dict exists $values followlabel])} {
             set reset [namespace code {my GuiAction session resetproperties}]
         }
-        $editor display $title $rows [namespace code {my ApplyProperty true}] $force $reset
+        $WidgetsPaths(properties) display $title $rows [namespace code {my ApplyProperty true}] $force $reset
     }
     method ResetProperties {} {
         # Resolve the pinned target again, including its current plot name and track scope.
@@ -5966,12 +6081,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 return false
             }
             lassign $PropertyTarget kind object waveform
-            switch -- $kind.$key {
-                source.name -
-                trace.name {
+            classvariable PropertySpec
+            ::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) CheckWritable $key
+            set field [dict get $PropertySpec $kind $key]
+            switch -- [dict getdef $field action configure] {
+                configure {
+                    my Execute $kind configure {*}$path -$key $value
+                }
+                rename {
                     my RenameItem $object $value
                 }
-                trace.axis {
+                traceAxis {
                     set operation {}
                     if {$value ne {default}} {
                         set candidate [::spicetracesurfer::gui::commands::ResolveTrace [self] $value]
@@ -5981,94 +6101,27 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     }
                     my SetTraceAxis $object $value $operation
                 }
-                trace.axisrepresentation {
+                representation {
                     set axis [$object configure -axisoverride]
                     my SetTraceAxis $object [$axis path] $value
                 }
-                plot.mode -
-                plot.format -
-                plot.interpolate -
-                plot.halo -
-                plot.single -
-                plot.hide {
+                crosshairs {
                     my Execute view crosshairs {*}$path -$key $value
                 }
-                track.grid -
-                track.legend -
-                track.gridx -
-                track.gridy -
-                track.legendposition -
-                track.weight -
-                track.height -
-                track.minheight {
-                    my Execute track configure {*}$path -$key $value
-                }
-                plot.title {
+                plotRename {
                     my Execute plot rename {*}$path $value
                 }
-                plot.inheritpreferences {
+                inherit {
                     my Execute plot inherit {*}$path $value
                 }
-                plot.renderer -
-                plot.showplottitles -
-                plot.showplotlegend -
-                plot.plotgrid -
-                plot.tracelabelformat -
-                plot.smithgrid -
-                plot.cdataformat -
-                plot.z0 -
-                plot.legendposition -
-                plot.legendrows -
-                plot.tracklegendposition -
-                plot.trackresize -
-                plot.trackscroll -
-                plot.angleunits -
-                plot.datacoordinates -
-                plot.tracklegendmode {
-                    my Execute plot configure {*}$path -$key $value
-                }
-                axis.name {
+                axisRename {
                     my Execute axis rename {*}[lrange $path 0 1] $value {*}[lrange $path 2 end]
                 }
-                axis.title -
-                axis.followname -
-                axis.min -
-                axis.max -
-                axis.logscale -
-                axis.descending -
-                axis.hide -
-                axis.loose -
-                axis.showticks -
-                axis.stepsize -
-                axis.subdivisions -
-                axis.rotate -
-                axis.ticklength -
-                axis.linewidth -
-                axis.titlealternate {
-                    my Execute axis configure {*}$path -$key $value
-                }
-                waveform.mapx -
-                waveform.mapy {
+                waveformAxis {
                     my Execute waveform axis [lindex $path 0] -[string index $key end] $value\
                             -waveforms [list $waveform]
                 }
-                waveform.label -
-                waveform.followlabel -
-                waveform.hideplot -
-                waveform.color -
-                waveform.linewidth -
-                waveform.cdataformat -
-                waveform.z0 -
-                waveform.angleunits -
-                waveform.datacoordinates -
-                waveform.dashes -
-                waveform.symbol -
-                waveform.pixels -
-                waveform.outline -
-                waveform.fill {
-                    my Execute waveform configure {*}$path -$key $value
-                }
-                waveform.selected {
+                selection {
                     if {($waveform in [$object selectedWaveforms]) != !!$value} {
                         my Execute waveform select [lindex $path 0] [list $waveform] -mode toggle
                     }
