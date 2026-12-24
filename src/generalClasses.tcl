@@ -231,9 +231,8 @@ oo::configurable create ::spicetracesurfer::DataSource {
         }
         set csvnametemplate $value
     }
-    variable name type filepath filetype dialect FileHandle RawPlots Traces
-    variable csvbatchsize csvdelimiter csvencoding csvheader csvnametemplate
-    variable FileLocked RawFileStamp RawPath StageSerial Reloading Users Revision
+    variable name type filepath filetype dialect FileHandle RawPlots Traces csvbatchsize csvdelimiter csvencoding\
+            csvheader csvnametemplate FileLocked RawFileStamp RawPath StageSerial Reloading Users Revision
     initialize {
         variable SourceTypes
         const SourceTypes {file calculation network spreadsheet}
@@ -590,7 +589,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
             if {[dict exists $stage plots $key]} {
                 return -code error "Duplicate RAW plot '$key'"
             }
-            set traces {}
+            set traces [dict create]
             set header [$reader header -plot $index]
             set variables [dict get $header variables]
             foreach variable $variables {
@@ -633,7 +632,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
             set path $RawPath
         }
         file stat $path stat
-        set signature {}
+        set signature [list]
         foreach field {dev ino size mtime ctime} {
             if {[info exists stat($field)]} {
                 lappend signature $field $stat($field)
@@ -685,7 +684,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
         upvar 1 $stageVar stage
         set channel [open $filepath r]
         set reader {}
-        set vectors {}
+        set vectors [list]
         try {
             chan configure $channel -encoding $csvencoding -translation auto
             set delimiter $csvdelimiter
@@ -727,7 +726,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
                 dict set seen $header 1
             }
             set firstData [lindex $rows 0]
-            if {[llength $rows] && [llength $firstData] != $columnCount} {
+            if {[llength $rows] && ([llength $firstData] != $columnCount)} {
                 return -code error "CSV record [expr {$recordNumber + 1}] has [llength $firstData] fields;\
                         expected $columnCount"
             }
@@ -785,7 +784,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
                     incr i
                 }
                 unset columns
-                set rows {}
+                set rows [list]
             }
             foreach header $headers vec $vectors {
                 $vec readonly true
@@ -864,7 +863,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
         # Owner protocol: callable only from a method of the owning DataSource, not from a script.
         # The caller is checked from TclOO call context; an owner name supplied as an argument is insufficient.
         # Returns: No public result.
-        if {[catch {self caller} caller] || [lindex $caller 1] ne [self]} {
+        if {[catch {self caller} caller] || ([lindex $caller 1] ne [self])} {
             return -code error {Only the owning DataSource may commit collection changes}
         }
         my RegisterTrace $trace true
@@ -919,7 +918,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
         #
         # Owner protocol: callable only from a method of the owning DataSource.
         # Returns: Nothing.
-        if {[catch {self caller} caller] || [lindex $caller 1] ne [self]} {
+        if {[catch {self caller} caller] || ([lindex $caller 1] ne [self])} {
             return -code error {Only the owning DataSource may commit collection changes}
         }
         set trace [dict get $Traces $name]
@@ -1020,8 +1019,7 @@ oo::configurable create ::spicetracesurfer::RawPlot {
             set source $value
         }
     }
-    variable name source index plotname Traces
-    variable FileLocked
+    variable name source index plotname Traces FileLocked
     method CheckMetadataWritable {} {
         # Rejects public metadata or membership changes after file data is sealed.
         #
@@ -1296,7 +1294,7 @@ oo::configurable create ::spicetracesurfer::Trace {
         #  results - Existing calculation name to trace dictionary.
         #  units - Phase units when generating a phase name.
         # Returns: The unique name and its optional collision suffix.
-        if {$operation eq {ph} && $units eq {radians}} {
+        if {($operation eq {ph}) && ($units eq {radians})} {
             set operation phRad
         }
         set base "${operation}([my path])"
@@ -1311,19 +1309,19 @@ oo::configurable create ::spicetracesurfer::Trace {
         # Resolve an automatic calculation's input, checking identity after deletion.
         # Returns: Live input object or empty for a missing input or ordinary trace.
         set input [dict getdef $Projection trace {}]
-        if {[info object isa object $input] && [info object creationid $input] == [dict get $Projection id]} {
+        if {[info object isa object $input] && ([info object creationid $input] == [dict get $Projection id])} {
             return $input
         }
-        return {}
+        return
     }
     method refreshProjectionName {} {
         # Follow an input rename while preserving manually named and stale results.
         # Returns: True if this projection changed its name.
-        if {$Projection eq {} || ![dict get $Projection autoname] || [my configure -stale]} {
+        if {($Projection eq {}) || ![dict get $Projection autoname] || [my configure -stale]} {
             return false
         }
         set input [my projectionInput]
-        if {$input eq {} || [$input path] eq [dict get $Projection path]} {
+        if {($input eq {}) || ([$input path] eq [dict get $Projection path])} {
             return false
         }
         lassign [$input projectionName [dict get $Projection operation] [$source getTraces]\
@@ -1336,12 +1334,12 @@ oo::configurable create ::spicetracesurfer::Trace {
     }
     method complexFrequency {} {
         # RAW frequency coordinates can occupy complex slots in an AC file.
-        return [expr {[my configure -rawplot] ne {} && [string equal -nocase $type frequency] &&
-                [my configure -numtype] eq {complex}}]
+        return [expr {([my configure -rawplot] ne {}) && [string equal -nocase $type frequency] &&\
+                              ([my configure -numtype] eq {complex})}]
     }
     property name -set {
         my CheckMetadataWritable
-        if {$Projection ne {} && [info exists name] && $name ne $value} {
+        if {($Projection ne {}) && [info exists name] && ($name ne $value)} {
             dict set Projection autoname false
         }
         set name $value
@@ -1355,11 +1353,11 @@ oo::configurable create ::spicetracesurfer::Trace {
         if {$value ni {default mag ph real imag db}} {
             return -code error {Representation must be default, mag, ph, real, imag or db}
         }
-        if {$Projection ne {} && $value ne [dict get $Projection operation]} {
+        if {($Projection ne {}) && ($value ne [dict get $Projection operation])} {
             return -code error {Cannot change the representation of an automatic projection}
         }
-        if {$value ne {default} && ([info exists vector] || [info exists numtype]) &&
-                [my configure -numtype] ne {real}} {
+        if {($value ne {default}) && ([info exists vector] || [info exists numtype]) &&\
+                    ([my configure -numtype] ne {real})} {
             return -code error {Non-default representations require real samples}
         }
         set representation $value
@@ -1375,7 +1373,7 @@ oo::configurable create ::spicetracesurfer::Trace {
         if {[info exists vector]} {
             set numtype [$vector type]
         } else {
-            if {$representation ne {default} && $value ne {real}} {
+            if {($representation ne {default}) && ($value ne {real})} {
                 return -code error {Non-default representations require real samples}
             }
             set numtype $value
@@ -1383,7 +1381,7 @@ oo::configurable create ::spicetracesurfer::Trace {
     }
     property vector -set {
         my CheckMetadataWritable
-        if {$representation ne {default} && $value ne {} && [$value type] ne {real}} {
+        if {($representation ne {default}) && ($value ne {}) && ([$value type] ne {real})} {
             return -code error {Non-default representations require real samples}
         }
         set vector $value
@@ -1416,8 +1414,7 @@ oo::configurable create ::spicetracesurfer::Trace {
     variable FileVersions
     property stale -kind readable -get {
         dict for {input version} $FileVersions {
-            if {![info object isa typeof $input ::spicetracesurfer::DataSource] ||
-                    [$input fileVersion] ne $version} {
+            if {![info object isa typeof $input ::spicetracesurfer::DataSource] || ([$input fileVersion] ne $version)} {
                 return 1
             }
         }
@@ -1453,14 +1450,14 @@ oo::configurable create ::spicetracesurfer::Trace {
         if {[$x configure -stale]} {
             return stale
         }
-        if {[catch {$x configure -numtype} numeric] || [catch {$x configure -length} nx] ||
-                [catch {my configure -length} ny]} {
+        if {[catch {$x configure -numtype} numeric] || [catch {$x configure -length} nx] ||\
+                    [catch {my configure -length} ny]} {
             return unknown
         }
-        if {$operation ne {} && ($numeric ne {complex} || $operation ni {real imag mag ph})} {
+        if {($operation ne {}) && (($numeric ne {complex}) || ($operation ni {real imag mag ph}))} {
             return representation
         }
-        if {$numeric eq {complex} && $operation eq {} && ![$x complexFrequency]} {
+        if {($numeric eq {complex}) && ($operation eq {}) && ![$x complexFrequency]} {
             return complex
         }
         if {$nx != $ny} {
@@ -1476,24 +1473,24 @@ oo::configurable create ::spicetracesurfer::Trace {
         if {[my configure -axisrepresentation] eq {ph}} {
             return $OverrideUnits
         }
-        return {}
+        return
     }
     property axisrepresentation -kind readable -get {
-        if {[my configure -axisoverride] ne {} && $OverrideOperation ne {}} {
+        if {([my configure -axisoverride] ne {}) && ($OverrideOperation ne {})} {
             return $OverrideOperation
         }
         set x [my configure -axis]
         if {[info object isa typeof $x ::spicetracesurfer::Trace] && [$x complexFrequency]} {
             return real
         }
-        return {}
+        return
     }
     property axisoverride -get {
         if {[info exists Override] && [info object isa object $Override] &&
                 [info object creationid $Override] == $OverrideId} {
             return $Override
         }
-        return {}
+        return
     } -set {
         my setAxisOverride $value
     }
@@ -1502,12 +1499,12 @@ oo::configurable create ::spicetracesurfer::Trace {
         #  value - Candidate trace or empty to restore inheritance.
         #  operation - Optional real, imag, mag or ph projection.
         #  units - Capture the phase unit when the axis is chosen.
-        if {$operation eq {ph} && $units ni {degrees radians}} {
-            error {Expected degrees or radians for phase units}
+        if {($operation eq {ph}) && ($units ni {degrees radians})} {
+            return -code error {Expected degrees or radians for phase units}
         }
         if {$value eq {}} {
             if {$operation ne {}} {
-                error {A representation requires an explicit complex axis}
+                return -code error {A representation requires an explicit complex axis}
             }
             unset -nocomplain Override OverrideId OverrideOperation OverrideUnits
         } else {
@@ -1526,14 +1523,14 @@ oo::configurable create ::spicetracesurfer::Trace {
         # Resolve the axis that would be used after clearing the display override.
         #
         # Returns: The original association, current file default or an empty value.
-        if {[info exists axis] && (![info exists AxisId] || ([info object isa object $axis] &&
-                [info object creationid $axis] == $AxisId))} {
+        if {[info exists axis] && (![info exists AxisId] || ([info object isa object $axis] &&\
+                                                                     ([info object creationid $axis] == $AxisId)))} {
             return $axis
         }
-        if {[info exists DefaultAxis] && $DefaultAxis ne $name} {
+        if {[info exists DefaultAxis] && ($DefaultAxis ne $name)} {
             return [$Owner getTrace $DefaultAxis]
         }
-        return {}
+        return
     }
     property axis -get {
         set override [my configure -axisoverride]
@@ -1549,7 +1546,7 @@ oo::configurable create ::spicetracesurfer::Trace {
         # Refresh a generated trace's inherited coordinate without clearing a local override.
         #  value - Resolved coordinate trace or empty.
         if {[my configure -projection] eq {}} {
-            error {Only generated projections inherit a coordinate}
+            return -code error {Only generated projections inherit a coordinate}
         }
         my SetDefaultAxis $value
     }
@@ -1717,9 +1714,9 @@ oo::configurable create ::spicetracesurfer::Trace {
         # Includes unattached traces. Discard the snapshot after use because a reload or
         # ownership transfer can replace a vector. Unloaded traces have no entry.
         # Returns: Dictionary mapping vector command names to trace objects.
-        set owners {}
+        set owners [dict create]
         set classes [list ::spicetracesurfer::Trace]
-        set visited {}
+        set visited [dict create]
         for {set i 0} {$i < [llength $classes]} {incr i} {
             set class [lindex $classes $i]
             if {[dict exists $visited $class]} {
@@ -2559,7 +2556,7 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # Resolve a display axis to a real trace, materializing complex coordinates on demand.
         #  trace - Waveform whose effective axis is needed.
         if {[$trace configure -axisstatus] ne {valid}} {
-            return {}
+            return
         }
         set x [$trace configure -axis]
         if {[$x configure -numtype] eq {complex}} {
@@ -2616,8 +2613,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         set results [$ResultSource getTraces]
         dict for {name result} $results {
             set meta [$result configure -projection]
-            if {$meta ne {} && [dict get $meta id] == $id && [dict get $meta operation] eq $operation &&
-                    [$result configure -phaseunits] eq $units && ![$result configure -stale]} {
+            if {($meta ne {}) && ([dict get $meta id] == $id) && ([dict get $meta operation] eq $operation) &&\
+                        ([$result configure -phaseunits] eq $units) && ![$result configure -stale]} {
                 return $result
             }
         }
@@ -2707,7 +2704,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # Evaluates an RBC expression once and publishes its result as a new trace.
         # name - Nonempty, unused trace name in the calculation source.
         # expression - RBC vector expression evaluated in the script namespace.
-        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
+        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace
+        #  name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
         # -representation - kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.
         # -numtype - numericType: Destination numeric type: auto (default), real or complex.
@@ -2728,7 +2726,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # Evaluates an RBC expression once and publishes its result as a new trace.
         # name - Nonempty, unused trace name in the calculation source.
         # expression - RBC vector expression evaluated in the script namespace.
-        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
+        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace
+        #  name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
         # -representation - kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.
         # -numtype - numericType: Destination numeric type: auto (default), real or complex.
@@ -2796,7 +2795,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # name - Nonempty, unused trace name in the calculation source.
         # vector - Existing, unowned RBC vector with its standard command name; relative names resolve in the session
         #   namespace.
-        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
+        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace
+        #   name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
         # -representation - kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.
         #
@@ -2827,7 +2827,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         # name - Nonempty, unused trace name in the calculation source.
         # vector - Existing, unowned RBC vector with its standard command name; relative names resolve in the session
         #   namespace.
-        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace name.
+        # -axis - tracePath: Tcl list containing a result trace name, alias and trace name, or alias, plot and trace
+        #   name.
         # -type - physicalType: Physical data type assigned to the trace; defaults to unknown.
         # -representation - kind: default, mag, ph (degrees), real, imag or db. Describes samples without conversion.
         #
@@ -2857,7 +2858,8 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         set arguments [argparse -inline -pfirst {*}$help {
             {name -help {Unused trace name in the calculation source}}
             {vector -help {Unowned RBC vector command. Its original name becomes invalid after transfer}}
-            {-axis= -help {Axis path: {result}, {source trace} or {source plot trace}. Omit for the default, use {} for none}}
+            {-axis= -help {Axis path: {result}, {source trace} or {source plot trace}. Omit for the default, use {}\
+                                   for none}}
             {-type= -default unknown -help {Physical type of the result, e.g. voltage}}
             {-representation= -enum {default mag ph real imag db} -default default
                 -help {Sample meaning only. Non-default values require real samples. Phase is in degrees}}

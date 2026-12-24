@@ -81,12 +81,11 @@ namespace eval ::spicetracesurfer::gui {
         On a polar plot or Smith chart, `angleunits` pins the angle unit and `datacoordinates` pins the mode for
         a real pair. Smith charts also track `z0` for all waveforms and `cdataformat` for complex
         samples. Each override can match the current plot setting and remain independent.
-        RBC owns the effective values. The normal pen name `autoN` already encodes the palette slot. Read the pen from the waveform and the
-        values from that pen, including during selection. A user may deliberately choose the current
-        automatic colour, so comparing colours cannot recover that intent. Theme changes skip pinned
-        fields. Deletion drops the entry before the name can be reused. Read the explicitly overridden
-        values at transfer time. Keep selection, track membership, visibility, axis mappings and
-        vector bindings in RBC.
+        RBC owns the effective values. The normal pen name `autoN` already encodes the palette slot. Read the pen from
+        the waveform and the values from that pen, including during selection. A user may deliberately choose the
+        current automatic colour, so comparing colours cannot recover that intent. Theme changes skip pinned
+        fields. Deletion drops the entry before the name can be reused. Read the explicitly overridden values at
+        transfer time. Keep selection, track membership, visibility, axis mappings and vector bindings in RBC.
 
         ### Application commands
 
@@ -864,8 +863,8 @@ namespace eval ::spicetracesurfer::gui {
         The graphtoolbar owns these settings. The inspector queries `crosshairs formats` for the
         available choices. Cartesian graphs use `axis`. Polar plots also offer `complex`,
         `polar` and `polardegrees`. Smith charts offer `gamma`, `impedance`, `admittance`,
-        `normalizedimpedance` and `normalizedadmittance` in addition to `axis`. The default search interpolates within 10 pixels, shows one
-        result and hides the ordinary lines. It is independent of Ctrl-click selection.
+        `normalizedimpedance` and `normalizedadmittance` in addition to `axis`. The default search interpolates within
+        10 pixels, shows one result and hides the ordinary lines. It is independent of Ctrl-click selection.
 
         ```tcl
         set p [lindex [plot list] 0]
@@ -1436,8 +1435,8 @@ namespace eval ::spicetracesurfer::gui {
 
         All generated calculations support ordinary renaming, deletion and subsequent expressions.
         The data tree shows the stored name used in evaluator scripts.
-        Stored names wrap the full Tcl list path in `real(...)`, `imag(...)`, `mag(...)`, `ph(...)` or `phRad(...)`. The full
-        legend shows `calculation · mag(ac_multiplot.raw · plot0 · v(1))`. Plot and short labels
+        Stored names wrap the full Tcl list path in `real(...)`, `imag(...)`, `mag(...)`, `ph(...)` or `phRad(...)`.
+        The full legend shows `calculation · mag(ac_multiplot.raw · plot0 · v(1))`. Plot and short labels
         show `mag(plot0 · v(1))` and `mag(v(1))`. Occupied names get a suffix starting at `#2`.
         Use the waveform's `xdata` and `ydata` paths for scripts when names collide.
 
@@ -1798,10 +1797,10 @@ namespace eval ::spicetracesurfer::gui {
         `dialog info` returns `type`, `title`, `label`, `draft`, `message`, `oktext` and `canceltext`.
         A choice form reports a single value, `choices`, `filter`, `visible` and, when enabled,
         `remember`. Use `dialog select` or `dialog draft` for its value. Toggle and bulk operations
-        apply only to list forms. A selection form also reports `multiple`, `choices`, `filter` and `visible`. Forms with
-        a secondary selector report `representations` and the current `representation`.
-        Use the dictionary keys to select rows, since labels may repeat. A selection draft is always a list of keys in display order,
-        even for one choice. Invalid keys and excess choices leave the previous selection intact.
+        apply only to list forms. A selection form also reports `multiple`, `choices`, `filter` and `visible`. Forms
+        with a secondary selector report `representations` and the current `representation`.  Use the dictionary keys
+        to select rows, since labels may repeat. A selection draft is always a list of keys in display order, even for
+        one choice. Invalid keys and excess choices leave the previous selection intact.
 
         The two representation search commands require an enabled selector. They work even
         with the dropdown closed. Searches ignore case and match substrings, or the whole value
@@ -2466,11 +2465,11 @@ namespace eval ::spicetracesurfer::gui {
         an empty title. Automatic phase axes initially display the unit in their title. Unnamed slots
         and unmanaged axes use their RBC IDs. The toolbar requires RBC's `-axislabelcommand`.
 
-        Names are literal, case-sensitive and unique within one track. A shared
-        X name must be unique across all tracks. Empty names, `auto`, native IDs and generated
-        ID families such as `xExtra1` and `yManual1` are reserved. If a quantity name is taken, allocation tries a numbered suffix such as `Voltage 1`.
-        Renaming keeps the quantity key, existing waveforms and view history. A renamed axis remains
-        reserved when emptied. Its immutable ID is available in the `id` field of `axis info`.
+        Names are literal, case-sensitive and unique within one track. A shared X name must be unique across all
+        tracks. Empty names, `auto`, native IDs and generated ID families such as `xExtra1` and `yManual1` are
+        reserved. If a quantity name is taken, allocation tries a numbered suffix such as `Voltage 1`.  Renaming keeps
+        the quantity key, existing waveforms and view history. A renamed axis remains reserved when emptied. Its
+        immutable ID is available in the `id` field of `axis info`.
 
         ```tcl
         set p [plot add -type graph]
@@ -2970,8 +2969,8 @@ oo::class create ::spicetracesurfer::gui::WindowReveal {
         #  w - New pathname on success or diagnostic on failure.
         #  operation - Execution trace phase.
         my variable Parents
-        if {$code != 0 || ![winfo exists $w] || ![dict exists $Parents [winfo parent $w]] ||
-                [winfo class $w] ni {Toplevel Dialog}} {
+        if {($code != 0) || ![winfo exists $w] || ![dict exists $Parents [winfo parent $w]] ||\
+                    [winfo class $w] ni {Toplevel Dialog}} {
             return
         }
         $w configure -background [ttk::style lookup TFrame -background]
@@ -3043,10 +3042,9 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
         # Describe the shared selection model.
         return {
             preamble {
-                Supply an ordered `-choices` dictionary of IDs to labels. The tree keeps one
-                stable row per ID, including when labels repeat. `filter` changes row visibility
-                and `visible` returns matching IDs. Set `-multiple true` for toggle selection
-                or `-filter false` for a compact list without a search entry.
+                Supply an ordered `-choices` dictionary of IDs to labels. The tree keeps one stable row per ID,
+                including when labels repeat. `filter` changes row visibility and `visible` returns matching IDs. Set
+                `-multiple true` for toggle selection or `-filter false` for a compact list without a search entry.
             }
         }
     }
@@ -3076,8 +3074,8 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
         set Rows {}
         set Visible {}
         set Tree [ttk::treeview $w.choices -columns label -show {} -height $height\
-                -selectmode [expr {$multiple ? {multiple} : {browse}}]\
-                -yscrollcommand [list $w.vertical set] -xscrollcommand [list $w.horizontal set]]
+                          -selectmode [expr {$multiple ? {multiple} : {browse}}]\
+                          -yscrollcommand [list $w.vertical set] -xscrollcommand [list $w.horizontal set]]
         ttk::scrollbar $w.vertical -orient vertical -command [list $Tree yview]
         ttk::scrollbar $w.horizontal -orient horizontal -command [list $Tree xview]
         grid columnconfigure $w 1 -weight 1
@@ -3111,7 +3109,7 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
         #  choices - Dictionary mapping stable IDs to labels.
         dict size $choices
         $Tree delete [$Tree children {}]
-        set Rows {}
+        set Rows [dict create]
         set Visible {}
         set Pattern {}
         set width 1
@@ -3136,7 +3134,7 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
         # Read or replace the search pattern. An empty string restores the full list.
         #  args - Optional case-insensitive substring or wildcard expression.
         if {[llength $args] > 1} {
-            error {Expected at most one pattern}
+            return -code error {Expected at most one pattern}
         }
         if {[llength $args]} {
             set Pattern [lindex $args 0]
@@ -3147,10 +3145,10 @@ oo::class create ::spicetracesurfer::gui::FilteredList {
         # Hide unmatched rows without changing the selection or its order.
         #  args - Tk variable trace arguments.
         set glob [string map [list \\ \\\\ \[ \\\[ \] \\\]] $Pattern]
-        if {[string first * $glob] < 0 && [string first ? $glob] < 0} {
+        if {([string first * $glob] < 0) && ([string first ? $glob] < 0)} {
             set glob *$glob*
         }
-        set next {}
+        set next [dict create]
         dict for {row id} $Rows {
             set match [string match -nocase $glob [$Tree set $row label]]
             if {$match != [dict exists $Visible $row]} {
@@ -3184,23 +3182,22 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         # Describe the embedded editor contract.
         return {
             preamble {
-                This inline choice editor combines a ttk field with a [FilteredList] popup.
-                Supply `-values` at construction or refresh the choices with `configure -values`.
-                Refreshing clears the filter and preserves the draft even when its label is absent.
-                `current` returns the original list index, or -1 for a value outside the list.
+                This inline choice editor combines a ttk field with a [FilteredList] popup.  Supply `-values` at
+                construction or refresh the choices with `configure -values`.  Refreshing clears the filter and
+                preserves the draft even when its label is absent.  `current` returns the original list index, or -1
+                for a value outside the list.
 
-                The optional `-textvariable` names a global or namespace-qualified variable,
-                including an array element. External writes update the draft. Selecting a row
-                or calling `set` or `current index` updates the variable. `get` reads the field
-                during a search, while `draft` reads the last accepted label. Typing, filtering
-                and dismissing the popup never publish the pattern.
+                The optional `-textvariable` names a global or namespace-qualified variable, including an array
+                element. External writes update the draft. Selecting a row or calling `set` or `current index` updates
+                the variable. `get` reads the field during a search, while `draft` reads the last accepted
+                label. Typing, filtering and dismissing the popup never publish the pattern.
 
-                Only the focused field selects its draft for replacement. Moving focus away
-                clears the text selection without changing the draft or filter.
+                Only the focused field selects its draft for replacement. Moving focus away clears the text selection
+                without changing the draft or filter.
 
-                Return accepts a highlighted match after typing or navigating. Escape and Tab
-                dismiss the popup and restore any previous grab. A user selection emits
-                `<<ComboboxSelected>>`. The host decides when to commit it.
+                Return accepts a highlighted match after typing or navigating. Escape and Tab dismiss the popup and
+                restore any previous grab. A user selection emits `<<ComboboxSelected>>`. The host decides when to
+                commit it.
 
                 ```tcl
                 set ::family default
@@ -3219,11 +3216,11 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         set popup [grab current $window]
         if {$popup ne {}} {
             set input [winfo parent $popup]
-            if {$input ne {} && [info object isa typeof ::$input [self]] && [$input posted]} {
+            if {($input ne {}) && [info object isa typeof ::$input [self]] && [$input posted]} {
                 return $input
             }
         }
-        return {}
+        return
     }
     self method unknown {w args} {
         # Construct a choice editor at a widget path.
@@ -3252,8 +3249,8 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         set Text {}
         set Draft {}
         set Index -1
-        set Input [ttk::combobox $w -textvariable [my varname Text] -exportselection false\
-                -values $values -height 10 -width $width]
+        set Input [ttk::combobox $w -textvariable [my varname Text] -exportselection false -values $values -height 10\
+                           -width $width]
         # Use the entry editing bindings without posting Tk's native dropdown.
         set tags [bindtags $w]
         lset tags [lsearch -exact $tags TCombobox] TEntry
@@ -3267,12 +3264,21 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         set Tree $List.choices
         pack $List -fill both -expand true
         foreach event {<ButtonPress-1> <F4>} {
-            bind $w $event [namespace code {my post; break}]
+            bind $w $event [namespace code {
+                my post
+                break
+            }]
         }
         bind $w <FocusIn> [namespace code {my SelectDraft}]
         bind $w <FocusOut> [list $w selection clear]
-        bind $w <Down> [namespace code {my Step 1; break}]
-        bind $w <Up> [namespace code {my Step -1; break}]
+        bind $w <Down> [namespace code {
+            my Step 1
+            break
+        }]
+        bind $w <Up> [namespace code {
+            my Step -1
+            break
+        }]
         bind $w <Tab> [namespace code {my unpost}]
         bind $w <Escape> [namespace code {
             if {$Posted} {
@@ -3282,9 +3288,15 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         }]
         trace add variable [my varname Text] write [namespace code {my Search}]
         bind $w <Unmap> [namespace code {my unpost}]
-        bind $Tree <ButtonRelease-1> [namespace code {my Pick %x %y; break}]
+        bind $Tree <ButtonRelease-1> [namespace code {
+            my Pick %x %y
+            break
+        }]
         foreach event {<Return> <KP_Enter>} {
-            bind $Tree $event [namespace code {my Pick; break}]
+            bind $Tree $event [namespace code {
+                my Pick
+                break
+            }]
             bind $w $event [namespace code {
                 if {[my hasCandidate]} {
                     my accept
@@ -3293,8 +3305,14 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
                 my unpost
             }]
         }
-        bind $Popup <Escape> [namespace code {my unpost; break}]
-        bind $Popup <Tab> [namespace code {my unpost; break}]
+        bind $Popup <Escape> [namespace code {
+            my unpost
+            break
+        }]
+        bind $Popup <Tab> [namespace code {
+            my unpost
+            break
+        }]
         bind $Popup <ButtonPress-1> [namespace code {my Outside %X %Y}]
         rename ::$w ::$w.combo
         rename [self] ::$w
@@ -3315,7 +3333,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
     method Choices {values} {
         # Index the original list so duplicate labels remain distinct.
         #  values - Display labels.
-        set choices {}
+        set choices [dict create]
         foreach label $values {
             dict set choices [dict size $choices] $label
         }
@@ -3415,7 +3433,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
     }
     method SelectDraft {} {
         # Select the displayed draft for typing only in the active field.
-        if {!$Searching && [focus -displayof $Input] eq $Input} {
+        if {!$Searching && ([focus -displayof $Input] eq $Input)} {
             $Input selection range 0 end
         }
     }
@@ -3432,7 +3450,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
             if {$Index eq {}} {
                 set Index -1
             }
-            if {$publish && $Variable ne {}} {
+            if {$publish && ($Variable ne {})} {
                 upvar #0 $Variable linked
                 set linked $Draft
             }
@@ -3467,7 +3485,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
     method Highlight {} {
         # Highlight a visible match without selecting a new property value.
         set row [$Tree focus]
-        if {$row eq {} || [$Tree item $row -hidden]} {
+        if {($row eq {}) || [$Tree item $row -hidden]} {
             $Tree selection set {}
             return
         }
@@ -3498,7 +3516,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
     method candidate {} {
         # Return the highlighted original index and label without committing a choice.
         set row [$Tree focus]
-        if {!$Posted || $row eq {} || [$Tree item $row -hidden]} {
+        if {!$Posted || ($row eq {}) || [$Tree item $row -hidden]} {
             return {}
         }
         set index [dict get [$List rows] $row]
@@ -3563,8 +3581,8 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         if {![winfo exists $Input] || ![winfo ismapped $Input]} {
             return
         }
-        set w [expr {min($width, max([winfo width $Input], [$Tree column label -minwidth] +
-                [winfo reqwidth $List.vertical] + 10))}]
+        set w [expr {min($width, max([winfo width $Input], [$Tree column label -minwidth] +\
+                                             [winfo reqwidth $List.vertical] + 10))}]
         set below [expr {$y + [winfo height $Input]}]
         set space [expr {$top + $height - $below}]
         set h [expr {min([winfo reqheight $Popup], max($space, $y - $top))}]
@@ -3609,9 +3627,9 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
                 my Stage current $Index
             }
         }
-        if {[winfo exists $Popup] && [grab current $Input] eq $Popup} {
+        if {[winfo exists $Popup] && ([grab current $Input] eq $Popup)} {
             grab release $Popup
-            if {$PreviousGrab ne {} && [winfo exists $PreviousGrab]} {
+            if {($PreviousGrab ne {}) && [winfo exists $PreviousGrab]} {
                 if {$GrabStatus eq {global}} {
                     grab set -global $PreviousGrab
                 } else {
@@ -3630,8 +3648,8 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         # Close on a press outside the popup.
         #  x - Screen X.
         #  y - Screen Y.
-        if {$x < [winfo rootx $Popup] || $x >= [winfo rootx $Popup] + [winfo width $Popup] ||
-                $y < [winfo rooty $Popup] || $y >= [winfo rooty $Popup] + [winfo height $Popup]} {
+        if {($x < [winfo rootx $Popup]) || ($x >= [winfo rootx $Popup] + [winfo width $Popup]) ||\
+                    ($y < [winfo rooty $Popup]) || ($y >= [winfo rooty $Popup] + [winfo height $Popup])} {
             my unpost
         }
     }
@@ -3643,7 +3661,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         if {$x ne {}} {
             set row [$Tree identify row $x $y]
         }
-        if {$row eq {} || [$Tree item $row -hidden]} {
+        if {($row eq {}) || [$Tree item $row -hidden]} {
             return
         }
         $Input current [dict get [$List rows] $row]
@@ -3659,30 +3677,28 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Returns: Class documentation dictionary.
         return {
             preamble {
-                Construct a one-shot dialog with a widget pathname, `-spec` dictionary and `-applycommand`
-                command prefix. Call `show` to open it. The first callback argument is the entry text,
-                a single choice value or a list of selected IDs in display order. Return normally to accept. Raise a Tcl error
-                to display its message and keep the draft open. Cancel, Escape and the window close button
-                discard the draft without calling the prefix. Closing destroys the dialog.
+                Construct a one-shot dialog with a widget pathname, `-spec` dictionary and `-applycommand` command
+                prefix. Call `show` to open it. The first callback argument is the entry text, a single choice value or
+                a list of selected IDs in display order. Return normally to accept. Raise a Tcl error to display its
+                message and keep the draft open. Cancel, Escape and the window close button discard the draft without
+                calling the prefix. Closing destroys the dialog.
 
                 All forms require `type` and `title`. Optional keys are `label`, `initial`, `oktext` and
                 `canceltext`. For `entry`, the initial value is literal text.
 
-                For `choice`, supply a nonempty list of `values` for [FilterCombobox]. The optional
-                `caption` labels the field. The initial value defaults to the first item. Set
-                `remember true` to show an unchecked checkbox and pass its boolean value as a
-                second callback argument. The caller decides how to store the choice.
+                For `choice`, supply a nonempty list of `values` for [FilterCombobox]. The optional `caption` labels
+                the field. The initial value defaults to the first item. Set `remember true` to show an unchecked
+                checkbox and pass its boolean value as a second callback argument. The caller decides how to store the
+                choice.
 
-                For `selection`, supply
-                `choices` as an ordered dictionary of IDs to labels and `initial` as a list of IDs.
-                Labels may repeat. By default a click toggles a row. Set `multiple` to false for single
-                selection without bulk actions. An empty selection is valid unless the callback rejects it.
-                Use `describe` to inspect the form and `value` to read its draft. The `draft` method
-                replaces the input without submitting it. Use `choose` for selection gestures.
-                `filter` defaults to true for selection forms. Optional `representation` on a
-                single-selection form takes a dictionary with `values`, `enabled` (eligible IDs)
-                and optional `initial`. This adds a second callback argument, the current option
-                or an empty string for an ineligible ID. A new eligible ID selects the first value.
+                For `selection`, supply `choices` as an ordered dictionary of IDs to labels and `initial` as a list of
+                IDs.  Labels may repeat. By default a click toggles a row. Set `multiple` to false for single selection
+                without bulk actions. An empty selection is valid unless the callback rejects it.  Use `describe` to
+                inspect the form and `value` to read its draft. The `draft` method replaces the input without
+                submitting it. Use `choose` for selection gestures. `filter` defaults to true for selection
+                forms. Optional `representation` on a single-selection form takes a dictionary with `values`, `enabled`
+                (eligible IDs) and optional `initial`. This adds a second callback argument, the current option or an
+                empty string for an ineligible ID. A new eligible ID selects the first value.
             }
         }
     }
@@ -3754,7 +3770,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             set values [dict get $spec values]
             set initial [dict getdef $spec initial [lindex $values 0]]
             if {$initial ni $values} {
-                error {Invalid initial choice}
+                return -code error {Invalid initial choice}
             }
             set Choice [::spicetracesurfer::gui::FilterCombobox $f.choice -values $values]
             set Input $Choice
@@ -3841,9 +3857,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         if {[winfo exists $Window.form.label]} {
             set label [$Window.form.label cget -text]
         }
-        set result [dict create title [wm title $Window] label $label draft [my value] \
-                message [$Window.form.message cget -text] oktext [$Window.form.ok cget -text] \
-                canceltext [$Window.form.cancel cget -text]]
+        set result [dict create title [wm title $Window] label $label draft [my value]\
+                            message [$Window.form.message cget -text] oktext [$Window.form.ok cget -text]\
+                            canceltext [$Window.form.cancel cget -text]]
         if {[info exists Choice]} {
             dict set result type choice
             dict set result choices [my choices]
@@ -3874,7 +3890,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             return [my ChoiceLabels [$Choice cget -values]]
         }
         if {![info exists RowIds]} {
-            error {The active dialog is not a selection form}
+            return -code error {The active dialog is not a selection form}
         }
         set choices {}
         dict for {row id} $RowIds {
@@ -3885,20 +3901,20 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     method Dropdown {target} {
         # Resolve a standalone choice or the representation editor on a selection form.
         #  target - dialog or representation.
-        if {$target eq {dialog} && [info exists Choice]} {
+        if {($target eq {dialog}) && [info exists Choice]} {
             return $Choice
         }
         if {$target eq {representation} && [info exists Representation]} {
             return $Representation
         }
-        error "No $target dropdown is available"
+        return -code error "No $target dropdown is available"
     }
     method NavigateList {operation args} {
         # Move within visible choices without changing the selected keys.
         #  operation - active, activate, see or view.
         #  args - Public key or validated viewport arguments.
         if {![info exists RowIds]} {
-            error {Expected a selection dialog}
+            return -code error {Expected a selection dialog}
         }
         switch -- $operation {
             view {
@@ -3912,7 +3928,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             activate - see {
                 set key [lindex $args 0]
                 if {![dict exists [my visible] $key]} {
-                    error "No visible choice '$key'"
+                    return -code error "No visible choice '$key'"
                 }
                 set row [lindex [dict keys $RowIds] [lsearch -exact [dict values $RowIds] $key]]
                 $Input see $row
@@ -3936,7 +3952,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Inspect or toggle the optional checkbox independently of the selected value.
         #  args - Optional boolean.
         if {![info exists Remember]} {
-            error {This dialog has no remember checkbox}
+            return -code error {This dialog has no remember checkbox}
         }
         if {[llength $args]} {
             set Remember [expr {!![lindex $args 0]}]
@@ -3950,7 +3966,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             return [$Choice filter {*}$args]
         }
         if {![info exists RowIds]} {
-            error {The active dialog is not a selection form}
+            return -code error {The active dialog is not a selection form}
         }
         return [$Window.form.list filter {*}$args]
     }
@@ -3960,7 +3976,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             return [my ChoiceLabels [$Choice matches]]
         }
         set choices [my choices]
-        set result {}
+        set result [dict create]
         foreach id [$Window.form.list visible] {
             dict set result $id [dict get $choices $id]
         }
@@ -3971,19 +3987,19 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         #  pane - Filtered list pathname.
         #  spec - Values, enabled IDs and optional initial value.
         if {[$Input cget -selectmode] eq {multiple}} {
-            error {Representation requires single selection}
+            return -code error {Representation requires single selection}
         }
         set values [dict get $spec values]
         set Enabled [dict get $spec enabled]
         set choices [my choices]
         foreach id $Enabled {
             if {![dict exists $choices $id]} {
-                error "Unknown representation choice '$id'"
+                return -code error "Unknown representation choice '$id'"
             }
         }
         set initial [dict getdef $spec initial [lindex $values 0]]
-        if {![llength $values] || $initial ni $values} {
-            error {Invalid initial representation}
+        if {![llength $values] || ($initial ni $values)} {
+            return -code error {Invalid initial representation}
         }
         # Keep the caption out of the list grid so it cannot reserve a blank left column.
         set bar [ttk::frame $pane.options]
@@ -4009,7 +4025,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         }
         $Representation unpost
         set LastChoice $choice
-        if {[llength $choice] && [lindex $choice 0] in $Enabled} {
+        if {[llength $choice] && ([lindex $choice 0] in $Enabled)} {
             $Representation state !disabled
             $Representation current 0
         } else {
@@ -4021,14 +4037,14 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Read or set the secondary draft. An ineligible choice reads as empty.
         #  args - Optional value from the supplied list.
         if {![info exists Representation]} {
-            error {This dialog has no representation selector}
+            return -code error {This dialog has no representation selector}
         }
         my SyncRepresentation
         if {[llength $args]} {
             set value [lindex $args 0]
-            if {[llength $args] != 1 || [$Representation instate disabled] ||
-                    $value ni [$Representation cget -values]} {
-                error {Invalid or unavailable representation}
+            if {([llength $args] != 1) || [$Representation instate disabled] ||\
+                        ($value ni [$Representation cget -values])} {
+                return -code error {Invalid or unavailable representation}
             }
             $Representation set $value
         }
@@ -4038,7 +4054,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Resolve the enabled selector after synchronising any pending row change.
         my representation
         if {[$Representation instate disabled]} {
-            error {The representation selector is disabled}
+            return -code error {The representation selector is disabled}
         }
         return $Representation
     }
@@ -4057,7 +4073,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Returns: The new text or selected keys in display order.
         if {[info exists Choice]} {
             if {$value ni [$Choice cget -values]} {
-                error "Unknown dialog choice '$value'"
+                return -code error "Unknown dialog choice '$value'"
             }
             $Choice set $value
         } elseif {![info exists RowIds]} {
@@ -4065,19 +4081,19 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             $Input insert 0 $value
             $Input icursor end
         } else {
-            set rows {}
+            set rows [dict create]
             dict for {row key} $RowIds {
                 dict set rows $key $row
             }
-            set selected {}
+            set selected [dict create]
             foreach key $value {
                 if {![dict exists $rows $key]} {
-                    error "Unknown dialog choice '$key'"
+                    return -code error "Unknown dialog choice '$key'"
                 }
                 dict set selected [dict get $rows $key] 1
             }
-            if {[$Input cget -selectmode] ne {multiple} && [dict size $selected] > 1} {
-                error {Single selection accepts at most one choice}
+            if {([$Input cget -selectmode] ne {multiple}) && ([dict size $selected] > 1)} {
+                return -code error {Single selection accepts at most one choice}
             }
             $Input selection set [dict keys $selected]
             foreach first [dict keys $selected] {
@@ -4097,11 +4113,11 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         #  operation - select, toggle, selectall or clear.
         #  key - Literal choice key for select and toggle.
         # Returns: Selected keys in display order.
-        if {[info exists Choice] && $operation eq {select}} {
+        if {[info exists Choice] && ($operation eq {select})} {
             return [my draft $key]
         }
         if {![info exists RowIds]} {
-            error {The active dialog is not a selection form}
+            return -code error {The active dialog is not a selection form}
         }
         switch -- $operation {
             select {
@@ -4120,7 +4136,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
             selectall {
                 if {[$Input cget -selectmode] ne {multiple}} {
-                    error {Select all requires a multiple-selection dialog}
+                    return -code error {Select all requires a multiple-selection dialog}
                 }
                 return [my draft [concat [my value] [$Window.form.list visible]]]
             }
@@ -4137,7 +4153,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 }]]
             }
             default {
-                error "Unknown selection operation '$operation'"
+                return -code error "Unknown selection operation '$operation'"
             }
         }
     }
@@ -4183,10 +4199,10 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         #  initial - List of initially selected IDs.
         #  multiple - Allow independent toggling of several choices.
         #  filter - Show the search entry above the choices.
-        if {!$multiple && [llength $initial] > 1} {
+        if {!$multiple && ([llength $initial] > 1)} {
             return -code error {Single selection accepts at most one initial ID}
         }
-        set selected {}
+        set selected [dict create]
         foreach id $initial {
             if {![dict exists $choices $id]} {
                 return -code error "Unknown initial choice '$id'"
@@ -4205,7 +4221,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             pack $buttons.all $buttons.none -fill x -pady 4
         }
         set RowIds [$pane rows]
-        set rows {}
+        set rows [list]
         dict for {row id} $RowIds {
             if {[dict exists $selected $id]} {
                 lappend rows $row
@@ -4240,10 +4256,9 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         return {
             preamble {
                 A reusable modal editor generated from the session preference specification. The apply callback
-                receives option/value pairs and must return the committed dictionary.
-                Pages may contain a top notebook of sections. Navigation never reloads the draft.
-                Choice controls bind [FilterCombobox] to the draft array. On reopening,
-                refresh each distinct values provider once before loading the draft.
+                receives option/value pairs and must return the committed dictionary.  Pages may contain a top notebook
+                of sections. Navigation never reloads the draft.  Choice controls bind [FilterCombobox] to the draft
+                array. On reopening, refresh each distinct values provider once before loading the draft.
             }
         }
     }
@@ -4262,12 +4277,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         }
         next $w {*}$args
     }
-    variable Subwidgets
-    variable Draft
-    variable Fields
-    variable Providers
-    variable ApplyCommand
-    variable PreviousFocus
+    variable Subwidgets Draft Fields Providers ApplyCommand PreviousFocus
     constructor {args} {
         # Build a withdrawn preferences window and bind its controls to the draft.
         #  args - Window pathname followed by the required `-spec` and `-applycommand` options.
@@ -4323,7 +4333,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         # Release the dialog grab, withdraw the window and restore focus if possible.
         set w $Subwidgets(window)
         set input [::spicetracesurfer::gui::FilterCombobox postedIn $w]
-        if {$input ne {} && [winfo toplevel $input] eq $w} {
+        if {($input ne {}) && [winfo toplevel $input] eq $w} {
             $input unpost
         }
         if {[grab current $w] eq $w} {
@@ -4348,15 +4358,15 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         #  name - Section identifier or empty for a query.
         set page [$Subwidgets(notebook) select]
         set book $page.sections
-        if {![winfo exists $book] || [winfo class $book] ne {TNotebook}} {
+        if {![winfo exists $book] || ([winfo class $book] ne {TNotebook})} {
             if {$name ne {}} {
-                error {The selected preference page has no sections}
+                return -code error {The selected preference page has no sections}
             }
             return {}
         }
         if {$name ne {}} {
             if {"$book.$name" ni [$book tabs]} {
-                error "Unknown preference section '$name'"
+                return -code error "Unknown preference section '$name'"
             }
             $book select $book.$name
         }
@@ -4370,10 +4380,10 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         set option [dict get $opts option]
         set key [string range $option 1 end]
         if {![string match -* $option] || ![dict exists $Fields $key]} {
-            error "Unknown preference '$option'"
+            return -code error "Unknown preference '$option'"
         }
         if {![info exists Subwidgets(choice,$key)]} {
-            error "Preference '$option' has no dropdown"
+            return -code error "Preference '$option' has no dropdown"
         }
         set input $Subwidgets(choice,$key)
         if {[dict exists $opts widget]} {
@@ -4407,7 +4417,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         #  close - Withdraw the dialog after a successful submission.
         #
         # Returns: Committed preferences. Errors propagate before the window or draft changes.
-        set arguments {}
+        set arguments [list]
         dict for {key value} [my Draft] {
             lappend arguments -$key $value
         }
@@ -4473,7 +4483,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         set row 0
         dict for {key field} $options {
             if {[dict exists $Fields $key]} {
-                error "Duplicate preference '$key'"
+                return -code error "Duplicate preference '$key'"
             }
             dict set Fields $key $field
             my CreateControl $frame $row $key $field
@@ -4579,29 +4589,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
-    variable WidgetsPaths
-    variable PropertyTarget PropertyAfter
-    variable CalculationDataSource
-    variable Evaluator EvalNamespace Evaluating
-    variable FileDataSources
-    variable SourceRenameEnabled
-    variable PreviousErrorHandler FocusAfter
-    variable DragTag
-    variable DragState
-    variable DragThreshold
-    variable ToggleablePanes
-    variable PaneVisibility
-    variable Preferences
-    variable DefaultFamilies
-    variable Recording
-    variable Recorded
-    variable Executing
-    variable Managers
-    variable Previous
-    variable PendingAdd
-    variable GraphState
-    variable SelectedPage
-
+    variable WidgetsPaths PropertyTarget PropertyAfter CalculationDataSource Evaluator EvalNamespace Evaluating\
+            FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
+            ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
+            PendingAdd GraphState SelectedPage
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
         #  pages - Ordered page triples from the session specification.
@@ -4708,7 +4699,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return $definition
     }
-
     classmethod preferenceUpdates {fields preferences} {
         # Group changed values by target widget and deduplicate actions in specification order.
         #  fields - Indexed field definitions.
@@ -4730,7 +4720,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return [list [dict keys $actions] $options]
     }
-
     classmethod preferenceSpec {} {
         # Read the shared definition used to build and validate the preferences dialog.
         #
@@ -4738,14 +4727,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my variable PreferenceSpec
         return $PreferenceSpec
     }
-
     classmethod fontFamilies {} {
         # Query installed font families when opening the preferences window.
         #
         # Returns: Sorted unique family names preceded by `default`.
         return [linsert [lsort -dictionary -unique [font families]] 0 default]
     }
-
     initialize {
         variable ConsoleOptions
         const ConsoleOptions {
@@ -4772,89 +4759,90 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Settings without either are read at startup. Keep this definition usable without Tk.
         const PreferenceSpec {
             general General {
-                opaqueResize {label {Resize panes continuously} type boolean default true
-                              targets {topLayout -opaqueresize plotsPanel -opaqueresize}}
+                opaqueResize {label {Resize panes continuously} type boolean default true\
+                                      targets {topLayout -opaqueresize plotsPanel -opaqueresize}}
                 winMaximized {label {Start maximized} type boolean default true}
-                winWidth     {label {Window width} type integer default 1200 min 640 step 10}
-                winHeight    {label {Window height} type integer default 800 min 480 step 10}
+                winWidth {label {Window width} type integer default 1200 min 640 step 10}
+                winHeight {label {Window height} type integer default 800 min 480 step 10}
             }
             appearance Appearance {
-                theme           {label Theme type enum default dark values {light dark} actions {setTheme}}
-                fontFamily      {label {Interface font} type string default default actions {setFonts}
+                theme {label Theme type enum default dark values {light dark} actions {setTheme}}
+                fontFamily {label {Interface font} type string default default actions {setFonts}
                                  valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
-                fontSize        {label {Interface font size} type integer default 10 min 6 max 40 actions {setFonts}}
-                fixedFontFamily {label {Fixed-width font} type string default default actions {setFonts}
-                                 valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
-                fixedFontSize   {label {Fixed-width font size} type integer default 10 min 6 max 40 actions {setFonts}}
+                fontSize {label {Interface font size} type integer default 10 min 6 max 40 actions {setFonts}}
+                fixedFontFamily {label {Fixed-width font} type string default default actions {setFonts}\
+                                         valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
+                fixedFontSize {label {Fixed-width font size} type integer default 10 min 6 max 40 actions {setFonts}}
             }
             data Data {
-                rawDialect       {label {RAW dialect} type enum default ask values {ask generic ltspice}}
-                dataShowHeadings {label {Show column headings} type boolean default true
-                                  targets {dataPanel -showheadings}}
+                rawDialect {label {RAW dialect} type enum default ask values {ask generic ltspice}}
+                dataShowHeadings {label {Show column headings} type boolean default true\
+                                          targets {dataPanel -showheadings}}
             }
             plots Plots {sections {
                 general General {
-                    showPlotTitles    {label {Show pane titles on graphs} type boolean default false
-                                       targets {plotsPanel -showplottitles}}
-                    showPlotLegend    {label {Show graph legends} type boolean default true
-                                       targets {plotsPanel -showplotlegend}}
-                    phaseUnits        {label {New phase projections} type enum default degrees values {degrees radians}}
-                    traceLabelFormat  {label {Trace label format} type enum default full values {short plot full}
-                                       targets {plotsPanel -tracelabelformat}}
-                    plotRenderer      {label {Screen renderer} type string default default
-                                       defaultcommand {::spicetracesurfer::gui::PlotPreferences defaultRenderer}
-                                       valuescommand {::spicetracesurfer::gui::PlotPreferences renderers}
-                                       validate {$arg in [::spicetracesurfer::gui::PlotPreferences renderers]}
-                                       errormsg {Unknown or unavailable plot renderer}
-                                       targets {plotsPanel -renderer}}
-                    plotGrid          {label {Graph grid} type enum default default values {default on off}
-                                       targets {plotsPanel -plotgrid}}
-                    followTrace       {label {Focus the destination pane when adding a waveform} type boolean default true
-                                       targets {plotsPanel -followtrace}}
-                    plotTooltips      {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
-                    plotShowStructure {label {Outline split regions} type boolean default true
-                                       targets {plotsPanel -showstructure}}
+                    showPlotTitles {label {Show pane titles on graphs} type boolean default false\
+                                            targets {plotsPanel -showplottitles}}
+                    showPlotLegend {label {Show graph legends} type boolean default true\
+                                            targets {plotsPanel -showplotlegend}}
+                    phaseUnits {label {New phase projections} type enum default degrees values {degrees radians}}
+                    traceLabelFormat {label {Trace label format} type enum default full values {short plot full}\
+                                              targets {plotsPanel -tracelabelformat}}
+                    plotRenderer {label {Screen renderer} type string default default\
+                                          defaultcommand {::spicetracesurfer::gui::PlotPreferences defaultRenderer}\
+                                          valuescommand {::spicetracesurfer::gui::PlotPreferences renderers}\
+                                          validate {$arg in [::spicetracesurfer::gui::PlotPreferences renderers]}\
+                                          errormsg {Unknown or unavailable plot renderer}\
+                                          targets {plotsPanel -renderer}}
+                    plotGrid {label {Graph grid} type enum default default values {default on off}\
+                                      targets {plotsPanel -plotgrid}}
+                    followTrace {label {Focus the destination pane when adding a waveform} type boolean default true\
+                                         targets {plotsPanel -followtrace}}
+                    plotTooltips {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
+                    plotShowStructure {label {Outline split regions} type boolean default true\
+                                               targets {plotsPanel -showstructure}}
                 }
                 graph Graph {
-                    trackResize       {label {Resize tracks by dragging} type boolean default true
-                                       targets {plotsPanel -trackresize}}
-                    trackScroll       {label {Scroll tracks} type boolean default false targets {plotsPanel -trackscroll}}
-                    trackLegendMode   {label {Track legends} type enum default global values {global perTrack both}
-                                       targets {plotsPanel -tracklegendmode}}
-                    trackLegendPosition {label {Track legend position} type enum default ne
-                                         values {nw n ne w center e sw s se} targets {plotsPanel -tracklegendposition}}
-                    graphLegendPosition {label {Legend position} type enum default right
-                                         values {left right top bottom} targets {plotsPanel -legendposition}}
-                    graphLegendRows     {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000
-                                         targets {plotsPanel -legendrows}}
+                    trackResize {label {Resize tracks by dragging} type boolean default true\
+                                         targets {plotsPanel -trackresize}}
+                    trackScroll {label {Scroll tracks} type boolean default false targets {plotsPanel -trackscroll}}
+                    trackLegendMode {label {Track legends} type enum default global values {global perTrack both}\
+                                             targets {plotsPanel -tracklegendmode}}
+                    trackLegendPosition {label {Track legend position} type enum default ne\
+                                                 values {nw n ne w center e sw s se}\
+                                                 targets {plotsPanel -tracklegendposition}}
+                    graphLegendPosition {label {Legend position} type enum default right\
+                                                 values {left right top bottom} targets {plotsPanel -legendposition}}
+                    graphLegendRows {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000\
+                                             targets {plotsPanel -legendrows}}
                 }
                 polar Polar {
-                    polarAngleUnits   {label {Polar angle units} type enum default radians values {radians degrees}
-                                       targets {plotsPanel -angleunits}}
-                    polarDataCoordinates {label {Polar data coordinates} type enum default cartesian
-                                       values {cartesian polar} targets {plotsPanel -datacoordinates}}
-                    polarLegendPosition {label {Legend position} type enum default top
-                                         values {left right top bottom nw n ne w center e sw s se}
-                                         targets {plotsPanel -polarlegendposition}}
-                    polarLegendRows     {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000
-                                         targets {plotsPanel -polarlegendrows}}
+                    polarAngleUnits {label {Polar angle units} type enum default radians values {radians degrees}\
+                                             targets {plotsPanel -angleunits}}
+                    polarDataCoordinates {label {Polar data coordinates} type enum default cartesian\
+                                                  values {cartesian polar} targets {plotsPanel -datacoordinates}}
+                    polarLegendPosition {label {Legend position} type enum default top\
+                                                 values {left right top bottom nw n ne w center e sw s se}\
+                                                 targets {plotsPanel -polarlegendposition}}
+                    polarLegendRows {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000\
+                                             targets {plotsPanel -polarlegendrows}}
                 }
                 smith Smith {
-                    smithAngleUnits   {label {Smith angle units} type enum default radians values {radians degrees}
-                                       targets {plotsPanel -smithangleunits}}
-                    smithDataCoordinates {label {Smith data coordinates} type enum default cartesian
-                                       values {cartesian polar} targets {plotsPanel -smithdatacoordinates}}
-                    smithGrid         {label {Smith grid} type enum default impedance values {impedance admittance both}
+                    smithAngleUnits {label {Smith angle units} type enum default radians values {radians degrees}\
+                                             targets {plotsPanel -smithangleunits}}
+                    smithDataCoordinates {label {Smith data coordinates} type enum default cartesian\
+                                                  values {cartesian polar} targets {plotsPanel -smithdatacoordinates}}
+                    smithGrid {label {Smith grid} type enum default impedance values {impedance admittance both}\
                                        targets {plotsPanel -smithgrid}}
-                    smithDataFormat   {label {Smith complex input} type enum default gamma values {gamma impedance admittance}
-                                       targets {plotsPanel -cdataformat}}
-                    smithZ0           {label {Smith reference impedance (Ω)} type double default 50.0
-                                       validate {$arg > 0 && $arg < Inf} targets {plotsPanel -z0}}
-                    smithLegendPosition {label {Legend position} type enum default top
-                                         values {left right top bottom nw n ne w center e sw s se}
-                                         targets {plotsPanel -smithlegendposition}}
-                    smithLegendRows     {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000
-                                         targets {plotsPanel -smithlegendrows}}
+                    smithDataFormat {label {Smith complex input} type enum default gamma\
+                                             values {gamma impedance admittance} targets {plotsPanel -cdataformat}}
+                    smithZ0 {label {Smith reference impedance (Ω)} type double default 50.0\
+                                     validate {$arg > 0 && $arg < Inf} targets {plotsPanel -z0}}
+                    smithLegendPosition {label {Legend position} type enum default top\
+                                                 values {left right top bottom nw n ne w center e sw s se}\
+                                                 targets {plotsPanel -smithlegendposition}}
+                    smithLegendRows {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000\
+                                             targets {plotsPanel -smithlegendrows}}
                 }
             }}
         }
@@ -4911,7 +4899,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[info exists PropertyAfter]} {
             after cancel $PropertyAfter
         }
-        if {[info exists PreviousErrorHandler] && [interp bgerror {}] eq [namespace code {my BackgroundError}]} {
+        if {[info exists PreviousErrorHandler] && ([interp bgerror {}] eq [namespace code {my BackgroundError}])} {
             interp bgerror {} $PreviousErrorHandler
         }
         if {[info exists FocusAfter]} {
@@ -4963,7 +4951,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[tk windowingsystem] eq {x11}} {
             set current [wm state $window]
             if {$state eq {}} {
-                if {$current eq {normal} && [wm attributes $window -zoomed]} {
+                if {($current eq {normal}) && [wm attributes $window -zoomed]} {
                     return zoomed
                 }
                 return $current
@@ -4987,7 +4975,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Process pending startup geometry and theme changes before showing the session window.
         set w $WidgetsPaths(topWinPath)
         update idletasks
-        if {[dict get $Preferences winMaximized] && [tk windowingsystem] in {win32 x11}} {
+        if {[dict get $Preferences winMaximized] && ([tk windowingsystem] in {win32 x11})} {
             my WindowState $w zoomed
         }
         wm deiconify $w
@@ -5231,7 +5219,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set bg [ttk::style lookup TFrame -background]
         set view [::frame $book.body -background $bg -borderwidth 0 -highlightthickness 0]
         set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel -actioncommand [namespace code {my GuiAction data}]\
-                {*}$options]
+                                             {*}$options]
         set WidgetsPaths(properties) [PropertyEditor $view.properties]
         foreach {key label} {dataPanel Data properties Properties} {
             set page [::frame $book.$key -background $bg -borderwidth 0 -highlightthickness 0]
@@ -5249,11 +5237,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Track the selected page rectangle through resizing, theme changes and redocking.
         #  page - Notebook placeholder that mapped or changed geometry.
         set book $WidgetsPaths(dataBook)
-        if {[$book select] ne $page || ![winfo ismapped $page]} {
+        if {([$book select] ne $page) || ![winfo ismapped $page]} {
             return
         }
-        place $book.body -bordermode ignore -x [winfo x $page] -y [winfo y $page]\
-                -width [winfo width $page] -height [winfo height $page]
+        place $book.body -bordermode ignore -x [winfo x $page] -y [winfo y $page] -width [winfo width $page]\
+                -height [winfo height $page]
     }
     method ShowInspectorPage {} {
         # Switch tools without ever unmapping the viewport or rebuilding either tool.
@@ -5347,7 +5335,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Splitlayout closes its tab editor on a later notebook resize. Finish the docked
         # geometry pass while the editor still has its validation guard set.
         if {[winfo toplevel $frame] ne $frame} {
-            if {[winfo exists $previous] && [winfo class $previous] eq {TEntry}} {
+            if {[winfo exists $previous] && ([winfo class $previous] eq {TEntry})} {
                 update idletasks
             }
             return
@@ -5370,7 +5358,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         set current [focus -displayof $previous]
-        if {$current ne {} && [winfo toplevel $current] eq $frame} {
+        if {($current ne {}) && ([winfo toplevel $current] eq $frame)} {
             focus -force $previous
         }
     }
@@ -5405,7 +5393,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method CheckFocusRequest {} {
         # Avoid switching pages or moving focus away from an active grab.
         if {[grab current $WidgetsPaths(topWinPath)] ne {}} {
-            error {Cannot transfer keyboard focus while a grab is active}
+            return -code error {Cannot transfer keyboard focus while a grab is active}
         }
     }
     method FocusWidget {widget} {
@@ -5449,7 +5437,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Returns: True while the docked or floating console pane contains the keyboard focus.
         set manager $WidgetsPaths(topLayout)
         set id [$manager locate $WidgetsPaths(console) -state {docked floating}]
-        return [expr {$id ne {} && [$manager hasfocus $id]}]
+        return [expr {($id ne {}) && [$manager hasfocus $id]}]
     }
     method ActiveDialog {} {
         # Resolve only the innermost application form belonging to this session.
@@ -5460,20 +5448,20 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$input ne {}} {
             set dialog [winfo toplevel $input]
         }
-        if {$dialog eq {} || ![info object isa typeof ::$dialog ::spicetracesurfer::gui::ModalDialog]} {
-            return {}
+        if {($dialog eq {}) || ![info object isa typeof ::$dialog ::spicetracesurfer::gui::ModalDialog]} {
+            return
         }
         for {set w $dialog} {$w ne {}} {set w [winfo parent $w]} {
             if {$w eq $owner} {
                 return $dialog
             }
         }
-        return {}
+        return
     }
     method OpenPreferencesWindow {} {
         # Return the currently open editor or empty without constructing or raising it.
-        if {[info exists WidgetsPaths(preferences)] && [winfo exists $WidgetsPaths(preferences)] &&
-                [wm state $WidgetsPaths(preferences)] ne {withdrawn}} {
+        if {[info exists WidgetsPaths(preferences)] && [winfo exists $WidgetsPaths(preferences)] &&\
+                    ([wm state $WidgetsPaths(preferences)] ne {withdrawn})} {
             return $WidgetsPaths(preferences)
         }
         return
@@ -5591,13 +5579,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                         }
                         if {$kind eq {track}} {
                             if {$member ni [$object graph track order]} {
-                                return {}
+                                return
                             }
                             return [list $title $member]
                         }
                         if {$kind eq {axis}} {
                             if {$member ni [$object graph axis names]} {
-                                return {}
+                                return
                             }
                             set path [list $title [$object axisName $member]]
                             set track [dict get [$object axisOwnership $member] track]
@@ -5613,7 +5601,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
         }
-        return {}
+        return
     }
     method RequestProperties {kind object {member {}}} {
         # Convert an explicit GUI request into a public session command.
@@ -5668,12 +5656,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Synchronize pending changes before exposing the pinned address or reading rows.
         # Returns: A list suitable for session properties, including any track qualifier.
         if {![info exists PropertyTarget]} {
-            return {}
+            return
         }
         set path [my CurrentPropertyPath]
         if {![llength $path]} {
             my ClearProperties
-            return {}
+            return
         }
         if {[info exists PropertyAfter]} {
             my RefreshProperties
@@ -5712,17 +5700,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Use the same editor submission as Return, propagating errors to the caller.
         #  opts - Parsed command arguments with an optional replacement value.
         my PropertyAddress
-        ::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) SubmitDraft $opts \
+        ::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) SubmitDraft $opts\
                 [namespace code {my ApplyProperty false}]
     }
     method CurrentPropertyPath {} {
         # Return an empty list for deleted objects, including reused widget paths.
         lassign $PropertyTarget kind object member serial generation
-        if {![info object isa object $object] || [info object creationid $object] ne $serial} {
-            return {}
+        if {![info object isa object $object] || ([info object creationid $object] ne $serial)} {
+            return
         }
         if {$kind eq {axis} && $generation ne [::spicetracesurfer::gui::commands::Call $object AxisSerial $member]} {
-            return {}
+            return
         }
         return [my PropertyPath $kind $object $member]
     }
@@ -5792,7 +5780,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             plot {
                 set values [dict remove $values displaytitle titlevisible gridvisible legendvisible\
-                        visibletrackgrids visibletracklegends screenrenderer antialias]
+                                    visibletrackgrids visibletracklegends screenrenderer antialias]
                 set values [dict merge [dict remove $values crosshairs] [dict get $values crosshairs]]
                 set toolbar [$object subwidget graphtoolbar]
                 dict set editors mode {choice current closest none disabled}
@@ -5803,7 +5791,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict set editors $key {choice false true}
                 }
                 dict set editors renderer [list choice {*}[PlotPreferences renderers]]
-                dict set editors legendposition [list choice {*}[PlotPreferences legendPositions [dict get $values type]]]
+                dict set editors legendposition [list choice {*}[PlotPreferences legendPositions\
+                                                                         [dict get $values type]]]
                 dict set editors legendrows text
                 dict set editors plotgrid {choice default on off}
                 if {[dict exists $values datacoordinates]} {
@@ -5897,7 +5886,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             axisrepresentation {X representation}
             inheritpreferences Inherit showplottitles {Show title} showplotlegend {Show legends} plotgrid {Grid mode}
             smithgrid {Smith grid} cdataformat {Complex input} z0 {Reference impedance (Ω)}
-            angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units} axisphaseunits {X phase units}
+            angleunits {Angle units} datacoordinates {Data coordinates} phaseunits {Phase units}
+            axisphaseunits {X phase units}
             trackresize {Resize tracks by dragging} trackscroll {Scroll tracks}
             legendposition {Legend position} legendrows {Top/bottom rows (0 = auto)}
             grid {Grid visibility} legend {Legend visibility} gridx {Grid X axis} gridy {Grid Y axis}
@@ -5918,10 +5908,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 interpolate Interpolate single {Single closest waveform} hide {Hide crosshair lines}
             }]
         }
-        set rows {}
+        set rows [dict create]
         dict for {key value} $values {
-            if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend
-                    trackresize trackscroll selected followlabel hideplot followname logscale descending hide showticks titlealternate interpolate single}} {
+            if {$key in {renameEnabled csvheader stale locked inheritpreferences showplottitles showplotlegend\
+                                 trackresize trackscroll selected followlabel hideplot followname logscale descending\
+                                 hide showticks titlealternate interpolate single}} {
                 set value [expr {$value ? {true} : {false}}]
             }
             set label [dict getdef $labels $key [string totitle $key]]
@@ -5947,9 +5938,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method ResetProperties {} {
         # Resolve the pinned target again, including its current plot name and track scope.
-        if {![info exists PropertyTarget] ||
-                ![::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) CanReset]} {
-            error {The current property sheet does not support reset}
+        if {![info exists PropertyTarget] ||\
+                    ![::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) CanReset]} {
+            return -code error {The current property sheet does not support reset}
         }
         $WidgetsPaths(properties) cancel
         set path [my CurrentPropertyPath]
@@ -5976,7 +5967,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             lassign $PropertyTarget kind object waveform
             switch -- $kind.$key {
-                source.name - trace.name {
+                source.name -
+                trace.name {
                     my RenameItem $object $value
                 }
                 trace.axis {
@@ -5993,11 +5985,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     set axis [$object configure -axisoverride]
                     my SetTraceAxis $object [$axis path] $value
                 }
-                plot.mode - plot.format - plot.interpolate - plot.halo - plot.single - plot.hide {
+                plot.mode -
+                plot.format -
+                plot.interpolate -
+                plot.halo -
+                plot.single -
+                plot.hide {
                     my Execute view crosshairs {*}$path -$key $value
                 }
-                track.grid - track.legend - track.gridx - track.gridy -
-                track.legendposition - track.weight - track.height - track.minheight {
+                track.grid -
+                track.legend -
+                track.gridx -
+                track.gridy -
+                track.legendposition -
+                track.weight -
+                track.height -
+                track.minheight {
                     my Execute track configure {*}$path -$key $value
                 }
                 plot.title {
@@ -6006,27 +6009,63 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 plot.inheritpreferences {
                     my Execute plot inherit {*}$path $value
                 }
-                plot.renderer - plot.showplottitles - plot.showplotlegend - plot.plotgrid - plot.tracelabelformat -
-                plot.smithgrid - plot.cdataformat - plot.z0 -
-                plot.legendposition - plot.legendrows - plot.tracklegendposition - plot.trackresize - plot.trackscroll -
-                plot.angleunits - plot.datacoordinates - plot.tracklegendmode {
+                plot.renderer -
+                plot.showplottitles -
+                plot.showplotlegend -
+                plot.plotgrid -
+                plot.tracelabelformat -
+                plot.smithgrid -
+                plot.cdataformat -
+                plot.z0 -
+                plot.legendposition -
+                plot.legendrows -
+                plot.tracklegendposition -
+                plot.trackresize -
+                plot.trackscroll -
+                plot.angleunits -
+                plot.datacoordinates -
+                plot.tracklegendmode {
                     my Execute plot configure {*}$path -$key $value
                 }
                 axis.name {
                     my Execute axis rename {*}[lrange $path 0 1] $value {*}[lrange $path 2 end]
                 }
-                axis.title - axis.followname - axis.min - axis.max - axis.logscale - axis.descending -
-                axis.hide - axis.loose - axis.showticks - axis.stepsize - axis.subdivisions - axis.rotate -
-                axis.ticklength - axis.linewidth - axis.titlealternate {
+                axis.title -
+                axis.followname -
+                axis.min -
+                axis.max -
+                axis.logscale -
+                axis.descending -
+                axis.hide -
+                axis.loose -
+                axis.showticks -
+                axis.stepsize -
+                axis.subdivisions -
+                axis.rotate -
+                axis.ticklength -
+                axis.linewidth -
+                axis.titlealternate {
                     my Execute axis configure {*}$path -$key $value
                 }
-                waveform.mapx - waveform.mapy {
-                    my Execute waveform axis [lindex $path 0] -[string index $key end] $value -waveforms [list $waveform]
+                waveform.mapx -
+                waveform.mapy {
+                    my Execute waveform axis [lindex $path 0] -[string index $key end] $value\
+                            -waveforms [list $waveform]
                 }
-                waveform.label - waveform.followlabel - waveform.hideplot - waveform.color - waveform.linewidth -
-                waveform.cdataformat - waveform.z0 -
-                waveform.angleunits - waveform.datacoordinates - waveform.dashes - waveform.symbol -
-                waveform.pixels - waveform.outline - waveform.fill {
+                waveform.label -
+                waveform.followlabel -
+                waveform.hideplot -
+                waveform.color -
+                waveform.linewidth -
+                waveform.cdataformat -
+                waveform.z0 -
+                waveform.angleunits -
+                waveform.datacoordinates -
+                waveform.dashes -
+                waveform.symbol -
+                waveform.pixels -
+                waveform.outline -
+                waveform.fill {
                     my Execute waveform configure {*}$path -$key $value
                 }
                 waveform.selected {
@@ -6097,7 +6136,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set menu $WidgetsPaths(dataPanel).sourceMenu
         destroy $menu
         menu $menu -tearoff 0
-        $menu add command -label {Rename source...} -command [namespace code [list my RequestTreeEdit data editname $source]]\
+        $menu add command -label {Rename source...}\
+                -command [namespace code [list my RequestTreeEdit data editname $source]]\
                 -state [expr {[my sourceRenameEnabled $source] ? {normal} : {disabled}}]
         set state [expr {$source in [dict values $FileDataSources] ? {normal} : {disabled}}]
         foreach operation {reload remove} {
@@ -6151,7 +6191,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set edit [[dict get $Managers plot] titleedit]
         if {$edit eq {}} {
-            return {}
+            return
         }
         set kind [expr {[dict get $edit kind] eq {tab} ? {tab} : {plot}}]
         return [dict create kind $kind target [dict get $edit title] draft [dict get $edit draft]]
@@ -6163,7 +6203,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Returns: The live text before submission.
         set edit [my NameEdit]
         if {$edit eq {}} {
-            error {No inline name edit is active}
+            return -code error {No inline name edit is active}
         }
         set draft [dict get $edit draft]
         set tree [expr {[dict get $edit kind] in {source trace}}]
@@ -6193,10 +6233,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  item - Registered source or calculated trace.
         if {[info object isa typeof $item ::spicetracesurfer::Trace]} {
             if {[$item getOwner] ne $CalculationDataSource} {
-                error {Only traces from this session's calculation source can be renamed}
+                return -code error {Only traces from this session's calculation source can be renamed}
             }
         } elseif {![my sourceRenameEnabled $item]} {
-            error {Renaming is disabled for this source.}
+            return -code error {Renaming is disabled for this source.}
         }
         [dict get $Managers plot] canceltitle
         my InspectorPage data
@@ -6277,7 +6317,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set traces [my TraceSelection $trace]
         set ready [expr {[dict size $graphs] > 0}]
         set valid true
-        set lengths {}
+        set lengths [dict create]
         foreach row $traces {
             if {[$row configure -stale]} {
                 set ready false
@@ -6306,9 +6346,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[llength $traces] > 1} {
             return $menu
         }
-        $menu add command -label {Change axis...} -command [namespace code [list my RequestTreeEdit trace editaxis $trace]]
+        $menu add command -label {Change axis...}\
+                -command [namespace code [list my RequestTreeEdit trace editaxis $trace]]
         set state [expr {[$trace getOwner] eq $CalculationDataSource ? {normal} : {disabled}}]
-        $menu add command -label {Rename trace...} -command [namespace code [list my RequestTreeEdit trace editname $trace]] -state $state
+        $menu add command -label {Rename trace...}\
+                -command [namespace code [list my RequestTreeEdit trace editname $trace]] -state $state
         $menu add command -label {Remove trace} -command [namespace code [list my RequestTraceRemoval $trace]]\
                 -state $state
         $menu add separator
@@ -6318,7 +6360,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method RequestTraceRemoval {trace} {
         # Resolve the clicked object at invocation time so an old menu cannot delete a replacement.
         #  trace - Trace captured when building the context menu.
-        if {![info object isa object $trace] || [$trace getOwner] ne $CalculationDataSource} {
+        if {![info object isa object $trace] || ([$trace getOwner] ne $CalculationDataSource)} {
             return
         }
         my GuiAction trace remove [::spicetracesurfer::gui::commands::TracePath $trace]
@@ -6342,7 +6384,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method AxisCandidates {trace} {
         # Enumerate each compatible path once without reading vector samples.
         #  trace - Trace being edited.
-        set targets {}
+        set targets [dict create]
         foreach candidate [$WidgetsPaths(dataPanel) treeview tag has trace] {
             set operation {}
             if {[$candidate configure -numtype] eq {complex}} {
@@ -6387,7 +6429,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set callback [list my SelectAxis $trace $targets]
         if {$window ne {}} {
             set title {Add to graph with X vector}
-            set choices {}
+            set choices [dict create]
             set current [$trace configure -axis]
             set initial {}
             set callback [list my AddWithX $window $track $traces $targets]
@@ -6406,13 +6448,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set initial [list $key]
             }
         }
-        set spec [dict create type selection title $title label $caption\
-                multiple false choices $choices initial $initial filter true]
+        set spec [dict create type selection title $title label $caption multiple false choices $choices\
+                          initial $initial filter true]
         if {[llength $enabled]} {
             dict set spec representation [dict create values {real imag mag ph} enabled $enabled initial $operation]
         }
-        set w [ModalDialog $panel.changeAxis -spec $spec \
-                -applycommand [namespace code $callback]]
+        set w [ModalDialog $panel.changeAxis -spec $spec -applycommand [namespace code $callback]]
         $w show
     }
     method AddWithX {window track traces targets selected {operation {}}} {
@@ -6431,7 +6472,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {![llength $path] || ![info object isa object $x]} {
             error {The plot or one of the traces is no longer available}
         }
-        set options {}
+        set options [list]
         if {$track ne {}} {
             lappend options -track $track
         }
@@ -6452,12 +6493,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set axis [lindex $selected 0]
         if {![info object isa object $trace]} {
-            error {The edited trace is no longer available}
+            return -code error {The edited trace is no longer available}
         }
         if {$axis ne {default}} {
             set candidate [dict get $targets $axis]
             if {![info object isa object $candidate]} {
-                error {The selected axis is no longer available}
+                return -code error {The selected axis is no longer available}
             }
             set axis [$candidate path]
         }
@@ -6486,7 +6527,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set panel $WidgetsPaths(plotsPanel)
         set bindings [$panel axisWaveforms $trace]
-        set followers {}
+        set followers [list]
         dict for {name result} [$CalculationDataSource getTraces] {
             if {[$result projectionInput] ne $trace || [$result configure -stale]} {
                 continue
@@ -6503,7 +6544,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[dict size $bindings] || [llength $followers]} {
             try {
                 set coordinate [$Evaluator coordinate $trace]
-                if {$coordinate ne {} && [dict size $bindings]} {
+                if {($coordinate ne {}) && [dict size $bindings]} {
                     $coordinate getVector
                 }
             } on error {message options} {
@@ -6612,7 +6653,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[dict exists $FileDataSources $key]} {
             set source [dict get $FileDataSources $key]
         } else {
-            set options {}
+            set options [list]
             if {$fileType eq {raw}} {
                 if {$dialect eq {}} {
                     set dialect [dict get $Preferences rawDialect]
@@ -6664,14 +6705,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Capture projection defaults that depend on an axis about to change or disappear.
         #  source - Source owning the axis before the change.
         #  target - Optional individual calculation being removed.
-        set inherited {}
+        set inherited [dict create]
         dict for {name result} [$CalculationDataSource getTraces] {
             set input [$result projectionInput]
-            if {$input eq {} || [$result configure -stale]} {
+            if {($input eq {}) || [$result configure -stale]} {
                 continue
             }
             set axis [$input configure -axis]
-            if {$axis ne {} && [$axis configure -source] eq $source && ($target eq {} || $axis eq $target)} {
+            if {($axis ne {}) && ([$axis configure -source] eq $source) && (($target eq {}) || ($axis eq $target))} {
                 dict set inherited $result $input
             }
         }
@@ -6727,12 +6768,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$explicit eq {}} {
             foreach trace $traces {
                 if {[$trace configure -axisstatus] ne {valid}} {
-                    error "Cannot plot '[$trace configure -name]' with an incompatible axis"
+                    return -code error "Cannot plot '[$trace configure -name]' with an incompatible axis"
                 }
             }
         }
         set before [$CalculationDataSource getTraces]
-        set waveforms {}
+        set waveforms [list]
         set refresh false
         try {
             set x $explicit
@@ -6742,15 +6783,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             foreach trace $traces {
                 set samples [list $trace]
-                if {[$trace configure -numtype] eq {complex} && [$window configure -type] eq {graph}} {
+                if {([$trace configure -numtype] eq {complex}) && ([$window configure -type] eq {graph})} {
                     set samples [list [$Evaluator projection $trace mag]\
-                            [$Evaluator projection $trace ph [dict get $Preferences phaseUnits]]]
+                                         [$Evaluator projection $trace ph [dict get $Preferences phaseUnits]]]
                     set refresh true
                 }
                 foreach result $samples {
                     if {$explicit eq {}} {
                         if {[$result configure -axisstatus] ne {valid}} {
-                            error "Cannot plot '[$result configure -name]' with an incompatible axis"
+                            return -code error "Cannot plot '[$result configure -name]' with an incompatible axis"
                         }
                         if {[[$result configure -axis] configure -numtype] eq {complex}} {
                             set refresh true
@@ -6771,7 +6812,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 ::spicetracesurfer::gui::commands::Call $window DeleteWaveforms $waveforms
             }
             foreach name [lreverse [dict keys [$CalculationDataSource getTraces]]] {
-                if {![dict exists $before $name] && [[$CalculationDataSource getTrace $name] configure -projection] ne {}} {
+                if {![dict exists $before $name] &&\
+                            ([[$CalculationDataSource getTrace $name] configure -projection] ne {})} {
                     $Evaluator removeResult $name
                 }
             }
@@ -6814,12 +6856,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  waveforms - Coordinate bindings captured before an axis or source change.
         dict for {waveform binding} $waveforms {
             lassign $binding x y follow
-            if {!$follow || ![info object isa object $y] || [$y configure -stale] ||
-                    [$y configure -axisstatus] ne {valid}} {
+            if {!$follow || ![info object isa object $y] || [$y configure -stale] ||\
+                        ([$y configure -axisstatus] ne {valid})} {
                 continue
             }
             set axis [$y configure -axis]
-            if {[$axis configure -numtype] eq {complex} && [info object isa object $x]} {
+            if {([$axis configure -numtype] eq {complex}) && [info object isa object $x]} {
                 set coordinate [$Evaluator coordinate $y]
                 dict set waveforms $waveform [list $coordinate $y false]
             }
@@ -6837,8 +6879,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
         foreach dragged [dict getdef $DragState traces {}] {
-            if {![info object isa object $dragged] || [$dragged configure -stale] ||
-                    [$dragged configure -axisstatus] ne {valid}} {
+            if {![info object isa object $dragged] || [$dragged configure -stale] ||\
+                        ([$dragged configure -axisstatus] ne {valid})} {
                 my TraceDrag cancel
                 break
             }
@@ -6848,9 +6890,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
         $WidgetsPaths(dataPanel) refreshAxisOverrides
-        set stale {}
+        set stale [dict create]
         dict for {name trace} [$CalculationDataSource getTraces] {
-            if {[$trace configure -stale] && [$trace getLoadedVector] ne {}} {
+            if {[$trace configure -stale] && ([$trace getLoadedVector] ne {})} {
                 dict set stale [$trace getLoadedVector] $trace
             }
         }
@@ -7020,7 +7062,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         set path [file normalize $path]
-        if {$filetype eq {csv} || [dict exists $FileDataSources [my FilePathKey $path]]} {
+        if {($filetype eq {csv}) || [dict exists $FileDataSources [my FilePathKey $path]]} {
             return [my Execute data open $path -type $filetype]
         }
         if {$dialect eq {}} {
@@ -7030,8 +7072,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return [my Execute data open $path -type raw -dialect $dialect]
         }
         set w $WidgetsPaths(dataPanel).rawDialect
-        set spec [dict create type choice title {Open RAW file} label [file tail $path] caption Dialect \
-                values {generic ltspice} initial generic remember true oktext Open]
+        set spec [dict create type choice title {Open RAW file} label [file tail $path] caption Dialect\
+                          values {generic ltspice} initial generic remember true oktext Open]
         ModalDialog $w -spec $spec -applycommand [namespace code [list my OpenRawChoice $path]]
         $w show
         return
@@ -7049,17 +7091,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method SaveSnapshot {window} {
         # Choose a PNG destination for the same plot even if it is renamed while the chooser is open.
         #  window - PlotWindow owning the graph.
-        set path [tk_getSaveFile -parent [winfo toplevel $window] -initialfile snapshot.png \
-                -defaultextension .png -filetypes {{{PNG image} {.png}}}]
+        set path [tk_getSaveFile -parent [winfo toplevel $window] -initialfile snapshot.png\
+                          -defaultextension .png -filetypes {{{PNG image} {.png}}}]
         if {$path eq {}} {
             return
         }
         if {![string equal -nocase [file extension $path] .png]} {
-            error {Expected a .png file}
+            return -code error {Expected a .png file}
         }
         set target [my PropertyPath plot $window {}]
         if {![llength $target]} {
-            error {The plot is no longer available}
+            return -code error {The plot is no longer available}
         }
         my Execute plot export {*}$target $path
         return
@@ -7093,21 +7135,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 my TraceDrag cancel
                 set tree [$WidgetsPaths(dataPanel) subwidget treeview]
                 # Leave Shift range selection and heading gestures to ttk.
-                if {($modifiers & 1) || [$tree identify region $x $y] ni {tree cell}} {
+                if {($modifiers & 1) || ([$tree identify region $x $y] ni {tree cell})} {
                     return
                 }
                 set item [$tree identify item $x $y]
-                if {$item eq {} || ![$tree tag has trace $item]} {
+                if {($item eq {}) || ![$tree tag has trace $item]} {
                     return
                 }
                 set click {}
                 set control [expr {($modifiers & 4) != 0}]
                 set selected [$tree selection]
-                if {$control || ($item in $selected && [llength $selected] > 1)} {
+                if {$control || (($item in $selected) && ([llength $selected] > 1))} {
                     # Defer removing an already selected row until release. A drag keeps the group.
                     focus $tree
                     $tree focus $item
-                    if {$control && $item ni $selected} {
+                    if {$control && ($item ni $selected)} {
                         $tree selection add [list $item]
                         set click keep
                     } elseif {$control} {
@@ -7118,7 +7160,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 set traces [my TraceSelection $item]
                 foreach trace $traces {
-                    if {[$trace configure -stale] || [$trace configure -axisstatus] ne {valid}} {
+                    if {[$trace configure -stale] || ([$trace configure -axisstatus] ne {valid})} {
                         if {$click eq {remove}} {
                             $tree selection remove [list $item]
                         }
@@ -7195,7 +7237,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method DragInfo {} {
         # Describe the current tree drag using replayable names instead of object paths.
         if {$DragState eq {}} {
-            return {}
+            return
         }
         set result [dict create state [dict get $DragState state] plot {} track {}]
         set tree [$WidgetsPaths(dataPanel) subwidget treeview]
@@ -7205,7 +7247,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             dict set result path [::spicetracesurfer::gui::commands::data::ItemPath $tree $item]
         }
         lassign [dict getdef $DragState target {}] graph track
-        if {$graph ne {} && [winfo exists $graph]} {
+        if {($graph ne {}) && [winfo exists $graph]} {
             set manager [dict get $Managers plot]
             set id [$manager locate $graph -state {docked floating}]
             if {$id ne {}} {
@@ -7236,7 +7278,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method CreateRecordingMenu {model} {
         # Add the Record cascade to the application menu and register its posting callback.
         #  model - Tk menu model used by the application menubar.
-        set menu [menu $model.record -tearoff 0 -postcommand [namespace code [list my RecordingMenuState $model.record]]]
+        set menu [menu $model.record -tearoff 0\
+                          -postcommand [namespace code [list my RecordingMenuState $model.record]]]
         $model add cascade -label Record -menu $menu
         $menu add command -label Start -command [namespace code {my GuiAction record start}]
         $menu add command -label Stop -command [namespace code {my GuiAction record stop}]
@@ -7293,7 +7336,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set data $WidgetsPaths(dataPanel)
         set tree [$data subwidget treeview]
-        set modifier [expr {[tk windowingsystem] eq {aqua} ? "Option" : "Alt"}]
+        set modifier [expr {[tk windowingsystem] eq {aqua} ? {Option} : {Alt}}]
         bind $tree <$modifier-Double-Button-1> [namespace code {my GuiAction data autofit; break}]
         bind $tree <asterisk> [namespace code {my ExpandSubtree; break}]
         bind $tree <<TreeviewOpen>> +[namespace code {my BranchChanged expand}]
@@ -7317,7 +7360,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$kind eq {mutation}} {
             my QueueProperties
         }
-        if {$kind ne {mutation} || !$Recording || $Executing} {
+        if {($kind ne {mutation}) || !$Recording || $Executing} {
             tailcall $ensemble [self] $operation {*}$args
         }
         my TabSelected
@@ -7333,7 +7376,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     lappend args -dialect [$source configure -dialect]
                 }
             }
-            if {$group eq {prefs} && $operation eq {set}} {
+            if {($group eq {prefs}) && ($operation eq {set})} {
                 # Apply submits the whole dialog. Leave unrelated settings out of the script.
                 set args {}
                 dict for {key value} $Preferences {
@@ -7345,12 +7388,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     return $result
                 }
             }
-            if {$group eq {waveform} && $operation eq {select}} {
+            if {($group eq {waveform}) && ($operation eq {select})} {
                 # Store the result of toggles so replay does not depend on mouse state.
                 set title [lindex $args 0]
                 set args [list $title $result]
             }
-            if {$group eq {waveform} && $operation in {axis move reset hide show}} {
+            if {($group eq {waveform}) && ($operation in {axis move reset hide show})} {
                 # Record actual targets even when the caller omitted the waveform list.
                 if {![llength $result]} {
                     return $result
@@ -7509,7 +7552,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Expand the focused branch and record its descendants in a single operation.
         set tree [$WidgetsPaths(dataPanel) subwidget treeview]
         set row [$tree focus]
-        if {$row ne {} && [llength [$tree children $row]]} {
+        if {($row ne {}) && [llength [$tree children $row]]} {
             set path [::spicetracesurfer::gui::commands::data::ItemPath $tree $row]
             my GuiAction data expand -path $path -recursive true
         }
@@ -7524,7 +7567,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set tree [$WidgetsPaths(dataPanel) subwidget treeview]
         set row [$tree focus]
-        if {$row eq {} || ![llength [$tree children $row]]} {
+        if {($row eq {}) || ![llength [$tree children $row]]} {
             return
         }
         set path [::spicetracesurfer::gui::commands::data::ItemPath $tree $row]
@@ -7552,7 +7595,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set book [dict get $Managers plot]
         set page [$book selecttab]
-        if {$page ne {} && $page ne $SelectedPage} {
+        if {($page ne {}) && ($page ne $SelectedPage)} {
             my RecordTitle tab select [$book tabtitle $page]
         }
         set SelectedPage $page
@@ -7565,7 +7608,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # A frame identifies its previous title. A split is addressed by a descendant title and the
         # number of levels to climb from that leaf.
         set manager [dict get $Managers $kind]
-        set memory {}
+        set memory [dict create]
         foreach id [$manager panes] {
             set title [$manager header $id -title]
             set frame [$manager frame $id]
@@ -7575,7 +7618,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 continue
             }
             set level 0
-            while {[set id [$manager parent $id]] ne {} && ![dict exists $memory targets $id]} {
+            while {([set id [$manager parent $id]] ne {}) && ![dict exists $memory targets $id]} {
                 dict set memory targets $id [list $title [incr level]]
             }
         }
@@ -7608,16 +7651,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set index [dict get $change index]
                 set tabs [$manager tabs]
                 set other [lindex $tabs [expr {$index ? $index - 1 : 1}]]
-                lappend Recorded [list tab move [$manager tabtitle [dict get $change page]] \
-                        [$manager tabtitle $other] -side [expr {$index ? {after} : {before}}]]
+                lappend Recorded [list tab move [$manager tabtitle [dict get $change page]]\
+                                          [$manager tabtitle $other] -side [expr {$index ? {after} : {before}}]]
             }
             panetitle {
                 set old [dict get $change oldtitle]
-                if {$old ne {} && [dict getdef $before frames [dict get $change frame] {}] eq $old} {
+                if {($old ne {}) && ([dict getdef $before frames [dict get $change frame] {}] eq $old)} {
                     lappend Recorded [list plot rename $old [dict get $change title]]
                 }
             }
-            add - move {
+            add -
+            move {
                 lassign [dict get $before targets [dict get $change target]] title level
                 set placement [list -side [dict get $change side] -level $level]
                 if {$operation eq {add}} {
@@ -7640,7 +7684,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 lassign [dict get $change frames] a b
                 lappend Recorded [list $kind swap [dict get $before frames $a] [dict get $before frames $b]]
             }
-            hide - show - dock - undock {
+            hide -
+            show -
+            dock -
+            undock {
                 set name [dict get $before frames [dict get $change frame]]
                 if {$operation eq {undock}} {
                     set geometry [dict get [$manager floating [dict get $change token]] geometry]
@@ -7653,8 +7700,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             proportions {
                 lassign [dict get $before targets [dict get $change node]] title level
-                lappend Recorded [list $kind proportions $title -level [expr {$level - 1}] \
-                        -weights [dict get $change proportions]]
+                lappend Recorded [list $kind proportions $title -level [expr {$level - 1}]\
+                                          -weights [dict get $change proportions]]
             }
         }
         my RememberLayout $kind
@@ -7704,7 +7751,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         try {
             set path [my PropertyPath plot $window {}]
             if {![llength $path]} {
-                error {The plot is no longer available}
+                return -code error {The plot is no longer available}
             }
             set title [lindex $path 0]
             if {$title eq {-help}} {
@@ -7749,11 +7796,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     set name [my Execute axis add $title {*}$options]
                     return [$window resolveAxis $name $track]
                 }
-                EditAxisName - removeAxis - renameAxis {
+                EditAxisName -
+                removeAxis -
+                renameAxis {
                     lassign $args id name
                     set axis [my PropertyPath axis $window $id]
                     if {![llength $axis]} {
-                        error {The axis is no longer available}
+                        return -code error {The axis is no longer available}
                     }
                     if {$method eq {EditAxisName}} {
                         return [my Execute axis editname {*}$axis]
@@ -7825,7 +7874,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method RefreshTrackSize {window} {
         # Refresh the active track after a native or scripted separator movement.
         #  window - PlotWindow that owns the separator.
-        if {[info exists PropertyTarget] && [lrange $PropertyTarget 0 1] eq [list track $window]} {
+        if {[info exists PropertyTarget] && ([lrange $PropertyTarget 0 1] eq [list track $window])} {
             my QueueProperties
         }
     }
@@ -7833,8 +7882,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Clear a deleted target even when its name is reused before idle.
         #  kind - Track or waveform.
         #  data - Track removal or waveform insertion event dictionary.
-        if {[info exists PropertyTarget] && [lrange $PropertyTarget 0 2] eq
-                [list $kind [dict get $data window] [dict get $data $kind]]} {
+        if {[info exists PropertyTarget] &&\
+                    ([lrange $PropertyTarget 0 2] eq [list $kind [dict get $data window] [dict get $data $kind]])} {
             my ClearProperties
         }
     }
@@ -7849,8 +7898,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             bind [$w subwidget graph] <ButtonRelease-1> +[namespace code [list my RefreshTrackSize $w]]
         }
         bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my SampleWindow $w 1]]
-        foreach event {SelectionChanged TrackAdded TrackRemoved WaveformsRemoved WaveformsReset WaveformsAxisChanged
-                AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
+        foreach event {SelectionChanged TrackAdded TrackRemoved WaveformsRemoved WaveformsReset WaveformsAxisChanged\
+                               AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
             bind $w <<PlotWindow$event>> +[namespace code {my QueueProperties}]
         }
         set toolbar [$w subwidget graphtoolbar]
@@ -7913,7 +7962,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set name
         }]
         set show [lmap name $old {
-            if {$name in $hidden || $name in $selected} {
+            if {($name in $hidden) || ($name in $selected)} {
                 continue
             }
             set name
@@ -7946,14 +7995,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         set toolbar [$w subwidget graphtoolbar]
-        set state [dict create legend [$w legendState] view [$toolbar view get] \
-                crosshairs [$toolbar crosshairs get]]
+        set state [dict create legend [$w legendState] view [$toolbar view get] crosshairs [$toolbar crosshairs get]]
         if {[$w configure -type] eq {graph}} {
             dict set state sizes [$w trackSizes]
         }
         set previous [dict getdef $GraphState $w {}]
         dict set GraphState $w $state
-        if {!$emit || $previous eq {} || $state eq $previous} {
+        if {!$emit || ($previous eq {}) || ($state eq $previous)} {
             return
         }
         set manager [dict get $Managers plot]
@@ -7973,8 +8021,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                         }
                         set changes {}
                         dict for {field setting} $fields {
-                            if {[dict exists $previous sizes $track $field] &&
-                                    $setting ne [dict get $previous sizes $track $field]} {
+                            if {[dict exists $previous sizes $track $field] &&\
+                                        ($setting ne [dict get $previous sizes $track $field])} {
                                 lappend changes -$field $setting
                             }
                         }
@@ -8032,12 +8080,12 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Leave the tree field's right and bottom edges visible next to the scrollbars.
         ttk::frame $w.edge -style InspectorProperties.TFrame
         set Viewport [canvas $w.viewport -width 1 -height 1 -highlightthickness 0 -borderwidth 0\
-                -xscrollcommand [list $w.x set]]
+                              -xscrollcommand [list $w.x set]]
         set Table [::table $w.table -variable [my varname Cells] -cols 2 -rows 2 -titlerows 1\
-                -width 2 -height 8 -colstretchmode last -selectmode browse -selecttype row\
-                -state disabled -relief flat -borderwidth 0 -highlightthickness 0 -anchor w\
-                -padx 0 -pady 0 -ipadx 4 -resizeborders none -multiline 0 -drawmode slow\
-                -yscrollcommand [list $w.y set]]
+                           -width 2 -height 8 -colstretchmode last -selectmode browse -selecttype row\
+                           -state disabled -relief flat -borderwidth 0 -highlightthickness 0 -anchor w\
+                           -padx 0 -pady 0 -ipadx 4 -resizeborders none -multiline 0 -drawmode slow\
+                           -yscrollcommand [list $w.y set]]
         ttk::label $w.title -anchor w -padding 4 -text {Choose Properties... from a menu}
         $Viewport create window 0 0 -anchor nw -window $Table -tags sheet
         # Let TkTable position the themed headings just like any other embedded cell.
@@ -8049,11 +8097,17 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             bind $heading <ButtonPress-1> [namespace code {my BeginResize %W %x %X}]
             bind $heading <Double-Button-1> [namespace code {my FitColumn %W %x}]
             bind $heading <B1-Motion> [namespace code {my ResizeColumn %X}]
-            bind $heading <ButtonRelease-1> [namespace code {set ColumnDrag {}; my HeadingCursor %W %x}]
+            bind $heading <ButtonRelease-1> [namespace code {
+                set ColumnDrag {}
+                my HeadingCursor %W %x
+            }]
         }
-        set modifier [expr {[tk windowingsystem] eq {aqua} ? "Option" : "Alt"}]
+        set modifier [expr {[tk windowingsystem] eq {aqua} ? {Option} : {Alt}}]
         foreach target [list $Table $Table.property $Table.value] {
-            bind $target <$modifier-Double-Button-1> [namespace code {my FitColumns; break}]
+            bind $target <$modifier-Double-Button-1> [namespace code {
+                my FitColumns
+                break
+            }]
         }
         bind $Viewport <Configure> [namespace code {my FitTable}]
         ttk::frame $w.corner
@@ -8108,7 +8162,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Extend the fixed heading over the scrollbar and track changes in the row height.
         # Treeview adds two pixels to the heading layout unless the theme sets an explicit height.
         set heading [ttk::style lookup Treeview -headingheight]
-        if {$heading eq {} || [winfo pixels $Table $heading] <= 0} {
+        if {($heading eq {}) || ([winfo pixels $Table $heading] <= 0)} {
             set heading [expr {[winfo reqheight $Table.property] + 2}]
         } else {
             set heading [winfo pixels $Table $heading]
@@ -8156,7 +8210,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set column {}
         if {$x >= [winfo width $heading] - 5} {
             set column [winfo name $heading]
-        } elseif {$heading eq "$Table.value" && $x < 5} {
+        } elseif {($heading eq "$Table.value") && ($x < 5)} {
             set column property
         }
         $heading configure -cursor [expr {$column eq {} ? {} : {sb_h_double_arrow}}]
@@ -8219,8 +8273,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         #  command - Command prefix receiving the key and proposed value. Return false to reject.
         #  force - Set false for a refresh to preserve an unchanged sheet and any pending edit.
         #  reset - Optional command prefix for restoring this target's defaults.
-        if {!$force && $rows eq $Rows && $title eq [$Frame.title cget -text] &&
-                $command eq $Apply && $reset eq $Reset} {
+        if {!$force && ($rows eq $Rows) && ($title eq [$Frame.title cget -text]) &&\
+                    ($command eq $Apply) && ($reset eq $Reset)} {
             return
         }
         my cancel
@@ -8240,7 +8294,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         foreach n [dict values $Index] {
             unset -nocomplain Cells($n,0) Cells($n,1)
         }
-        set Index {}
+        set Index [dict create]
         set n 0
         $Table configure -rows [expr {max(2, 1 + [dict size $Rows])}]
         dict for {key spec} $Rows {
@@ -8259,7 +8313,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
     }
     method ActiveField {} {
         # Resolve the current table row to a key without exposing numeric indices.
-        if {![catch {$Table index active row} row] && $row > 0} {
+        if {![catch {$Table index active row} row] && ($row > 0)} {
             return [lindex [dict keys $Index] $row-1]
         }
         return
@@ -8289,8 +8343,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
                 dict unset ManualWidths $column
                 my MeasureTable
             } else {
-                if {![string is integer -strict $width] || $width < 1 || $width > 32767} {
-                    error {Expected width from 1 to 32767 pixels or auto}
+                if {![string is integer -strict $width] || ($width < 1) || ($width > 32767)} {
+                    return -code error {Expected width from 1 to 32767 pixels or auto}
                 }
                 dict set ManualWidths $column $width
                 $Table width $id -$width
@@ -8322,7 +8376,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Resolve a row without changing the active editor.
         #  key - Property key.
         if {![dict exists $Rows $key]} {
-            error "Unknown property '$key'"
+            return -code error "Unknown property '$key'"
         }
         return [dict get $Rows $key]
     }
@@ -8330,14 +8384,15 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Reject read-only fields without discarding an existing draft.
         #  key - Property key.
         if {[lindex [my Field $key] 2] eq {}} {
-            error "Property '$key' is read-only"
+            return -code error "Property '$key' is read-only"
         }
     }
     method Choices {editor} {
         # Resolve the choices for a single field only when requested.
         #  editor - Field editor specification.
         switch -- [lindex $editor 0] {
-            mapped - dynamic {
+            mapped -
+            dynamic {
                 return [{*}[lindex $editor 1]]
             }
             default {
@@ -8375,8 +8430,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
                 set choices [dict keys $choices]
             }
         }
-        set result [dict create label $label value $value editable [expr {$editor ne {}}] \
-                choices $choices editing $editing]
+        set result [dict create label $label value $value editable [expr {$editor ne {}}] choices $choices\
+                            editing $editing]
         if {$editing} {
             dict set result draft $draft
         }
@@ -8390,9 +8445,9 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
     method EditRow {row} {
         # Translate a mouse or keyboard request into a property key.
         #  row - Numeric table row below the title.
-        if {$row > 0 && $row <= [dict size $Rows]} {
+        if {($row > 0) && ($row <= [dict size $Rows])} {
             set input [my edit [lindex [dict keys $Rows] $row-1]]
-            if {$input ne {} && [winfo class $input] eq {TCombobox}} {
+            if {($input ne {}) && ([winfo class $input] eq {TCombobox})} {
                 bind $input <Map> {%W post}
             }
         }
@@ -8436,7 +8491,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
                 set Initial [lindex $editor 2]
             }
             ::spicetracesurfer::gui::FilterCombobox $input -values $choices
-            if {$type eq {mapped} && [set index [lsearch -exact $ChoiceKeys $effective]] >= 0} {
+            if {($type eq {mapped}) && ([set index [lsearch -exact $ChoiceKeys $effective]] >= 0)} {
                 $input current $index
             } else {
                 $input set $value
@@ -8469,8 +8524,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
     method FilterChoices {opts} {
         # Query or set the filter for the active dropdown.
         #  opts - Optional pattern or a visible flag requesting the matching public keys.
-        if {$Key eq {} || [lindex [dict get $Rows $Key] 2] eq {text}} {
-            error {No choice property is being edited}
+        if {($Key eq {}) || ([lindex [dict get $Rows $Key] 2] eq {text})} {
+            return -code error {No choice property is being edited}
         }
         if {[dict exists $opts widget]} {
             return $Table.input
@@ -8533,7 +8588,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set label [my InputValue]
         set value $label
         set previous [my value $Key]
-        if {$selected || $ExplicitChoice || ([llength $ChoiceKeys] && $label ne $previous)} {
+        if {$selected || $ExplicitChoice || ([llength $ChoiceKeys] && ($label ne $previous))} {
             set previous $Initial
             if {[llength $ChoiceKeys]} {
                 set index [$Table.input current]
@@ -8575,20 +8630,20 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         return {
             preamble {
                 Displays sources, raw plots and traces in a tree. Object commands identify rows. The panel reports
-                context requests through `<<DataPanelContext>>` and leaves destination selection to the session.
-                The Axis column shows local names for file defaults. For calculated traces and overridden
-                file traces it shows the full path of the axis, independent of the legend format.
-                For example, `input.raw plot0 time` and `input.csv time` identify different axes.
-                A projected axis appears as `calculation {real(ac.raw plot0 FREQUENCY)}`.
-                The column grows to fit calculated paths until manually resized. Missing axes leave it blank.
+                context requests through `<<DataPanelContext>>` and leaves destination selection to the session.  The
+                Axis column shows local names for file defaults. For calculated traces and overridden file traces it
+                shows the full path of the axis, independent of the legend format.  For example, `input.raw plot0 time`
+                and `input.csv time` identify different axes.  A projected axis appears as `calculation {real(ac.raw
+                plot0 FREQUENCY)}`.  The column grows to fit calculated paths until manually resized. Missing axes
+                leave it blank.
 
                 Use `data columns` to show, hide or reorder metadata and `data column` to configure individual
-                columns. The hierarchy is always first. Setting `data column axis -autowidth true` restores
-                automatic sizing after a manual resize.
+                columns. The hierarchy is always first. Setting `data column axis -autowidth true` restores automatic
+                sizing after a manual resize.
 
-                The toolbar button shows the next action. A plus expands every source and RAW plot. A minus
-                collapses them when any source is open. Plots hidden under closed sources do not affect the
-                action. The tooltip follows the icon. Both [expandAll] and [collapseAll] preserve selection.
+                The toolbar button shows the next action. A plus expands every source and RAW plot. A minus collapses
+                them when any source is open. Plots hidden under closed sources do not affect the action. The tooltip
+                follows the icon. Both [expandAll] and [collapseAll] preserve selection.
             }
             propertydescriptions {
                 -showheadings {
@@ -8623,10 +8678,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
         next $w {*}$args
     }
-    variable Subwidgets
-    variable CollapseIcon FoldAction AutoAxisWidth ColumnGesture
-    variable EditItem EditCommand EditOwner RejectedName CheckingName
-    variable ActionCommand
+    variable Subwidgets CollapseIcon FoldAction AutoAxisWidth ColumnGesture EditItem EditCommand EditOwner RejectedName\
+            CheckingName ActionCommand
     initialize {
         variable ColumnsNames
         const ColumnsNames [dict create type Type numtype {Num. type} length Length axis Axis]
@@ -8648,7 +8701,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set CollapseIcon [image create photo]
         set FoldAction {}
         set Subwidgets(collapseButton) [ttk::button $Subwidgets(toolbarFrame).collapse -style Toolbutton\
-                -image $CollapseIcon -padding {1 2} -command [namespace code {my ToggleBranches}]]
+                                                -image $CollapseIcon -padding {1 2}\
+                                                -command [namespace code {my ToggleBranches}]]
         bind $Subwidgets(collapseButton) <<ThemeChanged>> [namespace code {my RefreshCollapseIcon}]
         set Subwidgets(treeviewFrame) [ttk::frame $frameName.treeviewFr]
         set Subwidgets(treeview) [ttk::treeview $Subwidgets(treeviewFrame).treeview -columns [dict keys $ColumnsNames]\
@@ -8766,8 +8820,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     method NameDraft {} {
         # Return the live tree item and its entry text, or empty after dismissal or removal.
         set tree $Subwidgets(treeview)
-        if {![info exists EditItem] || ![winfo exists $tree.rename] ||
-                ![$tree exists $EditItem] || ![info object isa object $EditItem]} {
+        if {![info exists EditItem] || ![winfo exists $tree.rename] ||\
+                    ![$tree exists $EditItem] || ![info object isa object $EditItem]} {
             return {}
         }
         return [list $EditItem [$tree.rename get]]
@@ -8792,9 +8846,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set tree $Subwidgets(treeview)
         set entry $tree.rename
         set name [$entry get]
-        if {![$tree exists $EditItem] || ![info object isa object $EditItem] ||
-                $name eq [$EditItem configure -name] ||
-                (!$keep && [info exists RejectedName] && $name eq $RejectedName)} {
+        if {![$tree exists $EditItem] || ![info object isa object $EditItem] ||\
+                    ($name eq [$EditItem configure -name]) ||\
+                    (!$keep && [info exists RejectedName] && ($name eq $RejectedName))} {
             my CloseEditor
             return
         }
@@ -8985,11 +9039,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         if {![llength $rows]} {
             return
         }
-        set keep {}
+        set keep [dict create]
         dict for {name child} $children {
             dict set keep $child 1
         }
-        set obsolete {}
+        set obsolete [list]
         foreach row $rows {
             if {![dict exists $keep $row]} {
                 lappend obsolete $row
@@ -9061,10 +9115,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set axis [$trace configure -axis]
         if {$axis eq {}} {
             set label {}
-        } elseif {$override ne {} || [[$trace configure -source] configure -type] eq {calculation}} {
+        } elseif {($override ne {}) || ([[$trace configure -source] configure -type] eq {calculation})} {
             set label [$axis path]
             set operation [$trace configure -axisrepresentation]
-            if {$operation ne {} && !($operation eq {real} && [$axis complexFrequency])} {
+            if {($operation ne {}) && !(($operation eq {real}) && [$axis complexFrequency])} {
                 set label "${operation}($label)"
             }
             my FitAxisColumn $label
@@ -9082,13 +9136,13 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set tree $Subwidgets(treeview)
         if {[dict exists $options order]} {
             set order [dict get $options order]
-            if {[lindex $order 0] ne {name} || [llength $order] != [llength [lsort -unique $order]]} {
-                error {Expected unique columns starting with name}
+            if {([lindex $order 0] ne {name}) || ([llength $order] != [llength [lsort -unique $order]])} {
+                return -code error {Expected unique columns starting with name}
             }
             set visible [lrange $order 1 end]
             foreach column $visible {
                 if {![dict exists $ColumnsNames $column]} {
-                    error "Unknown data column '$column'"
+                    return -code error "Unknown data column '$column'"
                 }
             }
             $tree configure -displaycolumns $visible
@@ -9113,7 +9167,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         } elseif {[dict exists $ColumnsNames $column]} {
             set id $column
         } else {
-            error "Unknown data column '$column'"
+            return -code error "Unknown data column '$column'"
         }
         set width [$tree column $id -width]
         set minimum [$tree column $id -minwidth]
@@ -9121,19 +9175,19 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         if {$column eq {axis}} {
             dict set settings autowidth [expr {$width == $AutoAxisWidth}]
         } elseif {[dict exists $options autowidth]} {
-            error {-autowidth is available only for axis}
+            return -code error {-autowidth is available only for axis}
         }
         if {![dict size $options]} {
             return $settings
         }
         set minimum [dict getdef $options minwidth $minimum]
         set width [dict getdef $options width [expr {max($minimum, $width)}]]
-        if {$minimum < 1 || $width < $minimum || $width > 32767} {
-            error {Expected 1 <= minwidth <= width <= 32767 pixels}
+        if {($minimum < 1) || ($width < $minimum) || ($width > 32767)} {
+            return -code error {Expected 1 <= minwidth <= width <= 32767 pixels}
         }
         set auto [dict getdef $options autowidth false]
         if {$auto && [dict exists $options width]} {
-            error {Cannot set a fixed width with -autowidth true}
+            return -code error {Cannot set a fixed width with -autowidth true}
         }
         if {$auto} {
             set width [expr {max(100, $minimum)}]
@@ -9249,7 +9303,6 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             destroy $Subwidgets(frame)
         }
     }
-
 }
 
 
@@ -9260,11 +9313,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         # Returns: Class documentation dictionary.
         return {
             preamble {
-                TclOO mixin for the shared plot properties, their defaults and validation.
-                Each host calls `my InitializeGraphPreferences` in its constructor and implements
-                `SetGraphPreference` to handle writes. [PlotsPanel] propagates changed defaults to
-                following windows. [PlotWindow] applies local changes to a single graph and stops
-                following the panel. Each object has its own values.
+                TclOO mixin for the shared plot properties, their defaults and validation.  Each host calls `my
+                InitializeGraphPreferences` in its constructor and implements `SetGraphPreference` to handle
+                writes. [PlotsPanel] propagates changed defaults to following windows. [PlotWindow] applies local
+                changes to a single graph and stops following the panel. Each object has its own values.
             }
             propertydescriptions {
                 -renderer {
@@ -9322,8 +9374,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
     variable GraphPreferences
     self method legendAnchors {} {
         # Map Tk anchors to the labels shared by chart and track legend menus.
-        return {nw {Top left} n Top ne {Top right} w Left center Center e Right
-                sw {Bottom left} s Bottom se {Bottom right}}
+        return {nw {Top left} n Top ne {Top right} w Left center Center e Right sw {Bottom left} s Bottom\
+                        se {Bottom right}}
     }
     self method legendPositions {type} {
         # Return the four outside margins plus the supported inside anchors.
@@ -9362,8 +9414,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         set GraphPreferences [dict create -showplottitles 0 -showplotlegend 1 -trackresize 1 -trackscroll 0\
                                       -tracklegendmode global -tracklegendposition ne\
                                       -legendposition right -legendrows 0 -renderer default\
-                                      -plotgrid default -tracelabelformat full -datacoordinates cartesian -angleunits radians\
-                                      -smithgrid impedance -cdataformat gamma -z0 50.0]
+                                      -plotgrid default -tracelabelformat full -datacoordinates cartesian\
+                                      -angleunits radians -smithgrid impedance -cdataformat gamma -z0 50.0]
     }
     property showplottitles -get {
         return [dict get $GraphPreferences -showplottitles]
@@ -9454,7 +9506,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
         switch -- $key {
             -renderer {
                 if {$value ni [::spicetracesurfer::gui::PlotPreferences renderers]} {
-                    error "Unknown or unavailable plot renderer '$value'"
+                    return -code error "Unknown or unavailable plot renderer '$value'"
                 }
             }
             -plotgrid {
@@ -9464,28 +9516,30 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
             }
             -smithgrid {
                 if {$value ni {impedance admittance both}} {
-                    error {Expected impedance, admittance or both for -smithgrid}
+                    return -code error {Expected impedance, admittance or both for -smithgrid}
                 }
             }
             -cdataformat {
                 if {$value ni {gamma impedance admittance}} {
-                    error {Expected gamma, impedance or admittance for -cdataformat}
+                    return -code error {Expected gamma, impedance or admittance for -cdataformat}
                 }
             }
             -z0 {
                 if {![string is double -strict $value] || !($value > 0 && $value < Inf)} {
-                    error {Expected a positive finite reference impedance in ohms}
+                    return -code error {Expected a positive finite reference impedance in ohms}
                 }
                 set value [expr {double($value)}]
             }
-            -smithangleunits - -angleunits {
+            -smithangleunits -
+            -angleunits {
                 if {$value ni {radians degrees}} {
-                    error "Expected radians or degrees for $key"
+                    return -code error "Expected radians or degrees for $key"
                 }
             }
-            -smithdatacoordinates - -datacoordinates {
+            -smithdatacoordinates -
+            -datacoordinates {
                 if {$value ni {cartesian polar}} {
-                    error "Expected cartesian or polar for $key"
+                    return -code error "Expected cartesian or polar for $key"
                 }
             }
             -tracelabelformat {
@@ -9493,24 +9547,28 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                     return -code error {Expected short, plot or full for -tracelabelformat}
                 }
             }
-            -legendposition - -polarlegendposition - -smithlegendposition {
+            -legendposition -
+            -polarlegendposition -
+            -smithlegendposition {
                 set type polar
                 if {$key eq {-legendposition}} {
                     set type [my LegendType]
                 }
                 if {$value ni [::spicetracesurfer::gui::PlotPreferences legendPositions $type]} {
-                    error "Invalid legend position '$value' for $type"
+                    return -code error "Invalid legend position '$value' for $type"
                 }
             }
-            -legendrows - -polarlegendrows - -smithlegendrows {
-                if {![string is integer -strict $value] || $value < 0 || $value > 10000} {
-                    error "Expected a row count from 0 to 10000 for $key"
+            -legendrows -
+            -polarlegendrows -
+            -smithlegendrows {
+                if {![string is integer -strict $value] || ($value < 0) || ($value > 10000)} {
+                    return -code error "Expected a row count from 0 to 10000 for $key"
                 }
                 return [expr {int($value)}]
             }
             -tracklegendposition {
                 if {![dict exists [::spicetracesurfer::gui::PlotPreferences legendAnchors] $value]} {
-                    error "Invalid track legend position '$value'"
+                    return -code error "Invalid track legend position '$value'"
                 }
             }
             -tracklegendmode {
@@ -9518,7 +9576,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
                     return -code error {Expected global, perTrack or both for -tracklegendmode}
                 }
             }
-            -showplottitles - -showplotlegend - -trackresize - -trackscroll - -inheritpreferences {
+            -showplottitles -
+            -showplotlegend -
+            -trackresize -
+            -trackscroll -
+            -inheritpreferences {
                 if {![string is boolean -strict $value]} {
                     return -code error "Expected boolean for $key"
                 }
@@ -9578,9 +9640,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             }
         }
     }
-    variable FollowTrace
-    variable KeepFocusCommand ActionCommand
-    variable GraphPreferences
+    variable FollowTrace KeepFocusCommand ActionCommand GraphPreferences
     property polarlegendposition -get {
         return [dict get $GraphPreferences -polarlegendposition]
     } -set {
@@ -9649,9 +9709,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         next $w {*}$args
     }
-    variable Subwidgets
-    variable TitleError
-    variable PlotWindowCount
+    variable Subwidgets TitleError PlotWindowCount
     constructor {frameName args} {
         # Construct the nested layout and create the first Cartesian plot using the supplied preferences.
         #  frameName - New panel widget pathname.
@@ -9741,7 +9799,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         } else {
             set titles [my GetPanesTitles]
         }
-        if {[string trim $title] eq {} || $title in $titles} {
+        if {([string trim $title] eq {}) || ($title in $titles)} {
             return -code error "Enter a unique nonblank $kind title"
         }
     }
@@ -9750,7 +9808,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         set TitleError {}
         try {
             if {![$Subwidgets(layoutManager) committitle]} {
-                error $TitleError
+                return -code error $TitleError
             }
         } finally {
             unset TitleError
@@ -9875,7 +9933,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # Returns: The owning plot window or an error for an unmanaged widget.
         set manager $Subwidgets(layoutManager)
         if {[winfo exists $target] && [$manager locate $target -state {docked floating hidden}] ne {}} {
-            for {set w $target} {$w ne {} && $w ne $manager} {set w [winfo parent $w]} {
+            for {set w $target} {($w ne {}) && ($w ne $manager)} {set w [winfo parent $w]} {
                 if {[info object isa typeof $w ::spicetracesurfer::gui::PlotWindow]} {
                     return $w
                 }
@@ -9913,10 +9971,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         dict set GraphPreferences $key $value
         foreach w [my plotWindows] {
             set option [my GraphPreferenceOption [$w configure -type] $key]
-            if {$option eq {} || ![$w configure -inheritpreferences]} {
+            if {($option eq {}) || ![$w configure -inheritpreferences]} {
                 continue
             }
-            if {$key eq {-tracelabelformat} && [llength [$w graph element names]]} {
+            if {($key eq {-tracelabelformat}) && [llength [$w graph element names]]} {
                 if {![info exists owners]} {
                     set owners [::spicetracesurfer::Trace vectorOwners]
                 }
@@ -9933,26 +9991,38 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #
         # Returns: PlotWindow switch or an empty string for an unrelated plot type.
         switch -- $key {
-            -polarlegendposition - -polarlegendrows - -smithlegendposition - -smithlegendrows {
+            -polarlegendposition -
+            -polarlegendrows -
+            -smithlegendposition -
+            -smithlegendrows {
                 if {![string match -${type}legend* $key]} {
-                    return {}
+                    return
                 }
                 return [string map [list -$type -] $key]
             }
-            -legendposition - -legendrows - -tracklegendposition - -trackresize - -trackscroll {
+            -legendposition -
+            -legendrows -
+            -tracklegendposition -
+            -trackresize -
+            -trackscroll {
                 if {$type ne {graph}} {
-                    return {}
+                    return
                 }
             }
-            -smithangleunits - -smithdatacoordinates - -smithgrid - -cdataformat - -z0 {
+            -smithangleunits -
+            -smithdatacoordinates -
+            -smithgrid -
+            -cdataformat -
+            -z0 {
                 if {$type ne {smith}} {
-                    return {}
+                    return
                 }
                 return [dict getdef {-smithangleunits -angleunits -smithdatacoordinates -datacoordinates} $key $key]
             }
-            -angleunits - -datacoordinates {
+            -angleunits -
+            -datacoordinates {
                 if {$type ne {polar}} {
-                    return {}
+                    return
                 }
             }
         }
@@ -10014,7 +10084,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         if {$id eq {}} {
             return
         }
-        set keepFocus [expr {$KeepFocusCommand ne {} && [uplevel #0 [list {*}$KeepFocusCommand]]}]
+        set keepFocus [expr {($KeepFocusCommand ne {}) && [uplevel #0 [list {*}$KeepFocusCommand]]}]
         set tab [$manager tab $id]
         if {($tab ne {}) && ($tab ne [$manager selecttab])} {
             $manager selecttab $tab
@@ -10052,7 +10122,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #
         # Returns: A dictionary keyed by the available states `docked`, `floating` and `hidden`.
         set manager $Subwidgets(layoutManager)
-        set graphs {}
+        set graphs [dict create]
         foreach tab [$manager tabs] {
             set records [my GraphRecords [$manager panes -state docked -tab $tab] $tab]
             if {[llength $records]} {
@@ -10074,7 +10144,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         #
         # Returns: A list of graph dictionaries in pane order.
         set manager $Subwidgets(layoutManager)
-        set records {}
+        set records [list]
         foreach id $ids {
             set title [$manager header $id -title]
             foreach widget [$manager contents $id] {
@@ -10114,7 +10184,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # Returns: Per-window bindings for the normal source refresh path.
         set bindings {}
         set axis [$trace configure -axis]
-        if {$axis eq {} || [$trace getLoadedVector] eq {} || [$axis getLoadedVector] eq {}} {
+        if {($axis eq {}) || ([$trace getLoadedVector] eq {}) || ([$axis getLoadedVector] eq {})} {
             return $bindings
         }
         if {[$axis configure -numtype] eq {complex}} {
@@ -10124,7 +10194,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         }
         foreach window [my plotWindows] {
             set matches [dict filter [$window vectorWaveforms $owners] script {name binding} {
-                expr {[lindex $binding 1] eq $trace && [lindex $binding 2]}
+                expr {([lindex $binding 1] eq $trace) && [lindex $binding 2]}
             }]
             if {[dict size $matches]} {
                 dict set bindings $window $matches
@@ -10146,8 +10216,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                 set waveforms [$w vectorWaveforms $owners $source]
                 if {$trace ne {}} {
                     set waveforms [dict filter $waveforms script {name binding} {
-                        expr {$trace eq [lindex $binding 0] || $trace eq [lindex $binding 1] ||
-                                ([lindex $binding 0] ne {} && $trace eq [[lindex $binding 0] projectionInput])}
+                        expr {($trace eq [lindex $binding 0]) || ($trace eq [lindex $binding 1]) ||\
+                                      (([lindex $binding 0] ne {}) &&\
+                                               ($trace eq [[lindex $binding 0] projectionInput]))}
                     }]
                 }
                 if {[dict size $waveforms]} {
@@ -10290,15 +10361,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 * `<<PlotWindowTrackAdded>>` reports track, anchor and side after adding a track.
                 * `<<PlotWindowTrackRemoved>>` reports the removed track after its waveforms are gone.
                 * `<<PlotWindowAxisRenamed>>` reports the stable `axis` ID, `track`, `old` and new `name`.
-                * `<<PlotWindowAxisAdded>>` reports `axis`, `name`, `side`, `track`, `follow` and `title` for a manual addition.
-                  The track field is empty for shared X axes.
+                * `<<PlotWindowAxisAdded>>` reports `axis`, `name`, `side`, `track`, `follow` and `title` for a manual
+                  addition.  The track field is empty for shared X axes.
                 * `<<PlotWindowAxisRemoved>>` reports `axis` after explicit removal. Automatic cleanup does
                   not emit a separate axis event.
                 * `<<PlotWindowWaveformsAxisChanged>>` reports `waveforms` and a `mapping` dictionary with the requested
                   `x` and/or `y` IDs or `auto`. An unchanged mapping emits no event.
                 * `<<PlotWindowWaveformsMoved>>` reports changed `waveforms` and their destination `track` after a move.
                 * `<<PlotWindowWaveformsReset>>` reports `waveforms` after a successful nonempty batch reset.
-                * `<<PlotWindowWaveformsRemoved>>` reports waveforms deleted by `waveform remove`, including menu requests.
+                * `<<PlotWindowWaveformsRemoved>>` reports waveforms deleted by `waveform remove`, including menu
+                  requests.
                 * `<<PlotWindowPreferencesChanged>>` reports `reason` (local, inherited, reset or inheritance),
                   `changes` (changed switches and new values) and `inheritpreferences` (the current flag).
                   A reset can include `-crosshairs` with the restored settings. Construction and unchanged
@@ -10349,10 +10421,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             {{Clear selection} ClearSelectedWaveforms 1+ {graph polar smith}}
         }
     }
-    variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences Selection
-    variable MoveState
-    variable WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides
-    variable Title Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
+    variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences\
+            Selection MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
+            Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
     property type -kind readable -get {
         if {[$Graphtoolbar configure -type] eq {trackgraph}} {
             return graph
@@ -10404,16 +10475,24 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set Selection {}
         set Path [ttk::frame $path]
         switch -- $type {
-            graph {set factory [list -type trackgraph]}
-            polar {set factory [list -type polar]}
-            smith {set factory [list -type polar -representation smith]}
-            default {error "Unknown plot type '$type': expected graph, polar or smith"}
+            graph {
+                set factory [list -type trackgraph]
+            }
+            polar {
+                set factory [list -type polar]
+            }
+            smith {
+                set factory [list -type polar -representation smith]
+            }
+            default {
+                return -code error "Unknown plot type '$type': expected graph, polar or smith"
+            }
         }
         set Graphtoolbar [::rbc::graphtoolbar::graphtoolbar $Path.graphtoolbar {*}$factory -controlmode context\
                                   -interactive -menupostcommand ::spicetracesurfer::gui::PresentMenu]
         if {$ActionCommand ne {}} {
             # Use the application snapshot writer for literal paths and photo cleanup.
-            [$Graphtoolbar subwidget exportMenu] entryconfigure {PNG snapshot...} \
+            [$Graphtoolbar subwidget exportMenu] entryconfigure {PNG snapshot...}\
                     -command [namespace code {my Action snapshot}]
         }
         WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
@@ -10477,7 +10556,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         bind $Graphtoolbar <<GraphtoolbarLegendChanged>> +[namespace code {my SelectionChanged}]
         # Handle selection before the graphtoolbar starts a rectangle zoom.
         set tag [namespace current]::traceSelect
-        bind $tag <Control-ButtonPress-1> [namespace code {my PressWaveform %x %y; break}]
+        bind $tag <Control-ButtonPress-1> [namespace code {
+            my PressWaveform %x %y
+            break
+        }]
         bind $tag <B1-Motion> [namespace code {my MovePointer %x %y false}]
         bind $tag <ButtonRelease-1> [namespace code {my MovePointer %x %y true}]
         bind $tag <Escape> [namespace code {
@@ -10643,17 +10725,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[dict exists $options -tracelabelformat] && [llength [$Graph element names]]} {
             my UpdateTraceLabels [dict get $settings -tracelabelformat] {*}$args
         }
-        if {[my configure -type] eq {smith} && [dict exists $options -smithgrid]} {
+        if {([my configure -type] eq {smith}) && [dict exists $options -smithgrid]} {
             $Graphtoolbar configure -smithgrid [dict get $settings -smithgrid]
         }
-        if {[my configure -type] in {polar smith} &&
-                ([dict exists $options -datacoordinates] || [dict exists $options -angleunits] ||
-                 [dict exists $options -cdataformat] || [dict exists $options -z0])} {
+        if {([my configure -type] in {polar smith}) &&\
+                    ([dict exists $options -datacoordinates] || [dict exists $options -angleunits] ||\
+                             [dict exists $options -cdataformat] || [dict exists $options -z0])} {
             foreach waveform [$Graph element names] {
-                set edits {}
+                set edits [dict create]
                 foreach field {datacoordinates angleunits cdataformat z0} {
-                    if {[dict exists $options -$field] && [my CoordinatePolicy $waveform $field] eq {auto} &&
-                            [$Graph element cget $waveform -$field] ne [dict get $settings -$field]} {
+                    if {[dict exists $options -$field] && ([my CoordinatePolicy $waveform $field] eq {auto}) &&\
+                                ([$Graph element cget $waveform -$field] ne [dict get $settings -$field])} {
                         dict set edits -$field [dict get $settings -$field]
                     }
                 }
@@ -10671,9 +10753,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 dict set changes -crosshairs $after
             }
         }
-        if {$reason ne {initial} && [dict size $changes]} {
+        if {($reason ne {initial}) && [dict size $changes]} {
             my Notify <<PlotWindowPreferencesChanged>> [dict create reason $reason changes $changes\
-                    inheritpreferences [dict get $settings -inheritpreferences]]
+                                                                inheritpreferences\
+                                                                [dict get $settings -inheritpreferences]]
         }
     }
     method LegendType {} {
@@ -10698,11 +10781,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  visible - Master visibility flag.
         #  mode - Shared, per-track or combined placement.
         set tracks [expr {[my configure -type] eq {graph}}]
-        $Graph legend configure -hide [expr {!$visible || ($tracks && $mode eq {perTrack})}]
+        $Graph legend configure -hide [expr {!$visible || ($tracks && ($mode eq {perTrack}))}]
         if {$tracks} {
             foreach track [$Graph track order] {
                 if {![dict exists $TrackOverrides $track legend]} {
-                    $Graph track legend $track configure -hide [expr {!$visible || $mode eq {global}}]
+                    $Graph track legend $track configure -hide [expr {!$visible || ($mode eq {global})}]
                 }
             }
         }
@@ -10715,7 +10798,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu add separator
         $menu add checkbutton -label {Follow global preferences} -variable [my varname GraphMenu](inherit)\
                 -command [namespace code [list my EditGraphPreference inherit]]
-        $menu add command -label {Reset to global preferences} -command [namespace code [list my Action resetPreferences]]
+        $menu add command -label {Reset to global preferences}\
+                -command [namespace code [list my Action resetPreferences]]
         $menu add separator
         foreach {key label} {title {Show pane title} legend {Show legend} grid {Show grid}} {
             $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
@@ -10744,8 +10828,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         if {[my configure -type] in {polar smith}} {
             if {[my configure -type] eq {smith}} {
-                foreach {key label choices} {smithgrid {Smith grid} {impedance admittance both}
-                                             cdataformat {Complex input} {gamma impedance admittance}} {
+                foreach {key label choices} {smithgrid {Smith grid} {impedance admittance both}\
+                                                     cdataformat {Complex input} {gamma impedance admittance}} {
                     menu $menu.$key -tearoff 0
                     $menu add cascade -label $label -menu $menu.$key
                     foreach choice $choices {
@@ -10758,14 +10842,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             menu $menu.coordinates -tearoff 0
             $menu add cascade -label {Data coordinates} -menu $menu.coordinates
             foreach {mode label} {cartesian {Cartesian (X, Y)} polar {Polar (angle, radius)}} {
-                $menu.coordinates add radiobutton -label $label -value $mode -variable [my varname GraphMenu](coordinates)\
+                $menu.coordinates add radiobutton -label $label -value $mode\
+                        -variable [my varname GraphMenu](coordinates)\
                         -command [namespace code [list my EditGraphPreference coordinates]]
             }
             menu $menu.units -tearoff 0
             $menu add cascade -label {Angle units} -menu $menu.units
             foreach units {radians degrees} {
                 $menu.units add radiobutton -label [string totitle $units] -value $units\
-                        -variable [my varname GraphMenu](units) -command [namespace code [list my EditGraphPreference units]]
+                        -variable [my varname GraphMenu](units)\
+                        -command [namespace code [list my EditGraphPreference units]]
             }
         }
         if {[my configure -type] eq {graph}} {
@@ -10814,7 +10900,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Read graph-wide display values without scanning individual tracks when posting a menu.
         set title [$Graph cget -title]
         return [dict create displaytitle $title titlevisible [expr {$title ne {}}]\
-                gridvisible [expr {![$Graph grid cget -hide]}] legendvisible [expr {![$Graph legend cget -hide]}]]
+                        gridvisible [expr {![$Graph grid cget -hide]}]\
+                        legendvisible [expr {![$Graph legend cget -hide]}]]
     }
     method PostGraphPreferences {} {
         # Refresh this window's menu variables before posting.
@@ -10853,8 +10940,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Route a menu edit through the same setters as a programmatic change.
         #  key - Selected menu variable.
         set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
-                                      trackposition -tracklegendposition trackresize -trackresize trackscroll -trackscroll\
-                                      position -legendposition\
+                                      trackposition -tracklegendposition trackresize -trackresize trackscroll\
+                                      -trackscroll position -legendposition\
                                       grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
                                       coordinates -datacoordinates units -angleunits\
                                       smithgrid -smithgrid cdataformat -cdataformat} $key]
@@ -11021,7 +11108,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method SetTrackScroll {enabled} {
         # Switch the layout without touching data limits or the fitted weights.
         #  enabled - True to capture the current track extents and enable scrolling.
-        set PendingHeights {}
+        set PendingHeights [dict create]
         if {!$enabled} {
             $Graph configure -tracklayout fit -trackscrollcommand {}
             pack forget $TrackScrollbar
@@ -11068,7 +11155,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict for {track height} $heights {
                 $Graph track configure $track -height $height
             }
-            set PendingHeights {}
+            set PendingHeights [dict create]
         } finally {
             if {$layout eq {scroll}} {
                 $Graph configure -tracklayout scroll
@@ -11104,7 +11191,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$dimension eq {x}} {
             set track {}
         }
-        set axes {}
+        set axes [dict create]
         foreach axis [dict keys [my PropertyAxes $dimension $track]] {
             dict set axes $axis [my axisName $axis]
         }
@@ -11115,11 +11202,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  track - Existing track name.
         #  options - Option and value pairs. Each auto value clears just its own pin.
         if {$track ni [$Graph track order]} {
-            error "Unknown track '$track'"
+            return -code error "Unknown track '$track'"
         }
         set flags [dict getdef $TrackOverrides $track {}]
-        set grid {}
-        set legend {}
+        set grid [dict create]
+        set legend [dict create]
         set released {}
         foreach key {grid legend gridx gridy legendposition} {
             if {![dict exists $options -$key]} {
@@ -11137,8 +11224,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     dict set grid -hide [expr {$value eq {auto} ? [$Graph grid cget -hide] : !$value}]
                 }
                 legend {
-                    dict set legend -hide [expr {$value eq {auto} ?
-                            (![my configure -showplotlegend] || [my configure -tracklegendmode] eq {global}) : !$value}]
+                    dict set legend -hide [expr {$value eq {auto} ?\
+                                                         (![my configure -showplotlegend] ||\
+                                                                  ([my configure -tracklegendmode] eq {global})) :\
+                                                         !$value}]
                 }
                 legendposition {
                     if {$value eq {auto}} {
@@ -11156,11 +11245,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     } else {
                         set axis [my resolveAxis $value $track]
                         if {![dict exists $axes $axis]} {
-                            error "Invalid $key axis '$value' for '$track'"
+                            return -code error "Invalid $key axis '$value' for '$track'"
                         }
                     }
                     set old [$Graph track grid $track cget -map$dimension]
-                    if {$old ne $axis && [dict getdef $AxisSettings $old kind {}] eq {extra}} {
+                    if {($old ne $axis) && ([dict getdef $AxisSettings $old kind {}] eq {extra})} {
                         dict set released $old 1
                     }
                     dict set grid -map$dimension $axis
@@ -11212,8 +11301,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set x [expr {$X - [winfo rootx $Graph]}]
         set y [expr {$Y - [winfo rooty $Graph]}]
         set order [$Graph track order]
-        if {[llength $order] == 1 && $x >= 0 && $x < [winfo width $Graph] &&
-                $y >= 0 && $y < [winfo height $Graph]} {
+        if {([llength $order] == 1) && ($x >= 0) && ($x < [winfo width $Graph]) && ($y >= 0) &&\
+                    ($y < [winfo height $Graph])} {
             return [lindex $order 0]
         }
         if {![$Graph inside $x $y]} {
@@ -11232,7 +11321,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             # Polar and Smith plots accept the entire widget, including the axes.
             set x [expr {$X - [winfo rootx $Graph]}]
             set y [expr {$Y - [winfo rooty $Graph]}]
-            if {$x >= 0 && $x < [winfo width $Graph] && $y >= 0 && $y < [winfo height $Graph]} {
+            if {($x >= 0) && ($x < [winfo width $Graph]) && ($y >= 0) && ($y < [winfo height $Graph])} {
                 return [list {}]
             }
             return
@@ -11292,10 +11381,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  dimension - Shared x or local y.
         #  track - Y track on a Cartesian graph, otherwise empty.
         # Returns: A dictionary mapping RBC IDs to margins.
-        set axes {}
+        set axes [dict create]
         foreach side [my AxisSides $dimension] {
             foreach axis [my MarginAxes $track $side] {
-                if {$dimension eq {x} || [dict exists $AxisSettings $axis]} {
+                if {($dimension eq {x}) || [dict exists $AxisSettings $axis]} {
                     dict set axes $axis $side
                 }
             }
@@ -11305,9 +11394,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method CheckEditableAxis {axis} {
         # Require a shared X axis or a plot-owned Y axis, including hidden slots.
         #  axis - Resolved RBC ID.
-        if {[my configure -type] ne {graph} || (![dict exists $AxisSettings $axis] &&
-                $axis ni [$Graph xaxis use] && $axis ni [$Graph x2axis use])} {
-            error "Axis '$axis' does not support property editing"
+        if {([my configure -type] ne {graph}) ||\
+                    (![dict exists $AxisSettings $axis] && ($axis ni [$Graph xaxis use]) &&\
+                             ($axis ni [$Graph x2axis use]))} {
+            return -code error "Axis '$axis' does not support property editing"
         }
     }
     method AxisSerial {axis} {
@@ -11335,8 +11425,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {[dict get $settings key] eq {phase}} {
                 append title " (°)"
             }
-            set hidden [expr {[dict get $settings kind] eq {default} && [dict get $settings key] eq {} &&
-                    [dict get [my axisOwnership $axis] side] in {right top} && [my AxisVacant $axis]}]
+            set hidden [expr {([dict get $settings kind] eq {default}) && ([dict get $settings key] eq {}) &&\
+                                      ([dict get [my axisOwnership $axis] side] in {right top}) &&\
+                                      [my AxisVacant $axis]}]
         } else {
             set title {}
             set hidden [expr {$axis in [$Graph x2axis use]}]
@@ -11354,12 +11445,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  options - Parsed editable fields without leading dashes.
         my CheckEditableAxis $axis
         if {![dict size $options]} {
-            error {Supply at least one axis option}
+            return -code error {Supply at least one axis option}
         }
         set managed [dict exists $AxisSettings $axis]
         if {[dict exists $options followname]} {
             if {!$managed || [dict exists $options title]} {
-                error {Use -followname only on a managed axis and separately from -title}
+                return -code error {Use -followname only on a managed axis and separately from -title}
             }
             set follow [dict get $options followname]
             dict unset options followname
@@ -11370,18 +11461,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set follow false
         }
         foreach key {stepsize subdivisions linewidth} {
-            if {[dict exists $options $key] && [dict get $options $key] < 0} {
-                error "Expected a nonnegative value for -$key"
+            if {[dict exists $options $key] && ([dict get $options $key] < 0)} {
+                return -code error "Expected a nonnegative value for -$key"
             }
         }
         foreach key {stepsize rotate} {
             if {[dict exists $options $key] && !isfinite([dict get $options $key])} {
-                error "Expected a finite number for -$key"
+                return -code error "Expected a finite number for -$key"
             }
         }
-        set style {}
-        set before {}
-        set view {}
+        set style [dict create]
+        set before [dict create]
+        set view [dict create]
         dict for {key value} $options {
             if {$key in {min max logscale}} {
                 dict set view -$key $value
@@ -11436,8 +11527,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             return $axes
         }
-        if {[my configure -type] ne {graph} || $track ni [$Graph track order]} {
-            error "Unknown track '$track'"
+        if {([my configure -type] ne {graph}) || ($track ni [$Graph track order])} {
+            return -code error "Unknown track '$track'"
         }
         return [concat [$Graph xaxis use] [$Graph x2axis use] [my MarginAxes $track left] [my MarginAxes $track right]]
     }
@@ -11453,7 +11544,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {$dimension eq {x}} {
                 set ids [dict keys [my PropertyAxes x {}]]
             } elseif {$track eq {}} {
-                set ids {}
+                set ids [list]
                 foreach id [$Graph track order] {
                     lappend ids {*}[dict keys [my PropertyAxes y $id]]
                 }
@@ -11461,7 +11552,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set ids [dict keys [my PropertyAxes y $track]]
             }
         }
-        set counts {}
+        set counts [dict create]
         foreach id $ids {
             dict incr counts [my axisName $id]
         }
@@ -11487,20 +11578,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach id $ids {
             if {[my axisName $id] eq $name} {
                 if {$found ne {}} {
-                    error "Ambiguous axis '$name': specify -track or use an axis ID"
+                    return -code error "Ambiguous axis '$name': specify -track or use an axis ID"
                 }
                 set found $id
             }
         }
         if {$found eq {}} {
-            error "Unknown axis '$name'"
+            return -code error "Unknown axis '$name'"
         }
         return $found
     }
     method AxisReserved {name} {
         # Reserve native IDs and generated ID families including future allocations.
         #  name - Proposed public name.
-        return [expr {$name eq {auto} || $name in [$Graph axis names] || [regexp {^[xy](Auto|Right|Extra|Manual)[0-9]+$} $name]}]
+        return [expr {($name eq {auto}) || ($name in [$Graph axis names]) ||\
+                              [regexp {^[xy](Auto|Right|Extra|Manual)[0-9]+$} $name]}]
     }
     method AxisNames {track} {
         # Include repeated track-local names when reserving a graph-wide X name.
@@ -11511,11 +11603,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Validate a new name before allocating or changing an axis.
         #  name - Proposed public name.
         #  track - Destination track or empty for a shared X axis.
-        if {[string trim $name] eq {} || [my AxisReserved $name]} {
-            error "Empty or reserved axis name '$name'"
+        if {([string trim $name] eq {}) || [my AxisReserved $name]} {
+            return -code error "Empty or reserved axis name '$name'"
         }
         if {$name in [my AxisNames $track]} {
-            error "Axis '$name' already exists"
+            return -code error "Axis '$name' already exists"
         }
     }
     method SuggestedAxisName {track base} {
@@ -11526,7 +11618,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$base eq {}} {
             return [NameGenerator nextName $names {Axis }]
         }
-        if {$base in $names || [my AxisReserved $base]} {
+        if {($base in $names) || [my AxisReserved $base]} {
             return [NameGenerator nextName $names "$base "]
         }
         return $base
@@ -11537,7 +11629,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  name - New local name.
         # Returns: The public name.
         if {![dict exists $AxisSettings $axis]} {
-            error "Cannot rename unmanaged axis '$axis'"
+            return -code error "Cannot rename unmanaged axis '$axis'"
         }
         set old [my axisName $axis]
         if {$old eq $name} {
@@ -11545,12 +11637,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set placement [my axisOwnership $axis]
         if {[dict get $placement side] eq {}} {
-            error "Cannot rename detached axis '$axis'"
+            return -code error "Cannot rename detached axis '$axis'"
         }
         set track [dict get $placement track]
         my CheckAxisName $name $track
         set settings [dict get $AxisSettings $axis]
-        if {[dict get $settings follow] && [$Graph axis cget $axis -title] eq [dict get $settings title]} {
+        if {[dict get $settings follow] && ([$Graph axis cget $axis -title] eq [dict get $settings title])} {
             $Graph axis configure $axis -title $name
             dict set AxisSettings $axis title $name
         }
@@ -11563,7 +11655,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Translate an RBC view snapshot to unambiguous graph-wide references.
         #  state - Dictionary keyed by RBC IDs.
         set refs [my axisReferences]
-        set result {}
+        set result [dict create]
         dict for {id settings} $state {
             dict set result [dict get $refs $id] $settings
         }
@@ -11578,7 +11670,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set name [my axisName $axis]
         set label "[string totitle $side] · $name"
         set title [$Graph axis cget $axis -title]
-        if {$title ne {} && $title ne $name} {
+        if {($title ne {}) && ($title ne $name)} {
             append label " ($title)"
         }
         return $label
@@ -11603,7 +11695,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
         dict for {axis side} [my PropertyAxes $dimension $track] {
-            $menu.properties add command -label [my AxisLabel $axis $side] \
+            $menu.properties add command -label [my AxisLabel $axis $side]\
                     -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
         }
         $menu add cascade -label {Axis properties} -menu $menu.properties
@@ -11620,7 +11712,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 if {$enabled} {
                     set state normal
                 }
-                $menu.remove add command -label [my AxisLabel $axis $side] -state [expr {$enabled ? {normal} : {disabled}}]\
+                $menu.remove add command -label [my AxisLabel $axis $side]\
+                        -state [expr {$enabled ? {normal} : {disabled}}]\
                         -command [namespace code [list my Action removeAxis $axis]]
             }
         }
@@ -11631,10 +11724,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Present the current name for validation and commit through the same method as the console.
         #  axis - ID selected in either axes menu.
         if {![dict exists $AxisSettings $axis]} {
-            error "Cannot rename unmanaged axis '$axis'"
+            return -code error "Cannot rename unmanaged axis '$axis'"
         }
         set spec [dict create type entry title {Rename axis} label {Axis name} initial [my axisName $axis]]
-        set dialog [ModalDialog $Path.renameAxis -spec $spec -applycommand [namespace code [list my Action renameAxis $axis]]]
+        set dialog [ModalDialog $Path.renameAxis -spec $spec\
+                            -applycommand [namespace code [list my Action renameAxis $axis]]]
         $dialog show
     }
     method AppendAxis {track side kind title} {
@@ -11664,9 +11758,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  args - Optional display title and public name, in that order.
         # Returns: The graph-local RBC axis ID.
         if {[llength $args] > 2} {
-            error {Expected optional title and name}
+            return -code error {Expected optional title and name}
         }
-        set options {}
+        set options [dict create]
         if {[llength $args]} {
             dict set options title [lindex $args 0]
         }
@@ -11681,21 +11775,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  track - Track name or empty for the default destination.
         #  options - Optional name and title fields.
         if {$side ni {bottom top left right}} {
-            error {Expected bottom, top, left or right}
+            return -code error {Expected bottom, top, left or right}
         }
         if {$side in {bottom top}} {
-            if {$track ne {} || [my configure -type] ne {graph}} {
-                error {X axes require a Cartesian plot without a track qualifier}
+            if {($track ne {}) || ([my configure -type] ne {graph})} {
+                return -code error {X axes require a Cartesian plot without a track qualifier}
             }
         } elseif {[my configure -type] eq {graph}} {
             if {$track eq {}} {
                 set track [lindex [$Graph track order] 0]
             }
             if {$track ni [$Graph track order]} {
-                error "Unknown track '$track'"
+                return -code error "Unknown track '$track'"
             }
         } else {
-            error {Axes require a Cartesian graph}
+            return -code error {Axes require a Cartesian graph}
         }
         if {[dict exists $options name]} {
             set name [dict get $options name]
@@ -11710,7 +11804,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         dict set AxisSettings $axis title $title
         dict set AxisSettings $axis follow $follow
         my Notify <<PlotWindowAxisAdded>> [dict create axis $axis side $side track $track title $title\
-                name $name follow $follow]
+                                                   name $name follow $follow]
         return $axis
     }
     method GridUsesAxis {axis track} {
@@ -11718,7 +11812,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  axis - RBC axis name.
         #  track - Owning track or empty for shared X axes.
         if {$track eq {}} {
-            if {[$Graph grid cget -mapx] eq $axis || [$Graph grid cget -mapy] eq $axis} {
+            if {([$Graph grid cget -mapx] eq $axis) || ([$Graph grid cget -mapy] eq $axis)} {
                 return true
             }
             foreach id [$Graph track order] {
@@ -11734,11 +11828,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Protect default slots, unmanaged axes and axes used by waveforms, markers or grids.
         #  axis - Candidate axis name.
         #  track - Current track or empty for shared X axes.
-        if {[dict getdef $AxisSettings $axis kind {}] ni {manual extra} || ![my AxisVacant $axis]} {
+        if {([dict getdef $AxisSettings $axis kind {}] ni {manual extra}) || ![my AxisVacant $axis]} {
             return false
         }
         foreach marker [$Graph marker names] {
-            if {[$Graph marker cget $marker -mapx] eq $axis || [$Graph marker cget $marker -mapy] eq $axis} {
+            if {([$Graph marker cget $marker -mapx] eq $axis) || ([$Graph marker cget $marker -mapy] eq $axis)} {
                 return false
             }
         }
@@ -11765,8 +11859,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set placement [my axisOwnership $axis]
         set track [dict get $placement track]
         set side [dict get $placement side]
-        if {$side eq {} || ![my CanRemoveAxis $axis $track]} {
-            error "Cannot remove axis '$axis': unknown, protected or in use"
+        if {($side eq {}) || ![my CanRemoveAxis $axis $track]} {
+            return -code error "Cannot remove axis '$axis': unknown, protected or in use"
         }
         set data [dict create axis $axis name [my axisName $axis] track $track]
         my DetachAxis $axis $track $side
@@ -11785,7 +11879,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set quantity unknown
         }
         set representation [$trace configure -representation]
-        if {$dimension eq {x} && $representation eq {real}} {
+        if {($dimension eq {x}) && ($representation eq {real})} {
             return [list $quantity]
         }
         switch -- $representation {
@@ -11795,7 +11889,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
                 return phase
             }
-            real - imag - db {
+            real -
+            imag -
+            db {
                 return [list $quantity $representation]
             }
             default {
@@ -11813,7 +11909,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             return "$title ($suffix)"
         }
         if {$quantity eq {unknown}} {
-            return {}
+            return
         }
         return $title
     }
@@ -11824,7 +11920,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # The graphtoolbar's -interactive preset enables only x and y at construction.
         $Graphtoolbar setAxisActiveScale [list $axis]
         dict set AxisSettings $axis [dict create kind $kind key {} title {} follow true\
-                edited false serial [incr AxisSerial]]
+                                             edited false serial [incr AxisSerial]]
     }
     method NewAxis {side prefix kind} {
         # Create a themed axis before attaching it to a margin or track.
@@ -11832,7 +11928,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  prefix - Prefix for generated names within this graph.
         #  kind - Ownership policy, default, extra or manual.
         set axis [NameGenerator nextName [$Graph axis names] $prefix]
-        $Graph axis create $axis -title {} -hide [expr {$kind eq {default} && $side eq {right}}]\
+        $Graph axis create $axis -title {} -hide [expr {($kind eq {default}) && ($side eq {right})}]\
                 -color [$Graph axis cget x -color] -titlecolor [$Graph axis cget x -titlecolor]\
                 -limitscolor [$Graph axis cget x -limitscolor]
         try {
@@ -11885,7 +11981,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 if {$assigned eq $key} {
                     return $axis
                 }
-                if {$assigned eq {} && $available eq {} && [my AxisUnmodified $axis] && [my AxisVacant $axis]} {
+                if {($assigned eq {}) && ($available eq {}) && [my AxisUnmodified $axis] && [my AxisVacant $axis]} {
                     set available $axis
                 }
             }
@@ -11916,7 +12012,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # An unassigned default slot may already contain manually mapped waveforms.
         #  axis - Candidate automatic axis.
         foreach waveform [$Graph element names] {
-            if {[$Graph element cget $waveform -mapx] eq $axis || [$Graph element cget $waveform -mapy] eq $axis} {
+            if {([$Graph element cget $waveform -mapx] eq $axis) || ([$Graph element cget $waveform -mapy] eq $axis)} {
                 return false
             }
         }
@@ -11925,10 +12021,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method AxisUnmodified {axis} {
         # Protect appearance edits, a customized title, fixed bounds or log scale from automatic reuse.
         #  axis - Registered axis ID.
-        return [expr {![dict get $AxisSettings $axis edited] &&
-                [$Graph axis cget $axis -title] eq [dict get $AxisSettings $axis title] &&
-                [$Graph axis cget $axis -min] eq {} && [$Graph axis cget $axis -max] eq {} &&
-                ![$Graph axis cget $axis -logscale]}]
+        return [expr {![dict get $AxisSettings $axis edited] &&\
+                              ([$Graph axis cget $axis -title] eq [dict get $AxisSettings $axis title]) &&\
+                              ([$Graph axis cget $axis -min] eq {}) && ([$Graph axis cget $axis -max] eq {}) &&\
+                              ![$Graph axis cget $axis -logscale]}]
     }
     method ReleaseAxes {candidates} {
         # Recycle empty default slots and detach unused extra axes before deleting them.
@@ -11945,7 +12041,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict unset candidates [$Graph marker cget $marker -mapy]
         }
         foreach axis [dict keys $candidates] {
-            if {[dict getdef $AxisSettings $axis kind {}] ni {default extra} || ![my AxisUnmodified $axis]} {
+            if {([dict getdef $AxisSettings $axis kind {}] ni {default extra}) || ![my AxisUnmodified $axis]} {
                 continue
             }
             set placement [my axisOwnership $axis]
@@ -12024,7 +12120,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         my CancelMove
         set track [NameGenerator nextName $order track]
-        set created {}
+        set created [list]
         try {
             set left [my NewAxis left yAuto default]
             lappend created $left
@@ -12033,7 +12129,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $Graph track create $track -yaxes [list $left] -y2axes [list $right]
             my StyleTrackLegend $track
             $Graph track legend $track configure -anchor [my configure -tracklegendposition] -hide\
-                    [expr {![my configure -showplotlegend] || [my configure -tracklegendmode] eq {global}}]
+                    [expr {![my configure -showplotlegend] || ([my configure -tracklegendmode] eq {global})}]
             if {$anchor ne {}} {
                 set index [lsearch -exact $order $anchor]
                 if {$side eq {after}} {
@@ -12081,7 +12177,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             return
         }
         my CancelMove
-        set waveforms {}
+        set waveforms [list]
         foreach waveform [$Graph element names] {
             if {[$Graph element cget $waveform -track] eq $track} {
                 lappend waveforms $waveform
@@ -12108,7 +12204,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu add command -label {No waveforms selected} -state disabled
         set titleIndex [$menu index end]
         $menu add separator
-        set requirements {}
+        set requirements [dict create]
         foreach action $WaveformActions {
             lassign $action label method number graphtype
             if {$label eq {separator}} {
@@ -12116,8 +12212,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 continue
             }
             if {$method in {ChangeWaveformsXAxis ChangeWaveformsYAxis ShowHidden MoveWaveformsToTrack}} {
-                set child $menu.[dict get {MoveWaveformsToTrack move ShowHidden hidden
-                        ChangeWaveformsXAxis xaxis ChangeWaveformsYAxis yaxis} $method]
+                set child $menu.[dict get {MoveWaveformsToTrack move ShowHidden hidden\
+                                                   ChangeWaveformsXAxis xaxis ChangeWaveformsYAxis yaxis} $method]
                 menu $child -tearoff 0
                 $menu add cascade -label $label -state disabled -menu $child
             } else {
@@ -12125,8 +12221,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             dict set requirements [$menu index end] [list $number $graphtype $method]
         }
-        $menu configure -postcommand [namespace code [list my PostWaveformMenu $menu $titleIndex\
-                                                              $requirements]]
+        $menu configure -postcommand [namespace code [list my PostWaveformMenu $menu $titleIndex $requirements]]
         return $menu
     }
     method PostWaveformMenu {menu titleIndex requirements} {
@@ -12180,9 +12275,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  field - Real pair coordinates, angle units, complex Smith quantity or reference impedance.
         # Returns: Empty for unsupported inputs, auto or the explicit setting.
         set type [my configure -type]
-        if {$type ni {polar smith} || ($type ne {smith} && $field in {cdataformat z0}) ||
-                ($field eq {cdataformat} && [$Graph element cget $waveform -cdata] eq {}) ||
-                ($field eq {datacoordinates} && [$Graph element cget $waveform -cdata] ne {})} {
+        if {($type ni {polar smith}) || (($type ne {smith}) && ($field in {cdataformat z0})) ||\
+                    (($field eq {cdataformat}) && ([$Graph element cget $waveform -cdata] eq {})) ||\
+                    (($field eq {datacoordinates}) && ([$Graph element cget $waveform -cdata] ne {}))} {
             return {}
         }
         if {$field in [dict getdef $WaveformOverrides $waveform {}]} {
@@ -12197,7 +12292,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Returns: Inspector fields for this waveform and its normal automatic pen.
         set fields [dict getdef $WaveformOverrides $waveform {}]
         set result [dict create followlabel [expr {{label} ni $fields}]]
-        foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy z0 z0policy} {
+        foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy\
+                                     z0 z0policy} {
             set policy [my CoordinatePolicy $waveform $field]
             if {$policy ne {}} {
                 dict set result $key $policy
@@ -12218,24 +12314,27 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  key - Pen option without the leading dash.
         #  value - Proposed manual setting.
         switch -- $key {
-            color - outline - fill {
-                if {$key ne {fill} || $value ne {}} {
+            color -
+            outline -
+            fill {
+                if {($key ne {fill}) || ($value ne {})} {
                     winfo rgb $Graph $value
                 }
             }
-            linewidth - pixels {
+            linewidth -
+            pixels {
                 set minimum [expr {$key eq {pixels} ? 1 : 0}]
-                if {![string is integer -strict $value] || $value < $minimum || $value > 32767} {
-                    error "Expected an integer from $minimum to 32767 for -$key"
+                if {![string is integer -strict $value] || ($value < $minimum) || ($value > 32767)} {
+                    return -code error "Expected an integer from $minimum to 32767 for -$key"
                 }
             }
             dashes {
                 if {[llength $value] > 10} {
-                    error {Supply at most ten dash lengths}
+                    return -code error {Supply at most ten dash lengths}
                 }
                 foreach length $value {
-                    if {![string is integer -strict $length] || $length < 1 || $length > 255} {
-                        error {Dash lengths must be integers from 1 to 255}
+                    if {![string is integer -strict $length] || ($length < 1) || ($length > 255)} {
+                        return -code error {Dash lengths must be integers from 1 to 255}
                     }
                 }
             }
@@ -12261,10 +12360,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #
         # Returns: The reset names. An empty batch emits no notification.
         if {![llength $waveforms]} {
-            return {}
+            return
         }
-        my ApplyWaveformEdits $waveforms {followlabel true hideplot false color auto linewidth auto dashes auto
-                symbol auto pixels auto outline auto fill auto} true
+        my ApplyWaveformEdits $waveforms {followlabel true hideplot false color auto linewidth auto dashes auto\
+                                                  symbol auto pixels auto outline auto fill auto} true
         my Notify <<PlotWindowWaveformsReset>> [dict create waveforms $waveforms]
         return $waveforms
     }
@@ -12274,18 +12373,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  options - Shared edit fields without leading dashes.
         #  reset - Also clear coordinate overrides on eligible waveforms in a mixed batch.
         if {![dict size $options]} {
-            error {Supply at least one waveform option}
+            return -code error {Supply at least one waveform option}
         }
         if {[dict exists $options label] && [dict exists $options followlabel]} {
-            error {Supply -label and -followlabel separately}
+            return -code error {Supply -label and -followlabel separately}
         }
-        set uses {}
+        set uses [dict create]
         if {[dict size [dict remove $options label followlabel hideplot datacoordinates angleunits cdataformat z0]]} {
             foreach name [$Graph element names] {
                 dict incr uses [$Graph element cget $name -pen]
             }
         }
-        set plans {}
+        set plans [dict create]
         foreach waveform $waveforms {
             set edits $options
             if {$reset} {
@@ -12297,7 +12396,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             dict set plans $waveform [my PrepareWaveformEdit $waveform $edits $uses]
         }
-        set undo {}
+        set undo [dict create]
         try {
             dict for {waveform plan} $plans {
                 lassign $plan pen style changes
@@ -12305,7 +12404,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     if {![dict size $edits]} {
                         continue
                     }
-                    set previous {}
+                    set previous [dict create]
                     foreach key [dict keys $edits] {
                         dict set previous $key [$Graph $target cget $name $key]
                     }
@@ -12342,7 +12441,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #
         # Returns: Pen name, pen changes, waveform changes and new override names.
         if {![$Graph element exists $waveform]} {
-            error "Unknown waveform '$waveform'"
+            return -code error "Unknown waveform '$waveform'"
         }
         set pen {}
         set style {}
@@ -12353,7 +12452,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {[dict getdef $options followlabel false]} {
                 set trace [::spicetracesurfer::Trace findByVector [lindex [my waveformVectors $waveform] 1]]
                 if {$trace eq {}} {
-                    error {The Y vector has no trace for automatic labelling}
+                    return -code error {The Y vector has no trace for automatic labelling}
                 }
                 dict set changes -label [TraceLabel $trace [my configure -tracelabelformat]]
             } else {
@@ -12368,7 +12467,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 continue
             }
             if {[my CoordinatePolicy $waveform $field] eq {}} {
-                error "Option -$field is unavailable for this waveform"
+                return -code error "Option -$field is unavailable for this waveform"
             }
             set fields [lsearch -all -inline -not -exact $fields $field]
             set value [dict get $options $field]
@@ -12385,10 +12484,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set pen [$Graph element cget $waveform -pen]
             set defaults [my AutoPenStyle $pen]
             if {![dict size $defaults]} {
-                error {Editing requires an automatic waveform pen}
+                return -code error {Editing requires an automatic waveform pen}
             }
             if {[dict get $uses $pen] > 1} {
-                error {Cannot edit a pen shared by multiple waveforms}
+                return -code error {Cannot edit a pen shared by multiple waveforms}
             }
             dict for {key value} $edits {
                 set fields [lsearch -all -inline -not -exact $fields $key]
@@ -12427,8 +12526,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Return only the waveforms that need a new local Y mapping.
         #  waveforms - Requested waveform names.
         #  track - Destination track.
-        if {[my configure -type] ne {graph} || $track ni [$Graph track order]} {
-            error "Unknown Cartesian track '$track'"
+        if {([my configure -type] ne {graph}) || ($track ni [$Graph track order])} {
+            return -code error "Unknown Cartesian track '$track'"
         }
         return [lmap waveform $waveforms {
             if {[$Graph element cget $waveform -track] eq $track} {
@@ -12443,18 +12542,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  dimension - Shared x or local y.
         # Returns: Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections.
         if {[my configure -type] ne {graph}} {
-            return {}
+            return
         }
         set track {}
         if {$dimension eq {y}} {
             set track [$Graph element cget [lindex $waveforms 0] -track]
             foreach waveform $waveforms {
                 if {[$Graph element cget $waveform -track] ne $track} {
-                    return {}
+                    return
                 }
             }
         }
-        set axes {}
+        set axes [dict create]
         foreach side [my AxisSides $dimension] {
             foreach axis [my MarginAxes $track $side] {
                 dict set axes $axis $side
@@ -12494,8 +12593,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set label [my AxisLabel $axis $side]
             }
             set state [expr {$current eq [list $axis] ? {disabled} : {normal}}]
-            $menu add command -label $label -state $state -command [namespace code \
-                    [list my Action ChangeWaveformsAxis $waveforms [dict create $dimension $axis]]]
+            $menu add command -label $label -state $state\
+                    -command [namespace code [list my Action ChangeWaveformsAxis $waveforms\
+                                                      [dict create $dimension $axis]]]
         }
         return true
     }
@@ -12504,22 +12604,23 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  waveforms - Waveform names in the current graph.
         #  mapping - Dictionary from x and/or y to a resolved ID or auto.
         if {![llength $waveforms]} {
-            return {}
+            return
         }
         set names [$Graph element names]
         foreach waveform $waveforms {
             if {$waveform ni $names} {
-                error "Unknown waveform '$waveform'"
+                return -code error "Unknown waveform '$waveform'"
             }
         }
         dict for {dimension axis} $mapping {
             set axes [my WaveformAxes $waveforms $dimension]
-            if {![dict size $axes] || ($axis ne {auto} && ![dict exists $axes $axis])} {
-                error "[string toupper $dimension] axis '$axis' must belong to the same graph or track as every selected waveform"
+            if {![dict size $axes] || (($axis ne {auto}) && ![dict exists $axes $axis])} {
+                return -code error "[string toupper $dimension] axis '$axis' must belong to the same graph or track\
+                        as every selected waveform"
             }
         }
         if {![my ApplyMappings $waveforms $mapping]} {
-            return {}
+            return
         }
         my Notify <<PlotWindowWaveformsAxisChanged>> [dict create waveforms $waveforms mapping $mapping]
         return $waveforms
@@ -12532,14 +12633,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  options - Coordinate vector updates for that same waveform.
         #  destination - For a move, change track and local Y mapping in one RBC call.
         set policies $ManualMappings
-        set previous {}
-        set hidden {}
-        set allocated {}
-        set release {}
+        set previous [dict create]
+        set hidden [dict create]
+        set allocated [dict create]
+        set release [dict create]
         try {
             foreach waveform $waveforms {
                 set changes $options
-                set undo {}
+                set undo [list]
                 if {$destination ne {}} {
                     lappend changes -track $destination
                     lappend undo -track [$Graph element cget $waveform -track]
@@ -12549,13 +12650,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     if {$target eq {auto}} {
                         if {[dict exists $inputs $dimension]} {
                             set trace [dict get $inputs $dimension]
-                        } elseif {$destination eq {} && [my AutoMapping $waveform $dimension]} {
+                        } elseif {($destination eq {}) && [my AutoMapping $waveform $dimension]} {
                             continue
                         } else {
                             set vector [$Graph element cget $waveform -${dimension}data]
                             set trace [::spicetracesurfer::Trace findByVector $vector]
                             if {$trace eq {}} {
-                                error "Cannot resolve the $dimension trace of '$waveform'"
+                                return -code error "Cannot resolve the $dimension trace of '$waveform'"
                             }
                         }
                         set track {}
@@ -12602,7 +12703,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my ReleaseAxes $allocated
             return -options $opts $message
         }
-        set changed [expr {[dict size $previous] || $ManualMappings ne $policies}]
+        set changed [expr {[dict size $previous] || ($ManualMappings ne $policies)}]
         set ManualMappings $policies
         my ReleaseAxes $release
         return $changed
@@ -12643,7 +12744,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu add separator
         foreach waveform $hidden {
             set label [$Graph element cget $waveform -label]
-            $menu add command -label "$waveform · $label" \
+            $menu add command -label "$waveform · $label"\
                     -command [namespace code [list my Action SetVisibility [list $waveform] false]]
         }
         return true
@@ -12653,7 +12754,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  waveforms - Graph-local names, possibly spanning several tracks.
         #  hidden - True to hide, false to restore hidden curves to normal.
         # Returns: Only names whose visibility changed.
-        set previous {}
+        set previous [dict create]
         foreach waveform $waveforms {
             set state [$Graphtoolbar legend state $waveform]
             if {($state eq {hidden}) != !!$hidden} {
@@ -12661,7 +12762,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
         }
         set target [expr {$hidden ? {hidden} : {normal}}]
-        set undo {}
+        set undo [list]
         try {
             dict for {waveform state} $previous {
                 lappend undo [list $Graphtoolbar legend state $waveform $state]
@@ -12710,29 +12811,31 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  source - Optional source that must own at least one coordinate.
         #
         # Returns: Both known traces and whether X follows Y's associated axis.
-        set waveforms {}
+        set waveforms [dict create]
         foreach waveform [$Graph element names] {
             lassign [my waveformVectors $waveform] coordinate samples
             set x [dict getdef $owners $coordinate {}]
             set y [dict getdef $owners $samples {}]
             # A projected coordinate belongs to calculation even when its input is a file.
-            if {$source ne {} && ($x eq {} || [$x configure -source] ne $source) &&
-                    ($y eq {} || [$y configure -source] ne $source)} {
+            if {($source ne {}) && (($x eq {}) || ([$x configure -source] ne $source)) &&\
+                        (($y eq {}) || ([$y configure -source] ne $source))} {
                 if {$x eq {}} {
                     continue
                 }
                 set input [$x projectionInput]
-                if {$input eq {} || [$input configure -source] ne $source} {
+                if {($input eq {}) || ([$input configure -source] ne $source)} {
                     continue
                 }
             }
-            if {$x ne {} || $y ne {}} {
+            if {($x ne {}) || ($y ne {})} {
                 set follow false
-                if {$x ne {} && $y ne {} && [my FollowsAxis $waveform]} {
+                if {($x ne {}) && ($y ne {}) && [my FollowsAxis $waveform]} {
                     set axis [$y configure -axis]
-                    set follow [expr {$axis eq $x || ($axis ne {} && [$x projectionInput] eq $axis &&
-                            [dict get [$x configure -projection] operation] eq [$y configure -axisrepresentation] &&
-                            [$x configure -phaseunits] eq [$y configure -axisphaseunits])}]
+                    set follow [expr {($axis eq $x) || (($axis ne {}) && ([$x projectionInput] eq $axis) &&\
+                                                                ([dict get [$x configure -projection] operation] eq\
+                                                                         [$y configure -axisrepresentation]) &&\
+                                                                ([$x configure -phaseunits] eq\
+                                                                         [$y configure -axisphaseunits]))}]
                 }
                 dict set waveforms $waveform [list $x $y $follow]
             }
@@ -12742,7 +12845,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method refreshSourceWaveforms {waveforms} {
         # Keep compatible waveforms in place and release unusable ones through the normal pen cleanup.
         #  waveforms - Snapshot returned by vectorWaveforms before the source was reloaded.
-        set removed {}
+        set removed [list]
         dict for {waveform binding} $waveforms {
             if {![my RefreshWaveform $waveform {*}$binding]} {
                 lappend removed $waveform
@@ -12759,20 +12862,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #
         # Returns: False when an input disappeared or no longer matches the waveform binding.
         if {$follow} {
-            if {![info object isa object $y] || [$y configure -axisstatus] ne {valid}} {
+            if {![info object isa object $y] || ([$y configure -axisstatus] ne {valid})} {
                 return false
             }
             set x [$y configure -axis]
         } elseif {![my FollowsAxis $waveform]} {
             # A reload can change the length of either member of an independent pair.
-            if {![info object isa object $y] || [$y axisStatus $x] ne {valid}} {
+            if {![info object isa object $y] || ([$y axisStatus $x] ne {valid})} {
                 return false
             }
         }
-        set options {}
+        set options [list]
         set fields {-xdata -ydata}
         set types {real real}
-        if {[my configure -type] in {polar smith} && [$Graph element cget $waveform -cdata] ne {}} {
+        if {([my configure -type] in {polar smith}) && ([$Graph element cget $waveform -cdata] ne {})} {
             set fields {-param -cdata}
             set types {real complex}
         }
@@ -12780,7 +12883,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {$trace eq {}} {
                 continue
             }
-            if {![info object isa object $trace] || [$trace configure -numtype] ne $numeric} {
+            if {![info object isa object $trace] || ([$trace configure -numtype] ne $numeric)} {
                 return false
             }
             set vector [$trace getVector]
@@ -12791,7 +12894,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[my configure -type] eq {graph}} {
             set mapping {}
             foreach dimension {y x} trace [list $y $x] {
-                if {$trace ne {} && [my AutoMapping $waveform $dimension]} {
+                if {($trace ne {}) && [my AutoMapping $waveform $dimension]} {
                     dict set mapping $dimension auto
                 }
             }
@@ -12820,8 +12923,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
             }
         }
-        set pens {}
-        set axes {}
+        set pens [dict create]
+        set axes [dict create]
         foreach waveform $waveforms {
             if {[dict size $AxisSettings]} {
                 dict set axes [$Graph element cget $waveform -mapx] 1
@@ -12925,7 +13028,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # pen and any unused automatic axis.
         # Returns: The result of the RBC waveform creation command.
         foreach input [list $xTrace $yTrace] {
-            if {$input ne {} && [$input configure -stale]} {
+            if {($input ne {}) && [$input configure -stale]} {
                 return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
             }
         }
@@ -12934,17 +13037,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {$track eq {}} {
                 set track [lindex $order 0]
             } elseif {$track ni $order} {
-                error "Unknown track '$track'"
+                return -code error "Unknown track '$track'"
             }
         } elseif {$track ne {}} {
-            error {Tracks require a Cartesian graph}
+            return -code error {Tracks require a Cartesian graph}
         }
         set xVec [$xTrace getVector]
         set yVec [$yTrace getVector]
         set waveform [NameGenerator nextName [$Graph element names] line]
         set pen [NameGenerator nextName [$Graph pen names] auto]
-        set mapping {}
-        set allocated {}
+        set mapping [list]
+        set allocated [dict create]
         $Graph pen create $pen {*}[my AutoPenStyle $pen]
         try {
             if {[my configure -type] eq {graph}} {
@@ -13036,7 +13139,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[$Graph element closest $x $y info -halo 10 -interpolate yes]} {
             set hit $info(name)
         }
-        if {$hit ne {} && [my configure -type] eq {graph} && [llength [$Graph track order]] > 1} {
+        if {($hit ne {}) && ([my configure -type] eq {graph}) && ([llength [$Graph track order]] > 1)} {
             focus $Graph
             my BeginMove $hit [list $x $y]
         } elseif {$hit ne {}} {
@@ -13049,11 +13152,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Capture the selection once, without changing it.
         #  waveform - Grabbed visible waveform.
         #  origin - Optional press coordinates for mouse threshold detection.
-        if {[my configure -type] ne {graph} || [llength [$Graph track order]] < 2} {
-            error {A move requires multiple tracks}
+        if {([my configure -type] ne {graph}) || ([llength [$Graph track order]] < 2)} {
+            return -code error {A move requires multiple tracks}
         }
-        if {$waveform ni [$Graph element names] || $waveform in [my hiddenWaveforms]} {
-            error "Expected a visible waveform, got '$waveform'"
+        if {($waveform ni [$Graph element names]) || ($waveform in [my hiddenWaveforms])} {
+            return -code error "Expected a visible waveform, got '$waveform'"
         }
         my CancelMove
         set waveforms [my selectedWaveforms]
@@ -13073,7 +13176,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  x - Graph-local horizontal pixel.
         #  y - Graph-local vertical pixel.
         #  release - True on button release.
-        if {$MoveState eq {} || [dict get $MoveState origin] eq {}} {
+        if {($MoveState eq {}) || ([dict get $MoveState origin] eq {})} {
             return
         }
         try {
@@ -13125,7 +13228,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set y $top
         }
         set color [ttk::style lookup SplitlayoutLeaf.TFrame -focuscolor {} #3285d1]
-        foreach edge {top bottom left right} px [list $left $left $left [expr {$right-2}]] \
+        foreach edge {top bottom left right} px [list $left $left $left [expr {$right-2}]]\
                 py [list $top [expr {$bottom-2}] $top $top] w [list $width $width 2 2] h [list 2 2 $height $height] {
             set bar $Graph.move$edge
             if {![winfo exists $bar]} {
@@ -13139,7 +13242,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         set noun [expr {$count == 1 ? {waveform} : {waveforms}}]
         $label configure -text "Move $count $noun to $track"
-        place $label -x [expr {max(0,min($x+14,[winfo width $Graph]-[winfo reqwidth $label]))}] \
+        place $label -x [expr {max(0,min($x+14,[winfo width $Graph]-[winfo reqwidth $label]))}]\
                 -y [expr {max(0,min($y+14,[winfo height $Graph]-[winfo reqheight $label]))}]
         return [my MoveInfo]
     }

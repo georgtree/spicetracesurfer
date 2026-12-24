@@ -13,23 +13,23 @@ namespace eval ::spicetracesurfer::gui::commands {
         variable Kinds
         set ns [uplevel 1 {namespace current}]
         set group [namespace tail $ns]
-        if {[namespace qualifiers $ns] ne [namespace current] || [dict exists $Metadata $group]} {
-            error "Invalid or duplicate command group '$ns'"
+        if {([namespace qualifiers $ns] ne [namespace current]) || [dict exists $Metadata $group]} {
+            return -code error "Invalid or duplicate command group '$ns'"
         }
-        if {![llength $spec] || [llength $spec] % 3} {
-            error "Expected operation, handler and kind triples for '$group'"
+        if {![llength $spec] || ([llength $spec] % 3)} {
+            return -code error "Expected operation, handler and kind triples for '$group'"
         }
-        set map {}
-        set entries {}
+        set map [dict create]
+        set entries [dict create]
         foreach {operation handler kind} $spec {
-            if {$operation in {{} -help} || [dict exists $map $operation]} {
-                error "Invalid or duplicate operation '$group $operation'"
+            if {($operation in {{} -help}) || [dict exists $map $operation]} {
+                return -code error "Invalid or duplicate operation '$group $operation'"
             }
-            if {![llength $handler] || [lindex $handler 0] eq {}} {
-                error "Missing handler for '$group $operation'"
+            if {![llength $handler] || ([lindex $handler 0] eq {})} {
+                return -code error "Missing handler for '$group $operation'"
             }
             if {$kind ni $Kinds} {
-                error "Unknown command kind '$kind' for '$group $operation'"
+                return -code error "Unknown command kind '$kind' for '$group $operation'"
             }
             dict set map $operation $handler
             dict set entries $operation kind $kind
@@ -40,13 +40,11 @@ namespace eval ::spicetracesurfer::gui::commands {
         dict set Metadata $group $entries
         return
     }
-
     proc Groups {} {
         # Return the registered groups in declaration order.
         variable Metadata
         return [dict keys $Metadata]
     }
-
     proc CommandKind {group operation argv} {
         # Resolve a declaration for one call before recording or refreshing the inspector.
         #  group - Public ensemble name.
@@ -72,7 +70,7 @@ namespace eval ::spicetracesurfer::gui::commands {
                 if {![llength $argv]} {
                     return query
                 }
-            } elseif {[llength $argv] == 1 || $argv eq {-- -help}} {
+            } elseif {([llength $argv] == 1) || ($argv eq {-- -help})} {
                 return query
             }
         } elseif {$operation eq {proportions}} {
@@ -85,31 +83,28 @@ namespace eval ::spicetracesurfer::gui::commands {
         }
         return mutation
     }
-
     proc Aliases {session} {
         # Build the application command prefixes for installation and ownership checks.
         #  session - Session object bound to each operation.
-        set aliases {}
+        set aliases [dict create]
         foreach group [Groups] {
             dict set aliases $group [list [namespace current]::Invoke [namespace current]::$group $session]
         }
         dict set aliases evaluate [list {*}[dict get $aliases session] evaluate]
         return $aliases
     }
-
     proc Install {session} {
         # Check every name before installing any aliases.
         set aliases [Aliases $session]
         foreach name [dict keys $aliases] {
             if {[info commands ::app::$name] ne {}} {
-                error "Application command '$name' already exists"
+                return -code error "Application command '$name' already exists"
             }
         }
         dict for {name prefix} $aliases {
             interp alias {} ::app::$name {} {*}$prefix
         }
     }
-
     proc Uninstall {session} {
         # Remove only aliases that still belong to this session.
         dict for {name prefix} [Aliases $session] {
@@ -118,29 +113,26 @@ namespace eval ::spicetracesurfer::gui::commands {
             }
         }
     }
-
     proc Invoke {ensemble session {operation -help} args} {
         # A bare group requests help. Tcl resolves the operation using the ensemble map.
         tailcall Call $session Execute [namespace tail $ensemble] $operation {*}$args
     }
-
     proc Operations {group {kind {}}} {
         # List public operations, excluding the automatically installed help entry.
         #  group - Registered group name.
         #  kind - Optional declared kind, independent of the arguments of any particular call.
         variable Metadata
         if {![dict exists $Metadata $group]} {
-            error "Unknown command group '$group'"
+            return -code error "Unknown command group '$group'"
         }
-        set names {}
+        set names [list]
         dict for {operation entry} [dict get $Metadata $group] {
-            if {$operation ne {-help} && ($kind eq {} || [dict get $entry kind] eq $kind)} {
+            if {($operation ne {-help}) && (($kind eq {}) || ([dict get $entry kind] eq $kind))} {
                 lappend names $operation
             }
         }
         return $names
     }
-
     proc Help {group session args} {
         # List the operations available in this command group.
         #
@@ -149,10 +141,9 @@ namespace eval ::spicetracesurfer::gui::commands {
         #
         # Returns: An empty string.
         set choices [Operations $group]
-        argparse -hidehelp -exact -synopsiscmd $group -help "Use $group operation -help for details" [list \
-                [list operation -enum $choices -help {Operation to perform}]] {-help}
+        argparse -hidehelp -exact -synopsiscmd $group -help "Use $group operation -help for details"\
+                [list [list operation -enum $choices -help {Operation to perform}]] {-help}
     }
-
     proc Parse {command description spec argv} {
         # Tailcall keeps argparse's help return in the operation procedure, before any GUI action.
         if {$argv eq {-help}} {
@@ -163,7 +154,6 @@ namespace eval ::spicetracesurfer::gui::commands {
         }
         return [argparse -inline -exact -pfirst $spec $argv]
     }
-
     proc ConfigurationQuery {command argv} {
         # Classify reads before the session schedules a refresh or samples the recording.
         #  command - Public group and operation.
@@ -174,31 +164,35 @@ namespace eval ::spicetracesurfer::gui::commands {
             {console configure} {
                 set count 0
             }
-            {data column} - {plot configure} - {view crosshairs} {
+            {data column} -
+            {plot configure} -
+            {view crosshairs} {
                 set count 1
             }
-            {waveform configure} - {axis configure} - {track configure} {
+            {waveform configure} -
+            {axis configure} -
+            {track configure} {
                 set count 2
             }
             default {
-                return {}
+                return
             }
         }
-        if {$argv eq {-help} || [llength $argv] < $count} {
-            return {}
+        if {($argv eq {-help}) || ([llength $argv] < $count)} {
+            return
         }
         set address [lrange $argv 0 $count-1]
         set options [lrange $argv $count end]
-        if {$count == 1 && [lindex $argv 0] eq {-help}} {
+        if {($count == 1) && ([lindex $argv 0] eq {-help})} {
             set address [list -- -help]
-        } elseif {$count == 1 && $argv eq {-- -help}} {
+        } elseif {($count == 1) && ($argv eq {-- -help})} {
             return [list $argv]
         }
         if {$command eq {axis configure}} {
-            if {[llength $options] >= 2 && [lindex $options 0] eq {-track}} {
+            if {([llength $options] >= 2) && ([lindex $options 0] eq {-track})} {
                 lappend address -track [lindex $options 1]
                 set options [lrange $options 2 end]
-            } elseif {[llength $options] == 3 && [lindex $options 1] eq {-track}} {
+            } elseif {([llength $options] == 3) && ([lindex $options 1] eq {-track})} {
                 lappend address -track [lindex $options 2]
                 set options [lrange $options 0 0]
             }
@@ -211,7 +205,6 @@ namespace eval ::spicetracesurfer::gui::commands {
         }
         return {}
     }
-
     proc ParseConfiguration {session command description spec argv} {
         # Read an option or pass complete option/value pairs to the usual setter parser.
         #  session - Owning session.
@@ -248,17 +241,18 @@ namespace eval ::spicetracesurfer::gui::commands {
                 }
             }
             if {$group eq {waveform}} {
-                foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy z0 z0policy} {
+                foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat\
+                                             cdataformatpolicy z0 z0policy} {
                     if {[dict exists $values $key]} {
                         dict set values $field [dict get $values $key]
                     }
                 }
             }
         }
-        set result {}
+        set result [dict create]
         foreach field $spec {
             set name [string trimright [lindex $field 0] =]
-            if {![string match -* $name] || $name eq {-track}} {
+            if {![string match -* $name] || ($name eq {-track})} {
                 continue
             }
             set key [string range $name 1 end]
@@ -268,7 +262,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         }
         if {[llength $request] == 2} {
             if {![dict exists $result $option]} {
-                error "Unknown or unavailable option '$option' for $command"
+                return -code error "Unknown or unavailable option '$option' for $command"
             }
             return [list true [dict get $result $option]]
         }
@@ -278,35 +272,32 @@ namespace eval ::spicetracesurfer::gui::commands {
         }
         return [list true $result]
     }
-
     proc ScrollArguments {opts} {
         # Validate a Tk viewport request before touching a widget.
         #  opts - Optional operation, amount and units returned by argparse.
         if {![dict exists $opts operation]} {
-            return {}
+            return
         }
         if {![dict exists $opts amount]} {
-            error {Expected a fraction or scroll count}
+            return -code error {Expected a fraction or scroll count}
         }
         set amount [dict get $opts amount]
         if {[dict get $opts operation] eq {moveto}} {
-            if {$amount < 0 || $amount > 1 || [dict exists $opts units]} {
-                error {Expected moveto fraction between 0 and 1}
+            if {($amount < 0) || ($amount > 1) || [dict exists $opts units]} {
+                return -code error {Expected moveto fraction between 0 and 1}
             }
             return [list moveto $amount]
         }
         if {![dict exists $opts units] || ![string is integer -strict $amount]} {
-            error {Expected scroll count units|pages}
+            return -code error {Expected scroll count units|pages}
         }
         return [list scroll $amount [dict get $opts units]]
     }
-
     proc Widget {session key} {
         # Resolve a session widget at the time of the call.
         namespace upvar [info object namespace $session] WidgetsPaths widgets
         return $widgets($key)
     }
-
     proc WindowGeometry {window opts} {
         # Let Tk parse geometry, including position-only requests and signed offsets.
         #  window - Main toplevel or promoted splitlayout frame.
@@ -318,69 +309,60 @@ namespace eval ::spicetracesurfer::gui::commands {
         wm geometry $window $geometry
         return $geometry
     }
-
     proc PlotLayout {session} {
         # Locate the notebook inside the plots panel.
         namespace upvar [info object namespace [Widget $session plotsPanel]] Subwidgets sub
         return $sub(layoutManager)
     }
-
     proc Graph {session opts} {
         # Resolve a plot record by its current title.
         return [Lookup [Graphs [Widget $session plotsPanel]] [dict get $opts plot] plot]
     }
-
     proc Switches {options} {
         # Convert parsed keys to option/value pairs without evaluating values.
-        set result {}
+        set result [list]
         dict for {key value} $options {
             lappend result -$key $value
         }
         return $result
     }
-
     proc Call {object method args} {
         # Invoke a fixed GUI action in the owning object's context.
         return [namespace eval [info object namespace $object] [list my $method {*}$args]]
     }
-
     proc Lookup {records key kind} {
         # Resolve a literal name, including names containing glob metacharacters.
         if {![dict exists $records $key]} {
-            error "Unknown $kind '$key'"
+            return -code error "Unknown $kind '$key'"
         }
         return [dict get $records $key]
     }
-
     proc Properties {object keys} {
         # Read the explicitly exposed scalar properties.
-        set result {}
+        set result [dict create]
         foreach key $keys {
             dict set result $key [$object configure -$key]
         }
         return $result
     }
-
     proc TracePath {trace} {
         # Build a list from live owners, independently of the displayed label.
         if {$trace eq {}} {
-            return {}
+            return
         }
         return [$trace path]
     }
-
     proc Tabs {manager} {
         # Resolve page paths by title in notebook order.
-        set tabs {}
+        set tabs [dict create]
         foreach page [$manager tabs] {
             dict set tabs [$manager tabtitle $page] $page
         }
         return $tabs
     }
-
     proc Graphs {panel} {
         # Flatten the panel's ordered destination records using unique plot titles.
-        set result {}
+        set result [dict create]
         dict for {state records} [$panel getGraphs] {
             if {$state eq {docked}} {
                 set records [concat {*}[dict values $records]]
@@ -392,34 +374,31 @@ namespace eval ::spicetracesurfer::gui::commands {
         }
         return $result
     }
-
     proc Ancestor {manager id level} {
         # Level zero denotes the reference pane itself.
         if {$level < 0} {
-            error {Level must be nonnegative}
+            return -code error {Level must be nonnegative}
         }
         for {set i 0} {$i < $level} {incr i} {
             set id [$manager parent $id]
             if {$id eq {}} {
-                error {No enclosing split at this level}
+                return -code error {No enclosing split at this level}
             }
         }
         return $id
     }
-
     proc Docked {records title} {
         # Require a docked reference for relative placement.
         set record [Lookup $records $title pane]
         if {[dict get $record state] ne {docked}} {
-            error "Pane '$title' must be docked"
+            return -code error "Pane '$title' must be docked"
         }
         return [dict get $record id]
     }
-
     proc LayoutTree {manager node} {
         # Expose the split tree without transient widget names or splitlayout IDs.
         if {$node eq {}} {
-            return {}
+            return
         }
         if {[dict get $node type] eq {leaf}} {
             return [dict create title [$manager header [dict get $node id] -title]]
@@ -429,17 +408,15 @@ namespace eval ::spicetracesurfer::gui::commands {
         }]
         return [dict create orient [dict get $node orient] proportions [dict get $node proportions] children $children]
     }
-
     proc Sources {session} {
         # Index source rows by their current display names.
         set tree [Widget $session dataPanel]
-        set sources {}
+        set sources [dict create]
         foreach source [$tree treeview children {}] {
             dict set sources [$source configure -name] $source
         }
         return $sources
     }
-
     proc Owner {session opts} {
         # Select a source or a RAW plot within it.
         set owner [Lookup [Sources $session] [dict get $opts source] source]
@@ -448,11 +425,10 @@ namespace eval ::spicetracesurfer::gui::commands {
         }
         return $owner
     }
-
     proc ResolveTrace {session path} {
         # Accept two or three literal path components.
         if {[llength $path] ni {2 3}} {
-            error {Expected a list of source, optional RAW plot and trace}
+            return -code error {Expected a list of source, optional RAW plot and trace}
         }
         set opts [dict create source [lindex $path 0]]
         if {[llength $path] == 3} {
@@ -461,11 +437,10 @@ namespace eval ::spicetracesurfer::gui::commands {
         set owner [Owner $session $opts]
         return [Lookup [$owner getTraces] [lindex $path end] trace]
     }
-
     proc Panels {session manager} {
         # Identify top-level panels by their stable content frames.
         namespace upvar [info object namespace $session] ToggleablePanes panels
-        set records {}
+        set records [dict create]
         dict for {key panel} $panels {
             set frame [dict get $panel frame]
             set id [$manager locate $frame -state {docked floating hidden}]
@@ -473,7 +448,6 @@ namespace eval ::spicetracesurfer::gui::commands {
         }
         return $records
     }
-
     proc PaneInfo {manager title record} {
         # Return public pane properties for either layout.
         set id [dict get $record id]
@@ -484,7 +458,6 @@ namespace eval ::spicetracesurfer::gui::commands {
         }
         return $result
     }
-
     proc AddPlot {panel manager records opts} {
         # Reuse the Add pane menu's placement checks, factory callback and notifications.
         if {[dict exists $opts relative]} {
@@ -492,7 +465,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         } else {
             set leaf [lindex [$manager panes -state docked -tab {}] 0]
             if {$leaf eq {}} {
-                error {Create a tab first}
+                return -code error {Create a tab first}
             }
         }
         set target [Ancestor $manager $leaf [dict get $opts level]]
@@ -500,7 +473,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         set item [Call $panel PaneChoice [dict get $opts type]]
         set new [Call $manager AddAt $leaf $target $side $item]
         if {$new eq {}} {
-            error {This pane placement is unavailable}
+            return -code error {This pane placement is unavailable}
         }
         return [$manager header $new -title]
     }
@@ -531,13 +504,13 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         cancelname        CancelName        interface
         evaluate          Evaluate          control
         close             Close             control
-        propertyactive    PropertyActive          query
-        propertyactivate  PropertyActivate        interface
-        propertysee       PropertySee             interface
-        propertycolumn    PropertyColumn          interface
-        propertyautofit   PropertyAutoFit         interface
-        propertyview      PropertyView            interface
-        focus             Focus                   query
+        propertyactive    PropertyActive    query
+        propertyactivate  PropertyActivate  interface
+        propertysee       PropertySee       interface
+        propertycolumn    PropertyColumn    interface
+        propertyautofit   PropertyAutoFit   interface
+        propertyview      PropertyView      interface
+        focus             Focus             query
     }
 
     proc Focus {session args} {
@@ -545,7 +518,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Parse {session focus} {Identify the focused control and its enclosing panes} {} $args
         set w [focus -displayof [Widget $session topWinPath]]
         if {$w eq {}} {
-            return {}
+            return
         }
         set panel [::spicetracesurfer::gui::commands::pane::Focused panel $session]
         set plot [::spicetracesurfer::gui::commands::pane::Focused plot $session]
@@ -566,11 +539,11 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             set control properties
         } elseif {$w eq "$sheet.table.input"} {
             set control property
-        } elseif {$form ne {} && [winfo toplevel $w] eq $form} {
+        } elseif {($form ne {}) && ([winfo toplevel $w] eq $form)} {
             set control dialog
-        } elseif {$prefs ne {} && [winfo toplevel $w] eq $prefs} {
+        } elseif {($prefs ne {}) && ([winfo toplevel $w] eq $prefs)} {
             set control preference
-        } elseif {[winfo class $w] in {Entry TEntry} && [Call $session NameEdit] ne {}} {
+        } elseif {([winfo class $w] in {Entry TEntry}) && ([Call $session NameEdit] ne {})} {
             set control name
         } elseif {$plot ne {}} {
             set control plot
@@ -585,7 +558,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         }
         return $result
     }
-
     proc PropertyActive {session args} {
         # Return the active row key or an empty string.
         Parse {session propertyactive} {Return the active row key or an empty string} {} $args
@@ -593,7 +565,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         set editor [Widget $session properties]
         return [Call $editor ActiveField]
     }
-
     proc PropertyActivate {session args} {
         # Reveal and activate a property without opening an editor.
         #  field - Property key.
@@ -602,7 +573,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         } $args]
         Call $session NavigateProperty [dict get $opts field] activate
     }
-
     proc PropertySee {session args} {
         # Reveal a property without changing the active row.
         #  field - Property key.
@@ -611,7 +581,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         } $args]
         Call $session NavigateProperty [dict get $opts field] see
     }
-
     proc PropertyColumn {session args} {
         # Read or adjust the requested column width on this sheet.
         #  column - Column name.
@@ -627,7 +596,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         set editor [Widget $session properties]
         return [Call $editor SheetColumn $opts]
     }
-
     proc PropertyAutoFit {session args} {
         # Fit both columns of the current sheet to their headings and contents.
         #
@@ -636,7 +604,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session PropertyAddress
         return [Call [Widget $session properties] FitColumns]
     }
-
     proc PropertyView {session args} {
         # Read or move the property sheet viewport.
         #  axis - Scroll direction.
@@ -655,7 +622,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         set editor [Widget $session properties]
         return [Call $editor SheetView [dict get $opts axis] [ScrollArguments $opts]]
     }
-
     proc Commands {session args} {
         # Discover groups and operations in registration order.
         #  -group name - Limit the result to one command group.
@@ -673,9 +639,9 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         # Returns: Group names by default, operation names with -group, or a list of
         # {group operation} pairs with -kind alone. An empty match returns an empty list.
         namespace upvar [namespace parent] Kinds kinds
-        set opts [Parse {session commands} {List groups or filter operations by declared kind} [list \
-                {-group= -help {Command group}} \
-                [list -kind= -enum $kinds -help {Declared operation kind}]] $args]
+        set opts [Parse {session commands} {List groups or filter operations by declared kind}\
+                          [list {-group= -help {Command group}}\
+                                   [list -kind= -enum $kinds -help {Declared operation kind}]] $args]
         set kind [dict getdef $opts kind {}]
         if {[dict exists $opts group]} {
             return [Operations [dict get $opts group] $kind]
@@ -683,7 +649,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         if {$kind eq {}} {
             return [Groups]
         }
-        set result {}
+        set result [list]
         foreach group [Groups] {
             foreach operation [Operations $group $kind] {
                 lappend result [list $group $operation]
@@ -691,7 +657,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         }
         return $result
     }
-
     proc Geometry {session args} {
         # Read or request the main window geometry without changing startup preferences.
         #  geometry - Optional Tk geometry, for example 1100x720+30+40.
@@ -717,7 +682,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         } $args]
         return [Call $session WindowState [Widget $session topWinPath] [dict getdef $opts state {}]]
     }
-
     proc Inspector {session args} {
         # Query or reveal a fixed Inspector page without replacing the inspected object.
         #  page - Optional page name, data or properties.
@@ -729,7 +693,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         } $args]
         return [Call $session InspectorPage [dict getdef $opts page {}]]
     }
-
     proc Inspect {session args} {
         # Show an object in the fixed Properties page without changing the tree or waveform selection.
         #  kind - One of source, rawplot, trace, plot, track, waveform or axis.
@@ -750,14 +713,15 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         } $args]
         dict with opts {}
         if {($kind in {rawplot track waveform axis}) != [dict exists $opts member]} {
-            error {Supply a member name only for rawplot, track, waveform and axis}
+            return -code error {Supply a member name only for rawplot, track, waveform and axis}
         }
-        if {$kind ne {axis} && [dict exists $opts track]} {
-            error {-track requires an axis target}
+        if {($kind ne {axis}) && [dict exists $opts track]} {
+            return -code error {-track requires an axis target}
         }
         set reference {}
         switch -- $kind {
-            source - rawplot {
+            source -
+            rawplot {
                 set owner [dict create source $target]
                 if {$kind eq {rawplot}} {
                     dict set owner rawplot $member
@@ -767,27 +731,29 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             trace {
                 set object [ResolveTrace $session $target]
             }
-            plot - track - waveform - axis {
+            plot -
+            track -
+            waveform -
+            axis {
                 set object [dict get [Graph $session [dict create plot $target]] window]
                 if {$kind eq {axis}} {
                     set reference [$object resolveAxis $member [dict getdef $opts track {}]]
                     Call $object CheckEditableAxis $reference
                 } elseif {$kind eq {track}} {
                     if {$member ni [::spicetracesurfer::gui::commands::track::Order $object]} {
-                        error "Unknown track '$member'"
+                        return -code error "Unknown track '$member'"
                     }
                     set reference $member
                 } elseif {$kind eq {waveform}} {
                     set reference $member
                     if {$reference ni [$object graph element names]} {
-                        error "Unknown waveform '$reference'"
+                        return -code error "Unknown waveform '$reference'"
                     }
                 }
             }
         }
         return [Call $session ShowProperties $kind $object $reference]
     }
-
     proc PropertyTarget {session args} {
         # Read the pinned object's current public address without revealing the Inspector.
         #
@@ -795,7 +761,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Parse {session propertytarget} {Identify the inspected object} {} $args
         return [Call $session PropertyAddress]
     }
-
     proc PropertyList {session args} {
         # List field keys on the pinned sheet, including read-only rows.
         #
@@ -804,7 +769,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session PropertyAddress
         return [Call [Widget $session properties] Fields]
     }
-
     proc PropertyInfo {session args} {
         # Read a field without opening its editor.
         #  field - Key from `session propertylist`.
@@ -818,7 +782,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session PropertyAddress
         return [Call [Widget $session properties] FieldInfo [dict get $opts field]]
     }
-
     proc EditProperty {session args} {
         # Reveal the pinned sheet and start editing a writable field.
         #  field - Key from `session propertylist`.
@@ -831,7 +794,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session EditProperty [dict get $opts field]
         return
     }
-
     proc PropertyFilter {session args} {
         # Read or change the filter without changing the draft or committing a value.
         #  pattern - Optional substring or wildcard expression. Empty restores all choices.
@@ -844,7 +806,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session PropertyAddress
         return [Call [Widget $session properties] FilterChoices $opts]
     }
-
     proc PropertyChoices {session args} {
         # Read the matching public keys of the active property dropdown.
         #
@@ -853,7 +814,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session PropertyAddress
         return [Call [Widget $session properties] FilterChoices {visible true}]
     }
-
     proc PropertyDraft {session args} {
         # Read or replace the active property draft without applying it.
         #  value - Optional literal text or a key from `session propertyinfo` choices.
@@ -868,7 +828,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session PropertyAddress
         return [Call [Widget $session properties] Draft $opts]
     }
-
     proc CommitProperty {session args} {
         # Submit the current editor text or an explicit replacement through the owning command.
         #  value - Optional literal text or choice key. Use default to restore a trace's default axis.
@@ -883,7 +842,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session CommitProperty $opts
         return
     }
-
     proc CancelProperty {session args} {
         # Discard an unfinished property edit. Safe when no editor is open.
         #
@@ -892,7 +850,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         [Widget $session properties] cancel
         return
     }
-
     proc ResetProperties {session args} {
         # Discard any draft and reset the pinned plot, axis or supported waveform.
         #
@@ -902,7 +859,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session ResetProperties
         return
     }
-
     proc NameEdit {session args} {
         # Inspect the inline name editor without moving focus.
         #
@@ -911,7 +867,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Parse {session nameedit} {Inspect the current inline rename} {} $args
         return [Call $session NameEdit]
     }
-
     proc NameDraft {session args} {
         # Read or replace the active source, calculated trace, tab or plot name without submitting it.
         #  name - Optional literal text. An empty string clears the entry.
@@ -923,7 +878,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         } $args]
         return [Call $session NameDraft $opts]
     }
-
     proc CommitName {session args} {
         # Submit an inline rename, leaving rejected input open for correction.
         #  name - Optional replacement text. Omit to submit the current draft.
@@ -936,7 +890,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Call $session NameDraft $opts true
         return
     }
-
     proc CancelName {session args} {
         # Discard the current inline rename without changing the target.
         #
@@ -946,7 +899,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         [PlotLayout $session] canceltitle
         return
     }
-
     proc Context {session args} {
         # Query or switch the embedded console namespace.
         #  target - Optional app or evaluator context.
@@ -960,7 +912,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         } $args]
         return [Call $session ConsoleContext [dict getdef $opts target {}]]
     }
-
     proc Evaluate {session args} {
         # Run a synchronous calculation without changing the console context.
         #  script - Tcl script evaluated in the persistent evaluator namespace.
@@ -975,7 +926,6 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         } $args]
         return [Call $session EvaluateScript [dict get $opts script]]
     }
-
     proc Close {session args} {
         # Close the application.
         #
@@ -1006,12 +956,11 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         clear                 Clear                 interface
         accept                Accept                interface
         cancel                Cancel                interface
-        active                ActiveRow               query
-        activate              Activate                interface
-        see                   See                     interface
-        view                  View                    interface
+        active                ActiveRow             query
+        activate              Activate              interface
+        see                   See                   interface
+        view                  View                  interface
     }
-
     proc ActiveRow {session args} {
         # Return the active selection-list key independently of the selection.
         Parse {dialog active} {Read the active list key} {} $args
@@ -1026,7 +975,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         } $args]
         Call [Active $session] NavigateList activate [dict get $opts key]
     }
-
     proc See {session args} {
         # Scroll to a visible choice without activating it.
         #  key - Public choice key.
@@ -1035,7 +983,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         } $args]
         Call [Active $session] NavigateList see [dict get $opts key]
     }
-
     proc View {session args} {
         # Inspect or scroll the selection list.
         #  axis - x or y.
@@ -1052,7 +999,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         } $args]
         return [Call [Active $session] NavigateList view [dict get $opts axis] {*}[ScrollArguments $opts]]
     }
-
     proc Active {session} {
         # Require an active application form in the calling session.
         #  session - Owning session.
@@ -1062,12 +1008,12 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         }
         return $form
     }
-
     proc Info {session args} {
         # Inspect the active application form without changing its grab or focus.
         #
-        # Returns: An empty dictionary when idle. Otherwise type, title, label, draft, message,
-        # oktext and canceltext. Choice forms expose choices and an optional remember flag. List forms include multiple and choices.
+        # Returns: An empty dictionary when idle. Otherwise type, title, label, draft, message, oktext and
+        # canceltext. Choice forms expose choices and an optional remember flag. List forms include multiple and
+        # choices.
         Parse {dialog info} {Inspect the active application dialog} {} $args
         set form [Call $session ActiveDialog]
         if {$form eq {}} {
@@ -1075,7 +1021,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         }
         return [$form describe]
     }
-
     proc Choices {session args} {
         # List available choices on the current selection form.
         #
@@ -1083,7 +1028,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         Parse {dialog choices} {List choice keys and labels} {} $args
         return [[Active $session] choices]
     }
-
     proc Visible {session args} {
         # Read the filtered subset of dialog choices.
         #
@@ -1091,7 +1035,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         Parse {dialog visible} {List filtered dialog choices} {} $args
         return [[Active $session] visible]
     }
-
     proc Filter {session args} {
         # Change the selection filter without discarding hidden selections.
         #  pattern - Optional substring or wildcard expression. Empty restores all choices.
@@ -1107,7 +1050,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         }
         return [$form filter]
     }
-
     proc Representation {session args} {
         # Read or set the secondary choice on a single-selection form.
         #  value - Optional representation, e.g. real, imag, mag or ph for complex X.
@@ -1123,7 +1065,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         }
         return [$form representation]
     }
-
     proc RepresentationFilter {session args} {
         # Read or change the enabled representation filter without staging a choice.
         #  pattern - Optional case-insensitive substring or wildcard pattern. Empty restores all values.
@@ -1139,7 +1080,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         }
         return [$form representationfilter]
     }
-
     proc RepresentationChoices {session args} {
         # List matches in the enabled representation dropdown without opening it.
         #
@@ -1147,7 +1087,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         Parse {dialog representationchoices} {List matching representations} {} $args
         return [[Active $session] representationchoices]
     }
-
     proc Remember {session args} {
         # Read or change the active form's Remember this choice checkbox.
         #  value - Optional boolean. Changes take effect only after successful acceptance.
@@ -1163,7 +1102,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         }
         return [$form remember]
     }
-
     proc Draft {session args} {
         # Read or replace the entire draft without submitting it.
         #  value - Entry text, one combobox value or a list of choice keys. Omit to query.
@@ -1179,7 +1117,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         }
         return [$form value]
     }
-
     proc Select {session args} {
         # Replace the selection with one choice.
         #  key - Literal key from `dialog choices`, such as a trace path or default.
@@ -1191,7 +1128,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         } $args]
         return [[Active $session] choose select [dict get $opts key]]
     }
-
     proc Toggle {session args} {
         # Toggle a choice. Adding a key in single-selection mode replaces the previous one.
         #  key - Literal key from `dialog choices`.
@@ -1203,7 +1139,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         } $args]
         return [[Active $session] choose toggle [dict get $opts key]]
     }
-
     proc SelectAll {session args} {
         # Select all visible choices on a multiple-selection form.
         #
@@ -1211,7 +1146,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         Parse {dialog selectall} {Select all visible choices in a multiple-selection dialog} {} $args
         return [[Active $session] choose selectall]
     }
-
     proc Clear {session args} {
         # Clear visible choices in multiple mode or clear a single selection.
         #
@@ -1219,7 +1153,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         Parse {dialog clear} {Clear the selection} {} $args
         return [[Active $session] choose clear]
     }
-
     proc Accept {session args} {
         # Submit the current draft through the OK callback.
         #
@@ -1228,7 +1161,6 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         Call [Active $session] Submit false
         return
     }
-
     proc Cancel {session args} {
         # Close the active application form without invoking the callback.
         #
@@ -1262,12 +1194,11 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         accept        Accept        interface
         hide          Hide          interface
     }
-
     proc Options {} {
         # Derive identical switches, validators and help for committed and draft edits.
         set class ::spicetracesurfer::gui::Session
         set fields [$class preferenceFields [$class preferenceSpec]]
-        set options {}
+        set options [list]
         foreach option [$class preferenceArguments $fields] key [dict keys $fields] {
             set help [dict get $fields $key label]
             if {$key eq {plotRenderer}} {
@@ -1277,17 +1208,15 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         }
         return $options
     }
-
     proc Window {session} {
         # Require an open dialog so a command cannot access a discarded draft.
         #  session - Owning session.
         set window [Call $session OpenPreferencesWindow]
         if {$window eq {}} {
-            error {Preferences window is closed. Use "prefs show" first.}
+            return -code error {Preferences window is closed. Use "prefs show" first.}
         }
         return $window
     }
-
     proc Get {session args} {
         # Read all preferences or one key.
         #  -key name - Preference name without a dash.
@@ -1304,7 +1233,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         }
         return [$session preferences]
     }
-
     proc Set {session args} {
         # Apply one or more session preferences.
         #  -opaqueResize boolean - Resize pane contents continuously while dragging a sash.
@@ -1353,11 +1281,10 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         # Returns: The complete preference dictionary after the update.
         set opts [Parse {prefs set} {Apply one or more session preferences} [Options] $args]
         if {![dict size $opts]} {
-            error {Supply at least one preference}
+            return -code error {Supply at least one preference}
         }
         return [$session preferences {*}[Switches $opts]]
     }
-
     proc Reset {session args} {
         # Restore the application defaults.
         #
@@ -1368,7 +1295,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         $session resetPreferences
         return [$session preferences]
     }
-
     proc Show {session args} {
         # Open the preferences window.
         #
@@ -1379,7 +1305,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         $session showPreferences
         return
     }
-
     proc Visible {session args} {
         # Check whether the preferences window is open without creating it.
         #
@@ -1387,7 +1312,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         Parse {prefs visible} {Check whether Preferences is open} {} $args
         return [expr {[Call $session OpenPreferencesWindow] ne {}}]
     }
-
     proc Pages {session args} {
         # List available preference pages without opening the window.
         #
@@ -1401,33 +1325,30 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         }
         return $names
     }
-
     proc Page {session args} {
         # Query or select a page in the open window.
         #  name - Optional page name from `prefs pages`.
         #
         # Synopsis: ?name?
         # Returns: The selected page name.
-        set opts [Parse {prefs page} {Query or select a preference page} [list \
-                [list name -optional -enum [Pages $session] -help {Page name}]] $args]
+        set opts [Parse {prefs page} {Query or select a preference page}\
+                          [list [list name -optional -enum [Pages $session] -help {Page name}]] $args]
         return [Call [Window $session] Page [dict getdef $opts name {}]]
     }
-
     proc Sections {session args} {
         # List the top tabs of a preference page without opening the window.
         #  page - Page name from prefs pages.
         #
         # Synopsis: page
         # Returns: Ordered section names, or an empty list for a flat page.
-        set opts [Parse {prefs sections} {List preference sections} [list \
-                [list page -enum [Pages $session] -help {Page name}]] $args]
+        set opts [Parse {prefs sections} {List preference sections}\
+                          [list [list page -enum [Pages $session] -help {Page name}]] $args]
         foreach {name title fields} [::spicetracesurfer::gui::Session preferenceSpec] {
             if {$name eq [dict get $opts page]} {
                 return [lmap {section label options} [dict getdef $fields sections {}] {set section}]
             }
         }
     }
-
     proc Section {session args} {
         # Query or select a section of the current preference page.
         #  name - Optional section name from prefs sections.
@@ -1439,7 +1360,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         } $args]
         return [Call [Window $session] Section [dict getdef $opts name {}]]
     }
-
     proc Draft {session args} {
         # Read or update the open dialog's draft using the switches accepted by `prefs set`.
         #  option - Preference switch such as `-theme`.
@@ -1455,14 +1375,13 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
             set key [string range $option 1 end]
             set values [Call [Window $session] Draft]
             if {![string match -* $option] || ![dict exists $values $key]} {
-                error "Unknown preference '$option'"
+                return -code error "Unknown preference '$option'"
             }
             return [dict get $values $key]
         }
         set opts [Parse {prefs draft} {Read all fields, query one switch or edit option/value pairs} [Options] $args]
         return [Call [Window $session] Draft $opts]
     }
-
     proc Filter {session args} {
         # Read or change one preference search without selecting a value or opening its dropdown.
         #  option - Choice field switch such as `-fontFamily` or `-theme`.
@@ -1476,7 +1395,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         } $args]
         return [Call [Window $session] FilterChoices $opts]
     }
-
     proc Choices {session args} {
         # List the current matches for a preference in the open window.
         #  option - Choice field switch such as `-fixedFontFamily`.
@@ -1489,7 +1407,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         dict set opts visible true
         return [Call [Window $session] FilterChoices $opts]
     }
-
     proc Defaults {session args} {
         # Restore defaults in the open draft, leaving committed preferences unchanged.
         #
@@ -1499,7 +1416,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         Call $window LoadDraft {}
         return [Call $window Draft]
     }
-
     proc Apply {session args} {
         # Commit the open draft through `prefs set` and keep the window open.
         #
@@ -1507,7 +1423,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         Parse {prefs apply} {Apply the draft and keep Preferences open} {} $args
         return [Call [Window $session] CommitDraft false]
     }
-
     proc Accept {session args} {
         # Commit the open draft through `prefs set` and close the window on success.
         #
@@ -1515,7 +1430,6 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         Parse {prefs accept} {Apply the draft and close Preferences} {} $args
         return [Call [Window $session] CommitDraft true]
     }
-
     proc Hide {session args} {
         # Cancel pending changes without reversing a previous Apply. Safe when already closed.
         #
@@ -1532,37 +1446,36 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
 namespace eval ::spicetracesurfer::gui::commands::console {
     namespace path [namespace parent]
     Register {
-        configure     Configure     configuration
-        text              Text                    query
-        clear             Clear                   interface
-        draft             Draft                   interface
-        cancel            Cancel                  interface
-        submit            Submit                  control
-        history           History                 query
-        recall            Recall                  interface
-        previous          Previous                interface
-        next              Next                    interface
-        searchhistory     Searchhistory           interface
-        namespace         Namespace               interface
-        load              Load                    control
-        save              Save                    control
-        saveas            Saveas                  interface
-        select            Select                  interface
-        copy              Copy                    interface
-        cut               Cut                     interface
-        paste             Paste                   interface
-        find              Find                    interface
-        error             ShowError               interface
-        packages          Packages                interface
-        about             About                   interface
-        inspect           Inspect                 interface
-        zoom              Zoom                    configuration
-        yview             YView                   interface
-        see               See                     interface
-        cursor            Cursor                  interface
-        complete          Complete                interface
+        configure         Configure     configuration
+        text              Text          query
+        clear             Clear         interface
+        draft             Draft         interface
+        cancel            Cancel        interface
+        submit            Submit        control
+        history           History       query
+        recall            Recall        interface
+        previous          Previous      interface
+        next              Next          interface
+        searchhistory     Searchhistory interface
+        namespace         Namespace     interface
+        load              Load          control
+        save              Save          control
+        saveas            Saveas        interface
+        select            Select        interface
+        copy              Copy          interface
+        cut               Cut           interface
+        paste             Paste         interface
+        find              Find          interface
+        error             ShowError     interface
+        packages          Packages      interface
+        about             About         interface
+        inspect           Inspect       interface
+        zoom              Zoom          configuration
+        yview             YView         interface
+        see               See           interface
+        cursor            Cursor        interface
+        complete          Complete      interface
     }
-
     proc YView {session args} {
         # Inspect or scroll the console viewport.
         #  operation - Optional moveto or scroll.
@@ -1579,7 +1492,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         $w yview {*}[ScrollArguments $opts]
         return [$w yview]
     }
-
     proc See {session args} {
         # Reveal a Tk text index without moving the insertion cursor.
         #  index - Text index, including insert or end.
@@ -1588,7 +1500,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         } $args]
         $::tkcon::PRIV(console) see [dict get $opts index]
     }
-
     proc Cursor {session args} {
         # Read or move the insertion point within the editable draft.
         #  index - Optional Tk text index. The draft begins at limit.
@@ -1608,7 +1519,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         }
         return [$w index insert]
     }
-
     proc Complete {session args} {
         # Apply TkCon completion at the insertion point and return the draft.
         #  kind - auto, command, variable or file.
@@ -1623,7 +1533,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         }
         return [$w get limit end-1c]
     }
-
     proc Namespace {session args} {
         # Read or switch to an existing absolute Tcl namespace.
         #  name - Absolute namespace name.
@@ -1635,13 +1544,12 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         if {[dict exists $opts name]} {
             set name [dict get $opts name]
             if {![string match ::* $name] || ![namespace exists $name]} {
-                error {Expected an existing absolute namespace}
+                return -code error {Expected an existing absolute namespace}
             }
             ::tkcon::Context namespace $name
         }
         return [lindex [::tkcon::Context] 1]
     }
-
     proc Load {session args} {
         # Source a trusted Tcl script in the current console context.
         #  file - Script path or omit to open the file picker.
@@ -1655,7 +1563,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         }
         return [::tkcon::Load]
     }
-
     proc Save {session args} {
         # Save a console transcript to a file.
         #  file - Destination file.
@@ -1676,7 +1583,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         ::tkcon::Save $file [dict get $opts type] {} $mode
         return $file
     }
-
     proc Saveas {session args} {
         # Choose a console transcript destination.
         #  -type value - Part of the transcript to save.
@@ -1688,7 +1594,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         ::tkcon::Save {} [dict get $opts type]
         return
     }
-
     proc Select {session args} {
         # Query or change the console text selection.
         #  first - Tk text index, all or none.
@@ -1712,35 +1617,31 @@ namespace eval ::spicetracesurfer::gui::commands::console {
                 set first 1.0
                 set last 1.0
             } else {
-                error {Expected all, none or two text indices}
+                return -code error {Expected all, none or two text indices}
             }
             $w tag remove sel 1.0 end
             $w tag add sel $first $last
         }
         return [$w tag ranges sel]
     }
-
     proc Copy {session args} {
         # Copy selected text.
         Parse {console copy} {Copy selected text} {} $args
         ::tkcon::Copy $::tkcon::PRIV(console)
         return
     }
-
     proc Cut {session args} {
         # Cut selected input or copy protected output.
         Parse {console cut} {Cut selected input or copy protected output} {} $args
         ::tkcon::Cut $::tkcon::PRIV(console)
         return
     }
-
     proc Paste {session args} {
         # Paste clipboard text using TkCon including multiline execution.
         Parse {console paste} {Paste clipboard text using TkCon including multiline execution} {} $args
         ::tkcon::Paste $::tkcon::PRIV(console)
         return
     }
-
     proc Find {session args} {
         # Highlight matches or open the Find dialog.
         #  text - Search text, empty clears matches.
@@ -1758,10 +1659,9 @@ namespace eval ::spicetracesurfer::gui::commands::console {
             ::tkcon::FindBox $w
             return
         }
-        return [::tkcon::Find $w [dict get $opts text] -case [expr {!![dict get $opts case]}] \
-                -regexp [expr {!![dict get $opts regexp]}]]
+        return [::tkcon::Find $w [dict get $opts text] -case [expr {!![dict get $opts case]}]\
+                        -regexp [expr {!![dict get $opts regexp]}]]
     }
-
     proc ShowError {session args} {
         # Show the last TkCon error details.
         Parse {console error} {Show the last TkCon error details} {} $args
@@ -1771,21 +1671,18 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         ::tkcon::tkcon error
         return
     }
-
     proc Packages {session args} {
         # Open the embedded package manager.
         Parse {console packages} {Open the embedded package manager} {} $args
         ::tkcon::InterpPkgs {} slave
         return
     }
-
     proc About {session args} {
         # Show TkCon version information.
         Parse {console about} {Show TkCon version information} {} $args
         ::tkcon::About
         return
     }
-
     proc Inspect {session args} {
         # Open the TkCon viewer for a procedure, variable or file.
         #  kind - Object kind.
@@ -1797,7 +1694,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         ::tkcon::edit -type [dict get $opts kind] -- [dict get $opts name]
         return
     }
-
     proc Zoom {session args} {
         # Read or adjust the local TkCon font size.
         #  size - Point size from 6 to 64 or in, out or reset.
@@ -1821,7 +1717,7 @@ namespace eval ::spicetracesurfer::gui::commands::console {
                 }
                 default {
                     if {![string is integer -strict $size] || $size < 6 || $size > 64} {
-                        error {Expected in, out, reset or a point size from 6 to 64}
+                        return -code error {Expected in, out, reset or a point size from 6 to 64}
                     }
                     ::tkcon::ResizeSet [expr {$size - [font configure $font -size]}]
                 }
@@ -1829,13 +1725,11 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         }
         return [font configure $font -size]
     }
-
     proc Text {session args} {
         # Return the complete transcript including pending input.
         Parse {console text} {Return the complete transcript including pending input} {} $args
         return [$::tkcon::PRIV(console) get 1.0 end-1c]
     }
-
     proc Clear {session args} {
         # Clear the transcript and retain pending input.
         Parse {console clear} {Clear the transcript and retain pending input} {} $args
@@ -1851,7 +1745,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         ::tkcon::Recall $w $input
         return
     }
-
     proc Draft {session args} {
         # Read or replace pending input without executing it.
         #  text - Literal input including newlines.
@@ -1866,13 +1759,11 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         }
         return [$w get limit end-1c]
     }
-
     proc Cancel {session args} {
         # Discard pending input.
         Parse {console cancel} {Discard pending input} {} $args
         ReplaceInput {}
     }
-
     proc Submit {session args} {
         # Submit pending input through TkCon in the active context.
         Parse {console submit} {Submit pending input through TkCon in the active context} {} $args
@@ -1882,13 +1773,12 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         }
         return
     }
-
     proc History {session args} {
         # Return retained command IDs and scripts in chronological order.
         Parse {console history} {Return retained command IDs and scripts in chronological order} {} $args
         set next [::tkcon::EvalSlave history nextid]
         set first [expr {max(1, $next - [::tkcon::EvalSlave history keep])}]
-        set result {}
+        set result [dict create]
         for {set id $first} {$id < $next} {incr id} {
             if {![catch {::tkcon::EvalSlave history event $id} script]} {
                 dict set result $id $script
@@ -1896,7 +1786,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         }
         return $result
     }
-
     proc Recall {session args} {
         # Recall a retained history entry into the input.
         #  id - Positive history ID.
@@ -1908,8 +1797,8 @@ namespace eval ::spicetracesurfer::gui::commands::console {
             {-execute= -type boolean -default false -help {Immediately submit as in the History menu}}
         } $args]
         set id [dict get $opts id]
-        if {$id < 1 || [catch {::tkcon::EvalSlave history event $id} script]} {
-            error "Unknown history ID '$id'"
+        if {($id < 1) || [catch {::tkcon::EvalSlave history event $id} script]} {
+            return -code error "Unknown history ID '$id'"
         }
         ReplaceInput $script
         set ::tkcon::PRIV(event) $id
@@ -1918,19 +1807,16 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         }
         return
     }
-
     proc Previous {session args} {
         # Recall the previous command.
         Parse {console previous} {Recall the previous command} {} $args
         return [Navigate -1]
     }
-
     proc Next {session args} {
         # Recall the next command or restore saved input.
         Parse {console next} {Recall the next command or restore saved input} {} $args
         return [Navigate 1]
     }
-
     proc Searchhistory {session args} {
         # Search history by literal substring and return matching input.
         #  text - Nonempty substring.
@@ -1943,7 +1829,7 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         } $args]
         set text [dict get $opts text]
         if {$text eq {}} {
-            error {Expected nonempty search text}
+            return -code error {Expected nonempty search text}
         }
         set step [expr {[dict get $opts direction] eq {previous} ? -1 : 1}]
         set entries [History $session]
@@ -1957,7 +1843,6 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         }
         return
     }
-
     proc ReplaceInput {text} {
         # Replace the editable suffix using the same highlighting as history recall.
         #  text - Literal command draft.
@@ -1971,14 +1856,12 @@ namespace eval ::spicetracesurfer::gui::commands::console {
         $w mark set insert end-1c
         return
     }
-
     proc Navigate {step} {
         # Return the command recalled by TkCon, preserving its saved draft.
         #  step - Signed history increment.
         ::tkcon::Event $step
         return [$::tkcon::PRIV(console) get limit end-1c]
     }
-
     proc Configure {session args} {
         # Query or edit the embedded console's Prefs menu settings.
         #  -bracehighlighting boolean - Highlight matching delimiters while typing.
@@ -2034,16 +1917,15 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         expanded      Expanded      query
         columns       Columns       configuration
         column        Column        configuration
-        autofit           AutoFit                 mutation
-        xview             XView                   interface
-        yview             YView                   interface
-        selectall         SelectAll               interface
-        invert            Invert                  interface
-        copy              Copy                    interface
-        draginfo          DragInfo                query
-        dragcancel        DragCancel              interface
+        autofit       AutoFit       mutation
+        xview         XView         interface
+        yview         YView         interface
+        selectall     SelectAll     interface
+        invert        Invert        interface
+        copy          Copy          interface
+        draginfo      DragInfo      query
+        dragcancel    DragCancel    interface
     }
-
     proc DragInfo {session args} {
         # Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle.
         #
@@ -2051,13 +1933,11 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Parse {data draginfo} {Inspect a pending or active tree drag} {} $args
         return [Call $session DragInfo]
     }
-
     proc DragCancel {session args} {
         # Cancel a pending press or drag and restore the tree cursor.
         Parse {data dragcancel} {Cancel a trace drag without adding a waveform} {} $args
         Call $session TraceDrag cancel
     }
-
     proc XView {session args} {
         # Read or scroll the data tree on the x axis.
         #  operation - Viewport operation.
@@ -2077,7 +1957,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         }
         return [$tree xview]
     }
-
     proc YView {session args} {
         # Read or scroll the data tree on the y axis.
         #  operation - Viewport operation.
@@ -2097,7 +1976,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         }
         return [$tree yview]
     }
-
     proc SelectAll {session args} {
         # Select all visible rows in the data tree.
         Parse {data selectall} {Select all visible rows in the data tree} {} $args
@@ -2105,7 +1983,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         ::ttk::treeview::SelectionSet $tree all
         return [Selection $tree]
     }
-
     proc Invert {session args} {
         # Invert selection among visible rows.
         Parse {data invert} {Invert selection among visible rows} {} $args
@@ -2113,7 +1990,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         ::ttk::treeview::SelectionSet $tree invert
         return [Selection $tree]
     }
-
     proc Copy {session args} {
         # Copy selected rows in visible column order using Tk clipboard formatting.
         Parse {data copy} {Copy selected rows in visible column order using Tk clipboard formatting} {} $args
@@ -2121,7 +1997,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         ::ttk::treeview::CopyToClipboard $tree
         return
     }
-
     proc AutoFit {session args} {
         # Size visible columns once using Tk's heading and row measurements.
         #  columns - Optional list of visible column names. Omit for all visible columns.
@@ -2137,11 +2012,11 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         set visible [Call $panel DisplayColumns]
         set columns [dict getdef $opts columns $visible]
         if {![llength $columns]} {
-            error {Expected at least one visible column}
+            return -code error {Expected at least one visible column}
         }
         foreach name $columns {
             if {$name ni $visible} {
-                error "Unknown or hidden column '$name'"
+                return -code error "Unknown or hidden column '$name'"
             }
         }
         set result {}
@@ -2156,7 +2031,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call $panel PositionEditor
         return $result
     }
-
     proc Columns {session args} {
         # Read or replace the visible tree columns in display order.
         #  order - Optional list starting with name followed by any subset of type, numtype, length and axis.
@@ -2164,11 +2038,11 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         # Synopsis: ?order?
         # Returns: The visible column names in order.
         set opts [Parse {data columns} {Read or set visible data tree columns} {
-            {order -optional -help {List starting with name, then any of type, numtype, length and axis in display order}}
+            {order -optional -help {List starting with name, then any of type, numtype, length and axis in display\
+                                            order}}
         } $args]
         return [Call [Widget $session dataPanel] DisplayColumns $opts]
     }
-
     proc Column {session args} {
         # Query or edit a data tree column, including a hidden one.
         #  column - Logical name from name, type, numtype, length or axis.
@@ -2193,13 +2067,12 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call [Widget $session dataPanel] ColumnSettings [dict get $opts column] [dict remove $opts column]
         return
     }
-
     proc Item {sources path} {
         # Resolve a literal tree path without reading waveform samples.
         #  sources - Current source index shared by all paths in this request.
         #  path - Source, optional RAW plot and optional trace.
         if {[llength $path] ni {1 2 3}} {
-            error {Expected a source, optional RAW plot and optional trace}
+            return -code error {Expected a source, optional RAW plot and optional trace}
         }
         lassign $path name child trace
         set source [Lookup $sources $name source]
@@ -2207,7 +2080,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
             return $source
         }
         set plots [$source getRawPlots]
-        if {![dict size $plots] && [llength $path] == 2} {
+        if {![dict size $plots] && ([llength $path] == 2)} {
             return [Lookup [$source getTraces] $child trace]
         }
         set plot [Lookup $plots $child {RAW plot}]
@@ -2216,13 +2089,11 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         }
         return [Lookup [$plot getTraces] $trace trace]
     }
-
     proc Selection {tree} {
         # Return selected paths in tree order, including rows under closed branches.
         #  tree - Data treeview widget.
         return [lmap row [$tree selection] {ItemPath $tree $row}]
     }
-
     proc ItemPath {tree row} {
         # Read the current names from the row and its parents.
         #  tree - Data treeview widget.
@@ -2234,7 +2105,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         }
         return $path
     }
-
     proc Branches {session op opts} {
         # Apply a fold request to the full tree or to one branch.
         set tree [Widget $session dataPanel]
@@ -2258,7 +2128,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call $tree SyncFoldButton
         return
     }
-
     proc List {session args} {
         # List registered sources in opening order.
         #
@@ -2268,7 +2137,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Parse {data list} {List registered sources in opening order} {} $args
         return [dict keys [Sources $session]]
     }
-
     proc Browse {session args} {
         # Choose a file and submit the selected path to `data open`.
         #  -type type - Reader and chooser filter, raw (default) or csv.
@@ -2284,17 +2152,15 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         set type [dict get $opts type]
         return [Call $session OpenFileDialog $type [Dialect $type $opts]]
     }
-
     proc Dialect {type opts} {
         # Validate an explicit dialect against the effective reader before opening a picker or file.
         #  type - Resolved reader.
         #  opts - Parsed options.
-        if {$type ne {raw} && [dict exists $opts dialect]} {
-            error {-dialect is only valid for RAW files}
+        if {($type ne {raw}) && [dict exists $opts dialect]} {
+            return -code error {-dialect is only valid for RAW files}
         }
         return [dict getdef $opts dialect {}]
     }
-
     proc Open {session args} {
         # Open a file or select its existing source and return the source name.
         #  path - File to read.
@@ -2318,7 +2184,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         set source [Call $session OpenFileSource $file $type [Dialect $type $opts]]
         return [$source configure -name]
     }
-
     proc Info {session args} {
         # Read source properties.
         #  source - Source name.
@@ -2343,7 +2208,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         dict set result renameEnabled [$session sourceRenameEnabled $owner]
         return $result
     }
-
     proc EditName {session args} {
         # Open the source name editor. Acceptance uses the normal `data rename` recording path.
         #  source - Source name.
@@ -2356,7 +2220,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call $session EditName [Owner $session $opts]
         return
     }
-
     proc Rename {session args} {
         # Rename a source and refresh plotted labels.
         #  source - Current source name.
@@ -2375,7 +2238,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call $session CommitSourceName $owner [dict get $opts name]
         return [$owner configure -name]
     }
-
     proc Reload {session args} {
         # Reread an open RAW or CSV file and refresh the tree and dependent waveforms.
         #  source - Current display name of the file source.
@@ -2392,7 +2254,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call $session ReloadFileSource [Owner $session $opts]
         return
     }
-
     proc Remove {session args} {
         # Remove a file source and its plotted waveforms from this session.
         #  source - Current display name of a RAW or CSV source opened by this session.
@@ -2409,7 +2270,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call $session RemoveFileSource [Owner $session $opts]
         return
     }
-
     proc Select {session args} {
         # Change tree selection without moving item focus or opening branches.
         #  paths - List of tree paths. Wrap even a single path in a list.
@@ -2422,7 +2282,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
             {-mode= -enum {replace add toggle} -default replace -help {Selection mode}}
         } $args]
         set sources [Sources $session]
-        set rows {}
+        set rows [dict create]
         foreach path [dict get $opts paths] {
             dict set rows [Item $sources $path] 1
         }
@@ -2434,7 +2294,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         $tree selection $mode [dict keys $rows]
         return [Selection $tree]
     }
-
     proc Selected {session args} {
         # Inspect the data tree selection.
         #
@@ -2442,7 +2301,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Parse {data selected} {List selected data tree paths} {} $args
         return [Selection [[Widget $session dataPanel] subwidget treeview]]
     }
-
     proc Clear {session args} {
         # Clear tree selection while preserving item focus.
         #
@@ -2451,7 +2309,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         [Widget $session dataPanel] treeview selection set {}
         return
     }
-
     proc Focus {session args} {
         # Query or set the tree focus item without taking keyboard focus.
         #  path - Optional source, RAW plot or trace path.
@@ -2467,7 +2324,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         }
         return [ItemPath $tree [$tree focus]]
     }
-
     proc Activate {session args} {
         # Reveal Data and give the tree keyboard focus, preserving its selection.
         #  path - Optional source, RAW plot or trace path to reveal and focus.
@@ -2487,7 +2343,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call $session RevealData $row true
         return
     }
-
     proc HasFocus {session args} {
         # Check whether the tree itself has keyboard focus, excluding the inline name editor.
         #
@@ -2496,7 +2351,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         set tree [[Widget $session dataPanel] subwidget treeview]
         return [expr {[focus -displayof $tree] eq $tree}]
     }
-
     proc See {session args} {
         # Reveal Data, open ancestors and scroll to a row without selecting it.
         #  path - Source, RAW plot or trace path.
@@ -2510,7 +2364,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call $session RevealData $row false
         return
     }
-
     proc Expanded {session args} {
         # Read the tree item's open flag without revealing it.
         #  path - Source, RAW plot or trace path.
@@ -2523,7 +2376,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         set row [Item [Sources $session] [dict get $opts path]]
         return [expr {!![[Widget $session dataPanel] treeview item $row -open]}]
     }
-
     proc Expand {session args} {
         # Expand all branches or one source or RAW plot.
         #  -path path - Tcl list containing a source name and optionally a RAW plot name.
@@ -2541,7 +2393,6 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         } $args]
         Branches $session expand $opts
     }
-
     proc Collapse {session args} {
         # Collapse all branches or one source or RAW plot.
         #  -path path - Tcl list containing a source name and optionally a RAW plot name.
@@ -2567,7 +2418,6 @@ namespace eval ::spicetracesurfer::gui::commands::rawplot {
         list          List          query
         info          Info          query
     }
-
     proc List {session args} {
         # List RAW plots in a source.
         #  source - Source name.
@@ -2582,7 +2432,6 @@ namespace eval ::spicetracesurfer::gui::commands::rawplot {
         set owner [Owner $session $opts]
         return [dict keys [$owner getRawPlots]]
     }
-
     proc Info {session args} {
         # Read RAW plot metadata.
         #  source - Source name.
@@ -2609,7 +2458,6 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         rename        Rename        mutation
         remove        Remove        mutation
     }
-
     proc List {session args} {
         # List trace names in a source or RAW plot.
         #  source - Source name.
@@ -2625,7 +2473,6 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         } $args]
         return [dict keys [[Owner $session $opts] getTraces]]
     }
-
     proc Info {session args} {
         # Read trace metadata without loading samples.
         #  path - Tcl list of source and trace names, with the RAW plot name between them for RAW files.
@@ -2653,7 +2500,6 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         dict set result axisoverride [TracePath [$trace configure -axisoverride]]
         return $result
     }
-
     proc EditName {session args} {
         # Open the calculated trace name editor. Acceptance uses the normal `trace rename` recording path.
         #  path - Calculated trace path.
@@ -2666,7 +2512,6 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         Call $session EditName [ResolveTrace $session [dict get $opts path]]
         return
     }
-
     proc Rename {session args} {
         # Rename a calculation trace in place and refresh plotted labels and axis paths.
         #  path - Tcl list containing the calculation source and current result name.
@@ -2684,7 +2529,6 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         } $args]
         return [Call $session RenameCalculation [ResolveTrace $session [dict get $opts path]] [dict get $opts name]]
     }
-
     proc Remove {session args} {
         # Delete a calculation trace, its vector and its plotted waveforms.
         #  path - Tcl list containing the calculation source and local result name.
@@ -2704,7 +2548,6 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         Call $session RemoveCalculation [ResolveTrace $session [dict get $opts path]]
         return
     }
-
     proc EditAxis {session args} {
         # Open the trace axis chooser. Acceptance submits `trace axis`.
         #  path - List of source, optional RAW plot and trace name.
@@ -2717,7 +2560,6 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         Call $session EditAxis [ResolveTrace $session [dict get $opts path]]
         return
     }
-
     proc Axis {session args} {
         # Change a trace's display axis and update its existing waveforms.
         #  path - Tcl list of source, optional RAW plot and trace name.
@@ -2766,7 +2608,6 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         move          Move          mutation
         layout        Layout        query
     }
-
     proc List {session args} {
         # List tab titles in display order.
         #
@@ -2774,7 +2615,6 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         Parse {tab list} {List tab titles in display order} {} $args
         return [dict keys [Tabs [PlotLayout $session]]]
     }
-
     proc Current {session args} {
         # Return the selected tab title.
         #
@@ -2787,7 +2627,6 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         }
         return [$manager tabtitle $page]
     }
-
     proc Add {session args} {
         # Create and select a tab with a Cartesian plot and return its title.
         #
@@ -2798,7 +2637,6 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         set page [Call [Widget $session plotsPanel] AddTabButton]
         return [[PlotLayout $session] tabtitle $page]
     }
-
     proc Select {session args} {
         # Select a tab.
         #  tab - Tab title.
@@ -2815,7 +2653,6 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         $manager selecttab $page
         return
     }
-
     proc Remove {session args} {
         # Delete a tab and its panes.
         #  tab - Tab title.
@@ -2835,7 +2672,6 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         $manager deletetab $page
         return
     }
-
     proc Info {session args} {
         # Read tab properties.
         #  tab - Tab title.
@@ -2855,7 +2691,6 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         }]
         return [dict create title $tab selected [expr {[$manager selecttab] eq $page}] plots $titles]
     }
-
     proc EditName {session args} {
         # Open the tab name editor. Acceptance uses the normal `tab rename` recording path.
         #  tab - Visible tab title.
@@ -2870,7 +2705,6 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         Call [Widget $session dataPanel] CloseEditor
         return
     }
-
     proc Rename {session args} {
         # Rename a tab.
         #  tab - Tab title.
@@ -2893,12 +2727,11 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
             Call [Widget $session plotsPanel] CheckTitle tab $name
             $manager tabtitle $page $name
             if {[$manager tabtitle $page] ne $name} {
-                error {Enter a unique nonblank tab title}
+                return -code error {Enter a unique nonblank tab title}
             }
         }
         return $name
     }
-
     proc Move {session args} {
         # Reorder a tab.
         #  tab - Tab title.
@@ -2921,7 +2754,6 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         $manager movetab $page -[dict get $opts side] [Lookup $tabs [dict get $opts target] tab]
         return
     }
-
     proc Layout {session args} {
         # Read a tab hierarchy and split proportions.
         #  tab - Tab title.
@@ -2940,7 +2772,7 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         set page [Lookup $tabs $tab tab]
         set root [$manager root $page]
         if {$root eq {}} {
-            return {}
+            return
         }
         return [LayoutTree $manager [$manager tree $root]]
     }
@@ -2949,12 +2781,10 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
 # The panel and plot ensembles bind the layout kind in their command prefixes.
 namespace eval ::spicetracesurfer::gui::commands::pane {
     namespace path [namespace parent]
-
     proc Subject {group {options {}}} {
         # Use the public group name for the leading title argument.
         return [linsert $options 0 [list $group -help "Visible $group title"]]
     }
-
     proc Resolve {session group opts} {
         # Resolve both the reference pane and the set of possible destinations.
         if {$group eq {panel}} {
@@ -2968,7 +2798,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         set record [Lookup $records $title $group]
         return [list $manager [dict get $record id] [dict get $record state] $records $title]
     }
-
     proc FloatingWindow {session group opts} {
         # Resolve a fresh floating token and guard against targeting a docked pane's parent.
         #  session - Owning session.
@@ -2980,7 +2809,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         }
         return [dict get [$manager floating $id] frame]
     }
-
     proc Geometry {group session args} {
         # Read or request the geometry of a floating pane.
         #  pane - Title of a floating panel or plot.
@@ -2993,7 +2821,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         }] $args]
         return [WindowGeometry [FloatingWindow $session $group $opts] $opts]
     }
-
     proc State {group session args} {
         # Read or request the window state of a floating pane. Use `info` to query docking.
         #  pane - Title of a floating panel or plot.
@@ -3006,7 +2833,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         }] $args]
         return [Call $session WindowState [FloatingWindow $session $group $opts] [dict getdef $opts state {}]]
     }
-
     proc Focused {group session args} {
         # Find the pane containing live keyboard focus, including its header and descendants.
         #
@@ -3025,9 +2851,8 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
                 return [$manager header $id -title]
             }
         }
-        return {}
+        return
     }
-
     proc Focus {group session args} {
         # Focus a visible pane.
         #  pane - Title of the pane in this layout.
@@ -3040,22 +2865,21 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         set opts [Parse [list $group focus] {Focus a visible pane} [Subject $group] $args]
         lassign [Resolve $session $group $opts] manager id state
         if {$state eq {hidden}} {
-            error {Show the pane before focusing it}
+            return -code error {Show the pane before focusing it}
         }
-        if {$group eq {plot} && $state eq {docked} &&
-                [[Widget $session topLayout] state [winfo parent [Widget $session plotsPanel]]] eq {hidden}} {
-            error {Show the Plots panel before focusing a docked plot}
+        if {($group eq {plot}) && ($state eq {docked}) &&\
+                ([[Widget $session topLayout] state [winfo parent [Widget $session plotsPanel]]] eq {hidden})} {
+            return -code error {Show the Plots panel before focusing a docked plot}
         }
         Call $session CheckFocusRequest
         set page [$manager tab $id]
-        if {$state eq {docked} && $page ne {}} {
+        if {($state eq {docked}) && ($page ne {})} {
             $manager selecttab $page
         }
         set frame [$manager frame $id]
         Call $session FocusWidget $frame
         return
     }
-
     proc Hide {group session args} {
         # Hide a pane.
         #  pane - Title of the pane in this layout.
@@ -3072,7 +2896,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         }
         return
     }
-
     proc Show {group session args} {
         # Restore a hidden pane.
         #  pane - Title of the pane in this layout.
@@ -3088,7 +2911,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         }
         return
     }
-
     proc Undock {group session args} {
         # Float a pane in a separate window.
         #  pane - Title of the pane in this layout.
@@ -3106,7 +2928,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         $manager undock $id {*}[Switches [dict remove $opts $group]]
         return
     }
-
     proc Dock {group session args} {
         # Dock at the remembered location or beside another pane.
         #  pane - Title of the pane in this layout.
@@ -3127,20 +2948,19 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         }] $args]
         lassign [Resolve $session $group $opts] manager id state records title
         if {$state ne {floating}} {
-            error {Only floating panes can be docked}
+            return -code error {Only floating panes can be docked}
         }
         if {[dict exists $opts relative]} {
             set target [Docked $records [dict get $opts relative]]
             set target [Ancestor $manager $target [dict getdef $opts level 0]]
             $manager dock $id -[dict getdef $opts side right] $target
         } elseif {[dict exists $opts side] || [dict exists $opts level]} {
-            error {Supply -relative for an explicit destination}
+            return -code error {Supply -relative for an explicit destination}
         } else {
             $manager dock $id
         }
         return
     }
-
     proc Lock {group session args} {
         # Change pane locking.
         #  pane - Title of the pane in this layout.
@@ -3164,7 +2984,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         }
         return
     }
-
     proc Swap {group session args} {
         # Exchange two docked panes.
         #  pane - Title of the pane in this layout.
@@ -3183,7 +3002,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         $manager swap $id $other
         return
     }
-
     proc Move {group session args} {
         # Move a docked pane.
         #  pane - Title of the pane in this layout.
@@ -3208,7 +3026,6 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         $manager move $id -[dict get $opts side] [Ancestor $manager $other [dict get $opts level]]
         return
     }
-
     proc Proportions {group session args} {
         # Read or set the enclosing split proportions.
         #  pane - Title of the pane in this layout.
@@ -3253,7 +3070,6 @@ namespace eval ::spicetracesurfer::gui::commands::panel {
         layout        Layout                                                        query
         list          List                                                          query
     }
-
     proc Info {session args} {
         # Read the state and placement of a main panel.
         #  panel - Visible panel title.
@@ -3267,7 +3083,6 @@ namespace eval ::spicetracesurfer::gui::commands::panel {
         set title [dict get $opts panel]
         return [PaneInfo $manager $title [Lookup [Panels $session $manager] $title panel]]
     }
-
     proc Layout {session args} {
         # Read the hierarchy and proportions of the main panels.
         #
@@ -3279,7 +3094,6 @@ namespace eval ::spicetracesurfer::gui::commands::panel {
         set manager [Widget $session topLayout]
         return [LayoutTree $manager [$manager tree]]
     }
-
     proc List {session args} {
         # List main panel titles.
         #
@@ -3316,13 +3130,12 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         reset         Reset                                                        mutation
         exportdialog  ExportDialog                                                 interface
         export        Export                                                       control
-        exportinfo        ExportInfo              query
-        exportdraft       ExportDraft             interface
-        exportreset       ExportReset             interface
-        exportcancel      ExportCancel            interface
-        exportaccept      ExportAccept            control
+        exportinfo    ExportInfo                                                   query
+        exportdraft   ExportDraft                                                  interface
+        exportreset   ExportReset                                                  interface
+        exportcancel  ExportCancel                                                 interface
+        exportaccept  ExportAccept                                                 control
     }
-
     proc ExportInfo {session args} {
         # Return format and draft or empty if the vector export dialog is closed.
         #  plot - Plot title.
@@ -3332,7 +3145,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set toolbar [dict get [Graph $session $opts] path]
         return [$toolbar exportform info]
     }
-
     proc ExportDraft {session args} {
         # Read or edit the open vector export form.
         #  plot - Plot title.
@@ -3349,7 +3161,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         }
         return [$toolbar exportform draft]
     }
-
     proc ExportReset {session args} {
         # Reset the open export draft from current graph settings.
         #  plot - Plot title.
@@ -3359,7 +3170,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set toolbar [dict get [Graph $session $opts] path]
         return [$toolbar exportform reset]
     }
-
     proc ExportCancel {session args} {
         # Dismiss the vector export form without applying its draft.
         #  plot - Plot title.
@@ -3369,7 +3179,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set toolbar [dict get [Graph $session $opts] path]
         return [$toolbar exportform cancel]
     }
-
     proc ExportAccept {session args} {
         # Write the draft and dismiss the form after success.
         #  plot - Plot title.
@@ -3386,7 +3195,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         }
         return [$toolbar exportform accept]
     }
-
     proc Info {session args} {
         # Read placement, configured preferences and current RBC display values.
         #  plot - Visible plot title.
@@ -3422,10 +3230,10 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         if {[$w configure -type] eq {graph}} {
             set result [dict merge $result [Properties $w {trackresize trackscroll tracklegendposition}]]
         }
-        return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend
-                                                  renderer plotgrid legendposition legendrows tracklegendmode tracelabelformat}] [$w rendering]]
+        return [dict merge $result [Properties $w {type inheritpreferences showplottitles showplotlegend\
+                                                           renderer plotgrid legendposition legendrows tracklegendmode\
+                                                           tracelabelformat}] [$w rendering]]
     }
-
     proc Remove {session args} {
         # Delete a plot and its waveforms.
         #  plot - Visible plot title.
@@ -3442,7 +3250,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         $manager remove [dict get [Graph $session $opts] id]
         return
     }
-
     proc List {session args} {
         # List plots in tab order followed by floating and hidden plots.
         #  -tab title - Restrict to plots docked on this tab.
@@ -3463,7 +3270,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         if {[dict exists $opts tab]} {
             set page [Lookup [Tabs $manager] [dict get $opts tab] tab]
         }
-        set titles {}
+        set titles [list]
         dict for {title record} $records {
             if {[info exists page] && [dict getdef $record tab {}] ne $page} {
                 continue
@@ -3475,7 +3282,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         }
         return $titles
     }
-
     proc Add {session args} {
         # Create a plot beside a docked plot or an enclosing group.
         #  -type type - Graph type. Choose from `graph`, `polar`, `smith`. Defaults to `graph`.
@@ -3504,7 +3310,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         set records [Graphs $panel]
         return [AddPlot $panel $manager $records $opts]
     }
-
     proc EditName {session args} {
         # Open the plot name editor. Acceptance uses the normal `plot rename` recording path.
         #  plot - Plot title with a visible docked or floating header.
@@ -3519,7 +3324,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         Call [Widget $session dataPanel] CloseEditor
         return
     }
-
     proc Rename {session args} {
         # Rename a plot.
         #  plot - Plot title.
@@ -3541,12 +3345,11 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             Call [Widget $session plotsPanel] CheckTitle plot $name
             $manager header $id -title $name
             if {[$manager header $id -title] ne $name} {
-                error {Enter a unique nonblank plot title}
+                return -code error {Enter a unique nonblank plot title}
             }
         }
         return $name
     }
-
     proc Configure {session args} {
         # Read local graph settings or edit them to disable inheritance.
         #  plot - Plot title.
@@ -3583,7 +3386,8 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {plot -help {Plot title}}
             {-showplottitles= -type boolean -help {Display plot title}}
             {-showplotlegend= -type boolean -help {Display legend}}
-            {-legendposition= -enum {left right top bottom nw n ne w center e sw s se} -help {Margin or polar/Smith inside anchor}}
+            {-legendposition= -enum {left right top bottom nw n ne w center e sw s se}\
+                     -help {Margin or polar/Smith inside anchor}}
             {-legendrows= -type integer -validate {$arg >= 0 && $arg <= 10000}
              -help {Top/bottom legend rows, 0 automatic, 1 horizontal}}
             {-plotgrid= -enum {on off default} -help {Grid visibility}}
@@ -3598,38 +3402,40 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {-datacoordinates= -enum {cartesian polar} -help {Polar or Smith default for real pairs}}
             {-tracelabelformat= -enum {short plot full} -help {Waveform label format}}
         }
-        lappend spec [list -renderer= -enum [::spicetracesurfer::gui::PlotPreferences renderers] -help {Screen renderer}]
+        lappend spec [list -renderer= -enum [::spicetracesurfer::gui::PlotPreferences renderers]\
+                              -help {Screen renderer}]
         lassign [ParseConfiguration $session {plot configure}\
-                {Read or edit local graph settings. Editing disables inheritance} $spec $args] query opts
+                         {Read or edit local graph settings. Editing disables inheritance} $spec $args] query opts
         if {$query} {
             return $opts
         }
         set w [dict get [Graph $session $opts] window]
         dict unset opts plot
-        if {[dict exists $opts legendposition] && [dict get $opts legendposition] ni
-                [::spicetracesurfer::gui::PlotPreferences legendPositions [$w configure -type]]} {
-            error {Inside legend positions require a polar plot or Smith chart}
+        if {[dict exists $opts legendposition] && ([dict get $opts legendposition] ni\
+                                                           [::spicetracesurfer::gui::PlotPreferences legendPositions\
+                                                                    [$w configure -type]])} {
+            return -code error {Inside legend positions require a polar plot or Smith chart}
         }
-        if {[$w configure -type] ne {graph} && [dict exists $opts tracklegendposition]} {
-            error {Track legend positions require a Cartesian graph}
+        if {([$w configure -type] ne {graph}) && [dict exists $opts tracklegendposition]} {
+            return -code error {Track legend positions require a Cartesian graph}
         }
-        if {[$w configure -type] ne {graph} && ([dict exists $opts trackresize] || [dict exists $opts trackscroll])} {
-            error {Track resizing and scrolling require a Cartesian graph}
+        if {([$w configure -type] ne {graph}) && ([dict exists $opts trackresize] || [dict exists $opts trackscroll])} {
+            return -code error {Track resizing and scrolling require a Cartesian graph}
         }
-        if {[$w configure -type] ne {smith} && ([dict exists $opts smithgrid] ||
-                [dict exists $opts cdataformat] || [dict exists $opts z0])} {
-            error {Smith grid, complex input and reference impedance require a Smith chart}
+        if {([$w configure -type] ne {smith}) && ([dict exists $opts smithgrid] ||\
+                                                          [dict exists $opts cdataformat] || [dict exists $opts z0])} {
+            return -code error {Smith grid, complex input and reference impedance require a Smith chart}
         }
-        if {([dict exists $opts datacoordinates] || [dict exists $opts angleunits]) && [$w configure -type] ni {polar smith}} {
-            error {Coordinate mode and angle units require a polar plot or Smith chart}
+        if {([dict exists $opts datacoordinates] || [dict exists $opts angleunits]) &&\
+                    ([$w configure -type] ni {polar smith})} {
+            return -code error {Coordinate mode and angle units require a polar plot or Smith chart}
         }
         if {![dict size $opts]} {
-            error {Supply at least one plot option}
+            return -code error {Supply at least one plot option}
         }
         $w configure {*}[Switches $opts]
         return
     }
-
     proc Inherit {session args} {
         # Enable or disable following session preferences.
         #  plot - Plot title.
@@ -3648,7 +3454,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         $w configure -inheritpreferences [dict get $opts enabled]
         return
     }
-
     proc Reset {session args} {
         # Apply current defaults once.
         #  plot - Plot title.
@@ -3665,7 +3470,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         $w resetPreferences
         return
     }
-
     proc ExportDialog {session args} {
         # Open the corresponding plot export dialog and wait for it to close.
         #  plot - Plot title.
@@ -3689,7 +3493,6 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         }
         return
     }
-
     proc Export {session args} {
         # Save the plot using its current export settings.
         #  plot - Plot title.
@@ -3738,7 +3541,7 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         switch -- $format {
             .png {
                 if {[llength $options]} {
-                    error {PNG snapshots use the current graph dimensions and appearance}
+                    return -code error {PNG snapshots use the current graph dimensions and appearance}
                 }
                 set image [image create photo]
                 try {
@@ -3748,14 +3551,16 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
                     image delete $image
                 }
             }
-            .ps - .eps {
+            .ps -
+            .eps {
                 $w graph postscript output $file {*}$options
             }
-            .svg - .pdf {
+            .svg -
+            .pdf {
                 $w graph [string range $format 1 end] output $file {*}$options
             }
             default {
-                error {Expected .png, .ps, .eps, .svg or .pdf}
+                return -code error {Expected .png, .ps, .eps, .svg or .pdf}
             }
         }
         return $file
@@ -3776,7 +3581,6 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         identify      Identify      query
         separator     Separator     query
     }
-
     proc Identify {session args} {
         # Return the track at graph-local pixels, including data within the resize handle.
         #  plot - Cartesian plot title.
@@ -3796,7 +3600,6 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         }
         return [$w graph track identify [expr {[$w graph cget -invertxy] ? $x : $y}]]
     }
-
     proc Separator {session args} {
         # Identify the track preceding a divider or its extended resize handle.
         #  plot - Cartesian plot title.
@@ -3811,15 +3614,13 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         Order $w
         return [$w graph track separator [dict get $opts x] [dict get $opts y]]
     }
-
     proc Order {w} {
         # Require a Cartesian graph before using any track operations.
         if {[$w configure -type] ne {graph}} {
-            error {Tracks require a graph}
+            return -code error {Tracks require a graph}
         }
         return [$w graph track order]
     }
-
     proc List {session args} {
         # List track names.
         #  plot - Plot title.
@@ -3833,7 +3634,6 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         } $args]
         return [Order [dict get [Graph $session $opts] window]]
     }
-
     proc Info {session args} {
         # Read track properties.
         #  plot - Plot title.
@@ -3852,15 +3652,14 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         set order [Order $w]
         set track [dict get $opts track]
         if {$track ni $order} {
-            error "Unknown track '$track'"
+            return -code error "Unknown track '$track'"
         }
         return [dict create name $track {*}[Call $w TrackAppearance $track]\
-                weight [$w graph track cget $track -weight]\
-                height [$w graph track cget $track -height] minheight [$w graph track cget $track -minheight]\
-                yaxes [lmap id [$w graph track cget $track -yaxes] {$w axisName $id}]\
-                y2axes [lmap id [$w graph track cget $track -y2axes] {$w axisName $id}]]
+                        weight [$w graph track cget $track -weight]\
+                        height [$w graph track cget $track -height] minheight [$w graph track cget $track -minheight]\
+                        yaxes [lmap id [$w graph track cget $track -yaxes] {$w axisName $id}]\
+                        y2axes [lmap id [$w graph track cget $track -y2axes] {$w axisName $id}]]
     }
-
     proc Configure {session args} {
         # Read or edit track size, grid and local legend without changing plot inheritance.
         #  plot - Cartesian graph title.
@@ -3898,7 +3697,6 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         Call $w ConfigureTrack [dict get $opts track] [Switches [dict remove $opts plot track]]
         return
     }
-
     proc Bbox {session args} {
         # Read the visible part of a track in widget coordinates.
         #  plot - Cartesian graph title.
@@ -3913,7 +3711,6 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         Order $w
         return [$w graph track bbox [dict get $opts track]]
     }
-
     proc Sashpos {session args} {
         # Read or move the separator following a track. Recording captures the resulting sizes.
         #  plot - Cartesian graph title.
@@ -3935,7 +3732,6 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         }
         return $result
     }
-
     proc View {session args} {
         # Inspect or scroll the track stack without changing data ranges or navigation history.
         #  plot - Cartesian graph title.
@@ -3955,7 +3751,6 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         Order $w
         return [Call $w TrackView {*}[ScrollArguments $opts]]
     }
-
     proc Add {session args} {
         # Add a track and return its name.
         #  plot - Cartesian graph title.
@@ -3974,12 +3769,11 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         set w [dict get [Graph $session $opts] window]
         set order [Order $w]
         set anchor [dict get $opts relative]
-        if {$anchor ne {} && $anchor ni $order} {
-            error "Unknown track '$anchor'"
+        if {($anchor ne {}) && ($anchor ni $order)} {
+            return -code error "Unknown track '$anchor'"
         }
         return [$w addTrack $anchor [dict get $opts side]]
     }
-
     proc Remove {session args} {
         # Remove a track and its plotted waveforms.
         #  plot - Cartesian graph title.
@@ -3998,10 +3792,10 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         set order [Order $w]
         set track [dict get $opts track]
         if {$track ni $order} {
-            error "Unknown track '$track'"
+            return -code error "Unknown track '$track'"
         }
         if {![Call $w CanRemoveTrack $track]} {
-            error {The last or a protected track cannot be removed}
+            return -code error {The last or a protected track cannot be removed}
         }
         $w removeTrack $track
         return
@@ -4031,9 +3825,8 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         clear         Clear         mutation
         select        Select        mutation
         remove        Remove        mutation
-        identify          Identify                query
+        identify      Identify      query
     }
-
     proc Destination {session opts} {
         # Validate all Y traces and resolve the current plot and track for both insertion paths.
         #  session - Owning application session.
@@ -4043,9 +3836,9 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
             set paths [list $paths]
         }
         if {![llength $paths]} {
-            error {Supply at least one trace path}
+            return -code error {Supply at least one trace path}
         }
-        set traces {}
+        set traces [list]
         foreach path $paths {
             set trace [ResolveTrace $session $path]
             if {[$trace configure -stale]} {
@@ -4056,12 +3849,11 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         set record [Graph $session $opts]
         set tracks [dict getdef $record tracks {}]
         set track [dict getdef $opts track [lindex $tracks 0]]
-        if {[dict exists $opts track] && $track ni $tracks} {
-            error "Unknown track '$track'"
+        if {[dict exists $opts track] && ($track ni $tracks)} {
+            return -code error "Unknown track '$track'"
         }
         return [list $traces [dict get $record window] $track]
     }
-
     proc AddDialog {session args} {
         # Choose an independent X vector for one insertion. Acceptance submits waveform add.
         #  plot - Destination plot title.
@@ -4080,12 +3872,11 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         lassign [Destination $session $opts] traces window track
         set lengths [lsort -unique [lmap trace $traces {$trace configure -length}]]
         if {[llength $lengths] > 1} {
-            error {A shared X vector requires traces of equal length}
+            return -code error {A shared X vector requires traces of equal length}
         }
         Call $session EditAxis [lindex $traces 0] $window $track $traces
         return
     }
-
     proc Add {session args} {
         # Plot a trace and return its waveform name or the magnitude and phase pair.
         #  plot - Plot title.
@@ -4095,11 +3886,10 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         #  -xvector path - Independent X trace, also used for the parameter of complex polar and Smith data.
         #  -representation mode - real (default), imag, mag or ph for a complex X vector.
         #
-        # By default uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y axes
-        # by quantity and representation. Omitting -track selects the first track in display order.
-        # All Cartesian waveforms use automatic display decimation. The original samples remain available.
-        # Use `waveform info` to query its path in xdata. A stale result, incompatible axis or invalid
-        # track raises an error. The `followTrace`
+        # By default uses the associated trace for X and the selected trace for Y. The plot assigns shared X and local Y
+        # axes by quantity and representation. Omitting -track selects the first track in display order.  All Cartesian
+        # waveforms use automatic display decimation. The original samples remain available.  Use `waveform info` to
+        # query its path in xdata. A stale result, incompatible axis or invalid track raises an error. The `followTrace`
         # preference reveals a docked destination and leaves keyboard focus in the console when typing there.
         #
         # ```tcl
@@ -4128,27 +3918,26 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
             if {[$x configure -numtype] eq {complex}} {
                 set operation [dict getdef $opts representation real]
             } elseif {[dict exists $opts representation]} {
-                error {-representation requires a complex X vector}
+                return -code error {-representation requires a complex X vector}
             }
             foreach trace $traces {
                 set status [$trace axisStatus $x $operation]
                 if {$status ne {valid}} {
-                    error "Incompatible X vector ($status)"
+                    return -code error "Incompatible X vector ($status)"
                 }
             }
             return [Call $session PlotTraces $traces $window $track $x $operation]
         }
         if {[dict exists $opts representation]} {
-            error {-representation requires -xvector}
+            return -code error {-representation requires -xvector}
         }
         foreach trace $traces {
             if {[$trace configure -axis] eq {}} {
-                error {This trace has no associated axis}
+                return -code error {This trace has no associated axis}
             }
         }
         return [Call $session PlotTraces $traces $window $track]
     }
-
     proc Move {session args} {
         # Move waveforms within a Cartesian graph. Only local Y mappings are reassigned.
         #  plot - Destination and source plot title.
@@ -4165,7 +3954,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         set w [dict get [Graph $session $opts] window]
         return [Call $w MoveWaveformsToTrack [Waveforms $w $opts] [dict get $opts track]]
     }
-
     proc DragStart {session args} {
         # Begin a move preview using the selection if it contains the grabbed waveform.
         #  plot - Cartesian plot title.
@@ -4178,7 +3966,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         } $args]
         return [Call [dict get [Graph $session $opts] window] BeginMove [dict get $opts waveform]]
     }
-
     proc DragTo {session args} {
         # Preview the destination without moving any waveforms.
         #  plot - Cartesian plot title.
@@ -4191,18 +3978,17 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         } $args]
         return [Call [dict get [Graph $session $opts] window] PreviewMove [dict get $opts track]]
     }
-
     proc DragInfo {session args} {
         # Return the pending or active drag state, waveforms and track, or empty when idle.
         #  plot - Plot title.
         #
         # Synopsis: plot
-        set opts [Parse {waveform draginfo} {Return the pending or active drag state, waveforms and track, or empty when idle} {
+        set opts [Parse {waveform draginfo} {Return the pending or active drag state, waveforms and track, or empty\
+                                                     when idle} {
             {plot -help {Plot title}}
         } $args]
         return [Call [dict get [Graph $session $opts] window] MoveInfo]
     }
-
     proc DragCancel {session args} {
         # Discard a move preview without changing selection.
         #  plot - Plot title.
@@ -4213,7 +3999,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         } $args]
         return [Call [dict get [Graph $session $opts] window] CancelMove]
     }
-
     proc Drop {session args} {
         # Commit the preview through waveform move, or discard an invalid drop.
         #  plot - Plot title.
@@ -4224,7 +4009,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         } $args]
         return [Call [dict get [Graph $session $opts] window] FinishMove]
     }
-
     proc Identify {session args} {
         # Return the closest waveform name without changing selection.
         #  plot - Plot title.
@@ -4242,10 +4026,10 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
             {-interpolate= -type boolean -help {Search between samples}}
         } $args]
         set toolbar [dict get [Graph $session $opts] path]
-        set hit [$toolbar cursor closest [dict get $opts x] [dict get $opts y] {*}[Switches [dict remove $opts plot x y]]]
+        set hit [$toolbar cursor closest [dict get $opts x] [dict get $opts y]\
+                         {*}[Switches [dict remove $opts plot x y]]]
         return [dict getdef $hit name {}]
     }
-
     proc Waveforms {w opts {default selectedWaveforms}} {
         # Validate all names before changing selection, visibility or waveform membership.
         #  w - Target plot window.
@@ -4259,12 +4043,11 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         }
         foreach name $waveforms {
             if {$name ni $names} {
-                error "Unknown waveform '$name'"
+                return -code error "Unknown waveform '$name'"
             }
         }
         return [lsort -unique $waveforms]
     }
-
     proc List {session args} {
         # List waveform names.
         #  plot - Plot title.
@@ -4280,7 +4063,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         set w [dict get [Graph $session $opts] window]
         return [$w graph element names]
     }
-
     proc Reset {session args} {
         # Restore labels, visibility, normal pen styles and coordinate inheritance for a batch of waveforms.
         #  plot - Plot title.
@@ -4298,7 +4080,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         set w [dict get [Graph $session $opts] window]
         return [Call $w ResetWaveforms [Waveforms $w $opts]]
     }
-
     proc Configure {session args} {
         # Read or edit a waveform on a Cartesian, polar or Smith plot.
         #  plot - Plot title.
@@ -4353,7 +4134,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         set w [dict get [Graph $session $opts] window]
         Call $w ConfigureWaveform [dict get $opts waveform] [dict remove $opts plot waveform]
     }
-
     proc Info {session args} {
         # Read waveform properties.
         #  plot - Plot title.
@@ -4380,7 +4160,7 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         set names [$w graph element names]
         set name [dict get $opts waveform]
         if {$name ni $names} {
-            error "Unknown waveform '$name'"
+            return -code error "Unknown waveform '$name'"
         }
         set result [dict create name $name selected [expr {$name in [$w selectedWaveforms]}]]
         dict set result followaxis [Call $w FollowsAxis $name]
@@ -4401,7 +4181,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         }
         return [dict merge $result [Call $w WaveformProperties $name]]
     }
-
     proc Hidden {session args} {
         # List hidden waveforms in graph enumeration order.
         #  plot - Cartesian, polar or Smith plot title.
@@ -4413,7 +4192,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         } $args]
         return [[dict get [Graph $session $opts] window] hiddenWaveforms]
     }
-
     proc Hide {session args} {
         # Hide waveforms and remove them from the active selection.
         #  plot - Cartesian, polar or Smith plot title.
@@ -4430,7 +4208,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         set w [dict get [Graph $session $opts] window]
         return [Call $w SetVisibility [Waveforms $w $opts] true]
     }
-
     proc Show {session args} {
         # Restore hidden waveforms to the normal state without selecting them.
         #  plot - Cartesian, polar or Smith plot title.
@@ -4447,7 +4224,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         set w [dict get [Graph $session $opts] window]
         return [Call $w SetVisibility [Waveforms $w $opts hiddenWaveforms] false]
     }
-
     proc Selected {session args} {
         # List selected waveforms.
         #  plot - Plot title.
@@ -4460,7 +4236,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         set w [dict get [Graph $session $opts] window]
         return [$w selectedWaveforms]
     }
-
     proc Clear {session args} {
         # Clear the selection.
         #  plot - Plot title.
@@ -4476,7 +4251,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         $w clearSelection
         return
     }
-
     proc Select {session args} {
         # Replace, extend or toggle the selection.
         #  plot - Plot title.
@@ -4501,13 +4275,12 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         }
         set selected [$w selectedWaveforms]
         foreach name $waveforms {
-            if {$mode eq {toggle} || $name ni $selected} {
+            if {($mode eq {toggle}) || ($name ni $selected)} {
                 Call $w ToggleWaveformSelection $name
             }
         }
         return [$w selectedWaveforms]
     }
-
     proc Axis {session args} {
         # Pin one or both Cartesian scales, or restore automatic allocation for each waveform.
         #  plot - Plot title.
@@ -4525,11 +4298,11 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
             {-waveforms= -type list -help {Waveform names, defaulting to the current selection}}
         } $args]
         if {![dict exists $opts x] && ![dict exists $opts y]} {
-            error {Supply -x or -y or both}
+            return -code error {Supply -x or -y or both}
         }
         set w [dict get [Graph $session $opts] window]
         if {[$w configure -type] ne {graph}} {
-            error {Axis mapping requires a Cartesian graph}
+            return -code error {Axis mapping requires a Cartesian graph}
         }
         set waveforms [Waveforms $w $opts]
         if {![llength $waveforms]} {
@@ -4552,7 +4325,6 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         }
         return [Call $w ChangeWaveformsAxis $waveforms $mapping]
     }
-
     proc Remove {session args} {
         # Remove waveforms, defaulting to the current selection.
         #  plot - Plot title.
@@ -4585,7 +4357,6 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         reset         Reset         mutation
         remove        Remove        mutation
     }
-
     proc Add {session args} {
         # Create a persistent manual axis on a shared X margin or a local Y margin. X axes span all tracks.
         #  plot - Plot title.
@@ -4609,7 +4380,6 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         set id [Call $w CreateManualAxis [dict get $opts side] [dict get $opts track] $opts]
         return [$w axisName $id]
     }
-
     proc EditName {session args} {
         # Open the axis name editor. Acceptance uses the normal `axis rename` recording path.
         #  plot - Plot title.
@@ -4628,7 +4398,6 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         Call $window EditAxisName $id
         return
     }
-
     proc Rename {session args} {
         # Rename a managed axis without changing its RBC ID or quantity mapping.
         #  plot - Plot title.
@@ -4648,7 +4417,6 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         set id [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
         return [$w renameAxis $id [dict get $opts name]]
     }
-
     proc Remove {session args} {
         # Remove an unused manual or extra axis.
         #  plot - Plot title.
@@ -4667,7 +4435,6 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         set w [dict get [Graph $session $opts] window]
         $w removeAxis [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
     }
-
     proc List {session args} {
         # List axis names or inspect one Axis properties submenu.
         #  plot - Plot title.
@@ -4687,7 +4454,6 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         set w [dict get [Graph $session $opts] window]
         return [dict values [$w axisReferences [dict get $opts track] [dict getdef $opts dimension {}]]]
     }
-
     proc Reset {session args} {
         # Restore the appearance and automatic linear range of one axis.
         #  plot - Plot title.
@@ -4707,7 +4473,6 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         set w [dict get [Graph $session $opts] window]
         Call $w ResetAxis [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
     }
-
     proc Configure {session args} {
         # Read or edit the appearance and scale of one managed X or Y axis.
         #  plot - Cartesian graph title.
@@ -4766,7 +4531,6 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         set id [$w resolveAxis [dict get $opts axis] [dict getdef $opts track {}]]
         Call $w ConfigureAxis $id [dict remove $opts plot axis track]
     }
-
     proc Info {session args} {
         # Read axis properties.
         #  plot - Plot title.
@@ -4789,12 +4553,12 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         set w [dict get [Graph $session $opts] window]
         set axis [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
         set result [dict create name [$w axisName $axis] id $axis limits [$w graph axis limits $axis]\
-                key [$w axisKey $axis] {*}[$w axisOwnership $axis]]
+                            key [$w axisKey $axis] {*}[$w axisOwnership $axis]]
         if {[dict get $result kind] ne {unmanaged}} {
             dict set result followname [Call $w AxisFollowsName $axis]
         }
-        foreach key {title min max logscale descending hide loose showticks stepsize subdivisions rotate
-                ticklength linewidth titlealternate} {
+        foreach key {title min max logscale descending hide loose showticks stepsize subdivisions rotate\
+                             ticklength linewidth titlealternate} {
             dict set result $key [$w graph axis cget $axis -$key]
         }
         return $result
@@ -4814,13 +4578,12 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         reset         Reset         mutation
         cancel        Cancel        interface
         crosshairs    Crosshairs    configuration
-        coordinates       Coordinates             query
-        closest           Closest                 query
-        cursor            Cursor                  interface
-        cursorinfo        CursorInfo              query
-        clearcursor       ClearCursor             interface
+        coordinates   Coordinates   query
+        closest       Closest       query
+        cursor        Cursor        interface
+        cursorinfo    CursorInfo    query
+        clearcursor   ClearCursor   interface
     }
-
     proc Coordinates {session args} {
         # Read axis coordinates and track at a point.
         #  plot - Plot title.
@@ -4834,7 +4597,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         set toolbar [dict get [Graph $session $opts] path]
         return [$toolbar cursor coordinates [dict get $opts x] [dict get $opts y]]
     }
-
     proc Closest {session args} {
         # Return the nearest hit dictionary or empty on a miss.
         # Polar hits report angle in the matched waveform's angleUnits (radians or degrees).
@@ -4853,10 +4615,10 @@ namespace eval ::spicetracesurfer::gui::commands::view {
             {-interpolate= -type boolean -help {Search between samples}}
         } $args]
         set toolbar [dict get [Graph $session $opts] path]
-        set hit [$toolbar cursor closest [dict get $opts x] [dict get $opts y] {*}[Switches [dict remove $opts plot x y]]]
+        set hit [$toolbar cursor closest [dict get $opts x] [dict get $opts y]\
+                         {*}[Switches [dict remove $opts plot x y]]]
         return $hit
     }
-
     proc Cursor {session args} {
         # Display the configured crosshair tool at a point.
         #  plot - Plot title.
@@ -4870,7 +4632,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         set toolbar [dict get [Graph $session $opts] path]
         return [$toolbar cursor set [dict get $opts x] [dict get $opts y]]
     }
-
     proc CursorInfo {session args} {
         # Read live cursor coordinates and mode.
         #  plot - Plot title.
@@ -4880,7 +4641,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         set toolbar [dict get [Graph $session $opts] path]
         return [$toolbar cursor info]
     }
-
     proc ClearCursor {session args} {
         # Hide the cursor until mouse motion resumes.
         #  plot - Plot title.
@@ -4890,7 +4650,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         set toolbar [dict get [Graph $session $opts] path]
         return [$toolbar cursor clear]
     }
-
     proc Navigate {session operation opts} {
         # Translate public axis references at the navigation boundary and keep RBC history ID-based.
         #  session - Owning session.
@@ -4904,11 +4663,11 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         }
         foreach key {ranges centers} {
             if {[dict exists $opts $key]} {
-                set values {}
+                set values [dict create]
                 dict for {name value} [dict get $opts $key] {
                     set id [$w resolveAxis $name $track]
                     if {[dict exists $values $id]} {
-                        error "Multiple references to the same axis '$name'"
+                        return -code error "Multiple references to the same axis '$name'"
                     }
                     dict set values $id $value
                 }
@@ -4923,7 +4682,7 @@ namespace eval ::spicetracesurfer::gui::commands::view {
                 set args [list [dict get $opts ranges]]
             }
             default {
-                set args {}
+                set args [list]
                 foreach key {factor dx dy} {
                     if {[dict exists $opts $key]} {
                         lappend args [dict get $opts $key]
@@ -4934,7 +4693,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         }
         return [$w namedView [$toolbar view $operation {*}$args]]
     }
-
     proc Get {session args} {
         # Read axis ranges.
         #  plot - Plot title.
@@ -4953,7 +4711,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         } $args]
         return [Navigate $session get $opts]
     }
-
     proc Autoscale {session args} {
         # Fit the displayed ranges to the data.
         #  plot - Plot title.
@@ -4971,7 +4728,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         } $args]
         return [Navigate $session autoscale $opts]
     }
-
     proc Set {session args} {
         # Restore axis ranges.
         #  plot - Plot title.
@@ -4995,7 +4751,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         } $args]
         return [Navigate $session set $opts]
     }
-
     proc Zoom {session args} {
         # Zoom selected axes.
         #  plot - Plot title.
@@ -5018,7 +4773,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         } $args]
         return [Navigate $session zoom $opts]
     }
-
     proc Pan {session args} {
         # Pan selected axes.
         #  plot - Plot title.
@@ -5042,7 +4796,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         } $args]
         return [Navigate $session pan $opts]
     }
-
     proc Scale {session args} {
         # Change axis scale.
         #  plot - Plot title.
@@ -5062,7 +4815,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         } $args]
         return [Navigate $session scale $opts]
     }
-
     proc Previous {session args} {
         # Undo the previous view change.
         #  plot - Plot title.
@@ -5077,7 +4829,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         set graphtoolbar [dict get [Graph $session $opts] path]
         return [$graphtoolbar view previous]
     }
-
     proc Reset {session args} {
         # Restore the initial view.
         #  plot - Plot title.
@@ -5092,7 +4843,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         set graphtoolbar [dict get [Graph $session $opts] path]
         return [$graphtoolbar view reset]
     }
-
     proc Cancel {session args} {
         # Cancel the current gesture.
         #  plot - Plot title.
@@ -5107,7 +4857,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         set graphtoolbar [dict get [Graph $session $opts] path]
         return [$graphtoolbar view cancel]
     }
-
     proc Crosshairs {session args} {
         # Read or edit the crosshair settings of one plot.
         #  plot - Plot title.
@@ -5156,7 +4905,6 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         saveas        SaveAs        interface
         save          Save          control
     }
-
     proc Start {session args} {
         # Start a fresh recording from the current application state.
         #
@@ -5167,7 +4915,6 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         Parse {record start} {Clear the buffer and start recording actions} {} $args
         Call $session RecordingControl start
     }
-
     proc Stop {session args} {
         # Finish recording and retain the buffer for inspection or saving.
         #
@@ -5175,7 +4922,6 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         Parse {record stop} {Stop recording and return the recorded commands} {} $args
         return [Call $session RecordingControl stop]
     }
-
     proc Status {session args} {
         # Check whether the current session is recording.
         #
@@ -5183,7 +4929,6 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         Parse {record status} {Return whether recording is active} {} $args
         return [Call $session RecordingControl status]
     }
-
     proc Clear {session args} {
         # Discard recorded commands without changing the recording state.
         #
@@ -5191,7 +4936,6 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         Parse {record clear} {Clear the buffer without stopping recording} {} $args
         Call $session RecordingControl clear
     }
-
     proc Commands {session args} {
         # Inspect the recording without stopping it.
         #
@@ -5199,7 +4943,6 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         Parse {record commands} {List recorded commands} {} $args
         return [Call $session RecordingControl commands]
     }
-
     proc SaveAs {session args} {
         # Choose a replay script destination and submit it to `record save`.
         #
@@ -5209,7 +4952,6 @@ namespace eval ::spicetracesurfer::gui::commands::record {
         Parse {record saveas} {Choose where to save the recording} {} $args
         return [Call $session SaveRecording]
     }
-
     proc Save {session args} {
         # Write a replay script using fully qualified application commands.
         #  file - Destination Tcl script.
@@ -5237,7 +4979,6 @@ namespace eval ::spicetracesurfer::gui::commands::dropdown {
         accept    Accept    interface
         close     Close     interface
     }
-
     proc Current {session} {
         # Resolve the active FilterCombobox belonging to this session.
         #  session - Owning session.
@@ -5248,18 +4989,16 @@ namespace eval ::spicetracesurfer::gui::commands::dropdown {
                 return $input
             }
         }
-        return {}
+        return
     }
-
     proc Require {session} {
         # Require an open dropdown before navigation or acceptance.
         set input [Current $session]
         if {$input eq {}} {
-            error {No dropdown is open}
+            return -code error {No dropdown is open}
         }
         return $input
     }
-
     proc Post {session args} {
         # Open a visible choice editor. Select the preference page or start property editing first.
         #  target - preference, property, dialog or representation.
@@ -5272,11 +5011,11 @@ namespace eval ::spicetracesurfer::gui::commands::dropdown {
             {-option= -help {Preference switch, for example -theme}}
         } $args]
         set target [dict get $opts target]
-        if {$target eq {preference} && ![dict exists $opts option]} {
-            error {A preference dropdown requires -option}
+        if {($target eq {preference}) && ![dict exists $opts option]} {
+            return -code error {A preference dropdown requires -option}
         }
-        if {$target ne {preference} && [dict exists $opts option]} {
-            error {-option applies only to a preference dropdown}
+        if {($target ne {preference}) && [dict exists $opts option]} {
+            return -code error {-option applies only to a preference dropdown}
         }
         switch -- $target {
             preference {
@@ -5296,28 +5035,26 @@ namespace eval ::spicetracesurfer::gui::commands::dropdown {
             return
         }
         set grab [grab current $input]
-        if {$grab ne {} && $grab ne [winfo toplevel $input]} {
-            error {Close the current popup first}
+        if {($grab ne {}) && ($grab ne [winfo toplevel $input])} {
+            return -code error {Close the current popup first}
         }
         update idletasks
         if {![winfo exists $input] || ![winfo viewable $input] || [$input instate disabled]} {
-            error {The requested dropdown is hidden or disabled}
+            return -code error {The requested dropdown is hidden or disabled}
         }
         $input post
         return
     }
-
     proc Info {session args} {
         # Return the open dropdown's filter and candidate (original zero-based index and label).
         # Returns: Empty when closed. A missing candidate is an empty dictionary.
         Parse {dropdown info} {Inspect the open choice list} {} $args
         set input [Current $session]
         if {$input eq {}} {
-            return {}
+            return
         }
         return [dict create filter [$input filter] candidate [$input candidate]]
     }
-
     proc Step {session args} {
         # Highlight a visible neighbour without committing the draft.
         #  direction - next or previous.
@@ -5328,18 +5065,16 @@ namespace eval ::spicetracesurfer::gui::commands::dropdown {
         Call $input Step [expr {[dict get $opts direction] eq {next} ? 1 : -1}]
         return [$input candidate]
     }
-
     proc Accept {session args} {
         # Commit the candidate through the editor's normal selection binding.
         Parse {dropdown accept} {Accept the highlighted candidate} {} $args
         set input [Require $session]
         if {[$input candidate] eq {}} {
-            error {No matching candidate}
+            return -code error {No matching candidate}
         }
         $input accept
         return
     }
-
     proc Close {session args} {
         # Dismiss the list and keep the original draft.
         Parse {dropdown close} {Dismiss the open choice list} {} $args
@@ -5360,19 +5095,17 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         invoke     Invoke     interface
         close      Close      interface
     }
-
     proc Root {session} {
         # Restrict menu operations to models owned by the session.
         set top [Widget $session topWinPath]
         set root [::ttkmenu::posted]
-        for {set w $root} {$w ne {} && [winfo exists $w]} {set w [winfo parent $w]} {
+        for {set w $root} {($w ne {}) && [winfo exists $w]} {set w [winfo parent $w]} {
             if {$w eq $top} {
                 return $root
             }
         }
-        return {}
+        return
     }
-
     proc Post {session args} {
         # Open an application menu without waiting for dismissal.
         #  target - main, console, data, plot or addpane.
@@ -5399,9 +5132,9 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         set required [dict get {main section console {} data path addpane plot plot {plot x y}} $target]
         if {[lsort [dict keys [dict remove $opts target]]] ne $required} {
             if {![llength $required]} {
-                error {The console menu takes no options}
+                return -code error {The console menu takes no options}
             }
-            error "Expected $target options -[join $required { -}]"
+            return -code error "Expected $target options -[join $required { -}]"
         }
         if {[Root $session] ne {}} {
             ::ttkmenu::unpost
@@ -5410,8 +5143,8 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         switch -- $target {
             addpane {
                 set record [Graph $session $opts]
-                if {[dict get $record state] ne {docked} || ![winfo viewable [dict get $record window]]} {
-                    error {The Add pane menu requires a visible docked plot}
+                if {([dict get $record state] ne {docked}) || ![winfo viewable [dict get $record window]]} {
+                    return -code error {The Add pane menu requires a visible docked plot}
                 }
                 Call [PlotLayout $session] PostAddMenu [dict get $record id]
             }
@@ -5426,13 +5159,15 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
                 set tags [Call $panel GetItemTags $item]
                 set box [$tree bbox $item]
                 if {![winfo viewable $tree] || ![llength $box]} {
-                    error {Reveal the data row with data see first}
+                    return -code error {Reveal the data row with data see first}
                 }
                 lassign $box x y width height
-                Call $session DataContextMenu [dict create item $item tags $tags \
-                        X [expr {[winfo rootx $tree]+$x+10}] Y [expr {[winfo rooty $tree]+$y+$height}]]
+                Call $session DataContextMenu [dict create item $item tags $tags\
+                                                       X [expr {[winfo rootx $tree]+$x+10}]\
+                                                       Y [expr {[winfo rooty $tree]+$y+$height}]]
             }
-            main - console {
+            main -
+            console {
                 if {$target eq {main}} {
                     set anchor [Widget $session menubarPath]
                     set model [$anchor cget -menu]
@@ -5442,27 +5177,25 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
                     set root $::tkcon::PRIV(popup)
                 }
                 if {![winfo viewable $anchor]} {
-                    error "The $target menu is not visible"
+                    return -code error "The $target menu is not visible"
                 }
                 ::spicetracesurfer::gui::PresentMenu $root [winfo rootx $anchor] [winfo rooty $anchor]
             }
         }
         return
     }
-
     proc Posted {session args} {
         # Report whether a session menu is open.
         Parse {menu posted} {Check for an open menu} {} $args
         return [expr {[Root $session] ne {}}]
     }
-
     proc Index {model key} {
         # Resolve an exact label or a numeric selector such as #2 without Tk glob matching.
         #  model - Current Tk menu.
         #  key - Label or selector.
         set last [$model index end]
         if {$last eq {none}} {
-            error {Empty menu}
+            return -code error {Empty menu}
         }
         if {[regexp {^#(0|[1-9][0-9]*)$} $key -> index] && $index <= $last} {
             return $index
@@ -5471,28 +5204,27 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         for {set i 0} {$i <= $last} {incr i} {
             if {[$model type $i] ni {separator tearoff} && [$model entrycget $i -label] eq $key} {
                 if {$found ne {}} {
-                    error "Ambiguous menu label '$key', use #index"
+                    return -code error "Ambiguous menu label '$key', use #index"
                 }
                 set found $i
             }
         }
         if {$found eq {}} {
-            error "Unknown menu entry '$key'"
+            return -code error "Unknown menu entry '$key'"
         }
         return $found
     }
-
     proc Resolve {session path} {
         # Follow an exact cascade path and run lazy menu builders in posting order.
         #  path - List of labels or numeric selectors.
         set model [Root $session]
         if {$model eq {}} {
-            error {No menu is posted}
+            return -code error {No menu is posted}
         }
         foreach key $path {
             set index [Index $model $key]
-            if {[$model type $index] ne {cascade} || [$model entrycget $index -state] eq {disabled}} {
-                error "Expected an enabled submenu at '$key'"
+            if {([$model type $index] ne {cascade}) || ([$model entrycget $index -state] eq {disabled})} {
+                return -code error "Expected an enabled submenu at '$key'"
             }
             set model [$model entrycget $index -menu]
             set script [$model cget -postcommand]
@@ -5502,7 +5234,6 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         }
         return $model
     }
-
     proc Entries {session args} {
         # List index, type, label, state and selected flag for each menu row.
         #  path - Optional list of cascade labels or #index selectors.
@@ -5512,9 +5243,9 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
             {path -optional -type list -help {Cascade path from the open menu}}
         } $args]
         set model [Resolve $session [dict getdef $opts path {}]]
-        set result {}
+        set result [list]
         set last [$model index end]
-        for {set i 0} {$last ne {none} && $i <= $last} {incr i} {
+        for {set i 0} {($last ne {none}) && ($i <= $last)} {incr i} {
             set type [$model type $i]
             set row [dict create index $i type $type label {} state disabled selected 0]
             if {$type ni {separator tearoff}} {
@@ -5524,15 +5255,14 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
                     set var [$model entrycget $i -variable]
                     set option [expr {$type eq {radiobutton} ? {-value} : {-onvalue}}]
                     set value [$model entrycget $i $option]
-                    dict set row selected [expr {[uplevel #0 [list info exists $var]] &&
-                            [uplevel #0 [list set $var]] eq $value}]
+                    dict set row selected [expr {[uplevel #0 [list info exists $var]] &&\
+                                                         ([uplevel #0 [list set $var]] eq $value)}]
                 }
             }
             lappend result $row
         }
         return $result
     }
-
     proc Invoke {session args} {
         # Dismiss the popup before invoking the enabled action, preserving ordinary recording.
         #  path - Nonempty list of labels or #index selectors ending at an action.
@@ -5541,18 +5271,17 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         } $args]
         set path [dict get $opts path]
         if {![llength $path]} {
-            error {Expected a nonempty action path}
+            return -code error {Expected a nonempty action path}
         }
         set model [Resolve $session [lrange $path 0 end-1]]
         set index [Index $model [lindex $path end]]
-        if {[$model type $index] ni {command checkbutton radiobutton} ||
-                [$model entrycget $index -state] eq {disabled}} {
-            error {Expected an enabled menu action}
+        if {([$model type $index] ni {command checkbutton radiobutton}) ||\
+                    ([$model entrycget $index -state] eq {disabled})} {
+            return -code error {Expected an enabled menu action}
         }
         ::ttkmenu::unpost
         return [$model invoke $index]
     }
-
     proc Close {session args} {
         # Dismiss the session popup and all cascades.
         Parse {menu close} {Close the open menu} {} $args

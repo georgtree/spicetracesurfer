@@ -205,7 +205,11 @@ The default work directory is `_build/standalone`.
 | `build/prefix/licenses/`  | License files collected from the source trees        |
 
 Each stage replaces its managed `build/` tree after resolving all sources.
-The cache survives. Remove the private work directory to discard all caches.
+The cache survives ordinary `make clean`. Both `make build-clean` and
+`make distclean` remove the entire `_build/` directory under the configured
+build directory, including the source cache, lockfile and staging prefix.
+Both leave `dist/` and external work directories intact and refuse to remove
+`_build/` while the default stage has a `.busy` directory.
 A `.busy` directory protects concurrent builds. Remove a stale one only after
 confirming the previous builder has stopped.
 

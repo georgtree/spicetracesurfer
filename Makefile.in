@@ -228,10 +228,18 @@ dist-zip: dist
 clean:
 	-test -z "$(CLEANFILES)" || rm -f $(CLEANFILES)
 
+build-clean:
+	@cd "$(top_builddir)" || exit 1; \
+	  if test -d _build/standalone/.busy; then \
+	    echo "build-clean: standalone builder is busy or its lock is stale" >&2; \
+	    exit 1; \
+	  fi; \
+	  rm -rf _build
+
 doc-clean:
 	-rm -rf "$(srcdir)/docs/sphinx" "$(srcdir)/docs/.doctrees" "$(srcdir)/docs/_sources"
 
-distclean: clean
+distclean: clean build-clean
 	-rm -f *.tab.c
 	-rm -f $(CONFIG_CLEAN_FILES)
 	-rm -f config.cache config.log config.status
@@ -280,6 +288,6 @@ Makefile: $(srcdir)/Makefile.in  $(top_builddir)/config.status
 #========================================================================
 # Flag PHONY recipes
 #========================================================================
-.PHONY: all binaries clean distclean doc doc-clean install install-libraries install-doc \
+.PHONY: all binaries build-clean clean distclean doc doc-clean install install-libraries install-doc \
 	uninstall uninstall-libraries uninstall-doc libraries shell test dist dist-clean dist-zip
 .NOEXPORT:
