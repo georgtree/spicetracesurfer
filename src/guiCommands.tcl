@@ -161,6 +161,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         #
         # Returns: An address and optional switch, or an empty list for normal parsing.
         switch -- $command {
+            {data sort} -
             {data filter} -
             {console configure} {
                 set count 0
@@ -231,6 +232,8 @@ namespace eval ::spicetracesurfer::gui::commands {
             set values [$toolbar crosshairs get]
         } elseif {$command eq {console configure}} {
             set values [Call $session ConsoleSettings]
+        } elseif {$command eq {data sort}} {
+            set values [Call [Widget $session dataPanel] SortSettings]
         } elseif {$command eq {data filter}} {
             set values [Call [Widget $session dataPanel] FilterSettings]
         } elseif {$command eq {data column}} {
@@ -1983,6 +1986,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         expanded      Expanded      query
         columns       Columns       configuration
         column        Column        configuration
+        sort          Sort          configuration
         filter        Filter        configuration
         matches       Matches       query
         autofit       AutoFit       mutation
@@ -2117,6 +2121,24 @@ namespace eval ::spicetracesurfer::gui::commands::data {
             return $opts
         }
         Call [Widget $session dataPanel] FilterSettings $opts
+        return
+    }
+    proc Sort {session args} {
+        # Order sibling traces in the Data tree, including filtered and collapsed rows.
+        #  -column name - Logical column or none to restore model order.
+        #  -direction order - Ascending or descending. New columns default to ascending.
+        #
+        # Synopsis: ?-option?
+        # Synopsis: ?-option value ...?
+        # Returns: Settings dictionary, one setting, or an empty string after an edit.
+        lassign [ParseConfiguration $session {data sort} {Sort traces in the Data tree} {
+            {-column= -enum {none name type numtype length axis} -help {Column to sort by, or none for model order}}
+            {-direction= -enum {ascending descending} -help {Sort direction}}
+        } $args] query opts
+        if {$query} {
+            return $opts
+        }
+        Call [Widget $session dataPanel] SortSettings $opts
         return
     }
     proc Matches {session args} {

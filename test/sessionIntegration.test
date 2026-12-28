@@ -1649,6 +1649,115 @@ test keyboardFocus-1.6 {a hidden plots panel cannot switch tabs during a failed 
     list [catch {::app::plot focus {Plot 1}}] [::app::tab current] [::app::plot focused] [::app::record stop]
 } -cleanup ::app::cleanup -result {1 {Tab 2} {} {}}
 
+test traceSort-1.1 {heading clicks toggle natural order, record explicit commands and Shift-click resets} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "v10,v1,v2\n1,2,3\n" nodes.csv]
+    set tree [::app::tree]
+    update
+} -body {
+    ::app::record start
+    set result [list [::app::data sort]]
+    foreach press {<ButtonPress-1> <ButtonPress-1> <Shift-ButtonPress-1>} tick {1000 2000 3000} {
+        event generate $tree $press -x 40 -y 10 -time $tick
+        event generate $tree <ButtonRelease-1> -x 40 -y 10 -time [incr tick]
+        update
+        lappend result [lmap path [::app::data matches] {lindex $path end}] [expr {[$tree heading #0 -image] ne {}}]
+    }
+    set commands [::app::record stop]
+    ::tkcon::EmbeddedEval [lindex $commands 0]
+    lappend result $commands [::app::data sort -column] [::app::data sort -direction] $::app::errors
+} -cleanup ::app::cleanup -result [list {-column none -direction ascending} {v1 v2 v10} 1 {v10 v2 v1} 1 {v10 v1 v2} 0 \
+        {{data sort -column name -direction ascending} {data sort -column name -direction descending} {data sort -column none -direction ascending}} name ascending {}]
+
+test traceSort-1.2 {numeric lengths, stable ties, filtered rows and live calculation changes} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data sort -column length
+    ::app::evaluate {
+        foreach {name size} {z 10 b 2 a 2} {
+            set v [vector create #auto -variable {}]
+            $v set [lrepeat $size 1]
+            publish $name $v
+        }
+    }
+} -body {
+    set result [list [::app::data matches]]
+    ::app::data filter -enabled true -pattern {[az]}
+    ::app::data sort -direction descending
+    lappend result [::app::data matches]
+    ::app::data filter -enabled false
+    lappend result [::app::data matches]
+    ::app::data sort -column name
+    ::app::trace rename {calculation z} aa
+    lappend result [::app::data matches]
+    ::app::data sort -column numtype
+    lappend result [expr {[::app::data matches] eq [lmap name [dict keys [[::app::sourceObject calculation] getTraces]] {
+        list calculation $name
+    }]}]
+} -cleanup ::app::cleanup -result [list {{calculation b} {calculation a} {calculation z}} {{calculation z} {calculation a}} \
+        {{calculation z} {calculation b} {calculation a}} {{calculation a} {calculation aa} {calculation b}} 1]
+
+test traceSort-1.3 {type headings, regrouping, selection and lazy RAW vectors survive sorting} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set source [::app::sourceObject [::app::data open $::app::fixture]]
+    set tree [::app::tree]
+    set plots [$tree children $source]
+    set plot [$source getRawPlot plot0]
+    set trace [$plot getTrace v(1)]
+    set group {ac_multiplot.raw plot0 @type voltage}
+    ::app::data collapse -path $group
+    ::app::data select {{ac_multiplot.raw plot0 v(1)}}
+    ::app::data focus {ac_multiplot.raw plot0 v(1)}
+} -body {
+    ::app::data sort -column type
+    set result [list [lmap row [$tree children $plot] {$tree item $row -text}]]
+    ::app::data sort -column name -direction descending
+    lappend result [::app::data expanded $group] [::app::data focus] [::app::data selected] \
+            [$tree item [lindex [$tree children [$tree parent $trace]] 0] -text]
+    ::app::prefs set -dataGroupByType false
+    ::app::data sort -column type
+    lappend result [$tree set [lindex [$tree children $plot] 0] type] [expr {[$tree children $source] eq $plots}] \
+            [$trace getLoadedVector]
+} -cleanup ::app::cleanup -result [list {current frequency voltage} 0 {ac_multiplot.raw plot0 v(1)} \
+        {{ac_multiplot.raw plot0 v(1)}} v(c) current 1 {}]
+
+test traceSort-1.4 {reordered heading, live axis changes and atomic validation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "time,other,signal\n1,2,3\n2,3,4\n" sample.csv]
+    ::app::data columns {name axis type}
+    ::app::panel proportions Inspector -weights {1 1}
+    update
+    set tree [::app::tree]
+} -body {
+    event generate $tree <ButtonPress-1> -x 150 -y 10
+    event generate $tree <ButtonRelease-1> -x 150 -y 10
+    update
+    set result [list [::app::data sort -column]]
+    ::app::trace axis {sample.csv signal} {sample.csv time}
+    lappend result [::app::data matches]
+    ::app::record start
+    lappend result [catch {::app::data sort -column bogus}] [catch {::app::data sort -direction sideways}] \
+            [::app::data sort] [::app::record stop]
+} -cleanup ::app::cleanup -result {axis {{sample.csv time} {sample.csv signal} {sample.csv other}} 1 1 {-column axis -direction ascending} {}}
+
+test traceSort-1.5 {a queued sort cannot affect a replacement panel at the same pathname} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set panel [::spicetracesurfer::gui::DataPanel .queuedSort]
+} -body {
+    set callback [$panel treeview heading #0 -command]
+    $panel destroy
+    set panel [::spicetracesurfer::gui::DataPanel .queuedSort]
+    uplevel #0 $callback
+    $panel treeview heading #0 -image
+} -cleanup {
+    catch {$panel destroy}
+    ::app::cleanup
+} -result {}
+
 test columns-1.1 {configure hidden columns and replay only edits in display order} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -3186,7 +3295,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
 } -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close}} \
-        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
+        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
@@ -5358,6 +5467,7 @@ test parity-2.1 {fit all gesture and replay include every visible column} -const
         event generate $tree <$modifier-ButtonPress-1> -x 100 -y 10 -time $time
         event generate $tree <$modifier-ButtonRelease-1> -x 100 -y 10 -time [incr time]
     }
+    update
     set script [::app::record stop]
     set widths [lmap col [::app::data columns] {::app::data column $col -width}]
     ::app::data column type -width 299

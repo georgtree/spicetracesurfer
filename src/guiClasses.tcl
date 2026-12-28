@@ -166,6 +166,7 @@ namespace eval ::spicetracesurfer::gui {
         | Surface            | Inspect                               | Operate                                              |
         |--------------------|---------------------------------------|------------------------------------------------------|
         | Keyboard           | `session focus`                       | `data activate`, `panel focus`, `plot focus`         |
+        | Trace order        | `data sort`, `data matches`           | `data sort`                                          |
         | Trace filter       | `data filter`, `data matches`         | `data filter`, `menu post filter`                    |
         | Tree drag          | `data draginfo`                       | `data dragcancel`                                    |
         | Waveform drag      | `waveform draginfo`                   | `waveform dragstart`, `dragto`, `drop`, `dragcancel` |
@@ -450,7 +451,7 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Reading and editing settings
 
-        Use `console configure`, `data column`, `data filter`, `plot configure`, `track configure`,
+        Use `console configure`, `data column`, `data filter`, `data sort`, `plot configure`, `track configure`,
         `axis configure`, `waveform configure` and `view crosshairs` in three forms.
         Supply the target alone for a dictionary, add one exact switch for its value, or provide
         option/value pairs to edit. An explicit empty value counts as a value. For example, on a
@@ -519,10 +520,10 @@ namespace eval ::spicetracesurfer::gui {
 
         **Group traces by type** in Preferences → Data adds an expandable level under each RAW
         plot, CSV source and calculation source. Grey italic headings show the physical type
-        (for example, voltage or current). Types appear in first occurrence order. Traces retain
+        (for example, voltage or current). By default types appear in first occurrence order. Traces retain
         their model order within each group. New groups start open. CSV traces have type
         `unknown` unless the model supplies another type. The numeric type (real or complex)
-        does not affect grouping. Turning grouping off restores the original flat order.
+        does not affect grouping. Turning grouping off applies the current sort to the flat list.
 
         Trace paths always omit the group. To address a group itself, append `@type` and its
         exact label to the owner path. Group paths work for selection, focus, navigation and
@@ -591,6 +592,33 @@ namespace eval ::spicetracesurfer::gui {
 
         Navigation, including automatic pane reveal and ancestor opening, stays out of recordings.
         Use explicit `panel show`, `data expand` and `data collapse` commands for replayable changes.
+
+        ### Sorting traces
+
+        Click a heading to sort ascending. Click it again to reverse the direction. The arrow marks
+        the active column. Shift-click any heading to restore model order. Dragging headings still
+        moves columns. The current sort belongs to the session and applies to new and reloaded data.
+
+        Each source or RAW plot is sorted independently. Source and plot order stay fixed.
+        With grouping enabled, **Type** sorts the group headings. The other headings sort traces
+        within each group. **Length** compares sample counts numerically. Name, Type, Num. type
+        and Axis use Tcl dictionary order, so `v(2)` precedes `v(10)` in ascending order. Name uses
+        the local trace name without the stale marker. Equal values keep their model order.
+
+        ```tcl
+        data sort -column name -direction ascending
+        data sort -direction descending
+        data sort -column length
+        data sort
+        data sort -direction
+        data matches
+        data sort -column none
+        ```
+
+        The logical columns are `name`, `type`, `numtype`, `length` and `axis`. Changing columns
+        defaults to ascending unless you supply a direction. Filtered and folded rows participate
+        in sorting. `data matches` reports matching traces in the resulting order. Recordings store
+        the chosen column and direction so that playback is independent of earlier clicks.
 
         ### Data tree columns
 
@@ -7655,6 +7683,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set data $WidgetsPaths(dataPanel)
         set tree [$data subwidget treeview]
         set modifier [expr {[tk windowingsystem] eq {aqua} ? {Option} : {Alt}}]
+        # Reserve the first heading press for the fit-all gesture, before Tk queues a sort.
+        bind $tree <$modifier-Button-1> {if {[%W identify region %x %y] eq {heading}} {break}}
         bind $tree <$modifier-Double-Button-1> [namespace code {my GuiAction data autofit; break}]
         bind $tree <asterisk> [namespace code {my ExpandSubtree; break}]
         bind $tree <<TreeviewOpen>> +[namespace code {my BranchChanged expand}]
@@ -8940,6 +8970,15 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
     }
 }
 
+proc ::spicetracesurfer::gui::SortDataHeading {ns column} {
+    # Tk queues heading commands with after 0. The originating panel may already be gone.
+    #  ns - Original DataPanel object namespace, independent of a reused widget pathname.
+    #  column - Logical column name.
+    if {[namespace exists $ns]} {
+        namespace inscope $ns my SortHeading $column
+    }
+}
+
 oo::configurable create ::spicetracesurfer::gui::DataPanel {
     classmethod _ruffClassHook {} {
         # Supply the class overview and property descriptions to Ruff.
@@ -8958,7 +8997,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
 
                 Use `data columns` to show, hide or reorder metadata and `data column` to configure individual
                 columns. The hierarchy is always first. Setting `data column axis -autowidth true` restores automatic
-                sizing after a manual resize.
+                sizing after a manual resize. Click a heading to toggle the direction of `data sort`.
+                Shift-click a heading to restore model order. Sorting preserves item IDs and fold states.
 
                 The filter row uses the same settings as `data filter`. Its `filterEnabled`, `filterEntry`
                 and `filterMode` subwidgets control matching. Hidden rows keep their original IDs.
@@ -9021,6 +9061,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     variable Subwidgets CollapseIcon FoldAction AutoAxisWidth ColumnGesture EditItem EditCommand EditOwner RejectedName\
             CheckingName ActionCommand GroupByType GroupFont
     variable Filter FilterPattern FilterEnabled FilterMode FilterAfter
+    variable Sort SortIcon
     initialize {
         variable ColumnsNames
         const ColumnsNames [dict create type Type numtype {Num. type} length Length axis Axis]
@@ -9047,6 +9088,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                                                 -image $CollapseIcon -padding {1 2}\
                                                 -command [namespace code {my ToggleBranches}]]
         bind $Subwidgets(collapseButton) <<ThemeChanged>> [namespace code {my RefreshCollapseIcon}]
+        set Sort {column none direction ascending}
+        set SortIcon [image create photo]
         my CreateFilter
         set Subwidgets(treeviewFrame) [ttk::frame $frameName.treeviewFr]
         set Subwidgets(treeview) [ttk::treeview $Subwidgets(treeviewFrame).treeview -columns [dict keys $ColumnsNames]\
@@ -9057,10 +9100,18 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
         my refreshGroupStyle
         $Subwidgets(treeview) column #0 -width 125 -stretch false
+        set sortCommand [list ::spicetracesurfer::gui::SortDataHeading [self namespace]]
         dict for {columnId columnLabel} $ColumnsNames {
-            $Subwidgets(treeview) heading $columnId -text $columnLabel
+            $Subwidgets(treeview) heading $columnId -text $columnLabel -command [list {*}$sortCommand $columnId]
             $Subwidgets(treeview) column $columnId -width 100 -stretch false
         }
+        $Subwidgets(treeview) heading #0 -text Name -command [list {*}$sortCommand name]
+        bind $Subwidgets(treeview) <Shift-ButtonPress-1> [namespace code {
+            if {[$Subwidgets(treeview) identify region %x %y] eq {heading}} {
+                my SortHeading none
+                break
+            }
+        }]
         set AutoAxisWidth [$Subwidgets(treeview) column axis -width]
         bind $Subwidgets(treeview) <ButtonPress-1> [namespace code {my BeginColumnGesture %x %y}]
         bind $Subwidgets(treeview) <ButtonRelease-1> [namespace code {my EndColumnGesture}]
@@ -9083,6 +9134,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }]
         # Deleting the selected source can leave the scrollbar fractions unchanged.
         bind $Subwidgets(treeview) <<ThemeChanged>> +[namespace code {my refreshGroupStyle}]
+        bind $Subwidgets(treeview) <<ThemeChanged>> +[namespace code {my RefreshSortIcon}]
         bind $Subwidgets(treeview) <<TreeviewSelect>> [namespace code {my SyncFoldButton}]
         bind $Subwidgets(collapseButton) <Enter> [namespace code {my SyncFoldButton}]
         my SyncFoldButton
@@ -9518,19 +9570,20 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                 if {![$tree exists $plot]} {
                     $tree insert $source end -id $plot -text $name -tags {object rawplot}
                 }
-                my RefreshTraces $plot
+                my OrderTraces $plot true
             }
             my ReconcileRows $source [dict values $plots]
         } else {
-            my RefreshTraces $source
+            my OrderTraces $source true
         }
+        my PositionEditor
         if {[dict get $Filter enabled] && [dict get $Filter pattern] ne {}} {
             my FilterRows $source
         }
         my SyncFoldButton
     }
     method ReconcileRows {parent rows} {
-        # Remove obsolete children and restore model order after surviving rows have moved.
+        # Remove obsolete children and apply the requested sibling order after surviving rows have moved.
         #  parent - Source, RAW plot or type group.
         #  rows - Ordered list of direct child IDs.
         set tree $Subwidgets(treeview)
@@ -9587,29 +9640,110 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         }
         return $group
     }
-    method RefreshTraces {owner} {
-        # Reparent surviving items before pruning empty groups. Keep selection, focus and fold state.
-        #  owner - RAW plot or source owning the traces.
+    ### Trace sorting
+    method SortHeading {column} {
+        # Toggle a logical column, or restore model order for a Shift-click.
+        #  column - Logical column name or none.
+        set direction ascending
+        if {$column ne {none} && $column eq [dict get $Sort column] && [dict get $Sort direction] eq {ascending}} {
+            set direction descending
+        }
+        if {$ActionCommand ne {}} {
+            uplevel #0 [list {*}$ActionCommand sort -column $column -direction $direction]
+        } else {
+            my SortSettings [dict create column $column direction $direction]
+        }
+    }
+    method SortSettings {{options {}}} {
+        # Read or apply the session's ordering without changing trace ownership or visibility.
+        #  options - Validated column and/or direction.
+        if {![dict size $options]} {
+            return $Sort
+        }
+        set next [dict merge $Sort $options]
+        if {[dict get $next column] eq {none}} {
+            dict set next direction ascending
+        } elseif {![dict exists $options direction] && [dict get $next column] ne [dict get $Sort column]} {
+            dict set next direction ascending
+        }
+        if {$next eq $Sort} {
+            return
+        }
         set tree $Subwidgets(treeview)
-        set traces [$owner getTraces]
+        set previous [dict get $Sort column]
+        if {$previous ne {none}} {
+            $tree heading [expr {$previous eq {name} ? {#0} : $previous}] -image {}
+        }
+        set Sort $next
+        my RefreshSortIcon
+        foreach source [$tree children {}] {
+            set plots [$source getRawPlots]
+            if {[dict size $plots]} {
+                dict for {name plot} $plots {
+                    my OrderTraces $plot
+                }
+            } else {
+                my OrderTraces $source
+            }
+        }
+        my PositionEditor
+    }
+    method RefreshSortIcon {} {
+        # Leave heading text unchanged for clipboard export and column measurement.
+        set column [dict get $Sort column]
+        if {$column eq {none}} {
+            return
+        }
+        set color [ttk::style lookup Treeview.Heading -foreground {} [ttk::style lookup TLabel -foreground]]
+        lassign [winfo rgb $Subwidgets(treeview) $color] r g b
+        set fill [format "#%02x%02x%02x" [expr {$r >> 8}] [expr {$g >> 8}] [expr {$b >> 8}]]
+        set path [expr {[dict get $Sort direction] eq {ascending} ? {M1 8 L6 2 L11 8 Z} : {M1 2 L6 8 L11 2 Z}}]
+        $SortIcon configure -format svg -data [format {<svg width="12" height="10"><path fill="%s" d="%s"/></svg>} $fill $path]
+        $Subwidgets(treeview) heading [expr {$column eq {name} ? {#0} : $column}] -image $SortIcon
+    }
+    method OrderTraces {owner {refresh false}} {
+        # Rebuild sibling lists in model order so equal keys never depend on a previous sort.
+        #  owner - Data source or RAW plot owning the trace rows.
+        #  refresh - Also reconcile changed metadata and group membership.
+        set tree $Subwidgets(treeview)
         set children [dict create $owner {}]
-        dict for {name trace} $traces {
-            set parent [my TraceParent $owner $trace]
+        dict for {name trace} [$owner getTraces] {
+            if {$refresh} {
+                set parent [my TraceParent $owner $trace]
+                if {![$tree exists $trace]} {
+                    $tree insert $parent end -id $trace -tags {object trace}
+                } elseif {[$tree parent $trace] ne $parent} {
+                    $tree move $trace $parent end
+                }
+                my SetTraceValues $trace
+            } else {
+                set parent [$tree parent $trace]
+            }
             if {![dict exists $children $parent]} {
                 dict lappend children $owner $parent
             }
             dict lappend children $parent $trace
-            if {![$tree exists $trace]} {
-                $tree insert $parent end -id $trace -tags {object trace}
-            } elseif {[$tree parent $trace] ne $parent} {
-                $tree move $trace $parent end
-            }
-            my SetTraceValues $trace
         }
+        set column [dict get $Sort column]
+        set order [expr {[dict get $Sort direction] eq {ascending} ? {-increasing} : {-decreasing}}]
         dict for {parent rows} $children {
+            # In grouped mode Type orders headings. Other columns order leaves within each group.
+            set groups [expr {$GroupByType && $parent eq $owner}]
+            if {$column ne {none} && (!$GroupByType || $groups == ($column eq {type})) && [llength $rows] > 1} {
+                set keys [lmap row $rows {
+                    if {$groups} {
+                        $tree item $row -text
+                    } elseif {$column eq {name}} {
+                        $row configure -name
+                    } else {
+                        $tree set $row $column
+                    }
+                }]
+                set mode [expr {$column eq {length} ? {-integer} : {-dictionary}}]
+                set rows [lmap index [lsort $order $mode -indices $keys] {lindex $rows $index}]
+            }
             my ReconcileRows $parent $rows
         }
-        my PositionEditor
     }
     method removeDataSource {source} {
         # Remove the source row, its descendants and its tooltip. The session owns the data.
@@ -9626,6 +9760,10 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set owner [$trace getOwner]
         $Subwidgets(treeview) insert [my TraceParent $owner $trace] end -id $trace -tags {object trace}
         my SetTraceValues $trace
+        if {[dict get $Sort column] ne {none}} {
+            my OrderTraces $owner
+            my PositionEditor
+        }
         if {[dict get $Filter enabled] && [dict get $Filter pattern] ne {}} {
             set tree $Subwidgets(treeview)
             set parent [$tree parent $owner]
@@ -9643,15 +9781,32 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             set label "\[stale\] $label"
         }
         $tree item $trace -text $label
-        my refreshAxis $trace
+        my SetAxisValue $trace
     }
     method refreshAxisOverrides {} {
         # Refresh cross-source paths and defaults after a rename, reload or removal.
+        set owners {}
         foreach trace [$Subwidgets(treeview) tag has axisOverride] {
-            my refreshAxis $trace
+            my SetAxisValue $trace
+            dict set owners [$trace getOwner] 1
+        }
+        if {[dict get $Sort column] eq {axis}} {
+            foreach owner [dict keys $owners] {
+                my OrderTraces $owner
+            }
+            my PositionEditor
         }
     }
     method refreshAxis {trace} {
+        # Refresh one axis and maintain the current order after an override.
+        #  trace - Edited trace.
+        my SetAxisValue $trace
+        if {[dict get $Sort column] eq {axis}} {
+            my OrderTraces [$trace getOwner]
+            my PositionEditor
+        }
+    }
+    method SetAxisValue {trace} {
         # Update the Axis column and index rows with an active override.
         #  trace - Trace object used as the tree row ID.
         set tree $Subwidgets(treeview)
@@ -9849,6 +10004,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         my CloseEditor
         if {[info exists GroupFont]} {
             font delete $GroupFont
+        }
+        if {[info exists SortIcon]} {
+            image delete $SortIcon
         }
         if {[info exists CollapseIcon]} {
             image delete $CollapseIcon

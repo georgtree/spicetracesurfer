@@ -155,6 +155,10 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata selected\fP
 .br
+\fBdata sort\fP \fI?-option?\fP
+.br
+\fBdata sort\fP \fI?-option value \&.\&.\&.?\fP
+.br
 \fBdata xview\fP \fI?moveto fraction|scroll count units|pages?\fP
 .br
 \fBdata yview\fP \fI?moveto fraction|scroll count units|pages?\fP
@@ -1690,6 +1694,9 @@ Select all visible rows in the data tree\&.
 \fIselected\fP
 Inspect the data tree selection\&.
 .TP
+\fIsort\fP
+Order sibling traces in the Data tree, including filtered and collapsed rows\&.
+.TP
 \fIxview\fP
 Read or scroll the data tree on the x axis\&.
 .TP
@@ -2309,6 +2316,32 @@ Inspect the data tree selection\&.
 \fBReturn value\fR
 .PP
 Selected paths in tree order\&.
+.PP
+.RS -4n
+\fBdata sort\fR (::commandReference::public)
+.RE
+.PP
+Order sibling traces in the Data tree, including filtered and collapsed rows\&.
+.RS 4n
+\fBdata sort\fP \fI?-option?\fP
+.br
+\fBdata sort\fP \fI?-option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-column name
+Logical column or none to restore model order\&.
+.TP
+-direction order
+Ascending or descending\&. New columns default to ascending\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Settings dictionary, one setting, or an empty string after an edit\&.
 .PP
 .RS -4n
 \fBdata xview\fR (::commandReference::public)

@@ -7,6 +7,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .SH SYNOPSIS
 \fBPresentMenu\fP \fImenu X Y ?args?\fP
 .br
+\fBSortDataHeading\fP \fIns column\fP
+.br
 \fBTraceDisplayName\fP \fItrace format\fP
 .br
 \fBTraceLabel\fP \fItrace format\fP
@@ -67,6 +69,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ NextFoldAction\fP
 .br
+\fBDATAPANELOBJ OrderTraces\fP \fIowner ?refresh?\fP
+.br
 \fBDATAPANELOBJ OutsideClick\fP \fIwidget\fP
 .br
 \fBDATAPANELOBJ PositionEditor\fP
@@ -87,15 +91,21 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ refreshGroupStyle\fP
 .br
-\fBDATAPANELOBJ RefreshTraces\fP \fIowner\fP
+\fBDATAPANELOBJ RefreshSortIcon\fP
 .br
 \fBDATAPANELOBJ removeDataSource\fP \fIsource\fP
+.br
+\fBDATAPANELOBJ SetAxisValue\fP \fItrace\fP
 .br
 \fBDATAPANELOBJ SetBranches\fP \fIopen\fP
 .br
 \fBDATAPANELOBJ SetNameDraft\fP \fIname\fP
 .br
 \fBDATAPANELOBJ SetTraceValues\fP \fItrace\fP
+.br
+\fBDATAPANELOBJ SortHeading\fP \fIcolumn\fP
+.br
+\fBDATAPANELOBJ SortSettings\fP \fI?options?\fP
 .br
 \fBDATAPANELOBJ SubmitFilter\fP
 .br
@@ -1210,6 +1220,7 @@ Within ::app, use ::menu to create a native Tk menu\&.
 │ Surface          │ Inspect                         │ Operate                                      │
 ├──────────────────┼─────────────────────────────────┼──────────────────────────────────────────────┤
 │ Keyboard         │ session focus                   │ data activate, panel focus, plot focus       │
+│ Trace order      │ data sort, data matches         │ data sort                                    │
 │ Trace filter     │ data filter, data matches       │ data filter, menu post filter                │
 │ Tree drag        │ data draginfo                   │ data dragcancel                              │
 │ Waveform drag    │ waveform draginfo               │ waveform dragstart, dragto, drop, dragcancel │
@@ -1535,7 +1546,7 @@ class, route application gestures through the session and test both command disc
 recording in sessionIntegration\&.test\&.
 .SS "READING AND EDITING SETTINGS"
 .PP
-Use console configure, data column, data filter, plot configure, track configure,
+Use console configure, data column, data filter, data sort, plot configure, track configure,
 axis configure, waveform configure and view crosshairs in three forms\&.
 Supply the target alone for a dictionary, add one exact switch for its value, or provide
 option/value pairs to edit\&. An explicit empty value counts as a value\&. For example, on a
@@ -1607,10 +1618,10 @@ target\&. Neither changing pages nor selecting rows retargets the property edito
 .PP
 \fBGroup traces by type\fP in Preferences → Data adds an expandable level under each RAW
 plot, CSV source and calculation source\&. Grey italic headings show the physical type
-(for example, voltage or current)\&. Types appear in first occurrence order\&. Traces retain
+(for example, voltage or current)\&. By default types appear in first occurrence order\&. Traces retain
 their model order within each group\&. New groups start open\&. CSV traces have type
 unknown unless the model supplies another type\&. The numeric type (real or complex)
-does not affect grouping\&. Turning grouping off restores the original flat order\&.
+does not affect grouping\&. Turning grouping off applies the current sort to the flat list\&.
 .PP
 Trace paths always omit the group\&. To address a group itself, append @type and its
 exact label to the owner path\&. Group paths work for selection, focus, navigation and
@@ -1685,6 +1696,34 @@ item focus and selection\&. data expanded reads the row's own open flag (0 or 1)
 .PP
 Navigation, including automatic pane reveal and ancestor opening, stays out of recordings\&.
 Use explicit panel show, data expand and data collapse commands for replayable changes\&.
+.SS "SORTING TRACES"
+.PP
+Click a heading to sort ascending\&. Click it again to reverse the direction\&. The arrow marks
+the active column\&. Shift-click any heading to restore model order\&. Dragging headings still
+moves columns\&. The current sort belongs to the session and applies to new and reloaded data\&.
+.PP
+Each source or RAW plot is sorted independently\&. Source and plot order stay fixed\&.
+With grouping enabled, \fBType\fP sorts the group headings\&. The other headings sort traces
+within each group\&. \fBLength\fP compares sample counts numerically\&. Name, Type, Num\&. type
+and Axis use Tcl dictionary order, so v(2) precedes v(10) in ascending order\&. Name uses
+the local trace name without the stale marker\&. Equal values keep their model order\&.
+.PP
+.RS 4n
+.nf
+data sort -column name -direction ascending
+data sort -direction descending
+data sort -column length
+data sort
+data sort -direction
+data matches
+data sort -column none
+.fi
+.RE
+.PP
+The logical columns are name, type, numtype, length and axis\&. Changing columns
+defaults to ascending unless you supply a direction\&. Filtered and folded rows participate
+in sorting\&. data matches reports matching traces in the resulting order\&. Recordings store
+the chosen column and direction so that playback is independent of earlier clicks\&.
 .SS "DATA TREE COLUMNS"
 .PP
 data columns returns the visible columns in display order\&. Pass a list to replace that
@@ -4046,6 +4085,26 @@ Presenter options including the owner's dismissal callback\&.
 .RE
 .PP
 .RS -4n
+\fBSortDataHeading\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Tk queues heading commands with after 0\&. The originating panel may already be gone\&.
+.RS 4n
+\fBSortDataHeading\fP \fIns column\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+ns
+Original DataPanel object namespace, independent of a reused widget pathname\&.
+.TP
+column
+Logical column name\&.
+.RE
+.PP
+.RS -4n
 \fBTraceDisplayName\fR (::spicetracesurfer::gui)
 .RE
 .PP
@@ -4162,7 +4221,8 @@ leave it blank\&.
 .PP
 Use data columns to show, hide or reorder metadata and data column to configure individual
 columns\&. The hierarchy is always first\&. Setting data column axis -autowidth true restores automatic
-sizing after a manual resize\&.
+sizing after a manual resize\&. Click a heading to toggle the direction of data sort\&.
+Shift-click a heading to restore model order\&. Sorting preserves item IDs and fold states\&.
 .PP
 The filter row uses the same settings as data filter\&. Its filterEnabled, filterEntry
 and filterMode subwidgets control matching\&. Hidden rows keep their original IDs\&.
@@ -4246,6 +4306,9 @@ Return the live tree item and its entry text, or empty after dismissal or remova
 NextFoldAction
 Return the current toolbar action for a standalone panel or its host session\&.
 .TP
+OrderTraces
+Rebuild sibling lists in model order so equal keys never depend on a previous sort\&.
+.TP
 OutsideClick
 Finish the edit when a click lands outside the entry\&.
 .TP
@@ -4259,10 +4322,10 @@ QueueFilter
 Coalesce typing and clipboard edits\&. Programmatic field updates already match Filter\&.
 .TP
 ReconcileRows
-Remove obsolete children and restore model order after surviving rows have moved\&.
+Remove obsolete children and apply the requested sibling order after surviving rows have moved\&.
 .TP
 refreshAxis
-Update the Axis column and index rows with an active override\&.
+Refresh one axis and maintain the current order after an override\&.
 .TP
 refreshAxisOverrides
 Refresh cross-source paths and defaults after a rename, reload or removal\&.
@@ -4276,11 +4339,14 @@ Reconcile one source branch without recreating surviving rows or changing their 
 refreshGroupStyle
 Keep group headings legible after theme or application font changes\&.
 .TP
-RefreshTraces
-Reparent surviving items before pruning empty groups\&. Keep selection, focus and fold state\&.
+RefreshSortIcon
+Leave heading text unchanged for clipboard export and column measurement\&.
 .TP
 removeDataSource
 Remove the source row, its descendants and its tooltip\&. The session owns the data\&.
+.TP
+SetAxisValue
+Update the Axis column and index rows with an active override\&.
 .TP
 SetBranches
 Apply the requested state to branch rows only\&.
@@ -4290,6 +4356,12 @@ Replace the active tree entry without submitting it or moving focus\&.
 .TP
 SetTraceValues
 Refresh a trace row after insertion or reload\&.
+.TP
+SortHeading
+Toggle a logical column, or restore model order for a Shift-click\&.
+.TP
+SortSettings
+Read or apply the session's ordering without changing trace ownership or visibility\&.
 .TP
 SubmitFilter
 Keep incomplete regular expressions editable without changing the applied filter or recorder\&.
@@ -4707,6 +4779,26 @@ Return the current toolbar action for a standalone panel or its host session\&.
 .RE
 .PP
 .RS -4n
+\fBOrderTraces\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Rebuild sibling lists in model order so equal keys never depend on a previous sort\&.
+.RS 4n
+\fBDATAPANELOBJ OrderTraces\fP \fIowner ?refresh?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owner
+Data source or RAW plot owning the trace rows\&.
+.TP
+refresh
+Also reconcile changed metadata and group membership\&. Optional, default false\&.
+.RE
+.PP
+.RS -4n
 \fBOutsideClick\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
@@ -4764,7 +4856,7 @@ Variable trace arguments\&.
 \fBReconcileRows\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
-Remove obsolete children and restore model order after surviving rows have moved\&.
+Remove obsolete children and apply the requested sibling order after surviving rows have moved\&.
 .RS 4n
 \fBDATAPANELOBJ ReconcileRows\fP \fIparent rows\fP
 .br
@@ -4784,7 +4876,7 @@ Ordered list of direct child IDs\&.
 \fBrefreshAxis\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
-Update the Axis column and index rows with an active override\&.
+Refresh one axis and maintain the current order after an override\&.
 .RS 4n
 \fBDATAPANELOBJ refreshAxis\fP \fItrace\fP
 .br
@@ -4794,7 +4886,7 @@ Update the Axis column and index rows with an active override\&.
 .RS 4n
 .TP
 trace
-Trace object used as the tree row ID\&.
+Edited trace\&.
 .RE
 .PP
 .RS -4n
@@ -4845,20 +4937,13 @@ Keep group headings legible after theme or application font changes\&.
 .RE
 .PP
 .RS -4n
-\fBRefreshTraces\fR (::spicetracesurfer::gui::DataPanel)
+\fBRefreshSortIcon\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
-Reparent surviving items before pruning empty groups\&. Keep selection, focus and fold state\&.
+Leave heading text unchanged for clipboard export and column measurement\&.
 .RS 4n
-\fBDATAPANELOBJ RefreshTraces\fP \fIowner\fP
+\fBDATAPANELOBJ RefreshSortIcon\fP
 .br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-owner
-RAW plot or source owning the traces\&.
 .RE
 .PP
 .RS -4n
@@ -4876,6 +4961,23 @@ Remove the source row, its descendants and its tooltip\&. The session owns the d
 .TP
 source
 DataSource object used as the root row ID\&.
+.RE
+.PP
+.RS -4n
+\fBSetAxisValue\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Update the Axis column and index rows with an active override\&.
+.RS 4n
+\fBDATAPANELOBJ SetAxisValue\fP \fItrace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+trace
+Trace object used as the tree row ID\&.
 .RE
 .PP
 .RS -4n
@@ -4931,6 +5033,40 @@ Refresh a trace row after insertion or reload\&.
 .TP
 trace
 Trace object used as the row ID\&.
+.RE
+.PP
+.RS -4n
+\fBSortHeading\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Toggle a logical column, or restore model order for a Shift-click\&.
+.RS 4n
+\fBDATAPANELOBJ SortHeading\fP \fIcolumn\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+column
+Logical column name or none\&.
+.RE
+.PP
+.RS -4n
+\fBSortSettings\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Read or apply the session's ordering without changing trace ownership or visibility\&.
+.RS 4n
+\fBDATAPANELOBJ SortSettings\fP \fI?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Validated column and/or direction\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
