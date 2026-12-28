@@ -8,9 +8,9 @@ foreach name {argparse rbc-tk9 tclmeasure tclsimrawreader tcl-csv TkTable} {
     lassign [gets $channel] package version library
     close $channel
     set dir [file join $lib $package$version]
-    if {[file extension $library] ne [info sharedlibextension] ||
+    if {([file extension $library] ne [info sharedlibextension]) ||\
             ![file isfile [file join $dir $library]] || ![file isfile [file join $dir pkgIndex.tcl]]} {
-        error "Missing shared library or package index for $name"
+        return -code error "Missing shared library or package index for $name"
     }
     dict set native $package [file join $dir $library]
 }
@@ -19,7 +19,7 @@ package require textutil::adjust
 foreach name {argparse rbc tclmeasure tclsimrawreader tclcsv} {
     set path [dict get $native $name]
     if {[lsearch -index 0 -exact [info loaded] $path] < 0} {
-        error "Expected a native package loaded from $path, got [info loaded]"
+        return -code error "Expected a native package loaded from $path, got [info loaded]"
     }
 }
-puts "Staged model and native packages verified"
+puts {Staged model and native packages verified}

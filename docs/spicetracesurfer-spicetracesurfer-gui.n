@@ -605,7 +605,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPREFERENCESWINDOWOBJ CommitDraft\fP \fIclose\fP
 .br
-\fBPREFERENCESWINDOWOBJ CreateButtons\fP
+\fBPREFERENCESWINDOWOBJ CreateButtons\fP \fIstorage enabled\fP
 .br
 \fBPREFERENCESWINDOWOBJ CreateControl\fP \fIframe row key field\fP
 .br
@@ -622,6 +622,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPREFERENCESWINDOWOBJ LoadDraft\fP \fIpreferences\fP
 .br
 \fBPREFERENCESWINDOWOBJ Page\fP \fIname\fP
+.br
+\fBPREFERENCESWINDOWOBJ PostFileMenu\fP
 .br
 \fBPREFERENCESWINDOWOBJ RefreshChoices\fP
 .br
@@ -697,9 +699,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ value\fP \fIkey\fP
 .br
-\fBSession create OBJNAME\fP \fIpath\fP
+\fBSession create OBJNAME\fP \fIpath ?args?\fP
 .br
-\fBSession new\fP \fIpath\fP
+\fBSession new\fP \fIpath ?args?\fP
 .br
 \fBSESSIONOBJ destroy\fP
 .br
@@ -823,6 +825,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ LayoutChanged\fP \fIkind change\fP
 .br
+\fBSESSIONOBJ LoadPreferences\fP \fIfile\fP
+.br
 \fBSESSIONOBJ NameDraft\fP \fIopts ?submit?\fP
 .br
 \fBSESSIONOBJ NameEdit\fP
@@ -846,6 +850,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ PlotTrace\fP \fIaction traces graph ?track?\fP
 .br
 \fBSESSIONOBJ PlotTraces\fP \fItraces window track ?explicit? ?operation?\fP
+.br
+\fBSESSIONOBJ PreferenceFileAction\fP \fIaction\fP
+.br
+\fBSESSIONOBJ PreferencePath\fP \fI?file?\fP
 .br
 \fBSESSIONOBJ preferences\fP \fI?args?\fP
 .br
@@ -935,6 +943,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ SampleWindow\fP \fIw emit\fP
 .br
+\fBSESSIONOBJ SavePreferences\fP \fIfile\fP
+.br
 \fBSESSIONOBJ SaveRecording\fP
 .br
 \fBSESSIONOBJ SaveSnapshot\fP \fIwindow\fP
@@ -961,6 +971,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ sourceRenameEnabled\fP \fI?args?\fP
 .br
+\fBSESSIONOBJ StartupPreference\fP \fIkey value\fP
+.br
+\fBSESSIONOBJ StartupPreferences\fP \fIwarningsVar\fP
+.br
 \fBSESSIONOBJ TabSelected\fP
 .br
 \fBSESSIONOBJ TogglePane\fP \fIframe\fP
@@ -980,6 +994,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ WaveformAxisChoices\fP \fIwindow waveform dimension\fP
 .br
 \fBSESSIONOBJ WindowState\fP \fIwindow state\fP
+.br
+\fBSettingsStore create OBJNAME\fP
+.br
+\fBSettingsStore new\fP
 .br
 \fBWindowReveal create OBJNAME\fP \fIw repeat\fP
 .br
@@ -3077,6 +3095,71 @@ Keep defaults out of this parser so changing one field preserves the remaining v
 validates the request, stores changed values, runs each affected action once and then configures
 each affected widget\&. Programmatic writes use the same path\&. A failure during propagation does
 not roll back earlier changes\&. Reopening the dialog reloads the committed values\&.
+.SS "GLOBAL PREFERENCES"
+.PP
+Choose \fBFile → Preferences\&.\&.\&.\fP and use the \fBFile\fP button in the dialog\&.
+Use menu post prefs to open the same themed menu from the console\&.
+\fBSave as defaults\fP applies the draft and saves it for future launches\&.
+\fBReload saved\fP replaces both current settings and the draft\&. \fBExport\&.\&.\&.\fP applies
+the draft and saves a separate file\&. \fBImport\&.\&.\&.\fP reads one without changing the
+location used at startup\&. Cancelling a file picker preserves the draft\&. A failed write
+leaves the applied settings in the session and reports the error in the console\&.
+.PP
+Apply, OK and prefs set affect the running session\&. To remove saved overrides, choose
+\fBRestore defaults\fP followed by \fBSave as defaults\fP, or run prefs reset then prefs save\&.
+The application never writes settings on exit\&. With multiple instances the last explicit save wins\&.
+.PP
+.RS 4n
+.nf
+┌───────────────────┬─────────────────────────────────────────────────────────┐
+│ Command           │ Effect                                                  │
+├───────────────────┼─────────────────────────────────────────────────────────┤
+│ prefs directory   │ Read the configuration directory without creating it\&.   │
+│ prefs path        │ Read the full path of the global preferences file\&.      │
+│ prefs save ?file? │ Save committed values\&. An explicit path exports a copy\&. │
+│ prefs load ?file? │ Load global defaults or import the specified file\&.      │
+└───────────────────┴─────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+.RS 4n
+.nf
+prefs set -theme light -fontSize 12
+prefs save
+prefs save [file join [pwd] presentation\&.dict]
+prefs load
+.fi
+.RE
+.PP
+When editing an open draft, run prefs apply before prefs save to match the dialog\&.
+Saving never enters a recording\&. Loading records only the resulting prefs set changes\&.
+Existing local plot overrides remain in effect\&. Startup geometry applies to the next window\&.
+.PP
+The package and standalone executable share the following per-user locations\&.
+.PP
+.RS 4n
+.nf
+┌────────────────┬─────────────────────────────────────────────────────────────────┐
+│ Platform       │ Default preferences file                                        │
+├────────────────┼─────────────────────────────────────────────────────────────────┤
+│ Windows        │ %APPDATA%/SpiceTraceSurfer/preferences\&.dict                     │
+│ Linux and Unix │ $XDG_CONFIG_HOME/spicetracesurfer/preferences\&.dict              │
+│ macOS          │ ~/Library/Application Support/SpiceTraceSurfer/preferences\&.dict │
+└────────────────┴─────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+An unset, empty or relative XDG directory selects ~/\&.config\&. The Windows fallback is
+AppData/Roaming under the home directory\&. Pass -configdir directory or -noconfig
+to ::spicetracesurfer::launchGui or the Session constructor to override this behaviour\&.
+With -noconfig, directory and path queries return empty strings\&. Explicit files still work\&.
+.PP
+Each file is a UTF-8 Tcl dictionary with version 1 and a preferences dictionary of
+differences from factory defaults\&. Settings are read as data\&. Other fields retain their
+factory values, including runtime renderer defaults\&. Startup skips invalid or unknown fields
+with a console diagnostic and tolerates a missing file\&. An explicit load requires a readable,
+supported file and validates all recognised fields before applying changes\&. Unknown keys
+are ignored\&. Saving replaces the file via a temporary file in the destination directory\&.
 .SS "PREFERENCES WINDOW COMMANDS"
 .PP
 The controls and prefs draft share the window's draft variables\&. The session holds
@@ -10459,6 +10542,9 @@ Populate draft values, using field defaults for missing keys\&.
 Page
 Select a validated page or read the live notebook selection\&.
 .TP
+PostFileMenu
+Use the shared themed presenter and let it restore the Preferences grab on dismissal\&.
+.TP
 RefreshChoices
 Call each distinct provider once and share its choices among the associated controls\&.
 .TP
@@ -10488,7 +10574,7 @@ Build a withdrawn preferences window and bind its controls to the draft\&.
 .RS 4n
 .TP
 args
-Window pathname followed by the required -spec and -applycommand options\&.
+Window pathname followed by required -spec and -applycommand options\&. Optional -storagecommand receives save, load, import or export\&. Set -globalenabled to false to offer only import and export\&.
 .RE
 .PP
 .RS -4n
@@ -10545,8 +10631,18 @@ Committed preferences\&. Errors propagate before the window or draft changes\&.
 .PP
 Build the dialog actions for accepting, cancelling and applying changes\&.
 .RS 4n
-\fBPREFERENCESWINDOWOBJ CreateButtons\fP
+\fBPREFERENCESWINDOWOBJ CreateButtons\fP \fIstorage enabled\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+storage
+Optional callback prefix for preference file operations\&.
+.TP
+enabled
+Whether the session has a global file\&.
 .RE
 .PP
 .RS -4n
@@ -10706,6 +10802,16 @@ Select a validated page or read the live notebook selection\&.
 .TP
 name
 Page name or empty for a query\&.
+.RE
+.PP
+.RS -4n
+\fBPostFileMenu\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Use the shared themed presenter and let it restore the Preferences grab on dismissal\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ PostFileMenu\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -11592,6 +11698,9 @@ Connect both embedded Prefs menus by control variable, independent of labels and
 LayoutChanged
 Translate a completed splitlayout edit using the previous layout index\&.
 .TP
+LoadPreferences
+Resolve missing values against factory defaults and validate the entire update before applying it\&.
+.TP
 NameDraft
 Operate on the same live entry for draft changes and direct submissions\&.
 .TP
@@ -11627,6 +11736,12 @@ Translate a drop or menu choice using the live graph address\&.
 .TP
 PlotTraces
 Resolve coordinates and insert the entire request as one recorded action\&.
+.TP
+PreferenceFileAction
+Route the Preferences window file menu through the public command handlers\&.
+.TP
+PreferencePath
+Resolve an explicit filename or the session's default preference file\&.
 .TP
 preferences
 Query or update the session preferences\&.
@@ -11760,6 +11875,9 @@ Synchronize all plot windows at a command or recording boundary\&.
 SampleWindow
 Compare a plot's selection, visibility, track sizes, axis ranges and crosshair settings\&.
 .TP
+SavePreferences
+Write committed changes only\&. Draft edits and local plot overrides stay out of the file\&.
+.TP
 SaveRecording
 Ask for a script path and submit the save command after the user confirms replacement\&.
 .TP
@@ -11799,6 +11917,12 @@ Process pending startup geometry and theme changes before showing the session wi
 sourceRenameEnabled
 Query or change whether this session allows a source to be renamed from the tree\&.
 .TP
+StartupPreference
+Validate an individual saved value against the same definition used by prefs set\&.
+.TP
+StartupPreferences
+Read startup overrides\&. Defer capability-dependent values until the first graph exists\&.
+.TP
 TabSelected
 Record the selected tab by title when its page differs from the remembered page\&.
 .TP
@@ -11836,9 +11960,9 @@ Query the window manager or request a state without caching asynchronous results
 .PP
 Initialise appearance, construct the panel layout and install the trace drag bindings\&.
 .RS 4n
-\fBSession create OBJNAME\fP \fIpath\fP
+\fBSession create OBJNAME\fP \fIpath ?args?\fP
 .br
-\fBSession new\fP \fIpath\fP
+\fBSession new\fP \fIpath ?args?\fP
 .br
 .RE
 .PP
@@ -11847,6 +11971,9 @@ Initialise appearance, construct the panel layout and install the trace drag bin
 .TP
 path
 Existing Tk toplevel pathname\&.
+.TP
+args
+Optional -configdir directory or -noconfig\&.
 .RE
 .PP
 .RS -4n
@@ -12936,6 +13063,23 @@ Defer an added pane until GraphAdded supplies its graph type\&. Refresh the layo
 processing the event so the next edit sees the new identities\&.
 .PP
 .RS -4n
+\fBLoadPreferences\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve missing values against factory defaults and validate the entire update before applying it\&.
+.RS 4n
+\fBSESSIONOBJ LoadPreferences\fP \fIfile\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Resolved preferences filename\&.
+.RE
+.PP
+.RS -4n
 \fBNameDraft\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -13210,6 +13354,40 @@ Projection for a complex explicit coordinate\&. Optional, default ""\&.
 \fBReturn value\fR
 .PP
 Local waveform names in input order, magnitude before phase\&.
+.PP
+.RS -4n
+\fBPreferenceFileAction\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Route the Preferences window file menu through the public command handlers\&.
+.RS 4n
+\fBSESSIONOBJ PreferenceFileAction\fP \fIaction\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+action
+Save, reload, import or export\&.
+.RE
+.PP
+.RS -4n
+\fBPreferencePath\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve an explicit filename or the session's default preference file\&.
+.RS 4n
+\fBSESSIONOBJ PreferencePath\fP \fI?file?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Optional import or export filename\&. Optional, default ""\&.
+.RE
 .PP
 .RS -4n
 \fBpreferences\fR (::spicetracesurfer::gui::Session)
@@ -14099,6 +14277,23 @@ The first sample establishes a baseline\&. Repeated notifications with identical
 produce no additional commands\&.
 .PP
 .RS -4n
+\fBSavePreferences\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Write committed changes only\&. Draft edits and local plot overrides stay out of the file\&.
+.RS 4n
+\fBSESSIONOBJ SavePreferences\fP \fIfile\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Resolved preferences filename\&.
+.RE
+.PP
+.RS -4n
 \fBSaveRecording\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -14305,6 +14500,43 @@ follow object identity, including when the source display name changes\&.
 The effective boolean setting\&.
 .PP
 .RS -4n
+\fBStartupPreference\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Validate an individual saved value against the same definition used by prefs set\&.
+.RS 4n
+\fBSESSIONOBJ StartupPreference\fP \fIkey value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Known preference name\&.
+.TP
+value
+Value read from disk\&.
+.RE
+.PP
+.RS -4n
+\fBStartupPreferences\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Read startup overrides\&. Defer capability-dependent values until the first graph exists\&.
+.RS 4n
+\fBSESSIONOBJ StartupPreferences\fP \fIwarningsVar\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+warningsVar
+Caller variable collecting diagnostics for the embedded console\&.
+.RE
+.PP
+.RS -4n
 \fBTabSelected\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -14494,6 +14726,14 @@ Empty for a query, otherwise normal, zoomed or iconic\&.
 .PP
 X11 reports maximization separately from the normal or iconic window state\&.
 Keep a withdrawn startup window unmapped until ShowWindow deiconifies it\&.
+.PP
+.RS -4n
+\fBSettingsStore\fR (::spicetracesurfer::gui)
+.RE
+.PP
+\fBMethod summary\fR
+.RS 4n
+.RE
 .PP
 .RS -4n
 \fBWindowReveal\fR (::spicetracesurfer::gui)

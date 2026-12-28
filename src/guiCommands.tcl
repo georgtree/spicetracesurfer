@@ -1180,6 +1180,10 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         get           Get           query
         set           Set           mutation
         reset         Reset         mutation
+        path          Path          query
+        directory     Directory     query
+        save          Save          control
+        load          Load          control
         show          Show          interface
         visible       Visible       query
         pages         Pages         query
@@ -1294,6 +1298,64 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         Parse {prefs reset} {Restore the application defaults} {} $args
         $session resetPreferences
         return [$session preferences]
+    }
+    proc Path {session args} {
+        # Return the default preferences filename without creating it.
+        #
+        # Returns: Absolute filename or an empty string when global settings are disabled.
+        Parse {prefs path} {Read the default preferences filename} {} $args
+        return [Call $session PreferencePath]
+    }
+    proc Directory {session args} {
+        # Return the default configuration directory without creating it.
+        #
+        # Returns: Absolute directory or an empty string when global settings are disabled.
+        Parse {prefs directory} {Read the configuration directory} {} $args
+        set path [Call $session PreferencePath]
+        if {$path ne {}} {
+            return [file dirname $path]
+        }
+        return
+    }
+    proc Save {session args} {
+        # Save committed preferences for future launches or export them to a file.
+        #  file - Optional destination. An existing file is replaced.
+        #
+        # Use prefs apply first to include an open draft. Saving never enters the recording.
+        #
+        # Synopsis: ?file?
+        # Returns: Absolute destination filename.
+        set opts [Parse {prefs save} {Save committed preferences} {
+            {file -optional -help {Destination file, defaults to the global preferences file}}
+        } $args]
+        if {[dict exists $opts file] && [dict get $opts file] eq {}} {
+            error {Expected a non-empty preferences filename}
+        }
+        set path [Call $session PreferencePath [dict getdef $opts file {}]]
+        if {$path eq {}} {
+            error {Global preferences are disabled. Supply an explicit filename.}
+        }
+        return [Call $session SavePreferences $path]
+    }
+    proc Load {session args} {
+        # Replace current preferences and any open draft with saved values.
+        #  file - Optional source file. Omit to reload the global preferences.
+        #
+        # Missing fields revert to factory defaults. Only changed settings enter the recording as prefs set.
+        #
+        # Synopsis: ?file?
+        # Returns: Committed preferences dictionary.
+        set opts [Parse {prefs load} {Load saved preferences} {
+            {file -optional -help {Source file, defaults to the global preferences file}}
+        } $args]
+        if {[dict exists $opts file] && [dict get $opts file] eq {}} {
+            error {Expected a non-empty preferences filename}
+        }
+        set path [Call $session PreferencePath [dict getdef $opts file {}]]
+        if {$path eq {}} {
+            error {Global preferences are disabled. Supply an explicit filename.}
+        }
+        return [Call $session LoadPreferences $path]
     }
     proc Show {session args} {
         # Open the preferences window.
@@ -5108,7 +5170,7 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
     }
     proc Post {session args} {
         # Open an application menu without waiting for dismissal.
-        #  target - main, console, data, plot or addpane.
+        #  target - main, console, prefs (File in the open Preferences window), data, plot or addpane.
         #  -section name - File, View or Record for main.
         #  -path list - Public data path for data.
         #  -plot title - Plot name for plot or addpane.
@@ -5116,12 +5178,13 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         #  -y pixel - Graph-local click Y for plot.
         #
         # Synopsis: main -section File|View|Record
+        # Synopsis: prefs
         # Synopsis: console
         # Synopsis: data -path path
         # Synopsis: plot -plot title -x x -y y
         # Synopsis: addpane -plot title
         set opts [Parse {menu post} {Open a live menu at a logical target} {
-            {target -enum {main console data plot addpane} -help {Menu source}}
+            {target -enum {main console prefs data plot addpane} -help {Menu source}}
             {-section= -enum {File View Record} -help {Main menu heading}}
             {-path= -type list -help {Data tree path}}
             {-plot= -help {Plot title}}
@@ -5129,15 +5192,19 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
             {-y= -type integer -help {Graph-local vertical pixel}}
         } $args]
         set target [dict get $opts target]
-        set required [dict get {main section console {} data path addpane plot plot {plot x y}} $target]
+        set required [dict get {main section console {} prefs {} data path addpane plot plot {plot x y}} $target]
         if {[lsort [dict keys [dict remove $opts target]]] ne $required} {
             if {![llength $required]} {
-                return -code error {The console menu takes no options}
+                return -code error "The $target menu takes no options"
             }
             return -code error "Expected $target options -[join $required { -}]"
         }
         if {[Root $session] ne {}} {
             ::ttkmenu::unpost
+        }
+        if {$target eq {prefs}} {
+            Call [::spicetracesurfer::gui::commands::prefs::Window $session] PostFileMenu
+            return
         }
         Call $session CheckFocusRequest
         switch -- $target {

@@ -223,6 +223,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBmenu post\fP \fImain -section File|View|Record\fP
 .br
+\fBmenu post\fP \fIprefs\fP
+.br
 \fBmenu post\fP \fIconsole\fP
 .br
 \fBmenu post\fP \fIdata -path path\fP
@@ -341,6 +343,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBprefs defaults\fP
 .br
+\fBprefs directory\fP
+.br
 \fBprefs draft\fP \fI?option ?value ?option value \&.\&.\&.???\fP
 .br
 \fBprefs filter\fP \fIoption ?pattern?\fP
@@ -349,11 +353,17 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBprefs hide\fP
 .br
+\fBprefs load\fP \fI?file?\fP
+.br
 \fBprefs page\fP \fI?name?\fP
 .br
 \fBprefs pages\fP
 .br
+\fBprefs path\fP
+.br
 \fBprefs reset\fP
+.br
+\fBprefs save\fP \fI?file?\fP
 .br
 \fBprefs section\fP \fI?name?\fP
 .br
@@ -2958,6 +2968,8 @@ Open an application menu without waiting for dismissal\&.
 .RS 4n
 \fBmenu post\fP \fImain -section File|View|Record\fP
 .br
+\fBmenu post\fP \fIprefs\fP
+.br
 \fBmenu post\fP \fIconsole\fP
 .br
 \fBmenu post\fP \fIdata -path path\fP
@@ -2972,7 +2984,7 @@ Open an application menu without waiting for dismissal\&.
 .RS 4n
 .TP
 target
-Main, console, data, plot or addpane\&.
+Main, console, prefs (File in the open Preferences window), data, plot or addpane\&.
 .TP
 -path list
 Public data path for data\&.
@@ -4455,6 +4467,9 @@ List the current matches for a preference in the open window\&.
 \fIdefaults\fP
 Restore defaults in the open draft, leaving committed preferences unchanged\&.
 .TP
+\fIdirectory\fP
+Return the default configuration directory without creating it\&.
+.TP
 \fIdraft\fP
 Read or update the open dialog's draft using the switches accepted by prefs set\&.
 .TP
@@ -4467,14 +4482,23 @@ Read all preferences or one key\&.
 \fIhide\fP
 Cancel pending changes without reversing a previous Apply\&. Safe when already closed\&.
 .TP
+\fIload\fP
+Replace current preferences and any open draft with saved values\&.
+.TP
 \fIpage\fP
 Query or select a page in the open window\&.
 .TP
 \fIpages\fP
 List available preference pages without opening the window\&.
 .TP
+\fIpath\fP
+Return the default preferences filename without creating it\&.
+.TP
 \fIreset\fP
 Restore the application defaults\&.
+.TP
+\fIsave\fP
+Save committed preferences for future launches or export them to a file\&.
 .TP
 \fIsection\fP
 Query or select a section of the current preference page\&.
@@ -4577,6 +4601,20 @@ Restore defaults in the open draft, leaving committed preferences unchanged\&.
 The updated draft dictionary\&.
 .PP
 .RS -4n
+\fBprefs directory\fR (::commandReference::public)
+.RE
+.PP
+Return the default configuration directory without creating it\&.
+.RS 4n
+\fBprefs directory\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Absolute directory or an empty string when global settings are disabled\&.
+.PP
+.RS -4n
 \fBprefs draft\fR (::commandReference::public)
 .RE
 .PP
@@ -4669,6 +4707,31 @@ Cancel pending changes without reversing a previous Apply\&. Safe when already c
 An empty string\&.
 .PP
 .RS -4n
+\fBprefs load\fR (::commandReference::public)
+.RE
+.PP
+Replace current preferences and any open draft with saved values\&.
+.RS 4n
+\fBprefs load\fP \fI?file?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Optional source file\&. Omit to reload the global preferences\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Missing fields revert to factory defaults\&. Only changed settings enter the recording as prefs set\&.
+.PP
+\fBReturn value\fR
+.PP
+Committed preferences dictionary\&.
+.PP
+.RS -4n
 \fBprefs page\fR (::commandReference::public)
 .RE
 .PP
@@ -4704,6 +4767,20 @@ List available preference pages without opening the window\&.
 Page names in notebook order\&.
 .PP
 .RS -4n
+\fBprefs path\fR (::commandReference::public)
+.RE
+.PP
+Return the default preferences filename without creating it\&.
+.RS 4n
+\fBprefs path\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Absolute filename or an empty string when global settings are disabled\&.
+.PP
+.RS -4n
 \fBprefs reset\fR (::commandReference::public)
 .RE
 .PP
@@ -4720,6 +4797,31 @@ Applies the defaults through the same update path as prefs set\&. Local plot ove
 \fBReturn value\fR
 .PP
 The complete dictionary of default preferences\&.
+.PP
+.RS -4n
+\fBprefs save\fR (::commandReference::public)
+.RE
+.PP
+Save committed preferences for future launches or export them to a file\&.
+.RS 4n
+\fBprefs save\fP \fI?file?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+file
+Optional destination\&. An existing file is replaced\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use prefs apply first to include an open draft\&. Saving never enters the recording\&.
+.PP
+\fBReturn value\fR
+.PP
+Absolute destination filename\&.
 .PP
 .RS -4n
 \fBprefs section\fR (::commandReference::public)

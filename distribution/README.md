@@ -14,6 +14,24 @@ executable from this prefix. Users do not need a separate Tcl/Tk installation.
 RBC links Cairo statically on both platforms and winpthreads statically on
 Windows. The six extensions keep their own shared libraries in the ZIP.
 
+## Global preferences
+
+The executable reads the same external `preferences.dict` as the installed
+package. The embedded ZIP stays unchanged. Open **File → Preferences...** and
+choose **File → Save as defaults** in the dialog, or use `prefs save` in the
+console. Use `prefs path` to inspect the resolved filename.
+
+| Launch option | Behaviour |
+|---|---|
+| No option | Use the per-user configuration directory. |
+| `--portable` | Use `SpiceTraceSurfer-data` beside the executable. The location must be writable to save. |
+| `--config-dir directory` | Use this directory instead. Relative paths resolve at launch. |
+| `--no-config` | Skip the global file. Explicit imports and exports remain available. |
+
+Choose at most one option. Both the stage check and `--self-test` ignore
+user settings. Normal startup creates no configuration directory until the
+first explicit save. Upgrading the executable preserves the external file.
+
 ## Build from a checkout
 
 Use Bash 5, Git, GNU Make, tar, zip, a C compiler, pkg-config, GNU binutils

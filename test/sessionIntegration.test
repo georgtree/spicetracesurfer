@@ -35,7 +35,7 @@ namespace eval ::app {
         variable errors
         lappend errors [dict getdef $options -errorinfo $message]
     }
-    proc setup {{useSessionHandler false}} {
+    proc setup {{useSessionHandler false} args} {
         variable session
         variable errors
         variable previous
@@ -43,7 +43,10 @@ namespace eval ::app {
         set errors {}
         set previous [interp bgerror {}]
         interp bgerror {} ::app::backgroundError
-        set session [::spicetracesurfer::gui::Session new [toplevel .app]]
+        if {![llength $args]} {
+            set args {-noconfig}
+        }
+        set session [::spicetracesurfer::gui::Session new [toplevel .app] {*}$args]
         # Keep unexpected background failures visible to the harness except in handler tests.
         if {!$useSessionHandler} {
             interp bgerror {} ::app::backgroundError
@@ -382,6 +385,122 @@ proc ::app::panelState {} {
     return [list [[widget dataPanel] configure -showheadings] [[widget plotsPanel] configure -tooltips] \
             [[widget plotsPanel] configure -showstructure]]
 }
+
+test globalPrefs-1.1 {save only committed deviations and restore them before building the next session} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory {settings ü}]
+    ::app::setup false -configdir $dir
+} -body {
+    set path [::app::prefs path]
+    set result [list [expr {[::app::prefs directory] eq $dir}] [file tail $path] [file exists $path]]
+    ::app::prefs set -theme light -fontSize 13 -plotGrid on -plotRenderer native -winMaximized false
+    ::app::prefs show
+    ::app::prefs draft -fontSize 15
+    ::app::record start
+    lappend result [expr {[::app::prefs save] eq $path}] [::app::record stop]
+    set stored [::spicetracesurfer::gui::SettingsStore read $path]
+    lappend result [dict get $stored fontSize] [dict exists $stored fixedFontSize]
+    ::app::prefs hide
+    ::app::cleanup
+    ::app::setup false -configdir $dir
+    set plot [::app::plot info {Plot 1}]
+    lappend result [::app::prefs get -key theme] [::app::prefs get -key fontSize] \
+            [dict get $plot plotgrid] [dict get $plot renderer] [::app::session state]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory $dir
+} -result {1 preferences.dict 0 1 {} 13 0 light 13 on native normal}
+
+test globalPrefs-1.2 {File menu applies a draft, reload records only changed fields and reset persists explicitly} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory saved]
+    ::app::setup false -configdir $dir
+    ::app::prefs show
+    set menu .app.preferences.container.buttons.file.menu
+} -body {
+    ::app::prefs draft -fontSize 14
+    ::app::record start
+    $menu invoke {Save as defaults}
+    set result [list [::app::prefs get -key fontSize] [::app::record stop]]
+    ::app::prefs reset
+    ::app::record start
+    $menu invoke {Reload saved}
+    lappend result [::app::prefs draft -fontSize] [::app::record stop]
+    ::app::prefs defaults
+    $menu invoke {Save as defaults}
+    lappend result [::spicetracesurfer::gui::SettingsStore read [::app::prefs path]]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory $dir
+} -result {14 {{prefs set -fontSize 14}} 14 {{prefs set -fontSize 14}} {}}
+
+test globalPrefs-1.5 {Preferences File uses ttkmenu and restores the dialog grab after dismissal} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory themedPrefs]
+    ::app::setup false -configdir $dir
+} -body {
+    set result [list [catch {::app::menu post prefs}]]
+    ::app::prefs show
+    update
+    set button .app.preferences.container.buttons.file
+    $button invoke
+    lappend result [expr {[ttkmenu::posted] eq "$button.menu"}] [dict get [lindex [::app::menu entries] 0] label]
+    ::app::menu close
+    lappend result [grab current .app]
+    ::app::prefs draft -fontSize 14
+    ::app::menu post prefs
+    ::app::menu invoke {{Save as defaults}}
+    lappend result [::app::prefs get -key fontSize] [grab current .app]
+    ::app::menu post prefs
+    ::app::prefs hide
+    lappend result [::app::menu posted] [grab current .app]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory $dir
+} -result {1 1 {Save as defaults} .app.preferences 14 .app.preferences 0 {}}
+
+test globalPrefs-1.3 {no-config isolates the user file and allows explicit imports and exports} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory exchange]
+    set file [file join $dir {profile 1.dict}]
+    ::app::setup
+} -body {
+    set result [list [::app::prefs path] [::app::prefs directory] [catch {::app::prefs save}] [catch {::app::prefs load}]]
+    ::app::prefs set -plotGrid on
+    ::app::prefs save $file
+    ::app::prefs set -plotGrid off -theme light
+    ::app::prefs load $file
+    lappend result [::app::prefs get -key plotGrid] [::app::prefs get -key theme]
+    ::app::prefs show
+    set menu .app.preferences.container.buttons.file.menu
+    set ::app::picker $file
+    ::app::prefs draft -fontSize 16
+    $menu invoke Export...
+    ::app::prefs reset
+    $menu invoke Import...
+    lappend result [$menu entrycget 0 -state] [::app::prefs draft -fontSize] [::app::prefs get -key fontSize]
+} -cleanup {
+    set ::app::picker {}
+    ::app::cleanup
+    removeDirectory $dir
+} -result {{} {} 1 1 on dark disabled 16 16}
+
+test globalPrefs-1.4 {startup skips invalid fields while explicit imports reject invalid values atomically} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory damaged]
+    set file [file join $dir preferences.dict]
+    ::spicetracesurfer::gui::SettingsStore write $file {fontSize 2 theme light plotRenderer missing unknownKey 0}
+    ::app::setup false -configdir $dir
+} -body {
+    set result [list [::app::prefs get -key theme] [::app::prefs get -key fontSize] \
+            [expr {[::app::prefs get -key plotRenderer] eq [::spicetracesurfer::gui::PlotPreferences defaultRenderer]}]]
+    ::app::prefs set -theme dark
+    ::app::record start
+    lappend result [catch {::app::prefs load}] [::app::prefs get -key theme] [::app::record stop]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory $dir
+} -result {light 10 1 1 dark {}}
 
 test panels-1.4 {startup, partial updates and reset share the panel option mapping} \
         -constraints displayAvailable -setup {
@@ -975,7 +1094,7 @@ test session-4.1 {launch and close the actual root from the File menu in an isol
 } -body {
     $child eval {
         package require spicetracesurfer
-        set session [::spicetracesurfer::launchGui]
+        set session [::spicetracesurfer::launchGui -noconfig]
         update
         set ready [list [winfo exists .topLayout] [winfo exists $::tkcon::PRIV(console)]]
         .mainMenu.file invoke {Close session}

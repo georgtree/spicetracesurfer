@@ -1890,6 +1890,58 @@ namespace eval ::spicetracesurfer::gui {
         each affected widget. Programmatic writes use the same path. A failure during propagation does
         not roll back earlier changes. Reopening the dialog reloads the committed values.
 
+        ### Global preferences
+
+        Choose **File → Preferences...** and use the **File** button in the dialog.
+        Use `menu post prefs` to open the same themed menu from the console.
+        **Save as defaults** applies the draft and saves it for future launches.
+        **Reload saved** replaces both current settings and the draft. **Export...** applies
+        the draft and saves a separate file. **Import...** reads one without changing the
+        location used at startup. Cancelling a file picker preserves the draft. A failed write
+        leaves the applied settings in the session and reports the error in the console.
+
+        Apply, OK and `prefs set` affect the running session. To remove saved overrides, choose
+        **Restore defaults** followed by **Save as defaults**, or run `prefs reset` then `prefs save`.
+        The application never writes settings on exit. With multiple instances the last explicit save wins.
+
+        | Command                  | Effect                                                        |
+        |--------------------------|---------------------------------------------------------------|
+        | `prefs directory`        | Read the configuration directory without creating it.          |
+        | `prefs path`             | Read the full path of the global preferences file.              |
+        | `prefs save ?file?`      | Save committed values. An explicit path exports a copy.         |
+        | `prefs load ?file?`      | Load global defaults or import the specified file.              |
+
+        ```tcl
+        prefs set -theme light -fontSize 12
+        prefs save
+        prefs save [file join [pwd] presentation.dict]
+        prefs load
+        ```
+
+        When editing an open draft, run `prefs apply` before `prefs save` to match the dialog.
+        Saving never enters a recording. Loading records only the resulting `prefs set` changes.
+        Existing local plot overrides remain in effect. Startup geometry applies to the next window.
+
+        The package and standalone executable share the following per-user locations.
+
+        | Platform       | Default preferences file                                              |
+        |----------------|-----------------------------------------------------------------------|
+        | Windows        | `%APPDATA%/SpiceTraceSurfer/preferences.dict`                          |
+        | Linux and Unix | `$XDG_CONFIG_HOME/spicetracesurfer/preferences.dict`                   |
+        | macOS          | `~/Library/Application Support/SpiceTraceSurfer/preferences.dict`       |
+
+        An unset, empty or relative XDG directory selects `~/.config`. The Windows fallback is
+        `AppData/Roaming` under the home directory. Pass `-configdir directory` or `-noconfig`
+        to `::spicetracesurfer::launchGui` or the Session constructor to override this behaviour.
+        With `-noconfig`, directory and path queries return empty strings. Explicit files still work.
+
+        Each file is a UTF-8 Tcl dictionary with `version 1` and a `preferences` dictionary of
+        differences from factory defaults. Settings are read as data. Other fields retain their
+        factory values, including runtime renderer defaults. Startup skips invalid or unknown fields
+        with a console diagnostic and tolerates a missing file. An explicit load requires a readable,
+        supported file and validates all recognised fields before applying changes. Unknown keys
+        are ignored. Saving replaces the file via a temporary file in the destination directory.
+
         ### Preferences window commands
 
         The controls and `prefs draft` share the window's draft variables. The session holds
@@ -2612,6 +2664,7 @@ namespace eval ::spicetracesurfer::gui {
 }
 
 source [file join [file dirname [info script]] guiIcons.tcl]
+source [file join [file dirname [info script]] settingsStore.tcl]
 source [file join [file dirname [info script]] guiCommands.tcl]
 
 proc ::spicetracesurfer::gui::PresentMenu {menu X Y args} {
@@ -4291,10 +4344,14 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
     variable Subwidgets Draft Fields Providers ApplyCommand PreviousFocus
     constructor {args} {
         # Build a withdrawn preferences window and bind its controls to the draft.
-        #  args - Window pathname followed by the required `-spec` and `-applycommand` options.
+        #  args - Window pathname followed by required `-spec` and `-applycommand` options.
+        #    Optional `-storagecommand` receives save, load, import or export. Set `-globalenabled`
+        #    to false to offer only import and export.
         set arguments [argparse -inline -pfirst {
             path
             {-applycommand= -required}
+            {-storagecommand= -default {}}
+            {-globalenabled= -type boolean -default true}
             {-spec= -required}
         }]
         namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
@@ -4314,7 +4371,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         pack $Subwidgets(container) -expand 1 -fill both
         my CreateNotebook $pages
         my LoadDraft {}
-        my CreateButtons
+        my CreateButtons [dict get $arguments storagecommand] [dict get $arguments globalenabled]
         rename ::$windowName ::$windowName.top
         rename [self] ::$windowName
         wm protocol $windowName WM_DELETE_WINDOW [namespace code {my hide}]
@@ -4343,6 +4400,9 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
     method hide {} {
         # Release the dialog grab, withdraw the window and restore focus if possible.
         set w $Subwidgets(window)
+        if {[info exists Subwidgets(file)] && [::ttkmenu::posted] eq "$Subwidgets(file).menu"} {
+            ::ttkmenu::unpost
+        }
         set input [::spicetracesurfer::gui::FilterCombobox postedIn $w]
         if {($input ne {}) && [winfo toplevel $input] eq $w} {
             $input unpost
@@ -4567,12 +4627,38 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
             }
         }
     }
-    method CreateButtons {} {
+    method PostFileMenu {} {
+        # Use the shared themed presenter and let it restore the Preferences grab on dismissal.
+        set button $Subwidgets(file)
+        if {![winfo viewable $button] || [grab current $button] ne $Subwidgets(window)} {
+            return -code error {The Preferences window must be active}
+        }
+        ::spicetracesurfer::gui::PresentMenu $button.menu [winfo rootx $button]\
+                [expr {[winfo rooty $button] + [winfo height $button]}]
+    }
+    method CreateButtons {storage enabled} {
         # Build the dialog actions for accepting, cancelling and applying changes.
+        #  storage - Optional callback prefix for preference file operations.
+        #  enabled - Whether the session has a global file.
         set w $Subwidgets(container)
         set frame [ttk::frame $w.buttons]
         ttk::button $frame.defaults -text {Restore defaults} -command [namespace code {my LoadDraft {}}]
         pack $frame.defaults -side left -padx 4
+        if {$storage ne {}} {
+            set Subwidgets(file) [ttk::button $frame.file -text {File ▾} -width 7 -command [namespace code {my PostFileMenu}]]
+            bind $frame.file <Down> [namespace code {my PostFileMenu}]
+            set menu [menu $frame.file.menu -tearoff 0]
+            $menu add command -label {Save as defaults} -command [list {*}$storage save]
+            $menu add command -label {Reload saved} -command [list {*}$storage load]
+            if {!$enabled} {
+                $menu entryconfigure 0 -state disabled
+                $menu entryconfigure 1 -state disabled
+            }
+            $menu add separator
+            $menu add command -label {Import...} -command [list {*}$storage import]
+            $menu add command -label {Export...} -command [list {*}$storage export]
+            pack $frame.file -side left -padx 4
+        }
         set Subwidgets(ok) [ttk::button $frame.ok -text OK -command [namespace code {my Apply true}]]
         set Subwidgets(cancel) [ttk::button $frame.cancel -text Cancel -command [namespace code {my hide}]]
         set Subwidgets(apply) [ttk::button $frame.apply -text Apply -command [namespace code {my Apply false}]]
@@ -4979,9 +5065,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
-    constructor {path} {
+    variable PreferenceFile
+    constructor {path args} {
         # Initialise appearance, construct the panel layout and install the trace drag bindings.
         #  path - Existing Tk toplevel pathname.
+        #  args - Optional `-configdir directory` or `-noconfig`.
+        set options [argparse -inline -exact {
+            {-configdir= -help {Use a custom settings directory}}
+            {-noconfig -help {Disable the default settings file}}
+        }]
         classvariable DefaultPreferences PreferenceFields
         namespace import ::splitlayout::splitlayout
         namespace import ::rbc::graphtoolbar::graphtoolbar
@@ -4993,6 +5085,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         WindowReveal prepare $path false
         set FileDataSources {}
         set Preferences $DefaultPreferences
+        set warnings {}
+        set PreferenceFile [SettingsStore path $options]
+        set pending [my StartupPreferences warnings]
         my InitializeThemes
         my ActivateTheme
         my InitializeFonts
@@ -5004,7 +5099,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Resolve build-dependent defaults before mapping, using the first real graph.
         dict for {key field} $PreferenceFields {
             if {[dict exists $field defaultcommand]} {
-                my preferences -$key [Session preferenceDefault $field]
+                set value [Session preferenceDefault $field]
+                if {[dict exists $pending $key]} {
+                    if {[catch {my StartupPreference $key [dict get $pending $key]} checked]} {
+                        lappend warnings "$key: $checked"
+                    } else {
+                        set value $checked
+                    }
+                }
+                my preferences -$key $value
             }
         }
         my InitializeEvaluator
@@ -5016,6 +5119,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
         my ShowWindow
+        foreach warning $warnings {
+            puts stderr "Preferences ($PreferenceFile): $warning"
+        }
         set PreviousErrorHandler [interp bgerror {}]
         interp bgerror {} [namespace code {my BackgroundError}]
     }
@@ -5582,6 +5688,109 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return
     }
+    method PreferencePath {{file {}}} {
+        # Resolve an explicit filename or the session's default preference file.
+        #  file - Optional import or export filename.
+        if {$file ne {}} {
+            return [file normalize $file]
+        }
+        return $PreferenceFile
+    }
+    method SavePreferences {file} {
+        # Write committed changes only. Draft edits and local plot overrides stay out of the file.
+        #  file - Resolved preferences filename.
+        classvariable PreferenceFields
+        set values {}
+        dict for {key field} $PreferenceFields {
+            set value [dict get $Preferences $key]
+            if {$value ne [Session preferenceDefault $field]} {
+                dict set values $key $value
+            }
+        }
+        return [SettingsStore write $file $values]
+    }
+    method LoadPreferences {file} {
+        # Resolve missing values against factory defaults and validate the entire update before applying it.
+        #  file - Resolved preferences filename.
+        classvariable PreferenceFields
+        set values [SettingsStore read $file]
+        set options {}
+        dict for {key field} $PreferenceFields {
+            lappend options -$key [dict getdef $values $key [Session preferenceDefault $field]]
+        }
+        set result [my Execute prefs set {*}$options]
+        set window [my OpenPreferencesWindow]
+        if {$window ne {}} {
+            ::spicetracesurfer::gui::commands::Call $window LoadDraft $result
+        }
+        return $result
+    }
+    method StartupPreference {key value} {
+        # Validate an individual saved value against the same definition used by prefs set.
+        #  key - Known preference name.
+        #  value - Value read from disk.
+        classvariable PreferencesArgDefinition PreferenceFields
+        set parsed [argparse -inline -exact $PreferencesArgDefinition [list -$key $value]]
+        set value [dict get $parsed $key]
+        if {[dict get $PreferenceFields $key type] eq {boolean}} {
+            return [expr {$value ? {true} : {false}}]
+        }
+        return $value
+    }
+    method StartupPreferences {warningsVar} {
+        # Read startup overrides. Defer capability-dependent values until the first graph exists.
+        #  warningsVar - Caller variable collecting diagnostics for the embedded console.
+        classvariable PreferenceFields
+        upvar 1 $warningsVar warnings
+        set pending {}
+        if {$PreferenceFile eq {} || ![file exists $PreferenceFile]} {
+            return {}
+        }
+        if {[catch {SettingsStore read $PreferenceFile} values]} {
+            lappend warnings $values
+            return {}
+        }
+        dict for {key value} $values {
+            if {![dict exists $PreferenceFields $key]} {
+                lappend warnings "Unknown preference '$key'"
+            } elseif {[dict exists $PreferenceFields $key defaultcommand]} {
+                dict set pending $key $value
+            } elseif {[catch {my StartupPreference $key $value} checked]} {
+                lappend warnings "$key: $checked"
+            } else {
+                dict set Preferences $key $checked
+            }
+        }
+        return $pending
+    }
+    method PreferenceFileAction {action} {
+        # Route the Preferences window file menu through the public command handlers.
+        #  action - Save, reload, import or export.
+        set arguments {}
+        if {$action in {import export}} {
+            set window [my OpenPreferencesWindow]
+            set options [list -parent $window -filetypes {{{Preferences} {.dict}} {{All files} *}}]
+            if {$action eq {import}} {
+                set file [tk_getOpenFile {*}$options]
+                set action load
+            } else {
+                set file [tk_getSaveFile {*}$options -defaultextension .dict -initialfile preferences.dict]
+                set action save
+            }
+            if {$file eq {}} {
+                return
+            }
+            lappend arguments $file
+        }
+        try {
+            if {$action eq {save}} {
+                my Execute prefs apply
+            }
+            my Execute prefs $action {*}$arguments
+        } on error {message options} {
+            my ReportError $message $options
+        }
+    }
     method OpenPreferencesWindow {} {
         # Return the currently open editor or empty without constructing or raising it.
         if {[info exists WidgetsPaths(preferences)] && [winfo exists $WidgetsPaths(preferences)] &&\
@@ -5595,7 +5804,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {![info exists WidgetsPaths(preferences)] || ![winfo exists $WidgetsPaths(preferences)]} {
             set parent [string trimright $WidgetsPaths(topWinPath) .]
             set WidgetsPaths(preferences) [PreferencesWindow $parent.preferences -spec [Session preferenceSpec]\
-                    -applycommand [namespace code {my Execute prefs set}]]
+                    -applycommand [namespace code {my Execute prefs set}]\
+                    -storagecommand [namespace code {my PreferenceFileAction}] -globalenabled [expr {$PreferenceFile ne {}}]]
         }
         $WidgetsPaths(preferences) show [my preferences]
     }

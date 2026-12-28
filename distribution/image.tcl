@@ -10,7 +10,7 @@ proc addTree {filesVar directory target} {
     upvar 1 $filesVar files
     set base [file normalize $directory]
     if {![file isdirectory $base]} {
-        error "Missing runtime directory $base"
+        return -code error "Missing runtime directory $base"
     }
     set start [expr {[string length $base] + 1}]
     foreach path [lsort [zipfs find $base]] {
@@ -45,14 +45,14 @@ proc packageFiles {here runtime} {
         close $channel
         set entry [file join lib $package$version $library]
         if {![dict exists $files $entry]} {
-            error "Missing staged library $entry"
+            return -code error "Missing staged library $entry"
         }
     }
-    foreach pattern {lib/spicetracesurfer*/spicetracesurfer.tcl lib/splitlayout*/pkgIndex.tcl
-            lib/ttkmenu*/pkgIndex.tcl lib/textutil/pkgIndex.tcl lib/tooltip/pkgIndex.tcl
-            tcl_library/init.tcl tk_library/tk.tcl} {
+    foreach pattern {lib/spicetracesurfer*/spicetracesurfer.tcl lib/splitlayout*/pkgIndex.tcl\
+                             lib/ttkmenu*/pkgIndex.tcl lib/textutil/pkgIndex.tcl lib/tooltip/pkgIndex.tcl\
+                             tcl_library/init.tcl tk_library/tk.tcl} {
         if {![llength [dict keys $files $pattern]]} {
-            error "Missing runtime input $pattern"
+            return -code error "Missing runtime input $pattern"
         }
     }
     return $files
@@ -60,7 +60,7 @@ proc packageFiles {here runtime} {
 
 proc writeImage {wish output files} {
     # Write beside the destination so a failed rebuild leaves the previous image intact.
-    set pairs {}
+    set pairs [list]
     dict for {name path} $files {
         lappend pairs $path $name
     }
@@ -73,8 +73,8 @@ proc writeImage {wish output files} {
             ::audit::check $temp $mount
             dict for {name path} $files {
                 set entry [file join $mount $name]
-                if {![file isfile $entry] || [file size $entry] != [file size $path]} {
-                    error "Incomplete archive entry $name"
+                if {![file isfile $entry] || ([file size $entry] != [file size $path])} {
+                    return -code error "Incomplete archive entry $name"
                 }
             }
         } finally {

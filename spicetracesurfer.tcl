@@ -28,7 +28,8 @@ namespace eval ::spicetracesurfer::gui {}
 source [file join $::spicetracesurfer::sourceDir generalClasses.tcl]
 source [file join $::spicetracesurfer::sourceDir guiClasses.tcl]
 
-proc ::spicetracesurfer::launchGui {} {
+proc ::spicetracesurfer::launchGui {args} {
+    # Pass -configdir directory or -noconfig to the new session.
     package require Tk
     # Keep the root hidden even if a dependency processes idle events during loading.
 wm withdraw .
@@ -45,7 +46,7 @@ wm attributes . -alpha 0.0
     package require splitlayout
     package require tooltip
 
-    return [::spicetracesurfer::gui::Session new .]
+    return [::spicetracesurfer::gui::Session new . {*}$args]
 }
 
 package provide spicetracesurfer 0.1

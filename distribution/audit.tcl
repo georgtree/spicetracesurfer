@@ -15,7 +15,7 @@ namespace eval ::audit {
             }
         }
         if {![llength $names]} {
-            error "no direct imports found in tool output"
+            return -code error {no direct imports found in tool output}
         }
         return [lsort -unique $names]
     }
@@ -62,10 +62,10 @@ namespace eval ::audit {
         try {
             set names [imports $platform [exec {*}$command $path 2>@1]]
         } on error {message} {
-            error "Cannot inspect $label with [lindex $command 0]: $message"
+            return -code error "Cannot inspect $label with [lindex $command 0]: $message"
         }
         puts "$label: [join $names {, }]"
-        set errors {}
+        set errors [list]
         foreach name $names {
             set status [policy $platform $name]
             if {$status eq {forbidden} || ($status eq {review} && $strict)} {
@@ -84,7 +84,7 @@ namespace eval ::audit {
         set platform $tcl_platform(platform)
         set strict [dict getdef [array get env AUDIT_STRICT] AUDIT_STRICT 0]
         if {$strict ni {0 1}} {
-            error "AUDIT_STRICT must be 0 or 1"
+            return -code error "AUDIT_STRICT must be 0 or 1"
         }
         set errors [inspect $platform $image executable $strict]
         set required {argparse rbc tclmeasure tclsimrawreader tclcsv tktable}
@@ -110,7 +110,7 @@ namespace eval ::audit {
             lappend errors "Missing embedded extensions: [join $required {, }]"
         }
         if {[llength $errors]} {
-            error "Dependency audit failed:\n[join $errors \n]"
+            return -code error "Dependency audit failed:\n[join $errors \n]"
         }
         puts "Audited executable and $count embedded libraries"
     }
@@ -128,7 +128,7 @@ namespace eval ::audit {
 
 if {[file normalize [info script]] eq [file normalize $argv0]} {
     if {$argc != 1} {
-        error {Usage: tclsh9.1 audit.tcl executable}
+        return -code error {Usage: tclsh9.1 audit.tcl executable}
     }
     ::audit::image [lindex $argv 0]
 }

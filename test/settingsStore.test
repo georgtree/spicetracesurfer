@@ -1,0 +1,86 @@
+# The on-disk format and platform directory selection work without Tk.
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+source [file join [file dirname [info script]] .. src settingsStore.tcl]
+set store ::spicetracesurfer::gui::SettingsStore
+
+test settingsStore-1.1 {native platform directories and XDG fallback for relative or empty overrides} -body {
+    set home [file normalize [temporaryDirectory]]
+    set root [file join $home {custom user}]
+    set envs [dict create APPDATA $root XDG_CONFIG_HOME $root]
+    set result {}
+    foreach {os environment suffix} [list Linux $envs [list {custom user} spicetracesurfer] \
+            Linux {XDG_CONFIG_HOME relative} {.config spicetracesurfer} FreeBSD {XDG_CONFIG_HOME {}} {.config spicetracesurfer} \
+            {Windows NT} $envs [list {custom user} SpiceTraceSurfer] {Windows NT} {} {AppData Roaming SpiceTraceSurfer} \
+            Darwin $envs {Library {Application Support} SpiceTraceSurfer}] {
+        lappend result [expr {[$store directory $os $environment $home] eq [file join $home {*}$suffix]}]
+    }
+    set result
+} -result {1 1 1 1 1 1}
+
+test settingsStore-1.2 {startup modes and path queries create no files} -body {
+    set dir [file join [temporaryDirectory] globalSettingsTest]
+    list [$store path {noconfig {}}] [catch {$store path {noconfig {} configdir x}}] \
+            [catch {$store path {configdir {}}}] [expr {[$store path [dict create configdir $dir]] eq \
+            [file normalize [file join $dir preferences.dict]]}] [file exists $dir]
+} -result {{} 1 1 1 0}
+
+test settingsStore-1.3 {round trip UTF-8 data without Tcl evaluation and replace the previous file} -setup {
+    set dir [makeDirectory settings]
+    set path [file join $dir {nested dir} preferences.dict]
+    set ::executed 0
+} -body {
+    set values [dict create fontFamily {字 [set ::executed 1] $env(HOME)}]
+    $store write $path $values
+    set result [list [expr {[$store read $path] eq $values}] $::executed]
+    $store write $path {theme dark}
+    lappend result [$store read $path] [catch {$store write [file dirname $path] {}}]
+} -cleanup {
+    unset ::executed
+    removeDirectory $dir
+} -result {1 0 {theme dark} 1}
+
+test settingsStore-1.4 {reject malformed, incomplete and unsupported documents} -body {
+    set result {}
+    foreach data [list {} {version 2 preferences {}} {version 1} {version 1 preferences odd} "\{"] {
+        set path [makeFile $data invalid.dict]
+        lappend result [catch {$store read $path}]
+        removeFile $path
+    }
+    set result
+} -result {1 1 1 1 1}
+
+test settingsStore-1.5 {standalone launcher passes exactly one configuration mode to the package} -setup {
+    set child [interp create]
+    $child eval {
+        proc wm args {}
+        set tk_library [info library]
+        package provide spicetracesurfer 0.1
+        namespace eval ::spicetracesurfer {
+            proc launchGui args {return $args}
+        }
+    }
+    set script [file normalize [file join [file dirname [info script]] .. distribution main.tcl]]
+} -body {
+    set result {}
+    foreach words {{} --no-config --portable {--config-dir {user files}}} {
+        $child eval [list set argv $words]
+        $child eval [list set argc [llength $words]]
+        set options [$child eval [list source $script]]
+        if {$words eq {--portable}} {
+            set options [list [lindex $options 0] [file tail [lindex $options 1]]]
+        }
+        lappend result $options
+    }
+    foreach words {--config-dir {--config-dir --no-config} {--portable --no-config}} {
+        $child eval [list set argv $words]
+        $child eval [list set argc [llength $words]]
+        lappend result [catch {$child eval [list source $script]}]
+    }
+    set result
+} -cleanup {
+    interp delete $child
+} -result {{} -noconfig {-configdir SpiceTraceSurfer-data} {-configdir {user files}} 1 1 1}
+
+cleanupTests

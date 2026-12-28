@@ -4,7 +4,7 @@ wm withdraw .
 namespace eval ::standalone {
     variable root [file dirname [info script]]
 
-    proc start {} {
+    proc start {args} {
         variable root
         set ::auto_path [list [file join $root lib] [info library] $::tk_library]
         foreach path [::tcl::tm::path list] {
@@ -12,31 +12,31 @@ namespace eval ::standalone {
         }
         ::tcl::tm::roots [list $root]
         package require spicetracesurfer
-        ::spicetracesurfer::launchGui
+        ::spicetracesurfer::launchGui {*}$args
     }
 
     proc check {} {
         variable root
-        start
+        start -noconfig
         update idletasks
         if {![llength [::app::plot list]]} {
-            error "No initial plot"
+            return -code error "No initial plot"
         }
         foreach path [list [info library] $::tk_library $::spicetracesurfer::packageDir] {
             if {![string match "$root/*" $path]} {
-                error "Unexpected external library $path"
+                return -code error "Unexpected external library $path"
             }
         }
         foreach name {Argparse Rbc Tclcsv Tclmeasure Tclsimrawreader Tktable} {
             set match [lsearch -inline -index 1 -exact [info loaded] $name]
             if {![string match "$root/lib/*" [lindex $match 0]]} {
-                error "Expected $name inside $root/lib, got [info loaded]"
+                return -code error "Expected $name inside $root/lib, got [info loaded]"
             }
         }
     }
 }
 
-if {$argc == 1 && [lindex $argv 0] eq {--self-test}} {
+if {($argc == 1) && ([lindex $argv 0] eq {--self-test})} {
     # Windows wish may have no standard channels. Never overwrite an existing file.
     if {[catch {open self-test.log {WRONLY CREAT EXCL}} log]} {
         exit 1
@@ -51,4 +51,15 @@ if {$argc == 1 && [lindex $argv 0] eq {--self-test}} {
     close $log
     exit 0
 }
-::standalone::start
+if {$argv eq {--portable}} {
+    ::standalone::start -configdir [file join [file dirname [info nameofexecutable]] SpiceTraceSurfer-data]
+} elseif {$argv eq {--no-config}} {
+    ::standalone::start -noconfig
+} elseif {([llength $argv] == 2) && ([lindex $argv 0] eq {--config-dir}) &&\
+                  ([lindex $argv 1] ni {{} --portable --no-config --config-dir --self-test})} {
+    ::standalone::start -configdir [lindex $argv 1]
+} elseif {[llength $argv] && ([lindex $argv 0] in {--portable --no-config --config-dir})} {
+    return -code error {Usage: SpiceTraceSurfer [--portable | --no-config | --config-dir directory]}
+} else {
+    ::standalone::start
+}

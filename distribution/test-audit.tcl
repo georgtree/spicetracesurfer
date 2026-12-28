@@ -3,7 +3,7 @@ source [file join [file dirname [info script]] audit.tcl]
 
 proc expect {actual expected} {
     if {$actual ne $expected} {
-        error "[info level 0]: expected <$expected>, got <$actual>"
+        return -code error "[info level 0]: expected <$expected>, got <$actual>"
     }
 }
 
@@ -44,12 +44,12 @@ proc ::audit::exec {args} {
     return " DLL Name: libcustom.dll\n DLL Name: libwinpthread-1.dll"
 }
 expect [::audit::inspect windows unused sample 0] {{sample: forbidden import libwinpthread-1.dll}}
-expect [::audit::inspect windows unused sample 1] \
+expect [::audit::inspect windows unused sample 1]\
         {{sample: review import libcustom.dll} {sample: forbidden import libwinpthread-1.dll}}
 proc ::audit::exec {args} {
-    error "tool unavailable"
+    return -code error {tool unavailable}
 }
 expect [catch {::audit::inspect unix unused sample 0} message] 1
 expect [string match {Cannot inspect sample with *: tool unavailable} $message] 1
 rename ::audit::exec {}
-puts "Dependency audit tests passed"
+puts {Dependency audit tests passed}
