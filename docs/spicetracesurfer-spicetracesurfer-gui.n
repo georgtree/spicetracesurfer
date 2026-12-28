@@ -41,6 +41,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ ContextMenu\fP \fIx y X Y\fP
 .br
+\fBDATAPANELOBJ CreateFilter\fP
+.br
 \fBDATAPANELOBJ DisplayColumns\fP \fI?options?\fP
 .br
 \fBDATAPANELOBJ editName\fP \fIitem command\fP
@@ -48,6 +50,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBDATAPANELOBJ EndColumnGesture\fP
 .br
 \fBDATAPANELOBJ expandAll\fP
+.br
+\fBDATAPANELOBJ FilterRows\fP \fIparent\fP
+.br
+\fBDATAPANELOBJ FilterSettings\fP \fI?options?\fP
 .br
 \fBDATAPANELOBJ FitAxisColumn\fP \fIlabel\fP
 .br
@@ -64,6 +70,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBDATAPANELOBJ OutsideClick\fP \fIwidget\fP
 .br
 \fBDATAPANELOBJ PositionEditor\fP
+.br
+\fBDATAPANELOBJ PostFilterMenu\fP
+.br
+\fBDATAPANELOBJ QueueFilter\fP \fI?args?\fP
 .br
 \fBDATAPANELOBJ ReconcileRows\fP \fIparent rows\fP
 .br
@@ -87,9 +97,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ SetTraceValues\fP \fItrace\fP
 .br
+\fBDATAPANELOBJ SubmitFilter\fP
+.br
 \fBDATAPANELOBJ SubmitName\fP \fIkeep ?report?\fP
 .br
 \fBDATAPANELOBJ subwidget\fP \fIname\fP
+.br
+\fBDATAPANELOBJ SyncFilter\fP
 .br
 \fBDATAPANELOBJ SyncFoldButton\fP
 .br
@@ -1196,6 +1210,7 @@ Within ::app, use ::menu to create a native Tk menu\&.
 │ Surface          │ Inspect                         │ Operate                                      │
 ├──────────────────┼─────────────────────────────────┼──────────────────────────────────────────────┤
 │ Keyboard         │ session focus                   │ data activate, panel focus, plot focus       │
+│ Trace filter     │ data filter, data matches       │ data filter, menu post filter                │
 │ Tree drag        │ data draginfo                   │ data dragcancel                              │
 │ Waveform drag    │ waveform draginfo               │ waveform dragstart, dragto, drop, dragcancel │
 │ Cartesian tracks │ track identify, track separator │ track sashpos, track view                    │
@@ -1520,8 +1535,8 @@ class, route application gestures through the session and test both command disc
 recording in sessionIntegration\&.test\&.
 .SS "READING AND EDITING SETTINGS"
 .PP
-Use console configure, data column, plot configure, track configure, axis configure,
-waveform configure and view crosshairs in three forms\&.
+Use console configure, data column, data filter, plot configure, track configure,
+axis configure, waveform configure and view crosshairs in three forms\&.
 Supply the target alone for a dictionary, add one exact switch for its value, or provide
 option/value pairs to edit\&. An explicit empty value counts as a value\&. For example, on a
 Cartesian plot with at least one waveform, the following commands read the current settings\&.
@@ -1611,6 +1626,33 @@ data see {tran\&.raw plot0 v(vdd)}
 prefs save
 .fi
 .RE
+.PP
+\fBFilter traces by name\fP using the row below the Expand/Collapse button\&. Enter a pattern,
+choose Glob or Regexp and tick the checkbox\&. Glob matches the whole local trace name\&.
+Regexp searches inside it\&. Both ignore case\&. Use * in a glob for any number of characters\&.
+For example, v(*) matches v(out) and v(1)\&. Source, plot and type names are excluded\&.
+.PP
+Edits apply after a short pause or immediately on Return\&. An invalid active regexp leaves
+the previous results in place\&. Press Escape to restore the last accepted settings\&.
+Unchecking the box retains the pattern\&. An empty pattern shows all traces\&.
+Filtering starts disabled in each session and leaves trace paths, plotted waveforms,
+selection and fold states intact\&. Groups and plots without matches disappear\&. Sources
+remain accessible\&. A drag includes only selected traces that pass the filter\&.
+.PP
+.RS 4n
+.nf
+data filter -enabled true -mode glob -pattern {v(*)}
+data matches
+data filter -mode regexp -pattern {^i\\(}
+data filter -enabled false
+.fi
+.RE
+.PP
+Use data filter to inspect all settings or data filter -pattern to read one\&.
+data matches returns trace paths in tree order, including those under folded branches\&.
+To reveal or edit a filtered-out row, first change or disable the filter\&. To operate the
+drop-down from a script, use menu post filter followed by menu invoke Regexp or
+menu invoke Glob\&.
 .PP
 A model item path is a Tcl list of names from the source down to the row\&. A RAW plot
 and a CSV or calculated trace each have two components\&. A RAW trace has three\&.
@@ -4122,6 +4164,9 @@ Use data columns to show, hide or reorder metadata and data column to configure 
 columns\&. The hierarchy is always first\&. Setting data column axis -autowidth true restores automatic
 sizing after a manual resize\&.
 .PP
+The filter row uses the same settings as data filter\&. Its filterEnabled, filterEntry
+and filterMode subwidgets control matching\&. Hidden rows keep their original IDs\&.
+.PP
 The toolbar button shows the next action\&. A plus expands all sources, plots and groups\&. A minus collapses
 them when any source is open\&. Plots hidden under closed sources do not affect the action\&. The tooltip
 follows the icon\&. Both \fIexpandAll\fP and \fIcollapseAll\fP preserve selection\&.
@@ -4162,6 +4207,9 @@ Read live Tk values or apply validated settings in one column update\&.
 ContextMenu
 Identify the row under the pointer and report its item ID, tags and screen coordinates\&.
 .TP
+CreateFilter
+Keep the editor draft separate from the last valid filter applied to the tree\&.
+.TP
 DisplayColumns
 Read or replace the visible columns\&. The hierarchy always comes first\&.
 .TP
@@ -4173,6 +4221,12 @@ Send only final changes through the same command path as a console edit\&.
 .TP
 expandAll
 Open all sources, RAW plots and type groups without changing selection or loading vectors\&.
+.TP
+FilterRows
+Apply the filter below one source, RAW plot or group without touching model ownership\&.
+.TP
+FilterSettings
+Read or update the shared filter, validating before changing either the controls or the rows\&.
 .TP
 FitAxisColumn
 Grow the Axis column for a full path until the user chooses a width\&.
@@ -4197,6 +4251,12 @@ Finish the edit when a click lands outside the entry\&.
 .TP
 PositionEditor
 Follow the row during scrolling and dismiss the editor if the row disappears\&.
+.TP
+PostFilterMenu
+Post the same themed menu for the button and menu post filter\&.
+.TP
+QueueFilter
+Coalesce typing and clipboard edits\&. Programmatic field updates already match Filter\&.
 .TP
 ReconcileRows
 Remove obsolete children and restore model order after surviving rows have moved\&.
@@ -4231,11 +4291,17 @@ Replace the active tree entry without submitting it or moving focus\&.
 SetTraceValues
 Refresh a trace row after insertion or reload\&.
 .TP
+SubmitFilter
+Keep incomplete regular expressions editable without changing the applied filter or recorder\&.
+.TP
 SubmitName
 Apply a changed draft through the host callback and report validation errors to TkCon\&.
 .TP
 subwidget
 Look up a named child of the panel\&.
+.TP
+SyncFilter
+Reflect a command or discard an incomplete edit without submitting another change\&.
 .TP
 SyncFoldButton
 Offer collapse when any source is open\&. Only inspect top-level rows, never individual traces\&.
@@ -4433,6 +4499,16 @@ Vertical screen coordinate\&.
 .RE
 .PP
 .RS -4n
+\fBCreateFilter\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Keep the editor draft separate from the last valid filter applied to the tree\&.
+.RS 4n
+\fBDATAPANELOBJ CreateFilter\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBDisplayColumns\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
@@ -4491,6 +4567,44 @@ Open all sources, RAW plots and type groups without changing selection or loadin
 .RS 4n
 \fBDATAPANELOBJ expandAll\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBFilterRows\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Apply the filter below one source, RAW plot or group without touching model ownership\&.
+.RS 4n
+\fBDATAPANELOBJ FilterRows\fP \fIparent\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+parent
+Existing branch item\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True if the branch has a match or filtering is inactive\&.
+.PP
+.RS -4n
+\fBFilterSettings\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Read or update the shared filter, validating before changing either the controls or the rows\&.
+.RS 4n
+\fBDATAPANELOBJ FilterSettings\fP \fI?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Parsed enabled, mode and pattern fields\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -4617,6 +4731,33 @@ Follow the row during scrolling and dismiss the editor if the row disappears\&.
 .RS 4n
 \fBDATAPANELOBJ PositionEditor\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBPostFilterMenu\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Post the same themed menu for the button and menu post filter\&.
+.RS 4n
+\fBDATAPANELOBJ PostFilterMenu\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBQueueFilter\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Coalesce typing and clipboard edits\&. Programmatic field updates already match Filter\&.
+.RS 4n
+\fBDATAPANELOBJ QueueFilter\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Variable trace arguments\&.
 .RE
 .PP
 .RS -4n
@@ -4793,6 +4934,16 @@ Trace object used as the row ID\&.
 .RE
 .PP
 .RS -4n
+\fBSubmitFilter\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Keep incomplete regular expressions editable without changing the applied filter or recorder\&.
+.RS 4n
+\fBDATAPANELOBJ SubmitFilter\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBSubmitName\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
@@ -4832,6 +4983,16 @@ Subwidget key such as treeview\&.
 \fBReturn value\fR
 .PP
 The Tk pathname\&. An unknown name raises an error\&.
+.PP
+.RS -4n
+\fBSyncFilter\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Reflect a command or discard an incomplete edit without submitting another change\&.
+.RS 4n
+\fBDATAPANELOBJ SyncFilter\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBSyncFoldButton\fR (::spicetracesurfer::gui::DataPanel)

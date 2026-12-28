@@ -166,6 +166,7 @@ namespace eval ::spicetracesurfer::gui {
         | Surface            | Inspect                               | Operate                                              |
         |--------------------|---------------------------------------|------------------------------------------------------|
         | Keyboard           | `session focus`                       | `data activate`, `panel focus`, `plot focus`         |
+        | Trace filter       | `data filter`, `data matches`         | `data filter`, `menu post filter`                    |
         | Tree drag          | `data draginfo`                       | `data dragcancel`                                    |
         | Waveform drag      | `waveform draginfo`                   | `waveform dragstart`, `dragto`, `drop`, `dragcancel` |
         | Cartesian tracks   | `track identify`, `track separator`   | `track sashpos`, `track view`                        |
@@ -449,8 +450,8 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Reading and editing settings
 
-        Use `console configure`, `data column`, `plot configure`, `track configure`, `axis configure`,
-        `waveform configure` and `view crosshairs` in three forms.
+        Use `console configure`, `data column`, `data filter`, `plot configure`, `track configure`,
+        `axis configure`, `waveform configure` and `view crosshairs` in three forms.
         Supply the target alone for a dictionary, add one exact switch for its value, or provide
         option/value pairs to edit. An explicit empty value counts as a value. For example, on a
         Cartesian plot with at least one waveform, the following commands read the current settings.
@@ -535,6 +536,31 @@ namespace eval ::spicetracesurfer::gui {
         data see {tran.raw plot0 v(vdd)}
         prefs save
         ```
+
+        **Filter traces by name** using the row below the Expand/Collapse button. Enter a pattern,
+        choose Glob or Regexp and tick the checkbox. Glob matches the whole local trace name.
+        Regexp searches inside it. Both ignore case. Use `*` in a glob for any number of characters.
+        For example, `v(*)` matches `v(out)` and `v(1)`. Source, plot and type names are excluded.
+
+        Edits apply after a short pause or immediately on Return. An invalid active regexp leaves
+        the previous results in place. Press Escape to restore the last accepted settings.
+        Unchecking the box retains the pattern. An empty pattern shows all traces.
+        Filtering starts disabled in each session and leaves trace paths, plotted waveforms,
+        selection and fold states intact. Groups and plots without matches disappear. Sources
+        remain accessible. A drag includes only selected traces that pass the filter.
+
+        ```tcl
+        data filter -enabled true -mode glob -pattern {v(*)}
+        data matches
+        data filter -mode regexp -pattern {^i\(}
+        data filter -enabled false
+        ```
+
+        Use `data filter` to inspect all settings or `data filter -pattern` to read one.
+        `data matches` returns trace paths in tree order, including those under folded branches.
+        To reveal or edit a filtered-out row, first change or disable the filter. To operate the
+        drop-down from a script, use `menu post filter` followed by `menu invoke Regexp` or
+        `menu invoke Glob`.
 
         A model item path is a Tcl list of names from the source down to the row. A RAW plot
         and a CSV or calculated trace each have two components. A RAW trace has three.
@@ -5666,6 +5692,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Share tree navigation between data see and data activate without changing selection.
         #  row - Validated tree item, or empty to preserve the navigation row.
         #  activate - Also move item and keyboard focus.
+        if {$row ne {} && [[$WidgetsPaths(dataPanel) subwidget treeview] item $row -hidden]} {
+            return -code error {The requested row is hidden by the trace filter}
+        }
         if {$activate} {
             my CheckFocusRequest
         }
@@ -6524,6 +6553,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         } elseif {![my sourceRenameEnabled $item]} {
             return -code error {Renaming is disabled for this source.}
         }
+        if {$item ne {} && [[$WidgetsPaths(dataPanel) subwidget treeview] item $item -hidden]} {
+            return -code error {The requested row is hidden by the trace filter}
+        }
         [dict get $Managers plot] canceltitle
         my InspectorPage data
         my ShowInspectorPage
@@ -6570,7 +6602,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return [list $item]
         }
         return [lmap row $selected {
-            if {![$tree tag has trace $row]} {
+            if {![$tree tag has trace $row] || [$tree item $row -hidden]} {
                 continue
             }
             set row
@@ -8928,6 +8960,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                 columns. The hierarchy is always first. Setting `data column axis -autowidth true` restores automatic
                 sizing after a manual resize.
 
+                The filter row uses the same settings as `data filter`. Its `filterEnabled`, `filterEntry`
+                and `filterMode` subwidgets control matching. Hidden rows keep their original IDs.
+
                 The toolbar button shows the next action. A plus expands all sources, plots and groups. A minus collapses
                 them when any source is open. Plots hidden under closed sources do not affect the action. The tooltip
                 follows the icon. Both [expandAll] and [collapseAll] preserve selection.
@@ -8985,6 +9020,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     }
     variable Subwidgets CollapseIcon FoldAction AutoAxisWidth ColumnGesture EditItem EditCommand EditOwner RejectedName\
             CheckingName ActionCommand GroupByType GroupFont
+    variable Filter FilterPattern FilterEnabled FilterMode FilterAfter
     initialize {
         variable ColumnsNames
         const ColumnsNames [dict create type Type numtype {Num. type} length Length axis Axis]
@@ -9011,6 +9047,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                                                 -image $CollapseIcon -padding {1 2}\
                                                 -command [namespace code {my ToggleBranches}]]
         bind $Subwidgets(collapseButton) <<ThemeChanged>> [namespace code {my RefreshCollapseIcon}]
+        my CreateFilter
         set Subwidgets(treeviewFrame) [ttk::frame $frameName.treeviewFr]
         set Subwidgets(treeview) [ttk::treeview $Subwidgets(treeviewFrame).treeview -columns [dict keys $ColumnsNames]\
                                           -yscrollcommand [namespace code {my TreeScroll}]\
@@ -9051,13 +9088,163 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         my SyncFoldButton
         pack $Subwidgets(toolbarFrame) -side top -fill x
         pack $Subwidgets(collapseButton) -side left
-        pack $Subwidgets(treeviewFrame) -side top -after $Subwidgets(toolbarFrame) -fill both -expand yes
+        pack $Subwidgets(filterFrame) -side top -fill x -pady {2 4}
+        pack $Subwidgets(treeviewFrame) -side top -after $Subwidgets(filterFrame) -fill both -expand yes
         # context menu event on treeview
         bind $Subwidgets(treeview) <ButtonPress-3> [namespace code {my ContextMenu %x %y %X %Y}]
         # Finish construction of the megawidget command.
         rename ::$frameName ::$frameName.fr
         rename [self] ::$frameName
         bind $frameName <Destroy> +[list [self] destroy]
+    }
+    ### Trace name filtering
+    method CreateFilter {} {
+        # Keep the editor draft separate from the last valid filter applied to the tree.
+        set Filter {enabled false mode glob pattern {}}
+        set FilterEnabled false
+        set FilterMode glob
+        set FilterPattern {}
+        set row [ttk::frame $Subwidgets(frame).filter]
+        set Subwidgets(filterFrame) $row
+        set Subwidgets(filterEnabled) [ttk::checkbutton $row.enabled -onvalue true -offvalue false\
+                -variable [my varname FilterEnabled]\
+                -command [namespace code {my SubmitFilter}]]
+        set Subwidgets(filterEntry) [ttk::entry $row.pattern -width 5 -placeholder {Filter traces}\
+                -textvariable [my varname FilterPattern]]
+        set Subwidgets(filterMode) [ttk::button $row.mode -style TMenubutton -width 6 -text Glob\
+                -command [namespace code {my PostFilterMenu}]]
+        set menu [menu $row.mode.menu -tearoff 0]
+        foreach mode {glob regexp} {
+            $menu add radiobutton -label [string totitle $mode] -value $mode -variable [my varname FilterMode]\
+                    -command [namespace code {my SubmitFilter}]
+        }
+        if {![catch {package require tooltip}]} {
+            ::tooltip::tooltip $row.enabled {Enable trace name filtering}
+        }
+        bind $row.mode <Down> [namespace code {my PostFilterMenu}]
+        bind $row.pattern <Return> [namespace code {my SubmitFilter}]
+        bind $row.pattern <Escape> [namespace code {my SyncFilter}]
+        trace add variable [my varname FilterPattern] write [namespace code {my QueueFilter}]
+        pack $row.enabled -side left
+        pack $row.mode -side right
+        pack $row.pattern -side left -expand true -fill x -padx 2
+        set Subwidgets(filterError) [ttk::label $Subwidgets(toolbarFrame).error -text {Invalid regexp}]
+    }
+    method PostFilterMenu {} {
+        # Post the same themed menu for the button and menu post filter.
+        set button $Subwidgets(filterMode)
+        if {![winfo viewable $button]} {
+            return -code error {The data filter is not visible}
+        }
+        ::spicetracesurfer::gui::PresentMenu $button.menu [winfo rootx $button]\
+                [expr {[winfo rooty $button] + [winfo height $button]}]
+    }
+    method QueueFilter {args} {
+        # Coalesce typing and clipboard edits. Programmatic field updates already match Filter.
+        #  args - Variable trace arguments.
+        if {[info exists FilterAfter]} {
+            after cancel $FilterAfter
+            unset FilterAfter
+        }
+        if {$FilterPattern ne [dict get $Filter pattern] || [$Subwidgets(filterEntry) instate invalid]} {
+            set FilterAfter [after 150 [namespace code {my SubmitFilter}]]
+        }
+    }
+    method SyncFilter {} {
+        # Reflect a command or discard an incomplete edit without submitting another change.
+        if {[info exists FilterAfter]} {
+            after cancel $FilterAfter
+            unset FilterAfter
+        }
+        set FilterEnabled [dict get $Filter enabled]
+        set FilterMode [dict get $Filter mode]
+        if {$FilterPattern ne [dict get $Filter pattern]} {
+            set FilterPattern [dict get $Filter pattern]
+        }
+        $Subwidgets(filterMode) configure -text [string totitle $FilterMode]
+        $Subwidgets(filterEntry) state !invalid
+        pack forget $Subwidgets(filterError)
+    }
+    method SubmitFilter {} {
+        # Keep incomplete regular expressions editable without changing the applied filter or recorder.
+        if {[info exists FilterAfter]} {
+            after cancel $FilterAfter
+            unset FilterAfter
+        }
+        set enabled [expr {$FilterEnabled ? {true} : {false}}]
+        if {$enabled && $FilterMode eq {regexp} && [catch {regexp -nocase -- $FilterPattern {}}]} {
+            $Subwidgets(filterMode) configure -text Regexp
+            $Subwidgets(filterEntry) state invalid
+            pack $Subwidgets(filterError) -side right -padx 4
+            return
+        }
+        set options [dict create enabled $enabled mode $FilterMode pattern $FilterPattern]
+        if {$options eq $Filter} {
+            my SyncFilter
+        } elseif {$ActionCommand eq {}} {
+            my FilterSettings $options
+        } else {
+            uplevel #0 [list {*}$ActionCommand filter -enabled $enabled -mode $FilterMode -pattern $FilterPattern]
+        }
+    }
+    method FilterSettings {{options {}}} {
+        # Read or update the shared filter, validating before changing either the controls or the rows.
+        #  options - Parsed enabled, mode and pattern fields.
+        if {![dict size $options]} {
+            return $Filter
+        }
+        set next [dict merge $Filter $options]
+        dict set next enabled [expr {[dict get $next enabled] ? {true} : {false}}]
+        if {[dict get $next enabled] && [dict get $next mode] eq {regexp}} {
+            regexp -nocase -- [dict get $next pattern] {}
+        }
+        set changed [expr {$next ne $Filter && ([dict get $next enabled] || [dict get $Filter enabled])}]
+        set Filter $next
+        my SyncFilter
+        if {$changed} {
+            foreach source [$Subwidgets(treeview) children {}] {
+                my FilterRows $source
+            }
+            my PositionEditor
+        }
+        return
+    }
+    method FilterRows {parent} {
+        # Apply the filter below one source, RAW plot or group without touching model ownership.
+        #  parent - Existing branch item.
+        #
+        # Returns: True if the branch has a match or filtering is inactive.
+        set tree $Subwidgets(treeview)
+        set pattern [dict get $Filter pattern]
+        set active [expr {[dict get $Filter enabled] && $pattern ne {}}]
+        set glob [expr {[dict get $Filter mode] eq {glob}}]
+        set any [expr {!$active}]
+        set hide {}
+        set show {}
+        foreach row [$tree children $parent] {
+            if {![$tree tag has trace $row]} {
+                set match [my FilterRows $row]
+            } elseif {!$active} {
+                set match true
+            } elseif {$glob} {
+                set match [string match -nocase $pattern [$row configure -name]]
+            } else {
+                set match [regexp -nocase -- $pattern [$row configure -name]]
+            }
+            if {$match} {
+                set any true
+                lappend show $row
+            } else {
+                lappend hide $row
+            }
+        }
+        if {[llength $hide]} {
+            $tree hide $hide
+        }
+        if {[llength $show]} {
+            $tree unhide $show
+        }
+        return $any
     }
     method editName {item command} {
         # Edit a source or trace name in the first column of the tree.
@@ -9337,6 +9524,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         } else {
             my RefreshTraces $source
         }
+        if {[dict get $Filter enabled] && [dict get $Filter pattern] ne {}} {
+            my FilterRows $source
+        }
         my SyncFoldButton
     }
     method ReconcileRows {parent rows} {
@@ -9436,6 +9626,11 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set owner [$trace getOwner]
         $Subwidgets(treeview) insert [my TraceParent $owner $trace] end -id $trace -tags {object trace}
         my SetTraceValues $trace
+        if {[dict get $Filter enabled] && [dict get $Filter pattern] ne {}} {
+            set tree $Subwidgets(treeview)
+            set parent [$tree parent $owner]
+            my FilterRows [expr {$parent eq {} ? $owner : $parent}]
+        }
     }
     method SetTraceValues {trace} {
         # Refresh a trace row after insertion or reload.
@@ -9648,6 +9843,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     }
     destructor {
         # Release the editor, toolbar image and any frame created during construction.
+        if {[info exists FilterAfter]} {
+            after cancel $FilterAfter
+        }
         my CloseEditor
         if {[info exists GroupFont]} {
             font delete $GroupFont

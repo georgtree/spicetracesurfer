@@ -502,6 +502,108 @@ test globalPrefs-1.4 {startup skips invalid fields while explicit imports reject
     removeDirectory $dir
 } -result {light 10 1 1 dark {}}
 
+test traceFilter-1.1 {glob, retained pattern, selection and recorded edits} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data select {{sample.csv time}}
+} -body {
+    ::app::record start
+    set result [list [::app::data filter]]
+    ::app::data filter -enabled true -pattern SIG*
+    lappend result [::app::data matches] [catch {::app::data see {sample.csv time}}]
+    ::app::data filter -enabled false
+    lappend result [::app::data filter -pattern] [::app::data matches] [::app::data selected] [::app::record stop]
+    ::app::data filter -enabled true -pattern {}
+    lappend result [::app::data matches]
+} -cleanup ::app::cleanup -result [list {-enabled false -mode glob -pattern {}} {{sample.csv signal}} 1 SIG* \
+        {{sample.csv time} {sample.csv signal}} {{sample.csv time}} \
+        {{data filter -enabled true -pattern SIG*} {data filter -enabled false}} {{sample.csv time} {sample.csv signal}}]
+
+test traceFilter-1.2 {regexp follows RAW refresh and grouping without unfolding rows or loading vectors} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data filter -mode regexp -pattern {\(1\)$} -enabled true
+    set source [::app::sourceObject [::app::data open $::app::fixture]]
+    set plot [$source getRawPlot plot0]
+    set trace [$plot getTrace v(1)]
+    set tree [::app::tree]
+    set group {ac_multiplot.raw plot0 @type voltage}
+} -body {
+    ::app::data collapse -path $group
+    set result [list [$tree item [lindex [$tree children $plot] 0] -hidden] [lindex [::app::data matches] 0]]
+    ::app::data filter -pattern {noSuchName}
+    lappend result [$tree item $plot -hidden] [$tree item $source -hidden] [::app::data matches]
+    ::app::data filter -pattern {^V\(1\)$}
+    lappend result [::app::data expanded $group] [$tree item $plot -hidden]
+    set matches [::app::data matches]
+    ::app::prefs set -dataGroupByType false
+    lappend result [expr {$matches eq [::app::data matches]}] [$trace getLoadedVector]
+} -cleanup ::app::cleanup -result {1 {ac_multiplot.raw plot0 v(1)} 1 0 {} 0 0 1 {}}
+
+test traceFilter-1.3 {calculation publication, rename and removal update the filter} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data filter -enabled true -pattern {gain*}
+} -body {
+    ::app::evaluate {derive amplitude {1+1}}
+    set result [list [::app::data matches]]
+    ::app::trace rename {calculation amplitude} gain
+    lappend result [::app::data matches]
+    ::app::trace remove {calculation gain}
+    lappend result [::app::data matches]
+} -cleanup ::app::cleanup -result {{} {{calculation gain}} {}}
+
+test traceFilter-1.4 {filter controls share commands, reject invalid regexp atomically and recover} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set panel [::app::widget dataPanel]
+    set entry [$panel subwidget filterEntry]
+    set check [$panel subwidget filterEnabled]
+    ::app::session state normal
+    update
+} -body {
+    ::app::data filter -enabled true -pattern {sig}
+    set result [list [$check instate selected] [$entry get] [::app::data matches]]
+    ::app::menu post filter
+    ::app::menu invoke Regexp
+    update
+    lappend result [::app::data filter -mode] [::app::data matches]
+    ::app::record start
+    lappend result [catch {::app::data filter -pattern (}]
+    focus -force $entry
+    update
+    $entry delete 0 end
+    $entry insert 0 (
+    event generate $entry <Return>
+    lappend result [$entry instate invalid] [::app::data filter -pattern] [::app::data matches]
+    event generate $entry <Escape>
+    lappend result [$entry get] [$entry instate invalid]
+    $check invoke
+    lappend result [::app::data filter -enabled] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 sig {} regexp {{sample.csv signal}} 1 1 sig {{sample.csv signal}} sig 0 false {{data filter -enabled false -mode regexp -pattern sig}}}
+
+test traceFilter-1.5 {typing coalesces edits and a subsequent command supersedes a pending edit} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::data filter -enabled true
+    set entry [[::app::widget dataPanel] subwidget filterEntry]
+} -body {
+    ::app::record start
+    $entry insert end t
+    $entry insert end i*
+    after 220
+    update
+    set result [list [::app::data matches] [::app::record stop]]
+    $entry delete 0 end
+    ::app::data filter -pattern *nal
+    after 220
+    update
+    lappend result [$entry get] [::app::data matches]
+} -cleanup ::app::cleanup -result {{{sample.csv time}} {{data filter -enabled true -mode glob -pattern ti*}} *nal {{sample.csv signal}}}
+
 test typeGroups-1.1 {RAW groups are scoped, italic and lazy with stable trace selection across view changes} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -3084,7 +3186,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
 } -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close}} \
-        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
+        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \

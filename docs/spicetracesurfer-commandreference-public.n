@@ -123,6 +123,10 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata expanded\fP \fIpath\fP
 .br
+\fBdata filter\fP \fI?-option?\fP
+.br
+\fBdata filter\fP \fI?-option value \&.\&.\&.?\fP
+.br
 \fBdata focus\fP \fI?path?\fP
 .br
 \fBdata hasfocus\fP
@@ -132,6 +136,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBdata invert\fP
 .br
 \fBdata list\fP
+.br
+\fBdata matches\fP
 .br
 \fBdata open\fP \fIpath ?-type type? ?-dialect name?\fP
 .br
@@ -226,6 +232,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBmenu post\fP \fIprefs\fP
 .br
 \fBmenu post\fP \fIconsole\fP
+.br
+\fBmenu post\fP \fIfilter\fP
 .br
 \fBmenu post\fP \fIdata -path path\fP
 .br
@@ -1637,6 +1645,9 @@ Expand all branches or one source, RAW plot or type group\&.
 \fIexpanded\fP
 Read the tree item's open flag without revealing it\&.
 .TP
+\fIfilter\fP
+Filter traces by local name in the Data tree, independently of the type grouping preference\&.
+.TP
 \fIfocus\fP
 Query or set the tree focus item without taking keyboard focus\&.
 .TP
@@ -1651,6 +1662,9 @@ Invert selection among visible rows\&.
 .TP
 \fIlist\fP
 List registered sources in opening order\&.
+.TP
+\fImatches\fP
+List matching trace paths in tree order, including matches under folded branches\&.
 .TP
 \fIopen\fP
 Open a file or select its existing source and return the source name\&.
@@ -1985,6 +1999,35 @@ Source, RAW plot, type group or trace path\&.
 A boolean indicating whether the item is open\&.
 .PP
 .RS -4n
+\fBdata filter\fR (::commandReference::public)
+.RE
+.PP
+Filter traces by local name in the Data tree, independently of the type grouping preference\&.
+.RS 4n
+\fBdata filter\fP \fI?-option?\fP
+.br
+\fBdata filter\fP \fI?-option value \&.\&.\&.?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-enabled boolean
+Enable or bypass the filter without clearing its pattern\&.
+.TP
+-mode mode
+Use glob for whole names or regexp for regular expression searches\&.
+.TP
+-pattern pattern
+Case-insensitive Tcl pattern\&. An empty pattern shows all traces\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Settings dictionary, one setting, or an empty string after an edit\&.
+.PP
+.RS -4n
 \fBdata focus\fR (::commandReference::public)
 .RE
 .PP
@@ -2068,6 +2111,20 @@ Pass a name directly to data info or rawplot list\&. Names may contain spaces an
 \fBReturn value\fR
 .PP
 A list of source names in tree order\&.
+.PP
+.RS -4n
+\fBdata matches\fR (::commandReference::public)
+.RE
+.PP
+List matching trace paths in tree order, including matches under folded branches\&.
+.RS 4n
+\fBdata matches\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list of public trace paths\&. With filtering off this includes all traces\&.
 .PP
 .RS -4n
 \fBdata open\fR (::commandReference::public)
@@ -2972,6 +3029,8 @@ Open an application menu without waiting for dismissal\&.
 .br
 \fBmenu post\fP \fIconsole\fP
 .br
+\fBmenu post\fP \fIfilter\fP
+.br
 \fBmenu post\fP \fIdata -path path\fP
 .br
 \fBmenu post\fP \fIplot -plot title -x x -y y\fP
@@ -2984,7 +3043,7 @@ Open an application menu without waiting for dismissal\&.
 .RS 4n
 .TP
 target
-Main, console, prefs (File in the open Preferences window), data, plot or addpane\&.
+Main, console, prefs (File in the open Preferences window), filter, data, plot or addpane\&.
 .TP
 -path list
 Public data path for data\&.

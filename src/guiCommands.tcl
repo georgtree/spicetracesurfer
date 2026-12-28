@@ -161,6 +161,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         #
         # Returns: An address and optional switch, or an empty list for normal parsing.
         switch -- $command {
+            {data filter} -
             {console configure} {
                 set count 0
             }
@@ -230,6 +231,8 @@ namespace eval ::spicetracesurfer::gui::commands {
             set values [$toolbar crosshairs get]
         } elseif {$command eq {console configure}} {
             set values [Call $session ConsoleSettings]
+        } elseif {$command eq {data filter}} {
+            set values [Call [Widget $session dataPanel] FilterSettings]
         } elseif {$command eq {data column}} {
             set opts [Parse $command $description $spec $address]
             set values [Call [Widget $session dataPanel] ColumnSettings [dict get $opts column]]
@@ -1980,6 +1983,8 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         expanded      Expanded      query
         columns       Columns       configuration
         column        Column        configuration
+        filter        Filter        configuration
+        matches       Matches       query
         autofit       AutoFit       mutation
         xview         XView         interface
         yview         YView         interface
@@ -2093,6 +2098,37 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         }
         Call $panel PositionEditor
         return $result
+    }
+    proc Filter {session args} {
+        # Filter traces by local name in the Data tree, independently of the type grouping preference.
+        #  -enabled boolean - Enable or bypass the filter without clearing its pattern.
+        #  -mode mode - Use glob for whole names or regexp for regular expression searches.
+        #  -pattern pattern - Case-insensitive Tcl pattern. An empty pattern shows all traces.
+        #
+        # Synopsis: ?-option?
+        # Synopsis: ?-option value ...?
+        # Returns: Settings dictionary, one setting, or an empty string after an edit.
+        lassign [ParseConfiguration $session {data filter} {Filter data tree traces by name} {
+            {-enabled= -type boolean -help {Enable trace name matching}}
+            {-mode= -enum {glob regexp} -help {Match whole names with glob or search with regexp}}
+            {-pattern= -help {Case-insensitive pattern, empty for all names}}
+        } $args] query opts
+        if {$query} {
+            return $opts
+        }
+        Call [Widget $session dataPanel] FilterSettings $opts
+        return
+    }
+    proc Matches {session args} {
+        # List matching trace paths in tree order, including matches under folded branches.
+        #
+        # Returns: A list of public trace paths. With filtering off this includes all traces.
+        Parse {data matches} {List matching trace paths} {} $args
+        set tree [[Widget $session dataPanel] subwidget treeview]
+        return [lmap row [$tree tag has trace] {
+            if {[$tree item $row -hidden]} {continue}
+            ItemPath $tree $row
+        }]
     }
     proc Columns {session args} {
         # Read or replace the visible tree columns in display order.
@@ -5185,7 +5221,7 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
     }
     proc Post {session args} {
         # Open an application menu without waiting for dismissal.
-        #  target - main, console, prefs (File in the open Preferences window), data, plot or addpane.
+        #  target - main, console, prefs (File in the open Preferences window), filter, data, plot or addpane.
         #  -section name - File, View or Record for main.
         #  -path list - Public data path for data.
         #  -plot title - Plot name for plot or addpane.
@@ -5195,11 +5231,12 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         # Synopsis: main -section File|View|Record
         # Synopsis: prefs
         # Synopsis: console
+        # Synopsis: filter
         # Synopsis: data -path path
         # Synopsis: plot -plot title -x x -y y
         # Synopsis: addpane -plot title
         set opts [Parse {menu post} {Open a live menu at a logical target} {
-            {target -enum {main console prefs data plot addpane} -help {Menu source}}
+            {target -enum {main console prefs filter data plot addpane} -help {Menu source}}
             {-section= -enum {File View Record} -help {Main menu heading}}
             {-path= -type list -help {Data tree path}}
             {-plot= -help {Plot title}}
@@ -5207,7 +5244,7 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
             {-y= -type integer -help {Graph-local vertical pixel}}
         } $args]
         set target [dict get $opts target]
-        set required [dict get {main section console {} prefs {} data path addpane plot plot {plot x y}} $target]
+        set required [dict get {main section console {} prefs {} filter {} data path addpane plot plot {plot x y}} $target]
         if {[lsort [dict keys [dict remove $opts target]]] ne $required} {
             if {![llength $required]} {
                 return -code error "The $target menu takes no options"
@@ -5223,6 +5260,9 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         }
         Call $session CheckFocusRequest
         switch -- $target {
+            filter {
+                Call [Widget $session dataPanel] PostFilterMenu
+            }
             addpane {
                 set record [Graph $session $opts]
                 if {([dict get $record state] ne {docked}) || ![winfo viewable [dict get $record window]]} {
