@@ -55,6 +55,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ getTrace\fP \fIitem\fP
 .br
+\fBDATAPANELOBJ GroupId\fP \fIowner type\fP
+.br
 \fBDATAPANELOBJ NameDraft\fP
 .br
 \fBDATAPANELOBJ NextFoldAction\fP
@@ -63,7 +65,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBDATAPANELOBJ PositionEditor\fP
 .br
-\fBDATAPANELOBJ PruneRows\fP \fIparent children\fP
+\fBDATAPANELOBJ ReconcileRows\fP \fIparent rows\fP
 .br
 \fBDATAPANELOBJ refreshAxis\fP \fItrace\fP
 .br
@@ -72,6 +74,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBDATAPANELOBJ RefreshCollapseIcon\fP
 .br
 \fBDATAPANELOBJ refreshDataSource\fP \fIsource\fP
+.br
+\fBDATAPANELOBJ refreshGroupStyle\fP
 .br
 \fBDATAPANELOBJ RefreshTraces\fP \fIowner\fP
 .br
@@ -90,6 +94,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBDATAPANELOBJ SyncFoldButton\fP
 .br
 \fBDATAPANELOBJ ToggleBranches\fP
+.br
+\fBDATAPANELOBJ TraceParent\fP \fIowner trace\fP
 .br
 \fBDATAPANELOBJ TreeHorizontalScroll\fP \fIfirst last\fP
 .br
@@ -1584,7 +1590,29 @@ Query the current page with session inspector, even while the pane is hidden\&. 
 data or properties to reveal that page\&. Use session properties to change the pinned
 target\&. Neither changing pages nor selecting rows retargets the property editor\&.
 .PP
-A tree item path is a Tcl list of names from the source down to the row\&. A RAW plot
+\fBGroup traces by type\fP in Preferences → Data adds an expandable level under each RAW
+plot, CSV source and calculation source\&. Grey italic headings show the physical type
+(for example, voltage or current)\&. Types appear in first occurrence order\&. Traces retain
+their model order within each group\&. New groups start open\&. CSV traces have type
+unknown unless the model supplies another type\&. The numeric type (real or complex)
+does not affect grouping\&. Turning grouping off restores the original flat order\&.
+.PP
+Trace paths always omit the group\&. To address a group itself, append @type and its
+exact label to the owner path\&. Group paths work for selection, focus, navigation and
+folding while grouping is enabled\&. Selecting a group selects only the heading\&. Drag
+individual traces to add waveforms\&. Grouping reads metadata without loading vectors\&.
+.PP
+.RS 4n
+.nf
+prefs set -dataGroupByType true
+data open test/tran\&.raw
+data collapse -path {tran\&.raw plot0 @type voltage}
+data see {tran\&.raw plot0 v(vdd)}
+prefs save
+.fi
+.RE
+.PP
+A model item path is a Tcl list of names from the source down to the row\&. A RAW plot
 and a CSV or calculated trace each have two components\&. A RAW trace has three\&.
 Pass a \fBlist of paths\fP to data select, even for one row\&. All paths are resolved
 before selection changes\&. The default mode replaces the selection\&. Use -mode add
@@ -4081,7 +4109,8 @@ An RGB colour in hexadecimal notation\&.
 \fBDataPanel\fR (::spicetracesurfer::gui)
 .RE
 .PP
-Displays sources, raw plots and traces in a tree\&. Object commands identify rows\&. The panel reports
+Displays sources, RAW plots and traces in a tree\&. Model rows retain their object command IDs\&.
+Synthetic typeGroup rows have no model object\&. The panel reports
 context requests through <<DataPanelContext>> and leaves destination selection to the session\&.  The
 Axis column shows local names for file defaults\&. For calculated traces and overridden file traces it
 shows the full path of the axis, independent of the legend format\&.  For example, input\&.raw plot0 time
@@ -4093,7 +4122,7 @@ Use data columns to show, hide or reorder metadata and data column to configure 
 columns\&. The hierarchy is always first\&. Setting data column axis -autowidth true restores automatic
 sizing after a manual resize\&.
 .PP
-The toolbar button shows the next action\&. A plus expands every source and RAW plot\&. A minus collapses
+The toolbar button shows the next action\&. A plus expands all sources, plots and groups\&. A minus collapses
 them when any source is open\&. Plots hidden under closed sources do not affect the action\&. The tooltip
 follows the icon\&. Both \fIexpandAll\fP and \fIcollapseAll\fP preserve selection\&.
 .PP
@@ -4143,7 +4172,7 @@ EndColumnGesture
 Send only final changes through the same command path as a console edit\&.
 .TP
 expandAll
-Open all sources and RAW plots without changing selection or loading vectors\&.
+Open all sources, RAW plots and type groups without changing selection or loading vectors\&.
 .TP
 FitAxisColumn
 Grow the Axis column for a full path until the user chooses a width\&.
@@ -4153,6 +4182,9 @@ Collect the recognised model tags for a tree item\&.
 .TP
 getTrace
 Resolve an item tagged as a trace\&.
+.TP
+GroupId
+Use list quoting so arbitrary type labels cannot collide with other owners or object IDs\&.
 .TP
 NameDraft
 Return the live tree item and its entry text, or empty after dismissal or removal\&.
@@ -4166,8 +4198,8 @@ Finish the edit when a click lands outside the entry\&.
 PositionEditor
 Follow the row during scrolling and dismiss the editor if the row disappears\&.
 .TP
-PruneRows
-Delete only rows missing from the updated model collection\&.
+ReconcileRows
+Remove obsolete children and restore model order after surviving rows have moved\&.
 .TP
 refreshAxis
 Update the Axis column and index rows with an active override\&.
@@ -4181,8 +4213,11 @@ Render the next action in the current theme's foreground colour\&.
 refreshDataSource
 Reconcile one source branch without recreating surviving rows or changing their open state\&.
 .TP
+refreshGroupStyle
+Keep group headings legible after theme or application font changes\&.
+.TP
 RefreshTraces
-Update local trace rows and their metadata without reading samples\&.
+Reparent surviving items before pruning empty groups\&. Keep selection, focus and fold state\&.
 .TP
 removeDataSource
 Remove the source row, its descendants and its tooltip\&. The session owns the data\&.
@@ -4208,6 +4243,9 @@ Offer collapse when any source is open\&. Only inspect top-level rows, never ind
 ToggleBranches
 Read live expansion state even when a script has just modified the tree before redraw\&.
 .TP
+TraceParent
+Create a presentation row on first use, scoped to the owner and literal physical type\&.
+.TP
 TreeHorizontalScroll
 Follow horizontal movement of the name column\&.
 .TP
@@ -4220,6 +4258,9 @@ Forward a subcommand to the underlying treeview\&.
 .PP
 \fBProperties\fR
 .RS 4n
+.TP
+-groupbytype
+Readable, writable\&. Group traces under grey italic physical type headings, enabled by default\&. Changing this option moves existing rows without replacing their trace objects\&.
 .TP
 -showheadings
 Readable, writable\&. Show the column headings while retaining the tree column\&.
@@ -4446,7 +4487,7 @@ Send only final changes through the same command path as a console edit\&.
 \fBexpandAll\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
-Open all sources and RAW plots without changing selection or loading vectors\&.
+Open all sources, RAW plots and type groups without changing selection or loading vectors\&.
 .RS 4n
 \fBDATAPANELOBJ expandAll\fP
 .br
@@ -4488,7 +4529,7 @@ Treeview item ID\&.
 .PP
 \fBReturn value\fR
 .PP
-A subset of object, source, rawplot and trace\&.
+Model tags or typeGroup for a synthetic heading\&.
 .PP
 .RS -4n
 \fBgetTrace\fR (::spicetracesurfer::gui::DataPanel)
@@ -4510,6 +4551,26 @@ Treeview item ID\&.
 \fBReturn value\fR
 .PP
 The trace object command or an empty string for another row type\&.
+.PP
+.RS -4n
+\fBGroupId\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Use list quoting so arbitrary type labels cannot collide with other owners or object IDs\&.
+.RS 4n
+\fBDATAPANELOBJ GroupId\fP \fIowner type\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owner
+Source or RAW plot object\&.
+.TP
+type
+Displayed physical type\&.
+.RE
 .PP
 .RS -4n
 \fBNameDraft\fR (::spicetracesurfer::gui::DataPanel)
@@ -4559,12 +4620,12 @@ Follow the row during scrolling and dismiss the editor if the row disappears\&.
 .RE
 .PP
 .RS -4n
-\fBPruneRows\fR (::spicetracesurfer::gui::DataPanel)
+\fBReconcileRows\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
-Delete only rows missing from the updated model collection\&.
+Remove obsolete children and restore model order after surviving rows have moved\&.
 .RS 4n
-\fBDATAPANELOBJ PruneRows\fP \fIparent children\fP
+\fBDATAPANELOBJ ReconcileRows\fP \fIparent rows\fP
 .br
 .RE
 .PP
@@ -4572,10 +4633,10 @@ Delete only rows missing from the updated model collection\&.
 .RS 4n
 .TP
 parent
-Tree item identifying the source or RAW plot\&.
+Source, RAW plot or type group\&.
 .TP
-children
-Current name to object dictionary for this parent\&.
+rows
+Ordered list of direct child IDs\&.
 .RE
 .PP
 .RS -4n
@@ -4633,10 +4694,20 @@ Registered file or calculation source\&.
 .RE
 .PP
 .RS -4n
+\fBrefreshGroupStyle\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Keep group headings legible after theme or application font changes\&.
+.RS 4n
+\fBDATAPANELOBJ refreshGroupStyle\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBRefreshTraces\fR (::spicetracesurfer::gui::DataPanel)
 .RE
 .PP
-Update local trace rows and their metadata without reading samples\&.
+Reparent surviving items before pruning empty groups\&. Keep selection, focus and fold state\&.
 .RS 4n
 \fBDATAPANELOBJ RefreshTraces\fP \fIowner\fP
 .br
@@ -4646,7 +4717,7 @@ Update local trace rows and their metadata without reading samples\&.
 .RS 4n
 .TP
 owner
-Source or RAW plot owning the traces\&.
+RAW plot or source owning the traces\&.
 .RE
 .PP
 .RS -4n
@@ -4780,6 +4851,26 @@ Read live expansion state even when a script has just modified the tree before r
 .RS 4n
 \fBDATAPANELOBJ ToggleBranches\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBTraceParent\fR (::spicetracesurfer::gui::DataPanel)
+.RE
+.PP
+Create a presentation row on first use, scoped to the owner and literal physical type\&.
+.RS 4n
+\fBDATAPANELOBJ TraceParent\fP \fIowner trace\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owner
+RAW plot, CSV source or calculation source\&.
+.TP
+trace
+Trace object whose metadata supplies the group name\&.
 .RE
 .PP
 .RS -4n

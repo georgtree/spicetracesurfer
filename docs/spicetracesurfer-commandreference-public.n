@@ -1611,7 +1611,7 @@ Choose a file and submit the selected path to data open\&.
 Clear tree selection while preserving item focus\&.
 .TP
 \fIcollapse\fP
-Collapse all branches or one source or RAW plot\&.
+Collapse all branches or one source, RAW plot or type group\&.
 .TP
 \fIcolumn\fP
 Query or edit a data tree column, including a hidden one\&.
@@ -1632,7 +1632,7 @@ Return drag state, pressed path, ordered trace paths, destination plot and track
 Open the source name editor\&. Acceptance uses the normal data rename recording path\&.
 .TP
 \fIexpand\fP
-Expand all branches or one source or RAW plot\&.
+Expand all branches or one source, RAW plot or type group\&.
 .TP
 \fIexpanded\fP
 Read the tree item's open flag without revealing it\&.
@@ -1718,7 +1718,7 @@ Reveal Data and give the tree keyboard focus, preserving its selection\&.
 .RS 4n
 .TP
 path
-Optional source, RAW plot or trace path to reveal and focus\&.
+Optional source, RAW plot, type group or trace path to reveal and focus\&.
 .RE
 .PP
 \fBDescription\fR
@@ -1794,7 +1794,7 @@ An empty string\&.
 \fBdata collapse\fR (::commandReference::public)
 .RE
 .PP
-Collapse all branches or one source or RAW plot\&.
+Collapse all branches or one source, RAW plot or type group\&.
 .RS 4n
 \fBdata collapse\fP \fI?-path path? ?-recursive boolean?\fP
 .br
@@ -1804,7 +1804,7 @@ Collapse all branches or one source or RAW plot\&.
 .RS 4n
 .TP
 -path path
-Tcl list containing a source name and optionally a RAW plot name\&.
+Owner path, optionally followed by @type and a physical type\&.
 .RE
 .PP
 \fBDescription\fR
@@ -1936,7 +1936,7 @@ An empty string without waiting for the edit\&.
 \fBdata expand\fR (::commandReference::public)
 .RE
 .PP
-Expand all branches or one source or RAW plot\&.
+Expand all branches or one source, RAW plot or type group\&.
 .RS 4n
 \fBdata expand\fP \fI?-path path? ?-recursive boolean?\fP
 .br
@@ -1946,7 +1946,7 @@ Expand all branches or one source or RAW plot\&.
 .RS 4n
 .TP
 -path path
-Tcl list containing a source name and optionally a RAW plot name\&.
+Owner path, optionally followed by @type and a physical type\&.
 .RE
 .PP
 \fBDescription\fR
@@ -1977,7 +1977,7 @@ Read the tree item's open flag without revealing it\&.
 .RS 4n
 .TP
 path
-Source, RAW plot or trace path\&.
+Source, RAW plot, type group or trace path\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -1998,7 +1998,7 @@ Query or set the tree focus item without taking keyboard focus\&.
 .RS 4n
 .TP
 path
-Optional source, RAW plot or trace path\&.
+Optional source, RAW plot, type group or trace path\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -2198,7 +2198,7 @@ Reveal Data, open ancestors and scroll to a row without selecting it\&.
 .RS 4n
 .TP
 path
-Source, RAW plot or trace path\&.
+Source, RAW plot, type group or trace path\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -4877,6 +4877,9 @@ Apply one or more session preferences\&.
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+-dataGroupByType boolean
+Group traces by physical type within each owner\&.
 .TP
 -dataShowHeadings boolean
 Show column headings in the data tree\&.

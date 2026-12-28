@@ -1249,6 +1249,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -fixedFontFamily family - Fixed-width font family or `default`.
         #  -fixedFontSize points - Fixed-width font size from 6 to 40 points.
         #  -rawDialect mode - RAW reader default, ask (default), generic or ltspice.
+        #  -dataGroupByType boolean - Group traces by physical type within each owner.
         #  -dataShowHeadings boolean - Show column headings in the data tree.
         #  -showPlotTitles boolean - Display pane titles on graphs.
         #  -showPlotLegend boolean - Display graph legends.
@@ -2129,27 +2130,38 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         Call [Widget $session dataPanel] ColumnSettings [dict get $opts column] [dict remove $opts column]
         return
     }
-    proc Item {sources path} {
+    proc Item {session path {sources {}}} {
         # Resolve a literal tree path without reading waveform samples.
-        #  sources - Current source index shared by all paths in this request.
-        #  path - Source, optional RAW plot and optional trace.
-        if {[llength $path] ni {1 2 3}} {
-            return -code error {Expected a source, optional RAW plot and optional trace}
+        #  session - Owning session.
+        #  path - Source, optional RAW plot and optional trace or @type label pair.
+        #  sources - Optional source index shared by all paths in this request.
+        if {![llength $path]} {
+            return -code error {Expected a source, optional RAW plot and optional trace or type group}
         }
-        lassign $path name child trace
-        set source [Lookup $sources $name source]
-        if {[llength $path] == 1} {
-            return $source
+        if {$sources eq {}} {
+            set sources [Sources $session]
         }
-        set plots [$source getRawPlots]
-        if {![dict size $plots] && ([llength $path] == 2)} {
-            return [Lookup [$source getTraces] $child trace]
+        set owner [Lookup $sources [lindex $path 0] source]
+        set tail [lrange $path 1 end]
+        if {[llength $tail] && [dict size [$owner getRawPlots]]} {
+            set owner [Lookup [$owner getRawPlots] [lindex $tail 0] {RAW plot}]
+            set tail [lrange $tail 1 end]
         }
-        set plot [Lookup $plots $child {RAW plot}]
-        if {[llength $path] == 2} {
-            return $plot
+        switch -- [llength $tail] {
+            0 {return $owner}
+            1 {return [Lookup [$owner getTraces] [lindex $tail 0] trace]}
+            2 {
+                if {[lindex $tail 0] eq {@type}} {
+                    set panel [Widget $session dataPanel]
+                    set group [Call $panel GroupId $owner [lindex $tail 1]]
+                    if {![$panel treeview exists $group]} {
+                        return -code error "Unknown trace group '[lindex $tail 1]'"
+                    }
+                    return $group
+                }
+            }
         }
-        return [Lookup [$plot getTraces] $trace trace]
+        return -code error {Expected a source, optional RAW plot and optional trace or type group}
     }
     proc Selection {tree} {
         # Return selected paths in tree order, including rows under closed branches.
@@ -2162,7 +2174,13 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         #  row - Item ID or empty when there is no focus item.
         set path {}
         while {$row ne {}} {
-            set path [linsert $path 0 [$row configure -name]]
+            if {[$tree tag has typeGroup $row]} {
+                if {![llength $path]} {
+                    set path [list @type [$tree item $row -text]]
+                }
+            } else {
+                set path [linsert $path 0 [$row configure -name]]
+            }
             set row [$tree parent $row]
         }
         return $path
@@ -2175,12 +2193,9 @@ namespace eval ::spicetracesurfer::gui::commands::data {
             return
         }
         set path [dict get $opts path]
-        if {[llength $path] ni {1 2}} {
-            error {Expected a source and optional RAW plot}
-        }
-        set owner [Lookup [Sources $session] [lindex $path 0] source]
-        if {[llength $path] == 2} {
-            set owner [Lookup [$owner getRawPlots] [lindex $path 1] {RAW plot}]
+        set owner [Item $session $path]
+        if {[$tree treeview tag has trace $owner]} {
+            error {Expected a source, RAW plot or type group}
         }
         if {[dict getdef $opts recursive false]} {
             $tree treeview $op -recurse [list $owner]
@@ -2340,13 +2355,13 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         # Synopsis: paths ?-mode mode?
         # Returns: Selected paths in tree order.
         set opts [Parse {data select} {Select data tree rows} {
-            {paths -type list -help {List of source, RAW plot or trace paths}}
+            {paths -type list -help {List of source, RAW plot, type group or trace paths}}
             {-mode= -enum {replace add toggle} -default replace -help {Selection mode}}
         } $args]
         set sources [Sources $session]
         set rows [dict create]
         foreach path [dict get $opts paths] {
-            dict set rows [Item $sources $path] 1
+            dict set rows [Item $session $path $sources] 1
         }
         set mode [dict get $opts mode]
         if {$mode eq {replace}} {
@@ -2373,7 +2388,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
     }
     proc Focus {session args} {
         # Query or set the tree focus item without taking keyboard focus.
-        #  path - Optional source, RAW plot or trace path.
+        #  path - Optional source, RAW plot, type group or trace path.
         #
         # Synopsis: ?path?
         # Returns: The focused path or an empty list if no item has focus.
@@ -2382,13 +2397,13 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         } $args]
         set tree [[Widget $session dataPanel] subwidget treeview]
         if {[dict exists $opts path]} {
-            $tree focus [Item [Sources $session] [dict get $opts path]]
+            $tree focus [Item $session [dict get $opts path]]
         }
         return [ItemPath $tree [$tree focus]]
     }
     proc Activate {session args} {
         # Reveal Data and give the tree keyboard focus, preserving its selection.
-        #  path - Optional source, RAW plot or trace path to reveal and focus.
+        #  path - Optional source, RAW plot, type group or trace path to reveal and focus.
         #
         # Omit the path to preserve the current navigation row. Use `data focus` to set
         # the row without transferring keyboard focus.
@@ -2400,7 +2415,7 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         } $args]
         set row {}
         if {[dict exists $opts path]} {
-            set row [Item [Sources $session] [dict get $opts path]]
+            set row [Item $session [dict get $opts path]]
         }
         Call $session RevealData $row true
         return
@@ -2415,32 +2430,32 @@ namespace eval ::spicetracesurfer::gui::commands::data {
     }
     proc See {session args} {
         # Reveal Data, open ancestors and scroll to a row without selecting it.
-        #  path - Source, RAW plot or trace path.
+        #  path - Source, RAW plot, type group or trace path.
         #
         # Synopsis: path
         # Returns: An empty string.
         set opts [Parse {data see} {Reveal a data tree row} {
             {path -type list -help {Tree item path}}
         } $args]
-        set row [Item [Sources $session] [dict get $opts path]]
+        set row [Item $session [dict get $opts path]]
         Call $session RevealData $row false
         return
     }
     proc Expanded {session args} {
         # Read the tree item's open flag without revealing it.
-        #  path - Source, RAW plot or trace path.
+        #  path - Source, RAW plot, type group or trace path.
         #
         # Synopsis: path
         # Returns: A boolean indicating whether the item is open.
         set opts [Parse {data expanded} {Query the open state of a data tree item} {
             {path -type list -help {Tree item path}}
         } $args]
-        set row [Item [Sources $session] [dict get $opts path]]
+        set row [Item $session [dict get $opts path]]
         return [expr {!![[Widget $session dataPanel] treeview item $row -open]}]
     }
     proc Expand {session args} {
-        # Expand all branches or one source or RAW plot.
-        #  -path path - Tcl list containing a source name and optionally a RAW plot name.
+        # Expand all branches or one source, RAW plot or type group.
+        #  -path path - Owner path, optionally followed by `@type` and a physical type.
         #
         # Omit `-path` to affect all branches. To address one RAW plot, use `data expand -path [list $source
         # plot0]`.
@@ -2449,15 +2464,15 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         #
         # Synopsis: ?-path path? ?-recursive boolean?
         # Returns: An empty string.
-        set opts [Parse {data expand} {expand all branches or one source or RAW plot} {
+        set opts [Parse {data expand} {expand all branches or one source, RAW plot or type group} {
             {-recursive= -type boolean -help {Apply to descendants too}}
-            {-path= -type list -help {List of source and optional RAW plot}}
+            {-path= -type list -help {Source, RAW plot or @type group path}}
         } $args]
         Branches $session expand $opts
     }
     proc Collapse {session args} {
-        # Collapse all branches or one source or RAW plot.
-        #  -path path - Tcl list containing a source name and optionally a RAW plot name.
+        # Collapse all branches or one source, RAW plot or type group.
+        #  -path path - Owner path, optionally followed by `@type` and a physical type.
         #
         # Omit `-path` to affect all branches. To address one RAW plot, use `data collapse -path [list $source
         # plot0]`.
@@ -2466,9 +2481,9 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         #
         # Synopsis: ?-path path? ?-recursive boolean?
         # Returns: An empty string.
-        set opts [Parse {data collapse} {collapse all branches or one source or RAW plot} {
+        set opts [Parse {data collapse} {collapse all branches or one source, RAW plot or type group} {
             {-recursive= -type boolean -help {Apply to descendants too}}
-            {-path= -type list -help {List of source and optional RAW plot}}
+            {-path= -type list -help {Source, RAW plot or @type group path}}
         } $args]
         Branches $session collapse $opts
     }
@@ -5222,7 +5237,10 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
             data {
                 set panel [Widget $session dataPanel]
                 set tree [$panel subwidget treeview]
-                set item [::spicetracesurfer::gui::commands::data::Item [Sources $session] [dict get $opts path]]
+                set item [::spicetracesurfer::gui::commands::data::Item $session [dict get $opts path]]
+                if {[$tree tag has typeGroup $item]} {
+                    return -code error {Trace type groups have no context menu}
+                }
                 set tags [Call $panel GetItemTags $item]
                 set box [$tree bbox $item]
                 if {![winfo viewable $tree] || ![llength $box]} {

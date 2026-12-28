@@ -516,7 +516,27 @@ namespace eval ::spicetracesurfer::gui {
         `data` or `properties` to reveal that page. Use `session properties` to change the pinned
         target. Neither changing pages nor selecting rows retargets the property editor.
 
-        A tree item path is a Tcl list of names from the source down to the row. A RAW plot
+        **Group traces by type** in Preferences → Data adds an expandable level under each RAW
+        plot, CSV source and calculation source. Grey italic headings show the physical type
+        (for example, voltage or current). Types appear in first occurrence order. Traces retain
+        their model order within each group. New groups start open. CSV traces have type
+        `unknown` unless the model supplies another type. The numeric type (real or complex)
+        does not affect grouping. Turning grouping off restores the original flat order.
+
+        Trace paths always omit the group. To address a group itself, append `@type` and its
+        exact label to the owner path. Group paths work for selection, focus, navigation and
+        folding while grouping is enabled. Selecting a group selects only the heading. Drag
+        individual traces to add waveforms. Grouping reads metadata without loading vectors.
+
+        ```tcl
+        prefs set -dataGroupByType true
+        data open test/tran.raw
+        data collapse -path {tran.raw plot0 @type voltage}
+        data see {tran.raw plot0 v(vdd)}
+        prefs save
+        ```
+
+        A model item path is a Tcl list of names from the source down to the row. A RAW plot
         and a CSV or calculated trace each have two components. A RAW trace has three.
         Pass a **list of paths** to `data select`, even for one row. All paths are resolved
         before selection changes. The default mode replaces the selection. Use `-mode add`
@@ -4873,6 +4893,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             data Data {
                 rawDialect {label {RAW dialect} type enum default ask values {ask generic ltspice}}
+                dataGroupByType {label {Group traces by type} type boolean default true\
+                                         targets {dataPanel -groupbytype}}
                 dataShowHeadings {label {Show column headings} type boolean default true\
                                           targets {dataPanel -showheadings}}
             }
@@ -5337,6 +5359,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Canvas headings cache measured text widths.
         $WidgetsPaths(menubarPath) refresh
         $WidgetsPaths(properties) refreshStyle
+        $WidgetsPaths(dataPanel) refreshGroupStyle
         $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
                 -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
     }
@@ -8892,7 +8915,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         # Returns: Class documentation dictionary.
         return {
             preamble {
-                Displays sources, raw plots and traces in a tree. Object commands identify rows. The panel reports
+                Displays sources, RAW plots and traces in a tree. Model rows retain their object command IDs.
+                Synthetic `typeGroup` rows have no model object. The panel reports
                 context requests through `<<DataPanelContext>>` and leaves destination selection to the session.  The
                 Axis column shows local names for file defaults. For calculated traces and overridden file traces it
                 shows the full path of the axis, independent of the legend format.  For example, `input.raw plot0 time`
@@ -8904,15 +8928,33 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                 columns. The hierarchy is always first. Setting `data column axis -autowidth true` restores automatic
                 sizing after a manual resize.
 
-                The toolbar button shows the next action. A plus expands every source and RAW plot. A minus collapses
+                The toolbar button shows the next action. A plus expands all sources, plots and groups. A minus collapses
                 them when any source is open. Plots hidden under closed sources do not affect the action. The tooltip
                 follows the icon. Both [expandAll] and [collapseAll] preserve selection.
             }
             propertydescriptions {
+                -groupbytype {
+                    Group traces under grey italic physical type headings, enabled by default.
+                    Changing this option moves existing rows without replacing their trace objects.
+                }
                 -showheadings {
                     Show the column headings while retaining the tree column.
                 }
             }
+        }
+    }
+    property groupbytype -get {
+        return $GroupByType
+    } -set {
+        if {![string is boolean -strict $value]} {
+            return -code error {Expected boolean for -groupbytype}
+        }
+        if {$GroupByType != $value} {
+            set GroupByType [expr {!!$value}]
+            foreach source [$Subwidgets(treeview) children {}] {
+                my refreshDataSource $source
+            }
+            my PositionEditor
         }
     }
     property showheadings -get {
@@ -8942,7 +8984,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         next $w {*}$args
     }
     variable Subwidgets CollapseIcon FoldAction AutoAxisWidth ColumnGesture EditItem EditCommand EditOwner RejectedName\
-            CheckingName ActionCommand
+            CheckingName ActionCommand GroupByType GroupFont
     initialize {
         variable ColumnsNames
         const ColumnsNames [dict create type Type numtype {Num. type} length Length axis Axis]
@@ -8961,6 +9003,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set Subwidgets(frame) [ttk::frame $frameName]
         ttk::style configure Treeview -indent 12
         set Subwidgets(toolbarFrame) [ttk::frame $frameName.toolbarFr]
+        set GroupByType 1
+        set GroupFont [font create]
         set CollapseIcon [image create photo]
         set FoldAction {}
         set Subwidgets(collapseButton) [ttk::button $Subwidgets(toolbarFrame).collapse -style Toolbutton\
@@ -8974,7 +9018,8 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         if {[llength $args]} {
             my configure {*}$args
         }
-        $Subwidgets(treeview) column #0 -width 100 -stretch false
+        my refreshGroupStyle
+        $Subwidgets(treeview) column #0 -width 125 -stretch false
         dict for {columnId columnLabel} $ColumnsNames {
             $Subwidgets(treeview) heading $columnId -text $columnLabel
             $Subwidgets(treeview) column $columnId -width 100 -stretch false
@@ -9000,6 +9045,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             }
         }]
         # Deleting the selected source can leave the scrollbar fractions unchanged.
+        bind $Subwidgets(treeview) <<ThemeChanged>> +[namespace code {my refreshGroupStyle}]
         bind $Subwidgets(treeview) <<TreeviewSelect>> [namespace code {my SyncFoldButton}]
         bind $Subwidgets(collapseButton) <Enter> [namespace code {my SyncFoldButton}]
         my SyncFoldButton
@@ -9019,7 +9065,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         #  command - Command prefix accepting the new name. Raise an error to reject it.
         my CloseEditor
         set tree $Subwidgets(treeview)
-        if {![$tree exists $item]} {
+        if {![$tree exists $item] || [$tree tag has typeGroup $item]} {
             return
         }
         $tree see $item
@@ -9159,14 +9205,14 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         my SetBranches false
     }
     method expandAll {} {
-        # Open all sources and RAW plots without changing selection or loading vectors.
+        # Open all sources, RAW plots and type groups without changing selection or loading vectors.
         my SetBranches true
     }
     method SetBranches {open} {
         # Apply the requested state to branch rows only.
         #  open - Boolean expansion state.
         set tree $Subwidgets(treeview)
-        foreach tag {source rawplot} {
+        foreach tag {source rawplot typeGroup} {
             foreach item [$tree tag has $tag] {
                 $tree item $item -open $open
             }
@@ -9258,9 +9304,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         # Collect the recognised model tags for a tree item.
         #  item - Treeview item ID.
         #
-        # Returns: A subset of `object`, `source`, `rawplot` and `trace`.
+        # Returns: Model tags or `typeGroup` for a synthetic heading.
         set tags [list]
-        foreach tag {object source rawplot trace} {
+        foreach tag {object source rawplot trace typeGroup} {
             if {[$Subwidgets(treeview) tag has $tag $item]} {
                 lappend tags $tag
             }
@@ -9281,54 +9327,99 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         set tree $Subwidgets(treeview)
         set plots [$source getRawPlots]
         if {[dict size $plots]} {
-            my PruneRows $source $plots
             dict for {name plot} $plots {
                 if {![$tree exists $plot]} {
                     $tree insert $source end -id $plot -text $name -tags {object rawplot}
                 }
                 my RefreshTraces $plot
             }
+            my ReconcileRows $source [dict values $plots]
         } else {
             my RefreshTraces $source
         }
         my SyncFoldButton
     }
-    method PruneRows {parent children} {
-        # Delete only rows missing from the updated model collection.
-        #  parent - Tree item identifying the source or RAW plot.
-        #  children - Current name to object dictionary for this parent.
+    method ReconcileRows {parent rows} {
+        # Remove obsolete children and restore model order after surviving rows have moved.
+        #  parent - Source, RAW plot or type group.
+        #  rows - Ordered list of direct child IDs.
         set tree $Subwidgets(treeview)
-        set rows [$tree children $parent]
-        if {![llength $rows]} {
+        set previous [$tree children $parent]
+        if {$previous eq $rows} {
             return
         }
-        set keep [dict create]
-        dict for {name child} $children {
-            dict set keep $child 1
-        }
-        set obsolete [list]
+        set keep {}
         foreach row $rows {
+            dict set keep $row 1
+        }
+        set removed {}
+        foreach row $previous {
             if {![dict exists $keep $row]} {
-                lappend obsolete $row
+                lappend removed $row
             }
         }
-        if {[llength $obsolete]} {
-            $tree delete $obsolete
+        if {[llength $removed]} {
+            $tree delete $removed
             my PositionEditor
         }
+        $tree children $parent $rows
+    }
+    method refreshGroupStyle {} {
+        # Keep group headings legible after theme or application font changes.
+        set tree $Subwidgets(treeview)
+        set base [ttk::style lookup Treeview -font {} TkDefaultFont]
+        font configure $GroupFont {*}[font actual $base] -slant italic
+        lassign [winfo rgb $tree [ttk::style lookup Treeview -background {} white]] r g b
+        set colour [expr {$r + $g + $b < 3 * 32768 ? {#adadad} : {#666666}}]
+        $tree tag configure typeGroup -font $GroupFont -foreground $colour
+    }
+    method GroupId {owner type} {
+        # Use list quoting so arbitrary type labels cannot collide with other owners or object IDs.
+        #  owner - Source or RAW plot object.
+        #  type - Displayed physical type.
+        return [list typeGroup $owner $type]
+    }
+    method TraceParent {owner trace} {
+        # Create a presentation row on first use, scoped to the owner and literal physical type.
+        #  owner - RAW plot, CSV source or calculation source.
+        #  trace - Trace object whose metadata supplies the group name.
+        if {!$GroupByType} {
+            return $owner
+        }
+        set tree $Subwidgets(treeview)
+        set type [$trace configure -type]
+        if {$type eq {}} {
+            set type unknown
+        }
+        set group [my GroupId $owner $type]
+        if {![$tree exists $group]} {
+            $tree insert $owner end -id $group -text $type -tags typeGroup -open true
+        }
+        return $group
     }
     method RefreshTraces {owner} {
-        # Update local trace rows and their metadata without reading samples.
-        #  owner - Source or RAW plot owning the traces.
+        # Reparent surviving items before pruning empty groups. Keep selection, focus and fold state.
+        #  owner - RAW plot or source owning the traces.
+        set tree $Subwidgets(treeview)
         set traces [$owner getTraces]
-        my PruneRows $owner $traces
+        set children [dict create $owner {}]
         dict for {name trace} $traces {
-            if {[$Subwidgets(treeview) exists $trace]} {
-                my SetTraceValues $trace
-            } else {
-                my addTrace $trace
+            set parent [my TraceParent $owner $trace]
+            if {![dict exists $children $parent]} {
+                dict lappend children $owner $parent
             }
+            dict lappend children $parent $trace
+            if {![$tree exists $trace]} {
+                $tree insert $parent end -id $trace -tags {object trace}
+            } elseif {[$tree parent $trace] ne $parent} {
+                $tree move $trace $parent end
+            }
+            my SetTraceValues $trace
         }
+        dict for {parent rows} $children {
+            my ReconcileRows $parent $rows
+        }
+        my PositionEditor
     }
     method removeDataSource {source} {
         # Remove the source row, its descendants and its tooltip. The session owns the data.
@@ -9343,7 +9434,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
         # Insert a trace beneath its owner and display its metadata and optional axis name.
         #  trace - Trace object command.
         set owner [$trace getOwner]
-        $Subwidgets(treeview) insert $owner end -id $trace -text [$trace configure -name] -tags {object trace}
+        $Subwidgets(treeview) insert [my TraceParent $owner $trace] end -id $trace -tags {object trace}
         my SetTraceValues $trace
     }
     method SetTraceValues {trace} {
@@ -9558,6 +9649,9 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     destructor {
         # Release the editor, toolbar image and any frame created during construction.
         my CloseEditor
+        if {[info exists GroupFont]} {
+            font delete $GroupFont
+        }
         if {[info exists CollapseIcon]} {
             image delete $CollapseIcon
         }
