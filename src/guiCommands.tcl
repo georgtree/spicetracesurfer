@@ -4886,6 +4886,8 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         #  -track name - Track name. Includes the shared X axes and the selected track's Y axes.
         #
         # Restores automatic limits for the selected axes without changing their scale.
+        # The Cartesian axis menu uses `view autoscale $plot -axes [list $name]` for one axis,
+        # adding `-track $track` for a local Y axis.
         #
         # Polar and Smith charts support only a full fit. Omit both axis selectors for all axes.
         # Synopsis: plot ?-axes axes|-dimension x|y? ?-track name?

@@ -389,6 +389,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ AutoPenStyle\fP \fIpen\fP
 .br
+\fBPLOTWINDOWOBJ AutoscaleAxis\fP \fIaxis\fP
+.br
 \fBPLOTWINDOWOBJ AxisBaseName\fP \fIkey\fP
 .br
 \fBPLOTWINDOWOBJ AxisDisplayName\fP \fIgraph axis\fP
@@ -1630,7 +1632,7 @@ The GUI requires Tktable 2\&.12 or later in the 2\&.x series\&. Loading the data
 documentation do not require the extension\&. Open \fBProperties\&.\&.\&.\fP on a data tree row, in
 \fBGraph preferences\fP, or under \fBSelected waveforms\fP with one waveform selected\&.
 Right-click a Cartesian axis and choose \fBAxes · Axis properties\fP\&. The \fBAxes\fP submenu
-offers properties, rename and removal for that axis alone\&. Removal follows the usual restrictions\&.
+offers properties, autoscaling, rename and removal for that axis alone\&. Removal follows the usual restrictions\&.
 Right-click elsewhere to use \fBAxes · X axes · Axis properties\fP or \fBAxes · Y axes · Axis properties\fP\&.
 An explicit request reveals the pane and selects the Properties page\&. Tree selection, waveform
 selection and returning to Data leave the inspected target unchanged\&. Deleting the object clears
@@ -3996,6 +3998,11 @@ axis rename $p Power {Drain power} -track $t
 view autoscale $p -track $t -axes [list {Drain power}]
 .fi
 .RE
+.PP
+Right-click a Cartesian axis and choose \fBAxes · Autoscale\fP to restore automatic limits
+for that axis alone\&. Other axes keep their current limits\&. A shared X axis affects all tracks\&.
+The recorder uses view autoscale with a one-element -axes list and includes -track for a
+local Y axis\&. Use view previous $p to undo the fit in one step\&.
 .PP
 Use -track to disambiguate repeated names\&. The waveform axis command infers the track from
 the waveforms\&. Graph-wide axis list and view dictionaries use IDs for repeated names so that
@@ -7939,6 +7946,9 @@ Test the mapping policy without caching RBC axis IDs\&.
 AutoPenStyle
 Translate an automatic pen name into a zero-based style index\&.
 .TP
+AutoscaleAxis
+Fit one axis in a standalone plot without a session action handler\&.
+.TP
 AxisBaseName
 Suggest a public name once, when an automatic axis receives its first waveform\&.
 .TP
@@ -8844,6 +8854,23 @@ Graph-local pen name\&.
 \fBReturn value\fR
 .PP
 Pen options for a positive autoN suffix or an empty dictionary for other names\&.
+.PP
+.RS -4n
+\fBAutoscaleAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Fit one axis in a standalone plot without a session action handler\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AutoscaleAxis\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Graph-local RBC ID\&.
+.RE
 .PP
 .RS -4n
 \fBAxisBaseName\fR (::spicetracesurfer::gui::PlotWindow)

@@ -799,6 +799,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#applywaveformedits"><code class="docutils literal notranslate"><span class="pre">ApplyWaveformEdits</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#automapping"><code class="docutils literal notranslate"><span class="pre">AutoMapping</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#autopenstyle"><code class="docutils literal notranslate"><span class="pre">AutoPenStyle</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#autoscaleaxis"><code class="docutils literal notranslate"><span class="pre">AutoscaleAxis</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisbasename"><code class="docutils literal notranslate"><span class="pre">AxisBaseName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisdisplayname"><code class="docutils literal notranslate"><span class="pre">AxisDisplayName</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#axisfollowsname"><code class="docutils literal notranslate"><span class="pre">AxisFollowsName</span></code></a></li>
@@ -5013,7 +5014,9 @@ defaults.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
-<p>Restores automatic limits for the selected axes without changing their scale.</p>
+<p>Restores automatic limits for the selected axes without changing their scale.
+The Cartesian axis menu uses <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span> <span class="pre">$plot</span> <span class="pre">-axes</span> <span class="pre">[list</span> <span class="pre">$name]</span></code> for one axis,
+adding <code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">$track</span></code> for a local Y axis.</p>
 <p>Polar and Smith charts support only a full fit. Omit both axis selectors for all axes.</p>
 <p class="rubric">Return value</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>

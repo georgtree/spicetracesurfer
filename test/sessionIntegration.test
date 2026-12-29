@@ -7282,9 +7282,9 @@ test axisContext-1.1 {right-click targets one occupied axis and a plot click res
     lappend result [lmap row [::app::menu entries Axes] {dict get $row label}]
     ::app::menu close
     return $result
-} -cleanup ::app::cleanup -result [list 4 {Right · Right signal} normal disabled {axis {Plot 1} {Right signal} -track track1} {{X axes} {Y axes}}]
+} -cleanup ::app::cleanup -result [list 5 {Right · Right signal} normal disabled {axis {Plot 1} {Right signal} -track track1} {{X axes} {Y axes}}]
 
-test axisContext-1.2 {scripted posts resolve a shared X axis and the owner of a local Y axis} \
+test axisContext-1.2 {autoscale and properties target only the clicked shared X or track-local Y axis} \
         -constraints displayAvailable -setup {
     ::app::setup
     ::app::openSample
@@ -7293,14 +7293,18 @@ test axisContext-1.2 {scripted posts resolve a shared X axis and the owner of a 
     set second [::app::track add $p]
     foreach track [list track1 $second] {
         set line [::app::waveform add $p {sample.csv signal} -track $track]
-        ::app::axis add $p -track $track -side right -name Output
-        ::app::waveform axis $p -y Output -waveforms $line
+        ::app::axis add $p -track $track -side right -name {Drain power}
+        ::app::waveform axis $p -y {Drain power} -waveforms $line
     }
     update
+    set initial [::app::view get $p]
+    ::app::view zoom $p 0.5
+    update
+    set zoomed [::app::view get $p]
     lassign [::app::track bbox $p $second] l t r b
     set x [expr {($l+$r)/2}]
     set y [expr {($t+$b)/2}]
-    set id [dict get [::app::axis info $p Output -track $second] id]
+    set id [dict get [::app::axis info $p {Drain power} -track $second] id]
     for {set i $r} {$i < [winfo width $g]} {incr i} {
         event generate $g <Motion> -x $i -y $y
         if {[$g axis get current] eq $id} break
@@ -7311,14 +7315,27 @@ test axisContext-1.2 {scripted posts resolve a shared X axis and the owner of a 
     }
 } -body {
     set result {}
-    foreach {px py} [list $i $y $x $j] {
+    foreach {px py key} [list $i $y $id $x $j x] {
+        set expected $zoomed
+        dict set expected $key [dict get $initial $key]
+        ::app::record start
+        ::app::menu post plot -plot $p -x $px -y $py
+        ::app::menu invoke {Axes Autoscale}
+        update
+        set commands [::app::record stop]
+        lappend result [expr {$expected ne $zoomed && [::app::view get $p] eq $expected}] $commands
+        ::app::view previous $p
+        lappend result [expr {[::app::view get $p] eq $zoomed}]
+        update
         ::app::menu post plot -plot $p -x $px -y $py
         ::app::menu invoke {Axes {Axis properties}}
         update
         lappend result [::app::session propertytarget]
     }
     return $result
-} -cleanup ::app::cleanup -result {{axis {Plot 1} Output -track track2} {axis {Plot 1} x}}
+} -cleanup ::app::cleanup -result [list \
+        1 {{view autoscale {Plot 1} -axes {{Drain power}} -track track2}} 1 {axis {Plot 1} {Drain power} -track track2} \
+        1 {{view autoscale {Plot 1} -axes x}} 1 {axis {Plot 1} x}]
 
 test axisContext-1.3 {a vacant axis can be removed and records its public name and track} \
         -constraints displayAvailable -setup {

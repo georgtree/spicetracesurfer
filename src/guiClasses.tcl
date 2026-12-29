@@ -510,7 +510,7 @@ namespace eval ::spicetracesurfer::gui {
         documentation do not require the extension. Open **Properties...** on a data tree row, in
         **Graph preferences**, or under **Selected waveforms** with one waveform selected.
         Right-click a Cartesian axis and choose **Axes · Axis properties**. The **Axes** submenu
-        offers properties, rename and removal for that axis alone. Removal follows the usual restrictions.
+        offers properties, autoscaling, rename and removal for that axis alone. Removal follows the usual restrictions.
         Right-click elsewhere to use **Axes · X axes · Axis properties** or **Axes · Y axes · Axis properties**.
         An explicit request reveals the pane and selects the Properties page. Tree selection, waveform
         selection and returning to Data leave the inspected target unchanged. Deleting the object clears
@@ -2652,6 +2652,11 @@ namespace eval ::spicetracesurfer::gui {
         axis rename $p Power {Drain power} -track $t
         view autoscale $p -track $t -axes [list {Drain power}]
         ```
+
+        Right-click a Cartesian axis and choose **Axes · Autoscale** to restore automatic limits
+        for that axis alone. Other axes keep their current limits. A shared X axis affects all tracks.
+        The recorder uses `view autoscale` with a one-element `-axes` list and includes `-track` for a
+        local Y axis. Use `view previous $p` to undo the fit in one step.
 
         Use `-track` to disambiguate repeated names. The `waveform axis` command infers the track from
         the waveforms. Graph-wide `axis list` and view dictionaries use IDs for repeated names so that
@@ -8297,6 +8302,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     set name [my Execute axis add $title {*}$options]
                     return [$window resolveAxis $name $track]
                 }
+                AutoscaleAxis -
                 EditAxisName -
                 removeAxis -
                 renameAxis {
@@ -8304,6 +8310,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     set axis [my PropertyPath axis $window $id]
                     if {![llength $axis]} {
                         return -code error {The axis is no longer available}
+                    }
+                    if {$method eq {AutoscaleAxis}} {
+                        return [my Execute view autoscale $title -axes [list [lindex $axis 1]] {*}[lrange $axis 2 end]]
                     }
                     if {$method eq {EditAxisName}} {
                         return [my Execute axis editname {*}$axis]
@@ -12571,6 +12580,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu add separator
         $menu add command -label {Axis properties}\
                 -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
+        $menu add command -label Autoscale -command [namespace code [list my Action AutoscaleAxis $axis]]
         $menu add command -label {Rename axis} -command [namespace code [list my Action EditAxisName $axis]]
         $menu add command -label {Remove axis} -state [expr {[my CanRemoveAxis $axis $owner] ? {normal} : {disabled}}]\
                 -command [namespace code [list my Action removeAxis $axis]]
@@ -12619,6 +12629,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         $menu add cascade -label {Rename axis} -menu $menu.rename
         $menu add cascade -label {Remove axis} -menu $menu.remove -state $state
+    }
+    method AutoscaleAxis {axis} {
+        # Fit one axis in a standalone plot without a session action handler.
+        #  axis - Graph-local RBC ID.
+        return [$Graphtoolbar view autoscale -axes [list $axis]]
     }
     method EditAxisName {axis} {
         # Present the current name for validation and commit through the same method as the console.
