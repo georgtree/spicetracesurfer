@@ -14,6 +14,13 @@ executable from this prefix. Users do not need a separate Tcl/Tk installation.
 RBC links Cairo statically on both platforms and winpthreads statically on
 Windows. The six extensions keep their own shared libraries in the ZIP.
 
+## Script editor
+
+The source installation and standalone image include the Tcl lexer adapted from
+[hl_tcl 1.2.2](https://github.com/aplsimple/hl_tcl/tree/66c804621f5948464ecdb0000d27b7790fae74ee)
+and its MIT notice under `src/hl_tcl`. It requires no separate package or network access.
+Save scripts to a writable directory outside the executable.
+
 ## Global preferences
 
 The executable reads the same external `preferences.dict` as the installed

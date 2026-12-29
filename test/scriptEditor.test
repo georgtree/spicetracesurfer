@@ -1,0 +1,72 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require spicetracesurfer
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    package require ttkmenu 0.2
+}
+namespace eval ::edtest {
+    proc create {} {
+        ::spicetracesurfer::gui::ScriptEditor .editor
+        pack .editor -expand 1 -fill both
+        wm geometry . 560x310
+        set w [.editor subwidget text]
+        update
+        focus -force $w
+        update
+        return $w
+    }
+}
+test scriptWidget-1.1 {native key bindings and a grouped multi-line edit} -constraints displayAvailable -setup {
+    set w [::edtest::create]
+} -body {
+    .editor perform set "abc\ndef"
+    event generate $w <Control-a>
+    event generate $w <Tab>
+    update
+    set result [list [.editor get]]
+    event generate $w <Control-z>
+    event generate $w <Control-f>
+    update
+    lappend result [.editor get] [winfo ismapped [.editor subwidget search]]
+    event generate [focus] <Escape>
+    update
+    lappend result [winfo ismapped [.editor subwidget search]] [expr {[focus] eq $w}]
+} -cleanup {destroy .editor} -result [list "    abc\n    def" "abc\ndef" 1 0 1]
+
+test scriptWidget-1.2 {multiline lexer, bracket matches, visible line numbers and cleanup} \
+        -constraints displayAvailable -setup {
+    set w [::edtest::create]
+} -body {
+    .editor perform set {set msg "first
+last"
+::app::waveform add $p [list foo]}
+    .editor perform cursor 3.end
+    update
+    set result [list [expr {{tagSTR} in [$w tag names 2.0]}] [expr {{tagCOMTK} in [$w tag names 3.17]}] \
+            [llength [$w tag ranges pair]] [llength [[.editor subwidget lines] find all]]]
+    .editor perform set [string repeat "plot list\n" 600]
+    update idletasks
+    destroy .editor
+    update
+    lappend result [info commands .editor]
+} -cleanup {destroy .editor} -result {1 1 4 3 {}}
+
+test scriptWidget-1.3 {failed save and invalid UTF-8 leave the document intact} \
+        -constraints displayAvailable -setup {
+    set w [::edtest::create]
+    set file [makeFile {} editor-invalid.tcl]
+    set ch [open $file wb]
+    puts -nonewline $ch [binary format H* ff]
+    close $ch
+    proc [info object namespace .editor]::tk_messageBox args {return no}
+} -body {
+    .editor perform set original
+    list [catch {.editor perform saveas [file dirname $file]}] [catch {.editor perform open $file}] \
+            [.editor perform filename] [.editor get] [.editor modified]
+} -cleanup {
+    destroy .editor
+    removeFile $file
+} -result {1 1 {} original 1}
+cleanupTests

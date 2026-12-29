@@ -43,7 +43,7 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
             [dict get $parsed polarAngleUnits] [dict get $parsed theme] [dict get $parsed winWidth] \
             [dict get $parsed smithDataCoordinates] [dict get $parsed smithAngleUnits] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {38 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
+} -result {46 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
@@ -166,7 +166,7 @@ test preferenceSpec-2.1 {generate the pages, controls and limits from the applic
             [winfo class $nb.plots.sections.general.followTrace]
 } -cleanup {
     destroy .prefs
-} -result {{General Appearance Data Plots} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton}
+} -result {{General Appearance {Script editor} Data Plots} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton}
 
 test preferenceSpec-2.1a {the Plots page commits graph visibility and grid choices} \
         -constraints displayAvailable -setup {

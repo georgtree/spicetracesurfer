@@ -26,7 +26,7 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Ownership and identity
 
-        [Session] coordinates the data panel, plots panel and embedded console in the outer splitlayout.
+        [Session] coordinates the Inspector, Plots panel, Console and Script editor in the outer splitlayout.
         [PlotsPanel] owns a second splitlayout for plot tabs and panes. Keep cross-panel decisions in the
         session. For example, [DataPanel] reports a context request and the session asks the plots panel
         for destinations when it builds the menu.
@@ -1104,6 +1104,66 @@ namespace eval ::spicetracesurfer::gui {
         The inspector calls `waveform configure` through the session. The command resolves the plot
         and calls ConfigureWaveform. Only the successful command enters the recording. Automatic
         restyling and label refreshes add no commands and leave plot inheritance unchanged.
+
+        ### Script editor
+
+        Choose **View → Script editor** or run `panel show {Script editor}`. The editor starts hidden.
+        Its initial position is to the right of the Console. Move it, undock it or hide it like any other
+        panel. Closing the pane preserves the current document, cursor and undo stack for this session.
+        Use `panel focus {Script editor}` to focus the text after showing the panel.
+
+        **File** provides New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S) and Save As (Ctrl+Shift+S).
+        The status bar shows the file name, an asterisk for unsaved edits, and the current line and
+        column. New, Open and session close check for unsaved edits even when the pane is hidden.
+        Choose Yes to save, No to discard or Cancel to keep editing. Open reads UTF-8. Save preserves
+        the byte order mark, the first line-ending convention and the presence of a final newline.
+        New files use LF. An explicit `editor saveas path` replaces that file without a file chooser.
+
+        **Evaluate** runs the current buffer or the selected text synchronously. Only run trusted code.
+        Both contexts run in the application interpreter and retain variables, procedures and completed
+        changes after errors. Neither changes the current console context. Menu results appear in
+        the console. Commands return the result or propagate the Tcl error. When Tcl reports a script
+        line, the editor marks it relative to the start of the evaluated text.
+
+        | Shortcut | Context and input | Application command |
+        |---|---|---|
+        | F5 | Application, entire buffer | `editor evaluate app` |
+        | Shift+F5 | Evaluator, entire buffer | `editor evaluate evaluator` |
+        | Ctrl+Enter | Application, selection | `editor evaluate app -selection` |
+        | Ctrl+Shift+Enter | Evaluator, selection | `editor evaluate evaluator -selection` |
+
+        The application target runs in `::app`. The evaluator target shares the namespace used by
+        `session evaluate`, including `trace`, `derive` and `publish`. Editing is excluded from recordings.
+        Public application mutations performed by scripts use the normal recorder once.
+
+        ```tcl
+        panel show {Script editor}
+        editor set {set p [plot add -type graph]
+        view autoscale $p}
+        editor evaluate app
+        editor find {plot add}
+        editor replaceall autoscale reset
+        editor undo
+        ```
+
+        **Edit** and the text context menu share Undo/Redo (Ctrl+Z/Y), Cut/Copy/Paste (Ctrl+X/C/V),
+        Delete, Select All (Ctrl+A), Find (Ctrl+F), Find next/previous (F3/Shift+F3), Replace (Ctrl+H)
+        and Go to line (Ctrl+G). Escape dismisses the search bar. Tab inserts spaces to the next
+        tab stop or indents selected lines. Shift+Tab unindents. Indentation and Replace All each
+        occupy one undo step. Text positions use Tk indices such as `1.0` or `insert` and range ends
+        are exclusive. Searches default to case-insensitive literal matching with wrap. Use
+        `editor find {^set\s+} -regexp true -case true -wrap false` for a case-sensitive regular
+        expression. Replacement text is literal. `editor find` returns a matching index or an empty
+        string. `editor replaceall` returns the replacement count.
+
+        Post a menu with `menu post editor -section Evaluate`, inspect `menu entries` and invoke
+        `menu invoke {{Evaluate script in application}}`. The pane must be visible for menu posting.
+
+        **Preferences → Script editor** controls `editorFontFamily`, `editorFontSize` (0 follows
+        the fixed-width font), `editorTabWidth`, `editorIndent`, `editorHighlight`, `editorNumbers`,
+        `editorCurrent` and `editorWrap`. For example, `prefs set -editorTabWidth 2 -editorWrap true`.
+        The bundled hl_tcl lexer uses the command registry and TkCon palette. Theme and font changes
+        preserve edits. Global preferences contain no script text or document history.
 
         ### Embedded console settings
 
@@ -2781,6 +2841,7 @@ namespace eval ::spicetracesurfer::gui {
 source [file join [file dirname [info script]] guiIcons.tcl]
 source [file join [file dirname [info script]] settingsStore.tcl]
 source [file join [file dirname [info script]] guiCommands.tcl]
+source [file join [file dirname [info script]] scriptEditor.tcl]
 
 proc ::spicetracesurfer::gui::PresentMenu {menu X Y args} {
     # Present an application menu without blocking the calling script on Windows.
@@ -4987,6 +5048,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                          valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
                 fixedFontSize {label {Fixed-width font size} type integer default 10 min 6 max 40 actions {setFonts}}
             }
+            editor {Script editor} {
+                editorFontFamily {label {Editor font} type string default default actions {StyleEditor}
+                                  valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
+                editorFontSize {label {Font size (0 follows fixed font)} type integer default 0 min 0 max 72 actions {StyleEditor}}
+                editorTabWidth {label {Spaces per tab} type integer default 4 min 1 max 16 actions {StyleEditor}}
+                editorIndent {label {Automatic indentation} type boolean default true actions {StyleEditor}}
+                editorHighlight {label {Syntax highlighting} type boolean default true actions {StyleEditor}}
+                editorNumbers {label {Line numbers} type boolean default true actions {StyleEditor}}
+                editorCurrent {label {Highlight current line} type boolean default true actions {StyleEditor}}
+                editorWrap {label {Word wrap} type boolean default false actions {StyleEditor}}
+            }
             data Data {
                 rawDialect {label {RAW dialect} type enum default ask values {ask generic ltspice}}
                 dataGroupByType {label {Group traces by type} type boolean default true\
@@ -5235,7 +5307,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         foreach action $actions {
             my $action
         }
-        wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [list [self] destroy]
+        wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [namespace code {my Close}]
         my ShowWindow
         foreach warning $warnings {
             puts stderr "Preferences ($PreferenceFile): $warning"
@@ -5284,8 +5356,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         next
     }
     method Close {} {
-        # Destroy the session in response to a close request.
-        my destroy
+        # Check the document before closing through File, WM or session close.
+        if {$Evaluating} {error {Cannot close the session during evaluation}}
+        if {[$WidgetsPaths(editor) confirm]} {my destroy}
     }
     method SetWindowGeometry {} {
         # Set the normal and minimum sizes while the window is still withdrawn.
@@ -5460,6 +5533,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         font configure TkMenuFont -family $fontFamily -size [dict get $Preferences fontSize]
         # Canvas headings cache measured text widths.
         $WidgetsPaths(menubarPath) refresh
+        my StyleEditor
         $WidgetsPaths(properties) refreshStyle
         $WidgetsPaths(dataPanel) refreshGroupStyle
         $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
@@ -5516,6 +5590,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
         set colors(cursor) $colors(stdin)
+        $WidgetsPaths(editor) palette [array get colors] $selection
         ::tkcon::tkcon console configure -background $colors(bg) -foreground $colors(stdin) -insertbackground\
                 $colors(cursor) -selectbackground $selection -selectforeground white -inactiveselectbackground\
                 $selection -borderwidth 0 -selectborderwidth 0
@@ -5754,6 +5829,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 -keepfocuscommand [namespace code {my ConsoleHasFocus}] {*}[dict getdef $options plotsPanel {}]]
         pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
         dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
+        # Establish the editor's return slot before hiding it.
+        lassign [$manager split $bottomRightNode -orient horizontal -ratio 0.5] bottomRightNode editorNode
         # create console
         set bottomRightNodeFrame [$manager frame $bottomRightNode]
         $manager header $bottomRightNode -title Console
@@ -5769,6 +5846,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         WindowReveal watch $WidgetsPaths(console)
         pack $WidgetsPaths(console) -fill both -expand 1
         dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
+        set editorFrame [$manager frame $editorNode]
+        $manager header $editorNode -title {Script editor}
+        $manager minsize $editorNode 300 200
+        set WidgetsPaths(editor) [ScriptEditor $editorFrame.editor [namespace code {my EditorAction}]]
+        pack $WidgetsPaths(editor) -fill both -expand 1
+        dict set ToggleablePanes editor [dict create name {Script editor} frame $editorFrame]
+        $manager hide $editorNode
         # create menubar
         my CreateMenu
         pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayout)
@@ -5870,6 +5954,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         if {$widget eq [dict get $ToggleablePanes console frame]} {
             set widget $::tkcon::PRIV(console)
+        }
+        if {$widget eq [dict get $ToggleablePanes editor frame]} {
+            set widget [$WidgetsPaths(editor) subwidget text]
         }
         raise [winfo toplevel $widget]
         focus $widget
@@ -7536,6 +7623,31 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return app
         }
         return $current
+    }
+    method StyleEditor {} {
+        # Apply editor options after the named fixed-width font has been updated.
+        $WidgetsPaths(editor) style $Preferences
+    }
+    method EditorAction {operation args} {
+        # Menus and keyboard shortcuts use the same validation as console input.
+        set result [my GuiAction editor $operation {*}$args]
+        if {$operation eq {evaluate} && $result ne {}} {
+            my RevealConsole
+            puts $result
+        }
+    }
+    method RunEditor {target selection} {
+        # Keep the original Tcl error stack for the console and the editor's line marker.
+        return [$WidgetsPaths(editor) run [namespace code {my EditorScript}] $target $selection]
+    }
+    method EditorScript {target script} {
+        # Evaluate without changing the interactive console namespace.
+        if {$target eq {evaluator}} {return [my EvaluateScript $script]}
+        if {$Evaluating} {error {Cannot nest session evaluations}}
+        set Evaluating 1
+        try {
+            namespace eval ::app $script
+        } finally {set Evaluating 0}
     }
     method EvaluateScript {script} {
         # Evaluate synchronously, keeping the current TkCon prompt and namespace.

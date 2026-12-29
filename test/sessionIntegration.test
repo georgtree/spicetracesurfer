@@ -211,6 +211,171 @@ if {[testConstraint fullIntegration]} {
     ::integration::monitor add
 }
 
+### Script editor
+proc ::integration::scriptSetup {} {
+    ::app::setup
+    set ed [::app::widget editor]
+    set ns [info object namespace $ed]
+    proc ${ns}::tk_messageBox args {return no}
+    proc ${ns}::tk_getSaveFile args {return $::app::picker}
+    proc ${ns}::tk_getOpenFile args {return $::app::picker}
+    return [$ed subwidget text]
+}
+
+test scriptEditor-1.1 {hidden right-hand pane, own menus and floating persistence} \
+        -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    set title {Script editor}
+} -body {
+    set result [list [dict get [::app::panel info $title] state]]
+    ::app::menu post main -section View
+    ::app::menu invoke [list $title]
+    update
+    focus -force .app
+    ::app::panel focus $title
+    update
+    lappend result [expr {[winfo rootx $w] > [winfo rootx [::app::widget console]]}] [expr {[focus] eq $w}]
+    foreach section {File Evaluate Edit} {
+        ::app::menu post editor -section $section
+        set rows [::app::menu entries]
+        lappend result [dict get [lindex $rows 0] label]
+        if {$section eq {Evaluate}} {lappend result [dict get [lindex $rows end] state]}
+        ::app::menu close
+    }
+    ::app::editor set {puts hello}
+    ::app::editor cursor 1.4
+    ::app::panel hide $title
+    ::app::panel hide Console
+    ::app::panel show $title
+    update
+    ::app::panel undock $title
+    update
+    lappend result [::app::editor get] [::app::editor cursor] [winfo viewable $w]
+    ::app::panel dock $title
+    return $result
+} -cleanup ::app::cleanup -result {hidden 1 1 New {Evaluate script in application} disabled Undo {puts hello} 1.4 1}
+
+test scriptEditor-1.2 {selection, clipboard, indentation, undo, search and replacement} \
+        -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    ::app::panel show {Script editor}
+    update
+} -body {
+    ::app::editor set "one Two\none"
+    ::app::editor select 1.0 1.3
+    ::app::editor copy
+    ::app::editor cut
+    ::app::editor paste
+    update
+    set result [list [::app::editor get]]
+    ::app::editor selectall
+    ::app::editor indent
+    lappend result [::app::editor selection]
+    ::app::editor unindent
+    ::app::editor goto 1
+    ::app::editor see 2.0
+    ::app::editor search replace
+    ::app::editor search close
+    lappend result [::app::editor find ONE] [::app::editor findnext] [::app::editor findprevious]
+    ::app::editor replace one 1
+    lappend result [::app::editor replaceall {o.e} 2 -regexp true] [::app::editor get]
+    ::app::editor undo
+    lappend result [::app::editor get]
+    ::app::editor redo
+    ::app::editor delete 1.0 1.end
+    ::app::editor insert 1.0 {  pass}
+    ::app::editor cursor 1.end
+    ::app::editor newline
+    lappend result [::app::editor get] [catch {::app::editor find {[} -regexp true}]
+} -cleanup ::app::cleanup -result [list "one Two\none" "    one Two\n    one" 1.0 2.0 1.0 1 "1 Two\n2" "1 Two\none" "  pass\n  \n2" 1]
+
+test scriptEditor-1.3 {file picker, UTF-8 BOM, CRLF, save point and cancelled session close} \
+        -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    set file [makeFile {} {source script.tcl}]
+    set out [makeFile {} copy.tcl]
+    set ::app::picker $file
+    set ch [open $file wb]
+    puts -nonewline $ch [encoding convertto utf-8 "\ufeff# λ\r\n"]
+    close $ch
+} -body {
+    ::app::editor open
+    set result [list [::app::editor get] [::app::editor modified]]
+    ::app::editor insert end done
+    set ::app::picker $out
+    ::app::editor saveas
+    lappend result [file tail [::app::editor filename]] [::app::editor modified]
+    ::app::editor insert end !
+    ::app::editor save
+    set ch [open $out rb]
+    lappend result [expr {[read $ch] eq [encoding convertto utf-8 "\ufeff# λ\r\ndone!"]}]
+    close $ch
+    ::app::editor new
+    ::app::editor set unsaved
+    set ns [info object namespace [::app::widget editor]]
+    proc ${ns}::tk_messageBox args {return cancel}
+    ::app::session close
+    ::app::editor open $out
+    lappend result [::app::editor get] [::app::editor modified]
+} -cleanup {
+    proc [info object namespace [::app::widget editor]]::tk_messageBox args {return no}
+    ::app::cleanup
+    removeFile $file
+    removeFile $out
+} -result [list "# λ\n" 0 copy.tcl 0 1 unsaved 1]
+
+test scriptEditor-1.4 {persistent separate contexts, selection, recorded mutations and error location} \
+        -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    ::app::panel show {Script editor}
+    ::app::session context evaluator
+    update
+} -body {
+    ::app::record start
+    ::app::editor set {set edLocal app; plot add -type graph}
+    set result [list [::app::editor evaluate app] [::app::record stop]]
+    ::app::editor set "set edLocal calc\nerror wrong"
+    ::app::editor select 1.0 1.end
+    lappend result [::app::editor evaluate evaluator -selection] [catch {::app::editor evaluate evaluator}]
+    lappend result [$w tag ranges errorLine]
+    ::app::editor set {set edLocal}
+    lappend result [::app::editor evaluate app] [::app::editor evaluate evaluator] [::app::session context]
+    ::app::editor set {editor evaluate app}
+    lappend result [catch {::app::editor evaluate app}]
+    ::app::editor set {set edLocal updated}
+    ::app::menu post editor -section Evaluate
+    ::app::menu invoke {{Evaluate script in application}}
+    update
+    lappend result $::app::edLocal [::app::consoleCount updated]
+} -cleanup {
+    unset -nocomplain ::app::edLocal
+    ::app::cleanup
+} -result {{Plot 2} {{plot add -type graph}} calc 1 {2.0 2.11} app calc evaluator 1 updated 1}
+
+test scriptEditor-1.5 {TkCon palette and live preferences preserve source, highlighting and undo} \
+        -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    ::app::panel show {Script editor}
+    update
+} -body {
+    ::app::editor set {plot add -type graph
+set name $value}
+    set result {}
+    foreach theme {light dark} {
+        ::app::prefs set -theme $theme -editorTabWidth 2 -editorWrap true
+        update
+        lappend result [expr {[$w cget -background] eq $::tkcon::COLOR(bg)}] \
+                [expr {[$w tag cget tagCOMTK -foreground] eq $::tkcon::COLOR(proc)}] \
+                [expr {[$w tag cget tagVAR -background] eq $::tkcon::COLOR(var)}] \
+                [expr {{tagCOMTK} in [$w tag names 1.5]}] [expr {{tagVAR} in [$w tag names 2.10]}]
+    }
+    ::app::prefs set -editorHighlight false -editorNumbers false
+    update
+    lappend result [$w tag ranges tagCOMTK] [$w cget -wrap]
+    ::app::editor undo
+    lappend result [::app::editor get]
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 1 1 {} word {}}
+
 ### File menu, source identity and rename validation
 
 test fileSources-1.1 {extend only the new name and preserve literal characters} \
@@ -2972,7 +3137,7 @@ test prefsWindow-1.1 {closed queries stay lazy and page selection follows the li
     lappend result [::app::prefs page]
     ::app::prefs hide
     lappend result [::app::prefs visible] [grab current .app] [catch {::app::prefs draft}]
-} -cleanup ::app::cleanup -result {0 {general appearance data plots} 1 1 1 1 1 0 1 general plots 1 plots data 0 {} 1}
+} -cleanup ::app::cleanup -result {0 {general appearance editor data plots} 1 1 1 1 1 0 1 general plots 1 plots data 0 {} 1}
 
 test prefsWindow-1.2 {TkCon drafts survive raising, apply only differences and discard pending defaults} \
         -constraints displayAvailable -setup {
@@ -3465,7 +3630,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel} 1 1]
 
@@ -3788,7 +3953,7 @@ test commands-2.1 {panel placement, focus and locking preserve the original cont
     set frame [winfo parent [::app::widget plotsPanel]]
     lappend result [expr {[focus -lastfor .app] eq $frame}] \
             [expr {$original eq [list [::app::tree] [::app::graph] [::app::widget console]]}]
-} -cleanup ::app::cleanup -result {{Console Inspector {Plots panel}} horizontal Inspector Console vertical Console 1 1 1 hidden 1 floating 1 docked 1 1}
+} -cleanup ::app::cleanup -result {{Console Inspector {Plots panel} {Script editor}} horizontal Inspector Console vertical Console 1 1 1 hidden 1 floating 1 docked 1 1}
 
 test commands-2.2 {preference dialog reuse, atomic validation, global reset and local reset} \
         -constraints displayAvailable -setup {

@@ -48,7 +48,9 @@ proc packageFiles {here runtime} {
             return -code error "Missing staged library $entry"
         }
     }
-    foreach pattern {lib/spicetracesurfer*/spicetracesurfer.tcl lib/splitlayout*/pkgIndex.tcl\
+    foreach pattern {lib/spicetracesurfer*/spicetracesurfer.tcl lib/spicetracesurfer*/src/scriptEditor.tcl\
+                             lib/spicetracesurfer*/src/editorCommands.tcl lib/spicetracesurfer*/src/hl_tcl/hl_tcl.tcl\
+                             lib/spicetracesurfer*/src/hl_tcl/LICENSE lib/splitlayout*/pkgIndex.tcl\
                              lib/ttkmenu*/pkgIndex.tcl lib/textutil/pkgIndex.tcl lib/tooltip/pkgIndex.tcl\
                              tcl_library/init.tcl tk_library/tk.tcl} {
         if {![llength [dict keys $files $pattern]]} {

@@ -221,6 +221,72 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdropdown step\fP \fIdirection\fP
 .br
+\fBeditor\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBeditor -help\fP
+.br
+\fBeditor copy\fP
+.br
+\fBeditor cursor\fP \fI?index?\fP
+.br
+\fBeditor cut\fP
+.br
+\fBeditor delete\fP \fI?index? ?last?\fP
+.br
+\fBeditor evaluate\fP \fIapp|evaluator ?-selection?\fP
+.br
+\fBeditor filename\fP
+.br
+\fBeditor find\fP \fIpattern ?-backwards? ?-case bool? ?-regexp bool? ?-wrap bool?\fP
+.br
+\fBeditor findnext\fP
+.br
+\fBeditor findprevious\fP
+.br
+\fBeditor get\fP
+.br
+\fBeditor goto\fP \fIline\fP
+.br
+\fBeditor indent\fP
+.br
+\fBeditor insert\fP \fIindex text\fP
+.br
+\fBeditor modified\fP
+.br
+\fBeditor new\fP
+.br
+\fBeditor newline\fP
+.br
+\fBeditor open\fP \fI?path?\fP
+.br
+\fBeditor paste\fP
+.br
+\fBeditor redo\fP
+.br
+\fBeditor replace\fP \fIpattern replacement ?-case bool? ?-regexp bool? ?-wrap bool?\fP
+.br
+\fBeditor replaceall\fP \fIpattern replacement ?-case bool? ?-regexp bool? ?-wrap bool?\fP
+.br
+\fBeditor save\fP
+.br
+\fBeditor saveas\fP \fI?path?\fP
+.br
+\fBeditor search\fP \fImode\fP
+.br
+\fBeditor see\fP \fIindex\fP
+.br
+\fBeditor select\fP \fIfirst last\fP
+.br
+\fBeditor selectall\fP
+.br
+\fBeditor selection\fP
+.br
+\fBeditor set\fP \fItext\fP
+.br
+\fBeditor undo\fP
+.br
+\fBeditor unindent\fP
+.br
 \fBmenu\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBmenu -help\fP
@@ -232,6 +298,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBmenu invoke\fP \fIpath\fP
 .br
 \fBmenu post\fP \fImain -section File|View|Record\fP
+.br
+\fBmenu post\fP \fIeditor -section File|Evaluate|Edit\fP
 .br
 \fBmenu post\fP \fIprefs\fP
 .br
@@ -2952,6 +3020,451 @@ Next or previous\&.
 .RE
 .PP
 .RS -4n
+\fBeditor\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBeditor\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIcopy\fP
+Copy the selection\&.
+.TP
+\fIcursor\fP
+Read or set the insertion index\&.
+.TP
+\fIcut\fP
+Cut the selection\&.
+.TP
+\fIdelete\fP
+Delete a range, selection or character at the cursor\&.
+.TP
+\fIevaluate\fP
+Run the unsaved script in the application or persistent evaluator without switching the console\&.
+.TP
+\fIfilename\fP
+Return the absolute path or an empty string\&.
+.TP
+\fIfind\fP
+Select a match and return its index\&.
+.TP
+\fIfindnext\fP
+Find the next occurrence\&.
+.TP
+\fIfindprevious\fP
+Find the previous occurrence\&.
+.TP
+\fIget\fP
+Read the complete script\&.
+.TP
+\fIgoto\fP
+Move to a one-based line number\&.
+.TP
+\fIindent\fP
+Indent the selection or insert spaces to the next tab stop\&.
+.TP
+\fIinsert\fP
+Insert text at a Tk text index\&.
+.TP
+\fImodified\fP
+Report whether the buffer differs from the saved text\&.
+.TP
+\fInew\fP
+Start an empty script after checking for unsaved changes\&.
+.TP
+\fInewline\fP
+Insert a newline using the indentation preference\&.
+.TP
+\fIopen\fP
+Open a UTF-8 script or show the file picker\&.
+.TP
+\fIpaste\fP
+Paste clipboard text\&.
+.TP
+\fIredo\fP
+Redo one edit\&.
+.TP
+\fIreplace\fP
+Replace the selected or next match with literal text\&.
+.TP
+\fIreplaceall\fP
+Replace all matches as one edit and return the count\&.
+.TP
+\fIsave\fP
+Save the current document or prompt for a name\&.
+.TP
+\fIsaveas\fP
+Save to the given path or show the file picker\&.
+.TP
+\fIsearch\fP
+Open or dismiss the search bar\&.
+.TP
+\fIsee\fP
+Scroll to a text index\&.
+.TP
+\fIselect\fP
+Select a range with an exclusive end\&.
+.TP
+\fIselectall\fP
+Select the entire document\&.
+.TP
+\fIselection\fP
+Read the selection\&.
+.TP
+\fIset\fP
+Replace the document text as an undoable edit\&.
+.TP
+\fIundo\fP
+Undo one edit\&.
+.TP
+\fIunindent\fP
+Remove one level of indentation\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBeditor -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBeditor -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBeditor copy\fR (::commandReference::public)
+.RE
+.PP
+Copy the selection\&.
+.RS 4n
+\fBeditor copy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor cursor\fR (::commandReference::public)
+.RE
+.PP
+Read or set the insertion index\&.
+.RS 4n
+\fBeditor cursor\fP \fI?index?\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor cut\fR (::commandReference::public)
+.RE
+.PP
+Cut the selection\&.
+.RS 4n
+\fBeditor cut\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor delete\fR (::commandReference::public)
+.RE
+.PP
+Delete a range, selection or character at the cursor\&.
+.RS 4n
+\fBeditor delete\fP \fI?index? ?last?\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor evaluate\fR (::commandReference::public)
+.RE
+.PP
+Run the unsaved script in the application or persistent evaluator without switching the console\&.
+.RS 4n
+\fBeditor evaluate\fP \fIapp|evaluator ?-selection?\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor filename\fR (::commandReference::public)
+.RE
+.PP
+Return the absolute path or an empty string\&.
+.RS 4n
+\fBeditor filename\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor find\fR (::commandReference::public)
+.RE
+.PP
+Select a match and return its index\&.
+.RS 4n
+\fBeditor find\fP \fIpattern ?-backwards? ?-case bool? ?-regexp bool? ?-wrap bool?\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor findnext\fR (::commandReference::public)
+.RE
+.PP
+Find the next occurrence\&.
+.RS 4n
+\fBeditor findnext\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor findprevious\fR (::commandReference::public)
+.RE
+.PP
+Find the previous occurrence\&.
+.RS 4n
+\fBeditor findprevious\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor get\fR (::commandReference::public)
+.RE
+.PP
+Read the complete script\&.
+.RS 4n
+\fBeditor get\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor goto\fR (::commandReference::public)
+.RE
+.PP
+Move to a one-based line number\&.
+.RS 4n
+\fBeditor goto\fP \fIline\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor indent\fR (::commandReference::public)
+.RE
+.PP
+Indent the selection or insert spaces to the next tab stop\&.
+.RS 4n
+\fBeditor indent\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor insert\fR (::commandReference::public)
+.RE
+.PP
+Insert text at a Tk text index\&.
+.RS 4n
+\fBeditor insert\fP \fIindex text\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor modified\fR (::commandReference::public)
+.RE
+.PP
+Report whether the buffer differs from the saved text\&.
+.RS 4n
+\fBeditor modified\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor new\fR (::commandReference::public)
+.RE
+.PP
+Start an empty script after checking for unsaved changes\&.
+.RS 4n
+\fBeditor new\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor newline\fR (::commandReference::public)
+.RE
+.PP
+Insert a newline using the indentation preference\&.
+.RS 4n
+\fBeditor newline\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor open\fR (::commandReference::public)
+.RE
+.PP
+Open a UTF-8 script or show the file picker\&.
+.RS 4n
+\fBeditor open\fP \fI?path?\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor paste\fR (::commandReference::public)
+.RE
+.PP
+Paste clipboard text\&.
+.RS 4n
+\fBeditor paste\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor redo\fR (::commandReference::public)
+.RE
+.PP
+Redo one edit\&.
+.RS 4n
+\fBeditor redo\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor replace\fR (::commandReference::public)
+.RE
+.PP
+Replace the selected or next match with literal text\&.
+.RS 4n
+\fBeditor replace\fP \fIpattern replacement ?-case bool? ?-regexp bool? ?-wrap bool?\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor replaceall\fR (::commandReference::public)
+.RE
+.PP
+Replace all matches as one edit and return the count\&.
+.RS 4n
+\fBeditor replaceall\fP \fIpattern replacement ?-case bool? ?-regexp bool? ?-wrap bool?\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor save\fR (::commandReference::public)
+.RE
+.PP
+Save the current document or prompt for a name\&.
+.RS 4n
+\fBeditor save\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor saveas\fR (::commandReference::public)
+.RE
+.PP
+Save to the given path or show the file picker\&.
+.RS 4n
+\fBeditor saveas\fP \fI?path?\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor search\fR (::commandReference::public)
+.RE
+.PP
+Open or dismiss the search bar\&.
+.RS 4n
+\fBeditor search\fP \fImode\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor see\fR (::commandReference::public)
+.RE
+.PP
+Scroll to a text index\&.
+.RS 4n
+\fBeditor see\fP \fIindex\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor select\fR (::commandReference::public)
+.RE
+.PP
+Select a range with an exclusive end\&.
+.RS 4n
+\fBeditor select\fP \fIfirst last\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor selectall\fR (::commandReference::public)
+.RE
+.PP
+Select the entire document\&.
+.RS 4n
+\fBeditor selectall\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor selection\fR (::commandReference::public)
+.RE
+.PP
+Read the selection\&.
+.RS 4n
+\fBeditor selection\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor set\fR (::commandReference::public)
+.RE
+.PP
+Replace the document text as an undoable edit\&.
+.RS 4n
+\fBeditor set\fP \fItext\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor undo\fR (::commandReference::public)
+.RE
+.PP
+Undo one edit\&.
+.RS 4n
+\fBeditor undo\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor unindent\fR (::commandReference::public)
+.RE
+.PP
+Remove one level of indentation\&.
+.RS 4n
+\fBeditor unindent\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBmenu\fR (::commandReference::public)
 .RE
 .PP
@@ -3060,6 +3573,8 @@ Open an application menu without waiting for dismissal\&.
 .RS 4n
 \fBmenu post\fP \fImain -section File|View|Record\fP
 .br
+\fBmenu post\fP \fIeditor -section File|Evaluate|Edit\fP
+.br
 \fBmenu post\fP \fIprefs\fP
 .br
 \fBmenu post\fP \fIconsole\fP
@@ -3078,7 +3593,7 @@ Open an application menu without waiting for dismissal\&.
 .RS 4n
 .TP
 target
-Main, console, prefs (File in the open Preferences window), filter, data, plot or addpane\&.
+Main, console, editor, prefs, filter, data, plot or addpane\&.
 .TP
 -path list
 Public data path for data\&.
@@ -3087,7 +3602,7 @@ Public data path for data\&.
 Plot name for plot or addpane\&.
 .TP
 -section name
-File, View or Record for main\&.
+File, View or Record for main\&. File, Evaluate or Edit for editor\&.
 .TP
 -x pixel
 Graph-local click X for plot\&.
@@ -3253,7 +3768,7 @@ Title of the pane in this layout\&.
 \fBDescription\fR
 .PP
 Selects the containing tab for a docked plot and raises the window\&. Show a hidden pane before focusing it\&.
-The Console panel focuses its text input\&. Other panes focus the content frame\&.
+The Console and Script editor panels focus their text inputs\&. Other panes focus the content frame\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -4089,7 +4604,7 @@ Title of the pane in this layout\&.
 \fBDescription\fR
 .PP
 Selects the containing tab for a docked plot and raises the window\&. Show a hidden pane before focusing it\&.
-The Console panel focuses its text input\&. Other panes focus the content frame\&.
+The Console and Script editor panels focus their text inputs\&. Other panes focus the content frame\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -5608,6 +6123,7 @@ Close the application\&.
 .PP
 \fBDescription\fR
 .PP
+An unsaved script prompts for Save, Discard or Cancel\&. Cancellation leaves the session open\&.
 Closing the session destroys its window and removes its application command aliases\&.
 .PP
 \fBReturn value\fR

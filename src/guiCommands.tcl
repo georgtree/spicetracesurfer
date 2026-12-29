@@ -947,11 +947,12 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     proc Close {session args} {
         # Close the application.
         #
+        # An unsaved script prompts for Save, Discard or Cancel. Cancellation leaves the session open.
         # Closing the session destroys its window and removes its application command aliases.
         #
         # Returns: An empty string.
         Parse {session close} {Close the application} {} $args
-        $session destroy
+        Call $session Close
         return
     }
 }
@@ -3005,7 +3006,7 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         #  pane - Title of the pane in this layout.
         #
         # Selects the containing tab for a docked plot and raises the window. Show a hidden pane before focusing it.
-        # The Console panel focuses its text input. Other panes focus the content frame.
+        # The Console and Script editor panels focus their text inputs. Other panes focus the content frame.
         #
         # Synopsis: pane
         # Returns: An empty string.
@@ -5280,8 +5281,8 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
     }
     proc Post {session args} {
         # Open an application menu without waiting for dismissal.
-        #  target - main, console, prefs (File in the open Preferences window), filter, data, plot or addpane.
-        #  -section name - File, View or Record for main.
+        #  target - main, console, editor, prefs, filter, data, plot or addpane.
+        #  -section name - File, View or Record for main. File, Evaluate or Edit for editor.
         #  -path list - Public data path for data.
         #  -plot title - Plot name for plot or addpane.
         #  -x pixel - Graph-local click X for plot.
@@ -5291,6 +5292,7 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         # on a Cartesian plot, the same path lists the X axes and Y axes submenus.
         #
         # Synopsis: main -section File|View|Record
+        # Synopsis: editor -section File|Evaluate|Edit
         # Synopsis: prefs
         # Synopsis: console
         # Synopsis: filter
@@ -5298,15 +5300,15 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         # Synopsis: plot -plot title -x x -y y
         # Synopsis: addpane -plot title
         set opts [Parse {menu post} {Open a live menu at a logical target} {
-            {target -enum {main console prefs filter data plot addpane} -help {Menu source}}
-            {-section= -enum {File View Record} -help {Main menu heading}}
+            {target -enum {main console editor prefs filter data plot addpane} -help {Menu source}}
+            {-section= -enum {File View Record Evaluate Edit} -help {Main or editor heading}}
             {-path= -type list -help {Data tree path}}
             {-plot= -help {Plot title}}
             {-x= -type integer -help {Graph-local horizontal pixel}}
             {-y= -type integer -help {Graph-local vertical pixel}}
         } $args]
         set target [dict get $opts target]
-        set required [dict get {main section console {} prefs {} filter {} data path addpane plot plot {plot x y}} $target]
+        set required [dict get {main section editor section console {} prefs {} filter {} data path addpane plot plot {plot x y}} $target]
         if {[lsort [dict keys [dict remove $opts target]]] ne $required} {
             if {![llength $required]} {
                 return -code error "The $target menu takes no options"
@@ -5354,9 +5356,14 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
                                                        Y [expr {[winfo rooty $tree]+$y+$height}]]
             }
             main -
+            editor -
             console {
-                if {$target eq {main}} {
-                    set anchor [Widget $session menubarPath]
+                if {$target ne {console}} {
+                    if {$target eq {editor}} {
+                        set anchor [[Widget $session editor] subwidget menubar]
+                    } else {
+                        set anchor [Widget $session menubarPath]
+                    }
                     set model [$anchor cget -menu]
                     set root [$model entrycget [dict get $opts section] -menu]
                 } else {
@@ -5478,3 +5485,5 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         return
     }
 }
+
+source [file join [file dirname [info script]] editorCommands.tcl]
