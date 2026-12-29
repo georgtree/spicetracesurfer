@@ -7258,6 +7258,87 @@ namespace eval ::integration {
     }
 }
 
+test axisContext-1.1 {right-click targets one occupied axis and a plot click restores both dimensions} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    ::app::waveform add $p {sample.csv signal}
+    set name [::app::axis add $p -side right -name {Right signal}]
+    ::app::waveform axis $p -y $name -waveforms line1
+    update
+    set g [::app::graph]
+    lassign [::integration::axisPoint $g [dict get [::app::axis info $p $name] id] right] x y
+} -body {
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set menu [[[::app::plotWindow] subwidget contextMenu] entrycget Axes -menu]
+    set result [list [$menu index end] [$menu entrycget 0 -label] [$menu entrycget {Rename axis} -state] \
+            [$menu entrycget {Remove axis} -state]]
+    $menu invoke {Axis properties}
+    update
+    lappend result [::app::session propertytarget]
+    lassign [::app::track bbox $p track1] l t r b
+    ::app::menu post plot -plot $p -x [expr {($l+$r)/2}] -y [expr {($t+$b)/2}]
+    lappend result [lmap row [::app::menu entries Axes] {dict get $row label}]
+    ::app::menu close
+    return $result
+} -cleanup ::app::cleanup -result [list 4 {Right · Right signal} normal disabled {axis {Plot 1} {Right signal} -track track1} {{X axes} {Y axes}}]
+
+test axisContext-1.2 {scripted posts resolve a shared X axis and the owner of a local Y axis} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    set g [::app::graph]
+    set second [::app::track add $p]
+    foreach track [list track1 $second] {
+        set line [::app::waveform add $p {sample.csv signal} -track $track]
+        ::app::axis add $p -track $track -side right -name Output
+        ::app::waveform axis $p -y Output -waveforms $line
+    }
+    update
+    lassign [::app::track bbox $p $second] l t r b
+    set x [expr {($l+$r)/2}]
+    set y [expr {($t+$b)/2}]
+    set id [dict get [::app::axis info $p Output -track $second] id]
+    for {set i $r} {$i < [winfo width $g]} {incr i} {
+        event generate $g <Motion> -x $i -y $y
+        if {[$g axis get current] eq $id} break
+    }
+    for {set j $b} {$j < [winfo height $g]} {incr j} {
+        event generate $g <Motion> -x $x -y $j
+        if {[$g axis get current] eq {x}} break
+    }
+} -body {
+    set result {}
+    foreach {px py} [list $i $y $x $j] {
+        ::app::menu post plot -plot $p -x $px -y $py
+        ::app::menu invoke {Axes {Axis properties}}
+        update
+        lappend result [::app::session propertytarget]
+    }
+    return $result
+} -cleanup ::app::cleanup -result {{axis {Plot 1} Output -track track2} {axis {Plot 1} x}}
+
+test axisContext-1.3 {a vacant axis can be removed and records its public name and track} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [::app::graph]
+    ::app::axis add $p -side left -name {Spare axis}
+    ::app::axis configure $p {Spare axis} -hide false
+    update
+    set id [dict get [::app::axis info $p {Spare axis}] id]
+    lassign [::integration::axisPoint $g $id left] x y
+} -body {
+    event generate $g <Motion> -x 0 -y 0
+    ::app::record start
+    ::app::menu post plot -plot $p -x $x -y $y
+    ::app::menu invoke {Axes {Remove axis}}
+    update
+    list [expr {{Spare axis} ni [::app::axis list $p]}] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 {{axis remove {Plot 1} {Spare axis} -track track1}}}
+
 test sessionToolbar-1.4 {selection mode preserves pan and legend clicks and clears on empty space} \
         -constraints displayAvailable -setup {
     ::app::setup

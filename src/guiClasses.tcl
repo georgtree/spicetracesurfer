@@ -509,7 +509,9 @@ namespace eval ::spicetracesurfer::gui {
         The GUI requires Tktable 2.12 or later in the 2.x series. Loading the data model and generating
         documentation do not require the extension. Open **Properties...** on a data tree row, in
         **Graph preferences**, or under **Selected waveforms** with one waveform selected.
-        Use **Axes · X axes · Axis properties** or **Axes · Y axes · Axis properties** on Cartesian plots.
+        Right-click a Cartesian axis and choose **Axes · Axis properties**. The **Axes** submenu
+        offers properties, rename and removal for that axis alone. Removal follows the usual restrictions.
+        Right-click elsewhere to use **Axes · X axes · Axis properties** or **Axes · Y axes · Axis properties**.
         An explicit request reveals the pane and selects the Properties page. Tree selection, waveform
         selection and returning to Data leave the inspected target unchanged. Deleting the object clears
         the sheet. Opening a file returns to Data.
@@ -11393,7 +11395,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             foreach dimension {x y} {
                 set child $axes.$dimension
                 menu $child -tearoff 0
-                $axes add cascade -label "[string toupper $dimension] axes" -menu $child
                 foreach action {properties rename remove} {
                     menu $child.$action -tearoff 0
                 }
@@ -11401,11 +11402,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     $child configure -postcommand [namespace code [list my PopulateAxes $child {} $dimension]]
                 }
             }
+            my PopulateAxesMenu $axes {} {}
             my addTrack
             set tracks [$Graphtoolbar addContextMenu Tracks]
             menu $tracks.add -tearoff 0
             menu $tracks.position -tearoff 0
-            $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks $axes.y]]
+            $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks $axes]]
         }
         my CreateWaveformMenu
         my SetTheme
@@ -12201,13 +12203,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method PostTrackMenu {tracks axes menu X Y args} {
         # Resolve the clicked track for inspection, insertion, removal and legend placement.
         #  tracks - Tracks submenu pathname.
-        #  axes - Y axes submenu pathname.
+        #  axes - Axes submenu pathname.
         #  menu - Parent menu pathname.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
         #  args - Remaining arguments passed to the popup command.
         set track [my TrackAt $X $Y]
-        my PopulateAxes $axes $track y
+        # RBC resolves the current axis on motion. A scripted popup can be away from the pointer.
+        set x [expr {$X - [winfo rootx $Graph]}]
+        set y [expr {$Y - [winfo rooty $Graph]}]
+        set axis {}
+        if {![$Graph inside $x $y]} {
+            event generate $Graph <Motion> -x $x -y $y
+            set axis [$Graph axis get current]
+        }
+        my PopulateAxesMenu $axes $track $axis
         $tracks delete 0 end
         $tracks.add delete 0 end
         $tracks.position delete 0 end
@@ -12540,6 +12550,30 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             append label " ($title)"
         }
         return $label
+    }
+    method PopulateAxesMenu {menu track axis} {
+        # Rebuild the Axes cascade for this popup, retaining the normal X and Y submenus.
+        #  menu - Axes submenu.
+        #  track - Track at the popup position, if any.
+        #  axis - RBC axis under the pointer, or empty.
+        $menu delete 0 end
+        set placement [my axisOwnership $axis]
+        set side [dict get $placement side]
+        if {$side eq {}} {
+            $menu add cascade -label {X axes} -menu $menu.x
+            $menu add cascade -label {Y axes} -menu $menu.y
+            my PopulateAxes $menu.y $track y
+            return
+        }
+        # A Y margin can lie outside the track's plot rectangle.
+        set owner [dict get $placement track]
+        $menu add command -label [my AxisLabel $axis $side] -state disabled
+        $menu add separator
+        $menu add command -label {Axis properties}\
+                -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
+        $menu add command -label {Rename axis} -command [namespace code [list my Action EditAxisName $axis]]
+        $menu add command -label {Remove axis} -state [expr {[my CanRemoveAxis $axis $owner] ? {normal} : {disabled}}]\
+                -command [namespace code [list my Action removeAxis $axis]]
     }
     method PopulateAxes {menu track dimension} {
         # Offer additions on either side and list the local axes with removal restrictions.

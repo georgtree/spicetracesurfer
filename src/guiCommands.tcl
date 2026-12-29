@@ -5285,6 +5285,9 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         #  -x pixel - Graph-local click X for plot.
         #  -y pixel - Graph-local click Y for plot.
         #
+        # On a Cartesian axis, `menu entries Axes` lists actions for that axis alone. Elsewhere
+        # on a Cartesian plot, the same path lists the X axes and Y axes submenus.
+        #
         # Synopsis: main -section File|View|Record
         # Synopsis: prefs
         # Synopsis: console

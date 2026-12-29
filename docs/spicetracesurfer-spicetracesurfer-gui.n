@@ -521,6 +521,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ PopulateAxes\fP \fImenu track dimension\fP
 .br
+\fBPLOTWINDOWOBJ PopulateAxesMenu\fP \fImenu track axis\fP
+.br
 \fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu waveforms dimension\fP
 .br
 \fBPLOTWINDOWOBJ PopulateHiddenMenu\fP \fImenu hidden\fP
@@ -1627,7 +1629,9 @@ its widget key and label alongside Data and Properties\&.
 The GUI requires Tktable 2\&.12 or later in the 2\&.x series\&. Loading the data model and generating
 documentation do not require the extension\&. Open \fBProperties\&.\&.\&.\fP on a data tree row, in
 \fBGraph preferences\fP, or under \fBSelected waveforms\fP with one waveform selected\&.
-Use \fBAxes · X axes · Axis properties\fP or \fBAxes · Y axes · Axis properties\fP on Cartesian plots\&.
+Right-click a Cartesian axis and choose \fBAxes · Axis properties\fP\&. The \fBAxes\fP submenu
+offers properties, rename and removal for that axis alone\&. Removal follows the usual restrictions\&.
+Right-click elsewhere to use \fBAxes · X axes · Axis properties\fP or \fBAxes · Y axes · Axis properties\fP\&.
 An explicit request reveals the pane and selects the Properties page\&. Tree selection, waveform
 selection and returning to Data leave the inspected target unchanged\&. Deleting the object clears
 the sheet\&. Opening a file returns to Data\&.
@@ -8235,6 +8239,9 @@ Inherited from \fIPlotPreferences\fP\&.
 PopulateAxes
 Offer additions on either side and list the local axes with removal restrictions\&.
 .TP
+PopulateAxesMenu
+Rebuild the Axes cascade for this popup, retaining the normal X and Y submenus\&.
+.TP
 PopulateAxisMenu
 Offer an automatic policy and the axes common to the selected waveforms\&.
 .TP
@@ -9971,6 +9978,29 @@ Shared X or local Y margins\&.
 .RE
 .PP
 .RS -4n
+\fBPopulateAxesMenu\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Rebuild the Axes cascade for this popup, retaining the normal X and Y submenus\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PopulateAxesMenu\fP \fImenu track axis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Axes submenu\&.
+.TP
+track
+Track at the popup position, if any\&.
+.TP
+axis
+RBC axis under the pointer, or empty\&.
+.RE
+.PP
+.RS -4n
 \fBPopulateAxisMenu\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -10064,7 +10094,7 @@ tracks
 Tracks submenu pathname\&.
 .TP
 axes
-Y axes submenu pathname\&.
+Axes submenu pathname\&.
 .TP
 menu
 Parent menu pathname\&.
