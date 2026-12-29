@@ -1622,6 +1622,80 @@ foreach chart {polar smith} {
     } -cleanup ::app::cleanup -result {1 1 {}}
 }
 
+test sessionToolbar-2.1 {autoscale fits one dimension across tracks and records the focused target} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set bar [::app::widget toolbar]
+    set p {Plot 1}
+    ::app::track add $p
+    foreach track [::app::track list $p] {
+        ::app::waveform add $p {sample.csv signal} -track $track
+        ::app::axis add $p -side right -name Power -track $track
+    }
+    ::app::axis add $p -side top -name Sweep
+    update
+    focus -force .app
+    ::app::plot focus $p
+    update
+    set initial [::app::view get $p]
+    ::app::view zoom $p 0.5
+    set zoomed [::app::view get $p]
+} -body {
+    set result [list [expr {$initial ne $zoomed}]]
+    foreach {button dimension} {autoscaleX x autoscaleY y} {
+        ::app::record start
+        $bar.$button invoke
+        set commands [::app::record stop]
+        set fit [::app::view get $p]
+        set expected $zoomed
+        foreach axis [::app::axis list $p -dimension $dimension] {
+            dict set expected $axis [dict get $initial $axis]
+        }
+        lappend result [expr {$fit eq $expected}] $commands
+        $bar.previous invoke
+        lappend result [expr {[::app::view get $p] eq $zoomed}]
+    }
+    $bar.autoscale invoke
+    lappend result [expr {[::app::view get $p] eq $initial}] \
+            [catch {::app::view autoscale $p -axes x -dimension y}] $::app::errors
+} -cleanup ::app::cleanup -result [list 1 1 {{view autoscale {Plot 1} -dimension x}} 1 \
+        1 {{view autoscale {Plot 1} -dimension y}} 1 1 1 {}]
+
+foreach chart {polar smith} {
+    test sessionToolbar-2.2-$chart {only full autoscale is available on a focused floating chart} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        set bar [::app::widget toolbar]
+        set p [::app::plot add -type $chart]
+        ::app::plot undock $p -geometry 500x360+20+20
+        update
+        focus -force .app
+        ::app::plot focus $p
+        update
+    } -body {
+        set initial [::app::view get $p]
+        ::app::view zoom $p 0.5
+        set zoomed [::app::view get $p]
+        set result [list [$bar.autoscaleX instate disabled] [$bar.autoscaleY instate disabled] \
+                [$bar.autoscale instate !disabled] [expr {$zoomed ne $initial}]]
+        ::app::record start
+        $bar.autoscaleX invoke
+        $bar.autoscaleY invoke
+        lappend result [catch {::app::view autoscale $p -dimension y}] [catch {::app::view autoscale $p -axes x}] \
+                [expr {$zoomed eq [::app::view get $p]}]
+        $bar.autoscale invoke
+        lappend result [expr {$initial eq [::app::view get $p]}] [::app::record stop]
+        ::app::plot focus {Plot 1}
+        update
+        lappend result [$bar.autoscaleX instate !disabled] [$bar.autoscaleY instate !disabled]
+        ::app::panel focus Inspector
+        update
+        lappend result [$bar.autoscaleX instate disabled] [$bar.autoscaleY instate disabled] \
+                [$bar.autoscale instate disabled] $::app::errors
+    } -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 {{view autoscale {Plot 2}}} 1 1 1 1 1 {}}
+}
+
 test keyboardFocus-1.1 {focused titles follow live focus, nested panes and renames without recording reads} \
         -constraints displayAvailable -setup {
     ::app::setup

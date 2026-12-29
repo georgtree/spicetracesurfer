@@ -4808,6 +4808,26 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         if {[dict exists $opts axes]} {
             dict set opts axes [lmap name [dict get $opts axes] {$w resolveAxis $name $track}]
         }
+        if {$operation eq {autoscale}} {
+            if {[$w configure -type] ne {graph}} {
+                set axes [dict getdef $opts axes {}]
+                if {[dict exists $opts dimension] || ([llength $axes] &&
+                        [lsort -unique $axes] ne [lsort [dict keys [$toolbar view get]]])} {
+                    return -code error {Polar and Smith charts support only autoscaling all axes}
+                }
+            } elseif {[dict exists $opts dimension]} {
+                if {[dict exists $opts axes]} {
+                    return -code error {Choose either -dimension or -axes}
+                }
+                set ids [dict keys [$w axisReferences $track [dict get $opts dimension]]]
+                if {![llength $ids]} {
+                    # An empty -axes list means all axes to the graphtoolbar.
+                    return {}
+                }
+                dict unset opts dimension
+                dict set opts axes $ids
+            }
+        }
         foreach key {ranges centers} {
             if {[dict exists $opts $key]} {
                 set values [dict create]
@@ -4862,14 +4882,17 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         # Fit the displayed ranges to the data.
         #  plot - Plot title.
         #  -axes axes - List of axis names. Omit to use all eligible axes in the selected scope.
+        #  -dimension dimension - Fit all Cartesian x or y axes in scope. Mutually exclusive with -axes.
         #  -track name - Track name. Includes the shared X axes and the selected track's Y axes.
         #
         # Restores automatic limits for the selected axes without changing their scale.
         #
-        # Synopsis: plot ?-axes axes? ?-track name?
+        # Polar and Smith charts support only a full fit. Omit both axis selectors for all axes.
+        # Synopsis: plot ?-axes axes|-dimension x|y? ?-track name?
         # Returns: A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.
         set opts [Parse {view autoscale} {Fit data} {
             {plot -help {Plot title}}
+            {-dimension= -enum {x y} -help {Fit one Cartesian dimension across the selected tracks}}
             {-axes= -type list -help {Axis names}}
             {-track= -help {Restrict to one track}}
         } $args]

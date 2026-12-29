@@ -1023,6 +1023,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ TogglePane\fP \fIframe\fP
 .br
+\fBSESSIONOBJ ToolbarTarget\fP
+.br
 \fBSESSIONOBJ ToolbarView\fP \fIoperation\fP
 .br
 \fBSESSIONOBJ TraceArguments\fP \fItraces\fP
@@ -1790,7 +1792,7 @@ records the resulting pixel width when it changes\&. Queries, intermediate motio
 automatic growth stay out of the recording\&.
 .SS "MAIN TOOLBAR"
 .PP
-The toolbar below the menu contains two navigation buttons and a waveform selection toggle\&.
+The toolbar below the menu contains zoom and autoscale buttons and a waveform selection toggle\&.
 Hover over a button for its name\&. Click a plot or its header to give it keyboard focus\&.
 The navigation buttons are disabled while focus is outside the plots\&.
 .PP
@@ -1803,13 +1805,18 @@ The navigation buttons are disabled while focus is outside the plots\&.
 │                          │ focused plot's history                             │                                      │
 │ Previous zoom            │ Go back one step in the focused plot's navigation  │ view previous $plot                  │
 │                          │ history                                            │                                      │
+│ Autoscale X              │ Fit the shared Cartesian X axes                    │ view autoscale $plot -dimension x    │
+│ Autoscale Y              │ Fit Cartesian Y axes across all tracks             │ view autoscale $plot -dimension y    │
+│ Autoscale all axes       │ Fit both dimensions in one step                    │ view autoscale $plot                 │
 │ Select waveforms with    │ Toggle plain-click selection across the session    │ session clickselect true or session  │
 │ one click                │                                                    │ clickselect false                    │
 └──────────────────────────┴────────────────────────────────────────────────────┴──────────────────────────────────────┘
 .fi
 .RE
 .PP
-With no saved view, either navigation action leaves the plot unchanged\&. Recordings use
+Polar and Smith charts support only \fBAutoscale all axes\fP\&. Autoscaling restores automatic
+limits while preserving linear or logarithmic scales\&. Use \fBPrevious zoom\fP to undo a fit\&.
+With no saved view, Reset zoom and Previous zoom leave the plot unchanged\&. Recordings use
 the plot title at the time of the click\&. From the console, pass the desired title directly\&.
 .PP
 .RS 4n
@@ -12432,6 +12439,9 @@ Record the selected tab by title when its page differs from the remembered page\
 TogglePane
 Resolve the menu entry by its stable frame, including an undocked console\&.
 .TP
+ToolbarTarget
+Read live focus for both the button states and their commands\&.
+.TP
 ToolbarView
 Resolve the current title at invocation so renames and tab changes are respected\&.
 .TP
@@ -15134,6 +15144,20 @@ Not documented\&.
 .RE
 .PP
 .RS -4n
+\fBToolbarTarget\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Read live focus for both the button states and their commands\&.
+.RS 4n
+\fBSESSIONOBJ ToolbarTarget\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Plot title and type, or an empty list outside a plot\&.
+.PP
+.RS -4n
 \fBToolbarView\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -15147,7 +15171,7 @@ Resolve the current title at invocation so renames and tab changes are respected
 .RS 4n
 .TP
 operation
-Reset or previous\&.
+Navigation button key\&.
 .RE
 .PP
 .RS -4n

@@ -549,7 +549,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBview -help\fP
 .br
-\fBview autoscale\fP \fIplot ?-axes axes? ?-track name?\fP
+\fBview autoscale\fP \fIplot ?-axes axes|-dimension x|y? ?-track name?\fP
 .br
 \fBview cancel\fP \fIplot\fP
 .br
@@ -7155,7 +7155,7 @@ An empty string\&.
 .PP
 Fit the displayed ranges to the data\&.
 .RS 4n
-\fBview autoscale\fP \fIplot ?-axes axes? ?-track name?\fP
+\fBview autoscale\fP \fIplot ?-axes axes|-dimension x|y? ?-track name?\fP
 .br
 .RE
 .PP
@@ -7168,6 +7168,9 @@ Plot title\&.
 -axes axes
 List of axis names\&. Omit to use all eligible axes in the selected scope\&.
 .TP
+-dimension dimension
+Fit all Cartesian x or y axes in scope\&. Mutually exclusive with -axes\&.
+.TP
 -track name
 Track name\&. Includes the shared X axes and the selected track's Y axes\&.
 .RE
@@ -7175,6 +7178,8 @@ Track name\&. Includes the shared X axes and the selected track's Y axes\&.
 \fBDescription\fR
 .PP
 Restores automatic limits for the selected axes without changing their scale\&.
+.PP
+Polar and Smith charts support only a full fit\&. Omit both axis selectors for all axes\&.
 .PP
 \fBReturn value\fR
 .PP

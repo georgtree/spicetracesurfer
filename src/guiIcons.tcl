@@ -35,6 +35,13 @@ oo::abstract create ::spicetracesurfer::gui::Icons {
                 }] previous [format $tool {
                     <circle cx="10" cy="10" r="7.5"/>
                     <path d="M15.5 15.5L21 21 M13.5 10H6.5L9.5 7 M6.5 10L9.5 13"/>
+                }] autoscaleX [format $tool {
+                    <path d="M3 5V19 M21 5V19 M3 12H21 M7 8L3 12L7 16 M17 8L21 12L17 16"/>
+                }] autoscaleY [format $tool {
+                    <path d="M5 3H19 M5 21H19 M12 3V21 M8 7L12 3L16 7 M8 17L12 21L16 17"/>
+                }] autoscale [format $tool {
+                    <path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
+                    <path d="M3 3L10 10 M14 14L21 21 M3 21L10 14 M14 10L21 3"/>
                 }] clickselect [format $tool {
                     <path d="M2 12H5L8 4L12 16 M15 9L17 5L20 12H22"/>
                     <path d="M13 12L21 16L18 17L20 21L18 22L16 18L13 20Z" fill="currentColor" stroke-width="1"/>

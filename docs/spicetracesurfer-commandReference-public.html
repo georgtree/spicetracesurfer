@@ -1122,6 +1122,7 @@
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#startuppreferences"><code class="docutils literal notranslate"><span class="pre">StartupPreferences</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#tabselected"><code class="docutils literal notranslate"><span class="pre">TabSelected</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#togglepane"><code class="docutils literal notranslate"><span class="pre">TogglePane</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#toolbartarget"><code class="docutils literal notranslate"><span class="pre">ToolbarTarget</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#toolbarview"><code class="docutils literal notranslate"><span class="pre">ToolbarView</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#tracearguments"><code class="docutils literal notranslate"><span class="pre">TraceArguments</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="spicetracesurfer-spicetracesurfer-gui.html#tracedrag"><code class="docutils literal notranslate"><span class="pre">TraceDrag</span></code></a></li>
@@ -4995,18 +4996,21 @@ defaults.</p>
 <section id="view-autoscale">
 <span id="r-symbolqz3a3acommandreference3a3apublic3a3aview20autoscale"></span><span id="index-517"></span><span id="index-516"></span><h3><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span></code><a class="headerlink" href="#view-autoscale" title="Link to this heading"></a></h3>
 <p>Fit the displayed ranges to the data.</p>
-<pre class="literal-block"><strong>view autoscale</strong> <em>plot ?-axes axes? ?-track name?</em></pre>
+<pre class="literal-block"><strong>view autoscale</strong> <em>plot ?-axes axes|-dimension x|y? ?-track name?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-axes</span> <span class="pre">axes</span></code></dt><dd><p>List of axis names. Omit to use all eligible axes in the selected scope.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-dimension</span> <span class="pre">dimension</span></code></dt><dd><p>Fit all Cartesian x or y axes in scope. Mutually exclusive with -axes.</p>
+</dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">name</span></code></dt><dd><p>Track name. Includes the shared X axes and the selected track’s Y axes.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
 <p>Restores automatic limits for the selected axes without changing their scale.</p>
+<p>Polar and Smith charts support only a full fit. Omit both axis selectors for all axes.</p>
 <p class="rubric">Return value</p>
 <p>A dictionary keyed by axis name with -min, -max and -logscale settings for the affected axes.</p>
 </section>

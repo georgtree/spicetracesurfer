@@ -661,7 +661,7 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Main toolbar
 
-        The toolbar below the menu contains two navigation buttons and a waveform selection toggle.
+        The toolbar below the menu contains zoom and autoscale buttons and a waveform selection toggle.
         Hover over a button for its name. Click a plot or its header to give it keyboard focus.
         The navigation buttons are disabled while focus is outside the plots.
 
@@ -669,9 +669,14 @@ namespace eval ::spicetracesurfer::gui {
         |---|---|---|
         | Reset zoom | Restore the oldest saved view and clear the focused plot's history | `view reset $plot` |
         | Previous zoom | Go back one step in the focused plot's navigation history | `view previous $plot` |
+        | Autoscale X | Fit the shared Cartesian X axes | `view autoscale $plot -dimension x` |
+        | Autoscale Y | Fit Cartesian Y axes across all tracks | `view autoscale $plot -dimension y` |
+        | Autoscale all axes | Fit both dimensions in one step | `view autoscale $plot` |
         | Select waveforms with one click | Toggle plain-click selection across the session | `session clickselect true` or `session clickselect false` |
 
-        With no saved view, either navigation action leaves the plot unchanged. Recordings use
+        Polar and Smith charts support only **Autoscale all axes**. Autoscaling restores automatic
+        limits while preserving linear or logarithmic scales. Use **Previous zoom** to undo a fit.
+        With no saved view, Reset zoom and Previous zoom leave the plot unchanged. Recordings use
         the plot title at the time of the click. From the console, pass the desired title directly.
 
         ```tcl
@@ -5536,7 +5541,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set bar [ttk::frame [string trimright $WidgetsPaths(topWinPath) .].toolbar -padding {4 2}]
         set WidgetsPaths(toolbar) $bar
         set ClickSelect 0
-        foreach {key label} {reset {Reset zoom} previous {Previous zoom} clickselect {Select waveforms with one click}} {
+        foreach {key label} {
+            reset       {Reset zoom}
+            previous    {Previous zoom}
+            autoscaleX  {Autoscale X}
+            autoscaleY  {Autoscale Y across all tracks}
+            autoscale   {Autoscale all axes}
+            clickselect {Select waveforms with one click}
+        } {
+            if {$key eq {autoscaleX}} {
+                pack [ttk::separator $bar.scaleDivider -orient vertical] -side left -fill y -padx 5 -pady 3
+            }
             set ToolbarIcons($key) [image create photo]
             if {$key eq {clickselect}} {
                 pack [ttk::separator $bar.divider -orient vertical] -side left -fill y -padx 5 -pady 3
@@ -5587,16 +5602,35 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {![info exists Managers] || ![winfo exists $WidgetsPaths(toolbar)]} {
             return
         }
-        set plot [::spicetracesurfer::gui::commands::pane::Focused plot [self]]
-        foreach key {reset previous} {
+        lassign [my ToolbarTarget] plot type
+        foreach key {reset previous autoscale} {
             $WidgetsPaths(toolbar).$key state [expr {$plot eq {} ? {disabled} : {!disabled}}]
+        }
+        foreach key {autoscaleX autoscaleY} {
+            $WidgetsPaths(toolbar).$key state [expr {$type eq {graph} ? {!disabled} : {disabled}}]
+        }
+    }
+    method ToolbarTarget {} {
+        # Read live focus for both the button states and their commands.
+        # Returns: Plot title and type, or an empty list outside a plot.
+        set plot [::spicetracesurfer::gui::commands::pane::Focused plot [self]]
+        if {$plot ne {}} {
+            set record [::spicetracesurfer::gui::commands::Graph [self] [dict create plot $plot]]
+            return [list $plot [dict get $record type]]
         }
     }
     method ToolbarView {operation} {
         # Resolve the current title at invocation so renames and tab changes are respected.
-        #  operation - reset or previous.
-        set plot [::spicetracesurfer::gui::commands::pane::Focused plot [self]]
-        if {$plot ne {}} {
+        #  operation - Navigation button key.
+        lassign [my ToolbarTarget] plot type
+        if {$plot eq {}} {
+            return
+        }
+        if {$operation in {autoscaleX autoscaleY}} {
+            if {$type eq {graph}} {
+                my GuiAction view autoscale $plot -dimension [dict get {autoscaleX x autoscaleY y} $operation]
+            }
+        } else {
             my GuiAction view $operation $plot
         }
     }
