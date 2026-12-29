@@ -177,7 +177,7 @@ namespace eval ::spicetracesurfer::gui {
         | Keyboard           | `session focus`                       | `data activate`, `panel focus`, `plot focus`         |
         | Trace order        | `data sort`, `data matches`           | `data sort`                                          |
         | Trace filter       | `data filter`, `data matches`         | `data filter`, `menu post filter`                    |
-        | Tree drag          | `data draginfo`                       | `data dragcancel`                                    |
+        | Tree drag          | `data draginfo`                       | `data dragcancel`, `data inserttrace`                |
         | Waveform drag      | `waveform draginfo`                   | `waveform dragstart`, `dragto`, `drop`, `dragcancel` |
         | Cartesian tracks   | `track identify`, `track separator`   | `track sashpos`, `track view`                        |
         | Popup menu         | `menu posted`, `menu entries`         | `menu post`, `menu invoke`, `menu close`             |
@@ -240,6 +240,44 @@ namespace eval ::spicetracesurfer::gui {
         contributes magnitude then phase on Cartesian tracks and one waveform on polar
         and Smith charts. If insertion fails, the session removes the waveforms and
         automatic projections created by that request.
+
+        **Dropping traces into text.** Drag a trace from Data onto the active script or the
+        editable part of the console. The release position chooses the gap between characters,
+        including on wrapped lines. The caret moves after the inserted lookup. Dropping on a
+        selection keeps the surrounding text. A drop never runs the script or loads RAW samples.
+        Prompt text and previous output are protected. Escape or `data dragcancel` cancels a drag.
+
+        Selected traces appear in tree order, separated by spaces. One Undo removes the whole
+        insertion in the editor. A time or frequency trace can be inserted without an X axis.
+        The existing axis and freshness checks still apply to graph drops.
+
+        | Destination | Example for a RAW trace |
+        |---|---|
+        | Script editor by default or evaluator prompt | `[trace tran.raw plot0 v(vdd)]` |
+        | Application prompt | `[trace vector {tran.raw plot0 v(vdd)}]` |
+        | Script editor with full qualification or a custom console namespace | `[::app::trace vector {tran.raw plot0 v(vdd)}]` |
+
+        The short form is for evaluator scripts. For a script that runs in either context,
+        enable **Preferences → Script editor → Use fully qualified trace lookups on drop**
+        or run `prefs set -editorFullTrace true`. This affects future editor insertions.
+        The console follows its active namespace independently. CSV columns and calculated
+        results omit the RAW plot component, for example `[trace calculation scaled]`.
+
+        Use `data inserttrace target index path` to insert at a Tk text index and return
+        the inserted text. Use `insert` for the caret, `end` to append, or `limit` for the
+        beginning of the console draft. With `-multiple true`, supply an ordered list of paths.
+        A failed lookup leaves the document unchanged. While dragging over writable text,
+        `data draginfo` includes `target` (`editor` or `console`) and `index`.
+
+        ```tcl
+        set source [data open test/tran.raw]
+        set path [list $source plot0 v(vdd)]
+        panel show {Script editor}
+        editor new
+        editor set {set voltage }
+        data inserttrace editor end $path
+        editor evaluate evaluator
+        ```
 
         **Choice editors.** Open a visible field with `dropdown post preference -option -theme`,
         `dropdown post property`, `dropdown post dialog` (RAW dialect) or
@@ -1213,7 +1251,7 @@ namespace eval ::spicetracesurfer::gui {
 
         **Preferences → Script editor** controls `editorFontFamily`, `editorFontSize` (0 follows
         the fixed-width font), `editorTabWidth`, `editorIndent`, `editorHighlight`, `editorNumbers`,
-        `editorCurrent` and `editorWrap`. For example, `prefs set -editorTabWidth 2 -editorWrap true`.
+        `editorCurrent`, `editorWrap` and `editorFullTrace`. For example, `prefs set -editorTabWidth 2 -editorWrap true`.
         The bundled hl_tcl lexer uses the command registry and TkCon palette. Theme and font changes
         preserve edits. Global preferences contain no script text or document history.
 
@@ -1445,6 +1483,8 @@ namespace eval ::spicetracesurfer::gui {
         In the evaluator, `trace source ?rawplot? name` returns a vector. Use the current file
         display name, including after renaming. Both `results` and `calculation` refer to the result
         source. Use `::app::trace` for application operations and `::trace` for Tcl tracing.
+        The application query `trace vector $path` accepts one path list. It resolves through
+        the same evaluator, preserving dependency and axis tracking inside `derive`.
 
         Run `derive -help` or `publish -help` at the evaluator prompt. At the application prompt,
         use `evaluate {derive -help}` or `evaluate {publish -help}` without switching contexts.
@@ -1829,7 +1869,8 @@ namespace eval ::spicetracesurfer::gui {
         | File and calculated result menu | Session callbacks with live paths      | data reload/remove or trace remove       |
         | Tree toolbar                    | DataPanel prefix with live fold state  | data expand or collapse                  |
         | Add to graph with X vector      | AddWithX on chooser acceptance         | waveform add with -xvector               |
-        | Trace destination or drop       | PlotTrace with resolved destination    | waveform add                             |
+        | Plot destination or drop        | PlotTrace with resolved destination    | waveform add                             |
+        | Trace drop into text            | InsertTrace with resolved text index   | None, interface edit only                |
         | Properties request              | RequestProperties                      | None, inspection only                    |
 
         Selection toggles record the final selection. Explicit clearing records `waveform clear`.

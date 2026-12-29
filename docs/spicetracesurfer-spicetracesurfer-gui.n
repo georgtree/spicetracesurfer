@@ -979,6 +979,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ InitializeTraceDrag\fP
 .br
+\fBSESSIONOBJ InsertTrace\fP \fIdestination index traces\fP
+.br
 \fBSESSIONOBJ InspectorPage\fP \fIpage\fP
 .br
 \fBSESSIONOBJ InstallActions\fP
@@ -1161,6 +1163,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ TraceSelection\fP \fIitem\fP
 .br
+\fBSESSIONOBJ TraceVector\fP \fIpath\fP
+.br
 \fBSESSIONOBJ UnavailableSourceNames\fP
 .br
 \fBSESSIONOBJ UpdateViewMenu\fP
@@ -1172,6 +1176,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ WaveformAxisChoices\fP \fIwindow waveform dimension\fP
 .br
 \fBSESSIONOBJ WindowState\fP \fIwindow state\fP
+.br
+\fBSESSIONOBJ WritableIndex\fP \fIdestination text index\fP
 .br
 \fBSettingsStore create OBJNAME\fP
 .br
@@ -1378,7 +1384,7 @@ Within ::app, use ::menu to create a native Tk menu\&.
 │ Keyboard         │ session focus                   │ data activate, panel focus, plot focus       │
 │ Trace order      │ data sort, data matches         │ data sort                                    │
 │ Trace filter     │ data filter, data matches       │ data filter, menu post filter                │
-│ Tree drag        │ data draginfo                   │ data dragcancel                              │
+│ Tree drag        │ data draginfo                   │ data dragcancel, data inserttrace            │
 │ Waveform drag    │ waveform draginfo               │ waveform dragstart, dragto, drop, dragcancel │
 │ Cartesian tracks │ track identify, track separator │ track sashpos, track view                    │
 │ Popup menu       │ menu posted, menu entries       │ menu post, menu invoke, menu close           │
@@ -1448,6 +1454,52 @@ unchanged\&. The result lists waveform names in input order\&. Each complex trac
 contributes magnitude then phase on Cartesian tracks and one waveform on polar
 and Smith charts\&. If insertion fails, the session removes the waveforms and
 automatic projections created by that request\&.
+.PP
+\fBDropping traces into text\&.\fP Drag a trace from Data onto the active script or the
+editable part of the console\&. The release position chooses the gap between characters,
+including on wrapped lines\&. The caret moves after the inserted lookup\&. Dropping on a
+selection keeps the surrounding text\&. A drop never runs the script or loads RAW samples\&.
+Prompt text and previous output are protected\&. Escape or data dragcancel cancels a drag\&.
+.PP
+Selected traces appear in tree order, separated by spaces\&. One Undo removes the whole
+insertion in the editor\&. A time or frequency trace can be inserted without an X axis\&.
+The existing axis and freshness checks still apply to graph drops\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────────────────────────────────────────────────────────┬───────────────────────────────────────────────┐
+│ Destination                                                         │ Example for a RAW trace                       │
+├─────────────────────────────────────────────────────────────────────┼───────────────────────────────────────────────┤
+│ Script editor by default or evaluator prompt                        │ [trace tran\&.raw plot0 v(vdd)]                 │
+│ Application prompt                                                  │ [trace vector {tran\&.raw plot0 v(vdd)}]        │
+│ Script editor with full qualification or a custom console namespace │ [::app::trace vector {tran\&.raw plot0 v(vdd)}] │
+└─────────────────────────────────────────────────────────────────────┴───────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+The short form is for evaluator scripts\&. For a script that runs in either context,
+enable \fBPreferences → Script editor → Use fully qualified trace lookups on drop\fP
+or run prefs set -editorFullTrace true\&. This affects future editor insertions\&.
+The console follows its active namespace independently\&. CSV columns and calculated
+results omit the RAW plot component, for example [trace calculation scaled]\&.
+.PP
+Use data inserttrace target index path to insert at a Tk text index and return
+the inserted text\&. Use insert for the caret, end to append, or limit for the
+beginning of the console draft\&. With -multiple true, supply an ordered list of paths\&.
+A failed lookup leaves the document unchanged\&. While dragging over writable text,
+data draginfo includes target (editor or console) and index\&.
+.PP
+.RS 4n
+.nf
+set source [data open test/tran\&.raw]
+set path [list $source plot0 v(vdd)]
+panel show {Script editor}
+editor new
+editor set {set voltage }
+data inserttrace editor end $path
+editor evaluate evaluator
+.fi
+.RE
 .PP
 \fBChoice editors\&.\fP Open a visible field with dropdown post preference -option -theme,
 dropdown post property, dropdown post dialog (RAW dialect) or
@@ -2563,7 +2615,7 @@ menu invoke {{Evaluate script in application}}\&. The pane must be visible for m
 .PP
 \fBPreferences → Script editor\fP controls editorFontFamily, editorFontSize (0 follows
 the fixed-width font), editorTabWidth, editorIndent, editorHighlight, editorNumbers,
-editorCurrent and editorWrap\&. For example, prefs set -editorTabWidth 2 -editorWrap true\&.
+editorCurrent, editorWrap and editorFullTrace\&. For example, prefs set -editorTabWidth 2 -editorWrap true\&.
 The bundled hl_tcl lexer uses the command registry and TkCon palette\&. Theme and font changes
 preserve edits\&. Global preferences contain no script text or document history\&.
 .SS "EMBEDDED CONSOLE SETTINGS"
@@ -2812,6 +2864,8 @@ made with session context\&. Switching keeps unfinished input in the console\&.
 In the evaluator, trace source ?rawplot? name returns a vector\&. Use the current file
 display name, including after renaming\&. Both results and calculation refer to the result
 source\&. Use ::app::trace for application operations and ::trace for Tcl tracing\&.
+The application query trace vector $path accepts one path list\&. It resolves through
+the same evaluator, preserving dependency and axis tracking inside derive\&.
 .PP
 Run derive -help or publish -help at the evaluator prompt\&. At the application prompt,
 use evaluate {derive -help} or evaluate {publish -help} without switching contexts\&.
@@ -3236,7 +3290,8 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 │ File and calculated result menu │ Session callbacks with live paths     │ data reload/remove or trace remove       │
 │ Tree toolbar                    │ DataPanel prefix with live fold state │ data expand or collapse                  │
 │ Add to graph with X vector      │ AddWithX on chooser acceptance        │ waveform add with -xvector               │
-│ Trace destination or drop       │ PlotTrace with resolved destination   │ waveform add                             │
+│ Plot destination or drop        │ PlotTrace with resolved destination   │ waveform add                             │
+│ Trace drop into text            │ InsertTrace with resolved text index  │ None, interface edit only                │
 │ Properties request              │ RequestProperties                     │ None, inspection only                    │
 └─────────────────────────────────┴───────────────────────────────────────┴──────────────────────────────────────────┘
 .fi
@@ -13648,7 +13703,7 @@ FileSourceName
 Choose a stable display name without renaming existing sources\&.
 .TP
 FindDropTarget
-Check the widget under the pointer for the trace drop bindtag\&.
+Hit-test the active document, editable console draft or a managed plot\&.
 .TP
 FitInspector
 Track the selected page rectangle through resizing, theme changes and redocking\&.
@@ -13688,6 +13743,9 @@ Prepare the Arc and Equilux styles used by the session and its panels\&.
 .TP
 InitializeTraceDrag
 Install a session-specific bindtag for mouse gestures and Escape on the data tree\&.
+.TP
+InsertTrace
+Insert literal vector lookups as one edit without evaluating the draft or loading samples\&.
 .TP
 InspectorPage
 Query or show a fixed page while retaining the current property target\&.
@@ -13962,6 +14020,9 @@ Handle one transition of the trace drag gesture\&.
 TraceSelection
 Capture selected traces in tree order only when the pointer is on a selected trace\&.
 .TP
+TraceVector
+Use the evaluator's own lookup to preserve input and axis tracking inside derive\&.
+.TP
 UnavailableSourceNames
 Reserve the calculation source and default evaluator alias for both opening and renaming\&.
 .TP
@@ -13979,6 +14040,9 @@ Resolve public axis names when the inspector opens the picker\&.
 .TP
 WindowState
 Query the window manager or request a state without caching asynchronous results\&.
+.TP
+WritableIndex
+Reject protected TkCon output and disabled widgets before moving the insertion cursor\&.
 .RE
 .PP
 .RS -4n
@@ -14851,7 +14915,7 @@ The shortest unused path suffix, with a numeric fallback for an occupied absolut
 \fBFindDropTarget\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Check the widget under the pointer for the trace drop bindtag\&.
+Hit-test the active document, editable console draft or a managed plot\&.
 .RS 4n
 \fBSESSIONOBJ FindDropTarget\fP \fIX Y\fP
 .br
@@ -14869,7 +14933,7 @@ Vertical screen coordinate\&.
 .PP
 \fBReturn value\fR
 .PP
-The graph and optional track arguments, or an empty list outside a valid destination\&.
+A text destination and index, a graph and optional track, or empty outside a valid destination\&.
 .PP
 .RS -4n
 \fBFitInspector\fR (::spicetracesurfer::gui::Session)
@@ -15098,6 +15162,33 @@ Install a session-specific bindtag for mouse gestures and Escape on the data tre
 \fBSESSIONOBJ InitializeTraceDrag\fP
 .br
 .RE
+.PP
+.RS -4n
+\fBInsertTrace\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Insert literal vector lookups as one edit without evaluating the draft or loading samples\&.
+.RS 4n
+\fBSESSIONOBJ InsertTrace\fP \fIdestination index traces\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+destination
+Editor or console\&.
+.TP
+index
+Text position in the current document or console draft\&.
+.TP
+traces
+Resolved trace objects in insertion order\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The inserted text\&.
 .PP
 .RS -4n
 \fBInspectorPage\fR (::spicetracesurfer::gui::Session)
@@ -16838,6 +16929,23 @@ Clicked trace object\&.
 .RE
 .PP
 .RS -4n
+\fBTraceVector\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Use the evaluator's own lookup to preserve input and axis tracking inside derive\&.
+.RS 4n
+\fBSESSIONOBJ TraceVector\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Source, optional RAW plot and trace name\&.
+.RE
+.PP
+.RS -4n
 \fBUnavailableSourceNames\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -16942,6 +17050,29 @@ Empty for a query, otherwise normal, zoomed or iconic\&.
 .PP
 X11 reports maximization separately from the normal or iconic window state\&.
 Keep a withdrawn startup window unmapped until ShowWindow deiconifies it\&.
+.PP
+.RS -4n
+\fBWritableIndex\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Reject protected TkCon output and disabled widgets before moving the insertion cursor\&.
+.RS 4n
+\fBSESSIONOBJ WritableIndex\fP \fIdestination text index\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+destination
+Editor or console\&.
+.TP
+text
+Tk text widget\&.
+.TP
+index
+Resolved insertion position\&.
+.RE
 .PP
 .RS -4n
 \fBSettingsStore\fR (::spicetracesurfer::gui)

@@ -205,6 +205,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 editorNumbers {label {Line numbers} type boolean default true actions {StyleEditor}}
                 editorCurrent {label {Highlight current line} type boolean default true actions {StyleEditor}}
                 editorWrap {label {Word wrap} type boolean default false actions {StyleEditor}}
+                editorFullTrace {label {Use fully qualified trace lookups on drop} type boolean default false}
             }
             data Data {
                 rawDialect {label {RAW dialect} type enum default ask values {ask generic ltspice}}
@@ -2936,18 +2937,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     }
                 }
                 set traces [my TraceSelection $item]
+                # A vector lookup does not need a usable plotting axis. Cache plot eligibility
+                # once per gesture so motion over a graph stays cheap for large selections.
+                set plottable 1
                 foreach trace $traces {
                     if {[$trace configure -stale] || ([$trace configure -axisstatus] ne {valid})} {
-                        if {$click eq {remove}} {
-                            $tree selection remove [list $item]
-                        }
-                        if {$control} {
-                            return -code break
-                        }
-                        return
+                        set plottable 0
+                        break
                     }
                 }
-                set DragState [dict create state pending item $item traces $traces click $click startX $X startY $Y]
+                set DragState [dict create state pending item $item traces $traces click $click startX $X startY $Y\
+                                       plottable $plottable]
                 if {$click ne {}} {
                     return -code break
                 }
@@ -2964,12 +2964,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     }
                     dict set DragState state dragging
                     dict set DragState cursor [$WidgetsPaths(dataPanel) treeview cget -cursor]
-                    $WidgetsPaths(dataPanel) treeview configure -cursor hand2
                 }
                 set target [my FindDropTarget $X $Y]
                 dict set DragState target $target
                 if {$target eq {}} {
-                    $WidgetsPaths(dataPanel) treeview configure -cursor X_cursor
+                    set cursor [expr {[dict get $DragState plottable] ? {X_cursor} : [dict get $DragState cursor]}]
+                    $WidgetsPaths(dataPanel) treeview configure -cursor $cursor
                 } else {
                     $WidgetsPaths(dataPanel) treeview configure -cursor plus
                 }
@@ -2994,7 +2994,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 try {
                     set target [my FindDropTarget $X $Y]
                     if {$target ne {}} {
-                        my PlotTrace add [dict get $DragState traces] {*}$target
+                        set traces [dict get $DragState traces]
+                        if {[lindex $target 0] in {editor console}} {
+                            my GuiAction data inserttrace {*}$target {*}[my TraceArguments $traces]
+                        } else {
+                            my PlotTrace add $traces {*}$target
+                        }
                     }
                 } finally {
                     my TraceDrag cancel
@@ -3023,31 +3028,102 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[$tree exists $item]} {
             dict set result path [::spicetracesurfer::gui::commands::data::ItemPath $tree $item]
         }
-        lassign [dict getdef $DragState target {}] graph track
-        if {($graph ne {}) && [winfo exists $graph]} {
+        lassign [dict getdef $DragState target {}] destination position
+        if {$destination in {editor console}} {
+            dict set result target $destination
+            dict set result index $position
+        } elseif {($destination ne {}) && [winfo exists $destination]} {
             set manager [dict get $Managers plot]
-            set id [$manager locate $graph -state {docked floating}]
+            set id [$manager locate $destination -state {docked floating}]
             if {$id ne {}} {
                 dict set result plot [$manager header $id -title]
-                dict set result track $track
+                dict set result track $position
             }
         }
         return $result
     }
     method FindDropTarget {X Y} {
-        # Check the widget under the pointer for the trace drop bindtag.
+        # Hit-test the active document, editable console draft or a managed plot.
         #  X - Horizontal screen coordinate.
         #  Y - Vertical screen coordinate.
         #
-        # Returns: The graph and optional track arguments, or an empty list outside a valid destination.
+        # Returns: A text destination and index, a graph and optional track, or empty outside a valid destination.
         set target [winfo containing -displayof [$WidgetsPaths(dataPanel) subwidget treeview] $X $Y]
         if {$target eq {}} {
             return
         }
-        if {{traceDropTarget} in [bindtags $target]} {
+        if {$target eq [$WidgetsPaths(editor) subwidget text]} {
+            set destination editor
+        } elseif {$target eq $::tkcon::PRIV(console)} {
+            set destination console
+        } elseif {[dict get $DragState plottable] && ({traceDropTarget} in [bindtags $target])} {
             return [$WidgetsPaths(plotsPanel) dropTarget $target $X $Y]
+        } else {
+            return
         }
-        return
+        # Use the same half-character rounding as a normal click, including on wrapped lines.
+        set index [::tk::TextClosestGap $target [expr {$X - [winfo rootx $target]}] [expr {$Y - [winfo rooty $target]}]]
+        if {[$target compare $index > end-1c]} {
+            set index [$target index end-1c]
+        }
+        if {![my WritableIndex $destination $target $index]} {return}
+        return [list $destination $index]
+    }
+    method WritableIndex {destination text index} {
+        # Reject protected TkCon output and disabled widgets before moving the insertion cursor.
+        #  destination - editor or console.
+        #  text - Tk text widget.
+        #  index - Resolved insertion position.
+        return [expr {[$text cget -state] eq {normal} && [$text compare $index <= end-1c] &&
+                ($destination eq {editor} || [$text compare $index >= limit])}]
+    }
+    method InsertTrace {destination index traces} {
+        # Insert literal vector lookups as one edit without evaluating the draft or loading samples.
+        #  destination - editor or console.
+        #  index - Text position in the current document or console draft.
+        #  traces - Resolved trace objects in insertion order.
+        # Returns: The inserted text.
+        if {$destination eq {editor}} {
+            set text [$WidgetsPaths(editor) subwidget text]
+            set context [expr {[dict get $Preferences editorFullTrace] ? {qualified} : {evaluator}}]
+        } else {
+            set text $::tkcon::PRIV(console)
+            set context [my ConsoleContext {}]
+        }
+        if {$index eq {end}} {set index end-1c}
+        set index [$text index $index]
+        if {![my WritableIndex $destination $text $index]} {
+            return -code error "Expected a writable position in the $destination"
+        }
+        set expressions {}
+        foreach trace $traces {
+            set path [$trace path]
+            switch -- $context {
+                evaluator {set command [list trace {*}$path]}
+                app {set command [list trace vector $path]}
+                default {set command [list ::app::trace vector $path]}
+            }
+            lappend expressions "\[$command\]"
+        }
+        set value [join $expressions { }]
+        $text tag remove sel 1.0 end
+        $text mark set insert $index
+        if {$destination eq {editor}} {
+            $text edit separator
+            $WidgetsPaths(editor) perform insert insert $value
+            $text edit separator
+        } else {
+            $text insert insert $value
+            ::tkcon::TagInput $text
+        }
+        $text see insert
+        focus $text
+        return $value
+    }
+    method TraceVector {path} {
+        # Use the evaluator's own lookup to preserve input and axis tracking inside derive.
+        #  path - Source, optional RAW plot and trace name.
+        return [$Evaluator trace {*}$path]
     }
 
     ### Recording menu

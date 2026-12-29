@@ -133,6 +133,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata info\fP \fIsource\fP
 .br
+\fBdata inserttrace\fP \fItarget index path ?-multiple boolean?\fP
+.br
 \fBdata invert\fP
 .br
 \fBdata list\fP
@@ -604,6 +606,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBtrace remove\fP \fIpath\fP
 .br
 \fBtrace rename\fP \fIpath name\fP
+.br
+\fBtrace vector\fP \fIpath\fP
 .br
 \fBtrack\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -1749,6 +1753,9 @@ Check whether the tree itself has keyboard focus, excluding the inline name edit
 \fIinfo\fP
 Read source properties\&.
 .TP
+\fIinserttrace\fP
+Insert vector lookups at a text index without executing them\&.
+.TP
 \fIinvert\fP
 Invert selection among visible rows\&.
 .TP
@@ -2018,7 +2025,7 @@ Return drag state, pressed path, ordered trace paths, destination plot and track
 .PP
 \fBDescription\fR
 .PP
-The path key identifies the pressed row\&. The paths key lists every trace in the drag\&.
+Text destinations report target and index\&. The path key identifies the pressed row\&. The paths key lists every trace in the drag\&.
 .PP
 .RS -4n
 \fBdata editname\fR (::commandReference::public)
@@ -2178,6 +2185,36 @@ Source name\&.
 .PP
 A dictionary with name, type and renameEnabled\&. File sources also report filepath, filetype and
 the RAW dialect or CSV reader settings\&.
+.PP
+.RS -4n
+\fBdata inserttrace\fR (::commandReference::public)
+.RE
+.PP
+Insert vector lookups at a text index without executing them\&.
+.RS 4n
+\fBdata inserttrace\fP \fItarget index path ?-multiple boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Editor or console\&.
+.TP
+index
+Tk text index in the active document or editable console input\&.
+.TP
+path
+One trace path or an ordered list of paths with -multiple true\&.
+.TP
+-multiple boolean
+Treat path as a list of paths\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The inserted text\&.
 .PP
 .RS -4n
 \fBdata invert\fR (::commandReference::public)
@@ -7200,6 +7237,9 @@ Delete a calculation trace, its vector and its plotted waveforms\&.
 .TP
 \fIrename\fP
 Rename a calculation trace in place and refresh plotted labels and axis paths\&.
+.TP
+\fIvector\fP
+Resolve a public trace path through the session evaluator, loading samples if needed\&.
 .RE
 .PP
 Refer to the documentation of each subcommand for details\&.
@@ -7423,6 +7463,27 @@ trace rename {calculation scaled} {scaled output}
 \fBReturn value\fR
 .PP
 The accepted local name\&.
+.PP
+.RS -4n
+\fBtrace vector\fR (::commandReference::public)
+.RE
+.PP
+Resolve a public trace path through the session evaluator, loading samples if needed\&.
+.RS 4n
+\fBtrace vector\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Tcl list of source, optional RAW plot and local trace name\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The live RBC vector command\&.
 .PP
 .RS -4n
 \fBtrack\fR (::commandReference::public)

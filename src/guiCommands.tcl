@@ -2011,11 +2011,32 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         copy          Copy          interface
         draginfo      DragInfo      query
         dragcancel    DragCancel    interface
+        inserttrace   InsertTrace   interface
+    }
+    proc InsertTrace {session args} {
+        # Insert vector lookups at a text index without executing them.
+        #  target - editor or console.
+        #  index - Tk text index in the active document or editable console input.
+        #  path - One trace path or an ordered list of paths with -multiple true.
+        #  -multiple boolean - Treat path as a list of paths.
+        # Synopsis: target index path ?-multiple boolean?
+        # Returns: The inserted text.
+        set opts [Parse {data inserttrace} {Insert trace references in a script or console draft} {
+            {target -enum {editor console} -help {Destination}}
+            {index -help {Tk insertion index}}
+            {path -type list -help {Trace path}}
+            {-multiple= -type boolean -default false -help {Treat path as an ordered list of trace paths}}
+        } $args]
+        set paths [dict get $opts path]
+        if {![dict get $opts multiple]} {set paths [list $paths]}
+        if {![llength $paths]} {return -code error {Supply at least one trace path}}
+        set traces [lmap path $paths {ResolveTrace $session $path}]
+        return [Call $session InsertTrace [dict get $opts target] [dict get $opts index] $traces]
     }
     proc DragInfo {session args} {
         # Return drag state, pressed path, ordered trace paths, destination plot and track, or empty when idle.
         #
-        # The path key identifies the pressed row. The paths key lists every trace in the drag.
+        # Text destinations report target and index. The path key identifies the pressed row. The paths key lists every trace in the drag.
         Parse {data draginfo} {Inspect a pending or active tree drag} {} $args
         return [Call $session DragInfo]
     }
@@ -2601,11 +2622,26 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
     Register {
         list          List          query
         info          Info          query
+        vector        Vector        query
         editaxis      EditAxis      interface
         axis          Axis          mutation
         editname      EditName      interface
         rename        Rename        mutation
         remove        Remove        mutation
+    }
+    proc Vector {session args} {
+        # Resolve a public trace path through the session evaluator, loading samples if needed.
+        #  path - Tcl list of source, optional RAW plot and local trace name.
+        # Synopsis: path
+        # Returns: The live RBC vector command.
+        set opts [Parse {trace vector} {Resolve a trace to its vector} {
+            {path -type list -help {Trace path}}
+        } $args]
+        set path [dict get $opts path]
+        if {[llength $path] ni {2 3}} {
+            return -code error {Expected a list of source, optional RAW plot and trace}
+        }
+        return [Call $session TraceVector $path]
     }
     proc List {session args} {
         # List trace names in a source or RAW plot.
