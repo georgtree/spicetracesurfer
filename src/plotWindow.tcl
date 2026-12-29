@@ -1,0 +1,3047 @@
+oo::configurable create ::spicetracesurfer::gui::PlotWindow {
+    mixin ::spicetracesurfer::gui::PlotPreferences
+    classmethod _ruffClassHook {} {
+        # Describe the window interface and its event contracts.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                One graph, its graphtoolbar and local preferences. This widget has no layout dependency.
+                Load Tk, rbc::graphtoolbar and ttkmenu before construction.
+
+                ```tcl
+                ::spicetracesurfer::gui::PlotWindow .plot -type graph -title Output -showplottitles true
+                pack .plot -fill both -expand yes
+                set second [.plot addTrack]
+                set graph [.plot subwidget graph]
+                ```
+
+                The constructor accepts the [PlotPreferences] settings and two optional command prefixes.
+                The preferences provider returns a dictionary of option/value pairs for reset and resynchronisation.
+                Without a provider, reset restores the initial preferences and keeps the current name.
+                Use [rendering] for current RBC values. The destinations provider supplies
+                the graph groups for cross-plot operations. Both callbacks run at global scope without extra arguments.
+
+                #### Automatic X and Y axes
+
+                Both [addTrace] and [addWaveform] use the same allocation rules. All tracks share X axes.
+                Each track has its own Y pair. Use [axisKey] to query
+                an assignment independently of its display title. RBC stores `-mapx` and `-mapy`.
+                Click the line of any visible managed axis to toggle between linear and logarithmic
+                scales. This also works on extra axes and on either side of a newly added track.
+
+                Use [addAxis] for a persistent manual axis and [removeAxis] to release an unused
+                additional axis. [axisOwnership] combines the registered kind with live RBC placement.
+                Widget calls
+                use RBC IDs. Use [axisName] for the local name and [resolveAxis] for the inverse
+                lookup. [renameAxis] changes the name in place.
+
+                #### Virtual events
+
+                Bind to the plot window itself. Each event carries a dictionary in `%d` with `window` and `graph`
+                pathnames. Use a list-safe binding such as `bind .plot <<PlotWindowTraceAdded>> {report %d}`.
+
+                * `<<PlotWindowProperties>>` requests graph inspection by default. A `track` or
+                  `waveform` field identifies the requested member by name. An `axis` field selects
+                  an RBC axis ID. The session resolves that ID to a name and track when editing.
+                * `<<PlotWindowTraceAdded>>` fires synchronously after successful insertion by addTrace or
+                  addWaveform. Additional keys are `waveform`, `trace` (Y), `axis` (X) and `track` (empty for
+                  polar and Smith plots). The panel uses this event for focus and tab selection.
+                * `<<PlotWindowSelectionChanged>>` reports `waveforms`, the complete active selection. Queued
+                  legend notifications are reconciled against the live selection, so several changes in one
+                  event loop iteration can produce a single notification. Clearing or removing selected
+                  waveforms can produce an empty list.
+                * `<<PlotWindowHeightsInitialized>>` signals that deferred scroll sizes are ready.
+                  The recorder can now compare the first separator drag with the measured heights.
+                * `<<PlotWindowTrackAdded>>` reports track, anchor and side after adding a track.
+                * `<<PlotWindowTrackRemoved>>` reports the removed track after its waveforms are gone.
+                * `<<PlotWindowAxisRenamed>>` reports the stable `axis` ID, `track`, `old` and new `name`.
+                * `<<PlotWindowAxisAdded>>` reports `axis`, `name`, `side`, `track`, `follow` and `title` for a manual
+                  addition.  The track field is empty for shared X axes.
+                * `<<PlotWindowAxisRemoved>>` reports `axis` after explicit removal. Automatic cleanup does
+                  not emit a separate axis event.
+                * `<<PlotWindowWaveformsAxisChanged>>` reports `waveforms` and a `mapping` dictionary with the requested
+                  `x` and/or `y` IDs or `auto`. An unchanged mapping emits no event.
+                * `<<PlotWindowWaveformsMoved>>` reports changed `waveforms` and their destination `track` after a move.
+                * `<<PlotWindowWaveformsReset>>` reports `waveforms` after a successful nonempty batch reset.
+                * `<<PlotWindowWaveformsRemoved>>` reports waveforms deleted by `waveform remove`, including menu
+                  requests.
+                * `<<PlotWindowPreferencesChanged>>` reports `reason` (local, inherited, reset or inheritance),
+                  `changes` (changed switches and new values) and `inheritpreferences` (the current flag).
+                  A reset can include `-crosshairs` with the restored settings. Construction and unchanged
+                  values produce no notification.
+
+                Low-level RBC commands bypass window operations. Persistent legend state changes made through
+                the graphtoolbar are observed via `<<GraphtoolbarLegendChanged>>`.
+            }
+            propertydescriptions {
+                -type {Read-only plot type, `graph` (default), `polar` or `smith`.}
+                -title {Logical name used when title display is enabled. Changing it preserves inheritance.}
+                -inheritpreferences {Follow panel defaults. Enabling immediately restores current defaults.}
+                -preferencescommand {Read-only command prefix supplying the latest defaults.}
+                -destinationscommand {Read-only command prefix supplying graph destinations.}
+            }
+        }
+    }
+    self method unknown {w args} {
+        # Construct the megawidget for a dot-prefixed pathname and delegate other class calls.
+        #  w - Requested widget pathname or unrecognised class subcommand.
+        #  args - Constructor arguments or arguments forwarded to the next implementation.
+        #
+        # Returns: The widget pathname on successful construction or the delegated result.
+        if {[string match .* $w]} {
+            set instance [[self] new $w {*}$args]
+            if {$instance eq {}} {
+                return
+            }
+            return $w
+        }
+        next $w {*}$args
+    }
+    initialize {
+        variable WaveformActions
+        const WaveformActions {
+            {Properties... EditWaveform 1 {graph polar smith}}
+            {{Reset to defaults} ResetSelectedWaveforms 1+ {graph polar smith}}
+            {{Change X axis} ChangeWaveformsXAxis 1+ graph}
+            {{Change Y axis} ChangeWaveformsYAxis 1+ graph}
+            {separator}
+            {{Move to plot...} MoveWaveformsToPlot 1+ {graph polar smith}}
+            {{Move to track} MoveWaveformsToTrack 1+ graph}
+            {Export... ExportWaveforms 1+ {graph polar smith}}
+            {separator}
+            {Hide HideWaveforms 1+ {graph polar smith}}
+            {{Show hidden} ShowHidden 0+ {graph polar smith}}
+            {Remove RemoveSelectedWaveforms 1+ {graph polar smith}}
+            {{Clear selection} ClearSelectedWaveforms 1+ {graph polar smith}}
+        }
+    }
+    variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences\
+            Selection MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
+            Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
+    property type -kind readable -get {
+        if {[$Graphtoolbar configure -type] eq {trackgraph}} {
+            return graph
+        }
+        if {[$Graphtoolbar configure -representation] eq {smith}} {
+            return smith
+        }
+        return polar
+    }
+    property preferencescommand -kind readable
+    property destinationscommand -kind readable
+    property title -get {
+        return $Title
+    } -set {
+        my ApplyOptions [dict create -title $value] identity
+    }
+    property inheritpreferences -get {
+        return [dict get $GraphPreferences -inheritpreferences]
+    } -set {
+        set value [my ValidatePreference -inheritpreferences $value]
+        set options {}
+        if {$value} {
+            set options [my Defaults]
+        }
+        dict set options -inheritpreferences $value
+        my ApplyOptions $options inheritance
+    }
+    constructor {path args} {
+        # Build one independent plot and install its menus, selection and theme bindings.
+        #  path - New widget pathname.
+        #  args - Graph properties and optional construction callbacks. The -actioncommand prefix
+        #    receives the window path, requested method and its arguments before a GUI edit.
+        #
+        # Synopsis: path ?-type type? ?-title title? ?-inheritpreferences boolean? ?option value ...?
+        my InitializeGraphPreferences
+        if {[llength $args] % 2} {
+            return -code error {Expected option/value pairs}
+        }
+        namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
+        set options [dict create {*}$args]
+        set type [dict getdef $options -type graph]
+        if {$type in {polar smith}} {
+            dict set GraphPreferences -legendposition top
+        }
+        set preferencescommand [dict getdef $options -preferencescommand {}]
+        set destinationscommand [dict getdef $options -destinationscommand {}]
+        set ActionCommand [dict getdef $options -actioncommand {}]
+        set options [dict remove $options -type -preferencescommand -destinationscommand -actioncommand]
+        set Selection {}
+        set Path [ttk::frame $path]
+        switch -- $type {
+            graph {
+                set factory [list -type trackgraph]
+            }
+            polar {
+                set factory [list -type polar]
+            }
+            smith {
+                set factory [list -type polar -representation smith]
+            }
+            default {
+                return -code error "Unknown plot type '$type': expected graph, polar or smith"
+            }
+        }
+        set Graphtoolbar [::rbc::graphtoolbar::graphtoolbar $Path.graphtoolbar {*}$factory -controlmode context\
+                                  -interactive -menupostcommand ::spicetracesurfer::gui::PresentMenu]
+        if {$ActionCommand ne {}} {
+            # Use the application snapshot writer for literal paths and photo cleanup.
+            [$Graphtoolbar subwidget exportMenu] entryconfigure {PNG snapshot...}\
+                    -command [namespace code {my Action snapshot}]
+        }
+        WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
+        set Graph [$Graphtoolbar subwidget graph]
+        set WaveformOverrides {}
+        set MoveState {}
+        set ManualMappings {}
+        set AxisSettings {}
+        set AxisSerial 0
+        $Graphtoolbar configure -axislabelcommand [namespace code {my AxisDisplayName}]
+        PlotPreferences renderers $Graph
+        set DefaultRenderer [list -renderer [$Graph cget -renderer] -antialias [$Graph cget -antialias]]
+        set DefaultGrid [expr {![$Graph grid cget -hide]}]
+        set Title {}
+        set Initialized 0
+        dict set GraphPreferences -inheritpreferences 1
+        if {$type eq {graph}} {
+            $Graph configure -plotpady 0
+            if {![catch {$Graph cget -trackgap}]} {
+                $Graph configure -trackgap 6 -trackseparatorwidth 5
+            }
+            set TrackOverrides {}
+            set PendingHeights {}
+            set TrackScrollbar [ttk::scrollbar $Path.tracks -command [namespace code {my ScrollTracks}]]
+            foreach event {<Map> <Configure>} {
+                bind $Graph $event +[namespace code {my ScheduleHeights}]
+            }
+            $Graphtoolbar setAxisActiveScale y -disabled
+            my RegisterAxis x default
+            my RegisterAxis x2 default
+            set axes [$Graphtoolbar addContextMenu Axes]
+            foreach dimension {x y} {
+                set child $axes.$dimension
+                menu $child -tearoff 0
+                foreach action {properties rename remove} {
+                    menu $child.$action -tearoff 0
+                }
+                if {$dimension eq {x}} {
+                    $child configure -postcommand [namespace code [list my PopulateAxes $child {} $dimension]]
+                }
+            }
+            my PopulateAxesMenu $axes {} {}
+            my addTrack
+            set tracks [$Graphtoolbar addContextMenu Tracks]
+            menu $tracks.add -tearoff 0
+            menu $tracks.position -tearoff 0
+            $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks $axes]]
+        }
+        my CreateWaveformMenu
+        my SetTheme
+        pack $Graphtoolbar -fill both -expand yes
+        my ApplyOptions [dict merge $GraphPreferences $options] initial
+        if {$preferencescommand eq {}} {
+            set InitialPreferences [dict remove $GraphPreferences -inheritpreferences]
+        }
+        my CreatePreferencesMenu
+        rename ::$Path ::$Path.fr
+        rename [self] ::$Path
+        bind $Path <Destroy> +[list [self] destroy]
+        bind $Path <<ThemeChanged>> +[namespace code {my SetTheme}]
+        bind $Graphtoolbar <<GraphtoolbarLegendChanged>> +[namespace code {my SelectionChanged}]
+        # Handle selection before the graphtoolbar starts a rectangle zoom.
+        set tag [namespace current]::traceSelect
+        bind $tag <Control-ButtonPress-1> [namespace code {
+            my PressWaveform %x %y
+            break
+        }]
+        bind $tag <B1-Motion> [namespace code {my MovePointer %x %y false}]
+        bind $tag <ButtonRelease-1> [namespace code {my MovePointer %x %y true}]
+        bind $tag <Escape> [namespace code {
+            if {$MoveState ne {}} {
+                my CancelMove
+                break
+            }
+        }]
+        bind $tag <Unmap> [namespace code {my CancelMove}]
+        bindtags $Graph [linsert [bindtags $Graph] 0 traceDropTarget $tag]
+        set Initialized 1
+    }
+    destructor {
+        # Release the private selection binding and dispose of the frame after either destruction path.
+        after cancel [namespace code {my InitializeHeights}]
+        my CancelMove
+        set tag [namespace current]::traceSelect
+        foreach event [bind $tag] {
+            bind $tag $event {}
+        }
+        if {[info exists Path] && [winfo exists $Path]} {
+            bind $Path <Destroy> {}
+            destroy $Path
+        }
+    }
+    method subwidget {name} {
+        # Resolve a child by role.
+        #  name - `graph`, `graphtoolbar`, `trackScrollbar` (Cartesian only) or a graphtoolbar child.
+        #
+        # Returns: The Tk pathname.
+        if {$name eq {trackScrollbar} && [info exists TrackScrollbar]} {
+            return $TrackScrollbar
+        }
+        if {$name eq {graphtoolbar}} {
+            return $Graphtoolbar
+        }
+        return [$Graphtoolbar subwidget $name]
+    }
+    method graph {args} {
+        # Forward an RBC graph operation without altering the inheritance flag.
+        #  args - Graph subcommand and arguments.
+        #
+        # Returns: Result of the graph command.
+        tailcall $Graph {*}$args
+    }
+    method destinations {} {
+        # Ask the host for current cross-plot destinations.
+        #
+        # Returns: Graph groups or an empty dictionary for a standalone window.
+        if {$destinationscommand eq {}} {
+            return {}
+        }
+        return [uplevel #0 [list {*}$destinationscommand]]
+    }
+    method Notify {event data} {
+        # Send a virtual event on this widget after a successful operation.
+        #  event - Virtual event name including angle brackets.
+        #  data - Event-specific dictionary.
+        event generate $Path $event -data [dict merge [dict create window $Path graph $Graph] $data]
+    }
+
+    ### Graph preferences
+    method Defaults {} {
+        # Resolve live host settings or the defaults of an independent plot.
+        #
+        # Returns: Preference dictionary without the inheritance flag.
+        if {$preferencescommand eq {}} {
+            return $InitialPreferences
+        }
+        return [dict remove [uplevel #0 [list {*}$preferencescommand]] -inheritpreferences]
+    }
+    method resetPreferences {} {
+        # Restore the latest plot defaults and built-in crosshair settings, preserving inheritance.
+        my ApplyOptions [my Defaults] reset
+    }
+    method applyPreferences {options args} {
+        # Apply a host title independently of preference inheritance.
+        #  options - Dictionary of changed graph settings.
+        #  args - Optional shared vector ownership snapshot for label updates.
+        #
+        # Use configure for local edits. A host update preserves inheritance and accepts only
+        # the shared properties and the current title.
+        if {[my configure -inheritpreferences]} {
+            my ApplyOptions [dict remove $options -inheritpreferences] inherited {*}$args
+        } elseif {[dict exists $options -title]} {
+            my configure -title [dict get $options -title]
+        }
+    }
+    method SetGraphPreference {key value} {
+        # Treat a direct edit as local, disabling inheritance after validation.
+        #  key - Graph preference switch.
+        #  value - New local value.
+        my ApplyOptions [dict create $key $value -inheritpreferences 0] local
+    }
+    method ApplyOptions {options reason args} {
+        # Validate the batch, apply each affected visual once and report effective changes.
+        #  options - Graph property dictionary.
+        #  reason - Origin of this update.
+        #  args - Optional shared vector ownership snapshot.
+        set changes {}
+        set name [dict getdef $options -title $Title]
+        dict for {key value} [dict remove $options -title] {
+            set value [my ValidatePreference $key $value]
+            if {[dict get $GraphPreferences $key] ne $value} {
+                dict set changes $key $value
+            }
+        }
+        set settings [dict merge $GraphPreferences $changes]
+        if {[dict exists $options -renderer]} {
+            set preset [dict get $settings -renderer]
+            if {$preset eq {default}} {
+                if {$reason ne {initial}} {
+                    $Graph configure {*}$DefaultRenderer
+                }
+            } elseif {$preset eq {native}} {
+                $Graph configure -renderer native -antialias [dict get $DefaultRenderer -antialias]
+            } else {
+                $Graph configure -renderer cairo -antialias [lindex [split $preset -] 1]
+            }
+        }
+        if {[dict exists $options -title] || [dict exists $options -showplottitles]} {
+            set title {}
+            if {[dict get $settings -showplottitles]} {
+                set title $name
+            }
+            $Graph configure -title $title
+        }
+        if {[my configure -type] eq {graph}} {
+            if {[dict exists $options -tracklegendposition]} {
+                foreach track [$Graph track order] {
+                    if {![dict exists $TrackOverrides $track legendposition]} {
+                        $Graph track legend $track configure -anchor [dict get $settings -tracklegendposition]
+                    }
+                }
+            }
+            if {[dict exists $options -trackresize]} {
+                $Graph configure -trackresize [dict get $settings -trackresize]
+            }
+            if {[dict exists $changes -trackscroll]} {
+                my SetTrackScroll [dict get $settings -trackscroll]
+            }
+        }
+        if {[dict exists $options -plotgrid]} {
+            set grid [dict get $settings -plotgrid]
+            if {$grid eq {default}} {
+                set grid $DefaultGrid
+            }
+            $Graph grid configure -hide [expr {!$grid}]
+            if {[my configure -type] eq {graph}} {
+                dict for {track flags} $TrackOverrides {
+                    if {[dict exists $flags localgrid] && ![dict exists $flags grid]} {
+                        $Graph track grid $track configure -hide [expr {!$grid}]
+                    }
+                }
+            }
+        }
+        if {[dict exists $options -legendposition] || [dict exists $options -legendrows]} {
+            my PlaceLegend [dict get $settings -legendposition] [dict get $settings -legendrows]
+        }
+        if {[dict exists $options -showplotlegend] || [dict exists $options -tracklegendmode]} {
+            my SetLegends [dict get $settings -showplotlegend] [dict get $settings -tracklegendmode]
+        }
+        if {[dict exists $options -tracelabelformat] && [llength [$Graph element names]]} {
+            my UpdateTraceLabels [dict get $settings -tracelabelformat] {*}$args
+        }
+        if {([my configure -type] eq {smith}) && [dict exists $options -smithgrid]} {
+            $Graphtoolbar configure -smithgrid [dict get $settings -smithgrid]
+        }
+        if {([my configure -type] in {polar smith}) &&\
+                    ([dict exists $options -datacoordinates] || [dict exists $options -angleunits] ||\
+                             [dict exists $options -cdataformat] || [dict exists $options -z0])} {
+            foreach waveform [$Graph element names] {
+                set edits [dict create]
+                foreach field {datacoordinates angleunits cdataformat z0} {
+                    if {[dict exists $options -$field] && ([my CoordinatePolicy $waveform $field] eq {auto}) &&\
+                                ([$Graph element cget $waveform -$field] ne [dict get $settings -$field])} {
+                        dict set edits -$field [dict get $settings -$field]
+                    }
+                }
+                if {[dict size $edits]} {
+                    $Graph element configure $waveform {*}$edits
+                }
+            }
+        }
+        set Title $name
+        set GraphPreferences $settings
+        if {$reason eq {reset}} {
+            set before [$Graphtoolbar crosshairs get]
+            set after [$Graphtoolbar crosshairs reset]
+            if {$before ne $after} {
+                dict set changes -crosshairs $after
+            }
+        }
+        if {($reason ne {initial}) && [dict size $changes]} {
+            my Notify <<PlotWindowPreferencesChanged>> [dict create reason $reason changes $changes\
+                                                                inheritpreferences\
+                                                                [dict get $settings -inheritpreferences]]
+        }
+    }
+    method LegendType {} {
+        # Local legend placement follows the current window type.
+        return [my configure -type]
+    }
+    method PlaceLegend {position rows} {
+        # Position only the global legend. Keep the requested rows for later margin changes.
+        #  position - Outside margin or inside Tk anchor.
+        #  rows - Requested rows for top and bottom, zero for automatic wrapping.
+        if {$position in {left right top bottom}} {
+            if {$position ni {top bottom}} {
+                set rows 0
+            }
+            $Graph legend configure -position ${position}margin -anchor n -rows $rows -columns 0 -raised no
+        } else {
+            $Graph legend configure -position plotarea -anchor $position -rows 0 -columns 0 -raised yes
+        }
+    }
+    method SetLegends {visible mode} {
+        # Apply master visibility and placement without losing the selected mode.
+        #  visible - Master visibility flag.
+        #  mode - Shared, per-track or combined placement.
+        set tracks [expr {[my configure -type] eq {graph}}]
+        $Graph legend configure -hide [expr {!$visible || ($tracks && ($mode eq {perTrack}))}]
+        if {$tracks} {
+            foreach track [$Graph track order] {
+                if {![dict exists $TrackOverrides $track legend]} {
+                    $Graph track legend $track configure -hide [expr {!$visible || ($mode eq {global})}]
+                }
+            }
+        }
+    }
+    method CreatePreferencesMenu {} {
+        # Create this window's checkbuttons and radio groups.
+        set menu [$Graphtoolbar addContextMenu {Graph preferences}\
+                          -postcommand [namespace code [list my PostGraphPreferences]]]
+        $menu add command -label Properties... -command [namespace code {my Notify <<PlotWindowProperties>> {}}]
+        $menu add separator
+        $menu add checkbutton -label {Follow global preferences} -variable [my varname GraphMenu](inherit)\
+                -command [namespace code [list my EditGraphPreference inherit]]
+        $menu add command -label {Reset to global preferences}\
+                -command [namespace code [list my Action resetPreferences]]
+        $menu add separator
+        foreach {key label} {title {Show pane title} legend {Show legend} grid {Show grid}} {
+            $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
+                    -command [namespace code [list my EditGraphPreference $key]]
+        }
+        menu $menu.position -tearoff 0
+        $menu add cascade -label {Legend position} -menu $menu.position
+        foreach position [PlotPreferences legendPositions [my configure -type]] {
+            set label [string totitle $position]
+            if {$position ni {left right top bottom}} {
+                if {$position eq {nw}} {
+                    $menu.position add separator
+                }
+                set anchor [dict get [PlotPreferences legendAnchors] $position]
+                set label "Inside · $anchor"
+            }
+            $menu.position add radiobutton -label $label -value $position -variable [my varname GraphMenu](position)\
+                    -command [namespace code {my EditGraphPreference position}]
+        }
+        menu $menu.labels -tearoff 0
+        $menu add cascade -label {Trace label format} -menu $menu.labels
+        foreach format {short plot full} {
+            $menu.labels add radiobutton -label [string totitle $format] -value $format\
+                    -variable [my varname GraphMenu](labels)\
+                    -command [namespace code [list my EditGraphPreference labels]]
+        }
+        if {[my configure -type] in {polar smith}} {
+            if {[my configure -type] eq {smith}} {
+                foreach {key label choices} {smithgrid {Smith grid} {impedance admittance both}\
+                                                     cdataformat {Complex input} {gamma impedance admittance}} {
+                    menu $menu.$key -tearoff 0
+                    $menu add cascade -label $label -menu $menu.$key
+                    foreach choice $choices {
+                        $menu.$key add radiobutton -label [string totitle $choice] -value $choice\
+                                -variable [my varname GraphMenu]($key)\
+                                -command [namespace code [list my EditGraphPreference $key]]
+                    }
+                }
+            }
+            menu $menu.coordinates -tearoff 0
+            $menu add cascade -label {Data coordinates} -menu $menu.coordinates
+            foreach {mode label} {cartesian {Cartesian (X, Y)} polar {Polar (angle, radius)}} {
+                $menu.coordinates add radiobutton -label $label -value $mode\
+                        -variable [my varname GraphMenu](coordinates)\
+                        -command [namespace code [list my EditGraphPreference coordinates]]
+            }
+            menu $menu.units -tearoff 0
+            $menu add cascade -label {Angle units} -menu $menu.units
+            foreach units {radians degrees} {
+                $menu.units add radiobutton -label [string totitle $units] -value $units\
+                        -variable [my varname GraphMenu](units)\
+                        -command [namespace code [list my EditGraphPreference units]]
+            }
+        }
+        if {[my configure -type] eq {graph}} {
+            foreach {key label} {trackresize {Resize tracks by dragging} trackscroll {Scroll tracks}} {
+                $menu add checkbutton -label $label -variable [my varname GraphMenu]($key)\
+                        -command [namespace code [list my EditGraphPreference $key]]
+            }
+            menu $menu.trackposition -tearoff 0
+            $menu add cascade -label {Track legend position} -menu $menu.trackposition
+            dict for {anchor label} [PlotPreferences legendAnchors] {
+                $menu.trackposition add radiobutton -label $label -value $anchor\
+                        -variable [my varname GraphMenu](trackposition)\
+                        -command [namespace code {my EditGraphPreference trackposition}]
+            }
+            menu $menu.mode -tearoff 0
+            $menu add cascade -label {Track legends} -menu $menu.mode
+            foreach {mode label} {global Global perTrack {Per track} both Both} {
+                $menu.mode add radiobutton -label $label -value $mode -variable [my varname GraphMenu](mode)\
+                        -command [namespace code [list my EditGraphPreference mode]]
+            }
+        }
+    }
+    method rendering {} {
+        # Read current RBC display values independently of the configured preferences.
+        #
+        # Returns: Screen renderer, antialiasing, title text, title, grid and global legend visibility, plus the ordered
+        # lists of tracks with visible grids and legends for a Cartesian graph.
+        set result [my GraphRendering]
+        dict set result screenrenderer [$Graph cget -renderer]
+        dict set result antialias [$Graph cget -antialias]
+        if {[my configure -type] eq {graph}} {
+            dict set result visibletrackgrids {}
+            dict set result visibletracklegends {}
+            foreach track [$Graph track order] {
+                if {![$Graph track grid $track cget -hide]} {
+                    dict lappend result visibletrackgrids $track
+                }
+                if {![$Graph track legend $track cget -hide]} {
+                    dict lappend result visibletracklegends $track
+                }
+            }
+        }
+        return $result
+    }
+    method GraphRendering {} {
+        # Read graph-wide display values without scanning individual tracks when posting a menu.
+        set title [$Graph cget -title]
+        return [dict create displaytitle $title titlevisible [expr {$title ne {}}]\
+                        gridvisible [expr {![$Graph grid cget -hide]}]\
+                        legendvisible [expr {![$Graph legend cget -hide]}]]
+    }
+    method PostGraphPreferences {} {
+        # Refresh this window's menu variables before posting.
+        set GraphMenu(inherit) [my configure -inheritpreferences]
+        set display [my GraphRendering]
+        set GraphMenu(title) [dict get $display titlevisible]
+        set GraphMenu(grid) [dict get $display gridvisible]
+        set GraphMenu(smithgrid) [my configure -smithgrid]
+        set GraphMenu(cdataformat) [my configure -cdataformat]
+        set GraphMenu(units) [my configure -angleunits]
+        set GraphMenu(coordinates) [my configure -datacoordinates]
+        set GraphMenu(labels) [my configure -tracelabelformat]
+        set GraphMenu(position) [my configure -legendposition]
+        set GraphMenu(mode) [my configure -tracklegendmode]
+        if {[my configure -type] eq {graph}} {
+            set GraphMenu(trackposition) [my configure -tracklegendposition]
+            set GraphMenu(trackresize) [my configure -trackresize]
+            set GraphMenu(trackscroll) [my configure -trackscroll]
+            set GraphMenu(legend) [my configure -showplotlegend]
+        } else {
+            set GraphMenu(legend) [dict get $display legendvisible]
+        }
+    }
+    method Action {method args} {
+        # Submit a gesture to the host, or perform it locally in a standalone plot.
+        #  method - Widget operation selected by an application binding.
+        #  args - Local arguments, including any graph-local identifiers.
+        #
+        # Returns: The operation result. A host owns the entire request, including rejection.
+        if {$ActionCommand ne {}} {
+            return [uplevel #0 [list {*}$ActionCommand $Path $method {*}$args]]
+        }
+        return [my $method {*}$args]
+    }
+    method EditGraphPreference {key} {
+        # Route a menu edit through the same setters as a programmatic change.
+        #  key - Selected menu variable.
+        set option [dict get {inherit -inheritpreferences title -showplottitles legend -showplotlegend\
+                                      trackposition -tracklegendposition trackresize -trackresize trackscroll\
+                                      -trackscroll position -legendposition\
+                                      grid -plotgrid mode -tracklegendmode labels -tracelabelformat\
+                                      coordinates -datacoordinates units -angleunits\
+                                      smithgrid -smithgrid cdataformat -cdataformat} $key]
+        set value $GraphMenu($key)
+        if {$key eq {grid}} {
+            set value [expr {$value ? {on} : {off}}]
+        }
+        my Action configure $option $value
+    }
+    ### Graph appearance
+    method GenerateLineStyle {index} {
+        # Select a palette for the active ttk theme.
+        #  index - Zero-based style index.
+        #
+        # Returns: The RBC pen options for this style index.
+        switch [ttk::style theme use] {
+            arc {
+                set background light
+            }
+            equilux {
+                set background dark
+            }
+            default {
+                set background light
+            }
+        }
+        return [LineStyle generate $index -background $background]
+    }
+    method AutoPenStyle {pen} {
+        # Translate an automatic pen name into a zero-based style index.
+        #  pen - Graph-local pen name.
+        #
+        # Returns: Pen options for a positive `autoN` suffix or an empty dictionary for other names.
+        if {![regexp {^auto([1-9][0-9]*)$} $pen -> index]} {
+            return {}
+        }
+        return [my GenerateLineStyle [expr {$index - 1}]]
+    }
+    method SetLineStyles {} {
+        # Refresh automatic pens for the current theme and leave other named pens untouched.
+        set pinned {}
+        dict for {waveform fields} $WaveformOverrides {
+            if {[$Graph element exists $waveform]} {
+                set pen [$Graph element cget $waveform -pen]
+                foreach key $fields {
+                    dict lappend pinned $pen -$key
+                }
+            }
+        }
+        foreach pen [$Graph pen names auto*] {
+            set style [dict remove [my AutoPenStyle $pen] {*}[dict getdef $pinned $pen {}]]
+            if {[dict size $style]} {
+                $Graph pen configure $pen {*}$style
+            }
+        }
+    }
+    method SetTheme {} {
+        # Refresh graph colours and then restyle automatic pens.
+        my SetGraphTheme
+        my SetLineStyles
+    }
+    method SetGraphTheme {} {
+        # Apply theme colours to the graph, axes, grid, legends and interactive markers.
+        set theme [ttk::style theme use]
+        switch $theme {
+            arc {
+                set fg #414b59
+                set grid #dce2eb
+                set guide #101010
+                set accent #285fa6
+                set separator #c5cbd4
+                set fill #edf5ff
+                set active #181c24
+                set legendActiveBg #e2edfc
+                set legendActiveFg #18385e
+            }
+            equilux {
+                set fg #dddddd
+                set grid #505050
+                set guide #ffffff
+                set accent #91caff
+                set separator #686868
+                set fill #25394c
+                set active #ffffff
+                set legendActiveBg #354f6b
+                set legendActiveFg #ecf5ff
+            }
+            default {
+                return
+            }
+        }
+        upvar #0 ::ttk::theme::${theme}::colors palette
+        set bg $palette(-bg)
+        set plot $palette(-window)
+        $Graph pen configure activeLine -symbol {} -color $active -linewidth 3
+        # graph appearance
+        $Graph configure -background $bg -foreground $fg -plotbackground $plot -highlightbackground $bg\
+                -highlightcolor $accent -plotrelief flat
+        # Support RBC builds predating the optional active-element stacking control.
+        if {![catch {$Graph cget -markersaboveactive}]} {
+            $Graph configure -markersaboveactive true
+        }
+        # track separators
+        if {[my configure -type] eq {graph}} {
+            $Graph configure -trackseparatorcolor $separator
+        }
+        # axes
+        set axes [$Graph axis names]
+        if {[llength $axes]} {
+            $Graph axis configure {*}$axes -color $fg -titlecolor $fg -limitscolor $fg
+        }
+        # grid
+        $Graph grid configure -color $grid
+        # legend
+        $Graph legend configure -background $plot -foreground $fg  -activebackground $legendActiveBg \
+                -activeforeground $legendActiveFg -activerelief flat
+        if {[my configure -type] eq {graph}} {
+            foreach track [$Graph track order] {
+                if {[dict exists $TrackOverrides $track localgrid]} {
+                    $Graph track grid $track configure -color $grid
+                }
+                my StyleTrackLegend $track
+            }
+        }
+        # interactive markers
+        set title [list -foreground $accent -shadow {}]
+        set line [list -outline $guide]
+        set box [list -fill $fill -outline $guide]
+        set text [list -foreground $guide]
+        $Graphtoolbar configure -zoomtitleopts $title -zoomboxopts $line\
+                -zoommarkopts $text -zoommarkboxopts $box\
+                -pointeropts $line -crosshairsmarkopts $text -crosshairsmarkboxopts $box -crosshairsbarlineopts $line\
+                -crosshairsopts [list -color $guide]
+        # update an existing zoom title
+        if {[$Graph marker exists gtbZoomTitle]} {
+            $Graph marker configure gtbZoomTitle {*}$title
+        }
+    }
+    method StyleTrackLegend {track} {
+        # Copy shared legend colours and active relief to a track without changing visibility.
+        #  track - Track name within the graph.
+        set options {}
+        foreach option {-background -foreground -activebackground -activeforeground -activerelief} {
+            lappend options $option [$Graph legend cget $option]
+        }
+        $Graph track legend $track configure {*}$options
+    }
+
+    ### Tracks and drop targets
+    method trackSizes {} {
+        # Read the sizes used for native separator recording from the owning graph.
+        #
+        # Returns: Track names mapped to their fit weights and scroll heights.
+        set sizes {}
+        foreach track [$Graph track order] {
+            dict set sizes $track weight [$Graph track cget $track -weight]
+            # The initial measurement is layout work, independent of user gestures.
+            if {![dict exists $PendingHeights $track]} {
+                dict set sizes $track height [$Graph track cget $track -height]
+            }
+        }
+        return $sizes
+    }
+    method SetTrackScroll {enabled} {
+        # Switch the layout without touching data limits or the fitted weights.
+        #  enabled - True to capture the current track extents and enable scrolling.
+        set PendingHeights [dict create]
+        if {!$enabled} {
+            $Graph configure -tracklayout fit -trackscrollcommand {}
+            pack forget $TrackScrollbar
+            return
+        }
+        set inverted [$Graph cget -invertxy]
+        $TrackScrollbar configure -orient [expr {$inverted ? {horizontal} : {vertical}}]
+        foreach track [$Graph track order] {
+            dict set PendingHeights $track 1
+        }
+        my InitializeHeights
+        $Graph configure -tracklayout scroll -trackscrollcommand [list $TrackScrollbar set]
+        pack $TrackScrollbar -before $Graphtoolbar -side [expr {$inverted ? {bottom} : {right}}]\
+                -fill [expr {$inverted ? {x} : {y}}]
+    }
+    method ScheduleHeights {} {
+        # Wait for RBC to process the graph's initial layout, coalescing geometry changes.
+        if {[dict size $PendingHeights]} {
+            set callback [namespace code {my InitializeHeights}]
+            after cancel $callback
+            after idle $callback
+        }
+    }
+    method InitializeHeights {} {
+        # Snapshot every fitted extent before changing any height. A new plot may only
+        # have usable track rectangles on first layout. Preserve explicit edits made before then.
+        if {![dict size $PendingHeights] || [winfo width $Graph] <= 1 || [winfo height $Graph] <= 1} {
+            return
+        }
+        set layout [$Graph cget -tracklayout]
+        if {$layout eq {scroll}} {
+            $Graph configure -tracklayout fit
+        }
+        try {
+            set heights {}
+            foreach track [dict keys $PendingHeights] {
+                lassign [$Graph track bbox $track] left top right bottom
+                set extent [expr {[$Graph cget -invertxy] ? $right - $left : $bottom - $top}]
+                if {$extent <= 0} {
+                    return
+                }
+                dict set heights $track $extent
+            }
+            dict for {track height} $heights {
+                $Graph track configure $track -height $height
+            }
+            set PendingHeights [dict create]
+        } finally {
+            if {$layout eq {scroll}} {
+                $Graph configure -tracklayout scroll
+            }
+        }
+        if {$layout eq {scroll}} {
+            my Notify <<PlotWindowHeightsInitialized>> {}
+        }
+    }
+    method TrackAppearance {track} {
+        # Read effective settings from RBC and distinguish explicit choices from inheritance.
+        #  track - Existing Cartesian track.
+        set result {}
+        foreach key {grid legend} {
+            dict set result $key [expr {[$Graph track $key $track cget -hide] ? {off} : {on}}]
+        }
+        foreach dimension {x y} {
+            dict set result grid$dimension [my axisName [$Graph track grid $track cget -map$dimension]]
+        }
+        dict set result legendposition [$Graph track legend $track cget -anchor]
+        dict for {key value} $result {
+            if {![dict exists $TrackOverrides $track $key]} {
+                set value auto
+            }
+            dict set result ${key}policy $value
+        }
+        return $result
+    }
+    method GridAxes {track dimension} {
+        # Return selectable axis names indexed by RBC ID in margin order.
+        #  track - Track owning the Y axes.
+        #  dimension - Shared x or local y.
+        if {$dimension eq {x}} {
+            set track {}
+        }
+        set axes [dict create]
+        foreach axis [dict keys [my PropertyAxes $dimension $track]] {
+            dict set axes $axis [my axisName $axis]
+        }
+        return $axes
+    }
+    method ConfigureTrack {track options} {
+        # Validate grid mappings before changing sizing or local appearance.
+        #  track - Existing track name.
+        #  options - Option and value pairs. Each auto value clears just its own pin.
+        if {$track ni [$Graph track order]} {
+            return -code error "Unknown track '$track'"
+        }
+        set flags [dict getdef $TrackOverrides $track {}]
+        set grid [dict create]
+        set legend [dict create]
+        set released {}
+        foreach key {grid legend gridx gridy legendposition} {
+            if {![dict exists $options -$key]} {
+                continue
+            }
+            set value [dict get $options -$key]
+            dict unset options -$key
+            if {$value eq {auto}} {
+                dict unset flags $key
+            } else {
+                dict set flags $key 1
+            }
+            switch $key {
+                grid {
+                    dict set grid -hide [expr {$value eq {auto} ? [$Graph grid cget -hide] : !$value}]
+                }
+                legend {
+                    dict set legend -hide [expr {$value eq {auto} ?\
+                                                         (![my configure -showplotlegend] ||\
+                                                                  ([my configure -tracklegendmode] eq {global})) :\
+                                                         !$value}]
+                }
+                legendposition {
+                    if {$value eq {auto}} {
+                        set value [my configure -tracklegendposition]
+                    } else {
+                        my ValidatePreference -tracklegendposition $value
+                    }
+                    dict set legend -anchor $value
+                }
+                gridx - gridy {
+                    set dimension [string index $key end]
+                    set axes [my GridAxes $track $dimension]
+                    if {$value eq {auto}} {
+                        set axis [lindex [dict keys $axes] 0]
+                    } else {
+                        set axis [my resolveAxis $value $track]
+                        if {![dict exists $axes $axis]} {
+                            return -code error "Invalid $key axis '$value' for '$track'"
+                        }
+                    }
+                    set old [$Graph track grid $track cget -map$dimension]
+                    if {($old ne $axis) && ([dict getdef $AxisSettings $old kind {}] eq {extra})} {
+                        dict set released $old 1
+                    }
+                    dict set grid -map$dimension $axis
+                }
+            }
+        }
+        if {[dict size $options]} {
+            $Graph track configure $track {*}$options
+        }
+        if {[dict size $grid]} {
+            # RBC snapshots the inherited grid on the first write, even for an axis-only edit.
+            $Graph track grid $track configure {*}$grid
+            dict set flags localgrid 1
+        }
+        if {[dict size $legend]} {
+            $Graph track legend $track configure {*}$legend
+        }
+        dict set TrackOverrides $track $flags
+        my ReleaseAxes $released
+        if {[dict exists $options -height]} {
+            dict unset PendingHeights $track
+        }
+    }
+    method ScrollTracks {operation amount args} {
+        # Clamp the thumb position before submitting the gesture. Tk reports fractions
+        # outside the trough when the pointer moves past either end during a drag.
+        #  operation - Scrollbar request, moveto or scroll.
+        #  amount - Absolute fraction or signed relative count.
+        #  args - Units or pages for a relative request.
+        if {$operation eq {moveto}} {
+            set amount [expr {max(0.0, min(1.0, $amount))}]
+        }
+        return [my Action TrackView $operation $amount {*}$args]
+    }
+    method TrackView {args} {
+        # Move the entire track viewport independently of axis navigation.
+        #  args - Optional moveto fraction or scroll count units/pages.
+        if {[llength $args]} {
+            $Graph track view {*}$args
+        }
+        return [$Graph track view]
+    }
+    method TrackAt {X Y} {
+        # Identify the track under a screen position, accounting for inverted axes.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #
+        # Returns: The sole track anywhere on the widget, or the track under the pointer.
+        set x [expr {$X - [winfo rootx $Graph]}]
+        set y [expr {$Y - [winfo rooty $Graph]}]
+        set order [$Graph track order]
+        if {([llength $order] == 1) && ($x >= 0) && ($x < [winfo width $Graph]) && ($y >= 0) &&\
+                    ($y < [winfo height $Graph])} {
+            return [lindex $order 0]
+        }
+        if {![$Graph inside $x $y]} {
+            return
+        }
+        return [$Graph track identify [expr {[$Graph cget -invertxy] ? $x : $y}]]
+    }
+    method dropTarget {X Y} {
+        # Resolve a graph destination for waveform insertion.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #
+        # A valid result can be expanded as the optional track argument to addTrace.
+        # Returns: A one-item list (empty track for polar and Smith plots), or an empty list for a rejected drop.
+        if {[my configure -type] ne {graph}} {
+            # Polar and Smith plots accept the entire widget, including the axes.
+            set x [expr {$X - [winfo rootx $Graph]}]
+            set y [expr {$Y - [winfo rooty $Graph]}]
+            if {($x >= 0) && ($x < [winfo width $Graph]) && ($y >= 0) && ($y < [winfo height $Graph])} {
+                return [list {}]
+            }
+            return
+        }
+        set track [my TrackAt $X $Y]
+        if {$track eq {}} {
+            return
+        }
+        return [list $track]
+    }
+    method PostTrackMenu {tracks axes menu X Y args} {
+        # Resolve the clicked track for inspection, insertion, removal and legend placement.
+        #  tracks - Tracks submenu pathname.
+        #  axes - Axes submenu pathname.
+        #  menu - Parent menu pathname.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #  args - Remaining arguments passed to the popup command.
+        set track [my TrackAt $X $Y]
+        # RBC resolves the current axis on motion. A scripted popup can be away from the pointer.
+        set x [expr {$X - [winfo rootx $Graph]}]
+        set y [expr {$Y - [winfo rooty $Graph]}]
+        set axis {}
+        if {![$Graph inside $x $y]} {
+            event generate $Graph <Motion> -x $x -y $y
+            set axis [$Graph axis get current]
+        }
+        my PopulateAxesMenu $axes $track $axis
+        $tracks delete 0 end
+        $tracks.add delete 0 end
+        $tracks.position delete 0 end
+        if {$track eq {}} {
+            $tracks add command -label {No track at pointer} -state disabled
+        } else {
+            if {[llength [$Graph track order]] > 1} {
+                $tracks add command -label $track -state disabled
+            }
+            set GraphMenu(localposition) [dict get [my TrackAppearance $track] legendpositionpolicy]
+            dict for {anchor label} [dict merge {auto {Follow graph}} [PlotPreferences legendAnchors]] {
+                $tracks.position add radiobutton -label $label -value $anchor\
+                        -variable [my varname GraphMenu](localposition)\
+                        -command [namespace code [list my Action ConfigureTrack $track [list -legendposition $anchor]]]
+            }
+            foreach side {before after} {
+                $tracks.add add command -label "[string totitle $side] $track"\
+                        -command [namespace code [list my Action addTrack $track $side]]
+            }
+        }
+        if {[$tracks index end] ne {none}} {
+            $tracks add separator
+        }
+        $tracks add command -label Properties... -state [expr {$track eq {} ? {disabled} : {normal}}]\
+                -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create track $track]]]
+        $tracks add cascade -label {Add track} -menu $tracks.add\
+                -state [expr {$track eq {} ? {disabled} : {normal}}]
+        $tracks add command -label {Remove track} -command [namespace code [list my Action removeTrack $track]]\
+                -state [expr {[my CanRemoveTrack $track] ? {normal} : {disabled}}]
+        $tracks add cascade -label {Legend position} -menu $tracks.position\
+                -state [expr {$track eq {} ? {disabled} : {normal}}]
+        ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
+    }
+    ### Axis property inspection
+    method PropertyAxes {dimension track} {
+        # List editable axes in menu order, including hidden slots.
+        #  dimension - Shared x or local y.
+        #  track - Y track on a Cartesian graph, otherwise empty.
+        # Returns: A dictionary mapping RBC IDs to margins.
+        set axes [dict create]
+        foreach side [my AxisSides $dimension] {
+            foreach axis [my MarginAxes $track $side] {
+                if {($dimension eq {x}) || [dict exists $AxisSettings $axis]} {
+                    dict set axes $axis $side
+                }
+            }
+        }
+        return $axes
+    }
+    method CheckEditableAxis {axis} {
+        # Require a shared X axis or a plot-owned Y axis, including hidden slots.
+        #  axis - Resolved RBC ID.
+        if {([my configure -type] ne {graph}) ||\
+                    (![dict exists $AxisSettings $axis] && ($axis ni [$Graph xaxis use]) &&\
+                             ($axis ni [$Graph x2axis use]))} {
+            return -code error "Axis '$axis' does not support property editing"
+        }
+    }
+    method AxisSerial {axis} {
+        # Distinguish successive managed axes with the same RBC name.
+        #  axis - Resolved RBC ID.
+        return [dict getdef $AxisSettings $axis serial 0]
+    }
+    method AxisFollowsName {axis} {
+        # Report whether a title follows subsequent public renames.
+        #  axis - Managed axis ID.
+        return [dict get $AxisSettings $axis follow]
+    }
+    method ResetAxis {axis} {
+        # Restore the editable RBC defaults and release appearance protection on automatic axes.
+        #  axis - Resolved RBC ID. Placement determines the visibility of unused secondary slots.
+        my CheckEditableAxis $axis
+        set options [dict create min {} max {} logscale false stepsize 0]
+        foreach key {descending loose showticks subdivisions rotate ticklength linewidth titlealternate} {
+            dict set options $key [lindex [$Graph axis configure $axis -$key] 3]
+        }
+        set managed [dict exists $AxisSettings $axis]
+        if {$managed} {
+            set settings [dict get $AxisSettings $axis]
+            set title [dict getdef $settings name {}]
+            if {[dict get $settings key] eq {phase}} {
+                append title " (°)"
+            }
+            set hidden [expr {([dict get $settings kind] eq {default}) && ([dict get $settings key] eq {}) &&\
+                                      ([dict get [my axisOwnership $axis] side] in {right top}) &&\
+                                      [my AxisVacant $axis]}]
+        } else {
+            set title {}
+            set hidden [expr {$axis in [$Graph x2axis use]}]
+        }
+        my ConfigureAxis $axis [dict merge $options [dict create title $title hide $hidden]]
+        if {$managed} {
+            dict set AxisSettings $axis follow true
+            dict set AxisSettings $axis edited false
+        }
+        return
+    }
+    method ConfigureAxis {axis options} {
+        # Apply appearance options and a single undoable range change as one command.
+        #  axis - Resolved RBC axis ID.
+        #  options - Parsed editable fields without leading dashes.
+        my CheckEditableAxis $axis
+        if {![dict size $options]} {
+            return -code error {Supply at least one axis option}
+        }
+        set managed [dict exists $AxisSettings $axis]
+        if {[dict exists $options followname]} {
+            if {!$managed || [dict exists $options title]} {
+                return -code error {Use -followname only on a managed axis and separately from -title}
+            }
+            set follow [dict get $options followname]
+            dict unset options followname
+            if {$follow} {
+                dict set options title [my axisName $axis]
+            }
+        } elseif {$managed && [dict exists $options title]} {
+            set follow false
+        }
+        foreach key {stepsize subdivisions linewidth} {
+            if {[dict exists $options $key] && ([dict get $options $key] < 0)} {
+                return -code error "Expected a nonnegative value for -$key"
+            }
+        }
+        foreach key {stepsize rotate} {
+            if {[dict exists $options $key] && !isfinite([dict get $options $key])} {
+                return -code error "Expected a finite number for -$key"
+            }
+        }
+        set style [dict create]
+        set before [dict create]
+        set view [dict create]
+        dict for {key value} $options {
+            if {$key in {min max logscale}} {
+                dict set view -$key $value
+            } else {
+                dict set before -$key [$Graph axis cget $axis -$key]
+                dict set style -$key $value
+            }
+        }
+        if {[dict size $style]} {
+            $Graph axis configure $axis {*}$style
+        }
+        try {
+            if {[dict size $view]} {
+                $Graphtoolbar view set [dict create $axis $view]
+            }
+        } on error {message options} {
+            if {[dict size $before]} {
+                $Graph axis configure $axis {*}$before
+            }
+            return -options $options $message
+        }
+        if {$managed && [info exists follow]} {
+            dict set AxisSettings $axis follow $follow
+            dict set AxisSettings $axis title [$Graph axis cget $axis -title]
+        }
+        if {$managed && ([dict size $style] || [info exists follow])} {
+            dict set AxisSettings $axis edited true
+        }
+        return
+    }
+
+    ### Public axis names
+    method axisName {axis} {
+        # Return the local public name, falling back to the RBC ID for an unnamed slot.
+        #  axis - RBC axis ID.
+        return [dict getdef $AxisSettings $axis name $axis]
+    }
+    method AxisDisplayName {graph axis} {
+        # Resolve an autoscale menu label at post time.
+        #  graph - Graph supplied by graphtoolbar.
+        #  axis - RBC axis ID.
+        return [my axisName $axis]
+    }
+    method AxisScope {track} {
+        # List candidate IDs in this plot or the requested track and its shared X margins.
+        #  track - Track name or empty for the entire graph.
+        if {$track eq {}} {
+            set axes [$Graph axis names]
+            if {[my configure -type] eq {graph}} {
+                # Native graph-wide Y axes do not belong to any waveform track.
+                return [lsearch -all -inline -not -regexp $axes {^y2?$}]
+            }
+            return $axes
+        }
+        if {([my configure -type] ne {graph}) || ($track ni [$Graph track order])} {
+            return -code error "Unknown track '$track'"
+        }
+        return [concat [$Graph xaxis use] [$Graph x2axis use] [my MarginAxes $track left] [my MarginAxes $track right]]
+    }
+    method axisReferences {{track {}} {dimension {}}} {
+        # Build a lossless mapping from RBC IDs to public references.
+        #  track - Optional track scope. Across tracks, repeated names fall back to IDs.
+        #  dimension - Optional x or y filter for the Axis properties lists.
+        set ids [my AxisScope $track]
+        if {$dimension ne {}} {
+            if {[my configure -type] ne {graph}} {
+                error {Axis properties require a Cartesian graph}
+            }
+            if {$dimension eq {x}} {
+                set ids [dict keys [my PropertyAxes x {}]]
+            } elseif {$track eq {}} {
+                set ids [list]
+                foreach id [$Graph track order] {
+                    lappend ids {*}[dict keys [my PropertyAxes y $id]]
+                }
+            } else {
+                set ids [dict keys [my PropertyAxes y $track]]
+            }
+        }
+        set counts [dict create]
+        foreach id $ids {
+            dict incr counts [my axisName $id]
+        }
+        set refs {}
+        foreach id $ids {
+            set name [my axisName $id]
+            if {[dict get $counts $name] > 1} {
+                set name $id
+            }
+            dict set refs $id $name
+        }
+        return $refs
+    }
+    method resolveAxis {name {track {}}} {
+        # Resolve a local name or literal RBC ID, rejecting ambiguous names.
+        #  name - Public reference.
+        #  track - Optional track scope.
+        set ids [my AxisScope $track]
+        if {$name in $ids} {
+            return $name
+        }
+        set found {}
+        foreach id $ids {
+            if {[my axisName $id] eq $name} {
+                if {$found ne {}} {
+                    return -code error "Ambiguous axis '$name': specify -track or use an axis ID"
+                }
+                set found $id
+            }
+        }
+        if {$found eq {}} {
+            return -code error "Unknown axis '$name'"
+        }
+        return $found
+    }
+    method AxisReserved {name} {
+        # Reserve native IDs and generated ID families including future allocations.
+        #  name - Proposed public name.
+        return [expr {($name eq {auto}) || ($name in [$Graph axis names]) ||\
+                              [regexp {^[xy](Auto|Right|Extra|Manual)[0-9]+$} $name]}]
+    }
+    method AxisNames {track} {
+        # Include repeated track-local names when reserving a graph-wide X name.
+        #  track - Empty for a graph-wide lookup or the owning Y track.
+        return [lmap id [my AxisScope $track] {my axisName $id}]
+    }
+    method CheckAxisName {name track} {
+        # Validate a new name before allocating or changing an axis.
+        #  name - Proposed public name.
+        #  track - Destination track or empty for a shared X axis.
+        if {([string trim $name] eq {}) || [my AxisReserved $name]} {
+            return -code error "Empty or reserved axis name '$name'"
+        }
+        if {$name in [my AxisNames $track]} {
+            return -code error "Axis '$name' already exists"
+        }
+    }
+    method SuggestedAxisName {track base} {
+        # Generate a unique local name without claiming an existing manual name.
+        #  track - Destination track or empty for a shared X axis.
+        #  base - Quantity label or empty for a numbered manual axis.
+        set names [my AxisNames $track]
+        if {$base eq {}} {
+            return [NameGenerator nextName $names {Axis }]
+        }
+        if {($base in $names) || [my AxisReserved $base]} {
+            return [NameGenerator nextName $names "$base "]
+        }
+        return $base
+    }
+    method renameAxis {axis name} {
+        # Change a managed axis name, preserving explicit titles and automatic routing.
+        #  axis - RBC ID.
+        #  name - New local name.
+        # Returns: The public name.
+        if {![dict exists $AxisSettings $axis]} {
+            return -code error "Cannot rename unmanaged axis '$axis'"
+        }
+        set old [my axisName $axis]
+        if {$old eq $name} {
+            return $name
+        }
+        set placement [my axisOwnership $axis]
+        if {[dict get $placement side] eq {}} {
+            return -code error "Cannot rename detached axis '$axis'"
+        }
+        set track [dict get $placement track]
+        my CheckAxisName $name $track
+        set settings [dict get $AxisSettings $axis]
+        if {[dict get $settings follow] && ([$Graph axis cget $axis -title] eq [dict get $settings title])} {
+            $Graph axis configure $axis -title $name
+            dict set AxisSettings $axis title $name
+        }
+        dict set AxisSettings $axis name $name
+        dict set AxisSettings $axis edited true
+        my Notify <<PlotWindowAxisRenamed>> [dict create axis $axis track $track old $old name $name]
+        return $name
+    }
+    method namedView {state} {
+        # Translate an RBC view snapshot to unambiguous graph-wide references.
+        #  state - Dictionary keyed by RBC IDs.
+        set refs [my axisReferences]
+        set result [dict create]
+        dict for {id settings} $state {
+            dict set result [dict get $refs $id] $settings
+        }
+        return $result
+    }
+
+    ### Manual X and Y axes
+    method AxisLabel {axis side} {
+        # Build a common label for assignment and removal menus.
+        #  axis - RBC axis name.
+        #  side - Bottom, top, left or right margin.
+        set name [my axisName $axis]
+        set label "[string totitle $side] · $name"
+        set title [$Graph axis cget $axis -title]
+        if {($title ne {}) && ($title ne $name)} {
+            append label " ($title)"
+        }
+        return $label
+    }
+    method PopulateAxesMenu {menu track axis} {
+        # Rebuild the Axes cascade for this popup, retaining the normal X and Y submenus.
+        #  menu - Axes submenu.
+        #  track - Track at the popup position, if any.
+        #  axis - RBC axis under the pointer, or empty.
+        $menu delete 0 end
+        set placement [my axisOwnership $axis]
+        set side [dict get $placement side]
+        if {$side eq {}} {
+            $menu add cascade -label {X axes} -menu $menu.x
+            $menu add cascade -label {Y axes} -menu $menu.y
+            my PopulateAxes $menu.y $track y
+            return
+        }
+        # A Y margin can lie outside the track's plot rectangle.
+        set owner [dict get $placement track]
+        $menu add command -label [my AxisLabel $axis $side] -state disabled
+        $menu add separator
+        $menu add command -label {Axis properties}\
+                -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
+        $menu add command -label Autoscale -command [namespace code [list my Action AutoscaleAxis $axis]]
+        $menu add command -label {Rename axis} -command [namespace code [list my Action EditAxisName $axis]]
+        $menu add command -label {Remove axis} -state [expr {[my CanRemoveAxis $axis $owner] ? {normal} : {disabled}}]\
+                -command [namespace code [list my Action removeAxis $axis]]
+    }
+    method PopulateAxes {menu track dimension} {
+        # Offer additions on either side and list the local axes with removal restrictions.
+        #  menu - Graph toolbar submenu.
+        #  track - Clicked track, empty for X or outside multiple tracks.
+        #  dimension - Shared X or local Y margins.
+        $menu delete 0 end
+        $menu.properties delete 0 end
+        $menu.remove delete 0 end
+        $menu.rename delete 0 end
+        if {$dimension eq {y}} {
+            if {$track eq {}} {
+                $menu add command -label {No track at pointer} -state disabled
+                return
+            }
+            if {[llength [$Graph track order]] > 1} {
+                $menu add command -label $track -state disabled
+                $menu add separator
+            }
+        }
+        dict for {axis side} [my PropertyAxes $dimension $track] {
+            $menu.properties add command -label [my AxisLabel $axis $side]\
+                    -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
+        }
+        $menu add cascade -label {Axis properties} -menu $menu.properties
+        $menu add separator
+        set state disabled
+        foreach side [my AxisSides $dimension] {
+            $menu add command -label "Add $side axis" -command [namespace code [list my Action addAxis $side $track]]
+            foreach axis [my MarginAxes $track $side] {
+                if {[dict exists $AxisSettings $axis]} {
+                    $menu.rename add command -label [my AxisLabel $axis $side]\
+                            -command [namespace code [list my Action EditAxisName $axis]]
+                }
+                set enabled [my CanRemoveAxis $axis $track]
+                if {$enabled} {
+                    set state normal
+                }
+                $menu.remove add command -label [my AxisLabel $axis $side]\
+                        -state [expr {$enabled ? {normal} : {disabled}}]\
+                        -command [namespace code [list my Action removeAxis $axis]]
+            }
+        }
+        $menu add cascade -label {Rename axis} -menu $menu.rename
+        $menu add cascade -label {Remove axis} -menu $menu.remove -state $state
+    }
+    method AutoscaleAxis {axis} {
+        # Fit one axis in a standalone plot without a session action handler.
+        #  axis - Graph-local RBC ID.
+        return [$Graphtoolbar view autoscale -axes [list $axis]]
+    }
+    method EditAxisName {axis} {
+        # Present the current name for validation and commit through the same method as the console.
+        #  axis - ID selected in either axes menu.
+        if {![dict exists $AxisSettings $axis]} {
+            return -code error "Cannot rename unmanaged axis '$axis'"
+        }
+        set spec [dict create type entry title {Rename axis} label {Axis name} initial [my axisName $axis]]
+        set dialog [ModalDialog $Path.renameAxis -spec $spec\
+                            -applycommand [namespace code [list my Action renameAxis $axis]]]
+        $dialog show
+    }
+    method AppendAxis {track side kind title} {
+        # Attach an extra or manual axis and discard the new resource if attachment fails.
+        #  track - Local track or empty for shared X axes.
+        #  side - Bottom, top, left or right margin.
+        #  kind - Extra or manual ownership.
+        #  title - Initial display title.
+        set axes [my MarginAxes $track $side]
+        set prefix [expr {$side in {bottom top} ? {x} : {y}}]
+        append prefix [expr {$kind eq {manual} ? {Manual} : {Extra}}]
+        set axis [my NewAxis $side $prefix $kind]
+        try {
+            $Graph axis configure $axis -title $title
+            my MarginAxes $track $side [linsert $axes end $axis]
+        } on error {message options} {
+            $Graph axis delete $axis
+            dict unset AxisSettings $axis
+            return -options $options $message
+        }
+        return $axis
+    }
+    method addAxis {side {track {}} args} {
+        # Append an axis reserved for explicit waveform assignments.
+        #  side - X uses bottom or top. Y uses left or right.
+        #  track - Y track name. Defaults to the first track for a Cartesian graph.
+        #  args - Optional display title and public name, in that order.
+        # Returns: The graph-local RBC axis ID.
+        if {[llength $args] > 2} {
+            return -code error {Expected optional title and name}
+        }
+        set options [dict create]
+        if {[llength $args]} {
+            dict set options title [lindex $args 0]
+        }
+        if {[llength $args] == 2} {
+            dict set options name [lindex $args 1]
+        }
+        return [my CreateManualAxis $side $track $options]
+    }
+    method CreateManualAxis {side track options} {
+        # Validate ownership and distinguish an omitted title from an explicitly blank one.
+        #  side - Bottom, top, left or right margin.
+        #  track - Track name or empty for the default destination.
+        #  options - Optional name and title fields.
+        if {$side ni {bottom top left right}} {
+            return -code error {Expected bottom, top, left or right}
+        }
+        if {$side in {bottom top}} {
+            if {($track ne {}) || ([my configure -type] ne {graph})} {
+                return -code error {X axes require a Cartesian plot without a track qualifier}
+            }
+        } elseif {[my configure -type] eq {graph}} {
+            if {$track eq {}} {
+                set track [lindex [$Graph track order] 0]
+            }
+            if {$track ni [$Graph track order]} {
+                return -code error "Unknown track '$track'"
+            }
+        } else {
+            return -code error {Axes require a Cartesian graph}
+        }
+        if {[dict exists $options name]} {
+            set name [dict get $options name]
+            my CheckAxisName $name $track
+        } else {
+            set name [my SuggestedAxisName $track {}]
+        }
+        set title [dict getdef $options title $name]
+        set axis [my AppendAxis $track $side manual $title]
+        set follow [expr {![dict exists $options title]}]
+        dict set AxisSettings $axis name $name
+        dict set AxisSettings $axis title $title
+        dict set AxisSettings $axis follow $follow
+        my Notify <<PlotWindowAxisAdded>> [dict create axis $axis side $side track $track title $title\
+                                                   name $name follow $follow]
+        return $axis
+    }
+    method GridUsesAxis {axis track} {
+        # Check the grid mapping even when the grid is hidden.
+        #  axis - RBC axis name.
+        #  track - Owning track or empty for shared X axes.
+        if {$track eq {}} {
+            if {([$Graph grid cget -mapx] eq $axis) || ([$Graph grid cget -mapy] eq $axis)} {
+                return true
+            }
+            foreach id [$Graph track order] {
+                if {[$Graph track grid $id cget -mapx] eq $axis} {
+                    return true
+                }
+            }
+            return false
+        }
+        return [expr {[$Graph track grid $track cget -mapy] eq $axis}]
+    }
+    method CanRemoveAxis {axis track} {
+        # Protect default slots, unmanaged axes and axes used by waveforms, markers or grids.
+        #  axis - Candidate axis name.
+        #  track - Current track or empty for shared X axes.
+        if {([dict getdef $AxisSettings $axis kind {}] ni {manual extra}) || ![my AxisVacant $axis]} {
+            return false
+        }
+        foreach marker [$Graph marker names] {
+            if {([$Graph marker cget $marker -mapx] eq $axis) || ([$Graph marker cget $marker -mapy] eq $axis)} {
+                return false
+            }
+        }
+        return [expr {![my GridUsesAxis $axis $track]}]
+    }
+    method DetachAxis {axis track side} {
+        # Detach an unused axis before asking RBC to delete it. Restore margin order on failure.
+        #  axis - Registered axis name.
+        #  track - Current track or empty for shared X axes.
+        #  side - Current margin.
+        set axes [my MarginAxes $track $side]
+        my MarginAxes $track $side [lsearch -all -inline -not -exact $axes $axis]
+        try {
+            $Graph axis delete $axis
+        } on error {message options} {
+            my MarginAxes $track $side $axes
+            return -options $options $message
+        }
+        dict unset AxisSettings $axis
+    }
+    method removeAxis {axis} {
+        # Delete an unused additional axis after rechecking its references.
+        #  axis - Graph-local name of a manual axis or an unused extra axis.
+        set placement [my axisOwnership $axis]
+        set track [dict get $placement track]
+        set side [dict get $placement side]
+        if {($side eq {}) || ![my CanRemoveAxis $axis $track]} {
+            return -code error "Cannot remove axis '$axis': unknown, protected or in use"
+        }
+        set data [dict create axis $axis name [my axisName $axis] track $track]
+        my DetachAxis $axis $track $side
+        my Notify <<PlotWindowAxisRemoved>> $data
+        return
+    }
+
+    ### Automatic X and Y axes
+    method AxisKey {trace dimension} {
+        # Classify an effective coordinate independently of its name, origin and legend format.
+        #  trace - Trace supplying the samples after projection.
+        #  dimension - X shares real with the base quantity. Y distinguishes real.
+        # Returns: A list containing the normalized quantity and optional component.
+        set quantity [string tolower [string trim [$trace configure -type]]]
+        if {$quantity eq {}} {
+            set quantity unknown
+        }
+        set representation [$trace configure -representation]
+        if {($dimension eq {x}) && ($representation eq {real})} {
+            return [list $quantity]
+        }
+        switch -- $representation {
+            ph {
+                if {[$trace configure -phaseunits] eq {radians}} {
+                    return {phase radians}
+                }
+                return phase
+            }
+            real -
+            imag -
+            db {
+                return [list $quantity $representation]
+            }
+            default {
+                return [list $quantity]
+            }
+        }
+    }
+    method AxisBaseName {key} {
+        # Suggest a public name once, when an automatic axis receives its first waveform.
+        #  key - Quantity and optional component from AxisKey.
+        lassign $key quantity component
+        set title [string totitle $quantity]
+        if {$component ne {}} {
+            set suffix [dict get {real Real imag Imaginary db dB radians rad} $component]
+            return "$title ($suffix)"
+        }
+        if {$quantity eq {unknown}} {
+            return
+        }
+        return $title
+    }
+    method RegisterAxis {axis kind} {
+        # Register only axes allocated by this window. RBC owns the waveform assignments.
+        #  axis - Stable RBC name.
+        #  kind - Ownership policy, default, extra or manual.
+        # The graphtoolbar's -interactive preset enables only x and y at construction.
+        $Graphtoolbar setAxisActiveScale [list $axis]
+        dict set AxisSettings $axis [dict create kind $kind key {} title {} follow true\
+                                             edited false serial [incr AxisSerial]]
+    }
+    method NewAxis {side prefix kind} {
+        # Create a themed axis before attaching it to a margin or track.
+        #  side - Initial margin, used only to hide the default right axis.
+        #  prefix - Prefix for generated names within this graph.
+        #  kind - Ownership policy, default, extra or manual.
+        set axis [NameGenerator nextName [$Graph axis names] $prefix]
+        $Graph axis create $axis -title {} -hide [expr {($kind eq {default}) && ($side eq {right})}]\
+                -color [$Graph axis cget x -color] -titlecolor [$Graph axis cget x -titlecolor]\
+                -limitscolor [$Graph axis cget x -limitscolor]
+        try {
+            my RegisterAxis $axis $kind
+        } on error {message options} {
+            $Graph axis delete $axis
+            return -options $options $message
+        }
+        return $axis
+    }
+    method AxisSides {dimension} {
+        # Return the preferred and secondary margins for dimension x or y.
+        #  dimension - Coordinate being mapped.
+        return [dict get {x {bottom top} y {left right}} $dimension]
+    }
+    method MarginAxes {track side args} {
+        # Read or replace one ordered margin without disturbing its opposite.
+        #  track - Local track or empty for shared X axes.
+        #  side - Bottom, top, left or right margin.
+        #  args - Optional replacement list of axis IDs.
+        if {$track eq {}} {
+            set command [dict get {bottom xaxis top x2axis} $side]
+            return [$Graph $command use {*}$args]
+        }
+        set option [expr {$side eq {left} ? {-yaxes} : {-y2axes}}]
+        if {[llength $args]} {
+            return [$Graph track configure $track $option {*}$args]
+        }
+        return [$Graph track cget $track $option]
+    }
+    method AllocateAxis {trace track dimension} {
+        # Reuse the matching default, claim a vacant slot or extend the less populated margin.
+        #  trace - Trace supplying the quantity and representation.
+        #  track - Target track or empty for shared X axes.
+        #  dimension - Coordinate x or y.
+        # Returns: A graph-local axis ID.
+        if {$dimension eq {x}} {
+            set track {}
+        }
+        lassign [my AxisSides $dimension] primary secondary
+        set key [my AxisKey $trace $dimension]
+        set available {}
+        foreach side [list $primary $secondary] {
+            set axes($side) [my MarginAxes $track $side]
+            foreach axis $axes($side) {
+                if {[dict getdef $AxisSettings $axis kind {}] ni {default extra}} {
+                    continue
+                }
+                set assigned [dict get $AxisSettings $axis key]
+                if {$assigned eq $key} {
+                    return $axis
+                }
+                if {($assigned eq {}) && ($available eq {}) && [my AxisUnmodified $axis] && [my AxisVacant $axis]} {
+                    set available $axis
+                }
+            }
+        }
+        set axis $available
+        set name [my AxisBaseName $key]
+        if {$name ne {}} {
+            set name [my SuggestedAxisName $track $name]
+        }
+        set title $name
+        if {$key eq {phase}} {
+            append title " (°)"
+        }
+        if {$axis eq {}} {
+            set side [expr {[llength $axes($primary)] <= [llength $axes($secondary)] ? $primary : $secondary}]
+            set axis [my AppendAxis $track $side extra $title]
+        } else {
+            $Graph axis configure $axis -title $title -hide false
+        }
+        if {$name ne {}} {
+            dict set AxisSettings $axis name $name
+        }
+        dict set AxisSettings $axis key $key
+        dict set AxisSettings $axis title $title
+        return $axis
+    }
+    method AxisVacant {axis} {
+        # An unassigned default slot may already contain manually mapped waveforms.
+        #  axis - Candidate automatic axis.
+        foreach waveform [$Graph element names] {
+            if {([$Graph element cget $waveform -mapx] eq $axis) || ([$Graph element cget $waveform -mapy] eq $axis)} {
+                return false
+            }
+        }
+        return true
+    }
+    method AxisUnmodified {axis} {
+        # Protect appearance edits, a customized title, fixed bounds or log scale from automatic reuse.
+        #  axis - Registered axis ID.
+        return [expr {![dict get $AxisSettings $axis edited] &&\
+                              ([$Graph axis cget $axis -title] eq [dict get $AxisSettings $axis title]) &&\
+                              ([$Graph axis cget $axis -min] eq {}) && ([$Graph axis cget $axis -max] eq {}) &&\
+                              ![$Graph axis cget $axis -logscale]}]
+    }
+    method ReleaseAxes {candidates} {
+        # Recycle empty default slots and detach unused extra axes before deleting them.
+        #  candidates - Dictionary keyed by axes affected by waveform deletion or failed insertion.
+        if {![dict size $candidates]} {
+            return
+        }
+        foreach waveform [$Graph element names] {
+            dict unset candidates [$Graph element cget $waveform -mapx]
+            dict unset candidates [$Graph element cget $waveform -mapy]
+        }
+        foreach marker [$Graph marker names] {
+            dict unset candidates [$Graph marker cget $marker -mapx]
+            dict unset candidates [$Graph marker cget $marker -mapy]
+        }
+        foreach axis [dict keys $candidates] {
+            if {([dict getdef $AxisSettings $axis kind {}] ni {default extra}) || ![my AxisUnmodified $axis]} {
+                continue
+            }
+            set placement [my axisOwnership $axis]
+            set side [dict get $placement side]
+            if {$side eq {}} {
+                continue
+            }
+            set track [dict get $placement track]
+            if {[dict get $placement kind] eq {default}} {
+                $Graph axis configure $axis -title {} -hide [expr {$side in {right top}}]
+                dict unset AxisSettings $axis name
+                dict set AxisSettings $axis key {}
+                dict set AxisSettings $axis title {}
+            } elseif {![my GridUsesAxis $axis $track]} {
+                my DetachAxis $axis $track $side
+            }
+        }
+    }
+    method DeleteOwnedAxes {axes} {
+        # Delete only application-owned axes after RBC has detached them.
+        #  axes - IDs captured before track deletion or during partial construction.
+        foreach axis $axes {
+            if {[dict exists $AxisSettings $axis]} {
+                $Graph axis delete $axis
+                dict unset AxisSettings $axis
+            }
+        }
+    }
+    method axisOwnership {axis} {
+        # Combine the application lifetime policy with current RBC margin membership.
+        #  axis - Graph-local RBC ID.
+        # Returns: A dictionary with kind, side and track. Unmanaged and detached axes have
+        # empty placement fields. Shared X axes have an empty track.
+        set kind [dict getdef $AxisSettings $axis kind unmanaged]
+        if {$kind ne {unmanaged}} {
+            foreach side {bottom top} {
+                if {$axis in [my MarginAxes {} $side]} {
+                    return [dict create track {} side $side kind $kind]
+                }
+            }
+            foreach track [$Graph track order] {
+                foreach side {left right} {
+                    if {$axis in [my MarginAxes $track $side]} {
+                        return [dict create track $track side $side kind $kind]
+                    }
+                }
+            }
+        }
+        return [dict create kind $kind side {} track {}]
+    }
+    method axisKey {axis} {
+        # Query the automatic mapping for a single RBC axis without examining its title.
+        #  axis - Axis name.
+        # Returns: The assigned key or an empty list for unassigned or unmanaged axes.
+        return [dict getdef $AxisSettings $axis key {}]
+    }
+
+    method addTrack {{anchor {}} {side after}} {
+        # Create a track with two generated Y axes and optionally insert it beside another track.
+        #  anchor - Existing track name or an empty string to append.
+        #  side - Position relative to the anchor, either `before` or `after`.
+        #
+        # On failure the newly created track and axes are removed. Later additions use the graph's current legend
+        # settings.
+        #
+        # Returns: The new track name or an empty string for a stale anchor.
+        if {[my configure -type] ne {graph}} {
+            return -code error {Tracks require a graph}
+        }
+        if {$side ni {before after}} {
+            return -code error {Expected before or after}
+        }
+        set order [$Graph track order]
+        if {($anchor ne {}) && ($anchor ni $order)} {
+            return
+        }
+        my CancelMove
+        set track [NameGenerator nextName $order track]
+        set created [list]
+        try {
+            set left [my NewAxis left yAuto default]
+            lappend created $left
+            set right [my NewAxis right yRight default]
+            lappend created $right
+            $Graph track create $track -yaxes [list $left] -y2axes [list $right]
+            my StyleTrackLegend $track
+            $Graph track legend $track configure -anchor [my configure -tracklegendposition] -hide\
+                    [expr {![my configure -showplotlegend] || ([my configure -tracklegendmode] eq {global})}]
+            if {$anchor ne {}} {
+                set index [lsearch -exact $order $anchor]
+                if {$side eq {after}} {
+                    incr index
+                }
+                $Graph track order [linsert $order $index $track]
+            }
+        } on error {message options} {
+            if {[$Graph track exists $track]} {
+                $Graph track delete $track
+            }
+            my DeleteOwnedAxes $created
+            return -options $options $message
+        }
+        if {$Initialized} {
+            my Notify <<PlotWindowTrackAdded>> [dict create track $track anchor $anchor side $side]
+        }
+        return $track
+    }
+    method CanRemoveTrack {track} {
+        # Check whether the requested track can be removed safely.
+        #  track - Track name within the graph.
+        #
+        # Returns: True for an existing track with no attached markers when another track would remain.
+        if {[my configure -type] ne {graph}} {
+            return 0
+        }
+        set order [$Graph track order]
+        if {([llength $order] < 2) || ($track ni $order)} {
+            return 0
+        }
+        foreach marker [$Graph marker names] {
+            if {[$Graph marker cget $marker -track] eq $track} {
+                return 0
+            }
+        }
+        return 1
+    }
+    method removeTrack {track} {
+        # Remove an eligible track, its plotted waveforms and all its generated Y axes.
+        #  track - Track name within the graph.
+        #
+        # Source vectors survive removal. A missing, protected or last track is left in place.
+        if {![my CanRemoveTrack $track]} {
+            return
+        }
+        my CancelMove
+        set waveforms [list]
+        foreach waveform [$Graph element names] {
+            if {[$Graph element cget $waveform -track] eq $track} {
+                lappend waveforms $waveform
+            }
+        }
+        my DeleteWaveforms $waveforms
+        set axes [concat [my MarginAxes $track left] [my MarginAxes $track right]]
+        set gridX [$Graph track grid $track cget -mapx]
+        $Graph track delete $track
+        dict unset PendingHeights $track
+        dict unset TrackOverrides $track
+        my DeleteOwnedAxes $axes
+        if {[dict getdef $AxisSettings $gridX kind {}] eq {extra}} {
+            my ReleaseAxes [dict create $gridX 1]
+        }
+        my Notify <<PlotWindowTrackRemoved>> [dict create track $track]
+    }
+
+    ### Waveform operations
+    method CreateWaveformMenu {} {
+        # Build the waveform context menu and record the requirements for each action.
+        classvariable WaveformActions
+        set menu [$Graphtoolbar addContextMenu {Selected waveforms}]
+        $menu add command -label {No waveforms selected} -state disabled
+        set titleIndex [$menu index end]
+        $menu add separator
+        set requirements [dict create]
+        foreach action $WaveformActions {
+            lassign $action label method number graphtype
+            if {$label eq {separator}} {
+                $menu add separator
+                continue
+            }
+            if {$method in {ChangeWaveformsXAxis ChangeWaveformsYAxis ShowHidden MoveWaveformsToTrack}} {
+                set child $menu.[dict get {MoveWaveformsToTrack move ShowHidden hidden\
+                                                   ChangeWaveformsXAxis xaxis ChangeWaveformsYAxis yaxis} $method]
+                menu $child -tearoff 0
+                $menu add cascade -label $label -state disabled -menu $child
+            } else {
+                $menu add command -label $label -state disabled -command [namespace code [list my $method]]
+            }
+            dict set requirements [$menu index end] [list $number $graphtype $method]
+        }
+        $menu configure -postcommand [namespace code [list my PostWaveformMenu $menu $titleIndex $requirements]]
+        return $menu
+    }
+    method PostWaveformMenu {menu titleIndex requirements} {
+        # Refresh the selection label and enable actions by graph type and selection count.
+        #  menu - Parent menu pathname.
+        #  titleIndex - Index of the selection summary entry.
+        #  requirements - Dictionary mapping menu indices to count rules, supported graph types and action methods.
+        set legend [my legendState]
+        set selected [dict get $legend selection]
+        set count [llength $selected]
+        switch $count {
+            0 {
+                set title {No waveforms selected}
+            }
+            1 {
+                set title [$Graphtoolbar graph element cget [lindex $selected 0] -label]
+            }
+            default {
+                set title "$count waveforms selected"
+            }
+        }
+        $menu entryconfigure $titleIndex -label $title
+        dict for {index requirement} $requirements {
+            lassign $requirement number graphtype method
+            if {$method in {MoveWaveformsToPlot ExportWaveforms}} {
+                # Reserved entries have no action yet.
+                set enabled false
+            } elseif {[my configure -type] in $graphtype} {
+                if {[string index $number end] eq {+}} {
+                    set enabled [expr {$count >= [string range $number 0 end-1]}]
+                } else {
+                    set enabled [expr {$count == $number}]
+                }
+            } else {
+                set enabled 0
+            }
+            if {$enabled && $method in {ChangeWaveformsXAxis ChangeWaveformsYAxis}} {
+                set dimension [expr {$method eq {ChangeWaveformsXAxis} ? {x} : {y}}]
+                set enabled [my PopulateAxisMenu $menu.${dimension}axis $selected $dimension]
+            } elseif {$enabled && $method eq {MoveWaveformsToTrack}} {
+                set enabled [my PopulateMoveMenu $menu.move $selected]
+            } elseif {$enabled && $method eq {ShowHidden}} {
+                set enabled [my PopulateHiddenMenu $menu.hidden [dict get $legend hidden]]
+            }
+            $menu entryconfigure $index -state [expr {$enabled ? {normal} : {disabled}}]
+        }
+    }
+    method CoordinatePolicy {waveform field} {
+        # Read one polar or Smith override without duplicating RBC settings.
+        #  waveform - Graph-local waveform name.
+        #  field - Real pair coordinates, angle units, complex Smith quantity or reference impedance.
+        # Returns: Empty for unsupported inputs, auto or the explicit setting.
+        set type [my configure -type]
+        if {($type ni {polar smith}) || (($type ne {smith}) && ($field in {cdataformat z0})) ||\
+                    (($field eq {cdataformat}) && ([$Graph element cget $waveform -cdata] eq {})) ||\
+                    (($field eq {datacoordinates}) && ([$Graph element cget $waveform -cdata] ne {}))} {
+            return {}
+        }
+        if {$field in [dict getdef $WaveformOverrides $waveform {}]} {
+            return [$Graph element cget $waveform -$field]
+        }
+        return auto
+    }
+    method WaveformProperties {waveform} {
+        # Read current rendering values from RBC and combine them with local editing policies.
+        #  waveform - Existing waveform name.
+        #
+        # Returns: Inspector fields for this waveform and its normal automatic pen.
+        set fields [dict getdef $WaveformOverrides $waveform {}]
+        set result [dict create followlabel [expr {{label} ni $fields}]]
+        foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy\
+                                     z0 z0policy} {
+            set policy [my CoordinatePolicy $waveform $field]
+            if {$policy ne {}} {
+                dict set result $key $policy
+                dict set result $field [$Graph element cget $waveform -$field]
+            }
+        }
+        set pen [$Graph element cget $waveform -pen]
+        if {[regexp {^auto[1-9][0-9]*$} $pen]} {
+            foreach key {color linewidth dashes symbol pixels outline fill} {
+                dict set result $key [$Graph pen cget $pen -$key]
+            }
+            dict set result overrides [lsearch -all -inline -not -exact $fields label]
+        }
+        return $result
+    }
+    method ValidatePenField {key value} {
+        # Validate a manual pen field before changing any RBC settings.
+        #  key - Pen option without the leading dash.
+        #  value - Proposed manual setting.
+        switch -- $key {
+            color -
+            outline -
+            fill {
+                if {($key ne {fill}) || ($value ne {})} {
+                    winfo rgb $Graph $value
+                }
+            }
+            linewidth -
+            pixels {
+                set minimum [expr {$key eq {pixels} ? 1 : 0}]
+                if {![string is integer -strict $value] || ($value < $minimum) || ($value > 32767)} {
+                    return -code error "Expected an integer from $minimum to 32767 for -$key"
+                }
+            }
+            dashes {
+                if {[llength $value] > 10} {
+                    return -code error {Supply at most ten dash lengths}
+                }
+                foreach length $value {
+                    if {![string is integer -strict $length] || ($length < 1) || ($length > 255)} {
+                        return -code error {Dash lengths must be integers from 1 to 255}
+                    }
+                }
+            }
+        }
+    }
+    method ConfigureWaveform {waveform options} {
+        # Edit the waveform and normal pen, retaining only names of explicit overrides.
+        #  waveform - Local waveform name.
+        #  options - Parsed fields without leading dashes.
+        if {[dict keys $options] eq {hideplot}} {
+            my SetVisibility [list $waveform] [dict get $options hideplot]
+            return
+        }
+        my ApplyWaveformEdits [list $waveform] $options
+    }
+    method ResetSelectedWaveforms {} {
+        # Reset the live selection from the waveform context menu.
+        my Action ResetWaveforms [lsort -unique [my selectedWaveforms]]
+    }
+    method ResetWaveforms {waveforms} {
+        # Restore styling, visibility, coordinates and labels without changing selection.
+        #  waveforms - Unique local waveform names, possibly on different tracks.
+        #
+        # Returns: The reset names. An empty batch emits no notification.
+        if {![llength $waveforms]} {
+            return
+        }
+        my ApplyWaveformEdits $waveforms {followlabel true hideplot false color auto linewidth auto dashes auto\
+                                                  symbol auto pixels auto outline auto fill auto} true
+        my Notify <<PlotWindowWaveformsReset>> [dict create waveforms $waveforms]
+        return $waveforms
+    }
+    method ApplyWaveformEdits {waveforms options {reset false}} {
+        # Prepare a complete batch before writing to RBC and roll back a failed application.
+        #  waveforms - Unique local waveform names.
+        #  options - Shared edit fields without leading dashes.
+        #  reset - Also clear coordinate overrides on eligible waveforms in a mixed batch.
+        if {![dict size $options]} {
+            return -code error {Supply at least one waveform option}
+        }
+        if {[dict exists $options label] && [dict exists $options followlabel]} {
+            return -code error {Supply -label and -followlabel separately}
+        }
+        set uses [dict create]
+        if {[dict size [dict remove $options label followlabel hideplot datacoordinates angleunits cdataformat z0]]} {
+            foreach name [$Graph element names] {
+                dict incr uses [$Graph element cget $name -pen]
+            }
+        }
+        set plans [dict create]
+        foreach waveform $waveforms {
+            set edits $options
+            if {$reset} {
+                foreach field {datacoordinates angleunits cdataformat z0} {
+                    if {[my CoordinatePolicy $waveform $field] ne {}} {
+                        dict set edits $field auto
+                    }
+                }
+            }
+            dict set plans $waveform [my PrepareWaveformEdit $waveform $edits $uses]
+        }
+        set undo [dict create]
+        try {
+            dict for {waveform plan} $plans {
+                lassign $plan pen style changes
+                foreach target [list pen element] name [list $pen $waveform] edits [list $style $changes] {
+                    if {![dict size $edits]} {
+                        continue
+                    }
+                    set previous [dict create]
+                    foreach key [dict keys $edits] {
+                        dict set previous $key [$Graph $target cget $name $key]
+                    }
+                    lappend undo [list $Graph $target configure $name {*}$previous]
+                    $Graph $target configure $name {*}$edits
+                }
+            }
+            if {[dict exists $options hideplot]} {
+                my SetVisibility $waveforms [dict get $options hideplot]
+            }
+        } on error {message details} {
+            foreach command [lreverse $undo] {
+                if {[catch {{*}$command} failure]} {
+                    append message "\nRollback failed for [lindex $command 3]: $failure"
+                }
+            }
+            return -options $details $message
+        }
+        dict for {waveform plan} $plans {
+            set fields [lindex $plan 3]
+            if {[llength $fields]} {
+                dict set WaveformOverrides $waveform [lsort $fields]
+            } else {
+                dict unset WaveformOverrides $waveform
+            }
+        }
+        return
+    }
+    method PrepareWaveformEdit {waveform options uses} {
+        # Resolve one edit without changing the graph or override policy.
+        #  waveform - Local waveform name.
+        #  options - Parsed fields.
+        #  uses - Current number of waveforms per normal pen for style edits.
+        #
+        # Returns: Pen name, pen changes, waveform changes and new override names.
+        if {![$Graph element exists $waveform]} {
+            return -code error "Unknown waveform '$waveform'"
+        }
+        set pen {}
+        set style {}
+        set fields [dict getdef $WaveformOverrides $waveform {}]
+        set changes {}
+        if {[dict exists $options label] || [dict exists $options followlabel]} {
+            set fields [lsearch -all -inline -not -exact $fields label]
+            if {[dict getdef $options followlabel false]} {
+                set trace [::spicetracesurfer::Trace findByVector [lindex [my waveformVectors $waveform] 1]]
+                if {$trace eq {}} {
+                    return -code error {The Y vector has no trace for automatic labelling}
+                }
+                dict set changes -label [TraceLabel $trace [my configure -tracelabelformat]]
+            } else {
+                lappend fields label
+                if {[dict exists $options label]} {
+                    dict set changes -label [dict get $options label]
+                }
+            }
+        }
+        foreach field {datacoordinates angleunits cdataformat z0} {
+            if {![dict exists $options $field]} {
+                continue
+            }
+            if {[my CoordinatePolicy $waveform $field] eq {}} {
+                return -code error "Option -$field is unavailable for this waveform"
+            }
+            set fields [lsearch -all -inline -not -exact $fields $field]
+            set value [dict get $options $field]
+            if {$value eq {auto}} {
+                set value [my configure -$field]
+            } else {
+                my ValidatePreference -$field $value
+                lappend fields $field
+            }
+            dict set changes -$field $value
+        }
+        set edits [dict remove $options label followlabel hideplot datacoordinates angleunits cdataformat z0]
+        if {[dict size $edits]} {
+            set pen [$Graph element cget $waveform -pen]
+            set defaults [my AutoPenStyle $pen]
+            if {![dict size $defaults]} {
+                return -code error {Editing requires an automatic waveform pen}
+            }
+            if {[dict get $uses $pen] > 1} {
+                return -code error {Cannot edit a pen shared by multiple waveforms}
+            }
+            dict for {key value} $edits {
+                set fields [lsearch -all -inline -not -exact $fields $key]
+                if {$value eq {auto}} {
+                    set value [dict get $defaults -$key]
+                } else {
+                    my ValidatePenField $key $value
+                    lappend fields $key
+                }
+                dict set style -$key $value
+            }
+        }
+        return [list $pen $style $changes $fields]
+    }
+    method EditWaveform {} {
+        # Request inspection of exactly one selected waveform.
+        set selected [my selectedWaveforms]
+        if {[llength $selected] == 1} {
+            my Notify <<PlotWindowProperties>> [dict create waveform [lindex $selected 0]]
+        }
+    }
+    method PopulateMoveMenu {menu waveforms} {
+        # Offer tracks in display order, excluding no-op moves from activation.
+        #  menu - Track submenu.
+        #  waveforms - Current selection, possibly spanning multiple tracks.
+        $menu delete 0 end
+        set tracks [$Graph track order]
+        foreach track $tracks {
+            set moving [my MovingWaveforms $waveforms $track]
+            $menu add command -label $track -state [expr {[llength $moving] ? {normal} : {disabled}}]\
+                    -command [namespace code [list my Action MoveWaveformsToTrack $waveforms $track]]
+        }
+        return [expr {[llength $tracks] > 1}]
+    }
+    method MovingWaveforms {waveforms track} {
+        # Return only the waveforms that need a new local Y mapping.
+        #  waveforms - Requested waveform names.
+        #  track - Destination track.
+        if {([my configure -type] ne {graph}) || ($track ni [$Graph track order])} {
+            return -code error "Unknown Cartesian track '$track'"
+        }
+        return [lmap waveform $waveforms {
+            if {[$Graph element cget $waveform -track] eq $track} {
+                continue
+            }
+            set waveform
+        }]
+    }
+    method WaveformAxes {waveforms dimension} {
+        # Find the margins common to all requested waveforms.
+        #  waveforms - Nonempty list of waveform IDs in this graph.
+        #  dimension - Shared x or local y.
+        # Returns: Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections.
+        if {[my configure -type] ne {graph}} {
+            return
+        }
+        set track {}
+        if {$dimension eq {y}} {
+            set track [$Graph element cget [lindex $waveforms 0] -track]
+            foreach waveform $waveforms {
+                if {[$Graph element cget $waveform -track] ne $track} {
+                    return
+                }
+            }
+        }
+        set axes [dict create]
+        foreach side [my AxisSides $dimension] {
+            foreach axis [my MarginAxes $track $side] {
+                dict set axes $axis $side
+            }
+        }
+        return $axes
+    }
+    method AutoMapping {waveform dimension} {
+        # Test the mapping policy without caching RBC axis IDs.
+        #  waveform - Existing waveform name.
+        #  dimension - x or y.
+        return [expr {![dict exists $ManualMappings $waveform $dimension]}]
+    }
+    method PopulateAxisMenu {menu waveforms dimension} {
+        # Offer an automatic policy and the axes common to the selected waveforms.
+        #  menu - Destination submenu.
+        #  waveforms - Selected waveform names.
+        #  dimension - x or y.
+        $menu delete 0 end
+        set axes [my WaveformAxes $waveforms $dimension]
+        if {![dict size $axes]} {
+            return false
+        }
+        set current [lsort -unique [lmap waveform $waveforms {
+            if {[my AutoMapping $waveform $dimension]} {
+                set policy auto
+            } else {
+                set policy [$Graph element cget $waveform -map$dimension]
+            }
+            set policy
+        }]]
+        dict for {axis side} [dict merge $axes {auto {}}] {
+            if {$axis eq {auto}} {
+                $menu add separator
+                set label Automatic
+            } else {
+                set label [my AxisLabel $axis $side]
+            }
+            set state [expr {$current eq [list $axis] ? {disabled} : {normal}}]
+            $menu add command -label $label -state $state\
+                    -command [namespace code [list my Action ChangeWaveformsAxis $waveforms\
+                                                      [dict create $dimension $axis]]]
+        }
+        return true
+    }
+    method ChangeWaveformsAxis {waveforms mapping} {
+        # Validate all margins before remapping any waveform. X may span several tracks.
+        #  waveforms - Waveform names in the current graph.
+        #  mapping - Dictionary from x and/or y to a resolved ID or auto.
+        if {![llength $waveforms]} {
+            return
+        }
+        set names [$Graph element names]
+        foreach waveform $waveforms {
+            if {$waveform ni $names} {
+                return -code error "Unknown waveform '$waveform'"
+            }
+        }
+        dict for {dimension axis} $mapping {
+            set axes [my WaveformAxes $waveforms $dimension]
+            if {![dict size $axes] || (($axis ne {auto}) && ![dict exists $axes $axis])} {
+                return -code error "[string toupper $dimension] axis '$axis' must belong to the same graph or track\
+                        as every selected waveform"
+            }
+        }
+        if {![my ApplyMappings $waveforms $mapping]} {
+            return
+        }
+        my Notify <<PlotWindowWaveformsAxisChanged>> [dict create waveforms $waveforms mapping $mapping]
+        return $waveforms
+    }
+    method ApplyMappings {waveforms mapping {inputs {}} {options {}} {destination {}}} {
+        # Apply both coordinates as one edit. Restore earlier waveforms on a rejected RBC change.
+        #  waveforms - Validated waveform names.
+        #  mapping - Dimensions to change, each with an axis ID or auto.
+        #  inputs - Effective traces supplied when refreshing one waveform after a source change.
+        #  options - Coordinate vector updates for that same waveform.
+        #  destination - For a move, change track and local Y mapping in one RBC call.
+        set policies $ManualMappings
+        set previous [dict create]
+        set hidden [dict create]
+        set allocated [dict create]
+        set release [dict create]
+        try {
+            foreach waveform $waveforms {
+                set changes $options
+                set undo [list]
+                if {$destination ne {}} {
+                    lappend changes -track $destination
+                    lappend undo -track [$Graph element cget $waveform -track]
+                }
+                dict for {dimension target} $mapping {
+                    set old [$Graph element cget $waveform -map$dimension]
+                    if {$target eq {auto}} {
+                        if {[dict exists $inputs $dimension]} {
+                            set trace [dict get $inputs $dimension]
+                        } elseif {($destination eq {}) && [my AutoMapping $waveform $dimension]} {
+                            continue
+                        } else {
+                            set vector [$Graph element cget $waveform -${dimension}data]
+                            set trace [::spicetracesurfer::Trace findByVector $vector]
+                            if {$trace eq {}} {
+                                return -code error "Cannot resolve the $dimension trace of '$waveform'"
+                            }
+                        }
+                        set track {}
+                        if {$dimension eq {y}} {
+                            set track $destination
+                            if {$track eq {}} {
+                                set track [$Graph element cget $waveform -track]
+                            }
+                        }
+                        set target [my AllocateAxis $trace $track $dimension]
+                        dict set allocated $target 1
+                        if {[dict exists $policies $waveform $dimension]} {
+                            dict unset policies $waveform $dimension
+                            if {![dict size [dict get $policies $waveform]]} {
+                                dict unset policies $waveform
+                            }
+                        }
+                    } else {
+                        dict set policies $waveform $dimension 1
+                    }
+                    if {$target eq $old} {
+                        continue
+                    }
+                    if {[$Graph axis cget $target -hide]} {
+                        dict set hidden $target 1
+                        $Graph axis configure $target -hide false
+                    }
+                    lappend changes -map$dimension $target
+                    lappend undo -map$dimension $old
+                    dict set release $old 1
+                }
+                if {[llength $changes]} {
+                    $Graph element configure $waveform {*}$changes
+                    dict set previous $waveform $undo
+                }
+            }
+        } on error {message opts} {
+            dict for {waveform undo} $previous {
+                $Graph element configure $waveform {*}$undo
+            }
+            foreach axis [dict keys $hidden] {
+                $Graph axis configure $axis -hide true
+            }
+            my ReleaseAxes $allocated
+            return -options $opts $message
+        }
+        set changed [expr {[dict size $previous] || ($ManualMappings ne $policies)}]
+        set ManualMappings $policies
+        my ReleaseAxes $release
+        return $changed
+    }
+    method MoveWaveformsToPlot {} {
+        # Reserve the action for moving waveforms between plots. This callback currently does nothing.
+        return
+    }
+    method MoveWaveformsToTrack {waveforms track} {
+        # Preserve shared X mappings, pens and selection while reallocating local Y axes.
+        #  waveforms - Waveforms in this plot.
+        #  track - Destination track name.
+        set moving [my MovingWaveforms $waveforms $track]
+        if {[llength $moving]} {
+            my ApplyMappings $moving {y auto} {} {} $track
+            my Notify <<PlotWindowWaveformsMoved>> [dict create waveforms $moving track $track]
+        }
+        return $moving
+    }
+    method ExportWaveforms {} {
+        # Reserve the selected waveform export action. This callback currently does nothing.
+        return
+    }
+    method HideWaveforms {} {
+        # Capture the targets before hiding clears their active state.
+        my Action SetVisibility [my selectedWaveforms] true
+    }
+    method PopulateHiddenMenu {menu hidden} {
+        # List hidden waveforms even when there is no selection. IDs distinguish duplicate labels.
+        #  menu - Show hidden submenu.
+        #  hidden - Hidden names at posting time.
+        # Returns: True when at least one waveform can be restored.
+        $menu delete 0 end
+        if {![llength $hidden]} {
+            return false
+        }
+        $menu add command -label {Show all} -command [namespace code [list my Action SetVisibility $hidden false]]
+        $menu add separator
+        foreach waveform $hidden {
+            set label [$Graph element cget $waveform -label]
+            $menu add command -label "$waveform · $label"\
+                    -command [namespace code [list my Action SetVisibility [list $waveform] false]]
+        }
+        return true
+    }
+    method SetVisibility {waveforms hidden} {
+        # Coordinate curve visibility, legend relief and activation through graphtoolbar.
+        #  waveforms - Graph-local names, possibly spanning several tracks.
+        #  hidden - True to hide, false to restore hidden curves to normal.
+        # Returns: Only names whose visibility changed.
+        set previous [dict create]
+        foreach waveform $waveforms {
+            set state [$Graphtoolbar legend state $waveform]
+            if {($state eq {hidden}) != !!$hidden} {
+                dict set previous $waveform $state
+            }
+        }
+        set target [expr {$hidden ? {hidden} : {normal}}]
+        set undo [list]
+        try {
+            dict for {waveform state} $previous {
+                lappend undo [list $Graphtoolbar legend state $waveform $state]
+                $Graphtoolbar legend state $waveform $target
+            }
+        } on error {message options} {
+            foreach command [lreverse $undo] {
+                if {[catch {{*}$command} failure]} {
+                    append message "\nRollback failed for [lindex $command 3]: $failure"
+                }
+            }
+            return -options $options $message
+        }
+        return [dict keys $previous]
+    }
+    method ClearSelectedWaveforms {} {
+        # Submit the context menu request to clear the waveform selection.
+        my Action clearSelection
+    }
+    method RemoveSelectedWaveforms {} {
+        # Capture the selection before deletion changes it.
+        my Action RemoveWaveforms [lsort -unique [my selectedWaveforms]]
+    }
+    method RemoveWaveforms {waveforms} {
+        # Delete waveforms and notify observers after a successful command.
+        #  waveforms - Graph-local waveform names.
+        my DeleteWaveforms $waveforms
+        if {[llength $waveforms]} {
+            my Notify <<PlotWindowWaveformsRemoved>> [dict create waveforms $waveforms]
+        }
+    }
+    method waveformVectors {waveform} {
+        # Return the logical coordinate and waveform vector names for either RBC binding.
+        #  waveform - Graph-local waveform name.
+        if {[my configure -type] in {polar smith}} {
+            set samples [$Graph element cget $waveform -cdata]
+            if {$samples ne {}} {
+                return [list [$Graph element cget $waveform -param] $samples]
+            }
+        }
+        return [list [$Graph element cget $waveform -xdata] [$Graph element cget $waveform -ydata]]
+    }
+    method vectorWaveforms {owners {source {}}} {
+        # Capture dependencies before RBC loses any vector commands.
+        #  owners - Loaded vectors mapped to their trace objects.
+        #  source - Optional source that must own at least one coordinate.
+        #
+        # Returns: Both known traces and whether X follows Y's associated axis.
+        set waveforms [dict create]
+        foreach waveform [$Graph element names] {
+            lassign [my waveformVectors $waveform] coordinate samples
+            set x [dict getdef $owners $coordinate {}]
+            set y [dict getdef $owners $samples {}]
+            # A projected coordinate belongs to calculation even when its input is a file.
+            if {($source ne {}) && (($x eq {}) || ([$x configure -source] ne $source)) &&\
+                        (($y eq {}) || ([$y configure -source] ne $source))} {
+                if {$x eq {}} {
+                    continue
+                }
+                set input [$x projectionInput]
+                if {($input eq {}) || ([$input configure -source] ne $source)} {
+                    continue
+                }
+            }
+            if {($x ne {}) || ($y ne {})} {
+                set follow false
+                if {($x ne {}) && ($y ne {}) && [my FollowsAxis $waveform]} {
+                    set axis [$y configure -axis]
+                    set follow [expr {($axis eq $x) || (($axis ne {}) && ([$x projectionInput] eq $axis) &&\
+                                                                ([dict get [$x configure -projection] operation] eq\
+                                                                         [$y configure -axisrepresentation]) &&\
+                                                                ([$x configure -phaseunits] eq\
+                                                                         [$y configure -axisphaseunits]))}]
+                }
+                dict set waveforms $waveform [list $x $y $follow]
+            }
+        }
+        return $waveforms
+    }
+    method refreshSourceWaveforms {waveforms} {
+        # Keep compatible waveforms in place and release unusable ones through the normal pen cleanup.
+        #  waveforms - Snapshot returned by vectorWaveforms before the source was reloaded.
+        set removed [list]
+        dict for {waveform binding} $waveforms {
+            if {![my RefreshWaveform $waveform {*}$binding]} {
+                lappend removed $waveform
+            }
+        }
+        my DeleteWaveforms $removed
+    }
+    method RefreshWaveform {waveform x y follow} {
+        # Reconnect only coordinates whose vector command changed.
+        #  waveform - Existing RBC waveform name.
+        #  x - Original horizontal trace, or empty for a vector outside this source.
+        #  y - Original vertical trace, or empty for a vector outside this source.
+        #  follow - Whether the original X trace was the Y trace's associated axis.
+        #
+        # Returns: False when an input disappeared or no longer matches the waveform binding.
+        if {$follow} {
+            if {![info object isa object $y] || ([$y configure -axisstatus] ne {valid})} {
+                return false
+            }
+            set x [$y configure -axis]
+        } elseif {![my FollowsAxis $waveform]} {
+            # A reload can change the length of either member of an independent pair.
+            if {![info object isa object $y] || ([$y axisStatus $x] ne {valid})} {
+                return false
+            }
+        }
+        set options [list]
+        set fields {-xdata -ydata}
+        set types {real real}
+        if {([my configure -type] in {polar smith}) && ([$Graph element cget $waveform -cdata] ne {})} {
+            set fields {-param -cdata}
+            set types {real complex}
+        }
+        foreach trace [list $x $y] option $fields numeric $types {
+            if {$trace eq {}} {
+                continue
+            }
+            if {![info object isa object $trace] || ([$trace configure -numtype] ne $numeric)} {
+                return false
+            }
+            set vector [$trace getVector]
+            if {[$Graph element cget $waveform $option] ne $vector} {
+                lappend options $option $vector
+            }
+        }
+        if {[my configure -type] eq {graph}} {
+            set mapping {}
+            foreach dimension {y x} trace [list $y $x] {
+                if {($trace ne {}) && [my AutoMapping $waveform $dimension]} {
+                    dict set mapping $dimension auto
+                }
+            }
+            my ApplyMappings [list $waveform] $mapping [dict create x $x y $y] $options
+        } elseif {[llength $options]} {
+            $Graph element configure $waveform {*}$options
+        }
+        return true
+    }
+    method removeVectorWaveforms {owners} {
+        # Remove dependent waveforms as part of a source edit, without issuing another user action.
+        #  owners - Dictionary keyed by the vector commands that will be released.
+        my DeleteWaveforms [dict keys [my vectorWaveforms $owners]]
+    }
+    method DeleteWaveforms {waveforms} {
+        # Delete the requested waveforms and release unused automatic pens and axes.
+        #  waveforms - List of waveform names in this plot.
+        if {![llength $waveforms]} {
+            return
+        }
+        if {$MoveState ne {}} {
+            foreach waveform [dict get $MoveState waveforms] {
+                if {$waveform in $waveforms} {
+                    my CancelMove
+                    break
+                }
+            }
+        }
+        set pens [dict create]
+        set axes [dict create]
+        foreach waveform $waveforms {
+            if {[dict size $AxisSettings]} {
+                dict set axes [$Graph element cget $waveform -mapx] 1
+                dict set axes [$Graph element cget $waveform -mapy] 1
+            }
+            set pen [$Graph element cget $waveform -pen]
+            if {[regexp {^auto[1-9][0-9]*$} $pen]} {
+                dict set pens $pen 1
+            }
+        }
+        $Graph element delete {*}$waveforms
+        foreach waveform $waveforms {
+            dict unset WaveformOverrides $waveform
+            dict unset ManualMappings $waveform
+        }
+        my ReleaseAxes $axes
+        foreach waveform [$Graph element names] {
+            dict unset pens [$Graph element cget $waveform -pen]
+        }
+        foreach pen [dict keys $pens] {
+            $Graph pen delete $pen
+        }
+        my SelectionChanged
+    }
+    method clearSelection {} {
+        # Return all active legend entries in this graph to their normal state.
+        foreach waveform [my selectedWaveforms] {
+            $Graphtoolbar legend state $waveform normal
+        }
+    }
+
+    ### Trace insertion and labels
+    method refreshTraceLabels {args} {
+        # Rebuild labels from live Y trace ownership without changing the local format.
+        #  args - Optional vector ownership dictionary shared by the calling panel.
+        #
+        # Returns: Number of changed labels.
+        return [my UpdateTraceLabels [my configure -tracelabelformat] {*}$args]
+    }
+    method UpdateTraceLabels {format args} {
+        # Relabel recognised waveforms that still follow their Y trace.
+        #  format - Label format to apply.
+        #  args - Optional ownership snapshot from the panel.
+        #
+        # Returns: Number of changed labels.
+        set waveforms [$Graph element names]
+        if {[llength $args] > 1} {
+            return -code error {Expected at most one vector ownership dictionary}
+        }
+        if {[llength $args]} {
+            set owners [lindex $args 0]
+        } elseif {[llength $waveforms]} {
+            set owners [::spicetracesurfer::Trace vectorOwners]
+        }
+        set changed 0
+        foreach waveform $waveforms {
+            if {{label} in [dict getdef $WaveformOverrides $waveform {}]} {
+                continue
+            }
+            set vector [lindex [my waveformVectors $waveform] 1]
+            if {![dict exists $owners $vector]} {
+                continue
+            }
+            set label [TraceLabel [dict get $owners $vector] $format]
+            if {[$Graph element cget $waveform -label] ne $label} {
+                $Graph element configure $waveform -label $label
+                incr changed
+            }
+        }
+        return $changed
+    }
+    method addTrace {trace {track {}}} {
+        # Insert a trace using its associated axis and the window's current label format.
+        #  trace - Trace to plot.
+        #  track - Destination track for a Cartesian graph.
+        #
+        # Returns: Created waveform name.
+        set status [$trace configure -axisstatus]
+        if {$status ne {valid}} {
+            return -code error -errorcode [list SPICETRACESURFER AXIS $status]\
+                    "Cannot plot '[$trace configure -name]' with axis status '$status'"
+        }
+        set label [TraceLabel $trace [my configure -tracelabelformat]]
+        return [my addWaveform $label [$trace configure -axis] $trace $track]
+    }
+    method FollowsAxis {waveform} {
+        # Return whether changes to the associated trace axis should update this waveform.
+        #  waveform - Graph-local waveform name.
+        return [expr {![dict exists $ManualMappings $waveform xvector]}]
+    }
+    method addWaveform {label xTrace yTrace {track {}} {follow true}} {
+        # Create an RBC waveform using a new automatic pen and two trace vectors.
+        #  label - Literal display label.
+        #  xTrace - Trace supplying the X vector.
+        #  yTrace - Trace supplying the Y vector.
+        #  track - Destination track. Omission selects the first track.
+        #  follow - False for an explicit X vector, even if it equals the configured axis.
+        #
+        # Cartesian lines always use automatic decimation.
+        # Resolve both axes after loading both vectors. A failed insertion releases the new
+        # pen and any unused automatic axis.
+        # Returns: The result of the RBC waveform creation command.
+        foreach input [list $xTrace $yTrace] {
+            if {($input ne {}) && [$input configure -stale]} {
+                return -code error -errorcode {SPICETRACESURFER TRACE STALE} {Cannot plot a stale calculation}
+            }
+        }
+        if {[my configure -type] eq {graph}} {
+            set order [$Graph track order]
+            if {$track eq {}} {
+                set track [lindex $order 0]
+            } elseif {$track ni $order} {
+                return -code error "Unknown track '$track'"
+            }
+        } elseif {$track ne {}} {
+            return -code error {Tracks require a Cartesian graph}
+        }
+        set xVec [$xTrace getVector]
+        set yVec [$yTrace getVector]
+        set waveform [NameGenerator nextName [$Graph element names] line]
+        set pen [NameGenerator nextName [$Graph pen names] auto]
+        set mapping [list]
+        set allocated [dict create]
+        $Graph pen create $pen {*}[my AutoPenStyle $pen]
+        try {
+            if {[my configure -type] eq {graph}} {
+                lappend mapping -track $track -decimate auto
+                foreach dimension {y x} trace [list $yTrace $xTrace] {
+                    set axis [my AllocateAxis $trace $track $dimension]
+                    dict set allocated $axis 1
+                    lappend mapping -map$dimension $axis
+                }
+            }
+            if {[my configure -type] in {polar smith} && [$yTrace configure -numtype] eq {complex}} {
+                set coordinates [list -cdata $yVec -param $xVec]
+            } else {
+                set coordinates [list -x $xVec -y $yVec]
+                if {[my configure -type] in {polar smith}} {
+                    lappend coordinates -datacoordinates [my configure -datacoordinates]
+                }
+            }
+            if {[my configure -type] in {polar smith}} {
+                lappend coordinates -angleunits [my configure -angleunits]
+            }
+            if {[my configure -type] eq {smith}} {
+                lappend coordinates -z0 [my configure -z0]
+                if {[$yTrace configure -numtype] eq {complex}} {
+                    lappend coordinates -cdataformat [my configure -cdataformat]
+                }
+            }
+            $Graph element create $waveform -label $label {*}$coordinates -pen $pen {*}$mapping
+        } on error {message options} {
+            $Graph pen delete $pen
+            my ReleaseAxes $allocated
+            return -options $options $message
+        }
+        if {!$follow} {
+            dict set ManualMappings $waveform xvector 1
+        }
+        my Notify <<PlotWindowTraceAdded>> [dict create waveform $waveform trace $yTrace axis $xTrace track $track]
+        return $waveform
+    }
+
+    ### Selection
+    method SelectionChanged {} {
+        # Reconcile queued legend changes and waveform removal with the current selection.
+        set current [my selectedWaveforms]
+        if {$current ne $Selection} {
+            set Selection $current
+            my Notify <<PlotWindowSelectionChanged>> [dict create waveforms $Selection]
+        }
+    }
+    method legendState {} {
+        # Read the two disjoint name lists from the live graph in one pass.
+        # Returns: Selection and hidden waveforms in graph enumeration order.
+        set result [dict create selection {} hidden {}]
+        foreach waveform [$Graph element names] {
+            switch -- [$Graphtoolbar legend state $waveform] {
+                active {
+                    dict lappend result selection $waveform
+                }
+                hidden {
+                    dict lappend result hidden $waveform
+                }
+            }
+        }
+        return $result
+    }
+    method selectedWaveforms {} {
+        # Return the active waveforms in graph enumeration order.
+        return [dict get [my legendState] selection]
+    }
+    method hiddenWaveforms {} {
+        # Return the hidden waveforms in graph enumeration order.
+        return [dict get [my legendState] hidden]
+    }
+    method ToggleWaveformSelection {waveform} {
+        # Switch one legend entry between active and normal states.
+        #  waveform - Graph waveform name.
+        if {[$Graphtoolbar legend state $waveform] eq {active}} {
+            $Graphtoolbar legend state $waveform normal
+        } else {
+            $Graphtoolbar legend state $waveform active
+        }
+    }
+    method SetClickSelect {enabled} {
+        # Reuse the Ctrl-click gesture without intercepting Shift-pan or graph controls.
+        #  enabled - Enable selection with an unmodified primary click.
+        set tag [namespace current]::traceSelect
+        if {$enabled} {
+            bind $tag <ButtonPress-1> [namespace code {
+                if {!(%s & 1) && [my SelectionArea %x %y]} {
+                    focus $Graph
+                    my PressWaveform %x %y
+                    break
+                }
+            }]
+        } else {
+            bind $tag <ButtonPress-1> {}
+        }
+    }
+    method SelectionArea {x y} {
+        # Leave legends, axes and resize handles to the graphtoolbar.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        if {![$Graph inside $x $y]} {
+            return 0
+        }
+        set boxes [list [$Graph extents legend]]
+        if {[my configure -type] eq {graph}} {
+            if {[$Graph track separator $x $y] ne {}} {
+                return 0
+            }
+            foreach track [$Graph track order] {
+                lappend boxes [$Graph track legend $track bbox]
+            }
+        }
+        foreach box $boxes {
+            if {[llength $box]} {
+                lassign $box left top width height
+                if {$x >= $left && $x < $left+$width && $y >= $top && $y < $top+$height} {
+                    return 0
+                }
+            }
+        }
+        return 1
+    }
+    method PressWaveform {x y} {
+        # Defer Ctrl-click until release when the graph supports track moves.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        my CancelMove
+        set hit {}
+        if {[$Graph element closest $x $y info -halo 10 -interpolate yes]} {
+            set hit $info(name)
+        }
+        if {($hit ne {}) && ([my configure -type] eq {graph}) && ([llength [$Graph track order]] > 1)} {
+            focus $Graph
+            my BeginMove $hit [list $x $y]
+        } elseif {$hit ne {}} {
+            my Action ToggleWaveformSelection $hit
+        } elseif {[llength [my selectedWaveforms]]} {
+            my Action clearSelection
+        }
+    }
+    method BeginMove {waveform {origin {}}} {
+        # Capture the selection once, without changing it.
+        #  waveform - Grabbed visible waveform.
+        #  origin - Optional press coordinates for mouse threshold detection.
+        if {([my configure -type] ne {graph}) || ([llength [$Graph track order]] < 2)} {
+            return -code error {A move requires multiple tracks}
+        }
+        if {($waveform ni [$Graph element names]) || ($waveform in [my hiddenWaveforms])} {
+            return -code error "Expected a visible waveform, got '$waveform'"
+        }
+        my CancelMove
+        set waveforms [my selectedWaveforms]
+        if {$waveform ni $waveforms} {
+            set waveforms [list $waveform]
+        }
+        set state [expr {$origin eq {} ? {dragging} : {pending}}]
+        set MoveState [dict create state $state waveform $waveform waveforms $waveforms track {} origin $origin]
+        return [my MoveInfo]
+    }
+    method MoveInfo {} {
+        # Expose semantic drag state without widget coordinates.
+        return [dict remove $MoveState origin]
+    }
+    method MovePointer {x y release} {
+        # Consume only motions and releases owned by this gesture, even after Ctrl is released.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        #  release - True on button release.
+        if {($MoveState eq {}) || ([dict get $MoveState origin] eq {})} {
+            return
+        }
+        try {
+            if {[dict get $MoveState state] eq {pending}} {
+                lassign [dict get $MoveState origin] x0 y0
+                if {max(abs($x-$x0),abs($y-$y0)) < 5} {
+                    if {$release} {
+                        set waveform [dict get $MoveState waveform]
+                        my CancelMove
+                        my Action ToggleWaveformSelection $waveform
+                    }
+                    return -code break
+                }
+                dict set MoveState state dragging
+            }
+            set track [my TrackAt [expr {[winfo rootx $Graph]+$x}] [expr {[winfo rooty $Graph]+$y}]]
+            my PreviewMove $track $x $y
+            if {$release} {
+                my FinishMove
+            }
+        } on error {message options} {
+            my CancelMove
+            puts stderr $message
+        }
+        return -code break
+    }
+    method PreviewMove {track {x {}} {y {}}} {
+        # Draw four thin edges so traces beneath the preview remain visible.
+        #  track - Drop destination or empty outside a track.
+        #  x - Optional pointer X position.
+        #  y - Optional pointer Y position.
+        if {[dict getdef $MoveState state {}] ne {dragging}} {
+            error {No active waveform drag}
+        }
+        set count 0
+        if {$track ne {}} {
+            set count [llength [my MovingWaveforms [dict get $MoveState waveforms] $track]]
+        }
+        dict set MoveState track $track
+        if {!$count} {
+            my ClearMovePreview
+            return [my MoveInfo]
+        }
+        lassign [$Graph track bbox $track] left top right bottom
+        set width [expr {$right-$left}]
+        set height [expr {$bottom-$top}]
+        if {$x eq {}} {
+            set x $left
+            set y $top
+        }
+        set color [ttk::style lookup SplitlayoutLeaf.TFrame -focuscolor {} #3285d1]
+        foreach edge {top bottom left right} px [list $left $left $left [expr {$right-2}]]\
+                py [list $top [expr {$bottom-2}] $top $top] w [list $width $width 2 2] h [list 2 2 $height $height] {
+            set bar $Graph.move$edge
+            if {![winfo exists $bar]} {
+                frame $bar -background $color
+            }
+            place $bar -x $px -y $py -width $w -height $h
+        }
+        set label $Graph.movehint
+        if {![winfo exists $label]} {
+            ttk::label $label -padding 4 -relief solid
+        }
+        set noun [expr {$count == 1 ? {waveform} : {waveforms}}]
+        $label configure -text "Move $count $noun to $track"
+        place $label -x [expr {max(0,min($x+14,[winfo width $Graph]-[winfo reqwidth $label]))}]\
+                -y [expr {max(0,min($y+14,[winfo height $Graph]-[winfo reqheight $label]))}]
+        return [my MoveInfo]
+    }
+    method ClearMovePreview {} {
+        # Release transient decorations, including on unmap and destruction.
+        foreach part {top bottom left right hint} {
+            destroy $Graph.move$part
+        }
+    }
+    method CancelMove {} {
+        # Abandon any pending click or active move without altering selection.
+        if {[info exists MoveState] && $MoveState ne {}} {
+            set MoveState {}
+            my ClearMovePreview
+        }
+        return
+    }
+    method FinishMove {} {
+        # Commit only a valid destination through the same operation as the submenu.
+        set state $MoveState
+        my CancelMove
+        if {[dict getdef $state track {}] eq {}} {
+            return {}
+        }
+        return [my Action MoveWaveformsToTrack [dict get $state waveforms] [dict get $state track]]
+    }
+}

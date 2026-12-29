@@ -1,0 +1,577 @@
+oo::configurable create ::spicetracesurfer::gui::ModalDialog {
+    classmethod _ruffClassHook {} {
+        # Supply the dialog specification and callback contract to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Construct a one-shot dialog with a widget pathname, `-spec` dictionary and `-applycommand` command
+                prefix. Call `show` to open it. The first callback argument is the entry text, a single choice value or
+                a list of selected IDs in display order. Return normally to accept. Raise a Tcl error to display its
+                message and keep the draft open. Cancel, Escape and the window close button discard the draft without
+                calling the prefix. Closing destroys the dialog.
+
+                All forms require `type` and `title`. Optional keys are `label`, `initial`, `oktext` and
+                `canceltext`. For `entry`, the initial value is literal text.
+
+                For `choice`, supply a nonempty list of `values` for [FilterCombobox]. The optional `caption` labels
+                the field. The initial value defaults to the first item. Set `remember true` to show an unchecked
+                checkbox and pass its boolean value as a second callback argument. The caller decides how to store the
+                choice.
+
+                For `selection`, supply `choices` as an ordered dictionary of IDs to labels and `initial` as a list of
+                IDs.  Labels may repeat. By default a click toggles a row. Set `multiple` to false for single selection
+                without bulk actions. An empty selection is valid unless the callback rejects it.  Use `describe` to
+                inspect the form and `value` to read its draft. The `draft` method replaces the input without
+                submitting it. Use `choose` for selection gestures. `filter` defaults to true for selection
+                forms. Optional `representation` on a single-selection form takes a dictionary with `values`, `enabled`
+                (eligible IDs) and optional `initial`. This adds a second callback argument, the current option or an
+                empty string for an ineligible ID. A new eligible ID selects the first value.
+            }
+        }
+    }
+    self method unknown {w args} {
+        # Construct a dialog at a dot-prefixed widget pathname.
+        #  w - Widget pathname or other class subcommand.
+        #  args - Constructor options or arguments to the delegated subcommand.
+        #
+        # Returns: The widget pathname or delegated result.
+        if {[string match .* $w]} {
+            [self] new $w {*}$args
+            return $w
+        }
+        next $w {*}$args
+    }
+    variable Window Input ApplyCommand RowIds PreviousFocus PreviousGrab GrabStatus
+    variable Representation Enabled LastChoice Choice Remember
+    constructor {args} {
+        # Build a withdrawn dialog and prepare the initial draft.
+        #  args - Window pathname followed by required -spec and -applycommand options.
+        set arguments [argparse -inline -pfirst {
+            path
+            {-spec= -required}
+            {-applycommand= -required}
+        }]
+        set spec [dict get $arguments spec]
+        set ApplyCommand [dict get $arguments applycommand]
+        if {![llength $ApplyCommand]} {
+            return -code error {Expected a nonempty -applycommand prefix}
+        }
+        set type [dict get $spec type]
+        set keys {type title label initial oktext canceltext}
+        if {$type eq {selection}} {
+            lappend keys choices multiple filter representation
+        } elseif {$type eq {choice}} {
+            lappend keys values caption remember
+        } elseif {$type ne {entry}} {
+            return -code error {Expected dialog type entry, choice or selection}
+        }
+        foreach key [dict keys $spec] {
+            if {$key ni $keys} {
+                return -code error "Unknown $type dialog option '$key'"
+            }
+        }
+        set Window [toplevel [dict get $arguments path]]
+        wm withdraw $Window
+        $Window configure -background [ttk::style lookup TFrame -background]
+        ::spicetracesurfer::gui::WindowReveal prepare $Window
+        wm transient $Window [winfo toplevel [winfo parent $Window]]
+        wm title $Window [dict get $spec title]
+        set f [ttk::frame $Window.form -padding 12]
+        pack $f -fill both -expand true
+        if {[dict exists $spec label]} {
+            ttk::label $f.label -text [dict get $spec label]
+            grid $f.label -row 0 -columnspan 3 -pady {0 4}
+            if {$type eq {entry}} {
+                grid configure $f.label -sticky w
+            }
+        }
+        set initial [dict getdef $spec initial {}]
+        if {$type eq {entry}} {
+            wm resizable $Window false false
+            set Input [ttk::entry $f.name -width 40]
+            $Input insert 0 $initial
+            $Input selection range 0 end
+            grid $Input -row 1 -columnspan 3 -sticky ew
+        } elseif {$type eq {choice}} {
+            wm resizable $Window false false
+            set values [dict get $spec values]
+            set initial [dict getdef $spec initial [lindex $values 0]]
+            if {$initial ni $values} {
+                return -code error {Invalid initial choice}
+            }
+            set Choice [::spicetracesurfer::gui::FilterCombobox $f.choice -values $values]
+            set Input $Choice
+            $Input set $initial
+            ttk::label $f.caption -text [dict getdef $spec caption Choice]
+            grid $f.caption -row 1 -column 0 -sticky w -padx {0 12}
+            grid $Input -row 1 -column 1 -columnspan 2 -sticky ew
+            if {[dict getdef $spec remember false]} {
+                set Remember 0
+                ttk::checkbutton $f.remember -text {Remember this choice} -variable [my varname Remember]
+                grid $f.remember -row 2 -columnspan 3 -sticky w -pady {6 0}
+            }
+        } else {
+            my CreateSelection $f [dict get $spec choices] $initial [dict getdef $spec multiple true]\
+                    [dict getdef $spec filter true]
+            if {[dict exists $spec representation]} {
+                my CreateRepresentation $f.list [dict get $spec representation]
+            }
+        }
+        ttk::label $f.message -style DialogError.TLabel -wraplength 320
+        grid $f.message -row 3 -columnspan 3 -sticky ew -pady 4
+        ttk::button $f.ok -text [dict getdef $spec oktext OK] -command [namespace code {my accept}]
+        ttk::button $f.cancel -text [dict getdef $spec canceltext Cancel] -command [namespace code {my destroy}]
+        grid x $f.ok $f.cancel -row 4 -padx 3
+        grid columnconfigure $f 0 -weight 1
+        rename ::$Window ::$Window.top
+        rename [self] ::$Window
+        foreach event {<Return> <KP_Enter>} {
+            bind $Input $event +[namespace code {my accept; break}]
+        }
+        bind $Window <Escape> [namespace code {my destroy}]
+        wm protocol $Window WM_DELETE_WINDOW [namespace code {my destroy}]
+        bind $Window <Destroy> [namespace code {my WindowDestroyed %W}]
+    }
+    destructor {
+        # Restore the previous focus and grab and release the window, including on construction failure.
+        if {[info exists Window] && [winfo exists $Window]} {
+            bind $Window <Destroy> {}
+            destroy $Window
+        }
+        if {[info exists PreviousGrab] && [winfo exists $PreviousGrab] && [winfo ismapped $PreviousGrab]} {
+            if {$GrabStatus eq {global}} {
+                grab set -global $PreviousGrab
+            } else {
+                grab set $PreviousGrab
+            }
+        }
+        if {[info exists PreviousFocus] && [winfo exists $PreviousFocus]} {
+            focus $PreviousFocus
+        }
+    }
+    method show {} {
+        # Centre the window over its owner and take a local grab without waiting for a result.
+        if {![info exists PreviousFocus]} {
+            set PreviousFocus [focus]
+            set PreviousGrab [grab current $Window]
+            if {$PreviousGrab ne {}} {
+                set GrabStatus [grab status $PreviousGrab]
+            }
+            ::tk::PlaceWindow $Window widget [wm transient $Window]
+            grab set $Window
+            focus $Input
+        }
+        raise $Window
+    }
+    method value {} {
+        # Read the current draft without applying it.
+        #
+        # Returns: Entry text, one choice value or a list of selected IDs in tree order.
+        if {[info exists Choice]} {
+            return [$Choice draft]
+        }
+        if {![info exists RowIds]} {
+            return [$Input get]
+        }
+        return [lmap row [$Input selection] {
+            dict get $RowIds $row
+        }]
+    }
+    method describe {} {
+        # Return public form metadata and the current draft without changing focus.
+        # Returns: A dictionary of captions, draft, feedback and selection settings.
+        set label {}
+        if {[winfo exists $Window.form.label]} {
+            set label [$Window.form.label cget -text]
+        }
+        set result [dict create title [wm title $Window] label $label draft [my value]\
+                            message [$Window.form.message cget -text] oktext [$Window.form.ok cget -text]\
+                            canceltext [$Window.form.cancel cget -text]]
+        if {[info exists Choice]} {
+            dict set result type choice
+            dict set result choices [my choices]
+            dict set result filter [my filter]
+            dict set result visible [my visible]
+            if {[info exists Remember]} {
+                dict set result remember $Remember
+            }
+        } elseif {[info exists RowIds]} {
+            dict set result type selection
+            dict set result multiple [expr {[$Input cget -selectmode] eq {multiple}}]
+            dict set result choices [my choices]
+            dict set result filter [my filter]
+            dict set result visible [my visible]
+            if {[info exists Representation]} {
+                dict set result representations [$Representation cget -values]
+                dict set result representation [my representation]
+            }
+        } else {
+            dict set result type entry
+        }
+        return $result
+    }
+    method choices {} {
+        # Read the selection keys and their visible labels in display order.
+        # Returns: A dictionary. Entry dialogs have no choices.
+        if {[info exists Choice]} {
+            return [my ChoiceLabels [$Choice cget -values]]
+        }
+        if {![info exists RowIds]} {
+            return -code error {The active dialog is not a selection form}
+        }
+        set choices {}
+        dict for {row id} $RowIds {
+            dict set choices $id [$Input set $row label]
+        }
+        return $choices
+    }
+    method Dropdown {target} {
+        # Resolve a standalone choice or the representation editor on a selection form.
+        #  target - dialog or representation.
+        if {($target eq {dialog}) && [info exists Choice]} {
+            return $Choice
+        }
+        if {$target eq {representation} && [info exists Representation]} {
+            return $Representation
+        }
+        return -code error "No $target dropdown is available"
+    }
+    method NavigateList {operation args} {
+        # Move within visible choices without changing the selected keys.
+        #  operation - active, activate, see or view.
+        #  args - Public key or validated viewport arguments.
+        if {![info exists RowIds]} {
+            return -code error {Expected a selection dialog}
+        }
+        switch -- $operation {
+            view {
+                lassign $args axis
+                $Input ${axis}view {*}[lrange $args 1 end]
+                return [$Input ${axis}view]
+            }
+            active {
+                return [dict getdef $RowIds [$Input focus] {}]
+            }
+            activate - see {
+                set key [lindex $args 0]
+                if {![dict exists [my visible] $key]} {
+                    return -code error "No visible choice '$key'"
+                }
+                set row [lindex [dict keys $RowIds] [lsearch -exact [dict values $RowIds] $key]]
+                $Input see $row
+                if {$operation eq {activate}} {
+                    $Input focus $row
+                }
+                return
+            }
+        }
+    }
+    method ChoiceLabels {values} {
+        # Map each combobox value to its own display label.
+        #  values - All or filtered values.
+        set labels {}
+        foreach value $values {
+            dict set labels $value $value
+        }
+        return $labels
+    }
+    method remember {args} {
+        # Inspect or toggle the optional checkbox independently of the selected value.
+        #  args - Optional boolean.
+        if {![info exists Remember]} {
+            return -code error {This dialog has no remember checkbox}
+        }
+        if {[llength $args]} {
+            set Remember [expr {!![lindex $args 0]}]
+        }
+        return $Remember
+    }
+    method filter {args} {
+        # Read or change a selection filter without changing the draft.
+        #  args - Optional pattern.
+        if {[info exists Choice]} {
+            return [$Choice filter {*}$args]
+        }
+        if {![info exists RowIds]} {
+            return -code error {The active dialog is not a selection form}
+        }
+        return [$Window.form.list filter {*}$args]
+    }
+    method visible {} {
+        # Return matching IDs and labels in display order.
+        if {[info exists Choice]} {
+            return [my ChoiceLabels [$Choice matches]]
+        }
+        set choices [my choices]
+        set result [dict create]
+        foreach id [$Window.form.list visible] {
+            dict set result $id [dict get $choices $id]
+        }
+        return $result
+    }
+    method CreateRepresentation {pane spec} {
+        # Attach a secondary choice to eligible IDs on single-selection forms.
+        #  pane - Filtered list pathname.
+        #  spec - Values, enabled IDs and optional initial value.
+        if {[$Input cget -selectmode] eq {multiple}} {
+            return -code error {Representation requires single selection}
+        }
+        set values [dict get $spec values]
+        set Enabled [dict get $spec enabled]
+        set choices [my choices]
+        foreach id $Enabled {
+            if {![dict exists $choices $id]} {
+                return -code error "Unknown representation choice '$id'"
+            }
+        }
+        set initial [dict getdef $spec initial [lindex $values 0]]
+        if {![llength $values] || ($initial ni $values)} {
+            return -code error {Invalid initial representation}
+        }
+        # Keep the caption out of the list grid so it cannot reserve a blank left column.
+        set bar [ttk::frame $pane.options]
+        grid $bar -row 3 -column 1 -columnspan 2 -sticky e -pady {6 0}
+        set Representation [::spicetracesurfer::gui::FilterCombobox $pane.representation -values $values -width 12]
+        ttk::label $pane.caption -text Representation
+        pack $pane.caption -in $bar -side left -padx {0 8}
+        pack $Representation -in $bar -side left
+        bind $Input <<TreeviewSelect>> [namespace code {my SyncRepresentation}]
+        my SyncRepresentation
+        if {![$Representation instate disabled]} {
+            $Representation set $initial
+        }
+    }
+    method SyncRepresentation {} {
+        # Preserve a staged choice across queued selection events for the same ID.
+        if {![info exists Representation]} {
+            return
+        }
+        set choice [my value]
+        if {[info exists LastChoice] && $choice eq $LastChoice} {
+            return
+        }
+        $Representation unpost
+        set LastChoice $choice
+        if {[llength $choice] && ([lindex $choice 0] in $Enabled)} {
+            $Representation state !disabled
+            $Representation current 0
+        } else {
+            $Representation set {}
+            $Representation state disabled
+        }
+    }
+    method representation {args} {
+        # Read or set the secondary draft. An ineligible choice reads as empty.
+        #  args - Optional value from the supplied list.
+        if {![info exists Representation]} {
+            return -code error {This dialog has no representation selector}
+        }
+        my SyncRepresentation
+        if {[llength $args]} {
+            set value [lindex $args 0]
+            if {([llength $args] != 1) || [$Representation instate disabled] ||\
+                        ($value ni [$Representation cget -values])} {
+                return -code error {Invalid or unavailable representation}
+            }
+            $Representation set $value
+        }
+        return [$Representation draft]
+    }
+    method RepresentationInput {} {
+        # Resolve the enabled selector after synchronising any pending row change.
+        my representation
+        if {[$Representation instate disabled]} {
+            return -code error {The representation selector is disabled}
+        }
+        return $Representation
+    }
+    method representationfilter {args} {
+        # Read or change the search independently of the primary list and both drafts.
+        #  args - Optional search pattern. An empty pattern clears the search.
+        return [[my RepresentationInput] filter {*}$args]
+    }
+    method representationchoices {} {
+        # Return matching representation values in display order.
+        return [[my RepresentationInput] matches]
+    }
+    method draft {value} {
+        # Replace the live draft without invoking the application callback.
+        #  value - Literal text, one choice value or a list of selection keys.
+        # Returns: The new text or selected keys in display order.
+        if {[info exists Choice]} {
+            if {$value ni [$Choice cget -values]} {
+                return -code error "Unknown dialog choice '$value'"
+            }
+            $Choice set $value
+        } elseif {![info exists RowIds]} {
+            $Input delete 0 end
+            $Input insert 0 $value
+            $Input icursor end
+        } else {
+            set rows [dict create]
+            dict for {row key} $RowIds {
+                dict set rows $key $row
+            }
+            set selected [dict create]
+            foreach key $value {
+                if {![dict exists $rows $key]} {
+                    return -code error "Unknown dialog choice '$key'"
+                }
+                dict set selected [dict get $rows $key] 1
+            }
+            if {([$Input cget -selectmode] ne {multiple}) && ([dict size $selected] > 1)} {
+                return -code error {Single selection accepts at most one choice}
+            }
+            $Input selection set [dict keys $selected]
+            foreach first [dict keys $selected] {
+                if {![$Input item $first -hidden]} {
+                    $Input focus $first
+                    $Input see $first
+                    break
+                }
+            }
+            my SyncRepresentation
+        }
+        $Window.form.message configure -text {}
+        return [my value]
+    }
+    method choose {operation {key {}}} {
+        # Apply a selection gesture using the same keys as the callback.
+        #  operation - select, toggle, selectall or clear.
+        #  key - Literal choice key for select and toggle.
+        # Returns: Selected keys in display order.
+        if {[info exists Choice] && ($operation eq {select})} {
+            return [my draft $key]
+        }
+        if {![info exists RowIds]} {
+            return -code error {The active dialog is not a selection form}
+        }
+        switch -- $operation {
+            select {
+                return [my draft [list $key]]
+            }
+            toggle {
+                set selected [my value]
+                set index [lsearch -exact $selected $key]
+                if {$index >= 0} {
+                    return [my draft [lreplace $selected $index $index]]
+                }
+                if {[$Input cget -selectmode] eq {multiple}} {
+                    return [my draft [linsert $selected end $key]]
+                }
+                return [my draft [list $key]]
+            }
+            selectall {
+                if {[$Input cget -selectmode] ne {multiple}} {
+                    return -code error {Select all requires a multiple-selection dialog}
+                }
+                return [my draft [concat [my value] [$Window.form.list visible]]]
+            }
+            clear {
+                if {[$Input cget -selectmode] ne {multiple}} {
+                    return [my draft {}]
+                }
+                set visible [my visible]
+                return [my draft [lmap id [my value] {
+                    if {[dict exists $visible $id]} {
+                        continue
+                    }
+                    set id
+                }]]
+            }
+            default {
+                return -code error "Unknown selection operation '$operation'"
+            }
+        }
+    }
+    method accept {} {
+        # Apply the draft, preserving it and displaying an inline message on error.
+        #
+        # Returns: True if accepted or false if the callback rejected the draft.
+        return [my Submit true]
+    }
+    method Submit {report} {
+        # Run the form callback once and close only after successful validation.
+        #  report - Print a GUI error or propagate it to a command caller.
+        try {
+            set command [list {*}$ApplyCommand [my value]]
+            if {[info exists Representation]} {
+                lappend command [my representation]
+            }
+            if {[info exists Remember]} {
+                lappend command $Remember
+            }
+            uplevel #0 $command
+        } on error {message options} {
+            $Window.form.message configure -text $message
+            if {$report} {
+                puts stderr $message
+            }
+            focus $Input
+            if {![info exists RowIds]} {
+                $Input selection range 0 end
+            }
+            if {!$report} {
+                return -options $options $message
+            }
+            return false
+        }
+        my destroy
+        return true
+    }
+    method CreateSelection {f choices initial multiple filter} {
+        # Build a scrollable list with private row IDs and optional bulk actions.
+        #  f - Dialog form.
+        #  choices - Dictionary mapping caller IDs to display labels.
+        #  initial - List of initially selected IDs.
+        #  multiple - Allow independent toggling of several choices.
+        #  filter - Show the search entry above the choices.
+        if {!$multiple && ([llength $initial] > 1)} {
+            return -code error {Single selection accepts at most one initial ID}
+        }
+        set selected [dict create]
+        foreach id $initial {
+            if {![dict exists $choices $id]} {
+                return -code error "Unknown initial choice '$id'"
+            }
+            dict set selected $id 1
+        }
+        set pane [::spicetracesurfer::gui::FilteredList $f.list -choices $choices -multiple $multiple -filter $filter]
+        grid $pane -row 1 -columnspan 3 -sticky nsew
+        grid rowconfigure $f 1 -weight 1
+        set Input $pane.choices
+        if {$multiple} {
+            set buttons [ttk::frame $pane.buttons]
+            grid $buttons -row 1 -column 0 -sticky n -padx {0 12}
+            ttk::button $buttons.all -text {Select all} -command [namespace code {my choose selectall}]
+            ttk::button $buttons.none -text {Deselect all} -command [namespace code {my choose clear}]
+            pack $buttons.all $buttons.none -fill x -pady 4
+        }
+        set RowIds [$pane rows]
+        set rows [list]
+        dict for {row id} $RowIds {
+            if {[dict exists $selected $id]} {
+                lappend rows $row
+            }
+        }
+        if {[llength $rows]} {
+            $Input selection set $rows
+        }
+        if {[dict size $RowIds]} {
+            set row [lindex $rows 0]
+            if {$row eq {}} {
+                set row [lindex [dict keys $RowIds] 0]
+            }
+            $Input focus $row
+            $Input see $row
+        }
+    }
+    method WindowDestroyed {w} {
+        # Release the dialog object if the window was destroyed externally.
+        #  w - Widget receiving the destruction event.
+        if {$w eq $Window} {
+            my destroy
+        }
+    }
+}

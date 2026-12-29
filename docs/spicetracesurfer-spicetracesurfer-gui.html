@@ -527,6 +527,7 @@
 </li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">::spicetracesurfer::gui</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#gui-architecture">GUI architecture</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#gui-source-layout">GUI source layout</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#ownership-and-identity">Ownership and identity</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#rendering-state-and-application-metadata">Rendering state and application metadata</a></li>
 </ul>
@@ -1269,6 +1270,14 @@ observes successful toplevel creation on Windows. Only direct dialog children of
 console and graph toolbar frames qualify. The last parent removes the execution trace.
 Splitlayout floating panes, menus, tooltips and native file or message dialogs are outside
 this mechanism.</p>
+<section id="gui-source-layout">
+<span id="r-spicetracesurfer-gui-gui-source-layout"></span><span id="r-3a3aspicetracesurfer3a3aguiqzgui20source20layout"></span><h3>GUI source layout<a class="headerlink" href="#gui-source-layout" title="Link to this heading"></a></h3>
+<p>Load <code class="docutils literal notranslate"><span class="pre">guiClasses.tcl</span></code> to register the GUI without starting Tk. It contains shared helpers and
+sources each megawidget from its own file, named after the class with a lowercase first letter.
+For example, <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel"><span class="std std-ref">DataPanel</span></a> lives in <code class="docutils literal notranslate"><span class="pre">dataPanel.tcl</span></code> and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a> in <code class="docutils literal notranslate"><span class="pre">plotWindow.tcl</span></code>.
+The <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession"><span class="std std-ref">Session</span></a> controller and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"><span class="std std-ref">PlotPreferences</span></a> mixin follow the same convention.
+All application ensembles, including <code class="docutils literal notranslate"><span class="pre">editor</span></code>, are registered in <code class="docutils literal notranslate"><span class="pre">guiCommands.tcl</span></code>.</p>
+</section>
 <section id="ownership-and-identity">
 <span id="r-spicetracesurfer-gui-ownership-and-identity"></span><span id="r-3a3aspicetracesurfer3a3aguiqzownership20and20identity"></span><h3>Ownership and identity<a class="headerlink" href="#ownership-and-identity" title="Link to this heading"></a></h3>
 <p><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession"><span class="std std-ref">Session</span></a> coordinates the Inspector, Plots panel, Console and Script editor in the outer splitlayout.

@@ -1159,6 +1159,13 @@ observes successful toplevel creation on Windows\&. Only direct dialog children 
 console and graph toolbar frames qualify\&. The last parent removes the execution trace\&.
 Splitlayout floating panes, menus, tooltips and native file or message dialogs are outside
 this mechanism\&.
+.SS "GUI SOURCE LAYOUT"
+.PP
+Load guiClasses\&.tcl to register the GUI without starting Tk\&. It contains shared helpers and
+sources each megawidget from its own file, named after the class with a lowercase first letter\&.
+For example, \fIDataPanel\fP lives in dataPanel\&.tcl and \fIPlotWindow\fP in plotWindow\&.tcl\&.
+The \fISession\fP controller and \fIPlotPreferences\fP mixin follow the same convention\&.
+All application ensembles, including editor, are registered in guiCommands\&.tcl\&.
 .SS "OWNERSHIP AND IDENTITY"
 .PP
 \fISession\fP coordinates the Inspector, Plots panel, Console and Script editor in the outer splitlayout\&.

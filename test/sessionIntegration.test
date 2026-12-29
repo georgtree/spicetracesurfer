@@ -235,7 +235,10 @@ test scriptEditor-1.1 {hidden right-hand pane, own menus and floating persistenc
     ::app::panel focus $title
     update
     lappend result [expr {[winfo rootx $w] > [winfo rootx [::app::widget console]]}] [expr {[focus] eq $w}]
-    foreach section {File Evaluate Edit} {
+    set model [[::app::widget editor] subwidget menu]
+    set sections [lmap index {0 1 2} {$model entrycget $index -label}]
+    lappend result $sections
+    foreach section $sections {
         ::app::menu post editor -section $section
         set rows [::app::menu entries]
         lappend result [dict get [lindex $rows 0] label]
@@ -253,7 +256,7 @@ test scriptEditor-1.1 {hidden right-hand pane, own menus and floating persistenc
     lappend result [::app::editor get] [::app::editor cursor] [winfo viewable $w]
     ::app::panel dock $title
     return $result
-} -cleanup ::app::cleanup -result {hidden 1 1 New {Evaluate script in application} disabled Undo {puts hello} 1.4 1}
+} -cleanup ::app::cleanup -result {hidden 1 1 {File Edit Evaluate} New Undo {Evaluate script in application} disabled {puts hello} 1.4 1}
 
 test scriptEditor-1.2 {selection, clipboard, indentation, undo, search and replacement} \
         -constraints displayAvailable -setup {

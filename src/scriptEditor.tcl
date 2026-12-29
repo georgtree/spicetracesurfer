@@ -3,9 +3,8 @@ source [file join [file dirname [info script]] hl_tcl hl_tcl.tcl]
 
 oo::class create ::spicetracesurfer::gui::ScriptEditor {
     # A single Tcl document. The host supplies execution and owns session recording.
-    variable Path T Host File Saved Eol Bom Font Options Status Pending LineJob
-    variable Pattern Replacement MatchCase Regexp Wrap Message SearchMode
-    variable Busy LastMatch GoLine
+    variable Path T Host File Saved Eol Bom Font Options Status Pending LineJob Pattern Replacement MatchCase Regexp\
+            Wrap Message SearchMode Busy LastMatch GoLine
 
     self method unknown {w args} {
         # Follow the other pane widgets' dot-path constructor convention.
@@ -38,9 +37,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         set SearchMode find
         set Font [font create {*}[font actual TkFixedFont]]
         set Options {editorTabWidth 4 editorIndent 1 editorHighlight 1 editorNumbers 1 editorCurrent 1 editorWrap 0}
-        set T [text $path.text -width 1 -height 1 -font $Font -wrap none -undo 1 -maxundo 500 \
-                -exportselection 0 -borderwidth 0 -highlightthickness 0 -padx 4 \
-                -yscrollcommand [namespace code {my Scroll}] -xscrollcommand [list $path.x set]]
+        set T [text $path.text -width 1 -height 1 -font $Font -wrap none -undo 1 -maxundo 500 -exportselection 0\
+                       -borderwidth 0 -highlightthickness 0 -padx 4 -yscrollcommand [namespace code {my Scroll}]\
+                       -xscrollcommand [list $path.x set]]
         ttk::scrollbar $path.y -command [list $T yview]
         ttk::scrollbar $path.x -orient horizontal -command [list $T xview]
         canvas $path.lines -width 32 -height 1 -highlightthickness 0 -borderwidth 0
@@ -68,7 +67,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
         set ::spicetracesurfer::gui::syntax::data(commands) {evaluate {} trace {} derive {} publish {} measure {}}
         foreach group [::spicetracesurfer::gui::commands::Groups] {
-            dict set ::spicetracesurfer::gui::syntax::data(commands) $group \
+            dict set ::spicetracesurfer::gui::syntax::data(commands) $group\
                     [::spicetracesurfer::gui::commands::Operations $group]
         }
         my style $Options
@@ -78,7 +77,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     destructor {
         foreach id [list $Pending $LineJob] {
-            if {$id ne {}} {after cancel $id}
+            if {$id ne {}} {
+                after cancel $id
+            }
         }
         if {[winfo exists $Path]} {
             bind $Path <Destroy> {}
@@ -88,13 +89,13 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method subwidget {name} {
         # Return an editor component by name.
-        return [dict get [dict create text $T menubar $Path.bar search $Path.search \
-                lines $Path.lines status $Path.status menu $Path.menu] $name]
+        return [dict get [dict create text $T menubar $Path.bar search $Path.search lines $Path.lines\
+                                  status $Path.status menu $Path.menu] $name]
     }
     method Menus {} {
         # Keyboard and menu gestures share one action path.
         set model [menu $Path.menu -tearoff 0]
-        foreach section {File Evaluate Edit} {
+        foreach section {File Edit Evaluate} {
             set m [menu $model.m$section -tearoff 0 -postcommand [namespace code [list my States $section]]]
             $model add cascade -label $section -menu $m -underline 0
         }
@@ -103,11 +104,6 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             File Open... Ctrl+O Control-o open
             File Save Ctrl+S Control-s save
             File {Save As...} Ctrl+Shift+S Control-Shift-S saveas
-            Evaluate {Evaluate script in application} F5 F5 {evaluate app}
-            Evaluate {Evaluate script in evaluator} Shift+F5 Shift-F5 {evaluate evaluator}
-            Evaluate - {} {} {}
-            Evaluate {Evaluate selection in application} Ctrl+Enter Control-Return {evaluate app -selection}
-            Evaluate {Evaluate selection in evaluator} Ctrl+Shift+Enter Control-Shift-Return {evaluate evaluator -selection}
             Edit Undo Ctrl+Z Control-z undo
             Edit Redo Ctrl+Y Control-y redo
             Edit - {} {} {}
@@ -122,6 +118,12 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             Edit {Find previous} Shift+F3 Shift-F3 findprevious
             Edit Replace... Ctrl+H Control-h {search replace}
             Edit {Go to line...} Ctrl+G Control-g {search goto}
+            Evaluate {Evaluate script in application} F5 F5 {evaluate app}
+            Evaluate {Evaluate script in evaluator} Shift+F5 Shift-F5 {evaluate evaluator}
+            Evaluate - {} {} {}
+            Evaluate {Evaluate selection in application} Ctrl+Enter Control-Return {evaluate app -selection}
+            Evaluate {Evaluate selection in evaluator} Ctrl+Shift+Enter Control-Shift-Return {evaluate evaluator\
+                                                                                                      -selection}
         } {
             if {$label eq {-}} {
                 $model.m$section add separator
@@ -131,13 +133,15 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             $model.m$section add command -label $label -accelerator $accel -command $callback
             bind $T <$event> "$callback\nbreak"
         }
-        if {$Host eq {}} {$model entryconfigure Evaluate -state disabled}
+        if {$Host eq {}} {
+            $model entryconfigure Evaluate -state disabled
+        }
         ::ttkmenu::menubar $Path.bar -menu $model
     }
     method States {section} {
         # Update sensitivity just before posting.
         set menu $Path.menu.m$section
-        set state [expr {[$T tag ranges sel] eq {} ? "disabled" : "normal"}]
+        set state [expr {[$T tag ranges sel] eq {} ? {disabled} : {normal}}]
         switch $section {
             Evaluate {
                 foreach index {3 4} {$menu entryconfigure $index -state $state}
@@ -145,7 +149,8 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             Edit {
                 foreach label {Cut Copy} {$menu entryconfigure $label -state $state}
                 foreach label {Undo Redo} {
-                    $menu entryconfigure $label -state [expr {[$T edit can[string tolower $label]] ? "normal" : "disabled"}]
+                    $menu entryconfigure $label -state [expr {[$T edit can[string tolower $label]] ?\
+                                                                      {normal} : {disabled}}]
                 }
             }
         }
@@ -165,24 +170,36 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         set Options $preferences
         set family [dict getdef $preferences editorFontFamily default]
         set size [dict getdef $preferences editorFontSize 0]
-        if {$family eq {default}} {set family [font actual TkFixedFont -family]}
-        if {!$size} {set size [font actual TkFixedFont -size]}
+        if {$family eq {default}} {
+            set family [font actual TkFixedFont -family]
+        }
+        if {!$size} {
+            set size [font actual TkFixedFont -size]
+        }
         font configure $Font -family $family -size $size
-        $T configure -tabs [expr {[font measure $Font 0]*[dict get $Options editorTabWidth]}] \
+        $T configure -tabs [expr {[font measure $Font 0]*[dict get $Options editorTabWidth]}]\
                 -wrap [expr {[dict get $Options editorWrap] ? "word" : "none"}]
-        if {[dict get $Options editorNumbers]} {grid $Path.lines} else {grid remove $Path.lines}
-        if {[dict get $Options editorWrap]} {grid remove $Path.x} else {grid $Path.x}
+        if {[dict get $Options editorNumbers]} {
+            grid $Path.lines
+        } else {
+            grid remove $Path.lines
+        }
+        if {[dict get $Options editorWrap]} {
+            grid remove $Path.x
+        } else {
+            grid $Path.x
+        }
         $Path.bar refresh
         my Queue 1
     }
     method palette {values selection} {
         # Reuse TkCon foreground, background, highlight and selection roles.
         array set c $values
-        $T configure -background $c(bg) -foreground $c(stdin) -insertbackground $c(cursor) \
+        $T configure -background $c(bg) -foreground $c(stdin) -insertbackground $c(cursor)\
                 -selectbackground $selection -inactiveselectbackground $selection -selectforeground white
         $Path.lines configure -background $c(bg)
-        foreach {tag role} {tagCOM proc tagCOMTK proc tagPROC proc tagSTR prompt tagOPT stdout
-                tagCMN disabled tagCMN2 stderr errorLine stderr} {
+        foreach {tag role} {tagCOM proc tagCOMTK proc tagPROC proc tagSTR prompt tagOPT stdout tagCMN disabled\
+                                    tagCMN2 stderr errorLine stderr} {
             $T tag configure $tag -foreground $c($role)
         }
         $T tag configure tagVAR -background $c(var)
@@ -200,23 +217,33 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         if {[$T edit modified]} {
             $T edit modified 0
             $T tag remove errorLine 1.0 end
-            if {[string match {Error on line *} $Message]} {set Message {}}
+            if {[string match {Error on line *} $Message]} {
+                set Message {}
+            }
             set LastMatch {}
             my Queue 1
         }
     }
     method Queue {{syntax 0}} {
-        if {$Pending eq {}} {set Pending [after idle [namespace code {my Refresh}]]}
+        if {$Pending eq {}} {
+            set Pending [after idle [namespace code {my Refresh}]]
+        }
         if {$syntax} {
-            if {$LineJob ne {}} {after cancel $LineJob}
+            if {$LineJob ne {}} {
+                after cancel $LineJob
+            }
             set LineJob [after idle [namespace code {my Highlight 1 0}]]
         }
     }
     method Highlight {line quoted} {
         # Bound work per idle callback and carry multiline string state across chunks.
         set LineJob {}
-        if {$line == 1} {::spicetracesurfer::gui::syntax::RemoveTags $T 1.0 end}
-        if {![dict get $Options editorHighlight]} {return}
+        if {$line == 1} {
+            ::spicetracesurfer::gui::syntax::RemoveTags $T 1.0 end
+        }
+        if {![dict get $Options editorHighlight]} {
+            return
+        }
         set last [lindex [split [$T index end-1c] .] 0]
         set stop [expr {min($last,$line+149)}]
         for {} {$line <= $stop} {incr line} {
@@ -232,25 +259,35 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         lassign [split [$T index insert] .] line col
         set name [file tail $File]
         if {$name eq {}} {set name Untitled}
-        if {[my modified]} {append name *}
+        if {[my modified]} {
+            append name *
+        }
         set status " $name    Ln $line, Col [expr {$col+1}]    $Message"
-        if {![info exists Status] || $Status ne $status} {set Status $status}
+        if {![info exists Status] || ($Status ne $status)} {
+            set Status $status
+        }
         $T tag remove current 1.0 end
-        if {[dict get $Options editorCurrent]} {$T tag add current $line.0 "$line.end +1c"}
+        if {[dict get $Options editorCurrent]} {
+            $T tag add current $line.0 "$line.end +1c"
+        }
         my Brackets
         set gutter $Path.lines
-        if {![winfo ismapped $gutter]} {return}
+        if {![winfo ismapped $gutter]} {
+            return
+        }
         $gutter delete all
         set last [lindex [split [$T index end-1c] .] 0]
         set width [expr {max(3,[string length $last])*[font measure $Font 0]+10}]
-        if {[$gutter cget -width] != $width} {$gutter configure -width $width}
+        if {[$gutter cget -width] != $width} {
+            $gutter configure -width $width
+        }
         set n [lindex [split [$T index @0,0] .] 0]
         set end [lindex [split [$T index @0,[winfo height $T]] .] 0]
         for {} {$n <= $end} {incr n} {
             set box [$T dlineinfo $n.0]
             if {$box ne {}} {
-                $gutter create text [expr {$width-6}] [lindex $box 1] -anchor ne -font $Font \
-                        -text $n -fill [$T cget -foreground]
+                $gutter create text [expr {$width-6}] [lindex $box 1] -anchor ne -font $Font -text $n\
+                        -fill [$T cget -foreground]
             }
         }
     }
@@ -260,7 +297,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         foreach at {insert-1c insert} {
             set ch [$T get $at]
             set i [string first $ch $pairs]
-            if {$i < 0 || $ch eq {}} continue
+            if {($i < 0) || ($ch eq {})} {
+                continue
+            }
             set step [expr {$i%2 ? -1 : 1}]
             set mate [string index $pairs [expr {$i+$step}]]
             set pos [$T index $at]
@@ -270,8 +309,10 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 if {$next eq $pos} break
                 set pos $next
                 set other [$T get $pos]
-                if {$other eq $ch} {incr depth}
-                if {$other eq $mate && [incr depth -1] == 0} {
+                if {$other eq $ch} {
+                    incr depth
+                }
+                if {($other eq $mate) && ([incr depth -1] == 0)} {
                     $T tag add pair $at "$at +1c" $pos "$pos +1c"
                     break
                 }
@@ -288,12 +329,20 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method confirm {} {
         # Used before opening, clearing and closing. Cancel leaves the document intact.
-        if {![my modified]} {return 1}
-        switch [tk_messageBox -parent [winfo toplevel $Path] -icon question -type yesnocancel \
-                -default cancel -title {Script editor} -message {Save changes to the current script?}] {
-            yes {return [expr {[my Save $File] ne {}}]}
-            no {return 1}
-            default {return 0}
+        if {![my modified]} {
+            return 1
+        }
+        switch [tk_messageBox -parent [winfo toplevel $Path] -icon question -type yesnocancel -default cancel\
+                        -title {Script editor} -message {Save changes to the current script?}] {
+            yes {
+                return [expr {[my Save $File] ne {}}]
+            }
+            no {
+                return 1
+            }
+            default {
+                return 0
+            }
         }
     }
     method Load {path} {
@@ -305,7 +354,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             set ch [open $path rb]
             try {
                 set contents [encoding convertfrom -profile strict utf-8 [read $ch]]
-            } finally {close $ch}
+            } finally {
+                close $ch
+            }
             if {[string index $contents 0] eq "\ufeff"} {
                 set bom "\ufeff"
                 set contents [string range $contents 1 end]
@@ -331,25 +382,35 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method Save {path} {
         if {$path eq {}} {
-            set path [tk_getSaveFile -parent [winfo toplevel $Path] -defaultextension .tcl \
-                    -initialfile [file tail $File] -filetypes {{{Tcl scripts} {.tcl}} {{All files} *}}]
-            if {$path eq {}} {return}
+            set path [tk_getSaveFile -parent [winfo toplevel $Path] -defaultextension .tcl\
+                              -initialfile [file tail $File] -filetypes {{{Tcl scripts} {.tcl}} {{All files} *}}]
+            if {$path eq {}} {
+                return
+            }
         }
         set path [file normalize $path]
-        if {[file exists $path] && ![file writable $path]} {error "Cannot write script: $path"}
-        if {[file isdirectory $path]} {error "Cannot save a script to a directory: $path"}
+        if {[file exists $path] && ![file writable $path]} {
+            return -code error "Cannot write script: $path"
+        }
+        if {[file isdirectory $path]} {
+            return -code error "Cannot save a script to a directory: $path"
+        }
         set contents [my get]
         set channel [file tempfile temp [file join [file dirname $path] .script-XXXXXX.tmp]]
         try {
             try {
                 chan configure $channel -encoding utf-8 -translation $Eol
                 puts -nonewline $channel $Bom$contents
-            } finally {close $channel}
-            if {$::tcl_platform(platform) eq {unix} && [file exists $path]} {
+            } finally {
+                close $channel
+            }
+            if {($::tcl_platform(platform) eq {unix}) && [file exists $path]} {
                 file attributes $temp -permissions [file attributes $path -permissions]
             }
             file rename -force $temp $path
-        } finally {file delete -force $temp}
+        } finally {
+            file delete -force $temp
+        }
         $T edit separator
         set File $path
         set Saved $contents
@@ -361,7 +422,8 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         ttk::entry $b.query -textvariable [namespace which -variable Pattern] -width 8
         ttk::entry $b.value -textvariable [namespace which -variable Replacement] -width 8
         foreach {key label op} {prev Prev findprevious next Next findnext replace Replace replace all All replaceall} {
-            ttk::button $b.$key -text $label -width [expr {max(3,[string length $label]+1)}] -command [namespace code [list my Search $op]]
+            ttk::button $b.$key -text $label -width [expr {max(3,[string length $label]+1)}]\
+                    -command [namespace code [list my Search $op]]
         }
         ttk::frame $b.flags
         foreach {key label variable} {case {Match case} MatchCase regexp Regexp Regexp wrap Wrap Wrap} {
@@ -393,10 +455,18 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
         set SearchMode $mode
         foreach child {value replace all} {
-            if {$mode eq {replace}} {grid $b.$child} else {grid remove $b.$child}
+            if {$mode eq {replace}} {
+                grid $b.$child
+            } else {
+                grid remove $b.$child
+            }
         }
         foreach child {prev flags} {
-            if {$mode eq {goto}} {grid remove $b.$child} else {grid $b.$child}
+            if {$mode eq {goto}} {
+                grid remove $b.$child
+            } else {
+                grid $b.$child
+            }
         }
         if {$mode eq {goto}} {
             set GoLine [lindex [split [$T index insert] .] 0]
@@ -422,7 +492,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             return
         }
         if {$Host eq {}} {
-            if {$Pattern ne {}} {my Find $op}
+            if {$Pattern ne {}} {
+                my Find $op
+            }
             return
         }
         set args [list $Pattern]
@@ -433,16 +505,24 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             set op find
         }
         lappend args -regexp $Regexp -case $MatchCase -wrap $Wrap
-        if {$backwards} {lappend args -backwards}
+        if {$backwards} {
+            lappend args -backwards
+        }
         my Dispatch $op {*}$args
     }
     method Matches {} {
-        if {$Pattern eq {}} {return {}}
+        if {$Pattern eq {}} {
+            return
+        }
         set options {-all -count lengths}
-        if {$Regexp} {lappend options -regexp}
-        if {!$MatchCase} {lappend options -nocase}
+        if {$Regexp} {
+            lappend options -regexp
+        }
+        if {!$MatchCase} {
+            lappend options -nocase
+        }
         set starts [$T search {*}$options -- $Pattern 1.0 end-1c]
-        set ranges {}
+        set ranges [list]
         if {$starts ne {}} {
             foreach pos $starts length $lengths {
                 lappend ranges [list $pos [$T index "$pos +$length chars"]]
@@ -458,7 +538,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             $T edit separator
             $T configure -autoseparators 0
             try {
-                foreach pair [lreverse $ranges] {$T replace {*}$pair $Replacement}
+                foreach pair [lreverse $ranges] {
+                    $T replace {*}$pair $Replacement
+                }
             } finally {
                 $T configure -autoseparators 1
                 $T edit separator
@@ -470,20 +552,26 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         if {$back} {set ranges [lreverse $ranges]}
         set found {}
         set selected [$T tag ranges sel]
-        if {$op eq {replace} && $selected in $ranges} {
+        if {($op eq {replace}) && ($selected in $ranges)} {
             set found $selected
         } else {
             set from [$T index insert]
-            if {$selected ne {}} {set from [lindex $selected [expr {!$back}]]}
+            if {$selected ne {}} {
+                set from [lindex $selected [expr {!$back}]]
+            }
             foreach pair $ranges {
                 lassign $pair first last
-                if {$first eq $last && $first eq $LastMatch} continue
+                if {($first eq $last) && ($first eq $LastMatch)} {
+                    continue
+                }
                 if {$back ? [$T compare $last <= $from] : [$T compare $first >= $from]} {
                     set found $pair
                     break
                 }
             }
-            if {$found eq {} && $Wrap} {set found [lindex $ranges 0]}
+            if {($found eq {}) && $Wrap} {
+                set found [lindex $ranges 0]
+            }
         }
         if {$found eq {}} {
             set Message {No match}
@@ -504,19 +592,21 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method Indent {op} {
         set width [dict get $Options editorTabWidth]
-        set pad [string repeat " " $width]
+        set pad [string repeat { } $width]
         if {$op eq {newline}} {
             set prefix {}
             if {[dict get $Options editorIndent]} {
                 set line [$T get {insert linestart} insert]
                 regexp {^[ \t]*} $line prefix
-                if {[string index [string trimright $line] end] eq "\{"} {append prefix $pad}
+                if {[string index [string trimright $line] end] eq "\{"} {
+                    append prefix $pad
+                }
             }
             tk::TextInsert $T "\n$prefix"
             return
         }
         set selection [$T tag ranges sel]
-        if {$selection eq {} && $op eq {indent}} {
+        if {($selection eq {}) && ($op eq {indent})} {
             set column [lindex [split [$T index insert] .] 1]
             tk::TextInsert $T [string range $pad [expr {$column%$width}] end]
             return
@@ -540,15 +630,21 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             $T configure -autoseparators 1
             $T edit separator
         }
-        if {$selection ne {}} {my perform select $first.0 $last.end}
+        if {$selection ne {}} {
+            my perform select $first.0 $last.end
+        }
     }
     method run {prefix target selection} {
         # Evaluate the live buffer through a host-supplied execution prefix.
-        if {$Busy} {error {Cannot nest editor evaluations}}
+        if {$Busy} {
+            return -code error {Cannot nest editor evaluations}
+        }
         set first 1.0
         set script [my get]
         if {$selection} {
-            if {[$T tag ranges sel] eq {}} {error {Select some script text first}}
+            if {[$T tag ranges sel] eq {}} {
+                return -code error {Select some script text first}
+            }
             set first [$T index sel.first]
             set script [$T get sel.first sel.last]
         }
@@ -562,7 +658,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             return [{*}$prefix $target $script]
         } on error {message opts} {
             # namespace eval adds the script-relative location to the Tcl stack.
-            set locations [regexp -all -inline {\(in namespace eval "[^"]+" script line ([0-9]+)\)} \
+            set locations [regexp -all -inline {\(in namespace eval "[^"]+" script line ([0-9]+)\)}\
                     [dict get $opts -errorinfo]]
             if {[llength $locations]} {
                 set offset [lindex $locations end]
@@ -575,27 +671,44 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 my Queue
             }
             return -options $opts $message
-        } finally {set Busy 0}
+        } finally {
+            set Busy 0
+        }
     }
     method perform {op args} {
         # Apply an editor operation. Public commands validate arguments before dispatch.
         my Queue
         switch -- $op {
-            new - open {
+            new -
+            open {
                 set path [lindex $args 0]
-                if {$op eq {open} && $path eq {}} {
-                    set path [tk_getOpenFile -parent [winfo toplevel $Path] \
-                            -filetypes {{{Tcl scripts} {.tcl}} {{All files} *}}]
-                    if {$path eq {}} {return}
+                if {($op eq {open}) && ($path eq {})} {
+                    set path [tk_getOpenFile -parent [winfo toplevel $Path]\
+                                      -filetypes {{{Tcl scripts} {.tcl}} {{All files} *}}]
+                    if {$path eq {}} {
+                        return
+                    }
                 }
-                if {![my confirm]} {return}
+                if {![my confirm]} {
+                    return
+                }
                 return [my Load $path]
             }
-            save {return [my Save $File]}
-            saveas {return [my Save [lindex $args 0]]}
-            modified {return [my modified]}
-            filename {return $File}
-            get {return [my get]}
+            save {
+                return [my Save $File]
+            }
+            saveas {
+                return [my Save [lindex $args 0]]
+            }
+            modified {
+                return [my modified]
+            }
+            filename {
+                return $File
+            }
+            get {
+                return [my get]
+            }
             set {
                 $T edit separator
                 $T replace 1.0 end [lindex $args 0]
@@ -604,20 +717,33 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 $T tag remove sel 1.0 end
                 $T see insert
             }
-            insert {$T insert {*}$args}
+            insert {
+                $T insert {*}$args
+            }
             delete {
                 if {[llength $args]} {
                     $T delete {*}$args
                 } elseif {[$T tag ranges sel] ne {}} {
                     $T delete sel.first sel.last
-                } else {$T delete insert}
+                } else {
+                    $T delete insert
+                }
             }
-            cut - copy - paste {event generate $T <<[string totitle $op]>>}
-            undo - redo {
-                if {[$T edit can$op]} {$T edit $op}
+            cut -
+            copy -
+            paste {
+                event generate $T <<[string totitle $op]>>
+            }
+            undo -
+            redo {
+                if {[$T edit can$op]} {
+                    $T edit $op
+                }
                 $T see insert
             }
-            selectall {my perform select 1.0 end-1c}
+            selectall {
+                my perform select 1.0 end-1c
+            }
             select {
                 lassign $args start end
                 set start [$T index $start]
@@ -628,7 +754,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 $T see $start
             }
             selection {
-                if {[$T tag ranges sel] ne {}} {return [$T get sel.first sel.last]}
+                if {[$T tag ranges sel] ne {}} {
+                    return [$T get sel.first sel.last]
+                }
             }
             cursor {
                 if {[llength $args]} {
@@ -638,31 +766,55 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 }
                 return [$T index insert]
             }
-            see {$T see [lindex $args 0]}
+            see {
+                $T see [lindex $args 0]
+            }
             goto {
                 set line [lindex $args 0]
-                if {$line < 1 || [$T compare $line.0 > end-1c]} {error {Line outside document}}
+                if {($line < 1) || [$T compare $line.0 > end-1c]} {
+                    return -code error {Line outside document}
+                }
                 my ShowSearch close
                 return [my perform cursor $line.0]
             }
-            search {my ShowSearch [lindex $args 0]}
-            findnext - findprevious {
-                if {$Pattern eq {}} {my ShowSearch find; return}
+            search {
+                my ShowSearch [lindex $args 0]
+            }
+            findnext -
+            findprevious {
+                if {$Pattern eq {}} {
+                    my ShowSearch find
+                    return
+                }
                 return [my Find $op]
             }
-            find - replace - replaceall {
+            find -
+            replace -
+            replaceall {
                 lassign $args pattern value options
-                if {$pattern eq {}} {error {Enter a search pattern}}
+                if {$pattern eq {}} {
+                    return -code error {Enter a search pattern}
+                }
                 set Pattern $pattern
-                if {$op ne {find}} {set Replacement $value}
+                if {$op ne {find}} {
+                    set Replacement $value
+                }
                 set MatchCase [dict getdef $options case 0]
                 set Regexp [dict getdef $options regexp 0]
                 set Wrap [dict getdef $options wrap 1]
-                if {[dict exists $options backwards]} {set op findprevious}
+                if {[dict exists $options backwards]} {
+                    set op findprevious
+                }
                 return [my Find $op]
             }
-            indent - unindent - newline {my Indent $op}
-            default {error "Unknown editor action '$op'"}
+            indent -
+            unindent -
+            newline {
+                my Indent $op
+            }
+            default {
+                return -code error "Unknown editor action '$op'"
+            }
         }
         return
     }

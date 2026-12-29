@@ -1,0 +1,3824 @@
+oo::configurable create ::spicetracesurfer::gui::Session {
+    classmethod _ruffClassHook {} {
+        # Supply the class overview and property descriptions to Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Owns the main window and committed preferences. It coordinates the panels through events and
+                callbacks and supplies their initial options.
+            }
+        }
+    }
+    variable WidgetsPaths PropertyTarget PropertyAfter CalculationDataSource Evaluator EvalNamespace Evaluating\
+            FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
+            ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
+            PendingAdd GraphState SelectedPage ToolbarIcons ToolbarAfter ClickSelect
+    self method preferenceFields {pages} {
+        # Check page and field definitions and index the fields by preference name.
+        #  pages - Ordered page triples from the session specification.
+        #
+        # Returns: An ordered dictionary mapping unique keys to field specifications.
+        if {[llength $pages] % 3} {
+            return -code error {Expected page name, title and options for each preference page}
+        }
+        set fields [dict create]
+        set names [list]
+        foreach {name title options} $pages {
+            if {$name in $names} {
+                return -code error "Duplicate preference page '$name'"
+            }
+            lappend names $name
+            if {[llength $options] % 2} {
+                return -code error "Expected preference names and definitions on page '$name'"
+            }
+            if {[dict exists $options sections]} {
+                set options [my preferenceFields [dict get $options sections]]
+            }
+            foreach {key field} $options {
+                if {[dict exists $fields $key]} {
+                    return -code error "Duplicate preference '$key'"
+                }
+                if {[llength [dict getdef $field targets {}]] % 2} {
+                    return -code error "Expected widget and option pairs for preference '$key'"
+                }
+                dict set fields $key $field
+            }
+        }
+        return $fields
+    }
+
+    self method preferenceDefault {field} {
+        # Resolve a runtime default after the first plot has established RBC capabilities.
+        #  field - Preference definition with an optional defaultcommand prefix.
+        if {[dict exists $field defaultcommand]} {
+            return [uplevel #0 [dict get $field defaultcommand]]
+        }
+        return [dict get $field default]
+    }
+
+    self method preferenceArguments {fields} {
+        # Compile the field definitions into an argparse specification for partial updates.
+        #  fields - Indexed field definitions.
+        #
+        # A trusted `validate` expression sees `$arg` and runs alongside the type and range checks. For enums with
+        # a custom expression, membership is checked in the expression as well.
+        #
+        # Returns: Argument definitions without defaults for omitted switches.
+        set definition [list]
+        dict for {key field} $fields {
+            set option [list -${key}=]
+            set checks [list]
+            set type [dict get $field type]
+            switch -exact -- $type {
+                boolean {
+                    lappend option -type boolean
+                }
+                enum {
+                    set values [dict get $field values]
+                    if {[dict exists $field validate]} {
+                        # argparse does not allow -enum and -validate on the same option.
+                        lappend checks [format {$arg in [%s]} [list list {*}$values]]
+                    } else {
+                        lappend option -enum $values
+                    }
+                }
+                integer -
+                double {
+                    lappend option -type $type
+                    foreach bound {min max} op {>= <=} {
+                        if {[dict exists $field $bound]} {
+                            set limit [dict get $field $bound]
+                            if {![string is $type -strict $limit] || [string equal -nocase $limit NaN]} {
+                                return -code error "Invalid $bound for preference '$key'"
+                            }
+                            lappend checks [format {$arg %s %s} $op [list $limit]]
+                        }
+                    }
+                    if {[dict exists $field min] && [dict exists $field max] &&\
+                                [dict get $field min] > [dict get $field max]} {
+                        return -code error "Minimum exceeds maximum for preference '$key'"
+                    }
+                }
+                string {
+                    lappend checks {$arg ne {}}
+                }
+                default {
+                    return -code error "Unknown preference type for '$key'"
+                }
+            }
+            if {[dict exists $field validate]} {
+                lappend checks [format {(%s)} [dict get $field validate]]
+            }
+            if {[llength $checks]} {
+                lappend option -validate [join $checks { && }]
+                if {[dict exists $field errormsg]} {
+                    lappend option -errormsg [dict get $field errormsg]
+                }
+            }
+            lappend definition $option
+        }
+        return $definition
+    }
+    classmethod preferenceUpdates {fields preferences} {
+        # Group changed values by target widget and deduplicate actions in specification order.
+        #  fields - Indexed field definitions.
+        #  preferences - Dictionary of preference keys and values.
+        #
+        # Returns: A two-element list containing action names and a dictionary of widget option lists.
+        set actions [dict create]
+        set options [dict create]
+        dict for {key field} $fields {
+            if {![dict exists $preferences $key]} {
+                continue
+            }
+            foreach action [dict getdef $field actions {}] {
+                dict set actions $action 1
+            }
+            foreach {widget option} [dict getdef $field targets {}] {
+                dict lappend options $widget $option [dict get $preferences $key]
+            }
+        }
+        return [list [dict keys $actions] $options]
+    }
+    classmethod preferenceSpec {} {
+        # Read the shared definition used to build and validate the preferences dialog.
+        #
+        # Returns: Ordered triples of page name, tab title and field dictionary.
+        my variable PreferenceSpec
+        return $PreferenceSpec
+    }
+    classmethod fontFamilies {} {
+        # Query installed font families when opening the preferences window.
+        #
+        # Returns: Sorted unique family names preceded by `default`.
+        return [linsert [lsort -dictionary -unique [font families]] 0 default]
+    }
+    initialize {
+        variable ConsoleOptions
+        const ConsoleOptions {
+            bracehighlighting    lightbrace
+            commandhighlighting  lightcmd
+            historysubstitution  subhistory
+            hoterrors            hoterrors
+            showmultiplematches  showmultiple
+            showmenubar          showmenu
+            showstatusbar        showstatusbar
+            scrollbar            scrollypos
+        }
+        variable PreferenceSpec
+        # Each page supplies a widget name, a title and ordered preference definitions.
+        # A sections entry supplies another ordered list of name, title and field triples.
+        # Boolean fields create checkbuttons, integers create spinboxes and enums use filterable
+        # comboboxes. Doubles use entries with optional inclusive min and max limits checked
+        # on submission. A string uses an entry unless a valuescommand supplies choices.
+        # A valuescommand is a trusted Tcl command prefix returning a list of strings.
+        # A defaultcommand supplies the runtime default after widget creation and on reset.
+        # Its static default must be usable during initial construction on every build.
+        # targets lists widget and option pairs. actions lists Session methods without arguments.
+        # A field can use both. Shared actions run once in declaration order, before runtime configuration.
+        # Settings without either are read at startup. Keep this definition usable without Tk.
+        const PreferenceSpec {
+            general General {
+                opaqueResize {label {Resize panes continuously} type boolean default true\
+                                      targets {topLayout -opaqueresize plotsPanel -opaqueresize}}
+                winMaximized {label {Start maximized} type boolean default true}
+                winWidth {label {Window width} type integer default 1200 min 640 step 10}
+                winHeight {label {Window height} type integer default 800 min 480 step 10}
+            }
+            appearance Appearance {
+                theme {label Theme type enum default dark values {light dark} actions {setTheme}}
+                fontFamily {label {Interface font} type string default default actions {setFonts}
+                                 valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
+                fontSize {label {Interface font size} type integer default 10 min 6 max 40 actions {setFonts}}
+                fixedFontFamily {label {Fixed-width font} type string default default actions {setFonts}\
+                                         valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
+                fixedFontSize {label {Fixed-width font size} type integer default 10 min 6 max 40 actions {setFonts}}
+            }
+            editor {Script editor} {
+                editorFontFamily {label {Editor font} type string default default actions {StyleEditor}
+                                  valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
+                editorFontSize {label {Font size (0 follows fixed font)} type integer default 0 min 0 max 72 actions {StyleEditor}}
+                editorTabWidth {label {Spaces per tab} type integer default 4 min 1 max 16 actions {StyleEditor}}
+                editorIndent {label {Automatic indentation} type boolean default true actions {StyleEditor}}
+                editorHighlight {label {Syntax highlighting} type boolean default true actions {StyleEditor}}
+                editorNumbers {label {Line numbers} type boolean default true actions {StyleEditor}}
+                editorCurrent {label {Highlight current line} type boolean default true actions {StyleEditor}}
+                editorWrap {label {Word wrap} type boolean default false actions {StyleEditor}}
+            }
+            data Data {
+                rawDialect {label {RAW dialect} type enum default ask values {ask generic ltspice}}
+                dataGroupByType {label {Group traces by type} type boolean default true\
+                                         targets {dataPanel -groupbytype}}
+                dataShowHeadings {label {Show column headings} type boolean default true\
+                                          targets {dataPanel -showheadings}}
+            }
+            plots Plots {sections {
+                general General {
+                    showPlotTitles {label {Show pane titles on graphs} type boolean default false\
+                                            targets {plotsPanel -showplottitles}}
+                    showPlotLegend {label {Show graph legends} type boolean default true\
+                                            targets {plotsPanel -showplotlegend}}
+                    phaseUnits {label {New phase projections} type enum default degrees values {degrees radians}}
+                    traceLabelFormat {label {Trace label format} type enum default full values {short plot full}\
+                                              targets {plotsPanel -tracelabelformat}}
+                    plotRenderer {label {Screen renderer} type string default default\
+                                          defaultcommand {::spicetracesurfer::gui::PlotPreferences defaultRenderer}\
+                                          valuescommand {::spicetracesurfer::gui::PlotPreferences renderers}\
+                                          validate {$arg in [::spicetracesurfer::gui::PlotPreferences renderers]}\
+                                          errormsg {Unknown or unavailable plot renderer}\
+                                          targets {plotsPanel -renderer}}
+                    plotGrid {label {Graph grid} type enum default default values {default on off}\
+                                      targets {plotsPanel -plotgrid}}
+                    followTrace {label {Focus the destination pane when adding a waveform} type boolean default true\
+                                         targets {plotsPanel -followtrace}}
+                    plotTooltips {label {Show pane tooltips} type boolean default true targets {plotsPanel -tooltips}}
+                    plotShowStructure {label {Outline split regions} type boolean default true\
+                                               targets {plotsPanel -showstructure}}
+                }
+                graph Graph {
+                    trackResize {label {Resize tracks by dragging} type boolean default true\
+                                         targets {plotsPanel -trackresize}}
+                    trackScroll {label {Scroll tracks} type boolean default false targets {plotsPanel -trackscroll}}
+                    trackLegendMode {label {Track legends} type enum default global values {global perTrack both}\
+                                             targets {plotsPanel -tracklegendmode}}
+                    trackLegendPosition {label {Track legend position} type enum default ne\
+                                                 values {nw n ne w center e sw s se}\
+                                                 targets {plotsPanel -tracklegendposition}}
+                    graphLegendPosition {label {Legend position} type enum default right\
+                                                 values {left right top bottom} targets {plotsPanel -legendposition}}
+                    graphLegendRows {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000\
+                                             targets {plotsPanel -legendrows}}
+                }
+                polar Polar {
+                    polarAngleUnits {label {Polar angle units} type enum default radians values {radians degrees}\
+                                             targets {plotsPanel -angleunits}}
+                    polarDataCoordinates {label {Polar data coordinates} type enum default cartesian\
+                                                  values {cartesian polar} targets {plotsPanel -datacoordinates}}
+                    polarLegendPosition {label {Legend position} type enum default top\
+                                                 values {left right top bottom nw n ne w center e sw s se}\
+                                                 targets {plotsPanel -polarlegendposition}}
+                    polarLegendRows {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000\
+                                             targets {plotsPanel -polarlegendrows}}
+                }
+                smith Smith {
+                    smithAngleUnits {label {Smith angle units} type enum default radians values {radians degrees}\
+                                             targets {plotsPanel -smithangleunits}}
+                    smithDataCoordinates {label {Smith data coordinates} type enum default cartesian\
+                                                  values {cartesian polar} targets {plotsPanel -smithdatacoordinates}}
+                    smithGrid {label {Smith grid} type enum default impedance values {impedance admittance both}\
+                                       targets {plotsPanel -smithgrid}}
+                    smithDataFormat {label {Smith complex input} type enum default gamma\
+                                             values {gamma impedance admittance} targets {plotsPanel -cdataformat}}
+                    smithZ0 {label {Smith reference impedance (Ω)} type double default 50.0\
+                                     validate {$arg > 0 && $arg < Inf} targets {plotsPanel -z0}}
+                    smithLegendPosition {label {Legend position} type enum default top\
+                                                 values {left right top bottom nw n ne w center e sw s se}\
+                                                 targets {plotsPanel -smithlegendposition}}
+                    smithLegendRows {label {Top/bottom rows (0 = auto)} type integer default 0 min 0 max 10000\
+                                             targets {plotsPanel -smithlegendrows}}
+                }
+            }}
+        }
+        variable PreferenceFields
+        variable DefaultPreferences
+        variable PreferencesArgDefinition
+        const PreferenceFields [my preferenceFields $PreferenceSpec]
+        const DefaultPreferences [dict map {key field} $PreferenceFields {
+            dict get $field default
+        }]
+        const PreferencesArgDefinition [my preferenceArguments $PreferenceFields]
+
+        # Each target maps public info keys to Inspector metadata. Missing fields are read-only.
+        # A preference supplies the editor and default caption. @ expands to the plot type.
+        # A policy replaces the effective value. An editable row defaults to configure.
+        variable PropertySpec
+        const PropertySpec {
+            source {
+                name            {editor text action rename}
+                filepath        {label File}
+                filetype        {label Format}
+                csvdelimiter    {label Delimiter}
+                csvheader       {label Header type boolean}
+                csvencoding     {label Encoding}
+                csvbatchsize    {label {Batch size}}
+                csvnametemplate {label {Name template}}
+                renameEnabled   {label Renamable type boolean}
+            }
+            rawplot {
+                plotname {label Analysis}
+            }
+            trace {
+                name               {editor text action rename}
+                numtype            {label {Number type}}
+                stale              {type boolean}
+                axisstatus         {label {Axis status}}
+                axisoverride       {label {Axis mode}}
+                axis               {action traceAxis}
+                axisrepresentation {label {X representation} editor {choice real imag mag ph} action representation}
+                phaseunits         {label {Phase units}}
+                axisphaseunits     {label {X phase units}}
+            }
+            plot {
+                locked              {type boolean}
+                title               {editor text action plotRename}
+                inheritpreferences  {label Inherit editor boolean action inherit}
+                showplottitles      {label {Show title} preference showPlotTitles}
+                showplotlegend      {label {Show legends} preference showPlotLegend}
+                renderer            {label Renderer preference plotRenderer}
+                plotgrid            {label {Grid mode} preference plotGrid}
+                tracelabelformat    {label Labels preference traceLabelFormat}
+                legendposition      {preference @LegendPosition}
+                legendrows          {preference @LegendRows}
+                trackresize         {preference trackResize}
+                trackscroll         {preference trackScroll}
+                tracklegendposition {preference trackLegendPosition}
+                tracklegendmode     {preference trackLegendMode}
+                datacoordinates     {label {Data coordinates} preference @DataCoordinates}
+                angleunits          {label {Angle units} preference @AngleUnits}
+                smithgrid           {preference smithGrid}
+                cdataformat         {label {Complex input} preference smithDataFormat}
+                z0                  {label {Reference impedance (Ω)} preference smithZ0}
+                mode                {label {Crosshairs mode} editor {choice current closest none disabled} action\
+                                             crosshairs}
+                format              {label {Closest format} action crosshairs}
+                halo                {label {Search halo (px)} editor text action crosshairs}
+                interpolate         {editor boolean action crosshairs}
+                single              {label {Single closest waveform} editor boolean action crosshairs}
+                hide                {label {Hide crosshair lines} editor boolean action crosshairs}
+            }
+            track {
+                grid           {label {Grid visibility} editor {choice auto on off} policy gridpolicy}
+                legend         {label {Legend visibility} editor {choice auto on off} policy legendpolicy}
+                gridx          {label {Grid X axis} policy gridxpolicy}
+                gridy          {label {Grid Y axis} policy gridypolicy}
+                legendposition {label {Legend position} preference trackLegendPosition policy legendpositionpolicy}
+                weight         {label {Fit weight} editor text}
+                height         {label {Scroll height (px)} editor text}
+                minheight      {label {Minimum height (px)} editor text}
+                yaxes          {label {Left Y axes}}
+                y2axes         {label {Right Y axes}}
+            }
+            axis {
+                id             {label {Axis ID}}
+                key            {label {Quantity key}}
+                name           {editor text action axisRename}
+                followname     {label {Title follows name} editor boolean}
+                title          {editor text}
+                limits         {label {Displayed limits}}
+                min            {label Minimum editor text}
+                max            {label Maximum editor text}
+                logscale       {label Logarithmic editor boolean}
+                descending     {label Reversed editor boolean}
+                hide           {label Hidden editor boolean}
+                loose          {label {Round limits} editor {choice false true always}}
+                showticks      {label {Show ticks} editor boolean}
+                stepsize       {label {Major step} editor text}
+                subdivisions   {editor text}
+                rotate         {label {Label angle} editor text}
+                ticklength     {label {Tick length} editor text}
+                linewidth      {label {Line width} editor text}
+                titlealternate {label {Alternate title} editor boolean}
+            }
+            waveform {
+                selected        {editor boolean action selection}
+                hideplot        {label {Hide waveform} editor boolean}
+                label           {editor text}
+                followlabel     {label {Follow trace label} editor boolean}
+                mapx            {label {X axis} action waveformAxis}
+                mapy            {label {Y axis} action waveformAxis}
+                xdata           {label {X trace}}
+                ydata           {label {Y trace}}
+                datacoordinates {label {Data coordinates} preference @DataCoordinates policy coordinatepolicy}
+                angleunits      {label {Angle units} preference @AngleUnits policy angleunitpolicy}
+                cdataformat     {label {Complex input} preference smithDataFormat policy cdataformatpolicy}
+                z0              {label {Reference impedance (Ω)} preference smithZ0 policy z0policy}
+                color           {label {Line colour} editor text}
+                linewidth       {label {Line width} editor text}
+                dashes          {editor text}
+                pixels          {label {Symbol size} editor text}
+                outline         {label {Symbol outline} editor text}
+                fill            {label {Symbol fill} editor text}
+                symbol          {editor {choice auto none circle square triangle diamond plus cross arrow splus scross}}
+            }
+        }
+    }
+    variable PreferenceFile
+    constructor {path args} {
+        # Initialise appearance, construct the panel layout and install the trace drag bindings.
+        #  path - Existing Tk toplevel pathname.
+        #  args - Optional `-configdir directory` or `-noconfig`.
+        set options [argparse -inline -exact {
+            {-configdir= -help {Use a custom settings directory}}
+            {-noconfig -help {Disable the default settings file}}
+        }]
+        classvariable DefaultPreferences PreferenceFields
+        namespace import ::splitlayout::splitlayout
+        namespace import ::rbc::graphtoolbar::graphtoolbar
+        namespace path [linsert [namespace path] 0 ::spicetracesurfer::gui]
+        set WidgetsPaths(topWinPath) $path
+        if {[wm state $path] ne {withdrawn}} {
+            wm withdraw $path
+        }
+        WindowReveal prepare $path false
+        set FileDataSources {}
+        set Preferences $DefaultPreferences
+        set warnings {}
+        set PreferenceFile [SettingsStore path $options]
+        set pending [my StartupPreferences warnings]
+        my InitializeThemes
+        my ActivateTheme
+        my InitializeFonts
+        wm title $WidgetsPaths(topWinPath) {SpiceTraceSurfer}
+        my SetWindowGeometry
+        set DragThreshold 5
+        lassign [my preferenceUpdates $PreferenceFields $Preferences] actions options
+        my CreateTopLayout $options
+        # Resolve build-dependent defaults before mapping, using the first real graph.
+        dict for {key field} $PreferenceFields {
+            if {[dict exists $field defaultcommand]} {
+                set value [Session preferenceDefault $field]
+                if {[dict exists $pending $key]} {
+                    if {[catch {my StartupPreference $key [dict get $pending $key]} checked]} {
+                        lappend warnings "$key: $checked"
+                    } else {
+                        set value $checked
+                    }
+                }
+                my preferences -$key $value
+            }
+        }
+        my InitializeEvaluator
+        my InstallActions
+        ::spicetracesurfer::gui::commands::Install [self]
+        my InitializeTraceDrag
+        foreach action $actions {
+            my $action
+        }
+        wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [namespace code {my Close}]
+        my ShowWindow
+        foreach warning $warnings {
+            puts stderr "Preferences ($PreferenceFile): $warning"
+        }
+        set PreviousErrorHandler [interp bgerror {}]
+        interp bgerror {} [namespace code {my BackgroundError}]
+    }
+    destructor {
+        if {[info exists ToolbarAfter]} {
+            after cancel $ToolbarAfter
+        }
+        foreach key [array names ToolbarIcons] {
+            image delete $ToolbarIcons($key)
+        }
+        if {[info exists PropertyAfter]} {
+            after cancel $PropertyAfter
+        }
+        if {[info exists PreviousErrorHandler] && ([interp bgerror {}] eq [namespace code {my BackgroundError}])} {
+            interp bgerror {} $PreviousErrorHandler
+        }
+        if {[info exists FocusAfter]} {
+            after cancel $FocusAfter
+        }
+        set Recording 0
+        ::spicetracesurfer::gui::commands::Uninstall [self]
+        # Destroying the root also removes Tk's bind command.
+        if {[info exists DragTag]} {
+            foreach event [bind $DragTag] {
+                bind $DragTag $event {}
+            }
+        }
+        if {[winfo exists $WidgetsPaths(topWinPath)]} {
+            destroy $WidgetsPaths(topWinPath)
+        }
+        foreach object {Evaluator CalculationDataSource} {
+            if {[info exists $object] && [info object isa object [set $object]]} {
+                [set $object] destroy
+            }
+        }
+    }
+    method destroy {} {
+        # Keep the evaluator and its result source alive until the running script returns.
+        if {[info exists Evaluating] && $Evaluating} {
+            return -code error {Cannot close the session during evaluation}
+        }
+        next
+    }
+    method Close {} {
+        # Check the document before closing through File, WM or session close.
+        if {$Evaluating} {error {Cannot close the session during evaluation}}
+        if {[$WidgetsPaths(editor) confirm]} {my destroy}
+    }
+    method SetWindowGeometry {} {
+        # Set the normal and minimum sizes while the window is still withdrawn.
+        set w $WidgetsPaths(topWinPath)
+        set width [dict get $Preferences winWidth]
+        set height [dict get $Preferences winHeight]
+        wm geometry $w ${width}x${height}
+        wm minsize $w 640 480
+    }
+    method WindowState {window state} {
+        # Query the window manager or request a state without caching asynchronous results.
+        #  window - Session toplevel or a floating pane's managed frame.
+        #  state - Empty for a query, otherwise normal, zoomed or iconic.
+        #
+        # X11 reports maximization separately from the normal or iconic window state.
+        # Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.
+        if {[tk windowingsystem] eq {x11}} {
+            set current [wm state $window]
+            if {$state eq {}} {
+                if {($current eq {normal}) && [wm attributes $window -zoomed]} {
+                    return zoomed
+                }
+                return $current
+            }
+            if {$state eq {iconic}} {
+                wm iconify $window
+            } else {
+                wm attributes $window -zoomed [expr {$state eq {zoomed}}]
+                if {$current eq {iconic}} {
+                    wm deiconify $window
+                }
+            }
+        } elseif {$state eq {}} {
+            return [wm state $window]
+        } else {
+            wm state $window $state
+        }
+        return $state
+    }
+    method ShowWindow {} {
+        # Process pending startup geometry and theme changes before showing the session window.
+        set w $WidgetsPaths(topWinPath)
+        update idletasks
+        if {[dict get $Preferences winMaximized] && ([tk windowingsystem] in {win32 x11})} {
+            my WindowState $w zoomed
+        }
+        wm deiconify $w
+    }
+    method InitializeThemes {} {
+        # Prepare the Arc and Equilux styles used by the session and its panels.
+        foreach theme {arc equilux} {
+            ttk::style theme settings $theme {
+                set bg [ttk::style lookup TFrame -background]
+                set fg [ttk::style lookup TLabel -foreground]
+                set field [ttk::style lookup Treeview -background]
+                set accent [ttk::style lookup Treeview -background selected]
+                set border [ColorsBlender blendColors $bg $fg 0.25]
+                set grip [ColorsBlender blendColors $bg $fg 0.35]
+                set sash [ColorsBlender blendColors $bg $fg 0.10]
+                set selectedFg [ttk::style lookup Treeview -foreground selected white]
+                set hover [ColorsBlender blendColors $bg $fg 0.12]
+                ttk::style configure TMenubar -font TkMenuFont -background $bg -foreground $fg -bordercolor $border\
+                        -activebackground $hover -activeforeground $fg -selectedbackground $accent -selectedforeground\
+                        $selectedFg -disabledforeground [ColorsBlender blendColors $bg $fg 0.55]
+                ttk::style configure TPopupMenu -font TkMenuFont -background $field -foreground $fg -bordercolor\
+                        $border -separatorcolor [ColorsBlender blendColors $field $fg 0.20] -activebackground $accent\
+                        -activeforeground $selectedFg -disabledforeground [ColorsBlender blendColors $field $fg 0.55]
+                ttk::style configure Splitlayout.TFrame -background $bg
+                ttk::style configure SplitlayoutHeader.TLabel -background $bg -foreground $fg
+                ttk::style configure SplitlayoutLeaf.TFrame -background $field -bordercolor $border -focuscolor $accent
+                ttk::style configure SplitlayoutHeader.TSeparator -background $border
+                ttk::style configure SplitlayoutTabAdd.Toolbutton -foreground $fg
+                set preview $accent
+                if {$theme eq {equilux}} {
+                    set preview $::ttk::theme::equilux::colors(-focuscolor)
+                }
+                ttk::style configure SplitlayoutPreview.TFrame -background $preview
+                ttk::style configure SplitlayoutStructure.TFrame -background $bg -bordercolor $border\
+                        -activecolor $preview
+                ttk::style configure TPanedwindow -background $sash
+                ttk::style configure Sash -background $grip -sashthickness 5 -gripsize 24
+                ttk::style configure TPopupMenu -indicatormode svg
+                set errorColor [expr {$theme eq {equilux} ? {#ffb454} : {#a64400}}]
+                ttk::style configure DialogError.TLabel -foreground $errorColor
+                # preferences widget
+                set sidebar $field
+                set hover [ColorsBlender blendColors $sidebar $fg 0.12]
+                set selectedFg [ttk::style lookup Treeview -foreground selected white]
+                ttk::style layout Preferences.TNotebook {
+                    Notebook.fill -sticky nswe
+                }
+                ttk::style layout Preferences.TNotebook.Tab {
+                    Notebook.fill -sticky nswe -children {
+                        Notebook.padding -sticky nswe -children {
+                            Notebook.focus -sticky nswe -children {
+                                Notebook.label -sticky nswe
+                            }
+                        }
+                    }
+                }
+                # Expose the same left edge as the Data tree beside the Properties tab.
+                ttk::style layout InspectorProperties.TFrame {Treeview.field -sticky nswe}
+                ttk::style layout Data.TNotebook [ttk::style layout Preferences.TNotebook]
+                ttk::style layout Data.TNotebook.Tab [ttk::style layout Preferences.TNotebook.Tab]
+                ttk::style configure Data.TNotebook -background $sidebar -tabposition wn -tabplacement new\
+                        -tabmargins 0 -padding 0 -borderwidth 0
+                ttk::style configure Data.TNotebook.Tab -background $sidebar -foreground $fg -textangle 90\
+                        -padding {4 10} -expand 0 -font TkDefaultFont
+                ttk::style map Data.TNotebook.Tab -background [list selected $accent active $hover]\
+                        -foreground [list selected $selectedFg active $fg] -expand [list selected 0 active 0 {} 0]
+                ttk::style configure Preferences.TNotebook -background $sidebar -tabposition wn -tabplacement new\
+                        -tabmargins 0 -padding 0 -borderwidth 0
+                ttk::style configure Preferences.TNotebook.Tab -background $sidebar -foreground $fg -anchor w\
+                        -padding {16 10} -expand 0 -font TkDefaultFont
+                ttk::style map Preferences.TNotebook.Tab -background [list selected $accent active $hover]\
+                        -foreground [list selected $selectedFg active $fg] -expand [list selected 0 active 0 {} 0]
+                ttk::style configure Preferences.TNotebook\
+                        -mintabwidth [expr {9 * [font metrics TkDefaultFont -linespace]}]
+            }
+        }
+        ttk::style theme settings equilux {
+            ttk::style map Treeview -background {{selected focus} #356893 selected #48596a}\
+                    -foreground {{selected focus} #ffffff selected #e0e0e0}
+            ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $::ttk::theme::equilux::colors(-window)\
+                    -focuscolor $::ttk::theme::equilux::colors(-focuscolor)
+        }
+        # Native menus still used by other packages.
+        option add *Menu.activeForeground white
+        option add *Menu.borderWidth 1
+        option add *Menu.activeBorderWidth 0
+        option add *Menu.relief flat
+        option add *Menu.activeRelief flat
+        option add *Menu.disabledForeground #929292
+        # native combobox drop-down menus
+        bind ComboboxListbox <Map> {+
+            %W configure -background [ttk::style lookup TPopupMenu -background]\
+                                            -foreground [ttk::style lookup TPopupMenu -foreground]\
+                                            -selectbackground [ttk::style lookup TPopupMenu -activebackground]\
+                                            -selectforeground [ttk::style lookup TPopupMenu -activeforeground]\
+                                            -selectborderwidth 0
+        }
+    }
+    method InitializeFonts {} {
+        # Choose default families and initialise the Tk font resources.
+        if {[tk windowingsystem] eq {win32}} {
+            set DefaultFamilies(fontFamily) {Segoe UI}
+            set DefaultFamilies(fixedFontFamily) Consolas
+        } else {
+            set DefaultFamilies(fontFamily) [font actual TkDefaultFont -family]
+            set DefaultFamilies(fixedFontFamily) [font actual TkFixedFont -family]
+        }
+        option add *font TkDefaultFont
+        option add *Text.font TkFixedFont
+        option add *Menu.font TkMenuFont
+        ::tooltip::tooltip configure -font TkTooltipFont
+    }
+    method setFonts {} {
+        # Apply the current interface and fixed-width font preferences to the named fonts and plots.
+        set fontFamily [dict get $Preferences fontFamily]
+        set fixedFontFamily [dict get $Preferences fixedFontFamily]
+        if {$fontFamily eq {default}} {
+            set fontFamily $DefaultFamilies(fontFamily)
+        }
+        if {$fixedFontFamily eq {default}} {
+            set fixedFontFamily $DefaultFamilies(fixedFontFamily)
+        }
+        font configure TkDefaultFont -family $fontFamily -size [dict get $Preferences fontSize]
+        font configure TkTextFont -family $fontFamily -size [dict get $Preferences fontSize]
+        font configure TkTooltipFont -family $fontFamily -size [dict get $Preferences fontSize]
+        font configure TkHeadingFont -family $fontFamily -size [dict get $Preferences fontSize] -weight bold
+        font configure TkFixedFont -family $fixedFontFamily -size [dict get $Preferences fixedFontSize]
+        font configure TkMenuFont -family $fontFamily -size [dict get $Preferences fontSize]
+        # Canvas headings cache measured text widths.
+        $WidgetsPaths(menubarPath) refresh
+        my StyleEditor
+        $WidgetsPaths(properties) refreshStyle
+        $WidgetsPaths(dataPanel) refreshGroupStyle
+        $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
+                -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
+    }
+    method ActivateTheme {} {
+        # Select the session theme and match the classic Tk toplevel to the frame background.
+        # This step can run before any child widgets exist.
+        #
+        # Returns: The active ttk theme name.
+        if {[dict get $Preferences theme] eq {light}} {
+            set theme arc
+        } else {
+            set theme equilux
+        }
+        if {[ttk::style theme use] ne $theme} {
+            ttk::style theme use $theme
+        }
+        $WidgetsPaths(topWinPath) configure -background [ttk::style lookup TFrame -background]
+        return $theme
+    }
+    method setTheme {} {
+        # Apply the selected theme to the existing menus, tooltips and embedded console.
+        set theme [my ActivateTheme]
+        set book $WidgetsPaths(dataBook)
+        foreach frame [linsert [$book tabs] 0 $book.body] {
+            $frame configure -background [ttk::style lookup TFrame -background]
+        }
+        # tooltip options
+        ::tooltip::tooltip configure -background [ttk::style lookup Treeview -background]\
+                -foreground [ttk::style lookup TLabel -foreground]
+        # drop-down menu options
+        option add *Menu.background [ttk::style lookup TFrame -background]
+        option add *Menu.foreground [ttk::style lookup TLabel -foreground]
+        option add *Menu.activeBackground [ttk::style lookup SplitlayoutLeaf.TFrame -focuscolor]
+        option add *Menu.disabledForeground [ttk::style lookup TLabel -foreground disabled]
+        option add *Menu.selectColor [ttk::style lookup TLabel -foreground]
+        my SetMenusTheme .
+        # console theme options
+        upvar #0 ::ttk::theme::${theme}::colors palette
+        upvar #0 ::tkcon::COLOR colors
+        set colors(bg) $palette(-window)
+        set colors(disabled) $palette(-disabledfg)
+        switch $theme {
+            arc {
+                array set colors {stdin #353b45 prompt #8f4433 stdout #245ba5 stderr #b52c36 proc #207343 var #f8dce8\
+                                          blink #ffe7a3}
+                set selection #3569a4
+            }
+            equilux {
+                array set colors {stdin #dddddd prompt #e5b77b stdout #91caff stderr #ff9393 proc #9ed99c var #604461\
+                                          blink #68562e}
+                set selection #315b80
+            }
+        }
+        set colors(cursor) $colors(stdin)
+        $WidgetsPaths(editor) palette [array get colors] $selection
+        ::tkcon::tkcon console configure -background $colors(bg) -foreground $colors(stdin) -insertbackground\
+                $colors(cursor) -selectbackground $selection -selectforeground white -inactiveselectbackground\
+                $selection -borderwidth 0 -selectborderwidth 0
+        foreach tag {stdin stdout stderr prompt proc} {
+            ::tkcon::tkcon console tag configure $tag -foreground $colors($tag)
+        }
+        foreach tag {var blink} {
+            ::tkcon::tkcon console tag configure $tag -background $colors($tag)
+        }
+        ::tkcon::tkcon console tag configure find -background $colors(blink)
+    }
+    method SetMenusTheme {w} {
+        # Apply the active theme colours to all menus in a widget subtree.
+        #  w - Widget pathname received by the callback.
+        if {[winfo class $w] eq {Menu}} {
+            foreach resource {background foreground activeBackground activeForeground disabledForeground selectColor} {
+                set value [option get $w $resource [string toupper $resource 0 0]]
+                if {$value ne {}} {
+                    $w configure -[string tolower $resource] $value
+                }
+            }
+        }
+        foreach child [winfo children $w] {
+            my SetMenusTheme $child
+        }
+    }
+    ### Session toolbar
+    method CreateToolbar {} {
+        # Keep focus in the plot while invoking a navigation button.
+        set bar [ttk::frame [string trimright $WidgetsPaths(topWinPath) .].toolbar -padding {4 2}]
+        set WidgetsPaths(toolbar) $bar
+        set ClickSelect 0
+        foreach {key label} {
+            reset       {Reset zoom}
+            previous    {Previous zoom}
+            autoscaleX  {Autoscale X}
+            autoscaleY  {Autoscale Y across all tracks}
+            autoscale   {Autoscale all axes}
+            clickselect {Select waveforms with one click}
+        } {
+            if {$key eq {autoscaleX}} {
+                pack [ttk::separator $bar.scaleDivider -orient vertical] -side left -fill y -padx 5 -pady 3
+            }
+            set ToolbarIcons($key) [image create photo]
+            if {$key eq {clickselect}} {
+                pack [ttk::separator $bar.divider -orient vertical] -side left -fill y -padx 5 -pady 3
+                ttk::checkbutton $bar.$key -style Toolbutton -image $ToolbarIcons($key) -variable [my varname ClickSelect]\
+                        -command [namespace code {my GuiAction session clickselect $ClickSelect}]
+            } else {
+                set ToolbarIcons($key,disabled) [image create photo]
+                ttk::button $bar.$key -style Toolbutton -state disabled\
+                        -image [list $ToolbarIcons($key) disabled $ToolbarIcons($key,disabled)]\
+                        -command [namespace code [list my ToolbarView $key]]
+            }
+            $bar.$key configure -takefocus 0 -padding 4
+            ::tooltip::tooltip $bar.$key $label
+            pack $bar.$key -side left -padx 1
+        }
+        bind $bar <<ThemeChanged>> [namespace code {my RefreshToolbarIcons}]
+        my RefreshToolbarIcons
+        my WatchToolbarFocus $WidgetsPaths(topWinPath)
+        my WatchToolbarFocus [winfo parent $WidgetsPaths(plotsPanel)]
+        pack $bar -side top -fill x -before $WidgetsPaths(topLayout)
+    }
+    method RefreshToolbarIcons {} {
+        # Recolour the original vector artwork for the current theme.
+        set fg [ttk::style lookup Toolbutton -foreground {} [ttk::style lookup TLabel -foreground]]
+        set dim [ttk::style lookup TLabel -foreground disabled $fg]
+        foreach key [array names ToolbarIcons] {
+            lassign [split $key ,] name state
+            set color [expr {$state eq {disabled} ? $dim : $fg}]
+            $ToolbarIcons($key) configure -format svg -data [Icons svg $name $color]
+        }
+    }
+    method WatchToolbarFocus {frame} {
+        # A pane frame becomes a toplevel when floated.
+        #  frame - Session window, plots panel or individual plot frame.
+        foreach event {<FocusIn> <FocusOut>} {
+            bind $frame $event +[namespace code {my QueueToolbarFocus}]
+        }
+    }
+    method QueueToolbarFocus {} {
+        # Wait until Tk finishes transferring focus between pane descendants.
+        if {![info exists ToolbarAfter]} {
+            set ToolbarAfter [after idle [namespace code {my RefreshToolbarFocus}]]
+        }
+    }
+    method RefreshToolbarFocus {} {
+        # Enable navigation only while a visible plot has keyboard focus.
+        unset -nocomplain ToolbarAfter
+        if {![info exists Managers] || ![winfo exists $WidgetsPaths(toolbar)]} {
+            return
+        }
+        lassign [my ToolbarTarget] plot type
+        foreach key {reset previous autoscale} {
+            $WidgetsPaths(toolbar).$key state [expr {$plot eq {} ? {disabled} : {!disabled}}]
+        }
+        foreach key {autoscaleX autoscaleY} {
+            $WidgetsPaths(toolbar).$key state [expr {$type eq {graph} ? {!disabled} : {disabled}}]
+        }
+    }
+    method ToolbarTarget {} {
+        # Read live focus for both the button states and their commands.
+        # Returns: Plot title and type, or an empty list outside a plot.
+        set plot [::spicetracesurfer::gui::commands::pane::Focused plot [self]]
+        if {$plot ne {}} {
+            set record [::spicetracesurfer::gui::commands::Graph [self] [dict create plot $plot]]
+            return [list $plot [dict get $record type]]
+        }
+    }
+    method ToolbarView {operation} {
+        # Resolve the current title at invocation so renames and tab changes are respected.
+        #  operation - Navigation button key.
+        lassign [my ToolbarTarget] plot type
+        if {$plot eq {}} {
+            return
+        }
+        if {$operation in {autoscaleX autoscaleY}} {
+            if {$type eq {graph}} {
+                my GuiAction view autoscale $plot -dimension [dict get {autoscaleX x autoscaleY y} $operation]
+            }
+        } else {
+            my GuiAction view $operation $plot
+        }
+    }
+    method ClickSelect {{enabled {}}} {
+        # Query or apply the same input mode to all plots, including detached and hidden panes.
+        #  enabled - Optional boolean.
+        if {$enabled ne {}} {
+            set ClickSelect [expr {!!$enabled}]
+            foreach w [$WidgetsPaths(plotsPanel) plotWindows] {
+                ::spicetracesurfer::gui::commands::Call $w SetClickSelect $ClickSelect
+            }
+        }
+        return $ClickSelect
+    }
+    method CreateMenu {} {
+        # Construct the application menu bar and its session commands.
+        set parent [string trimright $WidgetsPaths(topWinPath) .]
+        set model [menu $parent.mainMenu -tearoff 0]
+        set fileMenu [menu $model.file -tearoff 0]
+        set viewMenu [menu $model.view -tearoff 0 -postcommand [namespace code {my UpdateViewMenu}]]
+        $model add cascade -label File -underline 0 -menu $fileMenu
+        $model add cascade -label View -underline 0 -menu $viewMenu
+        my CreateRecordingMenu $model
+        set WidgetsPaths(menubarPath) [::ttkmenu::menubar $parent.menubar -menu $model]
+        $fileMenu add command -label "Open raw..." -underline 0\
+                -command [namespace code {my GuiAction data browse -type raw}]
+        $fileMenu add command -label "Open CSV..." -underline 0\
+                -command [namespace code {my GuiAction data browse -type csv}]
+        $fileMenu add command -label Preferences... -command [namespace code {my GuiAction prefs show}]
+        $fileMenu add command -label {Close session} -underline 0 -command [namespace code {my Close}]
+        dict for {name data} $ToggleablePanes {
+            set displayedName [dict get $data name]
+            set frame [dict get $data frame]
+            $viewMenu add checkbutton -label $displayedName -variable [namespace current]::PaneVisibility($name)\
+                    -command [namespace code [list my TogglePane $frame]]
+        }
+    }
+    method CreateInspector {parent options} {
+        # Keep both tools independent of the native notebook pages during tab switches.
+        #  parent - Stable content frame of the Inspector pane.
+        #  options - Initial DataPanel property pairs.
+        set book [ttk::notebook $parent.book -style Data.TNotebook]
+        set WidgetsPaths(dataBook) $book
+        set bg [ttk::style lookup TFrame -background]
+        set view [::frame $book.body -background $bg -borderwidth 0 -highlightthickness 0]
+        set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel -actioncommand [namespace code {my GuiAction data}]\
+                                             {*}$options]
+        set WidgetsPaths(properties) [PropertyEditor $view.properties]
+        foreach {key label} {dataPanel Data properties Properties} {
+            set page [::frame $book.$key -background $bg -borderwidth 0 -highlightthickness 0]
+            foreach event {<Map> <Configure>} {
+                bind $page $event [namespace code [list my FitInspector $page]]
+            }
+            raise $view $page
+            $book add $page -text $label
+        }
+        bind $book <<NotebookTabChanged>> [namespace code {my ShowInspectorPage}]
+        my ShowInspectorPage
+        pack $book -expand 1 -fill both
+    }
+    method FitInspector {page} {
+        # Track the selected page rectangle through resizing, theme changes and redocking.
+        #  page - Notebook placeholder that mapped or changed geometry.
+        set book $WidgetsPaths(dataBook)
+        if {([$book select] ne $page) || ![winfo ismapped $page]} {
+            return
+        }
+        place $book.body -bordermode ignore -x [winfo x $page] -y [winfo y $page] -width [winfo width $page]\
+                -height [winfo height $page]
+    }
+    method ShowInspectorPage {} {
+        # Switch tools without ever unmapping the viewport or rebuilding either tool.
+        set book $WidgetsPaths(dataBook)
+        set page [$book select]
+        set tool $WidgetsPaths([winfo name $page])
+        set current [lindex [place slaves $book.body] 0]
+        if {$current eq $tool} {
+            return
+        }
+        if {$current ne {}} {
+            place forget $current
+        }
+        place $tool -relwidth 1 -relheight 1
+    }
+    method CreateTopLayout {options} {
+        # Create the outer splitlayout, populate its panes and connect the panel callbacks.
+        #  options - Dictionary of constructor option lists keyed by widget role.
+        set WidgetsPaths(topLayout)\
+                [splitlayout [string trimright $WidgetsPaths(topWinPath) .].topLayout\
+                         -resizeinterval 32 -draghandles true -showstructure true -tabmanagement independent\
+                         -tooltips true -lockbuttonmode outer -protectlastpane true\
+                         -leafopts {-border true -borderwidth 1 -focusoutline true -focuswidth 1}\
+                         -menupostcommand ::spicetracesurfer::gui::PresentMenu\
+                         -headeropts {-titlealign left -closeaction hide -buttons {lock dock close} -borderwidth 1\
+                                              -relief flat} {*}[dict getdef $options topLayout {}]]
+        set manager $WidgetsPaths(topLayout)
+        pack $manager -fill both -expand 1
+        set rootNode [$manager root]
+        lassign [$manager split $rootNode -orient horizontal -ratio 0.2] leftNode rightNode
+        $manager constraints $leftNode -nodestroy yes
+        $manager constraints $rightNode -nodestroy yes
+        lassign [$manager split $rightNode -orient vertical -ratio 0.8] topRightNode bottomRightNode
+        # Fixed pages share one pane, including when the Inspector floats.
+        set leftNodeFrame [$manager frame $leftNode]
+        my CreateInspector $leftNodeFrame [dict getdef $options dataPanel {}]
+        $manager header $leftNode -title Inspector
+        dict append ToggleablePanes dataPanel [dict create name Inspector frame $leftNodeFrame]
+        bind $WidgetsPaths(dataPanel) <<DataPanelContext>> [namespace code {my DataContextMenu %d}]
+        # create PlotsPanel
+        set topRightNodeFrame [$manager frame $topRightNode]
+        $manager header $topRightNode -title {Plots panel}
+        set WidgetsPaths(plotsPanel) [PlotsPanel $topRightNodeFrame.plotsPanel\
+                -actioncommand [namespace code {my PlotAction}]\
+                -keepfocuscommand [namespace code {my ConsoleHasFocus}] {*}[dict getdef $options plotsPanel {}]]
+        pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
+        dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
+        # Establish the editor's return slot before hiding it.
+        lassign [$manager split $bottomRightNode -orient horizontal -ratio 0.5] bottomRightNode editorNode
+        # create console
+        set bottomRightNodeFrame [$manager frame $bottomRightNode]
+        $manager header $bottomRightNode -title Console
+        namespace eval ::app {}
+        ::tkcon::Embed $bottomRightNodeFrame.console -ttkmenu 1 -namespace ::app\
+                -closecommand [namespace code {my CloseConsole}]\
+                -contextmenucommand [namespace code {my AddConsoleContexts}]\
+                -errorcommand [namespace code {my RevealConsole}]
+        set ::tkcon::PRIV(event) [::tkcon::EvalSlave history nextid]
+        set ::tkcon::PRIV(cmdbuf) {}
+        my InstallConsoleActions
+        set WidgetsPaths(console) $bottomRightNodeFrame.console
+        WindowReveal watch $WidgetsPaths(console)
+        pack $WidgetsPaths(console) -fill both -expand 1
+        dict append ToggleablePanes console [dict create name Console frame $bottomRightNodeFrame]
+        set editorFrame [$manager frame $editorNode]
+        $manager header $editorNode -title {Script editor}
+        $manager minsize $editorNode 300 200
+        set WidgetsPaths(editor) [ScriptEditor $editorFrame.editor [namespace code {my EditorAction}]]
+        pack $WidgetsPaths(editor) -fill both -expand 1
+        dict set ToggleablePanes editor [dict create name {Script editor} frame $editorFrame]
+        $manager hide $editorNode
+        # create menubar
+        my CreateMenu
+        pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayout)
+        my CreateToolbar
+    }
+    method RevealConsole {} {
+        # Restore a hidden console in its previous docking state after TkCon displays an error.
+        my RevealPanel console
+    }
+    method RevealPanel {key} {
+        # Reveal a pane for transient feedback or navigation without recording a layout edit.
+        #  key - Toggleable pane key, console or dataPanel.
+        set manager $WidgetsPaths(topLayout)
+        set frame [dict get $ToggleablePanes $key frame]
+        if {[$manager state $frame] ne {hidden}} {
+            return
+        }
+        set previous [focus -displayof $frame]
+        set wasExecuting $Executing
+        set Executing 1
+        try {
+            $manager show $frame
+            if {$Recording} {
+                my RememberLayout panel
+            }
+        } finally {
+            set Executing $wasExecuting
+        }
+        # Splitlayout closes its tab editor on a later notebook resize. Finish the docked
+        # geometry pass while the editor still has its validation guard set.
+        if {[winfo toplevel $frame] ne $frame} {
+            if {[winfo exists $previous] && ([winfo class $previous] eq {TEntry})} {
+                update idletasks
+            }
+            return
+        }
+        # A promoted floating frame may be activated by the window manager during mapping.
+        if {$previous ne {}} {
+            if {[info exists FocusAfter]} {
+                after cancel $FocusAfter
+            }
+            my RestorePanelFocus $frame $previous
+            set FocusAfter [after idle [namespace code [list my RestorePanelFocus $frame $previous]]]
+        }
+    }
+    method RestorePanelFocus {frame previous} {
+        # Reverse activation of a floating pane without overriding a later user focus change.
+        #  frame - Revealed content frame.
+        #  previous - Widget that held keyboard focus when the error was reported.
+        unset -nocomplain FocusAfter
+        if {![winfo exists $previous] || ![winfo viewable $previous]} {
+            return
+        }
+        set current [focus -displayof $previous]
+        if {($current ne {}) && ([winfo toplevel $current] eq $frame)} {
+            focus -force $previous
+        }
+    }
+    method ReportError {message options} {
+        # Display one diagnostic with the original stack available through TkCon's error link.
+        #  message - User-facing description.
+        #  options - Tcl return options from catch, try or the background exception handler.
+        ::tkcon::EmbeddedError $message [dict getdef $options -errorinfo {}]
+    }
+    method BackgroundError {message options} {
+        # Handle uncaught binding and asynchronous errors for the lifetime of this session.
+        #  message - Interpreter diagnostic.
+        #  options - Original Tcl error options.
+        if {[catch {my ReportError $message $options}]} {
+            catch {puts stderr $message}
+        }
+    }
+    method GuiAction {group operation args} {
+        # Run a GUI action that needs no local recovery. Editors handle rejection themselves.
+        #  group - Application command group.
+        #  operation - Public operation name.
+        #  args - Public command arguments.
+        #
+        # Returns: The command result on success or an empty string on failure.
+        try {
+            return [my Execute $group $operation {*}$args]
+        } on error {message options} {
+            my ReportError $message $options
+            return
+        }
+    }
+    method CheckFocusRequest {} {
+        # Avoid switching pages or moving focus away from an active grab.
+        if {[grab current $WidgetsPaths(topWinPath)] ne {}} {
+            return -code error {Cannot transfer keyboard focus while a grab is active}
+        }
+    }
+    method FocusWidget {widget} {
+        # Give an explicit focus request precedence over deferred floating pane restoration.
+        #  widget - Live pane frame or the data tree.
+        if {[info exists FocusAfter]} {
+            after cancel $FocusAfter
+            unset FocusAfter
+        }
+        if {$widget eq [dict get $ToggleablePanes console frame]} {
+            set widget $::tkcon::PRIV(console)
+        }
+        if {$widget eq [dict get $ToggleablePanes editor frame]} {
+            set widget [$WidgetsPaths(editor) subwidget text]
+        }
+        raise [winfo toplevel $widget]
+        focus $widget
+    }
+    method RevealData {row activate} {
+        # Share tree navigation between data see and data activate without changing selection.
+        #  row - Validated tree item, or empty to preserve the navigation row.
+        #  activate - Also move item and keyboard focus.
+        if {$row ne {} && [[$WidgetsPaths(dataPanel) subwidget treeview] item $row -hidden]} {
+            return -code error {The requested row is hidden by the trace filter}
+        }
+        if {$activate} {
+            my CheckFocusRequest
+        }
+        my InspectorPage data
+        my ShowInspectorPage
+        set panel $WidgetsPaths(dataPanel)
+        set tree [$panel subwidget treeview]
+        if {$row ne {}} {
+            $tree see $row
+            ::spicetracesurfer::gui::commands::Call $panel SyncFoldButton
+        }
+        if {$activate} {
+            if {$row ne {}} {
+                $tree focus $row
+            }
+            my FocusWidget $tree
+        }
+    }
+    method ConsoleHasFocus {} {
+        # Check the current pane identity because docking can replace its leaf ID.
+        #
+        # Returns: True while the docked or floating console pane contains the keyboard focus.
+        set manager $WidgetsPaths(topLayout)
+        set id [$manager locate $WidgetsPaths(console) -state {docked floating}]
+        return [expr {($id ne {}) && [$manager hasfocus $id]}]
+    }
+    method ActiveDialog {} {
+        # Resolve only the innermost application form belonging to this session.
+        # Returns: The current ModalDialog or empty for unrelated grabs and other windows.
+        set owner $WidgetsPaths(topWinPath)
+        set dialog [grab current $owner]
+        set input [::spicetracesurfer::gui::FilterCombobox postedIn $owner]
+        if {$input ne {}} {
+            set dialog [winfo toplevel $input]
+        }
+        if {($dialog eq {}) || ![info object isa typeof ::$dialog ::spicetracesurfer::gui::ModalDialog]} {
+            return
+        }
+        for {set w $dialog} {$w ne {}} {set w [winfo parent $w]} {
+            if {$w eq $owner} {
+                return $dialog
+            }
+        }
+        return
+    }
+    method PreferencePath {{file {}}} {
+        # Resolve an explicit filename or the session's default preference file.
+        #  file - Optional import or export filename.
+        if {$file ne {}} {
+            return [file normalize $file]
+        }
+        return $PreferenceFile
+    }
+    method SavePreferences {file} {
+        # Write committed changes only. Draft edits and local plot overrides stay out of the file.
+        #  file - Resolved preferences filename.
+        classvariable PreferenceFields
+        set values {}
+        dict for {key field} $PreferenceFields {
+            set value [dict get $Preferences $key]
+            if {$value ne [Session preferenceDefault $field]} {
+                dict set values $key $value
+            }
+        }
+        return [SettingsStore write $file $values]
+    }
+    method LoadPreferences {file} {
+        # Resolve missing values against factory defaults and validate the entire update before applying it.
+        #  file - Resolved preferences filename.
+        classvariable PreferenceFields
+        set values [SettingsStore read $file]
+        set options {}
+        dict for {key field} $PreferenceFields {
+            lappend options -$key [dict getdef $values $key [Session preferenceDefault $field]]
+        }
+        set result [my Execute prefs set {*}$options]
+        set window [my OpenPreferencesWindow]
+        if {$window ne {}} {
+            ::spicetracesurfer::gui::commands::Call $window LoadDraft $result
+        }
+        return $result
+    }
+    method StartupPreference {key value} {
+        # Validate an individual saved value against the same definition used by prefs set.
+        #  key - Known preference name.
+        #  value - Value read from disk.
+        classvariable PreferencesArgDefinition PreferenceFields
+        set parsed [argparse -inline -exact $PreferencesArgDefinition [list -$key $value]]
+        set value [dict get $parsed $key]
+        if {[dict get $PreferenceFields $key type] eq {boolean}} {
+            return [expr {$value ? {true} : {false}}]
+        }
+        return $value
+    }
+    method StartupPreferences {warningsVar} {
+        # Read startup overrides. Defer capability-dependent values until the first graph exists.
+        #  warningsVar - Caller variable collecting diagnostics for the embedded console.
+        classvariable PreferenceFields
+        upvar 1 $warningsVar warnings
+        set pending {}
+        if {$PreferenceFile eq {} || ![file exists $PreferenceFile]} {
+            return {}
+        }
+        if {[catch {SettingsStore read $PreferenceFile} values]} {
+            lappend warnings $values
+            return {}
+        }
+        dict for {key value} $values {
+            if {![dict exists $PreferenceFields $key]} {
+                lappend warnings "Unknown preference '$key'"
+            } elseif {[dict exists $PreferenceFields $key defaultcommand]} {
+                dict set pending $key $value
+            } elseif {[catch {my StartupPreference $key $value} checked]} {
+                lappend warnings "$key: $checked"
+            } else {
+                dict set Preferences $key $checked
+            }
+        }
+        return $pending
+    }
+    method PreferenceFileAction {action} {
+        # Route the Preferences window file menu through the public command handlers.
+        #  action - Save, reload, import or export.
+        set arguments {}
+        if {$action in {import export}} {
+            set window [my OpenPreferencesWindow]
+            set options [list -parent $window -filetypes {{{Preferences} {.dict}} {{All files} *}}]
+            if {$action eq {import}} {
+                set file [tk_getOpenFile {*}$options]
+                set action load
+            } else {
+                set file [tk_getSaveFile {*}$options -defaultextension .dict -initialfile preferences.dict]
+                set action save
+            }
+            if {$file eq {}} {
+                return
+            }
+            lappend arguments $file
+        }
+        try {
+            if {$action eq {save}} {
+                my Execute prefs apply
+            }
+            my Execute prefs $action {*}$arguments
+        } on error {message options} {
+            my ReportError $message $options
+        }
+    }
+    method OpenPreferencesWindow {} {
+        # Return the currently open editor or empty without constructing or raising it.
+        if {[info exists WidgetsPaths(preferences)] && [winfo exists $WidgetsPaths(preferences)] &&\
+                    ([wm state $WidgetsPaths(preferences)] ne {withdrawn})} {
+            return $WidgetsPaths(preferences)
+        }
+        return
+    }
+    method showPreferences {} {
+        # Create the preferences window on first use and show it with the current session values.
+        if {![info exists WidgetsPaths(preferences)] || ![winfo exists $WidgetsPaths(preferences)]} {
+            set parent [string trimright $WidgetsPaths(topWinPath) .]
+            set WidgetsPaths(preferences) [PreferencesWindow $parent.preferences -spec [Session preferenceSpec]\
+                    -applycommand [namespace code {my Execute prefs set}]\
+                    -storagecommand [namespace code {my PreferenceFileAction}] -globalenabled [expr {$PreferenceFile ne {}}]]
+        }
+        $WidgetsPaths(preferences) show [my preferences]
+    }
+    method resetPreferences {} {
+        # Submit the complete set of defaults through the normal preference update path.
+        #
+        # Returns: The resulting preferences dictionary.
+        classvariable PreferenceFields
+        set arguments [list]
+        dict for {key field} $PreferenceFields {
+            lappend arguments -$key [Session preferenceDefault $field]
+        }
+        return [my preferences {*}$arguments]
+    }
+    method PropagatePreferences {changed} {
+        # Run the affected session actions, then configure each target with its grouped options.
+        #  changed - Dictionary containing only the changed preference values.
+        classvariable PreferenceFields
+        lassign [my preferenceUpdates $PreferenceFields $changed] actions options
+        foreach action $actions {
+            my $action
+        }
+        dict for {widget arguments} $options {
+            $WidgetsPaths($widget) configure {*}$arguments
+        }
+    }
+    method preferences {args} {
+        # Query or update the session preferences.
+        #  args - No arguments, one option name or a sequence of option/value pairs.
+        #
+        # Pass a single switch such as `-theme` to read its value. Supply option/value pairs to update several
+        # fields together. Only changed values propagate to existing widgets.
+        #
+        # Returns: The requested value for one switch, or the full dictionary for a query without arguments or an
+        # update.
+        classvariable PreferencesArgDefinition PreferenceFields
+        switch [llength $args] {
+            0 {
+                return $Preferences
+            }
+            1 {
+                set option [lindex $args 0]
+                set key [string range $option 1 end]
+                if {![string match -* $option] || ![dict exists $Preferences $key]} {
+                    return -code error "Unknown preference '$option'"
+                }
+                return [dict get $Preferences $key]
+            }
+        }
+        set arguments [argparse -inline -exact $PreferencesArgDefinition]
+        set changed [list]
+        dict for {key value} $arguments {
+            if {[dict get $PreferenceFields $key type] eq {boolean}} {
+                set value [expr {$value ? {true} : {false}}]
+            }
+            if {$value ne [dict get $Preferences $key]} {
+                dict set changed $key $value
+            }
+        }
+        if {[dict size $changed]} {
+            set Preferences [dict merge $Preferences $changed]
+            my PropagatePreferences $changed
+        }
+        return $Preferences
+    }
+    method UpdateViewMenu {} {
+        # Refresh menu checkbuttons from the layout, counting floating panes as visible.
+        dict for {name data} $ToggleablePanes {
+            set displayedName [dict get $data name]
+            set frame [dict get $data frame]
+            set PaneVisibility($name) [expr {[$WidgetsPaths(topLayout) state $frame] ne {hidden}}]
+        }
+    }
+    method TogglePane {frame} {
+        # Resolve the menu entry by its stable frame, including an undocked console.
+        dict for {key pane} $ToggleablePanes {
+            if {[dict get $pane frame] eq $frame} {
+                set hidden [expr {[$WidgetsPaths(topLayout) state $frame] eq {hidden}}]
+                my GuiAction panel [expr {$hidden ? {show} : {hide}}] [dict get $pane name]
+                return
+            }
+        }
+    }
+    ### Fixed data pane and property inspection
+    method PropertyPath {kind object member} {
+        # Resolve the current public address without retaining mutable display names.
+        #  kind - Source, RAW plot, trace, plot, track, waveform or axis identifier.
+        #  object - Model object or PlotWindow.
+        #  member - Track name, waveform name, RBC axis ID or empty.
+        switch -- $kind {
+            source {
+                return [list [$object configure -name]]
+            }
+            rawplot {
+                return [list [[$object configure -source] configure -name] [$object configure -name]]
+            }
+            trace {
+                return [list [::spicetracesurfer::gui::commands::TracePath $object]]
+            }
+            plot - track - waveform - axis {
+                dict for {title record} [::spicetracesurfer::gui::commands::Graphs $WidgetsPaths(plotsPanel)] {
+                    if {[dict get $record window] eq $object} {
+                        if {$kind eq {plot}} {
+                            return [list $title]
+                        }
+                        if {$kind eq {track}} {
+                            if {$member ni [$object graph track order]} {
+                                return
+                            }
+                            return [list $title $member]
+                        }
+                        if {$kind eq {axis}} {
+                            if {$member ni [$object graph axis names]} {
+                                return
+                            }
+                            set path [list $title [$object axisName $member]]
+                            set track [dict get [$object axisOwnership $member] track]
+                            if {$track ne {}} {
+                                lappend path -track $track
+                            }
+                            return $path
+                        }
+                        if {$member in [$object graph element names]} {
+                            return [list $title $member]
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
+    method RequestProperties {kind object {member {}}} {
+        # Convert an explicit GUI request into a public session command.
+        #  kind - Target kind.
+        #  object - Clicked model object or plot window.
+        #  member - Optional track name, waveform name or RBC axis ID.
+        set path [my PropertyPath $kind $object $member]
+        if {[llength $path]} {
+            my GuiAction session properties $kind {*}$path
+        }
+    }
+    method ShowProperties {kind object member} {
+        # Pin the requested object and reveal the shared page, even in a hidden data pane.
+        #  kind - Target kind.
+        #  object - Object resolved by the public command.
+        #  member - Track name, waveform name, RBC axis ID or empty.
+        set PropertyTarget [list $kind $object $member [info object creationid $object]]
+        if {$kind eq {axis}} {
+            lappend PropertyTarget [::spicetracesurfer::gui::commands::Call $object AxisSerial $member]
+        }
+        my RefreshProperties true
+        my InspectorPage properties
+        return
+    }
+    method InspectorPage {page} {
+        # Query or show a fixed page while retaining the current property target.
+        #  page - Data or properties in lower case, or empty to query without revealing.
+        set book $WidgetsPaths(dataBook)
+        if {$page ne {}} {
+            my RevealPanel dataPanel
+            set key [expr {$page eq {data} ? {dataPanel} : {properties}}]
+            $book select $book.$key
+        }
+        return [expr {[$book select] eq "$book.dataPanel" ? {data} : {properties}}]
+    }
+    method QueueProperties {} {
+        # Coalesce command and widget notifications until the current action finishes.
+        if {[info exists PropertyTarget] && ![info exists PropertyAfter]} {
+            set PropertyAfter [after idle [namespace code {my RefreshProperties}]]
+        }
+    }
+    method ClearProperties {} {
+        # Forget the target and any queued notification referring to it.
+        unset PropertyTarget
+        if {[info exists PropertyAfter]} {
+            after cancel $PropertyAfter
+            unset PropertyAfter
+        }
+        $WidgetsPaths(properties) display {Choose Properties... from a menu} {} {}
+    }
+    method PropertyAddress {} {
+        # Synchronize pending changes before exposing the pinned address or reading rows.
+        # Returns: A list suitable for session properties, including any track qualifier.
+        if {![info exists PropertyTarget]} {
+            return
+        }
+        set path [my CurrentPropertyPath]
+        if {![llength $path]} {
+            my ClearProperties
+            return
+        }
+        if {[info exists PropertyAfter]} {
+            my RefreshProperties
+        }
+        return [linsert $path 0 [lindex $PropertyTarget 0]]
+    }
+    method EditProperty {field} {
+        # Validate the field before revealing the sheet or replacing a draft.
+        #  field - Property key on the current sheet.
+        my NavigateProperty $field edit
+    }
+    method NavigateProperty {field action} {
+        # Validate before revealing the sheet and dispatching a row action.
+        #  field - Property key, including read-only keys for navigation.
+        #  action - One of edit, activate or see.
+        my PropertyAddress
+        set editor $WidgetsPaths(properties)
+        if {$action eq {edit}} {
+            ::spicetracesurfer::gui::commands::Call $editor CheckWritable $field
+        } else {
+            ::spicetracesurfer::gui::commands::Call $editor Field $field
+        }
+        my InspectorPage properties
+        # A script can edit before the queued NotebookTabChanged event places the sheet.
+        my ShowInspectorPage
+        if {![winfo ismapped $editor]} {
+            update idletasks
+        }
+        if {$action eq {edit}} {
+            $editor edit $field
+        } else {
+            ::spicetracesurfer::gui::commands::Call $editor NavigateRow $field $action
+        }
+    }
+    method CommitProperty {opts} {
+        # Use the same editor submission as Return, propagating errors to the caller.
+        #  opts - Parsed command arguments with an optional replacement value.
+        my PropertyAddress
+        ::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) SubmitDraft $opts\
+                [namespace code {my ApplyProperty false}]
+    }
+    method CurrentPropertyPath {} {
+        # Return an empty list for deleted objects, including reused widget paths.
+        lassign $PropertyTarget kind object member serial generation
+        if {![info object isa object $object] || ([info object creationid $object] ne $serial)} {
+            return
+        }
+        if {$kind eq {axis} && $generation ne [::spicetracesurfer::gui::commands::Call $object AxisSerial $member]} {
+            return
+        }
+        return [my PropertyPath $kind $object $member]
+    }
+    method ReadPropertyValues {kind path} {
+        # Read metadata through the public command without loading samples.
+        #  kind - Inspector target kind.
+        #  path - Current public address.
+        set group [expr {$kind eq {source} ? {data} : $kind}]
+        if {$path eq {-help}} {
+            set path [list -- -help]
+        }
+        return [my Execute $group info {*}$path]
+    }
+    method PrepareTraceProperties {object values fields} {
+        # Keep the effective axis visible while editing the stored override.
+        #  object - Trace object.
+        #  values - Trace info dictionary.
+        #  fields - Local copy of the trace definitions.
+        if {[$object getOwner] ne $CalculationDataSource} {
+            dict unset fields name editor
+        }
+        set override [dict get $values axisoverride]
+        set operation [dict get $values axisrepresentation]
+        dict unset values axisrepresentation
+        dict set values axisrepresentation $operation
+        dict set values axisoverride [expr {$override eq {} ? {Default} : {Explicit}}]
+        if {$override eq {} || $operation eq {}} {
+            dict unset fields axisrepresentation editor
+        }
+        if {$override eq {}} {
+            set override default
+        }
+        dict set fields axis editor [list mapped [namespace code [list my AxisChoices $object]]\
+                [dict get $values axis] $override]
+        return [list $values $fields]
+    }
+    method PrepareWaveformProperties {object member values fields} {
+        # Defer axis enumeration until the user or a command requests choices.
+        #  object - Plot window.
+        #  member - Waveform name.
+        #  values - Waveform info dictionary.
+        #  fields - Local copy of the waveform definitions.
+        set values [dict remove $values pen overrides]
+        if {![dict exists $values followlabel]} {
+            dict unset fields label editor
+        } elseif {[$object configure -type] eq {graph}} {
+            foreach dimension {x y} {
+                set current [dict get $values map$dimension]
+                if {[dict get $values automap$dimension]} {
+                    set current auto
+                }
+                dict unset values automap$dimension
+                set choices [namespace code [list my WaveformAxisChoices $object $member $dimension]]
+                dict set fields map$dimension editor [list dynamic $choices $current]
+            }
+        }
+        return [list $values $fields]
+    }
+    method PrepareProperties {kind object member values} {
+        # Project live info onto the fields supported by this particular target.
+        #  kind - Target kind.
+        #  object - Pinned model object or plot window.
+        #  member - Optional track, waveform or axis.
+        #  values - Current info dictionary in public display order.
+        #
+        # Returns: Values and sheet-local field definitions.
+        classvariable PropertySpec
+        set fields [dict get $PropertySpec $kind]
+        dict for {key field} $fields {
+            if {[dict exists $field policy] && [dict exists $values $key]} {
+                set policy [dict get $field policy]
+                dict set values $key [dict get $values $policy]
+                dict unset values $policy
+            }
+        }
+        switch -- $kind {
+            source {
+                if {![dict get $values renameEnabled]} {
+                    dict unset fields name editor
+                }
+            }
+            trace {
+                return [my PrepareTraceProperties $object $values $fields]
+            }
+            track {
+                dict unset values name
+                foreach dimension {x y} {
+                    set choices [namespace code [list my GridAxisChoices $object $member $dimension]]
+                    dict set fields grid$dimension editor [list dynamic $choices [dict get $values grid$dimension]]
+                }
+            }
+            plot {
+                set values [dict remove $values displaytitle titlevisible gridvisible legendvisible\
+                        visibletrackgrids visibletracklegends screenrenderer antialias]
+                set values [dict merge [dict remove $values crosshairs] [dict get $values crosshairs]]
+                set toolbar [$object subwidget graphtoolbar]
+                dict set fields format editor [list choice {*}[$toolbar crosshairs formats]]
+                if {[dict get $values type] ne {graph}} {
+                    dict unset values tracklegendmode
+                }
+            }
+            axis {
+                if {![dict exists $values followname]} {
+                    dict unset fields name editor
+                }
+                set loose [dict get $values loose]
+                if {[string is boolean -strict $loose]} {
+                    dict set values loose [expr {$loose ? {true} : {false}}]
+                }
+            }
+            waveform {
+                return [my PrepareWaveformProperties $object $member $values $fields]
+            }
+        }
+        return [list $values $fields]
+    }
+    method PropertyPreference {field type} {
+        # Share preference presentation only. Validation and defaults belong to the target command.
+        #  field - Inspector definition referencing a preference.
+        #  type - Plot type for type-specific preference names.
+        classvariable PreferenceFields
+        set name [string map [list @ $type] [dict get $field preference]]
+        set preference [dict get $PreferenceFields $name]
+        if {![dict exists $field label]} {
+            dict set field label [dict get $preference label]
+        }
+        switch -- [dict get $preference type] {
+            boolean {set editor boolean}
+            enum {
+                set choices [dict get $preference values]
+                if {[dict exists $field policy]} {
+                    set choices [linsert $choices 0 auto]
+                }
+                set editor [list choice {*}$choices]
+            }
+            string {
+                set editor text
+                if {[dict exists $preference valuescommand]} {
+                    set command [dict get $preference valuescommand]
+                    set editor [list choice {*}[{*}$command]]
+                }
+            }
+            integer - double {set editor text}
+        }
+        dict set field editor $editor
+        return $field
+    }
+    method PropertyRows {values fields type} {
+        # Build the same ordered rows for PropertyEditor and session propertyinfo.
+        #  values - Visible metadata in display order.
+        #  fields - Target-specific field definitions.
+        #  type - Plot type or empty for unrelated targets.
+        set rows {}
+        dict for {key value} $values {
+            set field [dict getdef $fields $key {}]
+            if {[dict exists $field preference]} {
+                set field [my PropertyPreference $field $type]
+            }
+            set editor [dict getdef $field editor {}]
+            if {[dict getdef $field type $editor] eq {boolean}} {
+                set value [expr {$value ? {true} : {false}}]
+            }
+            if {$editor eq {boolean}} {
+                set editor {choice false true}
+            }
+            set label [dict getdef $field label [string totitle $key]]
+            dict set rows $key [list $label $value $editor]
+        }
+        return $rows
+    }
+    method PropertyTitle {kind path values} {
+        # Format a caption without changing the address used by commands.
+        #  kind - Target kind.
+        #  path - Current public address.
+        #  values - Visible metadata.
+        switch -- $kind {
+            trace {set path [lindex $path 0]}
+            track {set path [join $path { · }]}
+            axis {
+                set parts [list [lindex $path 0]]
+                if {[dict get $values track] ne {}} {
+                    lappend parts [dict get $values track]
+                }
+                lappend parts [dict get $values name]
+                set path [join $parts { · }]
+            }
+        }
+        return "[string totitle $kind] · $path"
+    }
+    method RefreshProperties {{force false}} {
+        # Read metadata without loading trace samples. Keep an unchanged edit in progress.
+        #  force - Start a new sheet even if another target had identical values.
+        if {[info exists PropertyAfter]} {
+            after cancel $PropertyAfter
+            unset PropertyAfter
+        }
+        set path [my CurrentPropertyPath]
+        if {![llength $path]} {
+            my ClearProperties
+            return
+        }
+        lassign $PropertyTarget kind object member
+        set values [my ReadPropertyValues $kind $path]
+        lassign [my PrepareProperties $kind $object $member $values] values fields
+        set type {}
+        if {$kind in {plot waveform}} {
+            set type [$object configure -type]
+        }
+        set rows [my PropertyRows $values $fields $type]
+        set title [my PropertyTitle $kind $path $values]
+        set reset {}
+        if {$kind in {plot axis} || ($kind eq {waveform} && [dict exists $values followlabel])} {
+            set reset [namespace code {my GuiAction session resetproperties}]
+        }
+        $WidgetsPaths(properties) display $title $rows [namespace code {my ApplyProperty true}] $force $reset
+    }
+    method ResetProperties {} {
+        # Resolve the pinned target again, including its current plot name and track scope.
+        if {![info exists PropertyTarget] ||\
+                    ![::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) CanReset]} {
+            return -code error {The current property sheet does not support reset}
+        }
+        $WidgetsPaths(properties) cancel
+        set path [my CurrentPropertyPath]
+        set kind [lindex $PropertyTarget 0]
+        if {$kind eq {waveform}} {
+            lassign $path title waveform
+            set path [list $title -waveforms [list $waveform]]
+        } elseif {$path eq {-help}} {
+            set path [list -- -help]
+        }
+        my Execute $kind reset {*}$path
+    }
+    method ApplyProperty {report key value} {
+        # Route an edit through the normal command, validation and recording machinery.
+        #  report - Report widget errors in TkCon or propagate command errors to the caller.
+        #  key - Writable row key.
+        #  value - Proposed text or choice.
+        #
+        # Returns: True when accepted. Report a rejection once and leave the editor open.
+        try {
+            set path [my CurrentPropertyPath]
+            if {![llength $path]} {
+                return false
+            }
+            lassign $PropertyTarget kind object waveform
+            classvariable PropertySpec
+            ::spicetracesurfer::gui::commands::Call $WidgetsPaths(properties) CheckWritable $key
+            set field [dict get $PropertySpec $kind $key]
+            switch -- [dict getdef $field action configure] {
+                configure {
+                    my Execute $kind configure {*}$path -$key $value
+                }
+                rename {
+                    my RenameItem $object $value
+                }
+                traceAxis {
+                    set operation {}
+                    if {$value ne {default}} {
+                        set candidate [::spicetracesurfer::gui::commands::ResolveTrace [self] $value]
+                        if {[$candidate configure -numtype] eq {complex}} {
+                            set operation real
+                        }
+                    }
+                    my SetTraceAxis $object $value $operation
+                }
+                representation {
+                    set axis [$object configure -axisoverride]
+                    my SetTraceAxis $object [$axis path] $value
+                }
+                crosshairs {
+                    my Execute view crosshairs {*}$path -$key $value
+                }
+                plotRename {
+                    my Execute plot rename {*}$path $value
+                }
+                inherit {
+                    my Execute plot inherit {*}$path $value
+                }
+                axisRename {
+                    my Execute axis rename {*}[lrange $path 0 1] $value {*}[lrange $path 2 end]
+                }
+                waveformAxis {
+                    my Execute waveform axis [lindex $path 0] -[string index $key end] $value\
+                            -waveforms [list $waveform]
+                }
+                selection {
+                    if {($waveform in [$object selectedWaveforms]) != !!$value} {
+                        my Execute waveform select [lindex $path 0] [list $waveform] -mode toggle
+                    }
+                }
+                default {
+                    error {This property is read-only}
+                }
+            }
+        } on error {message options} {
+            if {!$report} {
+                return -options $options $message
+            }
+            my ReportError $message $options
+            return false
+        }
+        return true
+    }
+
+    method DataContextMenu {data} {
+        # Post the menu for the source, RAW plot or trace under the pointer.
+        #  data - Event dictionary with `item`, `tags`, `X` and `Y` fields.
+        dict with data {}
+        if {{source} in $tags} {
+            ::spicetracesurfer::gui::PresentMenu [my BuildSourceMenu $item] $X $Y
+        } elseif {{trace} in $tags} {
+            ::spicetracesurfer::gui::PresentMenu [my BuildTraceMenu $item] $X $Y
+        } elseif {{rawplot} in $tags} {
+            set menu $WidgetsPaths(dataPanel).rawMenu
+            destroy $menu
+            menu $menu -tearoff 0
+            $menu add command -label Properties... -command [namespace code [list my RequestProperties rawplot $item]]
+            ::spicetracesurfer::gui::PresentMenu $menu $X $Y
+        }
+    }
+    method sourceRenameEnabled {args} {
+        # Query or change whether this session allows a source to be renamed from the tree.
+        #  args - DataSource object followed by an optional boolean.
+        #
+        # Calculation sources default to disabled. Other sources default to enabled. Overrides
+        # follow object identity, including when the source display name changes.
+        #
+        # Returns: The effective boolean setting.
+        argparse -pfirst {
+            {source -help {DataSource object}}
+            {value -optional -type boolean -help {Allow renaming from the source menu}}
+        }
+        if {![info object isa typeof $source ::spicetracesurfer::DataSource]} {
+            return -code error {Expected a DataSource object}
+        }
+        set id [info object creationid $source]
+        if {[info exists value]} {
+            set SourceRenameEnabled($id) [expr {!!$value}]
+            my QueueProperties
+        }
+        if {[info exists SourceRenameEnabled($id)]} {
+            return $SourceRenameEnabled($id)
+        }
+        return [expr {[$source configure -type] ne {calculation}}]
+    }
+    method BuildSourceMenu {source} {
+        # Build actions for the clicked source independently of the current selection.
+        #  source - DataSource object used as the tree item ID.
+        #
+        # Returns: The source popup menu pathname.
+        set menu $WidgetsPaths(dataPanel).sourceMenu
+        destroy $menu
+        menu $menu -tearoff 0
+        $menu add command -label {Rename source...}\
+                -command [namespace code [list my RequestTreeEdit data editname $source]]\
+                -state [expr {[my sourceRenameEnabled $source] ? {normal} : {disabled}}]
+        set state [expr {$source in [dict values $FileDataSources] ? {normal} : {disabled}}]
+        foreach operation {reload remove} {
+            $menu add command -label "[string totitle $operation] source" -state $state\
+                    -command [namespace code [list my RequestFileAction $operation $source]]
+        }
+        $menu add separator
+        $menu add command -label Properties... -command [namespace code [list my RequestProperties source $source]]
+        return $menu
+    }
+    method RequestFileAction {operation source} {
+        # Resolve the clicked object's current name only if it still belongs to this session.
+        #  operation - File command, reload or remove.
+        #  source - File source captured when the menu was built.
+        if {$source ni [dict values $FileDataSources]} {
+            return
+        }
+        set name [$source configure -name]
+        set args [list $name]
+        if {$name eq {-help}} {
+            set args [list -- $name]
+        }
+        my GuiAction data $operation {*}$args
+    }
+    method RequestTreeEdit {group operation item} {
+        # Resolve the clicked row at invocation time, ignoring a removed object.
+        #  group - Data or trace command group.
+        #  operation - Interactive editname or editaxis command.
+        #  item - Source or trace captured by the menu.
+        if {![$WidgetsPaths(dataPanel) treeview exists $item]} {
+            return
+        }
+        if {$group eq {trace}} {
+            my GuiAction trace $operation [$item path]
+        } elseif {[$item configure -name] eq {-help}} {
+            my GuiAction data $operation -- -help
+        } else {
+            my GuiAction data $operation [$item configure -name]
+        }
+    }
+    method NameEdit {} {
+        # Resolve the live inline editor to a public target without consulting keyboard focus.
+        # Returns: Kind, committed target and draft, or empty when idle.
+        set edit [::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) NameDraft]
+        if {[llength $edit]} {
+            lassign $edit item draft
+            if {[info object isa typeof $item ::spicetracesurfer::Trace]} {
+                return [dict create kind trace target [$item path] draft $draft]
+            }
+            return [dict create kind source target [$item configure -name] draft $draft]
+        }
+        set edit [[dict get $Managers plot] titleedit]
+        if {$edit eq {}} {
+            return
+        }
+        set kind [expr {[dict get $edit kind] eq {tab} ? {tab} : {plot}}]
+        return [dict create kind $kind target [dict get $edit title] draft [dict get $edit draft]]
+    }
+    method NameDraft {opts {submit false}} {
+        # Operate on the same live entry for draft changes and direct submissions.
+        #  opts - Parsed arguments with an optional replacement name.
+        #  submit - Submit through the owning widget after any replacement.
+        # Returns: The live text before submission.
+        set edit [my NameEdit]
+        if {$edit eq {}} {
+            return -code error {No inline name edit is active}
+        }
+        set draft [dict get $edit draft]
+        set tree [expr {[dict get $edit kind] in {source trace}}]
+        if {[dict exists $opts name]} {
+            set name [dict get $opts name]
+            if {$tree} {
+                set draft [::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) SetNameDraft $name]
+            } else {
+                set words [list $name]
+                if {$name eq {-help}} {
+                    set words [list -- -help]
+                }
+                set draft [[dict get $Managers plot] titledraft {*}$words]
+            }
+        }
+        if {$submit} {
+            if {$tree} {
+                ::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) SubmitName true false
+            } else {
+                ::spicetracesurfer::gui::commands::Call $WidgetsPaths(plotsPanel) CommitTitle
+            }
+        }
+        return $draft
+    }
+    method EditName {item} {
+        # Check permission before revealing the tree and starting an inline edit.
+        #  item - Registered source or calculated trace.
+        if {[info object isa typeof $item ::spicetracesurfer::Trace]} {
+            if {[$item getOwner] ne $CalculationDataSource} {
+                return -code error {Only traces from this session's calculation source can be renamed}
+            }
+        } elseif {![my sourceRenameEnabled $item]} {
+            return -code error {Renaming is disabled for this source.}
+        }
+        if {$item ne {} && [[$WidgetsPaths(dataPanel) subwidget treeview] item $item -hidden]} {
+            return -code error {The requested row is hidden by the trace filter}
+        }
+        [dict get $Managers plot] canceltitle
+        my InspectorPage data
+        my ShowInspectorPage
+        # A newly revealed tree needs geometry before editName can position the entry.
+        if {![winfo ismapped [$WidgetsPaths(dataPanel) subwidget treeview]]} {
+            update idletasks
+        }
+        $WidgetsPaths(dataPanel) editName $item [namespace code [list my RenameItem $item]]
+    }
+    method CommitSourceName {source name} {
+        # Validate the submitted name against live permissions and registered names.
+        #  source - Source selected by the context menu.
+        #  name - Proposed literal source name.
+        if {$name eq [$source configure -name]} {
+            return
+        }
+        if {![my sourceRenameEnabled $source]} {
+            return -code error {Renaming is disabled for this source.}
+        }
+        if {[string trim $name] eq {}} {
+            return -code error {Enter a nonblank source name.}
+        }
+        if {$name in [my UnavailableSourceNames]} {
+            return -code error {This name is already in use or reserved.}
+        }
+        set old [$source configure -name]
+        if {[dict getdef [$Evaluator getSources] $old {}] eq $source} {
+            $Evaluator attach $source -name $name
+            $Evaluator detach $old
+        }
+        $source configure -name $name
+        $WidgetsPaths(dataPanel) treeview item $source -text $name
+        my RefreshProjectionNames
+        $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+        $WidgetsPaths(dataPanel) refreshAxisOverrides
+        $WidgetsPaths(plotsPanel) refreshTraceLabels $source
+    }
+    method TraceSelection {item} {
+        # Capture selected traces in tree order only when the pointer is on a selected trace.
+        #  item - Clicked trace object.
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set selected [$tree selection]
+        if {$item ni $selected} {
+            return [list $item]
+        }
+        return [lmap row $selected {
+            if {![$tree tag has trace $row] || [$tree item $row -hidden]} {
+                continue
+            }
+            set row
+        }]
+    }
+    method TraceArguments {traces} {
+        # Encode current names without inferring nesting from possibly list-shaped names.
+        #  traces - Captured trace objects.
+        set paths {}
+        foreach trace $traces {
+            if {![info object isa object $trace]} {
+                error {A selected trace is no longer available}
+            }
+            lappend paths [$trace path]
+        }
+        if {[llength $paths] == 1} {
+            return $paths
+        }
+        return [list $paths -multiple true]
+    }
+    method BuildTraceMenu {trace} {
+        # Rebuild the destination menu from live docked, floating and hidden plots.
+        #  trace - Trace object command.
+        #
+        # Returns: The pathname of the trace popup menu.
+        set menu $WidgetsPaths(dataPanel).traceMenu
+        destroy $menu
+        menu $menu -tearoff 0
+        set graphs [$WidgetsPaths(plotsPanel) getGraphs]
+        set traces [my TraceSelection $trace]
+        set ready [expr {[dict size $graphs] > 0}]
+        set valid true
+        set lengths [dict create]
+        foreach row $traces {
+            if {[$row configure -stale]} {
+                set ready false
+                break
+            }
+            if {[$row configure -axisstatus] ne {valid}} {
+                set valid false
+            }
+            if {[llength $traces] > 1} {
+                dict set lengths [$row configure -length] 1
+            }
+        }
+        foreach child {addTo addWithX} label {{Add to graph} {Add to graph with X vector...}} action {add adddialog} {
+            menu $menu.$child -tearoff 0
+            dict for {title records} [dict getdef $graphs docked {}] {
+                my AddGraphSubmenu $menu.$child $title $records $traces $action
+            }
+            foreach state {floating hidden} {
+                if {[dict exists $graphs $state]} {
+                    my AddGraphSubmenu $menu.$child [string totitle $state] [dict get $graphs $state] $traces $action
+                }
+            }
+            set enabled [expr {$ready && ($action eq {adddialog} ? [dict size $lengths] <= 1 : $valid)}]
+            $menu add cascade -label $label -menu $menu.$child -state [expr {$enabled ? {normal} : {disabled}}]
+        }
+        if {[llength $traces] > 1} {
+            return $menu
+        }
+        $menu add command -label {Change axis...}\
+                -command [namespace code [list my RequestTreeEdit trace editaxis $trace]]
+        set state [expr {[$trace getOwner] eq $CalculationDataSource ? {normal} : {disabled}}]
+        $menu add command -label {Rename trace...}\
+                -command [namespace code [list my RequestTreeEdit trace editname $trace]] -state $state
+        $menu add command -label {Remove trace} -command [namespace code [list my RequestTraceRemoval $trace]]\
+                -state $state
+        $menu add separator
+        $menu add command -label Properties... -command [namespace code [list my RequestProperties trace $trace]]
+        return $menu
+    }
+    method RequestTraceRemoval {trace} {
+        # Resolve the clicked object at invocation time so an old menu cannot delete a replacement.
+        #  trace - Trace captured when building the context menu.
+        if {![info object isa object $trace] || ([$trace getOwner] ne $CalculationDataSource)} {
+            return
+        }
+        my GuiAction trace remove [::spicetracesurfer::gui::commands::TracePath $trace]
+    }
+    method GridAxisChoices {window track dimension} {
+        # Refresh grid choices when the Inspector opens the picker.
+        #  window - Inspected plot window.
+        #  track - Track owning the grid.
+        #  dimension - Shared x or local y.
+        set axes [::spicetracesurfer::gui::commands::Call $window GridAxes $track $dimension]
+        return [linsert [dict values $axes] 0 auto]
+    }
+    method WaveformAxisChoices {window waveform dimension} {
+        # Resolve public axis names when the inspector opens the picker.
+        #  window - Inspected plot window.
+        #  waveform - Waveform whose track determines the Y margins.
+        #  dimension - Shared x or local y.
+        set axes [::spicetracesurfer::gui::commands::Call $window WaveformAxes [list $waveform] $dimension]
+        return [linsert [lmap axis [dict keys $axes] {$window axisName $axis}] 0 auto]
+    }
+    method AxisCandidates {trace} {
+        # Enumerate each compatible path once without reading vector samples.
+        #  trace - Trace being edited.
+        set targets [dict create]
+        foreach candidate [$WidgetsPaths(dataPanel) treeview tag has trace] {
+            set operation {}
+            if {[$candidate configure -numtype] eq {complex}} {
+                set operation real
+            }
+            if {[$trace axisStatus $candidate $operation] eq {valid}} {
+                dict set targets [$candidate path] $candidate
+            }
+        }
+        return $targets
+    }
+    method AxisChoices {trace} {
+        # Map plain path keys to labels in tree order.
+        #  trace - Inspected trace.
+        set choices [dict create default default]
+        foreach key [dict keys [my AxisCandidates $trace]] {
+            dict set choices $key $key
+        }
+        return $choices
+    }
+    method EditAxis {trace {window {}} {track {}} {traces {}}} {
+        # Offer plain paths and a separate projection selector for complex candidates.
+        #  trace - Trace selected in the data tree.
+        #  window - Optional destination for an independent X vector.
+        #  track - Destination track for a Cartesian plot.
+        #  traces - All Y traces for a single shared X choice.
+        set caption [$trace path]
+        if {[llength $traces] > 1} {
+            set caption "[llength $traces] traces"
+        }
+        set panel $WidgetsPaths(dataPanel)
+        set default [$trace defaultAxis]
+        set label {Default (no axis)}
+        if {$default ne {}} {
+            set label "Default ([$default path])"
+        }
+        set choices [dict create default $label]
+        set targets [my AxisCandidates $trace]
+        set current [$trace configure -axisoverride]
+        set initial default
+        set title {Change axis}
+        set callback [list my SelectAxis $trace $targets]
+        if {$window ne {}} {
+            set title {Add to graph with X vector}
+            set choices [dict create]
+            set current [$trace configure -axis]
+            set initial {}
+            set callback [list my AddWithX $window $track $traces $targets]
+        }
+        set enabled {}
+        set operation real
+        dict for {key candidate} $targets {
+            dict set choices $key $key
+            if {[$candidate configure -numtype] eq {complex}} {
+                lappend enabled $key
+                if {$candidate eq $current} {
+                    set operation [$trace configure -axisrepresentation]
+                }
+            }
+            if {$candidate eq $current} {
+                set initial [list $key]
+            }
+        }
+        set spec [dict create type selection title $title label $caption multiple false choices $choices\
+                          initial $initial filter true]
+        if {[llength $enabled]} {
+            dict set spec representation [dict create values {real imag mag ph} enabled $enabled initial $operation]
+        }
+        set w [ModalDialog $panel.changeAxis -spec $spec -applycommand [namespace code $callback]]
+        $w show
+    }
+    method AddWithX {window track traces targets selected {operation {}}} {
+        # Resolve live names at acceptance and submit one recordable insertion.
+        #  window - Destination plot window.
+        #  track - Optional track name.
+        #  traces - Original Y traces in selection order.
+        #  targets - Candidate paths mapped to trace objects.
+        #  selected - List containing one candidate path.
+        #  operation - Optional complex X projection.
+        if {[llength $selected] != 1} {
+            error {Select an X vector.}
+        }
+        set x [dict get $targets [lindex $selected 0]]
+        set path [my PropertyPath plot $window {}]
+        if {![llength $path] || ![info object isa object $x]} {
+            error {The plot or one of the traces is no longer available}
+        }
+        set options [list]
+        if {$track ne {}} {
+            lappend options -track $track
+        }
+        lappend options -xvector [$x path]
+        if {[$x configure -numtype] eq {complex}} {
+            lappend options -representation $operation
+        }
+        my Execute waveform add [lindex $path 0] {*}[my TraceArguments $traces] {*}$options
+    }
+    method SelectAxis {trace targets selected {operation {}}} {
+        # Resolve the original objects at acceptance even after a source rename.
+        #  trace - Trace being edited.
+        #  targets - Public keys mapped to the objects offered at opening.
+        #  selected - Single key or default.
+        #  operation - Projection for an explicit complex trace.
+        if {[llength $selected] != 1} {
+            return -code error {Select an axis or the default.}
+        }
+        set axis [lindex $selected 0]
+        if {![info object isa object $trace]} {
+            return -code error {The edited trace is no longer available}
+        }
+        if {$axis ne {default}} {
+            set candidate [dict get $targets $axis]
+            if {![info object isa object $candidate]} {
+                return -code error {The selected axis is no longer available}
+            }
+            set axis [$candidate path]
+        }
+        my SetTraceAxis $trace $axis $operation
+    }
+    method SetTraceAxis {trace axis operation} {
+        # Submit one axis command from the inspector or dialog.
+        #  trace - Trace object resolved at commit time.
+        #  axis - Literal path or default.
+        #  operation - Optional projection for complex data.
+        set options {}
+        if {$operation ne {}} {
+            set options [list -representation $operation]
+        }
+        my Execute trace axis [$trace path] $axis {*}$options
+    }
+    method ChangeAxis {trace axis {operation {}}} {
+        # Update direct plots and the inherited coordinate of generated samples.
+        #  trace - Trace supplying plotted Y values.
+        #  axis - Replacement X trace, or empty to restore the default.
+        #  operation - Optional complex coordinate representation.
+        set old [$trace configure -axisoverride]
+        set previous {}
+        if {$old ne {}} {
+            set previous [$trace configure -axisrepresentation]
+        }
+        set panel $WidgetsPaths(plotsPanel)
+        set bindings [$panel axisWaveforms $trace]
+        set followers [list]
+        dict for {name result} [$CalculationDataSource getTraces] {
+            if {[$result projectionInput] ne $trace || [$result configure -stale]} {
+                continue
+            }
+            lappend followers $result
+            if {[$result configure -axisoverride] eq {}} {
+                dict for {window matches} [$panel axisWaveforms $result] {
+                    dict set bindings $window [dict merge [dict getdef $bindings $window {}] $matches]
+                }
+            }
+        }
+        set previousUnits [$trace configure -axisphaseunits]
+        $trace setAxisOverride $axis $operation [dict get $Preferences phaseUnits]
+        if {[dict size $bindings] || [llength $followers]} {
+            try {
+                set coordinate [$Evaluator coordinate $trace]
+                if {($coordinate ne {}) && [dict size $bindings]} {
+                    $coordinate getVector
+                }
+            } on error {message options} {
+                $trace setAxisOverride $old $previous $previousUnits
+                return -options $options $message
+            }
+            foreach result $followers {
+                $result setProjectionAxis $coordinate
+            }
+            $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+        }
+        $WidgetsPaths(dataPanel) refreshAxis $trace
+        dict for {window waveforms} $bindings {
+            my RefreshCoordinates $window $waveforms
+        }
+    }
+    method AddGraphSubmenu {menu label records traces action} {
+        # Append one destination group with a nested choice only for multiple tracks.
+        #  menu - Parent menu pathname.
+        #  label - Literal display label.
+        #  records - Graph records belonging to this group.
+        #  traces - Captured Y traces.
+        #  action - Direct insertion or the per-waveform X chooser.
+        set submenu [menu $menu.group[llength [winfo children $menu]] -tearoff 0]
+        $menu add cascade -label $label -menu $submenu
+        foreach record $records {
+            set widget [dict get $record path]
+            set command [namespace code [list my PlotTrace $action $traces [$widget subwidget graph]]]
+            set tracks [dict getdef $record tracks {}]
+            if {[llength $tracks] > 1} {
+                set choices [menu $submenu.tracks[llength [winfo children $submenu]] -tearoff 0]
+                foreach track $tracks {
+                    $choices add command -label $track -command [list {*}$command $track]
+                }
+                $submenu add cascade -label [dict get $record title] -menu $choices
+            } else {
+                $submenu add command -label [dict get $record title] -command [list {*}$command {*}$tracks]
+            }
+        }
+    }
+
+    method GetDataSourcesNames {args} {
+        # Collect registered names for the requested source category.
+        #  args - Source category, one of `file`, `calculation` or `all`.
+        #
+        # Returns: A list of file source names, the calculation name or both.
+        set arguments [argparse -inline {
+            {type -enum {file calculation all}}
+        }]
+        set result [list]
+        if {[dict get $arguments type] in {file all}} {
+            if {[info exists FileDataSources]} {
+                dict for {path source} $FileDataSources {
+                    lappend result [$source configure -name]
+                }
+            }
+        }
+        if {[dict get $arguments type] in {calculation all}} {
+            if {[info exists CalculationDataSource]} {
+                lappend result [$CalculationDataSource configure -name]
+            }
+        }
+        return $result
+    }
+    method UnavailableSourceNames {} {
+        # Reserve the calculation source and default evaluator alias for both opening and renaming.
+        #
+        # Returns: Current and reserved source names.
+        return [list {*}[my GetDataSourcesNames all] calculation results]
+    }
+    method FileSourceName {path} {
+        # Choose a stable display name without renaming existing sources.
+        #  path - Normalized file path.
+        #
+        # Keep both result aliases reserved when disambiguating file names.
+        # Returns: The shortest unused path suffix, with a numeric fallback for an occupied absolute path.
+        set names [my UnavailableSourceNames]
+        set parts [file split $path]
+        for {set i [expr {[llength $parts] - 1}]} {$i >= 0} {incr i -1} {
+            set name [file join {*}[lrange $parts $i end]]
+            if {$name ni $names} {
+                return $name
+            }
+        }
+        return [NameGenerator nextName $names "[file tail $path] #"]
+    }
+    method FilePathKey {path} {
+        # Return the session lookup key for a normalized file path.
+        #  path - Absolute normalized path.
+        if {$::tcl_platform(platform) eq {windows}} {
+            return [string tolower $path]
+        }
+        return $path
+    }
+    method OpenFileSource {path fileType {dialect {}}} {
+        # Open a file once per session and select its row, restoring a hidden data panel if necessary.
+        #  path - File selected by the user.
+        #  fileType - Reader to use for a new source, either raw or csv.
+        #  dialect - Explicit RAW dialect. An omitted value follows the preference without prompting.
+        #
+        # Returns: The new or previously registered DataSource object.
+        set path [file normalize $path]
+        set key [my FilePathKey $path]
+        set panel $WidgetsPaths(dataPanel)
+        set tree [$panel subwidget treeview]
+        if {[dict exists $FileDataSources $key]} {
+            set source [dict get $FileDataSources $key]
+        } else {
+            set options [list]
+            if {$fileType eq {raw}} {
+                if {$dialect eq {}} {
+                    set dialect [dict get $Preferences rawDialect]
+                }
+                if {$dialect eq {ask}} {
+                    set dialect generic
+                }
+                lappend options -dialect $dialect
+            }
+            set source [::spicetracesurfer::DataSource new [my FileSourceName $path] file -filepath $path\
+                                -filetype $fileType {*}$options]
+            try {
+                $panel addDataSource $source
+                ::tooltip::tooltip $tree -item [list $source] $path
+                $Evaluator attach $source
+            } on error {message options} {
+                if {[$tree exists $source]} {
+                    $tree delete $source
+                }
+                $source destroy
+                return -options $options $message
+            }
+            dict set FileDataSources $key $source
+        }
+        set frame [dict get $ToggleablePanes dataPanel frame]
+        if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
+            $WidgetsPaths(topLayout) show $frame
+        }
+        $WidgetsPaths(dataBook) select $WidgetsPaths(dataBook).dataPanel
+        $tree selection set $source
+        $tree focus $source
+        $tree see $source
+        return $source
+    }
+    method FileSourceKey {source} {
+        # Check ownership and availability before an operation can change the tree or plots.
+        #  source - DataSource resolved from the current tree.
+        #
+        # Returns: The session's normalized file key.
+        dict for {key registered} $FileDataSources {
+            if {$registered eq $source} {
+                $source checkIdle
+                return $key
+            }
+        }
+        return -code error {Only files opened by this session can be reloaded or removed.}
+    }
+    method InheritedCoordinates {source {target {}}} {
+        # Capture projection defaults that depend on an axis about to change or disappear.
+        #  source - Source owning the axis before the change.
+        #  target - Optional individual calculation being removed.
+        set inherited [dict create]
+        dict for {name result} [$CalculationDataSource getTraces] {
+            set input [$result projectionInput]
+            if {($input eq {}) || [$result configure -stale]} {
+                continue
+            }
+            set axis [$input configure -axis]
+            if {($axis ne {}) && ([$axis configure -source] eq $source) && (($target eq {}) || ($axis eq $target))} {
+                dict set inherited $result $input
+            }
+        }
+        return $inherited
+    }
+    method ReloadFileSource {source} {
+        # Capture vector dependencies before the model can replace or destroy them.
+        #  source - Session-owned file source.
+        my FileSourceKey $source
+        set panel $WidgetsPaths(plotsPanel)
+        set bindings [$panel sourceWaveforms $source]
+        set inherited [my InheritedCoordinates $source]
+        $source reload
+        $WidgetsPaths(dataPanel) refreshDataSource $source
+        my RefreshCalculations $bindings $inherited
+    }
+    method RemoveFileSource {source} {
+        # Close a session-owned file and reconnect surviving traces to their fallback axes.
+        #  source - DataSource resolved from the current tree.
+        set key [my FileSourceKey $source]
+        $Evaluator detach [$source configure -name]
+        foreach trace [dict getdef $DragState traces {}] {
+            if {[$trace configure -source] eq $source} {
+                my TraceDrag cancel
+                break
+            }
+        }
+        set bindings [$WidgetsPaths(plotsPanel) sourceWaveforms $source]
+        set inherited [my InheritedCoordinates $source]
+        $WidgetsPaths(dataPanel) removeDataSource $source
+        unset -nocomplain SourceRenameEnabled([info object creationid $source])
+        dict unset FileDataSources $key
+        $source destroy
+        my RefreshCalculations $bindings $inherited
+    }
+    method RefreshProjectionNames {} {
+        # Update generated names and any plotted copies following an input rename.
+        dict for {name result} [$CalculationDataSource getTraces] {
+            if {[$result refreshProjectionName]} {
+                $WidgetsPaths(plotsPanel) refreshTraceLabels $result
+            }
+        }
+    }
+    method PlotTraces {traces window track {explicit {}} {operation {}}} {
+        # Resolve coordinates and insert the entire request as one recorded action.
+        #  traces - Ordered Y trace objects.
+        #  window - Destination PlotWindow.
+        #  track - Cartesian track, empty for polar and Smith plots.
+        #  explicit - Optional independent X trace shared by all waveforms.
+        #  operation - Projection for a complex explicit coordinate.
+        #
+        # Returns: Local waveform names in input order, magnitude before phase.
+        if {$explicit eq {}} {
+            foreach trace $traces {
+                if {[$trace configure -axisstatus] ne {valid}} {
+                    return -code error "Cannot plot '[$trace configure -name]' with an incompatible axis"
+                }
+            }
+        }
+        set before [$CalculationDataSource getTraces]
+        set waveforms [list]
+        set refresh false
+        try {
+            set x $explicit
+            if {$operation ne {}} {
+                set x [$Evaluator projection $explicit $operation [dict get $Preferences phaseUnits]]
+                set refresh true
+            }
+            foreach trace $traces {
+                set samples [list $trace]
+                if {([$trace configure -numtype] eq {complex}) && ([$window configure -type] eq {graph})} {
+                    set samples [list [$Evaluator projection $trace mag]\
+                                         [$Evaluator projection $trace ph [dict get $Preferences phaseUnits]]]
+                    set refresh true
+                }
+                foreach result $samples {
+                    if {$explicit eq {}} {
+                        if {[$result configure -axisstatus] ne {valid}} {
+                            return -code error "Cannot plot '[$result configure -name]' with an incompatible axis"
+                        }
+                        if {[[$result configure -axis] configure -numtype] eq {complex}} {
+                            set refresh true
+                        }
+                        set x [$Evaluator coordinate $result]
+                    }
+                    set label [TraceLabel $result [$window configure -tracelabelformat]]
+                    lappend waveforms [$window addWaveform $label $x $result $track [expr {$explicit eq {}}]]
+                }
+            }
+            if {$refresh} {
+                $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+            }
+            my QueueProperties
+            return $waveforms
+        } on error {message options} {
+            if {[llength $waveforms]} {
+                ::spicetracesurfer::gui::commands::Call $window DeleteWaveforms $waveforms
+            }
+            foreach name [lreverse [dict keys [$CalculationDataSource getTraces]]] {
+                if {![dict exists $before $name] &&\
+                            ([[$CalculationDataSource getTrace $name] configure -projection] ne {})} {
+                    $Evaluator removeResult $name
+                }
+            }
+            return -options $options $message
+        }
+    }
+    method RenameCalculation {trace name} {
+        # Rename a result and update rows and labels referencing that particular object.
+        #  trace - Trace resolved from its live path.
+        #  name - Proposed result name.
+        #
+        # Returns: The accepted local name.
+        if {[$trace getOwner] ne $CalculationDataSource} {
+            return -code error {Only traces from this session's calculation source can be renamed}
+        }
+        set old [$trace configure -name]
+        if {$old ne $name} {
+            $Evaluator renameResult $old $name
+            my RefreshProjectionNames
+            $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+            $WidgetsPaths(dataPanel) refreshAxisOverrides
+            $WidgetsPaths(plotsPanel) refreshTraceLabels $trace
+        }
+        return $name
+    }
+    method RemoveCalculation {trace} {
+        # Remove a result from this session and reconcile plots using it on either coordinate.
+        #  trace - Trace resolved from the current data tree.
+        if {[$trace getOwner] ne $CalculationDataSource} {
+            return -code error {Only traces from this session's calculation source can be removed}
+        }
+        set bindings [$WidgetsPaths(plotsPanel) sourceWaveforms $CalculationDataSource $trace]
+        set inherited [my InheritedCoordinates $CalculationDataSource $trace]
+        $Evaluator removeResult [$trace configure -name]
+        my RefreshCalculations $bindings $inherited
+    }
+    method RefreshCoordinates {window waveforms} {
+        # Resolve the real coordinate or polar parameter after an axis change.
+        #  window - PlotWindow containing the waveforms.
+        #  waveforms - Coordinate bindings captured before an axis or source change.
+        dict for {waveform binding} $waveforms {
+            lassign $binding x y follow
+            if {!$follow || ![info object isa object $y] || [$y configure -stale] ||\
+                        ([$y configure -axisstatus] ne {valid})} {
+                continue
+            }
+            set axis [$y configure -axis]
+            if {([$axis configure -numtype] eq {complex}) && [info object isa object $x]} {
+                set coordinate [$Evaluator coordinate $y]
+                dict set waveforms $waveform [list $coordinate $y false]
+            }
+        }
+        $window refreshSourceWaveforms $waveforms
+    }
+    method RefreshCalculations {bindings inherited} {
+        # Reconnect surviving plots and remove unusable bindings without discarding stale samples.
+        #  bindings - Per-window vector associations captured before reload or removal.
+        #  inherited - Generated traces and the inputs supplying their default coordinates.
+        dict for {result input} $inherited {
+            if {[info object isa object $result] && [info object isa object $input] && ![$result configure -stale]} {
+                set coordinate [$Evaluator coordinate $input]
+                $result setProjectionAxis $coordinate
+            }
+        }
+        foreach dragged [dict getdef $DragState traces {}] {
+            if {![info object isa object $dragged] || [$dragged configure -stale] ||\
+                        ([$dragged configure -axisstatus] ne {valid})} {
+                my TraceDrag cancel
+                break
+            }
+        }
+        dict for {window waveforms} $bindings {
+            my RefreshCoordinates $window $waveforms
+        }
+        $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
+        $WidgetsPaths(dataPanel) refreshAxisOverrides
+        set stale [dict create]
+        dict for {name trace} [$CalculationDataSource getTraces] {
+            if {[$trace configure -stale] && ([$trace getLoadedVector] ne {})} {
+                dict set stale [$trace getLoadedVector] $trace
+            }
+        }
+        if {[dict size $stale]} {
+            foreach window [$WidgetsPaths(plotsPanel) plotWindows] {
+                $window removeVectorWaveforms $stale
+            }
+        }
+    }
+    method InitializeEvaluator {} {
+        # Share one persistent namespace between direct console input and scripted evaluation.
+        set Evaluating 0
+        set CalculationDataSource [::spicetracesurfer::DataSource new calculation calculation]
+        set Evaluator [::spicetracesurfer::Evaluator new -resultsource $CalculationDataSource]
+        $Evaluator attach $CalculationDataSource
+        $WidgetsPaths(dataPanel) addDataSource $CalculationDataSource
+        set EvalNamespace [$Evaluator evaluate {namespace current}]
+        interp alias {} ${EvalNamespace}::session {} ::app::session
+        # Adapt only the session's script commands. The model continues to return Trace objects.
+        foreach command {derive publish} {
+            interp alias {} ${EvalNamespace}::$command {} [namespace current]::my PublishResult $command
+        }
+    }
+    method PublishResult {operation args} {
+        # Add a completed calculation to the tree before returning control to the script.
+        #  operation - Evaluator operation, derive or publish.
+        #  args - Arguments forwarded unchanged to the evaluator.
+        #
+        # Returns: The local trace name, or an empty result when the evaluator printed help.
+        set trace [$Evaluator $operation {*}$args]
+        if {$trace eq {}} {
+            return
+        }
+        $WidgetsPaths(dataPanel) addTrace $trace
+        my QueueProperties
+        return [$trace configure -name]
+    }
+    method CloseConsole {widget} {
+        # Hide the pane when TkCon requests closure. Keep its interpreter and input alive.
+        #  widget - Embedded console root passed by TkCon.
+        my GuiAction panel hide Console
+    }
+    method InstallConsoleActions {} {
+        # Connect both embedded Prefs menus by control variable, independent of labels and entry order.
+        foreach event {ResizeUp ResizeDn ResizeReset} size {in out reset} {
+            bind $::tkcon::PRIV(root) <<TkCon_$event>> [namespace code [list my GuiAction console zoom $size]]
+        }
+        classvariable ConsoleOptions
+        dict for {option key} $ConsoleOptions {
+            dict set controls ::tkcon::OPT($key) $option
+        }
+        foreach root [list $::tkcon::PRIV(menubar) $::tkcon::PRIV(popup)] {
+            foreach menu [list $root.prefs $root.prefs.scroll] {
+                for {set i 0} {$i <= [$menu index end]} {incr i} {
+                    if {[$menu type $i] ni {checkbutton radiobutton}} {
+                        continue
+                    }
+                    set control [$menu entrycget $i -variable]
+                    if {[dict exists $controls $control]} {
+                        set option [dict get $controls $control]
+                        $menu entryconfigure $i -command [namespace code [list my ConsolePreference $option]]
+                    }
+                }
+            }
+        }
+    }
+    method ConsolePreference {option} {
+        # Submit the absolute value already selected by a checkbutton or radiobutton.
+        #  option - Public console setting without its leading dash.
+        classvariable ConsoleOptions
+        set key [dict get $ConsoleOptions $option]
+        my GuiAction console configure -$option $::tkcon::OPT($key)
+    }
+    method ConsoleSettings {{options {}}} {
+        # Read live TkCon preferences or apply parsed changes without invoking menu entries.
+        #  options - Validated settings keyed by public option names without leading dashes.
+        #
+        # Returns: Current settings on a query.
+        classvariable ConsoleOptions
+        upvar #0 ::tkcon::OPT opt ::tkcon::PRIV priv
+        if {![dict size $options]} {
+            return [dict map {option key} $ConsoleOptions {
+                if {$option eq {scrollbar}} {
+                    set opt($key)
+                } else {
+                    expr {!!$opt($key)}
+                }
+            }]
+        }
+        dict for {option value} $options {
+            set key [dict get $ConsoleOptions $option]
+            if {$option eq {scrollbar}} {
+                set opt($key) $value
+            } else {
+                # Tk's menu indicators compare the stored value against their numeric on-value.
+                set opt($key) [expr {!!$value}]
+            }
+            switch -- $option {
+                showmenubar {
+                    ::tkcon::ShowMenubar
+                }
+                showstatusbar {
+                    if {$opt($key)} {
+                        grid $priv(statusbar)
+                    } else {
+                        grid remove $priv(statusbar)
+                    }
+                }
+                scrollbar {
+                    grid configure $priv(scrolly) -column [expr {$value eq {left} ? 0 : 2}]
+                }
+            }
+        }
+    }
+    method AddConsoleContexts {menu variableName} {
+        # Add the same context choices to the console menubar and right-click menus.
+        #  menu - TkCon menu being populated.
+        #  variableName - TkCon prompt label shared by all context indicators.
+        foreach target {app evaluator} label {{Application context} {Evaluator context}} {
+            $menu add radiobutton -label $label -variable $variableName -value $target\
+                    -command [namespace code [list my GuiAction session context $target]]
+        }
+    }
+    method ConsoleContext {target} {
+        # Select the TkCon namespace or inspect the active target.
+        #  target - app, evaluator or an empty string for a query.
+        if {$target eq {evaluator}} {
+            ::tkcon::Context namespace $EvalNamespace evaluator
+        } elseif {$target eq {app}} {
+            ::tkcon::Context namespace ::app
+        }
+        lassign [::tkcon::Context] kind current
+        if {$current eq $EvalNamespace} {
+            return evaluator
+        }
+        if {$current eq {::app}} {
+            return app
+        }
+        return $current
+    }
+    method StyleEditor {} {
+        # Apply editor options after the named fixed-width font has been updated.
+        $WidgetsPaths(editor) style $Preferences
+    }
+    method EditorAction {operation args} {
+        # Menus and keyboard shortcuts use the same validation as console input.
+        set result [my GuiAction editor $operation {*}$args]
+        if {$operation eq {evaluate} && $result ne {}} {
+            my RevealConsole
+            puts $result
+        }
+    }
+    method RunEditor {target selection} {
+        # Keep the original Tcl error stack for the console and the editor's line marker.
+        return [$WidgetsPaths(editor) run [namespace code {my EditorScript}] $target $selection]
+    }
+    method EditorScript {target script} {
+        # Evaluate without changing the interactive console namespace.
+        if {$target eq {evaluator}} {return [my EvaluateScript $script]}
+        if {$Evaluating} {error {Cannot nest session evaluations}}
+        set Evaluating 1
+        try {
+            namespace eval ::app $script
+        } finally {set Evaluating 0}
+    }
+    method EvaluateScript {script} {
+        # Evaluate synchronously, keeping the current TkCon prompt and namespace.
+        #  script - Tcl commands to run in the evaluator.
+        if {$Evaluating} {
+            return -code error {Cannot nest session evaluations}
+        }
+        set Evaluating 1
+        try {
+            $Evaluator evaluate $script
+        } finally {
+            set Evaluating 0
+        }
+    }
+    method OpenFileDialog {filetype {dialect {}}} {
+        # Prompt for a file and populate the data panel unless the chooser is cancelled.
+        #  filetype - Reader selected by the menu, raw or csv.
+        #  dialect - Optional explicit RAW reader dialect, bypassing the preference.
+        #
+        # Returns: Source name, or empty on cancellation or while a choice is pending.
+        if {$filetype eq {raw}} {
+            set types {{{RAW-file} {raw}} {{All files} *}}
+        } else {
+            set types {{{CSV file} {csv txt}} {{All files} *}}
+        }
+        set path [tk_getOpenFile -parent $WidgetsPaths(topWinPath) -filetypes $types]
+        if {$path eq {}} {
+            return
+        }
+        set path [file normalize $path]
+        if {($filetype eq {csv}) || [dict exists $FileDataSources [my FilePathKey $path]]} {
+            return [my Execute data open $path -type $filetype]
+        }
+        if {$dialect eq {}} {
+            set dialect [dict get $Preferences rawDialect]
+        }
+        if {$dialect ne {ask}} {
+            return [my Execute data open $path -type raw -dialect $dialect]
+        }
+        set w $WidgetsPaths(dataPanel).rawDialect
+        set spec [dict create type choice title {Open RAW file} label [file tail $path] caption Dialect\
+                          values {generic ltspice} initial generic remember true oktext Open]
+        ModalDialog $w -spec $spec -applycommand [namespace code [list my OpenRawChoice $path]]
+        $w show
+        return
+    }
+    method OpenRawChoice {path dialect remember} {
+        # Submit the selected reader first. A failed open leaves the preference unchanged.
+        #  path - Normalized path selected in the native chooser.
+        #  dialect - Selected RAW dialect.
+        #  remember - Save the selection for later opens in this session.
+        my Execute data open $path -type raw -dialect $dialect
+        if {$remember} {
+            my Execute prefs set -rawDialect $dialect
+        }
+    }
+    method SaveSnapshot {window} {
+        # Choose a PNG destination for the same plot even if it is renamed while the chooser is open.
+        #  window - PlotWindow owning the graph.
+        set path [tk_getSaveFile -parent [winfo toplevel $window] -initialfile snapshot.png\
+                          -defaultextension .png -filetypes {{{PNG image} {.png}}}]
+        if {$path eq {}} {
+            return
+        }
+        if {![string equal -nocase [file extension $path] .png]} {
+            return -code error {Expected a .png file}
+        }
+        set target [my PropertyPath plot $window {}]
+        if {![llength $target]} {
+            return -code error {The plot is no longer available}
+        }
+        my Execute plot export {*}$target $path
+        return
+    }
+    method InitializeTraceDrag {} {
+        # Install a session-specific bindtag for mouse gestures and Escape on the data tree.
+        set treeview [$WidgetsPaths(dataPanel) subwidget treeview]
+        set DragTag [info object namespace [self]]::drag
+        set tags [bindtags $treeview]
+        set index [lsearch -exact $tags Treeview]
+        bindtags $treeview [linsert $tags $index $DragTag]
+        set DragState {}
+        bind $DragTag <ButtonPress-1> [namespace code {my TraceDrag press %x %y %X %Y %s}]
+        bind $DragTag <B1-Motion> [namespace code {my TraceDrag motion %x %y %X %Y}]
+        bind $DragTag <ButtonRelease-1> [namespace code {my TraceDrag release %x %y %X %Y}]
+        bind $DragTag <Escape> [namespace code {my TraceDrag cancel}]
+    }
+    method TraceDrag {action {x {}} {y {}} {X {}} {Y {}} {modifiers 0}} {
+        # Handle one transition of the trace drag gesture.
+        #  action - Gesture phase, one of `press`, `motion`, `release` or `cancel`.
+        #  x - Horizontal coordinate relative to the event widget.
+        #  y - Vertical coordinate relative to the event widget.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #  modifiers - Tk state mask at button press.
+        #
+        # A press on a trace becomes a drag once either coordinate reaches the movement threshold. Release
+        # resolves the target again. Cancellation restores the saved cursor and clears the gesture.
+        switch -exact -- $action {
+            press {
+                my TraceDrag cancel
+                set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+                # Leave Shift range selection and heading gestures to ttk.
+                if {($modifiers & 1) || ([$tree identify region $x $y] ni {tree cell})} {
+                    return
+                }
+                set item [$tree identify item $x $y]
+                if {($item eq {}) || ![$tree tag has trace $item]} {
+                    return
+                }
+                set click {}
+                set control [expr {($modifiers & 4) != 0}]
+                set selected [$tree selection]
+                if {$control || (($item in $selected) && ([llength $selected] > 1))} {
+                    # Defer removing an already selected row until release. A drag keeps the group.
+                    focus $tree
+                    $tree focus $item
+                    if {$control && ($item ni $selected)} {
+                        $tree selection add [list $item]
+                        set click keep
+                    } elseif {$control} {
+                        set click remove
+                    } else {
+                        set click set
+                    }
+                }
+                set traces [my TraceSelection $item]
+                foreach trace $traces {
+                    if {[$trace configure -stale] || ([$trace configure -axisstatus] ne {valid})} {
+                        if {$click eq {remove}} {
+                            $tree selection remove [list $item]
+                        }
+                        if {$control} {
+                            return -code break
+                        }
+                        return
+                    }
+                }
+                set DragState [dict create state pending item $item traces $traces click $click startX $X startY $Y]
+                if {$click ne {}} {
+                    return -code break
+                }
+            }
+            motion {
+                if {$DragState eq {}} {
+                    return
+                }
+                if {[dict get $DragState state] eq {pending}} {
+                    set dx [expr {abs($X - [dict get $DragState startX])}]
+                    set dy [expr {abs($Y - [dict get $DragState startY])}]
+                    if {max($dx,$dy) < $DragThreshold} {
+                        return -code break
+                    }
+                    dict set DragState state dragging
+                    dict set DragState cursor [$WidgetsPaths(dataPanel) treeview cget -cursor]
+                    $WidgetsPaths(dataPanel) treeview configure -cursor hand2
+                }
+                set target [my FindDropTarget $X $Y]
+                dict set DragState target $target
+                if {$target eq {}} {
+                    $WidgetsPaths(dataPanel) treeview configure -cursor X_cursor
+                } else {
+                    $WidgetsPaths(dataPanel) treeview configure -cursor plus
+                }
+                return -code break
+            }
+            release {
+                if {$DragState eq {}} {
+                    return
+                }
+                if {[dict get $DragState state] eq {pending}} {
+                    set click [dict get $DragState click]
+                    set item [dict get $DragState item]
+                    set DragState {}
+                    if {$click in {set remove}} {
+                        $WidgetsPaths(dataPanel) treeview selection $click [list $item]
+                    }
+                    if {$click ne {}} {
+                        return -code break
+                    }
+                    return
+                }
+                try {
+                    set target [my FindDropTarget $X $Y]
+                    if {$target ne {}} {
+                        my PlotTrace add [dict get $DragState traces] {*}$target
+                    }
+                } finally {
+                    my TraceDrag cancel
+                }
+            }
+            cancel {
+                if {[dict exists $DragState cursor]} {
+                    $WidgetsPaths(dataPanel) treeview configure -cursor [dict get $DragState cursor]
+                }
+                set DragState {}
+            }
+            default {
+                return -code error "unknown drag action '$action'"
+            }
+        }
+    }
+    method DragInfo {} {
+        # Describe the current tree drag using replayable names instead of object paths.
+        if {$DragState eq {}} {
+            return
+        }
+        set result [dict create state [dict get $DragState state] plot {} track {}]
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        dict set result paths [lmap trace [dict get $DragState traces] {$trace path}]
+        set item [dict get $DragState item]
+        if {[$tree exists $item]} {
+            dict set result path [::spicetracesurfer::gui::commands::data::ItemPath $tree $item]
+        }
+        lassign [dict getdef $DragState target {}] graph track
+        if {($graph ne {}) && [winfo exists $graph]} {
+            set manager [dict get $Managers plot]
+            set id [$manager locate $graph -state {docked floating}]
+            if {$id ne {}} {
+                dict set result plot [$manager header $id -title]
+                dict set result track $track
+            }
+        }
+        return $result
+    }
+    method FindDropTarget {X Y} {
+        # Check the widget under the pointer for the trace drop bindtag.
+        #  X - Horizontal screen coordinate.
+        #  Y - Vertical screen coordinate.
+        #
+        # Returns: The graph and optional track arguments, or an empty list outside a valid destination.
+        set target [winfo containing -displayof [$WidgetsPaths(dataPanel) subwidget treeview] $X $Y]
+        if {$target eq {}} {
+            return
+        }
+        if {{traceDropTarget} in [bindtags $target]} {
+            return [$WidgetsPaths(plotsPanel) dropTarget $target $X $Y]
+        }
+        return
+    }
+
+    ### Recording menu
+
+    method CreateRecordingMenu {model} {
+        # Add the Record cascade to the application menu and register its posting callback.
+        #  model - Tk menu model used by the application menubar.
+        set menu [menu $model.record -tearoff 0\
+                          -postcommand [namespace code [list my RecordingMenuState $model.record]]]
+        $model add cascade -label Record -menu $menu
+        $menu add command -label Start -command [namespace code {my GuiAction record start}]
+        $menu add command -label Stop -command [namespace code {my GuiAction record stop}]
+        $menu add command -label Clear -command [namespace code {my GuiAction record clear}]
+        $menu add command -label Save... -command [namespace code {my GuiAction record saveas}]
+    }
+
+    method RecordingMenuState {menu} {
+        # Refresh the Record menu just before posting it.
+        #  menu - Record submenu whose entries reflect the current session.
+        #
+        # Collect pending graph changes before deciding whether Clear and Save are available.
+        my SampleGraphs 1
+        $menu entryconfigure Start -state [expr {$Recording ? {disabled} : {normal}}]
+        $menu entryconfigure Stop -state [expr {$Recording ? {normal} : {disabled}}]
+        foreach label {Clear Save...} {
+            $menu entryconfigure $label -state [expr {[llength $Recorded] ? {normal} : {disabled}}]
+        }
+    }
+
+    method SaveRecording {} {
+        # Ask for a script path and submit the save command after the user confirms replacement.
+        #
+        # Cancellation leaves the buffer untouched. Report file errors in the console.
+        set path [tk_getSaveFile -parent $WidgetsPaths(topWinPath) -defaultextension .tcl -initialfile session.tcl]
+        if {$path ne {}} {
+            return [my Execute record save $path -force true]
+        }
+        return
+    }
+
+    ### Command execution and recording
+
+    method InstallActions {} {
+        # Initialize the session recorder and connect the panels after their widgets exist.
+        #
+        # Install overrides for actions the session can execute directly. Observe completed layout edits
+        # and changes in both the initial plot windows and windows created later.
+        set Recording 0
+        set Executing 0
+        set Recorded {}
+        set panel $WidgetsPaths(plotsPanel)
+        set book [::spicetracesurfer::gui::commands::PlotLayout [self]]
+        set Managers [dict create plot $book panel $WidgetsPaths(topLayout)]
+        dict for {kind manager} $Managers {
+            bind $manager <<SplitlayoutChanged>> +[namespace code [list my LayoutChanged $kind %d]]
+            $manager configure -headeractioncommand [namespace code [list my HeaderAction $kind]]
+        }
+        $book configure -tabaddcommand [namespace code {my NewTab}]
+        bind $book <<SplitlayoutTabSelected>> +[namespace code {my TabSelected}]
+        bind $panel <<PlotsPanelGraphAdded>> +[namespace code {my GraphAdded %d}]
+        foreach w [$panel plotWindows] {
+            my WatchGraph $w
+        }
+        set data $WidgetsPaths(dataPanel)
+        set tree [$data subwidget treeview]
+        set modifier [expr {[tk windowingsystem] eq {aqua} ? {Option} : {Alt}}]
+        # Reserve the first heading press for the fit-all gesture, before Tk queues a sort.
+        bind $tree <$modifier-Button-1> {if {[%W identify region %x %y] eq {heading}} {break}}
+        bind $tree <$modifier-Double-Button-1> [namespace code {my GuiAction data autofit; break}]
+        bind $tree <asterisk> [namespace code {my ExpandSubtree; break}]
+        bind $tree <<TreeviewOpen>> +[namespace code {my BranchChanged expand}]
+        bind $tree <<TreeviewClose>> +[namespace code {my BranchChanged collapse}]
+    }
+
+    method Execute {group operation args} {
+        # Run the same public operation for a GUI callback, a console command or a replay script.
+        #  group - Registered ensemble name without its namespace, such as trace.
+        #  operation - Public subcommand, such as add, or the help switch.
+        #  args - Remaining public arguments as separate Tcl words, excluding the session.
+        #
+        # Flush earlier tab and graph changes before executing a recordable command. Guard nested calls
+        # and synchronous events. Append the successful outer action and refresh the baseline even on
+        # error so queued notifications cannot duplicate work. Pass dialogs through without the guard
+        # so their Apply callbacks can submit independent changes.
+        #
+        # Returns: The ensemble result. Command errors propagate to the caller.
+        set ensemble ::spicetracesurfer::gui::commands::$group
+        set kind [::spicetracesurfer::gui::commands::CommandKind $group $operation $args]
+        if {$kind eq {mutation}} {
+            my QueueProperties
+        }
+        if {($kind ne {mutation}) || !$Recording || $Executing} {
+            tailcall $ensemble [self] $operation {*}$args
+        }
+        my TabSelected
+        my SampleGraphs 1
+        set Executing 1
+        set previousPreferences $Preferences
+        try {
+            set result [$ensemble [self] $operation {*}$args]
+            if {$group eq {data} && $operation eq {open}} {
+                set source [dict get [::spicetracesurfer::gui::commands::Sources [self]] $result]
+                set args [list [$source configure -filepath] -type [$source configure -filetype]]
+                if {[$source configure -filetype] eq {raw}} {
+                    lappend args -dialect [$source configure -dialect]
+                }
+            }
+            if {($group eq {prefs}) && ($operation eq {set})} {
+                # Apply submits the whole dialog. Leave unrelated settings out of the script.
+                set args {}
+                dict for {key value} $Preferences {
+                    if {$value ne [dict get $previousPreferences $key]} {
+                        lappend args -$key $value
+                    }
+                }
+                if {![llength $args]} {
+                    return $result
+                }
+            }
+            if {($group eq {waveform}) && ($operation eq {select})} {
+                # Store the result of toggles so replay does not depend on mouse state.
+                set title [lindex $args 0]
+                set args [list $title $result]
+            }
+            if {($group eq {waveform}) && ($operation in {axis move reset hide show})} {
+                # Record actual targets even when the caller omitted the waveform list.
+                if {![llength $result]} {
+                    return $result
+                }
+                if {$args eq {-- -help}} {
+                    set args [list -help]
+                }
+                if {$operation in {axis move}} {
+                    set mapping [list [lindex $args 0]]
+                    foreach {key value} [lrange $args 1 end] {
+                        if {$key in {-x -y -track}} {
+                            lappend mapping $key $value
+                        }
+                    }
+                    set args $mapping
+                } else {
+                    set args [list [lindex $args 0]]
+                }
+                lappend args -waveforms $result
+            }
+            lappend Recorded [list $group $operation {*}$args]
+            return $result
+        } finally {
+            set Executing 0
+            my Baseline
+        }
+    }
+
+    method Baseline {} {
+        # Remember the current layouts, selected page and graph state without recording changes.
+        #
+        # Discard incomplete pane additions and refresh the reference state for queued events.
+        set PendingAdd {}
+        dict for {kind manager} $Managers {
+            my RememberLayout $kind
+        }
+        set SelectedPage [[dict get $Managers plot] selecttab]
+        my SampleGraphs 0
+    }
+
+    method RecordingControl {operation args} {
+        # Control the session buffer or write its commands as a UTF-8 Tcl script.
+        #  operation - One of start, stop, clear, status, commands or save.
+        #  args - For save, the output path followed by a boolean allowing replacement. Otherwise empty.
+        #
+        # Start resets the buffer. Clear preserves the recording mode. Stop, commands and save collect
+        # pending tab and graph changes before reading the buffer.
+        #
+        # Returns: The recording flag for status, command lists for commands or stop, the path for save,
+        # or an empty string for start or clear.
+        if {$Recording && $operation in {stop commands save}} {
+            my TabSelected
+            my SampleGraphs 1
+        }
+        switch -- $operation {
+            start {
+                my Baseline
+                set Recorded {}
+                set Recording 1
+            }
+            stop {
+                set Recording 0
+                return $Recorded
+            }
+            clear {
+                if {$Recording} {
+                    my Baseline
+                }
+                set Recorded {}
+            }
+            status {
+                return $Recording
+            }
+            commands {
+                return $Recorded
+            }
+            save {
+                lassign $args path force
+                set flags {WRONLY CREAT}
+                lappend flags [expr {$force ? {TRUNC} : {EXCL}}]
+                set channel [open $path $flags]
+                try {
+                    fconfigure $channel -encoding utf-8 -translation lf
+                    foreach command $Recorded {
+                        puts $channel [list ::app::[lindex $command 0] {*}[lrange $command 1 end]]
+                    }
+                } finally {
+                    close $channel
+                }
+                return $path
+            }
+        }
+        return
+    }
+
+    ### GUI actions
+
+    method RenameItem {item name} {
+        # Resolve the edited row at submission time and dispatch the same command as TkCon.
+        #  item - Source or calculation trace object.
+        #  name - Literal text from the inline editor.
+        if {[info object isa typeof $item ::spicetracesurfer::Trace]} {
+            my Execute trace rename [::spicetracesurfer::gui::commands::TracePath $item] $name
+        } else {
+            my Execute data rename [$item configure -name] $name
+        }
+    }
+
+    method PlotTrace {action traces graph {track {}}} {
+        # Translate a drop or menu choice using the live graph address.
+        #  action - Waveform operation, add or adddialog.
+        #  traces - Captured trace objects in tree order.
+        #  graph - Destination RBC widget in a docked, floating or hidden plot.
+        #  track - Destination track name for Cartesian plots, empty for polar and Smith plots.
+        #
+        # Use the current pane title and trace ownership path so replay is independent of widget
+        # paths, object commands and the waveform label format.
+        #
+        # Returns: The created waveforms, or empty when opening the chooser.
+        set manager [dict get $Managers plot]
+        set id [$manager locate $graph -state {docked floating hidden}]
+        set options {}
+        if {$track ne {}} {
+            set options [list -track $track]
+        }
+        return [my GuiAction waveform $action [$manager header $id -title] {*}[my TraceArguments $traces] {*}$options]
+    }
+
+    method NewTab {book} {
+        # Handle the plot notebook's add button through the tab ensemble.
+        #  book - Plot splitlayout manager invoking the callback.
+        #
+        # Returns: The selected page path required by the add button callback.
+        my GuiAction tab add
+        return [$book selecttab]
+    }
+
+    method HeaderAction {kind manager data} {
+        # Route lock and unlock through the public command before splitlayout acts.
+        #  kind - Command group, panel for the main layout or plot for the plot notebook.
+        #  manager - Splitlayout manager that owns the header.
+        #  data - Header callback dictionary containing the action and pane id.
+        #
+        # Returns: False when the session handled the request, true to run the default action.
+        set action [dict get $data action]
+        if {$action ni {lock unlock}} {
+            return true
+        }
+        my GuiAction $kind lock [$manager header [dict get $data id] -title] [expr {$action eq {lock}}]
+        return false
+    }
+
+    ### Tree and layout notifications
+
+    method ExpandSubtree {} {
+        # Expand the focused branch and record its descendants in a single operation.
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set row [$tree focus]
+        if {($row ne {}) && [llength [$tree children $row]]} {
+            set path [::spicetracesurfer::gui::commands::data::ItemPath $tree $row]
+            my GuiAction data expand -path $path -recursive true
+        }
+    }
+    method BranchChanged {operation} {
+        # Record an individual branch toggle using the focused row and its ancestors.
+        #  operation - Expand or collapse subcommand supplied by the treeview binding.
+        #
+        # Ignore leaves and notifications produced while running a command.
+        if {!$Recording || $Executing} {
+            return
+        }
+        set tree [$WidgetsPaths(dataPanel) subwidget treeview]
+        set row [$tree focus]
+        if {($row eq {}) || ![llength [$tree children $row]]} {
+            return
+        }
+        set path [::spicetracesurfer::gui::commands::data::ItemPath $tree $row]
+        lappend Recorded [list data $operation -path $path]
+    }
+
+    method RecordTitle {group operation title} {
+        # Append a command that takes one literal title, escaping the help switch if necessary.
+        #  group - Public ensemble name.
+        #  operation - Subcommand accepting a single title.
+        #  title - Tab or pane title as it should appear during replay.
+        if {$title eq {-help}} {
+            lappend Recorded [list $group $operation -- $title]
+        } else {
+            lappend Recorded [list $group $operation $title]
+        }
+    }
+
+    method TabSelected {} {
+        # Record the selected tab by title when its page differs from the remembered page.
+        #
+        # Check the live page so delayed notifications for a command already recorded are harmless.
+        if {!$Recording || $Executing} {
+            return
+        }
+        set book [dict get $Managers plot]
+        set page [$book selecttab]
+        if {($page ne {}) && ($page ne $SelectedPage)} {
+            my RecordTitle tab select [$book tabtitle $page]
+        }
+        set SelectedPage $page
+    }
+
+    method RememberLayout {kind} {
+        # Index pane frames and split nodes before a layout operation can invalidate their IDs.
+        #  kind - Layout key, panel for the main layout or plot for the plot notebook.
+        #
+        # A frame identifies its previous title. A split is addressed by a descendant title and the
+        # number of levels to climb from that leaf.
+        set manager [dict get $Managers $kind]
+        set memory [dict create]
+        foreach id [$manager panes] {
+            set title [$manager header $id -title]
+            set frame [$manager frame $id]
+            dict set memory frames $frame $title
+            dict set memory targets $id [list $title 0]
+            if {[$manager state $frame] ne {docked}} {
+                continue
+            }
+            set level 0
+            while {([set id [$manager parent $id]] ne {}) && ![dict exists $memory targets $id]} {
+                dict set memory targets $id [list $title [incr level]]
+            }
+        }
+        dict set Previous $kind $memory
+    }
+
+    method LayoutChanged {kind change} {
+        # Translate a completed splitlayout edit using the previous layout index.
+        #  kind - Layout key and command group, panel or plot.
+        #  change - SplitlayoutChanged dictionary containing the operation and its event-specific fields.
+        #
+        # Defer an added pane until GraphAdded supplies its graph type. Refresh the layout index after
+        # processing the event so the next edit sees the new identities.
+        my QueueProperties
+        if {!$Recording || $Executing} {
+            return
+        }
+        set manager [dict get $Managers $kind]
+        set before [dict get $Previous $kind]
+        set operation [dict get $change operation]
+        switch -- $operation {
+            tabtitle {
+                lappend Recorded [list tab rename [dict get $change oldtitle] [dict get $change title]]
+            }
+            deletetab {
+                my RecordTitle tab remove [dict get $change title]
+                set SelectedPage [$manager selecttab]
+            }
+            movetab {
+                set index [dict get $change index]
+                set tabs [$manager tabs]
+                set other [lindex $tabs [expr {$index ? $index - 1 : 1}]]
+                lappend Recorded [list tab move [$manager tabtitle [dict get $change page]]\
+                                          [$manager tabtitle $other] -side [expr {$index ? {after} : {before}}]]
+            }
+            panetitle {
+                set old [dict get $change oldtitle]
+                if {($old ne {}) && ([dict getdef $before frames [dict get $change frame] {}] eq $old)} {
+                    lappend Recorded [list plot rename $old [dict get $change title]]
+                }
+            }
+            add -
+            move {
+                lassign [dict get $before targets [dict get $change target]] title level
+                set placement [list -side [dict get $change side] -level $level]
+                if {$operation eq {add}} {
+                    # The add notification precedes the plot factory, which supplies the graph type.
+                    set leaf [dict get [lindex [dict get $change added] 0] leaf]
+                    dict set PendingAdd $leaf [list plot add -relative $title {*}$placement]
+                } else {
+                    set name [dict get $before frames [dict get $change frame]]
+                    lappend Recorded [list $kind move $name $title {*}$placement]
+                }
+            }
+            remove {
+                foreach frame [dict get $change removed] {
+                    if {[dict exists $before frames $frame]} {
+                        my RecordTitle $kind remove [dict get $before frames $frame]
+                    }
+                }
+            }
+            swap {
+                lassign [dict get $change frames] a b
+                lappend Recorded [list $kind swap [dict get $before frames $a] [dict get $before frames $b]]
+            }
+            hide -
+            show -
+            dock -
+            undock {
+                set name [dict get $before frames [dict get $change frame]]
+                if {$operation eq {undock}} {
+                    set geometry [dict get [$manager floating [dict get $change token]] geometry]
+                    lappend Recorded [list $kind undock $name -geometry $geometry]
+                } elseif {$operation eq {dock}} {
+                    my RecordDock $kind $manager $name [dict get $change leaf]
+                } else {
+                    my RecordTitle $kind $operation $name
+                }
+            }
+            proportions {
+                lassign [dict get $before targets [dict get $change node]] title level
+                lappend Recorded [list $kind proportions $title -level [expr {$level - 1}]\
+                                          -weights [dict get $change proportions]]
+            }
+        }
+        my RememberLayout $kind
+    }
+
+    method RecordDock {kind manager name leaf} {
+        # Recover a dock destination from the resulting sibling order and split orientation.
+        #  kind - Command group for the layout, panel or plot.
+        #  manager - Splitlayout manager after docking.
+        #  name - Public title of the pane before docking.
+        #  leaf - Newly docked leaf identifier in the manager.
+        #
+        # Record the final proportions after docking beside a sibling. A root leaf needs only its title.
+        set parent [$manager parent $leaf]
+        if {$parent eq {}} {
+            my RecordTitle $kind dock $name
+            return
+        }
+        set split [$manager tree $parent]
+        set siblings [$manager children $parent]
+        set index [lsearch -exact $siblings $leaf]
+        set target [lindex $siblings [expr {$index ? $index - 1 : 1}]]
+        set level 0
+        while {[$manager type $target] eq {split}} {
+            set target [lindex [$manager children $target] 0]
+            incr level
+        }
+        if {[dict get $split orient] eq {horizontal}} {
+            set edge [expr {$index ? {right} : {left}}]
+        } else {
+            set edge [expr {$index ? {bottom} : {top}}]
+        }
+        lappend Recorded [list $kind dock $name -relative [$manager header $target -title] -level $level -side $edge]
+        lappend Recorded [list $kind proportions $name -weights [dict get $split proportions]]
+    }
+
+    ### Plot actions, notifications and state sampling
+
+    method PlotAction {window method args} {
+        # Translate a plot gesture before the widget changes state.
+        #  window - Live PlotWindow path, including plots in floating panes.
+        #  method - Operation requested by a menu or mouse binding.
+        #  args - Arguments captured by the binding.
+        #
+        # Returns: The public command result, except that axis creation returns the local RBC ID.
+        # The rename dialog handles validation errors itself and stays open for correction.
+        try {
+            set path [my PropertyPath plot $window {}]
+            if {![llength $path]} {
+                return -code error {The plot is no longer available}
+            }
+            set title [lindex $path 0]
+            if {$title eq {-help}} {
+                set path [list -- $title]
+            }
+            switch -- $method {
+                configure {
+                    lassign $args option value
+                    if {$option eq {-inheritpreferences}} {
+                        return [my Execute plot inherit $title $value]
+                    }
+                    return [my Execute plot configure $title $option $value]
+                }
+                snapshot {
+                    return [my Execute plot exportdialog $title png]
+                }
+                resetPreferences {
+                    return [my Execute plot reset {*}$path]
+                }
+                ConfigureTrack {
+                    lassign $args track options
+                    return [my Execute track configure $title $track {*}$options]
+                }
+                TrackView {
+                    return [my Execute track view $title {*}$args]
+                }
+                addTrack {
+                    lassign $args anchor side
+                    return [my Execute track add $title -relative $anchor -side $side]
+                }
+                removeTrack {
+                    lassign $args track
+                    return [my Execute track remove $title $track]
+                }
+                addAxis {
+                    lassign $args side track
+                    set name [::spicetracesurfer::gui::commands::Call $window SuggestedAxisName $track {}]
+                    set options [list -side $side -name $name]
+                    if {$track ne {}} {
+                        lappend options -track $track
+                    }
+                    set name [my Execute axis add $title {*}$options]
+                    return [$window resolveAxis $name $track]
+                }
+                AutoscaleAxis -
+                EditAxisName -
+                removeAxis -
+                renameAxis {
+                    lassign $args id name
+                    set axis [my PropertyPath axis $window $id]
+                    if {![llength $axis]} {
+                        return -code error {The axis is no longer available}
+                    }
+                    if {$method eq {AutoscaleAxis}} {
+                        return [my Execute view autoscale $title -axes [list [lindex $axis 1]] {*}[lrange $axis 2 end]]
+                    }
+                    if {$method eq {EditAxisName}} {
+                        return [my Execute axis editname {*}$axis]
+                    }
+                    if {$method eq {removeAxis}} {
+                        return [my Execute axis remove {*}$axis]
+                    }
+                    return [my Execute axis rename {*}[lrange $axis 0 1] $name {*}[lrange $axis 2 end]]
+                }
+                MoveWaveformsToTrack {
+                    lassign $args waveforms track
+                    return [my Execute waveform move $title -track $track -waveforms $waveforms]
+                }
+                ChangeWaveformsAxis {
+                    lassign $args waveforms mapping
+                    set options {}
+                    dict for {dimension axis} $mapping {
+                        lappend options -$dimension [$window axisName $axis]
+                    }
+                    return [my Execute waveform axis $title {*}$options -waveforms $waveforms]
+                }
+                ResetWaveforms {
+                    lassign $args waveforms
+                    return [my Execute waveform reset $title -waveforms $waveforms]
+                }
+                SetVisibility {
+                    lassign $args waveforms hidden
+                    set operation [expr {$hidden ? {hide} : {show}}]
+                    return [my Execute waveform $operation $title -waveforms $waveforms]
+                }
+                RemoveWaveforms {
+                    lassign $args waveforms
+                    return [my Execute waveform remove $title -waveforms $waveforms]
+                }
+                ToggleWaveformSelection {
+                    lassign $args waveform
+                    return [my Execute waveform select $title [list $waveform] -mode toggle]
+                }
+                clearSelection {
+                    return [my Execute waveform clear {*}$path]
+                }
+                default {
+                    error "Unknown plot action '$method'"
+                }
+            }
+        } on error {message options} {
+            if {$method eq {renameAxis}} {
+                return -options $options $message
+            }
+            my ReportError $message $options
+            return
+        }
+    }
+
+    method PlotProperties {data} {
+        # Inspect the graph, track, axis or waveform identified by its menu.
+        #  data - PlotWindowProperties dictionary.
+        set window [dict get $data window]
+        if {[dict exists $data track]} {
+            my RequestProperties track $window [dict get $data track]
+        } elseif {[dict exists $data axis]} {
+            my RequestProperties axis $window [dict get $data axis]
+        } elseif {[dict exists $data waveform]} {
+            my RequestProperties waveform $window [dict get $data waveform]
+        } else {
+            my RequestProperties plot $window
+        }
+    }
+    method RefreshTrackSize {window} {
+        # Refresh the active track after a native or scripted separator movement.
+        #  window - PlotWindow that owns the separator.
+        if {[info exists PropertyTarget] && ([lrange $PropertyTarget 0 1] eq [list track $window])} {
+            my QueueProperties
+        }
+    }
+    method CheckReplacement {kind data} {
+        # Clear a deleted target even when its name is reused before idle.
+        #  kind - Track or waveform.
+        #  data - Track removal or waveform insertion event dictionary.
+        if {[info exists PropertyTarget] &&\
+                    ([lrange $PropertyTarget 0 2] eq [list $kind [dict get $data window] [dict get $data $kind]])} {
+            my ClearProperties
+        }
+    }
+    method WatchGraph {w} {
+        # Connect property requests, committed edits and graphtoolbar notifications to the session.
+        #  w - PlotWindow widget to observe for the rest of its lifetime.
+        my WatchToolbarFocus [winfo parent $w]
+        ::spicetracesurfer::gui::commands::Call $w SetClickSelect $ClickSelect
+        bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
+        bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement waveform %d}]
+        if {[$w configure -type] eq {graph}} {
+            bind $w <<PlotWindowTrackRemoved>> +[namespace code {my CheckReplacement track %d}]
+            bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my RefreshTrackSize $w]]
+            bind [$w subwidget graph] <ButtonRelease-1> +[namespace code [list my RefreshTrackSize $w]]
+        }
+        bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my SampleWindow $w 1]]
+        foreach event {SelectionChanged TrackAdded TrackRemoved WaveformsRemoved WaveformsReset WaveformsAxisChanged\
+                               AxisAdded AxisRemoved AxisRenamed PreferencesChanged} {
+            bind $w <<PlotWindow$event>> +[namespace code {my QueueProperties}]
+        }
+        set toolbar [$w subwidget graphtoolbar]
+        foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
+            bind $toolbar <<$event>> +[namespace code {my QueueProperties}]
+        }
+        foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
+            bind $toolbar <<$event>> +[namespace code [list my SampleWindow $w 1]]
+        }
+    }
+
+    method GraphAdded {data} {
+        # Observe a newly populated pane and complete any pending interactive plot addition.
+        #  data - PlotsPanelGraphAdded pair containing the splitlayout leaf ID and PlotWindow path.
+        #
+        # Install bindings even when recording is off. During recording, combine the saved placement
+        # with the new graph type and remember its initial state.
+        lassign $data leaf w
+        my WatchGraph $w
+        if {!$Recording || $Executing} {
+            return
+        }
+        if {[dict exists $PendingAdd $leaf]} {
+            lappend Recorded [list {*}[dict get $PendingAdd $leaf] -type [$w configure -type]]
+            dict unset PendingAdd $leaf
+        }
+        my RememberLayout plot
+        my SampleWindow $w 0
+    }
+
+    method SampleGraphs {emit} {
+        # Synchronize all plot windows at a command or recording boundary.
+        #  emit - True to record differences during recording, false to rebuild the graph baseline.
+        if {$emit && (!$Recording || $Executing)} {
+            return
+        }
+        if {!$emit} {
+            set GraphState {}
+        }
+        foreach w [$WidgetsPaths(plotsPanel) plotWindows] {
+            my SampleWindow $w $emit
+        }
+    }
+
+    method RecordLegend {title previous current} {
+        # Record the net changes from native legend clicks, including coalesced events.
+        #  title - Current plot title.
+        #  previous - Selected and hidden names at the last recording boundary.
+        #  current - Live legend snapshot.
+        #
+        # Hiding deselects the affected waveforms. Selecting a hidden waveform makes it visible.
+        # Account for both effects before emitting any additional selection or show commands.
+        set selected [dict get $current selection]
+        set hidden [dict get $current hidden]
+        set old [dict get $previous hidden]
+        set hide [lmap name $hidden {
+            if {$name in $old} {
+                continue
+            }
+            set name
+        }]
+        set show [lmap name $old {
+            if {($name in $hidden) || ($name in $selected)} {
+                continue
+            }
+            set name
+        }]
+        if {[llength $hide]} {
+            lappend Recorded [list waveform hide $title -waveforms $hide]
+        }
+        if {[llength $show]} {
+            lappend Recorded [list waveform show $title -waveforms $show]
+        }
+        set remaining [lmap name [dict get $previous selection] {
+            if {$name in $hide} {
+                continue
+            }
+            set name
+        }]
+        if {$remaining ne $selected} {
+            lappend Recorded [list waveform select $title $selected]
+        }
+    }
+
+    method SampleWindow {w emit} {
+        # Compare a plot's selection, visibility, track sizes, axis ranges and crosshair settings.
+        #  w - PlotWindow whose graph and graphtoolbar supply the current values.
+        #  emit - True to append changes since the last sample, false to remember the values silently.
+        #
+        # The first sample establishes a baseline. Repeated notifications with identical values
+        # produce no additional commands.
+        if {$emit && (!$Recording || $Executing)} {
+            return
+        }
+        set toolbar [$w subwidget graphtoolbar]
+        set state [dict create legend [$w legendState] view [$toolbar view get] crosshairs [$toolbar crosshairs get]]
+        if {[$w configure -type] eq {graph}} {
+            dict set state sizes [$w trackSizes]
+        }
+        set previous [dict getdef $GraphState $w {}]
+        dict set GraphState $w $state
+        if {!$emit || ($previous eq {}) || ($state eq $previous)} {
+            return
+        }
+        set manager [dict get $Managers plot]
+        set id [$manager locate $w -state {docked floating hidden}]
+        set title [$manager header $id -title]
+        dict for {key value} $state {
+            if {$value eq [dict get $previous $key]} {
+                continue
+            }
+            switch -- $key {
+                sizes {
+                    # Native sash gestures change weights in fit mode or a height in scroll mode.
+                    # Record the resulting values so replay is independent of pointer coordinates.
+                    dict for {track fields} $value {
+                        if {![dict exists $previous sizes $track]} {
+                            continue
+                        }
+                        set changes {}
+                        dict for {field setting} $fields {
+                            if {[dict exists $previous sizes $track $field] &&\
+                                        ($setting ne [dict get $previous sizes $track $field])} {
+                                lappend changes -$field $setting
+                            }
+                        }
+                        if {[llength $changes]} {
+                            lappend Recorded [list track configure $title $track {*}$changes]
+                        }
+                    }
+                }
+                legend {
+                    my RecordLegend $title [dict get $previous legend] $value
+                }
+                view {
+                    lappend Recorded [list view set $title [$w namedView $value]]
+                }
+                crosshairs {
+                    set command [list view crosshairs $title]
+                    dict for {field setting} $value {
+                        if {$setting ne [dict get $previous crosshairs $field]} {
+                            lappend command -$field $setting
+                        }
+                    }
+                    lappend Recorded $command
+                }
+            }
+        }
+    }
+}

@@ -49,7 +49,7 @@ proc packageFiles {here runtime} {
         }
     }
     foreach pattern {lib/spicetracesurfer*/spicetracesurfer.tcl lib/spicetracesurfer*/src/scriptEditor.tcl\
-                             lib/spicetracesurfer*/src/editorCommands.tcl lib/spicetracesurfer*/src/hl_tcl/hl_tcl.tcl\
+                             lib/spicetracesurfer*/src/guiCommands.tcl lib/spicetracesurfer*/src/hl_tcl/hl_tcl.tcl\
                              lib/spicetracesurfer*/src/hl_tcl/LICENSE lib/splitlayout*/pkgIndex.tcl\
                              lib/ttkmenu*/pkgIndex.tcl lib/textutil/pkgIndex.tcl lib/tooltip/pkgIndex.tcl\
                              tcl_library/init.tcl tk_library/tk.tcl} {
