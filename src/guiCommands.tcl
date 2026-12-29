@@ -881,12 +881,12 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         # Inspect the inline name editor without moving focus.
         #
         # Returns: A dictionary with kind, target and draft, or empty when idle.
-        # The target is a source name, calculated trace path, tab title or plot title.
+        # The target is a source name, calculated trace path, script tab, plot tab or plot title.
         Parse {session nameedit} {Inspect the current inline rename} {} $args
         return [Call $session NameEdit]
     }
     proc NameDraft {session args} {
-        # Read or replace the active source, calculated trace, tab or plot name without submitting it.
+        # Read or replace the active source, calculated trace, script tab, plot tab or plot name without submitting it.
         #  name - Optional literal text. An empty string clears the entry.
         #
         # Synopsis: ?name?
@@ -915,6 +915,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         Parse {session cancelname} {Discard the current inline rename} {} $args
         Call [Widget $session dataPanel] CloseEditor
         [PlotLayout $session] canceltitle
+        [[Widget $session editor] subwidget layoutManager] canceltitle
         return
     }
     proc Context {session args} {
@@ -5520,10 +5521,115 @@ namespace eval ::spicetracesurfer::gui::commands::editor {
         replace          Replace            interface
         replaceall       ReplaceAll         interface
         evaluate         Evaluate           control
+        tabs             TabList            query
+        current          Current            query
+        selecttab        SelectTab          interface
+        movetab          MoveTab            interface
+        rename           Rename             interface
+        editname         EditName           interface
+        close            Close              interface
+        tabscroll        TabScroll          interface
+        gesture          Gesture            interface
+    }
+    proc Gesture {session args} {
+        # Invoke the visible editor tab strip, including the drag and close bindings.
+        #  action - add, select, move, rename or close.
+        #  tab - Script title for all actions except add.
+        #  target - Destination title for move.
+        #  -side side - Drop before or after the destination.
+        # Synopsis: action ?tab? ?target? ?-side side?
+        set opts [Parse {editor gesture} {Operate the visible script tab controls} {
+            {action -enum {add select move rename close} -help {Tab gesture}}
+            {tab -optional -help {Script title}}
+            {target -optional -help {Destination for move}}
+            {-side= -enum {before after} -help {Drop position for move}}
+        } $args]
+        set action [dict get $opts action]
+        if {([dict exists $opts tab] != ($action ne {add})) ||
+                ([dict exists $opts target] != ($action eq {move})) ||
+                ([dict exists $opts side] && $action ne {move})} {
+            return -code error {Expected add, select|rename|close tab, or move tab target ?-side before|after?}
+        }
+        [Widget $session editor] gesture $action [dict getdef $opts tab {}]\
+                [dict getdef $opts target {}] [dict getdef $opts side after]
+        if {$action eq {rename}} {
+            Call [Widget $session dataPanel] CloseEditor
+            [PlotLayout $session] canceltitle
+        }
+        return
+    }
+    proc TabScroll {session args} {
+        # Scroll the script tab strip by one viewport and return the pixel offset.
+        #  direction - Scroll left or right without changing selection.
+        # Synopsis: direction
+        set opts [Parse {editor tabscroll} {Scroll the script tab strip} {
+            {direction -enum {left right} -help {Scroll direction}}
+        } $args]
+        return [[Widget $session editor] perform tabscroll [dict get $opts direction]]
+    }
+    proc TabList {session args} {
+        # List script titles in display order.
+        Parse {editor tabs} {List script titles in display order} {} $args
+        return [[Widget $session editor] perform tabs]
+    }
+    proc Current {session args} {
+        # Return the selected script title.
+        Parse {editor current} {Return the selected script title} {} $args
+        return [[Widget $session editor] perform current]
+    }
+    proc SelectTab {session args} {
+        # Select a script and return its title.
+        #  tab - Script title.
+        # Synopsis: tab
+        set opts [Parse {editor selecttab} {Select a script} {{tab -help {Script title}}} $args]
+        return [[Widget $session editor] perform selecttab [dict get $opts tab]]
+    }
+    proc MoveTab {session args} {
+        # Move a script without changing selection and return the new order.
+        #  tab - Script title.
+        #  target - Reference script title.
+        #  -side side - Place before or after the target.
+        # Synopsis: tab target ?-side side?
+        set opts [Parse {editor movetab} {Reorder a script tab} {
+            {tab -help {Script title}}
+            {target -help {Reference script title}}
+            {-side= -enum {before after} -default after -help {Position relative to target}}
+        } $args]
+        return [[Widget $session editor] perform movetab [dict get $opts tab] -[dict get $opts side] [dict get $opts target]]
+    }
+    proc Rename {session args} {
+        # Change the title of a script without a file.
+        #  tab - Current script title.
+        #  name - New unique nonblank title.
+        # Synopsis: tab name
+        set opts [Parse {editor rename} {Rename an unsaved script tab} {
+            {tab -help {Script title}}
+            {name -help {New title}}
+        } $args]
+        return [[Widget $session editor] perform rename [dict get $opts tab] [dict get $opts name]]
+    }
+    proc EditName {session args} {
+        # Begin the same inline edit as a double-click on a scratch tab.
+        #  tab - Visible script title.
+        # Synopsis: tab
+        set opts [Parse {editor editname} {Open the inline script title editor} {{tab -help {Script title}}} $args]
+        [Widget $session editor] perform editname [dict get $opts tab]
+        Call [Widget $session dataPanel] CloseEditor
+        [PlotLayout $session] canceltitle
+        return
+    }
+    proc Close {session args} {
+        # Close one script, returning false if cancelled.
+        #  tab - Script title, defaulting to the selected script.
+        # Synopsis: ?tab?
+        set opts [Parse {editor close} {Close one script, prompting for unsaved changes} {
+            {tab -optional -help {Script title}}
+        } $args]
+        return [[Widget $session editor] perform close {*}[dict values $opts]]
     }
     proc New {session args} {
-        # Start an empty script after checking for unsaved changes.
-        Parse {editor new} {Start an empty script after checking for unsaved changes} {} $args
+        # Create a blank script tab and return its title.
+        Parse {editor new} {Create a blank script tab and return its title} {} $args
         return [[Widget $session editor] perform new]
     }
     proc Open {session args} {

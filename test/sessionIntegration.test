@@ -318,7 +318,6 @@ test scriptEditor-1.3 {file picker, UTF-8 BOM, CRLF, save point and cancelled se
     set ns [info object namespace [::app::widget editor]]
     proc ${ns}::tk_messageBox args {return cancel}
     ::app::session close
-    ::app::editor open $out
     lappend result [::app::editor get] [::app::editor modified]
 } -cleanup {
     proc [info object namespace [::app::widget editor]]::tk_messageBox args {return no}
@@ -378,6 +377,126 @@ set name $value}
     ::app::editor undo
     lappend result [::app::editor get]
 } -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 1 1 {} word {}}
+
+test scriptEditor-2.1 {independent tabs, command and interactive rename, move and close} -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    ::app::panel show {Script editor}
+    update
+} -body {
+    set a [::app::editor current]
+    ::app::editor set {expr {6*7}}
+    ::app::editor select 1.0 1.4
+    set b [::app::editor new]
+    ::app::editor set beta
+    ::app::editor insert end !
+    ::app::editor rename $b Work
+    set result [list [::app::editor movetab Work $a -side before] [::app::editor current]]
+    ::app::editor selecttab $a
+    lappend result [::app::editor selection] [::app::editor evaluate app]
+    ::app::editor editname $a
+    ::app::session namedraft Draft
+    lappend result [dict get [::app::session nameedit] kind] [catch {::app::session commitname Work}]
+    ::app::session commitname Draft
+    ::app::editor editname Draft
+    ::app::session cancelname
+    lappend result [::app::editor tabs]
+    ::app::editor selecttab Work
+    ::app::editor undo
+    lappend result [::app::editor get] [::app::editor close Draft] [::app::editor current]
+    ::app::editor close
+    lappend result [llength [::app::editor tabs]] [::app::editor get]
+} -cleanup ::app::cleanup -result {{Work {Untitled 1}} Work expr 42 editor 1 {Work Draft} beta 1 Work 1 {}}
+
+test scriptEditor-2.2 {visible plus, drag, select, rename and close controls} -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    ::app::panel show {Script editor}
+    update
+} -body {
+    ::app::editor rename [::app::editor current] A
+    ::app::editor gesture add
+    ::app::editor rename [::app::editor current] B
+    update
+    ::app::editor gesture move B A -side before
+    set result [list [::app::editor tabs]]
+    ::app::editor gesture select A
+    update
+    lappend result [::app::editor current] [winfo viewable $w]
+    ::app::editor gesture rename A
+    ::app::session commitname C
+    update
+    ::app::editor gesture close B
+    update
+    lappend result [::app::editor tabs] [grab current $w]
+} -cleanup ::app::cleanup -result {{B A} A 1 C {}}
+
+test scriptEditor-2.3 {file labels, reopening and Save As use document identity} -constraints displayAvailable -setup {
+    ::integration::scriptSetup
+    set dir [makeDirectory scripts]
+    set other [makeDirectory scripts/other]
+    set file [makeFile one run.tcl $dir]
+    set second [makeFile two run.tcl $other]
+} -body {
+    ::app::editor open $file
+    ::app::editor set unsaved
+    ::app::editor open $second
+    set result [list [::app::editor tabs] [catch {::app::editor rename other/run.tcl B}] \
+            [catch {::app::editor editname run.tcl}] [catch {::app::editor saveas $file}]]
+    ::app::editor open [file join $dir . run.tcl]
+    lappend result [::app::editor current] [::app::editor get] [::app::editor modified]
+    ::app::editor saveas [file join $dir copy.tcl]
+    lappend result [::app::editor current] [::app::editor modified]
+    ::app::editor selecttab other/run.tcl
+    ::app::editor save
+    lappend result [::app::editor current] [string trim [::app::editor get]]
+} -cleanup {
+    ::app::cleanup
+    removeFile $file
+    removeFile $second
+    removeDirectory $dir
+} -result {{{Untitled 1} run.tcl other/run.tcl} 1 1 1 run.tcl unsaved 1 copy.tcl 0 other/run.tcl two}
+
+test scriptEditor-2.4 {background close and session cancellation protect every dirty tab} -constraints displayAvailable -setup {
+    ::integration::scriptSetup
+    set ns [info object namespace [::app::widget editor]]
+    proc ${ns}::tk_messageBox args {return cancel}
+} -body {
+    ::app::editor set original
+    set other [::app::editor new]
+    set result [list [::app::editor close {Untitled 1}]]
+    ::app::session close
+    lappend result [::app::editor current] [llength [::app::editor tabs]]
+    proc ${ns}::tk_messageBox args {return yes}
+    set ::app::picker {}
+    lappend result [::app::editor close {Untitled 1}]
+    ::app::editor selecttab {Untitled 1}
+    lappend result [::app::editor get]
+} -cleanup {
+    proc ${ns}::tk_messageBox args {return no}
+    ::app::cleanup
+} -result {0 {Untitled 2} 2 0 original}
+
+test scriptEditor-2.5 {overflow scrolling and keyboard focus follow separate document frames} -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    ::app::panel show {Script editor}
+    update
+    focus -force $w
+    update
+} -body {
+    event generate $w <Control-n>
+    update
+    set active [[::app::widget editor] subwidget text]
+    set result [list [expr {$active ne $w && [focus] eq $active}] [winfo ismapped $w]]
+    event generate $active <Control-w>
+    update
+    lappend result [winfo exists $active] [winfo viewable $w] [expr {[focus] eq $w}]
+    foreach i {1 2 3 4 5 6 7 8} {
+        ::app::editor rename [::app::editor new] "Long script title number $i"
+    }
+    update
+    set before [::app::editor current]
+    set left [::app::editor tabscroll left]
+    lappend result [expr {[::app::editor tabscroll right] > $left}] [expr {$before eq [::app::editor current]}]
+} -cleanup ::app::cleanup -result {1 0 0 1 1 1 1}
 
 ### File menu, source identity and rename validation
 
@@ -3633,7 +3752,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel} 1 1]
 

@@ -755,6 +755,7 @@ namespace eval ::spicetracesurfer::gui {
         | `trace editname path`                        | Calculated trace                    | `trace rename`         |
         | `waveform adddialog plot path ?options?`     | X vector for a new waveform         | `waveform add`         |
         | `trace editaxis path`                        | Trace axis chooser                  | `trace axis`           |
+        | `editor editname tab`                        | Visible script tab without a file   | `editor rename`        |
         | `tab editname tab`                           | Visible tab                         | `tab rename`           |
         | `plot editname plot`                         | Visible docked or floating header   | `plot rename`          |
         | `axis editname plot axis ?-track track?`     | Managed axis                        | `axis rename`          |
@@ -766,7 +767,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Inline names
 
-        The four inline editors share these session commands. They also work after starting an
+        The five inline editors share these session commands. They also work after starting an
         edit with the mouse. The modal axis dialog and the Properties sheet have separate lifetimes.
 
         | Command                     | Behaviour                                                             |
@@ -776,7 +777,7 @@ namespace eval ::spicetracesurfer::gui {
         | `session commitname ?name?` | Submit replacement text or the current entry when omitted             |
         | `session cancelname`        | Discard pending text. Safe when idle                                  |
 
-        The kind is `source`, `trace`, `tab` or `plot`. The target is the committed source name,
+        The kind is `source`, `trace`, `editor`, `tab` or `plot`. The target is the committed source name,
         calculated trace path, tab title or plot title. The draft contains the exact entry text.
         Both draft commands read the live widget when called without a value. They require an
         active editor. Pass `{}` to clear a text entry or `-- -help` to enter the literal help word.
@@ -1118,15 +1119,53 @@ namespace eval ::spicetracesurfer::gui {
 
         Choose **View → Script editor** or run `panel show {Script editor}`. The editor starts hidden.
         Its initial position is to the right of the Console. Move it, undock it or hide it like any other
-        panel. Closing the pane preserves the current document, cursor and undo stack for this session.
-        Use `panel focus {Script editor}` to focus the text after showing the panel.
+        panel. Hiding the pane preserves every script. Use `panel focus {Script editor}` to focus the
+        selected script. Each tab has its own text frame, selection, cursor, scroll position, search
+        bar and undo history. The tab strip uses splitlayout independent frames. Changing tabs
+        switches frames without placing the text widgets inside native notebook pages.
 
-        **File** provides New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S) and Save As (Ctrl+Shift+S).
-        The status bar shows the file name, an asterisk for unsaved edits, and the current line and
-        column. New, Open and session close check for unsaved edits even when the pane is hidden.
-        Choose Yes to save, No to discard or Cancel to keep editing. Open reads UTF-8. Save preserves
-        the byte order mark, the first line-ending convention and the presence of a final newline.
-        New files use LF. An explicit `editor saveas path` replaces that file without a file chooser.
+        **File** provides New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save As (Ctrl+Shift+S)
+        and Close (Ctrl+W). New creates a blank tab. Opening a script selects the existing tab for
+        that path, including its unsaved edits, or adds a tab. As with RAW sources, the first
+        `run.tcl` keeps its name. Another file with the same name uses the shortest unused suffix,
+        such as `other/run.tcl`. Save As updates the label and refuses to overwrite another open
+        document. Double-click a tab without a file to give it a unique, nonblank title.
+
+        `editor tabs` lists the labels in display order. `editor current` returns the selected
+        label. Editing, searching, evaluating, `editor filename` and `editor modified` refer to
+        the selected script. Direct operations work with the pane hidden. To open the inline
+        entry or invoke a gesture, show the editor first. Both drag endpoints must be visible.
+        Use `editor tabscroll left` or `editor tabscroll right` to scroll without selecting.
+
+        | Action | Direct command | Visible control |
+        |---|---|---|
+        | Add with + | `editor new` | `editor gesture add` |
+        | Click a tab | `editor selecttab A` | `editor gesture select A` |
+        | Drag B before A | `editor movetab B A -side before` | `editor gesture move B A -side before` |
+        | Double-click A | `editor rename A Sweep` | `editor gesture rename A` then `session commitname Sweep` |
+        | Close with × | `editor close A` | `editor gesture close A` |
+
+        Both move commands default to `-side after`. `editor editname A` opens the same inline
+        entry as a double-click. Return commits and Escape cancels. For example, to prepare
+        two scripts and edit a draft title from the console, start with unused labels.
+
+        ```tcl
+        panel show {Script editor}
+        editor rename [editor new] Setup
+        editor rename [editor new] Sweep
+        editor movetab Sweep Setup -side before
+        editor editname Sweep
+        session namedraft {AC sweep}
+        session commitname
+        ```
+
+        The status bar shows the tab title, an asterisk for unsaved edits, and the current line and
+        column. `editor close` defaults to the selected tab and returns false on cancellation.
+        Closing the last script leaves a fresh blank tab. Closing the session checks every
+        modified script, including hidden tabs. Choose Yes to save, No to discard or Cancel to
+        keep editing. Open reads UTF-8. Save preserves the byte order mark, the first line-ending
+        convention and the presence of a final newline. New files use LF. An explicit
+        `editor saveas path` replaces the destination without a file chooser.
 
         **Evaluate** runs the current buffer or the selected text synchronously. Only run trusted code.
         Both contexts run in the application interpreter and retain variables, procedures and completed
@@ -3124,6 +3163,27 @@ oo::abstract create ::spicetracesurfer::gui::NameGenerator {
                 Allocates display names and RBC identifiers within a caller-supplied collection.
             }
         }
+    }
+    classmethod fileName {names path} {
+        # Find the shortest unused path suffix, falling back to a numbered file name.
+        #  names - Reserved display names.
+        #  path - Normalized absolute path.
+        set parts [file split $path]
+        for {set i [expr {[llength $parts] - 1}]} {$i >= 0} {incr i -1} {
+            set name [file join {*}[lrange $parts $i end]]
+            if {$name ni $names} {
+                return $name
+            }
+        }
+        return [my nextName $names "[file tail $path] #"]
+    }
+    classmethod fileKey {path} {
+        # Return the lookup key for a normalized file path.
+        #  path - Absolute normalized path.
+        if {$::tcl_platform(platform) eq {windows}} {
+            return [string tolower $path]
+        }
+        return $path
     }
     classmethod nextName {names prefix} {
         # Find the smallest unused positive suffix for a literal prefix.

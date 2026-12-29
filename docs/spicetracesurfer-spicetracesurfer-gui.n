@@ -279,6 +279,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBNameGenerator new\fP
 .br
+\fBNAMEGENERATOROBJ fileKey\fP \fIpath\fP
+.br
+\fBNAMEGENERATOROBJ fileName\fP \fInames path\fP
+.br
 \fBNAMEGENERATOROBJ nextName\fP \fInames prefix\fP
 .br
 \fBPlotPreferences create OBJNAME\fP
@@ -737,35 +741,91 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ value\fP \fIkey\fP
 .br
+\fBScriptDocument create OBJNAME\fP \fIpath ?host?\fP
+.br
+\fBScriptDocument new\fP \fIpath ?host?\fP
+.br
+\fBSCRIPTDOCUMENTOBJ destroy\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Brackets\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Changed\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Dispatch\fP \fIop ?args?\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Find\fP \fIop\fP
+.br
+\fBSCRIPTDOCUMENTOBJ get\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Highlight\fP \fIline quoted\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Indent\fP \fIop\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Load\fP \fIpath\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Matches\fP
+.br
+\fBSCRIPTDOCUMENTOBJ modified\fP
+.br
+\fBSCRIPTDOCUMENTOBJ palette\fP \fIvalues selection\fP
+.br
+\fBSCRIPTDOCUMENTOBJ perform\fP \fIop ?args?\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Queue\fP \fI?syntax?\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Refresh\fP
+.br
+\fBSCRIPTDOCUMENTOBJ run\fP \fIprefix target selection\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Save\fP \fIpath\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Scroll\fP \fIa b\fP
+.br
+\fBSCRIPTDOCUMENTOBJ Search\fP \fIop\fP
+.br
+\fBSCRIPTDOCUMENTOBJ SearchBar\fP
+.br
+\fBSCRIPTDOCUMENTOBJ ShowSearch\fP \fImode\fP
+.br
+\fBSCRIPTDOCUMENTOBJ style\fP \fIpreferences\fP
+.br
+\fBSCRIPTDOCUMENTOBJ subwidget\fP \fIname\fP
+.br
 \fBScriptEditor create OBJNAME\fP \fIpath ?host?\fP
 .br
 \fBScriptEditor new\fP \fIpath ?host?\fP
 .br
 \fBSCRIPTEDITOROBJ destroy\fP
 .br
-\fBSCRIPTEDITOROBJ Brackets\fP
+\fBSCRIPTEDITOROBJ Add\fP \fI?path?\fP
 .br
-\fBSCRIPTEDITOROBJ Changed\fP
+\fBSCRIPTEDITOROBJ AddButton\fP \fIlayout\fP
+.br
+\fBSCRIPTEDITOROBJ BeforeClose\fP \fIpage\fP
+.br
+\fBSCRIPTEDITOROBJ Changed\fP \fIchange\fP
 .br
 \fBSCRIPTEDITOROBJ confirm\fP
 .br
+\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage\fP
+.br
+\fBSCRIPTEDITOROBJ Current\fP
+.br
 \fBSCRIPTEDITOROBJ Dispatch\fP \fIop ?args?\fP
 .br
-\fBSCRIPTEDITOROBJ Find\fP \fIop\fP
+\fBSCRIPTEDITOROBJ FilePage\fP \fIpath\fP
+.br
+\fBSCRIPTEDITOROBJ Focus\fP
+.br
+\fBSCRIPTEDITOROBJ gesture\fP \fIaction ?args?\fP
 .br
 \fBSCRIPTEDITOROBJ get\fP
-.br
-\fBSCRIPTEDITOROBJ Highlight\fP \fIline quoted\fP
-.br
-\fBSCRIPTEDITOROBJ Indent\fP \fIop\fP
-.br
-\fBSCRIPTEDITOROBJ Load\fP \fIpath\fP
-.br
-\fBSCRIPTEDITOROBJ Matches\fP
 .br
 \fBSCRIPTEDITOROBJ Menus\fP
 .br
 \fBSCRIPTEDITOROBJ modified\fP
+.br
+\fBSCRIPTEDITOROBJ Page\fP \fItitle\fP
 .br
 \fBSCRIPTEDITOROBJ palette\fP \fIvalues selection\fP
 .br
@@ -773,27 +833,25 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSCRIPTEDITOROBJ Popup\fP \fIx y\fP
 .br
-\fBSCRIPTEDITOROBJ Queue\fP \fI?syntax?\fP
-.br
-\fBSCRIPTEDITOROBJ Refresh\fP
+\fBSCRIPTEDITOROBJ Removed\fP \fIpage\fP
 .br
 \fBSCRIPTEDITOROBJ run\fP \fIprefix target selection\fP
 .br
-\fBSCRIPTEDITOROBJ Save\fP \fIpath\fP
+\fBSCRIPTEDITOROBJ Save\fP \fIpage path\fP
 .br
-\fBSCRIPTEDITOROBJ Scroll\fP \fIa b\fP
-.br
-\fBSCRIPTEDITOROBJ Search\fP \fIop\fP
-.br
-\fBSCRIPTEDITOROBJ SearchBar\fP
-.br
-\fBSCRIPTEDITOROBJ ShowSearch\fP \fImode\fP
+\fBSCRIPTEDITOROBJ Scratch\fP \fIpage\fP
 .br
 \fBSCRIPTEDITOROBJ States\fP \fIsection\fP
 .br
 \fBSCRIPTEDITOROBJ style\fP \fIpreferences\fP
 .br
 \fBSCRIPTEDITOROBJ subwidget\fP \fIname\fP
+.br
+\fBSCRIPTEDITOROBJ TabPoint\fP \fIbook page part\fP
+.br
+\fBSCRIPTEDITOROBJ Titles\fP \fI?except?\fP
+.br
+\fBSCRIPTEDITOROBJ Validate\fP \fIlayout page old name\fP
 .br
 \fBSession create OBJNAME\fP \fIpath ?args?\fP
 .br
@@ -1975,6 +2033,7 @@ immediately\&. Use the last column in scripts that already know the intended val
 │ trace editname path                    │ Calculated trace                  │ trace rename           │
 │ waveform adddialog plot path ?options? │ X vector for a new waveform       │ waveform add           │
 │ trace editaxis path                    │ Trace axis chooser                │ trace axis             │
+│ editor editname tab                    │ Visible script tab without a file │ editor rename          │
 │ tab editname tab                       │ Visible tab                       │ tab rename             │
 │ plot editname plot                     │ Visible docked or floating header │ plot rename            │
 │ axis editname plot axis ?-track track? │ Managed axis                      │ axis rename            │
@@ -1989,7 +2048,7 @@ Execute\&. Splitlayout reports committed tab and pane titles through its change 
 .PP
 \fBInline names\fR
 .PP
-The four inline editors share these session commands\&. They also work after starting an
+The five inline editors share these session commands\&. They also work after starting an
 edit with the mouse\&. The modal axis dialog and the Properties sheet have separate lifetimes\&.
 .PP
 .RS 4n
@@ -2005,7 +2064,7 @@ edit with the mouse\&. The modal axis dialog and the Properties sheet have separ
 .fi
 .RE
 .PP
-The kind is source, trace, tab or plot\&. The target is the committed source name,
+The kind is source, trace, editor, tab or plot\&. The target is the committed source name,
 calculated trace path, tab title or plot title\&. The draft contains the exact entry text\&.
 Both draft commands read the live widget when called without a value\&. They require an
 active editor\&. Pass {} to clear a text entry or -- -help to enter the literal help word\&.
@@ -2394,15 +2453,61 @@ restyling and label refreshes add no commands and leave plot inheritance unchang
 .PP
 Choose \fBView → Script editor\fP or run panel show {Script editor}\&. The editor starts hidden\&.
 Its initial position is to the right of the Console\&. Move it, undock it or hide it like any other
-panel\&. Closing the pane preserves the current document, cursor and undo stack for this session\&.
-Use panel focus {Script editor} to focus the text after showing the panel\&.
+panel\&. Hiding the pane preserves every script\&. Use panel focus {Script editor} to focus the
+selected script\&. Each tab has its own text frame, selection, cursor, scroll position, search
+bar and undo history\&. The tab strip uses splitlayout independent frames\&. Changing tabs
+switches frames without placing the text widgets inside native notebook pages\&.
 .PP
-\fBFile\fP provides New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S) and Save As (Ctrl+Shift+S)\&.
-The status bar shows the file name, an asterisk for unsaved edits, and the current line and
-column\&. New, Open and session close check for unsaved edits even when the pane is hidden\&.
-Choose Yes to save, No to discard or Cancel to keep editing\&. Open reads UTF-8\&. Save preserves
-the byte order mark, the first line-ending convention and the presence of a final newline\&.
-New files use LF\&. An explicit editor saveas path replaces that file without a file chooser\&.
+\fBFile\fP provides New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save As (Ctrl+Shift+S)
+and Close (Ctrl+W)\&. New creates a blank tab\&. Opening a script selects the existing tab for
+that path, including its unsaved edits, or adds a tab\&. As with RAW sources, the first
+run\&.tcl keeps its name\&. Another file with the same name uses the shortest unused suffix,
+such as other/run\&.tcl\&. Save As updates the label and refuses to overwrite another open
+document\&. Double-click a tab without a file to give it a unique, nonblank title\&.
+.PP
+editor tabs lists the labels in display order\&. editor current returns the selected
+label\&. Editing, searching, evaluating, editor filename and editor modified refer to
+the selected script\&. Direct operations work with the pane hidden\&. To open the inline
+entry or invoke a gesture, show the editor first\&. Both drag endpoints must be visible\&.
+Use editor tabscroll left or editor tabscroll right to scroll without selecting\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────┬─────────────────────────────────┬───────────────────────────────────────────────────────┐
+│ Action          │ Direct command                  │ Visible control                                       │
+├─────────────────┼─────────────────────────────────┼───────────────────────────────────────────────────────┤
+│ Add with +      │ editor new                      │ editor gesture add                                    │
+│ Click a tab     │ editor selecttab A              │ editor gesture select A                               │
+│ Drag B before A │ editor movetab B A -side before │ editor gesture move B A -side before                  │
+│ Double-click A  │ editor rename A Sweep           │ editor gesture rename A then session commitname Sweep │
+│ Close with ×    │ editor close A                  │ editor gesture close A                                │
+└─────────────────┴─────────────────────────────────┴───────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Both move commands default to -side after\&. editor editname A opens the same inline
+entry as a double-click\&. Return commits and Escape cancels\&. For example, to prepare
+two scripts and edit a draft title from the console, start with unused labels\&.
+.PP
+.RS 4n
+.nf
+panel show {Script editor}
+editor rename [editor new] Setup
+editor rename [editor new] Sweep
+editor movetab Sweep Setup -side before
+editor editname Sweep
+session namedraft {AC sweep}
+session commitname
+.fi
+.RE
+.PP
+The status bar shows the tab title, an asterisk for unsaved edits, and the current line and
+column\&. editor close defaults to the selected tab and returns false on cancellation\&.
+Closing the last script leaves a fresh blank tab\&. Closing the session checks every
+modified script, including hidden tabs\&. Choose Yes to save, No to discard or Cancel to
+keep editing\&. Open reads UTF-8\&. Save preserves the byte order mark, the first line-ending
+convention and the presence of a final newline\&. New files use LF\&. An explicit
+editor saveas path replaces the destination without a file chooser\&.
 .PP
 \fBEvaluate\fP runs the current buffer or the selected text synchronously\&. Only run trusted code\&.
 Both contexts run in the application interpreter and retain variables, procedures and completed
@@ -6831,8 +6936,51 @@ Allocates display names and RBC identifiers within a caller-supplied collection\
 \fBMethod summary\fR
 .RS 4n
 .TP
+fileKey
+Return the lookup key for a normalized file path\&.
+.TP
+fileName
+Find the shortest unused path suffix, falling back to a numbered file name\&.
+.TP
 nextName
 Find the smallest unused positive suffix for a literal prefix\&.
+.RE
+.PP
+.RS -4n
+\fBfileKey\fR (::spicetracesurfer::gui::NameGenerator)
+.RE
+.PP
+Return the lookup key for a normalized file path\&.
+.RS 4n
+\fBNAMEGENERATOROBJ fileKey\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Absolute normalized path\&.
+.RE
+.PP
+.RS -4n
+\fBfileName\fR (::spicetracesurfer::gui::NameGenerator)
+.RE
+.PP
+Find the shortest unused path suffix, falling back to a numbered file name\&.
+.RS 4n
+\fBNAMEGENERATOROBJ fileName\fP \fInames path\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+names
+Reserved display names\&.
+.TP
+path
+Normalized absolute path\&.
 .RE
 .PP
 .RS -4n
@@ -12199,14 +12347,10 @@ Property key\&.
 .RE
 .PP
 .RS -4n
-\fBScriptEditor\fR (::spicetracesurfer::gui)
+\fBScriptDocument\fR (::spicetracesurfer::gui)
 .RE
 .PP
-A single Tcl document with File, Edit and Evaluate menus, a search bar and a line-number gutter\&.
-Create the widget with ScriptEditor \&.editor and pack its frame\&. Supply a host command prefix
-as the second argument to route gestures through the application's command interface\&. Without
-a host, editing remains local and the Evaluate menu is disabled\&. The host selects the execution
-context and handles recording\&. Hiding the frame retains its buffer, undo history and selection\&.
+A single script buffer with its own file format, search controls, undo stack and lexer\&.
 The bundled hl_tcl lexer colours the document using the current TkCon palette\&.
 .PP
 \fBMethod summary\fR
@@ -12223,9 +12367,6 @@ Mark a matching bracket pair next to the cursor, searching at most 1024 characte
 .TP
 Changed
 Consume the Tk modification notification and invalidate stale search and error markers\&.
-.TP
-confirm
-Used before opening, clearing and closing\&. Cancel leaves the document intact\&.
 .TP
 Dispatch
 The application host reports errors through the console\&.
@@ -12248,9 +12389,6 @@ Replace the buffer and reset undo history after successfully reading a UTF-8 scr
 Matches
 Collect matches using the current pattern, case and regular expression settings\&.
 .TP
-Menus
-Keyboard and menu gestures share one action path\&.
-.TP
 modified
 Compare the current text with the most recent open or save point\&.
 .TP
@@ -12259,9 +12397,6 @@ Reuse TkCon foreground, background, highlight and selection roles\&.
 .TP
 perform
 Apply an editor operation\&. Public commands validate arguments before dispatch\&.
-.TP
-Popup
-Show the Edit menu at the requested screen position\&.
 .TP
 Queue
 Coalesce display updates and optionally restart syntax highlighting\&.
@@ -12287,14 +12422,553 @@ Build the shared find, replace and line navigation controls and leave them hidde
 ShowSearch
 Select the controls for the requested search mode and transfer keyboard focus\&.
 .TP
-States
-Update sensitivity just before posting\&.
-.TP
 style
 Apply fixed-font defaults and editor-specific overrides without editing the buffer\&.
 .TP
 subwidget
 Return an editor component by name\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Create an empty document, install the editor bindings and initialise its search controls\&.
+.RS 4n
+\fBScriptDocument create OBJNAME\fP \fIpath ?host?\fP
+.br
+\fBScriptDocument new\fP \fIpath ?host?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Pathname of the new frame\&.
+.TP
+host
+Optional command prefix receiving an editor operation followed by its public arguments\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Cancel pending display and lexer callbacks and release the frame and its private font\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBBrackets\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Mark a matching bracket pair next to the cursor, searching at most 1024 characters\&.
+Nested pairs of the same kind contribute to the depth\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Brackets\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBChanged\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Consume the Tk modification notification and invalidate stale search and error markers\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Changed\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The Tk flag is cleared to receive the next change\&. \fImodified\fP compares the buffer with the
+saved document independently, so undoing an edit can also clear the unsaved indicator\&.
+.PP
+.RS -4n
+\fBDispatch\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+The application host reports errors through the console\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Dispatch\fP \fIop ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+op
+Editor operation requested by a menu item or keyboard binding\&.
+.TP
+args
+Arguments forwarded to the host or the standalone editor\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The operation result\&. A standalone editor ignores evaluation requests\&.
+.PP
+.RS -4n
+\fBFind\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Navigate between matches or apply a literal replacement\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Find\fP \fIop\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+op
+find, findnext, findprevious, replace or replaceall\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Replace All works from the last match towards the first and groups the changes for undo\&.
+.PP
+\fBReturn value\fR
+.PP
+The affected index, an empty string when no match was found, or the count for Replace All\&.
+.PP
+.RS -4n
+\fBget\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Exclude the implicit Tk newline, retaining any newline in the document\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ get\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The complete document text, including any explicit final newline\&.
+.PP
+.RS -4n
+\fBHighlight\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Bound work per idle callback and carry multiline string state across chunks\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Highlight\fP \fIline quoted\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+line
+One-based number of the next logical line\&.
+.TP
+quoted
+Lexer continuation state returned for the preceding line\&.
+.RE
+.PP
+.RS -4n
+\fBIndent\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Insert a newline or adjust indentation using the configured tab width\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Indent\fP \fIop\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+op
+newline copies leading whitespace when enabled\&. indent and unindent adjust selected lines as one undoable change\&.
+.RE
+.PP
+.RS -4n
+\fBLoad\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Replace the buffer and reset undo history after successfully reading a UTF-8 script\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Load\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Source file or an empty string to start a new document\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The normalised path, or an empty string for a new document\&.
+.PP
+.RS -4n
+\fBMatches\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Collect matches using the current pattern, case and regular expression settings\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Matches\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Ordered pairs of start and exclusive end indices\&. An empty pattern produces no ranges\&.
+.PP
+.RS -4n
+\fBmodified\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Compare the current text with the most recent open or save point\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ modified\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+True for unsaved changes, even while the pane is hidden\&.
+.PP
+.RS -4n
+\fBpalette\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Reuse TkCon foreground, background, highlight and selection roles\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ palette\fP \fIvalues selection\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+values
+TkCon colour pairs, including the background and foreground roles\&.
+.TP
+selection
+Background for selected text, including when focus leaves the editor\&.
+.RE
+.PP
+.RS -4n
+\fBperform\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Apply an editor operation\&. Public commands validate arguments before dispatch\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ perform\fP \fIop ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+op
+Local document, clipboard, navigation, search or editing operation\&.
+.TP
+args
+Parsed arguments for the requested operation\&. Use \fIrun\fP for evaluation\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The requested value or the result of the edit\&.
+.PP
+.RS -4n
+\fBQueue\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Coalesce display updates and optionally restart syntax highlighting\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Queue\fP \fI?syntax?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+syntax
+If true, cancel the previous lexer job and start at the first line when idle\&. Optional, default 0\&.
+.RE
+.PP
+.RS -4n
+\fBRefresh\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Use actual display line positions so wrapped lines and partial scrolling stay aligned\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Refresh\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBrun\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Evaluate the live buffer through a host-supplied execution prefix\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ run\fP \fIprefix target selection\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+prefix
+Command prefix accepting the target and script text\&.
+.TP
+target
+app or evaluator\&.
+.TP
+selection
+Run only the selection when true\&. An empty selection then raises an error\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Reject nested execution and mark a reported script line relative to the evaluated range\&.
+.PP
+\fBReturn value\fR
+.PP
+The script result\&. Tcl errors propagate with their original return options\&.
+.PP
+.RS -4n
+\fBSave\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Write to a temporary file in the destination directory and replace the target after closing it\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Save\fP \fIpath\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Destination file\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Preserve the document's line endings and optional UTF-8 byte order mark\&. Update the save
+point only after the rename succeeds\&.
+.PP
+\fBReturn value\fR
+.PP
+The normalised path\&.
+.PP
+.RS -4n
+\fBScroll\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Synchronise the vertical scrollbar and schedule a gutter refresh\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Scroll\fP \fIa b\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+a
+First visible fraction reported by the text widget\&.
+.TP
+b
+Fraction just past the visible range\&.
+.RE
+.PP
+.RS -4n
+\fBSearch\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Submit the current search bar values or navigate to the requested line\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ Search\fP \fIop\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+op
+findnext, findprevious, replace or replaceall\&.
+.RE
+.PP
+.RS -4n
+\fBSearchBar\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Build the shared find, replace and line navigation controls and leave them hidden\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ SearchBar\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBShowSearch\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Select the controls for the requested search mode and transfer keyboard focus\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ ShowSearch\fP \fImode\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+mode
+find, replace, goto or close\&. Closing returns focus to the text widget\&.
+.RE
+.PP
+.RS -4n
+\fBstyle\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Apply fixed-font defaults and editor-specific overrides without editing the buffer\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ style\fP \fIpreferences\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+preferences
+Session preferences including the editor font, tab width, wrapping and display flags\&.
+.RE
+.PP
+.RS -4n
+\fBsubwidget\fR (::spicetracesurfer::gui::ScriptDocument)
+.RE
+.PP
+Return an editor component by name\&.
+.RS 4n
+\fBSCRIPTDOCUMENTOBJ subwidget\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+One of text, search, lines, or status\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Tk pathname of the requested component\&.
+.PP
+.RS -4n
+\fBScriptEditor\fR (::spicetracesurfer::gui)
+.RE
+.PP
+A tabbed Tcl editor with File, Edit and Evaluate menus, a search bar and a line-number gutter\&.
+Create the widget with ScriptEditor \&.editor and pack its frame\&. Supply a host command prefix
+as the second argument to route gestures through the application's command interface\&. Without
+a host, editing remains local and the Evaluate menu is disabled\&. The host selects the execution
+context and handles recording\&. Hiding the frame retains its buffer, undo history and selection\&.
+The bundled hl_tcl lexer colours the document using the current TkCon palette\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+Add
+Create a separate frame and select it only after a successful load\&.
+.TP
+AddButton
+Route the plus button through the New action\&.
+.TP
+BeforeClose
+Keep the layout populated even when the last document is closed\&.
+.TP
+Changed
+Keep the document status in sync with committed tab labels\&.
+.TP
+confirm
+Check every tab before session shutdown\&. Leave all pages intact on cancellation\&.
+.TP
+ConfirmPage
+Ask about unsaved changes, including when closing a background tab\&.
+.TP
+Current
+Return the selected document\&.
+.TP
+Dispatch
+The application host reports errors through the console\&.
+.TP
+FilePage
+Find a document using the same platform rules as the source reader\&.
+.TP
+Focus
+Keep keyboard actions on the selected buffer without stealing focus from another pane\&.
+.TP
+gesture
+Invoke a visible tab control without moving the system pointer\&.
+.TP
+get
+Read the selected document\&.
+.TP
+Menus
+Keyboard and menu gestures share one action path\&.
+.TP
+modified
+Check the selected document against its save point\&.
+.TP
+Page
+Resolve an exact public title to a stable page\&.
+.TP
+palette
+Keep all documents consistent with TkCon\&.
+.TP
+perform
+Manage tabs or dispatch an editing action to the selected document\&.
+.TP
+Popup
+Show the Edit menu at the requested screen position\&.
+.TP
+Removed
+Forget a document destroyed by the layout\&.
+.TP
+run
+Evaluate in the selected document and retain its error marker if the script changes tabs\&.
+.TP
+Save
+Save a specific document without overwriting another open buffer\&.
+.TP
+Scratch
+Check whether the tab is independent of a file\&.
+.TP
+States
+Update sensitivity just before posting\&.
+.TP
+style
+Apply editor preferences to all open and future documents\&.
+.TP
+subwidget
+Find a shared control or a component of the selected script\&.
+.TP
+TabPoint
+Locate a visible hit target using the themed notebook's own geometry\&.
+.TP
+Titles
+Read titles in the current visual order, including changes made by dragging\&.
+.TP
+Validate
+Validate a double-click edit or an explicit title change\&.
 .RE
 .PP
 .RS -4n
@@ -12323,51 +12997,116 @@ Optional command prefix receiving an editor operation followed by its public arg
 \fBdestructor\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Cancel pending display and lexer callbacks and release the frame and its private font\&.
+Release the layout and all child documents\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ destroy\fP
 .br
 .RE
 .PP
 .RS -4n
-\fBBrackets\fR (::spicetracesurfer::gui::ScriptEditor)
+\fBAdd\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Mark a matching bracket pair next to the cursor, searching at most 1024 characters\&.
-Nested pairs of the same kind contribute to the depth\&.
+Create a separate frame and select it only after a successful load\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ Brackets\fP
+\fBSCRIPTEDITOROBJ Add\fP \fI?path?\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Normalized file path or empty for a new scratch document\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBAddButton\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Route the plus button through the New action\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ AddButton\fP \fIlayout\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+layout
+Owning splitlayout\&.
+.RE
+.PP
+.RS -4n
+\fBBeforeClose\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Keep the layout populated even when the last document is closed\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ BeforeClose\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Page about to be removed\&.
 .RE
 .PP
 .RS -4n
 \fBChanged\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Consume the Tk modification notification and invalidate stale search and error markers\&.
+Keep the document status in sync with committed tab labels\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ Changed\fP
+\fBSCRIPTEDITOROBJ Changed\fP \fIchange\fP
 .br
 .RE
 .PP
-\fBDescription\fR
-.PP
-The Tk flag is cleared to receive the next change\&. \fImodified\fP compares the buffer with the
-saved document independently, so undoing an edit can also clear the unsaved indicator\&.
+\fBParameters\fR
+.RS 4n
+.TP
+change
+Splitlayout change dictionary\&.
+.RE
 .PP
 .RS -4n
 \fBconfirm\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Used before opening, clearing and closing\&. Cancel leaves the document intact\&.
+Check every tab before session shutdown\&. Leave all pages intact on cancellation\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ confirm\fP
 .br
 .RE
 .PP
-\fBReturn value\fR
+.RS -4n
+\fBConfirmPage\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
 .PP
-True if the caller may proceed\&. Cancelling either dialog returns false\&.
+Ask about unsaved changes, including when closing a background tab\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Stable layout page\&.
+.RE
+.PP
+.RS -4n
+\fBCurrent\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Return the selected document\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ Current\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBDispatch\fR (::spicetracesurfer::gui::ScriptEditor)
@@ -12394,88 +13133,12 @@ Arguments forwarded to the host or the standalone editor\&.
 The operation result\&. A standalone editor ignores evaluation requests\&.
 .PP
 .RS -4n
-\fBFind\fR (::spicetracesurfer::gui::ScriptEditor)
+\fBFilePage\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Navigate between matches or apply a literal replacement\&.
+Find a document using the same platform rules as the source reader\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ Find\fP \fIop\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-op
-find, findnext, findprevious, replace or replaceall\&.
-.RE
-.PP
-\fBDescription\fR
-.PP
-Replace All works from the last match towards the first and groups the changes for undo\&.
-.PP
-\fBReturn value\fR
-.PP
-The affected index, an empty string when no match was found, or the count for Replace All\&.
-.PP
-.RS -4n
-\fBget\fR (::spicetracesurfer::gui::ScriptEditor)
-.RE
-.PP
-Exclude the implicit Tk newline, retaining any newline in the document\&.
-.RS 4n
-\fBSCRIPTEDITOROBJ get\fP
-.br
-.RE
-.PP
-\fBReturn value\fR
-.PP
-The complete document text, including any explicit final newline\&.
-.PP
-.RS -4n
-\fBHighlight\fR (::spicetracesurfer::gui::ScriptEditor)
-.RE
-.PP
-Bound work per idle callback and carry multiline string state across chunks\&.
-.RS 4n
-\fBSCRIPTEDITOROBJ Highlight\fP \fIline quoted\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-line
-One-based number of the next logical line\&.
-.TP
-quoted
-Lexer continuation state returned for the preceding line\&.
-.RE
-.PP
-.RS -4n
-\fBIndent\fR (::spicetracesurfer::gui::ScriptEditor)
-.RE
-.PP
-Insert a newline or adjust indentation using the configured tab width\&.
-.RS 4n
-\fBSCRIPTEDITOROBJ Indent\fP \fIop\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-op
-newline copies leading whitespace when enabled\&. indent and unindent adjust selected lines as one undoable change\&.
-.RE
-.PP
-.RS -4n
-\fBLoad\fR (::spicetracesurfer::gui::ScriptEditor)
-.RE
-.PP
-Replace the buffer and reset undo history after successfully reading a UTF-8 script\&.
-.RS 4n
-\fBSCRIPTEDITOROBJ Load\fP \fIpath\fP
+\fBSCRIPTEDITOROBJ FilePage\fP \fIpath\fP
 .br
 .RE
 .PP
@@ -12483,26 +13146,48 @@ Replace the buffer and reset undo history after successfully reading a UTF-8 scr
 .RS 4n
 .TP
 path
-Source file or an empty string to start a new document\&.
+Normalized path\&.
 .RE
-.PP
-\fBReturn value\fR
-.PP
-The normalised path, or an empty string for a new document\&.
 .PP
 .RS -4n
-\fBMatches\fR (::spicetracesurfer::gui::ScriptEditor)
+\fBFocus\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Collect matches using the current pattern, case and regular expression settings\&.
+Keep keyboard actions on the selected buffer without stealing focus from another pane\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ Matches\fP
+\fBSCRIPTEDITOROBJ Focus\fP
 .br
 .RE
 .PP
-\fBReturn value\fR
+.RS -4n
+\fBgesture\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
 .PP
-Ordered pairs of start and exclusive end indices\&. An empty pattern produces no ranges\&.
+Invoke a visible tab control without moving the system pointer\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ gesture\fP \fIaction ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+action
+Add, select, close, rename or move\&.
+.TP
+args
+Parsed titles and optional drop side\&.
+.RE
+.PP
+.RS -4n
+\fBget\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Read the selected document\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ get\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBMenus\fR (::spicetracesurfer::gui::ScriptEditor)
@@ -12518,21 +13203,34 @@ Keyboard and menu gestures share one action path\&.
 \fBmodified\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Compare the current text with the most recent open or save point\&.
+Check the selected document against its save point\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ modified\fP
 .br
 .RE
 .PP
-\fBReturn value\fR
+.RS -4n
+\fBPage\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
 .PP
-True for unsaved changes, even while the pane is hidden\&.
+Resolve an exact public title to a stable page\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ Page\fP \fItitle\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+title
+Current label\&.
+.RE
 .PP
 .RS -4n
 \fBpalette\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Reuse TkCon foreground, background, highlight and selection roles\&.
+Keep all documents consistent with TkCon\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ palette\fP \fIvalues selection\fP
 .br
@@ -12542,17 +13240,17 @@ Reuse TkCon foreground, background, highlight and selection roles\&.
 .RS 4n
 .TP
 values
-TkCon colour pairs, including the background and foreground roles\&.
+TkCon colour pairs\&.
 .TP
 selection
-Background for selected text, including when focus leaves the editor\&.
+Selection background\&.
 .RE
 .PP
 .RS -4n
 \fBperform\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Apply an editor operation\&. Public commands validate arguments before dispatch\&.
+Manage tabs or dispatch an editing action to the selected document\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ perform\fP \fIop ?args?\fP
 .br
@@ -12562,15 +13260,11 @@ Apply an editor operation\&. Public commands validate arguments before dispatch\
 .RS 4n
 .TP
 op
-Local document, clipboard, navigation, search or editing operation\&.
+Public editor operation\&.
 .TP
 args
-Parsed arguments for the requested operation\&. Use \fIrun\fP for evaluation\&.
+Parsed operation arguments\&.
 .RE
-.PP
-\fBReturn value\fR
-.PP
-The requested value or the result of the edit\&.
 .PP
 .RS -4n
 \fBPopup\fR (::spicetracesurfer::gui::ScriptEditor)
@@ -12593,37 +13287,27 @@ Vertical root coordinate\&.
 .RE
 .PP
 .RS -4n
-\fBQueue\fR (::spicetracesurfer::gui::ScriptEditor)
+\fBRemoved\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Coalesce display updates and optionally restart syntax highlighting\&.
+Forget a document destroyed by the layout\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ Queue\fP \fI?syntax?\fP
+\fBSCRIPTEDITOROBJ Removed\fP \fIpage\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-syntax
-If true, cancel the previous lexer job and start at the first line when idle\&. Optional, default 0\&.
-.RE
-.PP
-.RS -4n
-\fBRefresh\fR (::spicetracesurfer::gui::ScriptEditor)
-.RE
-.PP
-Use actual display line positions so wrapped lines and partial scrolling stay aligned\&.
-.RS 4n
-\fBSCRIPTEDITOROBJ Refresh\fP
-.br
+page
+Former layout page\&.
 .RE
 .PP
 .RS -4n
 \fBrun\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Evaluate the live buffer through a host-supplied execution prefix\&.
+Evaluate in the selected document and retain its error marker if the script changes tabs\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ run\fP \fIprefix target selection\fP
 .br
@@ -12633,111 +13317,50 @@ Evaluate the live buffer through a host-supplied execution prefix\&.
 .RS 4n
 .TP
 prefix
-Command prefix accepting the target and script text\&.
+Evaluation callback\&.
 .TP
 target
-app or evaluator\&.
+Application or evaluator\&.
 .TP
 selection
-Run only the selection when true\&. An empty selection then raises an error\&.
+Evaluate only selected text\&.
 .RE
-.PP
-\fBDescription\fR
-.PP
-Reject nested execution and mark a reported script line relative to the evaluated range\&.
-.PP
-\fBReturn value\fR
-.PP
-The script result\&. Tcl errors propagate with their original return options\&.
 .PP
 .RS -4n
 \fBSave\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Write to a temporary file in the destination directory and replace the target after closing it\&.
+Save a specific document without overwriting another open buffer\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ Save\fP \fIpath\fP
+\fBSCRIPTEDITOROBJ Save\fP \fIpage path\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+page
+Stable layout page\&.
 .TP
 path
-Destination file, or an empty string to open the Save As dialog\&.
+Destination file or empty to prompt\&.
 .RE
-.PP
-\fBDescription\fR
-.PP
-Preserve the document's line endings and optional UTF-8 byte order mark\&. Update the save
-point only after the rename succeeds\&.
-.PP
-\fBReturn value\fR
-.PP
-The normalised path or an empty string if the dialog was cancelled\&.
 .PP
 .RS -4n
-\fBScroll\fR (::spicetracesurfer::gui::ScriptEditor)
+\fBScratch\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Synchronise the vertical scrollbar and schedule a gutter refresh\&.
+Check whether the tab is independent of a file\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ Scroll\fP \fIa b\fP
+\fBSCRIPTEDITOROBJ Scratch\fP \fIpage\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
-a
-First visible fraction reported by the text widget\&.
-.TP
-b
-Fraction just past the visible range\&.
-.RE
-.PP
-.RS -4n
-\fBSearch\fR (::spicetracesurfer::gui::ScriptEditor)
-.RE
-.PP
-Submit the current search bar values or navigate to the requested line\&.
-.RS 4n
-\fBSCRIPTEDITOROBJ Search\fP \fIop\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-op
-findnext, findprevious, replace or replaceall\&.
-.RE
-.PP
-.RS -4n
-\fBSearchBar\fR (::spicetracesurfer::gui::ScriptEditor)
-.RE
-.PP
-Build the shared find, replace and line navigation controls and leave them hidden\&.
-.RS 4n
-\fBSCRIPTEDITOROBJ SearchBar\fP
-.br
-.RE
-.PP
-.RS -4n
-\fBShowSearch\fR (::spicetracesurfer::gui::ScriptEditor)
-.RE
-.PP
-Select the controls for the requested search mode and transfer keyboard focus\&.
-.RS 4n
-\fBSCRIPTEDITOROBJ ShowSearch\fP \fImode\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-mode
-find, replace, goto or close\&. Closing returns focus to the text widget\&.
+page
+Stable layout page\&.
 .RE
 .PP
 .RS -4n
@@ -12761,7 +13384,7 @@ Menu heading\&. Selection, undo and redo availability come from the live text wi
 \fBstyle\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Apply fixed-font defaults and editor-specific overrides without editing the buffer\&.
+Apply editor preferences to all open and future documents\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ style\fP \fIpreferences\fP
 .br
@@ -12771,14 +13394,14 @@ Apply fixed-font defaults and editor-specific overrides without editing the buff
 .RS 4n
 .TP
 preferences
-Session preferences including the editor font, tab width, wrapping and display flags\&.
+Session preferences\&.
 .RE
 .PP
 .RS -4n
 \fBsubwidget\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Return an editor component by name\&.
+Find a shared control or a component of the selected script\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ subwidget\fP \fIname\fP
 .br
@@ -12788,12 +13411,74 @@ Return an editor component by name\&.
 .RS 4n
 .TP
 name
-One of text, menubar, search, lines, status or menu\&.
+Menubar, menu, layoutManager, text, search, lines or status\&.
 .RE
 .PP
-\fBReturn value\fR
+.RS -4n
+\fBTabPoint\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
 .PP
-Tk pathname of the requested component\&.
+Locate a visible hit target using the themed notebook's own geometry\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ TabPoint\fP \fIbook page part\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+book
+Tab strip widget\&.
+.TP
+page
+Requested page\&.
+.TP
+part
+Label, close element or drop side\&.
+.RE
+.PP
+.RS -4n
+\fBTitles\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Read titles in the current visual order, including changes made by dragging\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ Titles\fP \fI?except?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+except
+Page to exclude when choosing its new title\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBValidate\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Validate a double-click edit or an explicit title change\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ Validate\fP \fIlayout page old name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+layout
+Owning layout\&.
+.TP
+page
+Stable layout page\&.
+.TP
+old
+Committed title\&.
+.TP
+name
+Proposed title\&.
+.RE
 .PP
 .RS -4n
 \fBSession\fR (::spicetracesurfer::gui)

@@ -1927,6 +1927,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             return [dict create kind source target [$item configure -name] draft $draft]
         }
+        set edit [[$WidgetsPaths(editor) subwidget layoutManager] titleedit]
+        if {$edit ne {}} {
+            return [dict create kind editor target [dict get $edit title] draft [dict get $edit draft]]
+        }
         set edit [[dict get $Managers plot] titleedit]
         if {$edit eq {}} {
             return
@@ -1945,6 +1949,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         set draft [dict get $edit draft]
         set tree [expr {[dict get $edit kind] in {source trace}}]
+        set manager [dict get $Managers plot]
+        if {[dict get $edit kind] eq {editor}} {
+            set manager [$WidgetsPaths(editor) subwidget layoutManager]
+        }
         if {[dict exists $opts name]} {
             set name [dict get $opts name]
             if {$tree} {
@@ -1954,12 +1962,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 if {$name eq {-help}} {
                     set words [list -- -help]
                 }
-                set draft [[dict get $Managers plot] titledraft {*}$words]
+                set draft [$manager titledraft {*}$words]
             }
         }
         if {$submit} {
             if {$tree} {
                 ::spicetracesurfer::gui::commands::Call $WidgetsPaths(dataPanel) SubmitName true false
+            } elseif {[dict get $edit kind] eq {editor}} {
+                $WidgetsPaths(editor) perform rename [dict get $edit target] $draft
             } else {
                 ::spicetracesurfer::gui::commands::Call $WidgetsPaths(plotsPanel) CommitTitle
             }
@@ -2362,23 +2372,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Keep both result aliases reserved when disambiguating file names.
         # Returns: The shortest unused path suffix, with a numeric fallback for an occupied absolute path.
-        set names [my UnavailableSourceNames]
-        set parts [file split $path]
-        for {set i [expr {[llength $parts] - 1}]} {$i >= 0} {incr i -1} {
-            set name [file join {*}[lrange $parts $i end]]
-            if {$name ni $names} {
-                return $name
-            }
-        }
-        return [NameGenerator nextName $names "[file tail $path] #"]
+        return [NameGenerator fileName [my UnavailableSourceNames] $path]
     }
     method FilePathKey {path} {
         # Return the session lookup key for a normalized file path.
         #  path - Absolute normalized path.
-        if {$::tcl_platform(platform) eq {windows}} {
-            return [string tolower $path]
-        }
-        return $path
+        return [NameGenerator fileKey $path]
     }
     method OpenFileSource {path fileType {dialect {}}} {
         # Open a file once per session and select its row, restoring a hidden data panel if necessary.

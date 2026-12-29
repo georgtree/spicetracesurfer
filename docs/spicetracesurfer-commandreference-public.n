@@ -225,13 +225,19 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBeditor -help\fP
 .br
+\fBeditor close\fP \fI?tab?\fP
+.br
 \fBeditor copy\fP
+.br
+\fBeditor current\fP
 .br
 \fBeditor cursor\fP \fI?index?\fP
 .br
 \fBeditor cut\fP
 .br
 \fBeditor delete\fP \fI?index? ?last?\fP
+.br
+\fBeditor editname\fP \fItab\fP
 .br
 \fBeditor evaluate\fP \fIapp|evaluator ?-selection?\fP
 .br
@@ -243,6 +249,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBeditor findprevious\fP
 .br
+\fBeditor gesture\fP \fIaction ?tab? ?target? ?-side side?\fP
+.br
 \fBeditor get\fP
 .br
 \fBeditor goto\fP \fIline\fP
@@ -253,6 +261,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBeditor modified\fP
 .br
+\fBeditor movetab\fP \fItab target ?-side side?\fP
+.br
 \fBeditor new\fP
 .br
 \fBeditor newline\fP
@@ -262,6 +272,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBeditor paste\fP
 .br
 \fBeditor redo\fP
+.br
+\fBeditor rename\fP \fItab name\fP
 .br
 \fBeditor replace\fP \fIpattern replacement ?-case bool? ?-regexp bool? ?-wrap bool?\fP
 .br
@@ -281,7 +293,13 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBeditor selection\fP
 .br
+\fBeditor selecttab\fP \fItab\fP
+.br
 \fBeditor set\fP \fItext\fP
+.br
+\fBeditor tabs\fP
+.br
+\fBeditor tabscroll\fP \fIdirection\fP
 .br
 \fBeditor undo\fP
 .br
@@ -3039,8 +3057,14 @@ The ensemble supports the following subcommands:
 \fI-help\fP
 List the operations available in this command group\&.
 .TP
+\fIclose\fP
+Close one script, returning false if cancelled\&.
+.TP
 \fIcopy\fP
 Copy the selection\&.
+.TP
+\fIcurrent\fP
+Return the selected script title\&.
 .TP
 \fIcursor\fP
 Read or set the insertion index\&.
@@ -3050,6 +3074,9 @@ Cut the selection\&.
 .TP
 \fIdelete\fP
 Delete a range, selection or character at the cursor\&.
+.TP
+\fIeditname\fP
+Begin the same inline edit as a double-click on a scratch tab\&.
 .TP
 \fIevaluate\fP
 Run the unsaved script in the application or persistent evaluator without switching the console\&.
@@ -3066,6 +3093,9 @@ Find the next occurrence\&.
 \fIfindprevious\fP
 Find the previous occurrence\&.
 .TP
+\fIgesture\fP
+Invoke the visible editor tab strip, including the drag and close bindings\&.
+.TP
 \fIget\fP
 Read the complete script\&.
 .TP
@@ -3081,8 +3111,11 @@ Insert text at a Tk text index\&.
 \fImodified\fP
 Report whether the buffer differs from the saved text\&.
 .TP
+\fImovetab\fP
+Move a script without changing selection and return the new order\&.
+.TP
 \fInew\fP
-Start an empty script after checking for unsaved changes\&.
+Create a blank script tab and return its title\&.
 .TP
 \fInewline\fP
 Insert a newline using the indentation preference\&.
@@ -3095,6 +3128,9 @@ Paste clipboard text\&.
 .TP
 \fIredo\fP
 Redo one edit\&.
+.TP
+\fIrename\fP
+Change the title of a script without a file\&.
 .TP
 \fIreplace\fP
 Replace the selected or next match with literal text\&.
@@ -3123,8 +3159,17 @@ Select the entire document\&.
 \fIselection\fP
 Read the selection\&.
 .TP
+\fIselecttab\fP
+Select a script and return its title\&.
+.TP
 \fIset\fP
 Replace the document text as an undoable edit\&.
+.TP
+\fItabs\fP
+List script titles in display order\&.
+.TP
+\fItabscroll\fP
+Scroll the script tab strip by one viewport and return the pixel offset\&.
 .TP
 \fIundo\fP
 Undo one edit\&.
@@ -3155,12 +3200,39 @@ defaults\&.
 An empty string\&.
 .PP
 .RS -4n
+\fBeditor close\fR (::commandReference::public)
+.RE
+.PP
+Close one script, returning false if cancelled\&.
+.RS 4n
+\fBeditor close\fP \fI?tab?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Script title, defaulting to the selected script\&.
+.RE
+.PP
+.RS -4n
 \fBeditor copy\fR (::commandReference::public)
 .RE
 .PP
 Copy the selection\&.
 .RS 4n
 \fBeditor copy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor current\fR (::commandReference::public)
+.RE
+.PP
+Return the selected script title\&.
+.RS 4n
+\fBeditor current\fP
 .br
 .RE
 .PP
@@ -3192,6 +3264,23 @@ Delete a range, selection or character at the cursor\&.
 .RS 4n
 \fBeditor delete\fP \fI?index? ?last?\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBeditor editname\fR (::commandReference::public)
+.RE
+.PP
+Begin the same inline edit as a double-click on a scratch tab\&.
+.RS 4n
+\fBeditor editname\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Visible script title\&.
 .RE
 .PP
 .RS -4n
@@ -3245,6 +3334,32 @@ Find the previous occurrence\&.
 .RE
 .PP
 .RS -4n
+\fBeditor gesture\fR (::commandReference::public)
+.RE
+.PP
+Invoke the visible editor tab strip, including the drag and close bindings\&.
+.RS 4n
+\fBeditor gesture\fP \fIaction ?tab? ?target? ?-side side?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+action
+Add, select, move, rename or close\&.
+.TP
+tab
+Script title for all actions except add\&.
+.TP
+target
+Destination title for move\&.
+.TP
+-side side
+Drop before or after the destination\&.
+.RE
+.PP
+.RS -4n
 \fBeditor get\fR (::commandReference::public)
 .RE
 .PP
@@ -3295,10 +3410,33 @@ Report whether the buffer differs from the saved text\&.
 .RE
 .PP
 .RS -4n
+\fBeditor movetab\fR (::commandReference::public)
+.RE
+.PP
+Move a script without changing selection and return the new order\&.
+.RS 4n
+\fBeditor movetab\fP \fItab target ?-side side?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Script title\&.
+.TP
+target
+Reference script title\&.
+.TP
+-side side
+Place before or after the target\&.
+.RE
+.PP
+.RS -4n
 \fBeditor new\fR (::commandReference::public)
 .RE
 .PP
-Start an empty script after checking for unsaved changes\&.
+Create a blank script tab and return its title\&.
 .RS 4n
 \fBeditor new\fP
 .br
@@ -3342,6 +3480,26 @@ Redo one edit\&.
 .RS 4n
 \fBeditor redo\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBeditor rename\fR (::commandReference::public)
+.RE
+.PP
+Change the title of a script without a file\&.
+.RS 4n
+\fBeditor rename\fP \fItab name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Current script title\&.
+.TP
+name
+New unique nonblank title\&.
 .RE
 .PP
 .RS -4n
@@ -3435,6 +3593,23 @@ Read the selection\&.
 .RE
 .PP
 .RS -4n
+\fBeditor selecttab\fR (::commandReference::public)
+.RE
+.PP
+Select a script and return its title\&.
+.RS 4n
+\fBeditor selecttab\fP \fItab\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tab
+Script title\&.
+.RE
+.PP
+.RS -4n
 \fBeditor set\fR (::commandReference::public)
 .RE
 .PP
@@ -3442,6 +3617,33 @@ Replace the document text as an undoable edit\&.
 .RS 4n
 \fBeditor set\fP \fItext\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBeditor tabs\fR (::commandReference::public)
+.RE
+.PP
+List script titles in display order\&.
+.RS 4n
+\fBeditor tabs\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBeditor tabscroll\fR (::commandReference::public)
+.RE
+.PP
+Scroll the script tab strip by one viewport and return the pixel offset\&.
+.RS 4n
+\fBeditor tabscroll\fP \fIdirection\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+direction
+Scroll left or right without changing selection\&.
 .RE
 .PP
 .RS -4n
@@ -5990,7 +6192,7 @@ Read or request the main window geometry without changing startup preferences\&.
 Query or reveal a fixed Inspector page without replacing the inspected object\&.
 .TP
 \fInamedraft\fP
-Read or replace the active source, calculated trace, tab or plot name without submitting it\&.
+Read or replace the active source, calculated trace, script tab, plot tab or plot name without submitting it\&.
 .TP
 \fInameedit\fP
 Inspect the inline name editor without moving focus\&.
@@ -6345,7 +6547,7 @@ The selected page name, even when the pane is hidden\&.
 \fBsession namedraft\fR (::commandReference::public)
 .RE
 .PP
-Read or replace the active source, calculated trace, tab or plot name without submitting it\&.
+Read or replace the active source, calculated trace, script tab, plot tab or plot name without submitting it\&.
 .RS 4n
 \fBsession namedraft\fP \fI?name?\fP
 .br
@@ -6375,7 +6577,7 @@ Inspect the inline name editor without moving focus\&.
 \fBReturn value\fR
 .PP
 A dictionary with kind, target and draft, or empty when idle\&.
-The target is a source name, calculated trace path, tab title or plot title\&.
+The target is a source name, calculated trace path, script tab, plot tab or plot title\&.
 .PP
 .RS -4n
 \fBsession properties\fR (::commandReference::public)
