@@ -1597,7 +1597,7 @@ can prefer a consistently absent separator when a quoted field contains a comma.
 <pre class="literal-block"><strong>DATASOURCEOBJ DetectCsvDelimiter</strong> <em>channel</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">channel</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">channel</span></code></dt><dd><p>Seekable CSV input channel positioned at the beginning of the file.</p>
 </dd>
 </dl>
 </section>
@@ -2108,7 +2108,7 @@ are not rolled back. Supplying a vector already assigned to any existing <code c
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublishimpl"><span class="std std-ref">PublishImpl</span></a></dt><dd><p>Transfers an existing vector into a new trace owned by the calculation source.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublishvector"><span class="std std-ref">PublishVector</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublishvector"><span class="std std-ref">PublishVector</span></a></dt><dd><p>Transfer a vector to a new result trace and register it with the calculation source.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3areleaseasync"><span class="std std-ref">ReleaseAsync</span></a></dt><dd><p>Cancels the pending resume timer and releases every acquired source borrow.</p>
 </dd>
@@ -2118,11 +2118,11 @@ are not rolled back. Supplying a vector already assigned to any existing <code c
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3areset"><span class="std std-ref">reset</span></a></dt><dd><p>Replaces the scripting environment while retaining attachments, configuration and published results.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresolveaxis"><span class="std std-ref">ResolveAxis</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresolveaxis"><span class="std std-ref">ResolveAxis</span></a></dt><dd><p>Resolve an explicit axis reference relative to the calculation source or a named attachment.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresolvetrace"><span class="std std-ref">ResolveTrace</span></a></dt><dd><p>Resolves the same literal path as trace, without reading samples.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresultaxis"><span class="std std-ref">ResultAxis</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresultaxis"><span class="std std-ref">ResultAxis</span></a></dt><dd><p>Choose an explicit axis, a default for a calculation without input axes, or a single shared input axis.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresumeasync"><span class="std std-ref">ResumeAsync</span></a></dt><dd><p>Starts or resumes one coroutine interval from a scheduled event-loop callback.</p>
 </dd>
@@ -2130,7 +2130,7 @@ are not rolled back. Supplying a vector already assigned to any existing <code c
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atrace"><span class="std std-ref">trace</span></a></dt><dd><p>Resolves an attached waveform and returns its vector.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atraceimpl"><span class="std std-ref">TraceImpl</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atraceimpl"><span class="std std-ref">TraceImpl</span></a></dt><dd><p>Read a trace vector and remember the contributing trace and axis during derivation.</p>
 </dd>
 </dl>
 <p class="rubric">Properties</p>
@@ -2587,18 +2587,23 @@ the original name and mapping.</p>
 </section>
 <section id="publishvector">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3apublishvector"></span><span id="index-115"></span><span id="index-114"></span><h4><code class="docutils literal notranslate"><span class="pre">PublishVector</span></code><a class="headerlink" href="#publishvector" title="Link to this heading"></a></h4>
+<p>Transfer a vector to a new result trace and register it with the calculation source.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ PublishVector</strong> <em>arguments vector inputs ?projection?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">arguments</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">arguments</span></code></dt><dd><p>Publication options including the result name and physical type.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">vector</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">vector</span></code></dt><dd><p>RBC vector command to transfer without copying samples.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">inputs</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">inputs</span></code></dt><dd><p>Input traces and axis candidates, optionally including a resolved projection axis.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">projection</span></code></dt><dd><p>Not documented. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">projection</span></code></dt><dd><p>Optional projection metadata for the new trace. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
+<p class="rubric">Description</p>
+<p>Restore the original vector name and variable mapping if registration fails after the move.</p>
+<p class="rubric">Return value</p>
+<p>The registered Trace object.</p>
 </section>
 <section id="releaseasync">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3areleaseasync"></span><span id="index-117"></span><span id="index-116"></span><h4><code class="docutils literal notranslate"><span class="pre">ReleaseAsync</span></code><a class="headerlink" href="#releaseasync" title="Link to this heading"></a></h4>
@@ -2651,31 +2656,43 @@ after callbacks and resources created outside the script namespace are not track
 </section>
 <section id="resolveaxis">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresolveaxis"></span><span id="index-125"></span><span id="index-124"></span><h4><code class="docutils literal notranslate"><span class="pre">ResolveAxis</span></code><a class="headerlink" href="#resolveaxis" title="Link to this heading"></a></h4>
+<p>Resolve an explicit axis reference relative to the calculation source or a named attachment.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ResolveAxis</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Empty list, local result name, or source alias followed by an optional plot and trace name.</p>
 </dd>
 </dl>
+<p class="rubric">Return value</p>
+<p>The axis Trace object or an empty string for an explicitly omitted axis.</p>
 </section>
 <section id="resolvetrace">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresolvetrace"></span><span id="index-127"></span><span id="index-126"></span><h4><code class="docutils literal notranslate"><span class="pre">ResolveTrace</span></code><a class="headerlink" href="#resolvetrace" title="Link to this heading"></a></h4>
 <p>Resolves the same literal path as trace, without reading samples.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ResolveTrace</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Source alias, optional RAW plot name and local trace name.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The matching Trace object.</p>
 </section>
 <section id="resultaxis">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresultaxis"></span><span id="index-129"></span><span id="index-128"></span><h4><code class="docutils literal notranslate"><span class="pre">ResultAxis</span></code><a class="headerlink" href="#resultaxis" title="Link to this heading"></a></h4>
+<p>Choose an explicit axis, a default for a calculation without input axes, or a single shared input axis.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ ResultAxis</strong> <em>arguments vector inputs</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">arguments</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">arguments</span></code></dt><dd><p>Parsed calculation or publication options.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">vector</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">vector</span></code></dt><dd><p>Result vector used to check the length of an inferred axis.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">inputs</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">inputs</span></code></dt><dd><p>Dictionary mapping input axis creation IDs to their Trace objects.</p>
 </dd>
 </dl>
+<p class="rubric">Return value</p>
+<p>The axis Trace object, or an empty string if inference is ambiguous or the lengths differ.</p>
 </section>
 <section id="resumeasync">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3aresumeasync"></span><span id="index-131"></span><span id="index-130"></span><h4><code class="docutils literal notranslate"><span class="pre">ResumeAsync</span></code><a class="headerlink" href="#resumeasync" title="Link to this heading"></a></h4>
@@ -2732,8 +2749,15 @@ RAW loading. Names are separate literal arguments.</p>
 </section>
 <section id="traceimpl">
 <span id="r-symbolqz3a3aspicetracesurfer3a3aevaluator3a3atraceimpl"></span><span id="index-137"></span><span id="index-136"></span><h4><code class="docutils literal notranslate"><span class="pre">TraceImpl</span></code><a class="headerlink" href="#traceimpl" title="Link to this heading"></a></h4>
+<p>Read a trace vector and remember the contributing trace and axis during derivation.</p>
 <pre class="literal-block"><strong>EVALUATOROBJ TraceImpl</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Source alias, optional RAW plot name and local trace name.</p>
+</dd>
+</dl>
+<p class="rubric">Return value</p>
+<p>The RBC vector command, loading samples if necessary.</p>
 </section>
 </section>
 <section id="rawplot">

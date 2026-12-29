@@ -788,7 +788,7 @@ can prefer a consistently absent separator when a quoted field contains a comma\
 .RS 4n
 .TP
 channel
-Not documented\&.
+Seekable CSV input channel positioned at the beginning of the file\&.
 .RE
 .PP
 .RS -4n
@@ -1568,7 +1568,7 @@ PublishImpl
 Transfers an existing vector into a new trace owned by the calculation source\&.
 .TP
 PublishVector
-Not documented\&.
+Transfer a vector to a new result trace and register it with the calculation source\&.
 .TP
 ReleaseAsync
 Cancels the pending resume timer and releases every acquired source borrow\&.
@@ -1583,13 +1583,13 @@ reset
 Replaces the scripting environment while retaining attachments, configuration and published results\&.
 .TP
 ResolveAxis
-Not documented\&.
+Resolve an explicit axis reference relative to the calculation source or a named attachment\&.
 .TP
 ResolveTrace
 Resolves the same literal path as trace, without reading samples\&.
 .TP
 ResultAxis
-Not documented\&.
+Choose an explicit axis, a default for a calculation without input axes, or a single shared input axis\&.
 .TP
 ResumeAsync
 Starts or resumes one coroutine interval from a scheduled event-loop callback\&.
@@ -1601,7 +1601,7 @@ Runs one predefined operation with checkpoints only at outermost command boundar
 Resolves an attached waveform and returns its vector\&.
 .TP
 TraceImpl
-Not documented\&.
+Read a trace vector and remember the contributing trace and axis during derivation\&.
 .RE
 .PP
 \fBProperties\fR
@@ -2369,6 +2369,8 @@ The newly registered Trace object command\&.
 .RS -4n
 \fBPublishVector\fR (::spicetracesurfer::Evaluator)
 .RE
+.PP
+Transfer a vector to a new result trace and register it with the calculation source\&.
 .RS 4n
 \fBEVALUATOROBJ PublishVector\fP \fIarguments vector inputs ?projection?\fP
 .br
@@ -2378,17 +2380,25 @@ The newly registered Trace object command\&.
 .RS 4n
 .TP
 arguments
-Not documented\&.
+Publication options including the result name and physical type\&.
 .TP
 vector
-Not documented\&.
+RBC vector command to transfer without copying samples\&.
 .TP
 inputs
-Not documented\&.
+Input traces and axis candidates, optionally including a resolved projection axis\&.
 .TP
 projection
-Not documented\&. Optional, default ""\&.
+Optional projection metadata for the new trace\&. Optional, default ""\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+Restore the original vector name and variable mapping if registration fails after the move\&.
+.PP
+\fBReturn value\fR
+.PP
+The registered Trace object\&.
 .PP
 .RS -4n
 \fBReleaseAsync\fR (::spicetracesurfer::Evaluator)
@@ -2481,6 +2491,8 @@ This Evaluator object\&. Reset is rejected while evaluating or already resetting
 .RS -4n
 \fBResolveAxis\fR (::spicetracesurfer::Evaluator)
 .RE
+.PP
+Resolve an explicit axis reference relative to the calculation source or a named attachment\&.
 .RS 4n
 \fBEVALUATOROBJ ResolveAxis\fP \fIpath\fP
 .br
@@ -2490,8 +2502,12 @@ This Evaluator object\&. Reset is rejected while evaluating or already resetting
 .RS 4n
 .TP
 path
-Not documented\&.
+Empty list, local result name, or source alias followed by an optional plot and trace name\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The axis Trace object or an empty string for an explicitly omitted axis\&.
 .PP
 .RS -4n
 \fBResolveTrace\fR (::spicetracesurfer::Evaluator)
@@ -2505,11 +2521,20 @@ Resolves the same literal path as trace, without reading samples\&.
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+args
+Source alias, optional RAW plot name and local trace name\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The matching Trace object\&.
 .PP
 .RS -4n
 \fBResultAxis\fR (::spicetracesurfer::Evaluator)
 .RE
+.PP
+Choose an explicit axis, a default for a calculation without input axes, or a single shared input axis\&.
 .RS 4n
 \fBEVALUATOROBJ ResultAxis\fP \fIarguments vector inputs\fP
 .br
@@ -2519,14 +2544,18 @@ Resolves the same literal path as trace, without reading samples\&.
 .RS 4n
 .TP
 arguments
-Not documented\&.
+Parsed calculation or publication options\&.
 .TP
 vector
-Not documented\&.
+Result vector used to check the length of an inferred axis\&.
 .TP
 inputs
-Not documented\&.
+Dictionary mapping input axis creation IDs to their Trace objects\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The axis Trace object, or an empty string if inference is ambiguous or the lengths differ\&.
 .PP
 .RS -4n
 \fBResumeAsync\fR (::spicetracesurfer::Evaluator)
@@ -2621,6 +2650,8 @@ The resolved RBC vector command name\&.
 .RS -4n
 \fBTraceImpl\fR (::spicetracesurfer::Evaluator)
 .RE
+.PP
+Read a trace vector and remember the contributing trace and axis during derivation\&.
 .RS 4n
 \fBEVALUATOROBJ TraceImpl\fP \fI?args?\fP
 .br
@@ -2628,7 +2659,14 @@ The resolved RBC vector command name\&.
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+args
+Source alias, optional RAW plot name and local trace name\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The RBC vector command, loading samples if necessary\&.
 .PP
 .RS -4n
 \fBRawPlot\fR (::spicetracesurfer)

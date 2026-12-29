@@ -1,5 +1,17 @@
 # Global preferences are data outside the package, including when running from a mounted ZIP.
 oo::class create ::spicetracesurfer::gui::SettingsStore {
+    classmethod _ruffClassHook {} {
+        # Supply the class overview for Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Resolve the user preferences file from platform settings or a session override. The class
+                reads and writes preference dictionaries as data. The session validates their values and
+                decides when to save them, including when running from a standalone executable.
+            }
+        }
+    }
     self method directory {os environment home} {
         # Resolve a per-user directory without touching the filesystem.
         #  os - Tcl platform OS name.

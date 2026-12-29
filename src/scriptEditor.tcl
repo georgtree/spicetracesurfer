@@ -1,13 +1,71 @@
+# The editing shortcuts, find navigation and grouped undo operations draw on
+# Alex Plotnikov's apave project (https://github.com/aplsimple/pave, MIT).
+# See setTextBinds in apavebase.tcl, findInText in apavedialog.tcl and
+# undoIn/undoOut in obbit.tcl. The editor uses Tk directly.
+#
 # Keep the bundled lexer private. No Tk commands run when loading the data model.
 source [file join [file dirname [info script]] hl_tcl hl_tcl.tcl]
 
 oo::class create ::spicetracesurfer::gui::ScriptEditor {
-    # A single Tcl document. The host supplies execution and owns session recording.
+    classmethod _ruffClassHook {} {
+        # Supply the class overview for Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                A single Tcl document with File, Edit and Evaluate menus, a search bar and a line-number gutter.
+                Create the widget with `ScriptEditor .editor` and pack its frame. Supply a host command prefix
+                as the second argument to route gestures through the application's command interface. Without
+                a host, editing remains local and the Evaluate menu is disabled. The host selects the execution
+                context and handles recording. Hiding the frame retains its buffer, undo history and selection.
+                The bundled hl_tcl lexer colours the document using the current TkCon palette.
+            }
+        }
+    }
+    initialize {
+        # Each section lists the label, displayed shortcut, Tk binding and public action.
+        variable MenuSections
+        const MenuSections {
+            File {
+                New Ctrl+N Control-n new
+                Open... Ctrl+O Control-o open
+                Save Ctrl+S Control-s save
+                {Save As...} Ctrl+Shift+S Control-Shift-S saveas
+            }
+            Edit {
+                Undo Ctrl+Z Control-z undo
+                Redo Ctrl+Y Control-y redo
+                - {} {} {}
+                Cut Ctrl+X Control-x cut
+                Copy Ctrl+C Control-c copy
+                Paste Ctrl+V Control-v paste
+                Delete Delete Delete delete
+                {Select all} Ctrl+A Control-a selectall
+                - {} {} {}
+                Find... Ctrl+F Control-f {search find}
+                {Find next} F3 F3 findnext
+                {Find previous} Shift+F3 Shift-F3 findprevious
+                Replace... Ctrl+H Control-h {search replace}
+                {Go to line...} Ctrl+G Control-g {search goto}
+            }
+            Evaluate {
+                {Evaluate script in application} F5 F5 {evaluate app}
+                {Evaluate script in evaluator} Shift+F5 Shift-F5 {evaluate evaluator}
+                - {} {} {}
+                {Evaluate selection in application} Ctrl+Enter Control-Return {evaluate app -selection}
+                {Evaluate selection in evaluator} Ctrl+Shift+Enter Control-Shift-Return {evaluate evaluator -selection}
+            }
+        }
+    }
     variable Path T Host File Saved Eol Bom Font Options Status Pending LineJob Pattern Replacement MatchCase Regexp\
             Wrap Message SearchMode Busy LastMatch GoLine
 
     self method unknown {w args} {
-        # Follow the other pane widgets' dot-path constructor convention.
+        # Construct the editor at a Tk pathname or forward an unrecognised class operation.
+        #  w - Widget pathname or class operation.
+        #  args - Optional host callback or remaining class arguments.
+        #
+        # Returns: The editor pathname or delegated result.
         if {[string match .* $w]} {
             [self] new $w {*}$args
             return $w
@@ -15,8 +73,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         next $w {*}$args
     }
     constructor {path {host {}}} {
-        # path - New content frame.
-        # host - Optional command prefix accepting an editor operation and public arguments.
+        # Create an empty document, install the editor bindings and initialise its search and menu controls.
+        #  path - Pathname of the new frame.
+        #  host - Optional command prefix receiving an editor operation followed by its public arguments.
         set Path [ttk::frame $path]
         set Host $host
         set Pending {}
@@ -76,6 +135,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         bind $path <Destroy> +[list [self] destroy]
     }
     destructor {
+        # Cancel pending display and lexer callbacks and release the frame and its private font.
         foreach id [list $Pending $LineJob] {
             if {$id ne {}} {
                 after cancel $id
@@ -89,49 +149,28 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method subwidget {name} {
         # Return an editor component by name.
+        #  name - One of `text`, `menubar`, `search`, `lines`, `status` or `menu`.
+        #
+        # Returns: Tk pathname of the requested component.
         return [dict get [dict create text $T menubar $Path.bar search $Path.search lines $Path.lines\
                                   status $Path.status menu $Path.menu] $name]
     }
     method Menus {} {
         # Keyboard and menu gestures share one action path.
+        classvariable MenuSections
         set model [menu $Path.menu -tearoff 0]
-        foreach section {File Edit Evaluate} {
+        dict for {section entries} $MenuSections {
             set m [menu $model.m$section -tearoff 0 -postcommand [namespace code [list my States $section]]]
             $model add cascade -label $section -menu $m -underline 0
-        }
-        foreach {section label accel event action} {
-            File New Ctrl+N Control-n new
-            File Open... Ctrl+O Control-o open
-            File Save Ctrl+S Control-s save
-            File {Save As...} Ctrl+Shift+S Control-Shift-S saveas
-            Edit Undo Ctrl+Z Control-z undo
-            Edit Redo Ctrl+Y Control-y redo
-            Edit - {} {} {}
-            Edit Cut Ctrl+X Control-x cut
-            Edit Copy Ctrl+C Control-c copy
-            Edit Paste Ctrl+V Control-v paste
-            Edit Delete Delete Delete delete
-            Edit {Select all} Ctrl+A Control-a selectall
-            Edit - {} {} {}
-            Edit Find... Ctrl+F Control-f {search find}
-            Edit {Find next} F3 F3 findnext
-            Edit {Find previous} Shift+F3 Shift-F3 findprevious
-            Edit Replace... Ctrl+H Control-h {search replace}
-            Edit {Go to line...} Ctrl+G Control-g {search goto}
-            Evaluate {Evaluate script in application} F5 F5 {evaluate app}
-            Evaluate {Evaluate script in evaluator} Shift+F5 Shift-F5 {evaluate evaluator}
-            Evaluate - {} {} {}
-            Evaluate {Evaluate selection in application} Ctrl+Enter Control-Return {evaluate app -selection}
-            Evaluate {Evaluate selection in evaluator} Ctrl+Shift+Enter Control-Shift-Return {evaluate evaluator\
-                                                                                                      -selection}
-        } {
-            if {$label eq {-}} {
-                $model.m$section add separator
-                continue
+            foreach {label accel event action} $entries {
+                if {$label eq {-}} {
+                    $m add separator
+                    continue
+                }
+                set callback [namespace code [list my Dispatch {*}$action]]
+                $m add command -label $label -accelerator $accel -command $callback
+                bind $T <$event> "$callback\nbreak"
             }
-            set callback [namespace code [list my Dispatch {*}$action]]
-            $model.m$section add command -label $label -accelerator $accel -command $callback
-            bind $T <$event> "$callback\nbreak"
         }
         if {$Host eq {}} {
             $model entryconfigure Evaluate -state disabled
@@ -140,11 +179,17 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method States {section} {
         # Update sensitivity just before posting.
+        #  section - Menu heading. Selection, undo and redo availability come from the live text widget.
         set menu $Path.menu.m$section
         set state [expr {[$T tag ranges sel] eq {} ? {disabled} : {normal}}]
         switch $section {
             Evaluate {
-                foreach index {3 4} {$menu entryconfigure $index -state $state}
+                classvariable MenuSections
+                foreach {label accel event action} [dict get $MenuSections $section] {
+                    if {"-selection" in $action} {
+                        $menu entryconfigure $label -state $state
+                    }
+                }
             }
             Edit {
                 foreach label {Cut Copy} {$menu entryconfigure $label -state $state}
@@ -156,17 +201,25 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
     }
     method Popup {x y} {
+        # Show the Edit menu at the requested screen position.
+        #  x - Horizontal root coordinate.
+        #  y - Vertical root coordinate.
         my States Edit
         ::spicetracesurfer::gui::PresentMenu $Path.menu.mEdit $x $y
     }
     method Dispatch {op args} {
         # The application host reports errors through the console.
+        #  op - Editor operation requested by a menu item or keyboard binding.
+        #  args - Arguments forwarded to the host or the standalone editor.
+        #
+        # Returns: The operation result. A standalone editor ignores evaluation requests.
         if {$Host ne {}} {return [{*}$Host $op {*}$args]}
         if {$op eq {evaluate}} {return}
         return [my perform $op {*}$args]
     }
     method style {preferences} {
         # Apply fixed-font defaults and editor-specific overrides without editing the buffer.
+        #  preferences - Session preferences including the editor font, tab width, wrapping and display flags.
         set Options $preferences
         set family [dict getdef $preferences editorFontFamily default]
         set size [dict getdef $preferences editorFontSize 0]
@@ -194,6 +247,8 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method palette {values selection} {
         # Reuse TkCon foreground, background, highlight and selection roles.
+        #  values - TkCon colour pairs, including the background and foreground roles.
+        #  selection - Background for selected text, including when focus leaves the editor.
         array set c $values
         $T configure -background $c(bg) -foreground $c(stdin) -insertbackground $c(cursor)\
                 -selectbackground $selection -inactiveselectbackground $selection -selectforeground white
@@ -210,10 +265,17 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         my Queue
     }
     method Scroll {a b} {
+        # Synchronise the vertical scrollbar and schedule a gutter refresh.
+        #  a - First visible fraction reported by the text widget.
+        #  b - Fraction just past the visible range.
         $Path.y set $a $b
         my Queue
     }
     method Changed {} {
+        # Consume the Tk modification notification and invalidate stale search and error markers.
+        #
+        # The Tk flag is cleared to receive the next change. [modified] compares the buffer with the
+        # saved document independently, so undoing an edit can also clear the unsaved indicator.
         if {[$T edit modified]} {
             $T edit modified 0
             $T tag remove errorLine 1.0 end
@@ -225,6 +287,8 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
     }
     method Queue {{syntax 0}} {
+        # Coalesce display updates and optionally restart syntax highlighting.
+        #  syntax - If true, cancel the previous lexer job and start at the first line when idle.
         if {$Pending eq {}} {
             set Pending [after idle [namespace code {my Refresh}]]
         }
@@ -237,6 +301,8 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method Highlight {line quoted} {
         # Bound work per idle callback and carry multiline string state across chunks.
+        #  line - One-based number of the next logical line.
+        #  quoted - Lexer continuation state returned for the preceding line.
         set LineJob {}
         if {$line == 1} {
             ::spicetracesurfer::gui::syntax::RemoveTags $T 1.0 end
@@ -292,6 +358,8 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
     }
     method Brackets {} {
+        # Mark a matching bracket pair next to the cursor, searching at most 1024 characters.
+        # Nested pairs of the same kind contribute to the depth.
         $T tag remove pair 1.0 end
         set pairs {()[]{}}
         foreach at {insert-1c insert} {
@@ -322,13 +390,20 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method get {} {
         # Exclude the implicit Tk newline, retaining any newline in the document.
+        #
+        # Returns: The complete document text, including any explicit final newline.
         return [$T get 1.0 end-1c]
     }
     method modified {} {
+        # Compare the current text with the most recent open or save point.
+        #
+        # Returns: True for unsaved changes, even while the pane is hidden.
         return [expr {[my get] ne $Saved}]
     }
     method confirm {} {
         # Used before opening, clearing and closing. Cancel leaves the document intact.
+        #
+        # Returns: True if the caller may proceed. Cancelling either dialog returns false.
         if {![my modified]} {
             return 1
         }
@@ -346,6 +421,10 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
     }
     method Load {path} {
+        # Replace the buffer and reset undo history after successfully reading a UTF-8 script.
+        #  path - Source file or an empty string to start a new document.
+        #
+        # Returns: The normalised path, or an empty string for a new document.
         set contents {}
         set eol lf
         set bom {}
@@ -381,6 +460,13 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         return $File
     }
     method Save {path} {
+        # Write to a temporary file in the destination directory and replace the target after closing it.
+        #  path - Destination file, or an empty string to open the Save As dialog.
+        #
+        # Preserve the document's line endings and optional UTF-8 byte order mark. Update the save
+        # point only after the rename succeeds.
+        #
+        # Returns: The normalised path or an empty string if the dialog was cancelled.
         if {$path eq {}} {
             set path [tk_getSaveFile -parent [winfo toplevel $Path] -defaultextension .tcl\
                               -initialfile [file tail $File] -filetypes {{{Tcl scripts} {.tcl}} {{All files} *}}]
@@ -418,6 +504,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         return $path
     }
     method SearchBar {} {
+        # Build the shared find, replace and line navigation controls and leave them hidden.
         set b [ttk::frame $Path.search]
         ttk::entry $b.query -textvariable [namespace which -variable Pattern] -width 8
         ttk::entry $b.value -textvariable [namespace which -variable Replacement] -width 8
@@ -445,6 +532,8 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         grid remove $b
     }
     method ShowSearch {mode} {
+        # Select the controls for the requested search mode and transfer keyboard focus.
+        #  mode - `find`, `replace`, `goto` or `close`. Closing returns focus to the text widget.
         set b $Path.search
         set Message {}
         if {$mode eq {close}} {
@@ -487,6 +576,8 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         my Queue
     }
     method Search {op} {
+        # Submit the current search bar values or navigate to the requested line.
+        #  op - `findnext`, `findprevious`, `replace` or `replaceall`.
         if {$SearchMode eq {goto}} {
             my Dispatch goto $GoLine
             return
@@ -511,6 +602,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         my Dispatch $op {*}$args
     }
     method Matches {} {
+        # Collect matches using the current pattern, case and regular expression settings.
+        #
+        # Returns: Ordered pairs of start and exclusive end indices. An empty pattern produces no ranges.
         if {$Pattern eq {}} {
             return
         }
@@ -531,6 +625,12 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         return $ranges
     }
     method Find {op} {
+        # Navigate between matches or apply a literal replacement.
+        #  op - `find`, `findnext`, `findprevious`, `replace` or `replaceall`.
+        #
+        # Replace All works from the last match towards the first and groups the changes for undo.
+        #
+        # Returns: The affected index, an empty string when no match was found, or the count for Replace All.
         set ranges [my Matches]
         set Message {}
         my Queue
@@ -591,6 +691,9 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         return $first
     }
     method Indent {op} {
+        # Insert a newline or adjust indentation using the configured tab width.
+        #  op - `newline` copies leading whitespace when enabled. `indent` and `unindent` adjust
+        #         selected lines as one undoable change.
         set width [dict get $Options editorTabWidth]
         set pad [string repeat { } $width]
         if {$op eq {newline}} {
@@ -636,6 +739,13 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method run {prefix target selection} {
         # Evaluate the live buffer through a host-supplied execution prefix.
+        #  prefix - Command prefix accepting the target and script text.
+        #  target - `app` or `evaluator`.
+        #  selection - Run only the selection when true. An empty selection then raises an error.
+        #
+        # Reject nested execution and mark a reported script line relative to the evaluated range.
+        #
+        # Returns: The script result. Tcl errors propagate with their original return options.
         if {$Busy} {
             return -code error {Cannot nest editor evaluations}
         }
@@ -677,6 +787,10 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
     }
     method perform {op args} {
         # Apply an editor operation. Public commands validate arguments before dispatch.
+        #  op - Local document, clipboard, navigation, search or editing operation.
+        #  args - Parsed arguments for the requested operation. Use [run] for evaluation.
+        #
+        # Returns: The requested value or the result of the edit.
         my Queue
         switch -- $op {
             new -

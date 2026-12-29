@@ -653,6 +653,7 @@ oo::configurable create ::spicetracesurfer::DataSource {
     method DetectCsvDelimiter {channel} {
         # Only offer separators that actually split the first records. Otherwise sniff
         # can prefer a consistently absent separator when a quoted field contains a comma.
+        #  channel - Seekable CSV input channel positioned at the beginning of the file.
         set candidates {}
         foreach char [list , {;} : "\t"] {
             set failed [catch {tclcsv::csv_read -delimiter $char -nrows 2 $channel} rows]
@@ -2469,6 +2470,10 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         return [my RunCommand trace $args]
     }
     method TraceImpl {args} {
+        # Read a trace vector and remember the contributing trace and axis during derivation.
+        #  args - Source alias, optional RAW plot name and local trace name.
+        #
+        # Returns: The RBC vector command, loading samples if necessary.
         set object [my ResolveTrace {*}$args]
         set vector [$object getVector]
         if {[info exists DeriveInputs]} {
@@ -2482,6 +2487,9 @@ oo::configurable create ::spicetracesurfer::Evaluator {
     }
     method ResolveTrace {args} {
         # Resolves the same literal path as trace, without reading samples.
+        #  args - Source alias, optional RAW plot name and local trace name.
+        #
+        # Returns: The matching Trace object.
         set arguments [argparse -inline {
             alias
             {plotname -optional}
@@ -2500,6 +2508,10 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         return $object
     }
     method ResolveAxis {path} {
+        # Resolve an explicit axis reference relative to the calculation source or a named attachment.
+        #  path - Empty list, local result name, or source alias followed by an optional plot and trace name.
+        #
+        # Returns: The axis Trace object or an empty string for an explicitly omitted axis.
         switch [llength $path] {
             0 {
                 return {}
@@ -2517,6 +2529,12 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         }
     }
     method ResultAxis {arguments vector inputs} {
+        # Choose an explicit axis, a default for a calculation without input axes, or a single shared input axis.
+        #  arguments - Parsed calculation or publication options.
+        #  vector - Result vector used to check the length of an inferred axis.
+        #  inputs - Dictionary mapping input axis creation IDs to their Trace objects.
+        #
+        # Returns: The axis Trace object, or an empty string if inference is ambiguous or the lengths differ.
         if {[dict exists $arguments axis]} {
             return [my ResolveAxis [dict get $arguments axis]]
         }
@@ -2874,6 +2892,15 @@ oo::configurable create ::spicetracesurfer::Evaluator {
         return [my PublishVector $arguments $vector {}]
     }
     method PublishVector {arguments vector inputs {projection {}}} {
+        # Transfer a vector to a new result trace and register it with the calculation source.
+        #  arguments - Publication options including the result name and physical type.
+        #  vector - RBC vector command to transfer without copying samples.
+        #  inputs - Input traces and axis candidates, optionally including a resolved projection axis.
+        #  projection - Optional projection metadata for the new trace.
+        #
+        # Restore the original vector name and variable mapping if registration fails after the move.
+        #
+        # Returns: The registered Trace object.
         if {[dict exists $inputs resolvedAxis]} {
             # A projection may deliberately have no X coordinate, even with -defaultaxis set.
             set axis [dict get $inputs resolvedAxis]

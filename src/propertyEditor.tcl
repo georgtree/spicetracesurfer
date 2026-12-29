@@ -1,4 +1,16 @@
 oo::class create ::spicetracesurfer::gui::PropertyEditor {
+    classmethod _ruffClassHook {} {
+        # Supply the class overview for Ruff.
+        #
+        # Returns: Class documentation dictionary.
+        return {
+            preamble {
+                Display a two-column property sheet in the Inspector. The caller supplies the rows and
+                callbacks that apply or reset a value. The widget owns the current draft, selection and
+                column widths. Use [display] to change the inspected object and [cancel] to discard a draft.
+            }
+        }
+    }
     variable Frame Table Cells Rows Apply Reset Key Index Viewport NaturalWidth Initial ChoiceKeys ExplicitChoice
     variable ColumnDrag ManualWidths
     self method unknown {w args} {
@@ -93,6 +105,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         bind $w <Destroy> [list [self] destroy]
     }
     destructor {
+        # Remove the destruction binding before releasing the property sheet frame.
         if {[info exists Frame] && [winfo exists $Frame]} {
             bind $Frame <Destroy> {}
             destroy $Frame

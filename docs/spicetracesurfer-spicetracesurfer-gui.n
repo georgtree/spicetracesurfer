@@ -1164,7 +1164,8 @@ this mechanism\&.
 Load guiClasses\&.tcl to register the GUI without starting Tk\&. It contains shared helpers and
 sources each megawidget from its own file, named after the class with a lowercase first letter\&.
 For example, \fIDataPanel\fP lives in dataPanel\&.tcl and \fIPlotWindow\fP in plotWindow\&.tcl\&.
-The \fISession\fP controller and \fIPlotPreferences\fP mixin follow the same convention\&.
+The \fISession\fP controller lives in session\&.tcl\&. \fIPlotPreferences\fP is a shared mixin defined
+here in guiClasses\&.tcl before either plot widget is loaded\&.
 All application ensembles, including editor, are registered in guiCommands\&.tcl\&.
 .SS "OWNERSHIP AND IDENTITY"
 .PP
@@ -7189,28 +7190,28 @@ Translate a rejected inline edit into the boolean expected by splitlayout\&.
 .RS 4n
 .TP
 -angleunits
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Default units for polar angle input and closest results\&. Choose radians or degrees\&.
 .TP
 -cdataformat
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Smith complex input quantity, gamma, impedance or admittance\&.
 .TP
 -datacoordinates
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Default interpretation of real pairs on Polar plots, cartesian or polar\&.
 .TP
 -followtrace
 Readable, writable\&. Select the docked destination tab and focus the plot unless the host requests that keyboard focus stay in the current pane\&.
 .TP
 -legendposition
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Global legend margin or inside anchor for polar and Smith charts\&.
 .TP
 -legendrows
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Rows in the top or bottom margin\&. Zero requests automatic layout\&.
 .TP
 -opaqueresize
 Readable, writable\&. Forward live resizing to the nested splitlayout\&.
 .TP
 -plotgrid
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Use default, on or off for graph grid visibility\&.
 .TP
 -polarlegendposition
 Readable, writable\&. Polar legend margin or inside anchor\&. Defaults to top\&.
@@ -7219,13 +7220,13 @@ Readable, writable\&. Polar legend margin or inside anchor\&. Defaults to top\&.
 Readable, writable\&. Requested top or bottom rows for polar plots\&.
 .TP
 -renderer
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Screen renderer for all plot types\&. The default restores the renderer and antialiasing selected at graph creation\&. Use native or a supported Cairo preset for an explicit choice\&.
 .TP
 -showplotlegend
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Control the visibility of shared and local legends\&.
 .TP
 -showplottitles
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Display the pane title inside each following graph\&.
 .TP
 -showstructure
 Readable, writable\&. Forward structure display to the nested layout\&.
@@ -7237,7 +7238,7 @@ Readable, writable\&. Default angle units for Smith input and closest results, r
 Readable, writable\&. Default real Gamma pair coordinates for Smith charts, cartesian or polar\&.
 .TP
 -smithgrid
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Smith grid family, impedance, admittance or both\&.
 .TP
 -smithlegendposition
 Readable, writable\&. Smith legend margin or inside anchor\&. Defaults to top\&.
@@ -7249,22 +7250,22 @@ Readable, writable\&. Requested top or bottom rows for Smith charts\&.
 Readable, writable\&. Enable the nested layout tooltips\&.
 .TP
 -tracelabelformat
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Choose short, plot or full for new traces and existing following graphs\&.
 .TP
 -tracklegendmode
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Choose global, perTrack or both for track legends\&.
 .TP
 -tracklegendposition
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Default anchor inside each Cartesian track\&. Initially ne (top right)\&.
 .TP
 -trackresize
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Enable native separator dragging on Cartesian graphs\&. Defaults to true\&.
 .TP
 -trackscroll
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Scroll fixed-height tracks instead of fitting them by weight\&. Defaults to false\&.
 .TP
 -z0
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Smith reference impedance in ohms\&. Must be positive and finite\&.
 .RE
 .PP
 \fBMixins\fR
@@ -8559,13 +8560,13 @@ Return the logical coordinate and waveform vector names for either RBC binding\&
 .RS 4n
 .TP
 -angleunits
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Default units for polar angle input and closest results\&. Choose radians or degrees\&.
 .TP
 -cdataformat
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Smith complex input quantity, gamma, impedance or admittance\&.
 .TP
 -datacoordinates
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Default interpretation of real pairs on Polar plots, cartesian or polar\&.
 .TP
 -destinationscommand
 Readable\&. Read-only command prefix supplying graph destinations\&.
@@ -8574,52 +8575,52 @@ Readable\&. Read-only command prefix supplying graph destinations\&.
 Readable, writable\&. Follow panel defaults\&. Enabling immediately restores current defaults\&.
 .TP
 -legendposition
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Global legend margin or inside anchor for polar and Smith charts\&.
 .TP
 -legendrows
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Rows in the top or bottom margin\&. Zero requests automatic layout\&.
 .TP
 -plotgrid
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Use default, on or off for graph grid visibility\&.
 .TP
 -preferencescommand
 Readable\&. Read-only command prefix supplying the latest defaults\&.
 .TP
 -renderer
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Screen renderer for all plot types\&. The default restores the renderer and antialiasing selected at graph creation\&. Use native or a supported Cairo preset for an explicit choice\&.
 .TP
 -showplotlegend
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Control the visibility of shared and local legends\&.
 .TP
 -showplottitles
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Display the pane title inside each following graph\&.
 .TP
 -smithgrid
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Smith grid family, impedance, admittance or both\&.
 .TP
 -title
 Readable, writable\&. Logical name used when title display is enabled\&. Changing it preserves inheritance\&.
 .TP
 -tracelabelformat
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Choose short, plot or full for new traces and existing following graphs\&.
 .TP
 -tracklegendmode
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Choose global, perTrack or both for track legends\&.
 .TP
 -tracklegendposition
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Default anchor inside each Cartesian track\&. Initially ne (top right)\&.
 .TP
 -trackresize
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Enable native separator dragging on Cartesian graphs\&. Defaults to true\&.
 .TP
 -trackscroll
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Scroll fixed-height tracks instead of fitting them by weight\&. Defaults to false\&.
 .TP
 -type
 Readable\&. Read-only plot type, graph (default), polar or smith\&.
 .TP
 -z0
-Readable, writable\&. Inherited\&.
+Readable, writable\&. Inherited\&. Smith reference impedance in ohms\&. Must be positive and finite\&.
 .RE
 .PP
 \fBMixins\fR
@@ -11576,6 +11577,10 @@ Widget pathname received by the callback\&.
 \fBPropertyEditor\fR (::spicetracesurfer::gui)
 .RE
 .PP
+Display a two-column property sheet in the Inspector\&. The caller supplies the rows and
+callbacks that apply or reset a value\&. The widget owns the current draft, selection and
+column widths\&. Use \fIdisplay\fP to change the inspected object and \fIcancel\fP to discard a draft\&.
+.PP
 \fBMethod summary\fR
 .RS 4n
 .TP
@@ -11698,6 +11703,8 @@ Frame pathname\&.
 .RS -4n
 \fBdestructor\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
+.PP
+Remove the destruction binding before releasing the property sheet frame\&.
 .RS 4n
 \fBPROPERTYEDITOROBJ destroy\fP
 .br
@@ -12195,6 +12202,13 @@ Property key\&.
 \fBScriptEditor\fR (::spicetracesurfer::gui)
 .RE
 .PP
+A single Tcl document with File, Edit and Evaluate menus, a search bar and a line-number gutter\&.
+Create the widget with ScriptEditor \&.editor and pack its frame\&. Supply a host command prefix
+as the second argument to route gestures through the application's command interface\&. Without
+a host, editing remains local and the Evaluate menu is disabled\&. The host selects the execution
+context and handles recording\&. Hiding the frame retains its buffer, undo history and selection\&.
+The bundled hl_tcl lexer colours the document using the current TkCon palette\&.
+.PP
 \fBMethod summary\fR
 .RS 4n
 .TP
@@ -12205,10 +12219,10 @@ destructor
 Destructor for the class\&.
 .TP
 Brackets
-Not documented\&.
+Mark a matching bracket pair next to the cursor, searching at most 1024 characters\&. Nested pairs of the same kind contribute to the depth\&.
 .TP
 Changed
-Not documented\&.
+Consume the Tk modification notification and invalidate stale search and error markers\&.
 .TP
 confirm
 Used before opening, clearing and closing\&. Cancel leaves the document intact\&.
@@ -12217,7 +12231,7 @@ Dispatch
 The application host reports errors through the console\&.
 .TP
 Find
-Not documented\&.
+Navigate between matches or apply a literal replacement\&.
 .TP
 get
 Exclude the implicit Tk newline, retaining any newline in the document\&.
@@ -12226,19 +12240,19 @@ Highlight
 Bound work per idle callback and carry multiline string state across chunks\&.
 .TP
 Indent
-Not documented\&.
+Insert a newline or adjust indentation using the configured tab width\&.
 .TP
 Load
-Not documented\&.
+Replace the buffer and reset undo history after successfully reading a UTF-8 script\&.
 .TP
 Matches
-Not documented\&.
+Collect matches using the current pattern, case and regular expression settings\&.
 .TP
 Menus
 Keyboard and menu gestures share one action path\&.
 .TP
 modified
-Not documented\&.
+Compare the current text with the most recent open or save point\&.
 .TP
 palette
 Reuse TkCon foreground, background, highlight and selection roles\&.
@@ -12247,10 +12261,10 @@ perform
 Apply an editor operation\&. Public commands validate arguments before dispatch\&.
 .TP
 Popup
-Not documented\&.
+Show the Edit menu at the requested screen position\&.
 .TP
 Queue
-Not documented\&.
+Coalesce display updates and optionally restart syntax highlighting\&.
 .TP
 Refresh
 Use actual display line positions so wrapped lines and partial scrolling stay aligned\&.
@@ -12259,19 +12273,19 @@ run
 Evaluate the live buffer through a host-supplied execution prefix\&.
 .TP
 Save
-Not documented\&.
+Write to a temporary file in the destination directory and replace the target after closing it\&.
 .TP
 Scroll
-Not documented\&.
+Synchronise the vertical scrollbar and schedule a gutter refresh\&.
 .TP
 Search
-Not documented\&.
+Submit the current search bar values or navigate to the requested line\&.
 .TP
 SearchBar
-Not documented\&.
+Build the shared find, replace and line navigation controls and leave them hidden\&.
 .TP
 ShowSearch
-Not documented\&.
+Select the controls for the requested search mode and transfer keyboard focus\&.
 .TP
 States
 Update sensitivity just before posting\&.
@@ -12286,6 +12300,8 @@ Return an editor component by name\&.
 .RS -4n
 \fBconstructor\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Create an empty document, install the editor bindings and initialise its search and menu controls\&.
 .RS 4n
 \fBScriptEditor create OBJNAME\fP \fIpath ?host?\fP
 .br
@@ -12297,15 +12313,17 @@ Return an editor component by name\&.
 .RS 4n
 .TP
 path
-New content frame\&.
+Pathname of the new frame\&.
 .TP
 host
-Optional command prefix accepting an editor operation and public arguments\&. Optional, default ""\&.
+Optional command prefix receiving an editor operation followed by its public arguments\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
 \fBdestructor\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Cancel pending display and lexer callbacks and release the frame and its private font\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ destroy\fP
 .br
@@ -12314,6 +12332,9 @@ Optional command prefix accepting an editor operation and public arguments\&. Op
 .RS -4n
 \fBBrackets\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Mark a matching bracket pair next to the cursor, searching at most 1024 characters\&.
+Nested pairs of the same kind contribute to the depth\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Brackets\fP
 .br
@@ -12322,10 +12343,17 @@ Optional command prefix accepting an editor operation and public arguments\&. Op
 .RS -4n
 \fBChanged\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Consume the Tk modification notification and invalidate stale search and error markers\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Changed\fP
 .br
 .RE
+.PP
+\fBDescription\fR
+.PP
+The Tk flag is cleared to receive the next change\&. \fImodified\fP compares the buffer with the
+saved document independently, so undoing an edit can also clear the unsaved indicator\&.
 .PP
 .RS -4n
 \fBconfirm\fR (::spicetracesurfer::gui::ScriptEditor)
@@ -12336,6 +12364,10 @@ Used before opening, clearing and closing\&. Cancel leaves the document intact\&
 \fBSCRIPTEDITOROBJ confirm\fP
 .br
 .RE
+.PP
+\fBReturn value\fR
+.PP
+True if the caller may proceed\&. Cancelling either dialog returns false\&.
 .PP
 .RS -4n
 \fBDispatch\fR (::spicetracesurfer::gui::ScriptEditor)
@@ -12351,12 +12383,21 @@ The application host reports errors through the console\&.
 .RS 4n
 .TP
 op
-Not documented\&.
+Editor operation requested by a menu item or keyboard binding\&.
+.TP
+args
+Arguments forwarded to the host or the standalone editor\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The operation result\&. A standalone editor ignores evaluation requests\&.
 .PP
 .RS -4n
 \fBFind\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Navigate between matches or apply a literal replacement\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Find\fP \fIop\fP
 .br
@@ -12366,8 +12407,16 @@ Not documented\&.
 .RS 4n
 .TP
 op
-Not documented\&.
+find, findnext, findprevious, replace or replaceall\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+Replace All works from the last match towards the first and groups the changes for undo\&.
+.PP
+\fBReturn value\fR
+.PP
+The affected index, an empty string when no match was found, or the count for Replace All\&.
 .PP
 .RS -4n
 \fBget\fR (::spicetracesurfer::gui::ScriptEditor)
@@ -12378,6 +12427,10 @@ Exclude the implicit Tk newline, retaining any newline in the document\&.
 \fBSCRIPTEDITOROBJ get\fP
 .br
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The complete document text, including any explicit final newline\&.
 .PP
 .RS -4n
 \fBHighlight\fR (::spicetracesurfer::gui::ScriptEditor)
@@ -12393,15 +12446,17 @@ Bound work per idle callback and carry multiline string state across chunks\&.
 .RS 4n
 .TP
 line
-Not documented\&.
+One-based number of the next logical line\&.
 .TP
 quoted
-Not documented\&.
+Lexer continuation state returned for the preceding line\&.
 .RE
 .PP
 .RS -4n
 \fBIndent\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Insert a newline or adjust indentation using the configured tab width\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Indent\fP \fIop\fP
 .br
@@ -12411,12 +12466,14 @@ Not documented\&.
 .RS 4n
 .TP
 op
-Not documented\&.
+newline copies leading whitespace when enabled\&. indent and unindent adjust selected lines as one undoable change\&.
 .RE
 .PP
 .RS -4n
 \fBLoad\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Replace the buffer and reset undo history after successfully reading a UTF-8 script\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Load\fP \fIpath\fP
 .br
@@ -12426,16 +12483,26 @@ Not documented\&.
 .RS 4n
 .TP
 path
-Not documented\&.
+Source file or an empty string to start a new document\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The normalised path, or an empty string for a new document\&.
 .PP
 .RS -4n
 \fBMatches\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Collect matches using the current pattern, case and regular expression settings\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Matches\fP
 .br
 .RE
+.PP
+\fBReturn value\fR
+.PP
+Ordered pairs of start and exclusive end indices\&. An empty pattern produces no ranges\&.
 .PP
 .RS -4n
 \fBMenus\fR (::spicetracesurfer::gui::ScriptEditor)
@@ -12450,10 +12517,16 @@ Keyboard and menu gestures share one action path\&.
 .RS -4n
 \fBmodified\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Compare the current text with the most recent open or save point\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ modified\fP
 .br
 .RE
+.PP
+\fBReturn value\fR
+.PP
+True for unsaved changes, even while the pane is hidden\&.
 .PP
 .RS -4n
 \fBpalette\fR (::spicetracesurfer::gui::ScriptEditor)
@@ -12469,10 +12542,10 @@ Reuse TkCon foreground, background, highlight and selection roles\&.
 .RS 4n
 .TP
 values
-Not documented\&.
+TkCon colour pairs, including the background and foreground roles\&.
 .TP
 selection
-Not documented\&.
+Background for selected text, including when focus leaves the editor\&.
 .RE
 .PP
 .RS -4n
@@ -12489,12 +12562,21 @@ Apply an editor operation\&. Public commands validate arguments before dispatch\
 .RS 4n
 .TP
 op
-Not documented\&.
+Local document, clipboard, navigation, search or editing operation\&.
+.TP
+args
+Parsed arguments for the requested operation\&. Use \fIrun\fP for evaluation\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The requested value or the result of the edit\&.
 .PP
 .RS -4n
 \fBPopup\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Show the Edit menu at the requested screen position\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Popup\fP \fIx y\fP
 .br
@@ -12504,15 +12586,17 @@ Not documented\&.
 .RS 4n
 .TP
 x
-Not documented\&.
+Horizontal root coordinate\&.
 .TP
 y
-Not documented\&.
+Vertical root coordinate\&.
 .RE
 .PP
 .RS -4n
 \fBQueue\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Coalesce display updates and optionally restart syntax highlighting\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Queue\fP \fI?syntax?\fP
 .br
@@ -12522,7 +12606,7 @@ Not documented\&.
 .RS 4n
 .TP
 syntax
-Not documented\&. Optional, default 0\&.
+If true, cancel the previous lexer job and start at the first line when idle\&. Optional, default 0\&.
 .RE
 .PP
 .RS -4n
@@ -12549,18 +12633,28 @@ Evaluate the live buffer through a host-supplied execution prefix\&.
 .RS 4n
 .TP
 prefix
-Not documented\&.
+Command prefix accepting the target and script text\&.
 .TP
 target
-Not documented\&.
+app or evaluator\&.
 .TP
 selection
-Not documented\&.
+Run only the selection when true\&. An empty selection then raises an error\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+Reject nested execution and mark a reported script line relative to the evaluated range\&.
+.PP
+\fBReturn value\fR
+.PP
+The script result\&. Tcl errors propagate with their original return options\&.
 .PP
 .RS -4n
 \fBSave\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Write to a temporary file in the destination directory and replace the target after closing it\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Save\fP \fIpath\fP
 .br
@@ -12570,12 +12664,23 @@ Not documented\&.
 .RS 4n
 .TP
 path
-Not documented\&.
+Destination file, or an empty string to open the Save As dialog\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+Preserve the document's line endings and optional UTF-8 byte order mark\&. Update the save
+point only after the rename succeeds\&.
+.PP
+\fBReturn value\fR
+.PP
+The normalised path or an empty string if the dialog was cancelled\&.
 .PP
 .RS -4n
 \fBScroll\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Synchronise the vertical scrollbar and schedule a gutter refresh\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Scroll\fP \fIa b\fP
 .br
@@ -12585,15 +12690,17 @@ Not documented\&.
 .RS 4n
 .TP
 a
-Not documented\&.
+First visible fraction reported by the text widget\&.
 .TP
 b
-Not documented\&.
+Fraction just past the visible range\&.
 .RE
 .PP
 .RS -4n
 \fBSearch\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Submit the current search bar values or navigate to the requested line\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Search\fP \fIop\fP
 .br
@@ -12603,12 +12710,14 @@ Not documented\&.
 .RS 4n
 .TP
 op
-Not documented\&.
+findnext, findprevious, replace or replaceall\&.
 .RE
 .PP
 .RS -4n
 \fBSearchBar\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Build the shared find, replace and line navigation controls and leave them hidden\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ SearchBar\fP
 .br
@@ -12617,6 +12726,8 @@ Not documented\&.
 .RS -4n
 \fBShowSearch\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
+.PP
+Select the controls for the requested search mode and transfer keyboard focus\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ ShowSearch\fP \fImode\fP
 .br
@@ -12626,7 +12737,7 @@ Not documented\&.
 .RS 4n
 .TP
 mode
-Not documented\&.
+find, replace, goto or close\&. Closing returns focus to the text widget\&.
 .RE
 .PP
 .RS -4n
@@ -12643,7 +12754,7 @@ Update sensitivity just before posting\&.
 .RS 4n
 .TP
 section
-Not documented\&.
+Menu heading\&. Selection, undo and redo availability come from the live text widget\&.
 .RE
 .PP
 .RS -4n
@@ -12660,7 +12771,7 @@ Apply fixed-font defaults and editor-specific overrides without editing the buff
 .RS 4n
 .TP
 preferences
-Not documented\&.
+Session preferences including the editor font, tab width, wrapping and display flags\&.
 .RE
 .PP
 .RS -4n
@@ -12677,8 +12788,12 @@ Return an editor component by name\&.
 .RS 4n
 .TP
 name
-Not documented\&.
+One of text, menubar, search, lines, status or menu\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+Tk pathname of the requested component\&.
 .PP
 .RS -4n
 \fBSession\fR (::spicetracesurfer::gui)
@@ -13196,6 +13311,8 @@ Optional -configdir directory or -noconfig\&.
 .RS -4n
 \fBdestructor\fR (::spicetracesurfer::gui::Session)
 .RE
+.PP
+Cancel deferred work, uninstall application aliases and release windows before evaluator resources\&.
 .RS 4n
 \fBSESSIONOBJ destroy\fP
 .br
@@ -13860,8 +13977,15 @@ Menus and keyboard shortcuts use the same validation as console input\&.
 .RS 4n
 .TP
 operation
-Not documented\&.
+Editor command selected by the user\&.
+.TP
+args
+Public command arguments\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+Reveal the console for a nonempty evaluation result without changing its active namespace\&.
 .PP
 .RS -4n
 \fBEditorScript\fR (::spicetracesurfer::gui::Session)
@@ -13877,11 +14001,15 @@ Evaluate without changing the interactive console namespace\&.
 .RS 4n
 .TP
 target
-Not documented\&.
+app for the application namespace or evaluator for the persistent evaluator\&.
 .TP
 script
-Not documented\&.
+Tcl commands from the document or its selected range\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The script result\&. Clear the evaluation guard for every completion code\&.
 .PP
 .RS -4n
 \fBEditProperty\fR (::spicetracesurfer::gui::Session)
@@ -15559,11 +15687,15 @@ Keep the original Tcl error stack for the console and the editor's line marker\&
 .RS 4n
 .TP
 target
-Not documented\&.
+Execution context, either app or evaluator\&.
 .TP
 selection
-Not documented\&.
+If true, pass only the selection to the execution callback\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+The result of evaluating the requested range\&.
 .PP
 .RS -4n
 \fBSampleGraphs\fR (::spicetracesurfer::gui::Session)
@@ -15905,7 +16037,7 @@ Resolve the menu entry by its stable frame, including an undocked console\&.
 .RS 4n
 .TP
 frame
-Not documented\&.
+Stable content frame associated with the selected View menu entry\&.
 .RE
 .PP
 .RS -4n
@@ -16120,6 +16252,10 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it\&.
 \fBSettingsStore\fR (::spicetracesurfer::gui)
 .RE
 .PP
+Resolve the user preferences file from platform settings or a session override\&. The class
+reads and writes preference dictionaries as data\&. The session validates their values and
+decides when to save them, including when running from a standalone executable\&.
+.PP
 \fBMethod summary\fR
 .RS 4n
 .RE
@@ -16127,6 +16263,10 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it\&.
 .RS -4n
 \fBWindowReveal\fR (::spicetracesurfer::gui)
 .RE
+.PP
+Prepare a Windows toplevel for its first paint before mapping it\&. Each instance tracks one
+window with a private bindtag, cancels pending callbacks when it is hidden and can repeat
+the reveal for reusable dialogs\&. The class also watches registered parents for new dialogs\&.
 .PP
 \fBMethod summary\fR
 .RS 4n

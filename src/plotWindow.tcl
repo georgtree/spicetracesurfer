@@ -4,7 +4,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Describe the window interface and its event contracts.
         #
         # Returns: Class documentation dictionary.
-        return {
+        return [::spicetracesurfer::gui::PlotPreferences describeWidget {
             preamble {
                 One graph, its graphtoolbar and local preferences. This widget has no layout dependency.
                 Load Tk, rbc::graphtoolbar and ttkmenu before construction.
@@ -81,7 +81,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 -preferencescommand {Read-only command prefix supplying the latest defaults.}
                 -destinationscommand {Read-only command prefix supplying graph destinations.}
             }
-        }
+        }]
     }
     self method unknown {w args} {
         # Construct the megawidget for a dot-prefixed pathname and delegate other class calls.

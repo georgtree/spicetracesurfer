@@ -1275,7 +1275,8 @@ this mechanism.</p>
 <p>Load <code class="docutils literal notranslate"><span class="pre">guiClasses.tcl</span></code> to register the GUI without starting Tk. It contains shared helpers and
 sources each megawidget from its own file, named after the class with a lowercase first letter.
 For example, <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel"><span class="std std-ref">DataPanel</span></a> lives in <code class="docutils literal notranslate"><span class="pre">dataPanel.tcl</span></code> and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a> in <code class="docutils literal notranslate"><span class="pre">plotWindow.tcl</span></code>.
-The <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession"><span class="std std-ref">Session</span></a> controller and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"><span class="std std-ref">PlotPreferences</span></a> mixin follow the same convention.
+The <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession"><span class="std std-ref">Session</span></a> controller lives in <code class="docutils literal notranslate"><span class="pre">session.tcl</span></code>. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"><span class="std std-ref">PlotPreferences</span></a> is a shared mixin defined
+here in <code class="docutils literal notranslate"><span class="pre">guiClasses.tcl</span></code> before either plot widget is loaded.
 All application ensembles, including <code class="docutils literal notranslate"><span class="pre">editor</span></code>, are registered in <code class="docutils literal notranslate"><span class="pre">guiCommands.tcl</span></code>.</p>
 </section>
 <section id="ownership-and-identity">
@@ -6436,31 +6437,31 @@ so that changes reach inactive, hidden and floating plots without maintaining a 
 </dl>
 <p class="rubric">Properties</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span></code></dt><dd><p>Readable, writable. Inherited. Default units for polar angle input and closest results. Choose radians or degrees.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-cdataformat</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-cdataformat</span></code></dt><dd><p>Readable, writable. Inherited. Smith complex input quantity, gamma, impedance or admittance.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span></code></dt><dd><p>Readable, writable. Inherited. Default interpretation of real pairs on Polar plots, cartesian or polar.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-followtrace</span></code></dt><dd><p>Readable, writable. Select the docked destination tab and focus the plot unless the host requests that keyboard focus stay in the current pane.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-legendposition</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-legendposition</span></code></dt><dd><p>Readable, writable. Inherited. Global legend margin or inside anchor for polar and Smith charts.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-legendrows</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-legendrows</span></code></dt><dd><p>Readable, writable. Inherited. Rows in the top or bottom margin. Zero requests automatic layout.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-opaqueresize</span></code></dt><dd><p>Readable, writable. Forward live resizing to the nested splitlayout.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-plotgrid</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-plotgrid</span></code></dt><dd><p>Readable, writable. Inherited. Use <code class="docutils literal notranslate"><span class="pre">default</span></code>, <code class="docutils literal notranslate"><span class="pre">on</span></code> or <code class="docutils literal notranslate"><span class="pre">off</span></code> for graph grid visibility.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-polarlegendposition</span></code></dt><dd><p>Readable, writable. Polar legend margin or inside anchor. Defaults to top.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-polarlegendrows</span></code></dt><dd><p>Readable, writable. Requested top or bottom rows for polar plots.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-renderer</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-renderer</span></code></dt><dd><p>Readable, writable. Inherited. Screen renderer for all plot types. The default restores the renderer and antialiasing selected at graph creation. Use native or a supported Cairo preset for an explicit choice.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-showplotlegend</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-showplotlegend</span></code></dt><dd><p>Readable, writable. Inherited. Control the visibility of shared and local legends.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-showplottitles</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-showplottitles</span></code></dt><dd><p>Readable, writable. Inherited. Display the pane title inside each following graph.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-showstructure</span></code></dt><dd><p>Readable, writable. Forward structure display to the nested layout.</p>
 </dd>
@@ -6468,7 +6469,7 @@ so that changes reach inactive, hidden and floating plots without maintaining a 
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-smithdatacoordinates</span></code></dt><dd><p>Readable, writable. Default real Gamma pair coordinates for Smith charts, cartesian or polar.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code></dt><dd><p>Readable, writable. Inherited. Smith grid family, impedance, admittance or both.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-smithlegendposition</span></code></dt><dd><p>Readable, writable. Smith legend margin or inside anchor. Defaults to top.</p>
 </dd>
@@ -6476,17 +6477,17 @@ so that changes reach inactive, hidden and floating plots without maintaining a 
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-tooltips</span></code></dt><dd><p>Readable, writable. Enable the nested layout tooltips.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-tracelabelformat</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracelabelformat</span></code></dt><dd><p>Readable, writable. Inherited. Choose <code class="docutils literal notranslate"><span class="pre">short</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span></code> or <code class="docutils literal notranslate"><span class="pre">full</span></code> for new traces and existing following graphs.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span></code></dt><dd><p>Readable, writable. Inherited. Choose <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> for track legends.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendposition</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendposition</span></code></dt><dd><p>Readable, writable. Inherited. Default anchor inside each Cartesian track. Initially ne (top right).</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-trackresize</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackresize</span></code></dt><dd><p>Readable, writable. Inherited. Enable native separator dragging on Cartesian graphs. Defaults to true.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-trackscroll</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackscroll</span></code></dt><dd><p>Readable, writable. Inherited. Scroll fixed-height tracks instead of fitting them by weight. Defaults to false.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-z0</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-z0</span></code></dt><dd><p>Readable, writable. Inherited. Smith reference impedance in ohms. Must be positive and finite.</p>
 </dd>
 </dl>
 <p class="rubric">Mixins</p>
@@ -7283,47 +7284,47 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dl>
 <p class="rubric">Properties</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-angleunits</span></code></dt><dd><p>Readable, writable. Inherited. Default units for polar angle input and closest results. Choose radians or degrees.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-cdataformat</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-cdataformat</span></code></dt><dd><p>Readable, writable. Inherited. Smith complex input quantity, gamma, impedance or admittance.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-datacoordinates</span></code></dt><dd><p>Readable, writable. Inherited. Default interpretation of real pairs on Polar plots, cartesian or polar.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-destinationscommand</span></code></dt><dd><p>Readable. Read-only command prefix supplying graph destinations.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-inheritpreferences</span></code></dt><dd><p>Readable, writable. Follow panel defaults. Enabling immediately restores current defaults.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-legendposition</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-legendposition</span></code></dt><dd><p>Readable, writable. Inherited. Global legend margin or inside anchor for polar and Smith charts.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-legendrows</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-legendrows</span></code></dt><dd><p>Readable, writable. Inherited. Rows in the top or bottom margin. Zero requests automatic layout.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-plotgrid</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-plotgrid</span></code></dt><dd><p>Readable, writable. Inherited. Use <code class="docutils literal notranslate"><span class="pre">default</span></code>, <code class="docutils literal notranslate"><span class="pre">on</span></code> or <code class="docutils literal notranslate"><span class="pre">off</span></code> for graph grid visibility.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-preferencescommand</span></code></dt><dd><p>Readable. Read-only command prefix supplying the latest defaults.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-renderer</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-renderer</span></code></dt><dd><p>Readable, writable. Inherited. Screen renderer for all plot types. The default restores the renderer and antialiasing selected at graph creation. Use native or a supported Cairo preset for an explicit choice.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-showplotlegend</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-showplotlegend</span></code></dt><dd><p>Readable, writable. Inherited. Control the visibility of shared and local legends.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-showplottitles</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-showplottitles</span></code></dt><dd><p>Readable, writable. Inherited. Display the pane title inside each following graph.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-smithgrid</span></code></dt><dd><p>Readable, writable. Inherited. Smith grid family, impedance, admittance or both.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-title</span></code></dt><dd><p>Readable, writable. Logical name used when title display is enabled. Changing it preserves inheritance.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-tracelabelformat</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracelabelformat</span></code></dt><dd><p>Readable, writable. Inherited. Choose <code class="docutils literal notranslate"><span class="pre">short</span></code>, <code class="docutils literal notranslate"><span class="pre">plot</span></code> or <code class="docutils literal notranslate"><span class="pre">full</span></code> for new traces and existing following graphs.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendmode</span></code></dt><dd><p>Readable, writable. Inherited. Choose <code class="docutils literal notranslate"><span class="pre">global</span></code>, <code class="docutils literal notranslate"><span class="pre">perTrack</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> for track legends.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendposition</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracklegendposition</span></code></dt><dd><p>Readable, writable. Inherited. Default anchor inside each Cartesian track. Initially ne (top right).</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-trackresize</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackresize</span></code></dt><dd><p>Readable, writable. Inherited. Enable native separator dragging on Cartesian graphs. Defaults to true.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-trackscroll</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-trackscroll</span></code></dt><dd><p>Readable, writable. Inherited. Scroll fixed-height tracks instead of fitting them by weight. Defaults to false.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-type</span></code></dt><dd><p>Readable. Read-only plot type, <code class="docutils literal notranslate"><span class="pre">graph</span></code> (default), <code class="docutils literal notranslate"><span class="pre">polar</span></code> or <code class="docutils literal notranslate"><span class="pre">smith</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-z0</span></code></dt><dd><p>Readable, writable. Inherited.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-z0</span></code></dt><dd><p>Readable, writable. Inherited. Smith reference impedance in ohms. Must be positive and finite.</p>
 </dd>
 </dl>
 <p class="rubric">Mixins</p>
@@ -9051,6 +9052,9 @@ window preserves pending edits.</p>
 </section>
 <section id="propertyeditor">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor"></span><span id="index-602"></span><span id="index-601"></span><h3><code class="docutils literal notranslate"><span class="pre">PropertyEditor</span></code><a class="headerlink" href="#propertyeditor" title="Link to this heading"></a></h3>
+<p>Display a two-column property sheet in the Inspector. The caller supplies the rows and
+callbacks that apply or reset a value. The widget owns the current draft, selection and
+column widths. Use <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adisplay"><span class="std std-ref">display</span></a> to change the inspected object and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3acancel"><span class="std std-ref">cancel</span></a> to discard a draft.</p>
 <p class="rubric">Method summary</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
@@ -9131,6 +9135,7 @@ window preserves pending edits.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adestructor">
 <span id="index-604"></span><span id="id46"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3apropertyeditor3a3adestructor" title="Link to this heading"></a></h4>
+<p>Remove the destruction binding before releasing the property sheet frame.</p>
 <pre class="literal-block"><strong>PROPERTYEDITOROBJ destroy</strong></pre>
 </section>
 <section id="activefield">
@@ -9416,57 +9421,63 @@ window preserves pending edits.</p>
 </section>
 <section id="scripteditor">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor"></span><span id="index-660"></span><span id="index-659"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptEditor</span></code><a class="headerlink" href="#scripteditor" title="Link to this heading"></a></h3>
+<p>A single Tcl document with File, Edit and Evaluate menus, a search bar and a line-number gutter.
+Create the widget with <code class="docutils literal notranslate"><span class="pre">ScriptEditor</span> <span class="pre">.editor</span></code> and pack its frame. Supply a host command prefix
+as the second argument to route gestures through the application’s command interface. Without
+a host, editing remains local and the Evaluate menu is disabled. The host selects the execution
+context and handles recording. Hiding the frame retains its buffer, undo history and selection.
+The bundled hl_tcl lexer colours the document using the current TkCon palette.</p>
 <p class="rubric">Method summary</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3abrackets"><span class="std std-ref">Brackets</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3abrackets"><span class="std std-ref">Brackets</span></a></dt><dd><p>Mark a matching bracket pair next to the cursor, searching at most 1024 characters. Nested pairs of the same kind contribute to the depth.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3achanged"><span class="std std-ref">Changed</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3achanged"><span class="std std-ref">Changed</span></a></dt><dd><p>Consume the Tk modification notification and invalidate stale search and error markers.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconfirm"><span class="std std-ref">confirm</span></a></dt><dd><p>Used before opening, clearing and closing. Cancel leaves the document intact.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3adispatch"><span class="std std-ref">Dispatch</span></a></dt><dd><p>The application host reports errors through the console.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3afind"><span class="std std-ref">Find</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3afind"><span class="std std-ref">Find</span></a></dt><dd><p>Navigate between matches or apply a literal replacement.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aget"><span class="std std-ref">get</span></a></dt><dd><p>Exclude the implicit Tk newline, retaining any newline in the document.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ahighlight"><span class="std std-ref">Highlight</span></a></dt><dd><p>Bound work per idle callback and carry multiline string state across chunks.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aindent"><span class="std std-ref">Indent</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aindent"><span class="std std-ref">Indent</span></a></dt><dd><p>Insert a newline or adjust indentation using the configured tab width.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aload"><span class="std std-ref">Load</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aload"><span class="std std-ref">Load</span></a></dt><dd><p>Replace the buffer and reset undo history after successfully reading a UTF-8 script.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amatches"><span class="std std-ref">Matches</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amatches"><span class="std std-ref">Matches</span></a></dt><dd><p>Collect matches using the current pattern, case and regular expression settings.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amenus"><span class="std std-ref">Menus</span></a></dt><dd><p>Keyboard and menu gestures share one action path.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amodified"><span class="std std-ref">modified</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amodified"><span class="std std-ref">modified</span></a></dt><dd><p>Compare the current text with the most recent open or save point.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apalette"><span class="std std-ref">palette</span></a></dt><dd><p>Reuse TkCon foreground, background, highlight and selection roles.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aperform"><span class="std std-ref">perform</span></a></dt><dd><p>Apply an editor operation. Public commands validate arguments before dispatch.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopup"><span class="std std-ref">Popup</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopup"><span class="std std-ref">Popup</span></a></dt><dd><p>Show the Edit menu at the requested screen position.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aqueue"><span class="std std-ref">Queue</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aqueue"><span class="std std-ref">Queue</span></a></dt><dd><p>Coalesce display updates and optionally restart syntax highlighting.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arefresh"><span class="std std-ref">Refresh</span></a></dt><dd><p>Use actual display line positions so wrapped lines and partial scrolling stay aligned.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arun"><span class="std std-ref">run</span></a></dt><dd><p>Evaluate the live buffer through a host-supplied execution prefix.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asave"><span class="std std-ref">Save</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asave"><span class="std std-ref">Save</span></a></dt><dd><p>Write to a temporary file in the destination directory and replace the target after closing it.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ascroll"><span class="std std-ref">Scroll</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ascroll"><span class="std std-ref">Scroll</span></a></dt><dd><p>Synchronise the vertical scrollbar and schedule a gutter refresh.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asearch"><span class="std std-ref">Search</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asearch"><span class="std std-ref">Search</span></a></dt><dd><p>Submit the current search bar values or navigate to the requested line.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asearchbar"><span class="std std-ref">SearchBar</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asearchbar"><span class="std std-ref">SearchBar</span></a></dt><dd><p>Build the shared find, replace and line navigation controls and leave them hidden.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ashowsearch"><span class="std std-ref">ShowSearch</span></a></dt><dd><p>Not documented.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ashowsearch"><span class="std std-ref">ShowSearch</span></a></dt><dd><p>Select the controls for the requested search mode and transfer keyboard focus.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3astates"><span class="std std-ref">States</span></a></dt><dd><p>Update sensitivity just before posting.</p>
 </dd>
@@ -9477,32 +9488,42 @@ window preserves pending edits.</p>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconstructor">
 <span id="index-661"></span><span id="id52"></span><h4><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconstructor" title="Link to this heading"></a></h4>
+<p>Create an empty document, install the editor bindings and initialise its search and menu controls.</p>
 <pre class="literal-block"><strong>ScriptEditor create OBJNAME</strong> <em>path ?host?</em>
 <strong>ScriptEditor new</strong> <em>path ?host?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>New content frame.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Pathname of the new frame.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">host</span></code></dt><dd><p>Optional command prefix accepting an editor operation and public arguments. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">host</span></code></dt><dd><p>Optional command prefix receiving an editor operation followed by its public arguments. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3adestructor">
 <span id="index-662"></span><span id="id53"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3adestructor" title="Link to this heading"></a></h4>
+<p>Cancel pending display and lexer callbacks and release the frame and its private font.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ destroy</strong></pre>
 </section>
 <section id="brackets">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3abrackets"></span><span id="index-664"></span><span id="index-663"></span><h4><code class="docutils literal notranslate"><span class="pre">Brackets</span></code><a class="headerlink" href="#brackets" title="Link to this heading"></a></h4>
+<p>Mark a matching bracket pair next to the cursor, searching at most 1024 characters.
+Nested pairs of the same kind contribute to the depth.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Brackets</strong></pre>
 </section>
 <section id="changed">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3achanged"></span><span id="index-666"></span><span id="index-665"></span><h4><code class="docutils literal notranslate"><span class="pre">Changed</span></code><a class="headerlink" href="#changed" title="Link to this heading"></a></h4>
+<p>Consume the Tk modification notification and invalidate stale search and error markers.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Changed</strong></pre>
+<p class="rubric">Description</p>
+<p>The Tk flag is cleared to receive the next change. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amodified"><span class="std std-ref">modified</span></a> compares the buffer with the
+saved document independently, so undoing an edit can also clear the unsaved indicator.</p>
 </section>
 <section id="confirm">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aconfirm"></span><span id="index-668"></span><span id="index-667"></span><h4><code class="docutils literal notranslate"><span class="pre">confirm</span></code><a class="headerlink" href="#confirm" title="Link to this heading"></a></h4>
 <p>Used before opening, clearing and closing. Cancel leaves the document intact.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ confirm</strong></pre>
+<p class="rubric">Return value</p>
+<p>True if the caller may proceed. Cancelling either dialog returns false.</p>
 </section>
 <section id="dispatch">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3adispatch"></span><span id="index-670"></span><span id="index-669"></span><h4><code class="docutils literal notranslate"><span class="pre">Dispatch</span></code><a class="headerlink" href="#dispatch" title="Link to this heading"></a></h4>
@@ -9510,23 +9531,34 @@ window preserves pending edits.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Dispatch</strong> <em>op ?args?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Editor operation requested by a menu item or keyboard binding.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Arguments forwarded to the host or the standalone editor.</p>
 </dd>
 </dl>
+<p class="rubric">Return value</p>
+<p>The operation result. A standalone editor ignores evaluation requests.</p>
 </section>
 <section id="find">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3afind"></span><span id="index-672"></span><span id="index-671"></span><h4><code class="docutils literal notranslate"><span class="pre">Find</span></code><a class="headerlink" href="#find" title="Link to this heading"></a></h4>
+<p>Navigate between matches or apply a literal replacement.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Find</strong> <em>op</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">find</span></code>, <code class="docutils literal notranslate"><span class="pre">findnext</span></code>, <code class="docutils literal notranslate"><span class="pre">findprevious</span></code>, <code class="docutils literal notranslate"><span class="pre">replace</span></code> or <code class="docutils literal notranslate"><span class="pre">replaceall</span></code>.</p>
 </dd>
 </dl>
+<p class="rubric">Description</p>
+<p>Replace All works from the last match towards the first and groups the changes for undo.</p>
+<p class="rubric">Return value</p>
+<p>The affected index, an empty string when no match was found, or the count for Replace All.</p>
 </section>
 <section id="get">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aget"></span><span id="index-674"></span><span id="index-673"></span><h4><code class="docutils literal notranslate"><span class="pre">get</span></code><a class="headerlink" href="#get" title="Link to this heading"></a></h4>
 <p>Exclude the implicit Tk newline, retaining any newline in the document.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ get</strong></pre>
+<p class="rubric">Return value</p>
+<p>The complete document text, including any explicit final newline.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ahighlight">
 <span id="index-675"></span><span id="id54"></span><h4><code class="docutils literal notranslate"><span class="pre">Highlight</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ahighlight" title="Link to this heading"></a></h4>
@@ -9534,33 +9566,40 @@ window preserves pending edits.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Highlight</strong> <em>line quoted</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">line</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">line</span></code></dt><dd><p>One-based number of the next logical line.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">quoted</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">quoted</span></code></dt><dd><p>Lexer continuation state returned for the preceding line.</p>
 </dd>
 </dl>
 </section>
 <section id="indent">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aindent"></span><span id="index-677"></span><span id="index-676"></span><h4><code class="docutils literal notranslate"><span class="pre">Indent</span></code><a class="headerlink" href="#indent" title="Link to this heading"></a></h4>
+<p>Insert a newline or adjust indentation using the configured tab width.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Indent</strong> <em>op</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">newline</span></code> copies leading whitespace when enabled. <code class="docutils literal notranslate"><span class="pre">indent</span></code> and <code class="docutils literal notranslate"><span class="pre">unindent</span></code> adjust selected lines as one undoable change.</p>
 </dd>
 </dl>
 </section>
 <section id="load">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aload"></span><span id="index-679"></span><span id="index-678"></span><h4><code class="docutils literal notranslate"><span class="pre">Load</span></code><a class="headerlink" href="#load" title="Link to this heading"></a></h4>
+<p>Replace the buffer and reset undo history after successfully reading a UTF-8 script.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Load</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Source file or an empty string to start a new document.</p>
 </dd>
 </dl>
+<p class="rubric">Return value</p>
+<p>The normalised path, or an empty string for a new document.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amatches">
 <span id="index-681"></span><span id="index-680"></span><span id="id55"></span><h4><code class="docutils literal notranslate"><span class="pre">Matches</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amatches" title="Link to this heading"></a></h4>
+<p>Collect matches using the current pattern, case and regular expression settings.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Matches</strong></pre>
+<p class="rubric">Return value</p>
+<p>Ordered pairs of start and exclusive end indices. An empty pattern produces no ranges.</p>
 </section>
 <section id="menus">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amenus"></span><span id="index-683"></span><span id="index-682"></span><h4><code class="docutils literal notranslate"><span class="pre">Menus</span></code><a class="headerlink" href="#menus" title="Link to this heading"></a></h4>
@@ -9569,7 +9608,10 @@ window preserves pending edits.</p>
 </section>
 <section id="modified">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3amodified"></span><span id="index-685"></span><span id="index-684"></span><h4><code class="docutils literal notranslate"><span class="pre">modified</span></code><a class="headerlink" href="#modified" title="Link to this heading"></a></h4>
+<p>Compare the current text with the most recent open or save point.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ modified</strong></pre>
+<p class="rubric">Return value</p>
+<p>True for unsaved changes, even while the pane is hidden.</p>
 </section>
 <section id="palette">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apalette"></span><span id="index-687"></span><span id="index-686"></span><h4><code class="docutils literal notranslate"><span class="pre">palette</span></code><a class="headerlink" href="#palette" title="Link to this heading"></a></h4>
@@ -9577,9 +9619,9 @@ window preserves pending edits.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ palette</strong> <em>values selection</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">values</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">values</span></code></dt><dd><p>TkCon colour pairs, including the background and foreground roles.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Background for selected text, including when focus leaves the editor.</p>
 </dd>
 </dl>
 </section>
@@ -9589,27 +9631,33 @@ window preserves pending edits.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ perform</strong> <em>op ?args?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Local document, clipboard, navigation, search or editing operation.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Parsed arguments for the requested operation. Use <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3arun"><span class="std std-ref">run</span></a> for evaluation.</p>
 </dd>
 </dl>
+<p class="rubric">Return value</p>
+<p>The requested value or the result of the edit.</p>
 </section>
 <section id="popup">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apopup"></span><span id="index-691"></span><span id="index-690"></span><h4><code class="docutils literal notranslate"><span class="pre">Popup</span></code><a class="headerlink" href="#popup" title="Link to this heading"></a></h4>
+<p>Show the Edit menu at the requested screen position.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Popup</strong> <em>x y</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Horizontal root coordinate.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Vertical root coordinate.</p>
 </dd>
 </dl>
 </section>
 <section id="queue">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3aqueue"></span><span id="index-693"></span><span id="index-692"></span><h4><code class="docutils literal notranslate"><span class="pre">Queue</span></code><a class="headerlink" href="#queue" title="Link to this heading"></a></h4>
+<p>Coalesce display updates and optionally restart syntax highlighting.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Queue</strong> <em>?syntax?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">syntax</span></code></dt><dd><p>Not documented. Optional, default <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">syntax</span></code></dt><dd><p>If true, cancel the previous lexer job and start at the first line when idle. Optional, default <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -9624,53 +9672,67 @@ window preserves pending edits.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ run</strong> <em>prefix target selection</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Command prefix accepting the target and script text.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">app</span></code> or <code class="docutils literal notranslate"><span class="pre">evaluator</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Run only the selection when true. An empty selection then raises an error.</p>
 </dd>
 </dl>
+<p class="rubric">Description</p>
+<p>Reject nested execution and mark a reported script line relative to the evaluated range.</p>
+<p class="rubric">Return value</p>
+<p>The script result. Tcl errors propagate with their original return options.</p>
 </section>
 <section id="save">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asave"></span><span id="index-699"></span><span id="index-698"></span><h4><code class="docutils literal notranslate"><span class="pre">Save</span></code><a class="headerlink" href="#save" title="Link to this heading"></a></h4>
+<p>Write to a temporary file in the destination directory and replace the target after closing it.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Save</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">path</span></code></dt><dd><p>Destination file, or an empty string to open the Save As dialog.</p>
 </dd>
 </dl>
+<p class="rubric">Description</p>
+<p>Preserve the document’s line endings and optional UTF-8 byte order mark. Update the save
+point only after the rename succeeds.</p>
+<p class="rubric">Return value</p>
+<p>The normalised path or an empty string if the dialog was cancelled.</p>
 </section>
 <section id="scroll">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ascroll"></span><span id="index-701"></span><span id="index-700"></span><h4><code class="docutils literal notranslate"><span class="pre">Scroll</span></code><a class="headerlink" href="#scroll" title="Link to this heading"></a></h4>
+<p>Synchronise the vertical scrollbar and schedule a gutter refresh.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Scroll</strong> <em>a b</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">a</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">a</span></code></dt><dd><p>First visible fraction reported by the text widget.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">b</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">b</span></code></dt><dd><p>Fraction just past the visible range.</p>
 </dd>
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asearch">
 <span id="index-702"></span><span id="id56"></span><h4><code class="docutils literal notranslate"><span class="pre">Search</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asearch" title="Link to this heading"></a></h4>
+<p>Submit the current search bar values or navigate to the requested line.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ Search</strong> <em>op</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">op</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">findnext</span></code>, <code class="docutils literal notranslate"><span class="pre">findprevious</span></code>, <code class="docutils literal notranslate"><span class="pre">replace</span></code> or <code class="docutils literal notranslate"><span class="pre">replaceall</span></code>.</p>
 </dd>
 </dl>
 </section>
 <section id="searchbar">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3asearchbar"></span><span id="index-704"></span><span id="index-703"></span><h4><code class="docutils literal notranslate"><span class="pre">SearchBar</span></code><a class="headerlink" href="#searchbar" title="Link to this heading"></a></h4>
+<p>Build the shared find, replace and line navigation controls and leave them hidden.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ SearchBar</strong></pre>
 </section>
 <section id="showsearch">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3ashowsearch"></span><span id="index-706"></span><span id="index-705"></span><h4><code class="docutils literal notranslate"><span class="pre">ShowSearch</span></code><a class="headerlink" href="#showsearch" title="Link to this heading"></a></h4>
+<p>Select the controls for the requested search mode and transfer keyboard focus.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ ShowSearch</strong> <em>mode</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">mode</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">mode</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">find</span></code>, <code class="docutils literal notranslate"><span class="pre">replace</span></code>, <code class="docutils literal notranslate"><span class="pre">goto</span></code> or <code class="docutils literal notranslate"><span class="pre">close</span></code>. Closing returns focus to the text widget.</p>
 </dd>
 </dl>
 </section>
@@ -9680,7 +9742,7 @@ window preserves pending edits.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ States</strong> <em>section</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">section</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">section</span></code></dt><dd><p>Menu heading. Selection, undo and redo availability come from the live text widget.</p>
 </dd>
 </dl>
 </section>
@@ -9690,7 +9752,7 @@ window preserves pending edits.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ style</strong> <em>preferences</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">preferences</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">preferences</span></code></dt><dd><p>Session preferences including the editor font, tab width, wrapping and display flags.</p>
 </dd>
 </dl>
 </section>
@@ -9700,9 +9762,11 @@ window preserves pending edits.</p>
 <pre class="literal-block"><strong>SCRIPTEDITOROBJ subwidget</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>One of <code class="docutils literal notranslate"><span class="pre">text</span></code>, <code class="docutils literal notranslate"><span class="pre">menubar</span></code>, <code class="docutils literal notranslate"><span class="pre">search</span></code>, <code class="docutils literal notranslate"><span class="pre">lines</span></code>, <code class="docutils literal notranslate"><span class="pre">status</span></code> or <code class="docutils literal notranslate"><span class="pre">menu</span></code>.</p>
 </dd>
 </dl>
+<p class="rubric">Return value</p>
+<p>Tk pathname of the requested component.</p>
 </section>
 </section>
 <section id="session">
@@ -10047,6 +10111,7 @@ callbacks and supplies their initial options.</p>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3adestructor">
 <span id="index-715"></span><span id="id61"></span><h4><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3adestructor" title="Link to this heading"></a></h4>
+<p>Cancel deferred work, uninstall application aliases and release windows before evaluator resources.</p>
 <pre class="literal-block"><strong>SESSIONOBJ destroy</strong></pre>
 </section>
 <section id="activatetheme">
@@ -10426,9 +10491,13 @@ This step can run before any child widgets exist.</p>
 <pre class="literal-block"><strong>SESSIONOBJ EditorAction</strong> <em>operation ?args?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Editor command selected by the user.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Public command arguments.</p>
 </dd>
 </dl>
+<p class="rubric">Description</p>
+<p>Reveal the console for a nonempty evaluation result without changing its active namespace.</p>
 </section>
 <section id="editorscript">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aeditorscript"></span><span id="index-792"></span><span id="index-791"></span><h4><code class="docutils literal notranslate"><span class="pre">EditorScript</span></code><a class="headerlink" href="#editorscript" title="Link to this heading"></a></h4>
@@ -10436,11 +10505,13 @@ This step can run before any child widgets exist.</p>
 <pre class="literal-block"><strong>SESSIONOBJ EditorScript</strong> <em>target script</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p><code class="docutils literal notranslate"><span class="pre">app</span></code> for the application namespace or <code class="docutils literal notranslate"><span class="pre">evaluator</span></code> for the persistent evaluator.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">script</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">script</span></code></dt><dd><p>Tcl commands from the document or its selected range.</p>
 </dd>
 </dl>
+<p class="rubric">Return value</p>
+<p>The script result. Clear the evaluation guard for every completion code.</p>
 </section>
 <section id="editproperty">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aeditproperty"></span><span id="index-794"></span><span id="index-793"></span><h4><code class="docutils literal notranslate"><span class="pre">EditProperty</span></code><a class="headerlink" href="#editproperty" title="Link to this heading"></a></h4>
@@ -11416,11 +11487,13 @@ number of levels to climb from that leaf.</p>
 <pre class="literal-block"><strong>SESSIONOBJ RunEditor</strong> <em>target selection</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Execution context, either <code class="docutils literal notranslate"><span class="pre">app</span></code> or <code class="docutils literal notranslate"><span class="pre">evaluator</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>If true, pass only the selection to the execution callback.</p>
 </dd>
 </dl>
+<p class="rubric">Return value</p>
+<p>The result of evaluating the requested range.</p>
 </section>
 <section id="samplegraphs">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3asamplegraphs"></span><span id="index-963"></span><span id="index-962"></span><h4><code class="docutils literal notranslate"><span class="pre">SampleGraphs</span></code><a class="headerlink" href="#samplegraphs" title="Link to this heading"></a></h4>
@@ -11613,7 +11686,7 @@ follow object identity, including when the source display name changes.</p>
 <pre class="literal-block"><strong>SESSIONOBJ TogglePane</strong> <em>frame</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">frame</span></code></dt><dd><p>Not documented.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">frame</span></code></dt><dd><p>Stable content frame associated with the selected View menu entry.</p>
 </dd>
 </dl>
 </section>
@@ -11741,10 +11814,16 @@ Keep a withdrawn startup window unmapped until ShowWindow deiconifies it.</p>
 </section>
 <section id="settingsstore">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asettingsstore"></span><span id="index-1026"></span><span id="index-1025"></span><h3><code class="docutils literal notranslate"><span class="pre">SettingsStore</span></code><a class="headerlink" href="#settingsstore" title="Link to this heading"></a></h3>
+<p>Resolve the user preferences file from platform settings or a session override. The class
+reads and writes preference dictionaries as data. The session validates their values and
+decides when to save them, including when running from a standalone executable.</p>
 <p class="rubric">Method summary</p>
 </section>
 <section id="windowreveal">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal"></span><span id="index-1028"></span><span id="index-1027"></span><h3><code class="docutils literal notranslate"><span class="pre">WindowReveal</span></code><a class="headerlink" href="#windowreveal" title="Link to this heading"></a></h3>
+<p>Prepare a Windows toplevel for its first paint before mapping it. Each instance tracks one
+window with a private bindtag, cancels pending callbacks when it is hidden and can repeat
+the reveal for reusable dialogs. The class also watches registered parents for new dialogs.</p>
 <p class="rubric">Method summary</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3awindowreveal3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>

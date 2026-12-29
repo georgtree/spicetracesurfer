@@ -4,7 +4,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         # Supply the class overview and property descriptions to Ruff.
         #
         # Returns: Class documentation dictionary.
-        return {
+        return [::spicetracesurfer::gui::PlotPreferences describeWidget {
             preamble {
                 Manages a splitlayout of RBC plots. The panel enumerates [PlotWindow] children through the layout
                 so that changes reach inactive, hidden and floating plots without maintaining a second registry.
@@ -42,7 +42,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
                     Forward structure display to the nested layout.
                 }
             }
-        }
+        }]
     }
     variable FollowTrace KeepFocusCommand ActionCommand GraphPreferences
     property polarlegendposition -get {

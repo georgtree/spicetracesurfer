@@ -464,6 +464,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         interp bgerror {} [namespace code {my BackgroundError}]
     }
     destructor {
+        # Cancel deferred work, uninstall application aliases and release windows before evaluator resources.
         if {[info exists ToolbarAfter]} {
             after cancel $ToolbarAfter
         }
@@ -1354,6 +1355,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method TogglePane {frame} {
         # Resolve the menu entry by its stable frame, including an undocked console.
+        #  frame - Stable content frame associated with the selected View menu entry.
         dict for {key pane} $ToggleablePanes {
             if {[dict get $pane frame] eq $frame} {
                 set hidden [expr {[$WidgetsPaths(topLayout) state $frame] eq {hidden}}]
@@ -2778,6 +2780,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method EditorAction {operation args} {
         # Menus and keyboard shortcuts use the same validation as console input.
+        #  operation - Editor command selected by the user.
+        #  args - Public command arguments.
+        #
+        # Reveal the console for a nonempty evaluation result without changing its active namespace.
         set result [my GuiAction editor $operation {*}$args]
         if {$operation eq {evaluate} && $result ne {}} {
             my RevealConsole
@@ -2786,10 +2792,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method RunEditor {target selection} {
         # Keep the original Tcl error stack for the console and the editor's line marker.
+        #  target - Execution context, either `app` or `evaluator`.
+        #  selection - If true, pass only the selection to the execution callback.
+        #
+        # Returns: The result of evaluating the requested range.
         return [$WidgetsPaths(editor) run [namespace code {my EditorScript}] $target $selection]
     }
     method EditorScript {target script} {
         # Evaluate without changing the interactive console namespace.
+        #  target - `app` for the application namespace or `evaluator` for the persistent evaluator.
+        #  script - Tcl commands from the document or its selected range.
+        #
+        # Returns: The script result. Clear the evaluation guard for every completion code.
         if {$target eq {evaluator}} {return [my EvaluateScript $script]}
         if {$Evaluating} {error {Cannot nest session evaluations}}
         set Evaluating 1
