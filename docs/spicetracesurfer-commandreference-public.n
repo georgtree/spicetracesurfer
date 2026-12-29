@@ -421,6 +421,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession cancelproperty\fP
 .br
+\fBsession clickselect\fP \fI?enabled?\fP
+.br
 \fBsession close\fP
 .br
 \fBsession commands\fP \fI?-group name? ?-kind kind?\fP
@@ -5434,6 +5436,9 @@ Discard the current inline rename without changing the target\&.
 \fIcancelproperty\fP
 Discard an unfinished property edit\&. Safe when no editor is open\&.
 .TP
+\fIclickselect\fP
+Toggle waveform selection by plain click in all current and future plots\&.
+.TP
 \fIclose\fP
 Close the application\&.
 .TP
@@ -5564,6 +5569,27 @@ Discard an unfinished property edit\&. Safe when no editor is open\&.
 \fBReturn value\fR
 .PP
 An empty string\&.
+.PP
+.RS -4n
+\fBsession clickselect\fR (::commandReference::public)
+.RE
+.PP
+Toggle waveform selection by plain click in all current and future plots\&.
+.RS 4n
+\fBsession clickselect\fP \fI?enabled?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+enabled
+Optional boolean\&. Initially false\&. Ctrl-click remains available in either mode\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The current mode as 0 or 1\&.
 .PP
 .RS -4n
 \fBsession close\fR (::commandReference::public)

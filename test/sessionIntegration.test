@@ -1525,6 +1525,103 @@ test commands-1.6 {native ensemble maps control discovery, exact matching and he
 
 ### Record and replay through the real application console and widget callbacks
 
+test sessionToolbar-1.1 {toolbar uses live focus and records the same targeted navigation as the console} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set bar [::app::widget toolbar]
+    set p {Plot 1}
+    set q [::app::plot add -type graph]
+    foreach plot [list $p $q] {
+        ::app::waveform add $plot {sample.csv signal}
+    }
+    update
+    focus -force .app
+    update
+} -body {
+    set result [list [$bar.reset instate disabled]]
+    set initial [::app::view get $p]
+    ::app::view zoom $p 0.7 -axes x
+    set first [::app::view get $p]
+    ::app::view zoom $p 0.6 -axes x
+    ::app::view zoom $q 0.5 -axes x
+    set other [::app::view get $q]
+    ::app::plot focus $p
+    update
+    ::app::record start
+    event generate $bar.previous <Enter> -x 6 -y 6
+    event generate $bar.previous <ButtonPress-1> -x 6 -y 6
+    event generate $bar.previous <ButtonRelease-1> -x 6 -y 6
+    update
+    lappend result [expr {[::app::view get $p] eq $first}] [::app::plot focused]
+    $bar.reset invoke
+    lappend result [expr {[::app::view get $p] eq $initial}] [expr {[::app::view get $q] eq $other}] [::app::record stop]
+    ::app::panel focus Inspector
+    update
+    lappend result [$bar.previous instate disabled]
+    ::app::plot undock $q -geometry 500x360+20+20
+    ::app::plot focus $q
+    update
+    $bar.reset invoke
+    lappend result [expr {[::app::view get $q] ne $other}] $::app::errors
+} -cleanup ::app::cleanup -result {1 1 {Plot 1} 1 1 {{view previous {Plot 1}} {view reset {Plot 1}}} 1 1 {}}
+
+test sessionToolbar-1.2 {plain selection on existing and new plots shares the Ctrl gesture and avoids zoom} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set bar [::app::widget toolbar]
+    set p {Plot 1}
+    ::app::waveform add $p {sample.csv signal}
+    update
+} -body {
+    ::app::record start
+    set result [list [::app::session clickselect]]
+    $bar.clickselect invoke
+    lappend result [::app::session clickselect] [::app::record stop]
+    set q [::app::plot add -type graph]
+    ::app::track add $q
+    ::app::waveform add $q {sample.csv signal} -track track1
+    ::app::plot undock $q -geometry 500x360+20+20
+    update
+    foreach plot [list $p $q] {
+        set g [[::app::plotWindow $plot] subwidget graph]
+        lassign [$g track transform track1 2 2] x y
+        set x [expr {round($x)}]
+        set y [expr {round($y)}]
+        foreach event {<ButtonPress-1> <ButtonRelease-1>} {
+            event generate $g $event -x $x -y $y
+        }
+        lappend result [::app::waveform selected $plot] [expr {!![::app::view cancel $plot]}]
+    }
+    ::app::session clickselect false
+    lappend result [$bar.clickselect instate selected]
+    event generate $g <ButtonPress-1> -x $x -y $y
+    lappend result [expr {!![::app::view cancel $q]}] $::app::errors
+} -cleanup ::app::cleanup -result {0 1 {{session clickselect 1}} line1 0 line1 0 0 1 {}}
+
+foreach chart {polar smith} {
+    test sessionToolbar-1.3-$chart {new chart inherits selection mode and records the target waveform} \
+            -constraints displayAvailable -setup {
+        ::app::setup
+        ::app::session clickselect true
+        ::app::data open [makeFile "t,z\n1,0.25 0.25\n2,0.5 0\n3,-0.5 0\n" complex.csv]
+        set p [::app::plot add -type $chart]
+        set line [::app::waveform add $p {complex.csv z}]
+        set g [[::app::plotWindow $p] subwidget graph]
+        update
+    } -body {
+        lassign [$g transform 0.25 0.25] x y
+        ::app::record start
+        foreach event {<ButtonPress-1> <ButtonRelease-1>} {
+            event generate $g $event -x [expr {round($x)}] -y [expr {round($y)}]
+        }
+        update
+        list [expr {[::app::waveform selected $p] eq [list $line]}] \
+                [expr {[::app::record stop] eq [list [list waveform select $p [list $line]]]}] $::app::errors
+    } -cleanup ::app::cleanup -result {1 1 {}}
+}
+
 test keyboardFocus-1.1 {focused titles follow live focus, nested panes and renames without recording reads} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -3295,7 +3392,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
 } -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close}} \
-        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
+        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
@@ -7086,6 +7183,29 @@ namespace eval ::integration {
         error "No visible axis line for $id"
     }
 }
+
+test sessionToolbar-1.4 {selection mode preserves pan and legend clicks and clears on empty space} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    set line [::app::waveform add $p {sample.csv signal}]
+    ::app::session clickselect true
+    ::app::prefs set -theme light
+    set g [::app::graph]
+    update
+} -body {
+    ::integration::clickGraph $g {*}[::integration::legendPoint $g $line]
+    set result [list [::app::waveform selected $p]]
+    lassign [$g track transform track1 2 2] x y
+    set x [expr {round($x)}]
+    set y [expr {round($y)+40}]
+    event generate $g <Shift-ButtonPress-1> -x $x -y $y
+    lappend result [expr {!![::app::view cancel $p]}] [::app::waveform selected $p]
+    event generate $g <Shift-ButtonRelease-1> -x $x -y $y
+    ::integration::clickGraph $g $x $y
+    lappend result [::app::waveform selected $p] [::app::session clickselect] $::app::errors
+} -cleanup ::app::cleanup -result {line1 1 line1 {} 1 {}}
 
 test gestureGraph-1.1 {Ctrl selection consumes the press before rectangle zoom can start} \
         -constraints displayAvailable -setup {

@@ -581,7 +581,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ selectedWaveforms\fP
 .br
+\fBPLOTWINDOWOBJ SelectionArea\fP \fIx y\fP
+.br
 \fBPLOTWINDOWOBJ SelectionChanged\fP
+.br
+\fBPLOTWINDOWOBJ SetClickSelect\fP \fIenabled\fP
 .br
 \fBPLOTWINDOWOBJ SetGraphPreference\fP \fIkey value\fP
 .br
@@ -769,6 +773,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ ClearProperties\fP
 .br
+\fBSESSIONOBJ ClickSelect\fP \fI?enabled?\fP
+.br
 \fBSESSIONOBJ Close\fP
 .br
 \fBSESSIONOBJ CloseConsole\fP \fIwidget\fP
@@ -790,6 +796,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ CreateMenu\fP
 .br
 \fBSESSIONOBJ CreateRecordingMenu\fP \fImodel\fP
+.br
+\fBSESSIONOBJ CreateToolbar\fP
 .br
 \fBSESSIONOBJ CreateTopLayout\fP \fIoptions\fP
 .br
@@ -913,6 +921,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ QueueProperties\fP
 .br
+\fBSESSIONOBJ QueueToolbarFocus\fP
+.br
 \fBSESSIONOBJ ReadPropertyValues\fP \fIkind path\fP
 .br
 \fBSESSIONOBJ RecordDock\fP \fIkind manager name leaf\fP
@@ -932,6 +942,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RefreshProjectionNames\fP
 .br
 \fBSESSIONOBJ RefreshProperties\fP \fI?force?\fP
+.br
+\fBSESSIONOBJ RefreshToolbarFocus\fP
+.br
+\fBSESSIONOBJ RefreshToolbarIcons\fP
 .br
 \fBSESSIONOBJ RefreshTrackSize\fP \fIwindow\fP
 .br
@@ -1009,6 +1023,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ TogglePane\fP \fIframe\fP
 .br
+\fBSESSIONOBJ ToolbarView\fP \fIoperation\fP
+.br
 \fBSESSIONOBJ TraceArguments\fP \fItraces\fP
 .br
 \fBSESSIONOBJ TraceDrag\fP \fIaction ?x? ?y? ?X? ?Y? ?modifiers?\fP
@@ -1020,6 +1036,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ UpdateViewMenu\fP
 .br
 \fBSESSIONOBJ WatchGraph\fP \fIw\fP
+.br
+\fBSESSIONOBJ WatchToolbarFocus\fP \fIframe\fP
 .br
 \fBSESSIONOBJ WaveformAxisChoices\fP \fIwindow waveform dimension\fP
 .br
@@ -1770,6 +1788,44 @@ and final values of a heading or separator gesture and sends the final change th
 Execute\&. A heading drag records one ordered list\&. Resizing or double-clicking a separator
 records the resulting pixel width when it changes\&. Queries, intermediate motions and
 automatic growth stay out of the recording\&.
+.SS "MAIN TOOLBAR"
+.PP
+The toolbar below the menu contains two navigation buttons and a waveform selection toggle\&.
+Hover over a button for its name\&. Click a plot or its header to give it keyboard focus\&.
+The navigation buttons are disabled while focus is outside the plots\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────────────┬────────────────────────────────────────────────────┬──────────────────────────────────────┐
+│ Button                   │ Scope                                              │ Console equivalent                   │
+├──────────────────────────┼────────────────────────────────────────────────────┼──────────────────────────────────────┤
+│ Reset zoom               │ Restore the oldest saved view and clear the        │ view reset $plot                     │
+│                          │ focused plot's history                             │                                      │
+│ Previous zoom            │ Go back one step in the focused plot's navigation  │ view previous $plot                  │
+│                          │ history                                            │                                      │
+│ Select waveforms with    │ Toggle plain-click selection across the session    │ session clickselect true or session  │
+│ one click                │                                                    │ clickselect false                    │
+└──────────────────────────┴────────────────────────────────────────────────────┴──────────────────────────────────────┘
+.fi
+.RE
+.PP
+With no saved view, either navigation action leaves the plot unchanged\&. Recordings use
+the plot title at the time of the click\&. From the console, pass the desired title directly\&.
+.PP
+.RS 4n
+.nf
+set plot {Plot 1}
+view previous $plot
+view reset $plot
+session clickselect true
+session clickselect
+.fi
+.RE
+.PP
+Single-click selection starts off\&. When enabled, click a curve to toggle its selection or
+click empty plot space to clear that plot's selection\&. The mode applies to existing and new
+Cartesian, polar and Smith plots, including floating plots\&. Each plot retains its own selection\&.
+Ctrl-click works in either mode\&. Shift-drag still pans\&. Turn the mode off to resume rectangle zoom\&.
 .SS "KEYBOARD FOCUS"
 .PP
 Keyboard focus determines where keystrokes go\&. Tree item focus determines the navigation
@@ -2177,12 +2233,13 @@ In a Cartesian plot with multiple tracks, use \fBSelected waveforms · Move to t
 The submenu lists tracks in display order\&. Select any number of waveforms across tracks\&.
 A destination is disabled if every selected waveform is already there\&.
 .PP
-Hold Ctrl and press the left button on a curve\&. Release within five pixels to toggle
+Hold Ctrl or enable single-click selection, then press the left button on a curve\&.
+Release within five pixels to toggle
 selection\&. Once the pointer moves five pixels along either dimension, the drag takes over\&.
 A selected curve carries the selection\&. An unselected curve moves alone and leaves the
 selection intact\&. The outline identifies the destination and the hint counts only the
 waveforms that will move\&. Release over a track to commit\&. Escape, a gap or a release
-outside the tracks cancels the move\&. Plain drag still zooms and Shift+drag still pans\&.
+outside the tracks cancels the move\&. With selection mode off, plain drag zooms\&.
 .PP
 .RS 4n
 .nf
@@ -2908,7 +2965,7 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 │ Track separator drag            │ SampleWindow compares native sizes    │ track configure                          │
 │ Track scrollbar                 │ PlotAction submits track view         │ None, viewport only                      │
 │ Track and manual axis menus     │ PlotAction with live names            │ track add/remove, axis add/remove/rename │
-│ Ctrl+click and clear selection  │ PlotAction with hit test result       │ waveform select or clear                 │
+│ Click selection and clearing    │ PlotAction with hit test result       │ waveform select or clear                 │
 │ Ctrl+drag or Move to track      │ PlotAction with resolved targets      │ waveform move                            │
 │ Selected waveforms menu         │ PlotAction with explicit waveforms    │ waveform axis, reset, hide, show, remove │
 │ Source or result name           │ RenameItem from either editor         │ data rename or trace rename              │
@@ -8261,8 +8318,14 @@ Clamp the thumb position before submitting the gesture\&. Tk reports fractions o
 selectedWaveforms
 Return the active waveforms in graph enumeration order\&.
 .TP
+SelectionArea
+Leave legends, axes and resize handles to the graphtoolbar\&.
+.TP
 SelectionChanged
 Reconcile queued legend changes and waveform removal with the current selection\&.
+.TP
+SetClickSelect
+Reuse the Ctrl-click gesture without intercepting Shift-pan or graph controls\&.
 .TP
 SetGraphPreference
 Treat a direct edit as local, disabling inheritance after validation\&.
@@ -10479,6 +10542,26 @@ Return the active waveforms in graph enumeration order\&.
 .RE
 .PP
 .RS -4n
+\fBSelectionArea\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Leave legends, axes and resize handles to the graphtoolbar\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SelectionArea\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Graph-local horizontal pixel\&.
+.TP
+y
+Graph-local vertical pixel\&.
+.RE
+.PP
+.RS -4n
 \fBSelectionChanged\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -10486,6 +10569,23 @@ Reconcile queued legend changes and waveform removal with the current selection\
 .RS 4n
 \fBPLOTWINDOWOBJ SelectionChanged\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBSetClickSelect\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reuse the Ctrl-click gesture without intercepting Shift-pan or graph controls\&.
+.RS 4n
+\fBPLOTWINDOWOBJ SetClickSelect\fP \fIenabled\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+enabled
+Enable selection with an unmodified primary click\&.
 .RE
 .PP
 .RS -4n
@@ -11957,6 +12057,9 @@ Clear a deleted target even when its name is reused before idle\&.
 ClearProperties
 Forget the target and any queued notification referring to it\&.
 .TP
+ClickSelect
+Query or apply the same input mode to all plots, including detached and hidden panes\&.
+.TP
 Close
 Destroy the session in response to a close request\&.
 .TP
@@ -11989,6 +12092,9 @@ Construct the application menu bar and its session commands\&.
 .TP
 CreateRecordingMenu
 Add the Record cascade to the application menu and register its posting callback\&.
+.TP
+CreateToolbar
+Keep focus in the plot while invoking a navigation button\&.
 .TP
 CreateTopLayout
 Create the outer splitlayout, populate its panes and connect the panel callbacks\&.
@@ -12173,6 +12279,9 @@ Add a completed calculation to the tree before returning control to the script\&
 QueueProperties
 Coalesce command and widget notifications until the current action finishes\&.
 .TP
+QueueToolbarFocus
+Wait until Tk finishes transferring focus between pane descendants\&.
+.TP
 ReadPropertyValues
 Read metadata through the public command without loading samples\&.
 .TP
@@ -12202,6 +12311,12 @@ Update generated names and any plotted copies following an input rename\&.
 .TP
 RefreshProperties
 Read metadata without loading trace samples\&. Keep an unchanged edit in progress\&.
+.TP
+RefreshToolbarFocus
+Enable navigation only while a visible plot has keyboard focus\&.
+.TP
+RefreshToolbarIcons
+Recolour the original vector artwork for the current theme\&.
 .TP
 RefreshTrackSize
 Refresh the active track after a native or scripted separator movement\&.
@@ -12317,6 +12432,9 @@ Record the selected tab by title when its page differs from the remembered page\
 TogglePane
 Resolve the menu entry by its stable frame, including an undocked console\&.
 .TP
+ToolbarView
+Resolve the current title at invocation so renames and tab changes are respected\&.
+.TP
 TraceArguments
 Encode current names without inferring nesting from possibly list-shaped names\&.
 .TP
@@ -12334,6 +12452,9 @@ Refresh menu checkbuttons from the layout, counting floating panes as visible\&.
 .TP
 WatchGraph
 Connect property requests, committed edits and graphtoolbar notifications to the session\&.
+.TP
+WatchToolbarFocus
+A pane frame becomes a toplevel when floated\&.
 .TP
 WaveformAxisChoices
 Resolve public axis names when the inspector opens the picker\&.
@@ -12704,6 +12825,23 @@ Forget the target and any queued notification referring to it\&.
 .RE
 .PP
 .RS -4n
+\fBClickSelect\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Query or apply the same input mode to all plots, including detached and hidden panes\&.
+.RS 4n
+\fBSESSIONOBJ ClickSelect\fP \fI?enabled?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+enabled
+Optional boolean\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
 \fBClose\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -12881,6 +13019,16 @@ Add the Record cascade to the application menu and register its posting callback
 .TP
 model
 Tk menu model used by the application menubar\&.
+.RE
+.PP
+.RS -4n
+\fBCreateToolbar\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Keep focus in the plot while invoking a navigation button\&.
+.RS 4n
+\fBSESSIONOBJ CreateToolbar\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -14076,6 +14224,16 @@ Coalesce command and widget notifications until the current action finishes\&.
 .RE
 .PP
 .RS -4n
+\fBQueueToolbarFocus\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Wait until Tk finishes transferring focus between pane descendants\&.
+.RS 4n
+\fBSESSIONOBJ QueueToolbarFocus\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBReadPropertyValues\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -14292,6 +14450,26 @@ Read metadata without loading trace samples\&. Keep an unchanged edit in progres
 .TP
 force
 Start a new sheet even if another target had identical values\&. Optional, default false\&.
+.RE
+.PP
+.RS -4n
+\fBRefreshToolbarFocus\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Enable navigation only while a visible plot has keyboard focus\&.
+.RS 4n
+\fBSESSIONOBJ RefreshToolbarFocus\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBRefreshToolbarIcons\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Recolour the original vector artwork for the current theme\&.
+.RS 4n
+\fBSESSIONOBJ RefreshToolbarIcons\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -14956,6 +15134,23 @@ Not documented\&.
 .RE
 .PP
 .RS -4n
+\fBToolbarView\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve the current title at invocation so renames and tab changes are respected\&.
+.RS 4n
+\fBSESSIONOBJ ToolbarView\fP \fIoperation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Reset or previous\&.
+.RE
+.PP
+.RS -4n
 \fBTraceArguments\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -15065,6 +15260,23 @@ Connect property requests, committed edits and graphtoolbar notifications to the
 .TP
 w
 PlotWindow widget to observe for the rest of its lifetime\&.
+.RE
+.PP
+.RS -4n
+\fBWatchToolbarFocus\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+A pane frame becomes a toplevel when floated\&.
+.RS 4n
+\fBSESSIONOBJ WatchToolbarFocus\fP \fIframe\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+frame
+Session window, plots panel or individual plot frame\&.
 .RE
 .PP
 .RS -4n

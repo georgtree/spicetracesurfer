@@ -659,6 +659,34 @@ namespace eval ::spicetracesurfer::gui {
         records the resulting pixel width when it changes. Queries, intermediate motions and
         automatic growth stay out of the recording.
 
+        ### Main toolbar
+
+        The toolbar below the menu contains two navigation buttons and a waveform selection toggle.
+        Hover over a button for its name. Click a plot or its header to give it keyboard focus.
+        The navigation buttons are disabled while focus is outside the plots.
+
+        | Button | Scope | Console equivalent |
+        |---|---|---|
+        | Reset zoom | Restore the oldest saved view and clear the focused plot's history | `view reset $plot` |
+        | Previous zoom | Go back one step in the focused plot's navigation history | `view previous $plot` |
+        | Select waveforms with one click | Toggle plain-click selection across the session | `session clickselect true` or `session clickselect false` |
+
+        With no saved view, either navigation action leaves the plot unchanged. Recordings use
+        the plot title at the time of the click. From the console, pass the desired title directly.
+
+        ```tcl
+        set plot {Plot 1}
+        view previous $plot
+        view reset $plot
+        session clickselect true
+        session clickselect
+        ```
+
+        Single-click selection starts off. When enabled, click a curve to toggle its selection or
+        click empty plot space to clear that plot's selection. The mode applies to existing and new
+        Cartesian, polar and Smith plots, including floating plots. Each plot retains its own selection.
+        Ctrl-click works in either mode. Shift-drag still pans. Turn the mode off to resume rectangle zoom.
+
         ### Keyboard focus
 
         Keyboard focus determines where keystrokes go. Tree item focus determines the navigation
@@ -1005,12 +1033,13 @@ namespace eval ::spicetracesurfer::gui {
         The submenu lists tracks in display order. Select any number of waveforms across tracks.
         A destination is disabled if every selected waveform is already there.
 
-        Hold Ctrl and press the left button on a curve. Release within five pixels to toggle
+        Hold Ctrl or enable single-click selection, then press the left button on a curve.
+        Release within five pixels to toggle
         selection. Once the pointer moves five pixels along either dimension, the drag takes over.
         A selected curve carries the selection. An unselected curve moves alone and leaves the
         selection intact. The outline identifies the destination and the hint counts only the
         waveforms that will move. Release over a track to commit. Escape, a gap or a release
-        outside the tracks cancels the move. Plain drag still zooms and Shift+drag still pans.
+        outside the tracks cancels the move. With selection mode off, plain drag zooms.
 
         ```tcl
         set p {Plot 1}
@@ -1673,7 +1702,7 @@ namespace eval ::spicetracesurfer::gui {
         | Track separator drag            | SampleWindow compares native sizes     | track configure                          |
         | Track scrollbar                 | PlotAction submits track view          | None, viewport only                      |
         | Track and manual axis menus     | PlotAction with live names             | track add/remove, axis add/remove/rename |
-        | Ctrl+click and clear selection  | PlotAction with hit test result        | waveform select or clear                 |
+        | Click selection and clearing    | PlotAction with hit test result        | waveform select or clear                 |
         | Ctrl+drag or Move to track      | PlotAction with resolved targets       | waveform move                            |
         | Selected waveforms menu         | PlotAction with explicit waveforms     | waveform axis, reset, hide, show, remove |
         | Source or result name           | RenameItem from either editor          | data rename or trace rename              |
@@ -4760,6 +4789,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
+    variable ToolbarIcons ToolbarAfter ClickSelect
     variable WidgetsPaths PropertyTarget PropertyAfter CalculationDataSource Evaluator EvalNamespace Evaluating\
             FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
             ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
@@ -5202,6 +5232,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         interp bgerror {} [namespace code {my BackgroundError}]
     }
     destructor {
+        if {[info exists ToolbarAfter]} {
+            after cancel $ToolbarAfter
+        }
+        foreach key [array names ToolbarIcons] {
+            image delete $ToolbarIcons($key)
+        }
         if {[info exists PropertyAfter]} {
             after cancel $PropertyAfter
         }
@@ -5494,6 +5530,87 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my SetMenusTheme $child
         }
     }
+    ### Session toolbar
+    method CreateToolbar {} {
+        # Keep focus in the plot while invoking a navigation button.
+        set bar [ttk::frame [string trimright $WidgetsPaths(topWinPath) .].toolbar -padding {4 2}]
+        set WidgetsPaths(toolbar) $bar
+        set ClickSelect 0
+        foreach {key label} {reset {Reset zoom} previous {Previous zoom} clickselect {Select waveforms with one click}} {
+            set ToolbarIcons($key) [image create photo]
+            if {$key eq {clickselect}} {
+                pack [ttk::separator $bar.divider -orient vertical] -side left -fill y -padx 5 -pady 3
+                ttk::checkbutton $bar.$key -style Toolbutton -image $ToolbarIcons($key) -variable [my varname ClickSelect]\
+                        -command [namespace code {my GuiAction session clickselect $ClickSelect}]
+            } else {
+                set ToolbarIcons($key,disabled) [image create photo]
+                ttk::button $bar.$key -style Toolbutton -state disabled\
+                        -image [list $ToolbarIcons($key) disabled $ToolbarIcons($key,disabled)]\
+                        -command [namespace code [list my ToolbarView $key]]
+            }
+            $bar.$key configure -takefocus 0 -padding 4
+            ::tooltip::tooltip $bar.$key $label
+            pack $bar.$key -side left -padx 1
+        }
+        bind $bar <<ThemeChanged>> [namespace code {my RefreshToolbarIcons}]
+        my RefreshToolbarIcons
+        my WatchToolbarFocus $WidgetsPaths(topWinPath)
+        my WatchToolbarFocus [winfo parent $WidgetsPaths(plotsPanel)]
+        pack $bar -side top -fill x -before $WidgetsPaths(topLayout)
+    }
+    method RefreshToolbarIcons {} {
+        # Recolour the original vector artwork for the current theme.
+        set fg [ttk::style lookup Toolbutton -foreground {} [ttk::style lookup TLabel -foreground]]
+        set dim [ttk::style lookup TLabel -foreground disabled $fg]
+        foreach key [array names ToolbarIcons] {
+            lassign [split $key ,] name state
+            set color [expr {$state eq {disabled} ? $dim : $fg}]
+            $ToolbarIcons($key) configure -format svg -data [Icons svg $name $color]
+        }
+    }
+    method WatchToolbarFocus {frame} {
+        # A pane frame becomes a toplevel when floated.
+        #  frame - Session window, plots panel or individual plot frame.
+        foreach event {<FocusIn> <FocusOut>} {
+            bind $frame $event +[namespace code {my QueueToolbarFocus}]
+        }
+    }
+    method QueueToolbarFocus {} {
+        # Wait until Tk finishes transferring focus between pane descendants.
+        if {![info exists ToolbarAfter]} {
+            set ToolbarAfter [after idle [namespace code {my RefreshToolbarFocus}]]
+        }
+    }
+    method RefreshToolbarFocus {} {
+        # Enable navigation only while a visible plot has keyboard focus.
+        unset -nocomplain ToolbarAfter
+        if {![info exists Managers] || ![winfo exists $WidgetsPaths(toolbar)]} {
+            return
+        }
+        set plot [::spicetracesurfer::gui::commands::pane::Focused plot [self]]
+        foreach key {reset previous} {
+            $WidgetsPaths(toolbar).$key state [expr {$plot eq {} ? {disabled} : {!disabled}}]
+        }
+    }
+    method ToolbarView {operation} {
+        # Resolve the current title at invocation so renames and tab changes are respected.
+        #  operation - reset or previous.
+        set plot [::spicetracesurfer::gui::commands::pane::Focused plot [self]]
+        if {$plot ne {}} {
+            my GuiAction view $operation $plot
+        }
+    }
+    method ClickSelect {{enabled {}}} {
+        # Query or apply the same input mode to all plots, including detached and hidden panes.
+        #  enabled - Optional boolean.
+        if {$enabled ne {}} {
+            set ClickSelect [expr {!!$enabled}]
+            foreach w [$WidgetsPaths(plotsPanel) plotWindows] {
+                ::spicetracesurfer::gui::commands::Call $w SetClickSelect $ClickSelect
+            }
+        }
+        return $ClickSelect
+    }
     method CreateMenu {} {
         # Construct the application menu bar and its session commands.
         set parent [string trimright $WidgetsPaths(topWinPath) .]
@@ -5614,7 +5731,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # create menubar
         my CreateMenu
         pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayout)
-        #$WidgetsPaths(plotsPanel) getGraphs
+        my CreateToolbar
     }
     method RevealConsole {} {
         # Restore a hidden console in its previous docking state after TkCon displays an error.
@@ -8238,6 +8355,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method WatchGraph {w} {
         # Connect property requests, committed edits and graphtoolbar notifications to the session.
         #  w - PlotWindow widget to observe for the rest of its lifetime.
+        my WatchToolbarFocus [winfo parent $w]
+        ::spicetracesurfer::gui::commands::Call $w SetClickSelect $ClickSelect
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement waveform %d}]
         if {[$w configure -type] eq {graph}} {
@@ -13842,6 +13961,48 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         } else {
             $Graphtoolbar legend state $waveform active
         }
+    }
+    method SetClickSelect {enabled} {
+        # Reuse the Ctrl-click gesture without intercepting Shift-pan or graph controls.
+        #  enabled - Enable selection with an unmodified primary click.
+        set tag [namespace current]::traceSelect
+        if {$enabled} {
+            bind $tag <ButtonPress-1> [namespace code {
+                if {!(%s & 1) && [my SelectionArea %x %y]} {
+                    focus $Graph
+                    my PressWaveform %x %y
+                    break
+                }
+            }]
+        } else {
+            bind $tag <ButtonPress-1> {}
+        }
+    }
+    method SelectionArea {x y} {
+        # Leave legends, axes and resize handles to the graphtoolbar.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
+        if {![$Graph inside $x $y]} {
+            return 0
+        }
+        set boxes [list [$Graph extents legend]]
+        if {[my configure -type] eq {graph}} {
+            if {[$Graph track separator $x $y] ne {}} {
+                return 0
+            }
+            foreach track [$Graph track order] {
+                lappend boxes [$Graph track legend $track bbox]
+            }
+        }
+        foreach box $boxes {
+            if {[llength $box]} {
+                lassign $box left top width height
+                if {$x >= $left && $x < $left+$width && $y >= $top && $y < $top+$height} {
+                    return 0
+                }
+            }
+        }
+        return 1
     }
     method PressWaveform {x y} {
         # Defer Ctrl-click until release when the graph supports track moves.

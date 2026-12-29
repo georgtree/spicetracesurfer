@@ -60,7 +60,7 @@ namespace eval ::spicetracesurfer::gui::commands {
         if {$kind ne {configuration}} {
             return $kind
         }
-        if {$operation in {columns zoom} && $group in {data console}} {
+        if {[list $group $operation] in {{session clickselect} {console zoom} {data columns}}} {
             if {![llength $argv]} {
                 return query
             }
@@ -491,6 +491,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         commands          Commands          query
         geometry          Geometry          configuration
         state             State             configuration
+        clickselect       ClickSelect       configuration
         context           Context           interface
         inspector         Inspector         interface
         properties        Inspect           interface
@@ -519,6 +520,17 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         focus             Focus             query
     }
 
+    proc ClickSelect {session args} {
+        # Toggle waveform selection by plain click in all current and future plots.
+        #  enabled - Optional boolean. Initially false. Ctrl-click remains available in either mode.
+        #
+        # Synopsis: ?enabled?
+        # Returns: The current mode as 0 or 1.
+        set opts [Parse {session clickselect} {Select waveforms with a single click} {
+            {enabled -optional -type boolean -help {Use plain clicks for waveform selection}}
+        } $args]
+        return [Call $session ClickSelect [dict getdef $opts enabled {}]]
+    }
     proc Focus {session args} {
         # Inspect keyboard focus without transferring it. Return control, class, panel and plot.
         Parse {session focus} {Identify the focused control and its enclosing panes} {} $args
