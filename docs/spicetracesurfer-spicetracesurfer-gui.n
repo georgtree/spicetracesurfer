@@ -1121,6 +1121,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ SaveSnapshot\fP \fIwindow\fP
 .br
+\fBSESSIONOBJ ScrollTraceDrop\fP
+.br
 \fBSESSIONOBJ SelectAxis\fP \fItrace targets selected ?operation?\fP
 .br
 \fBSESSIONOBJ setFonts\fP
@@ -1147,6 +1149,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ StartupPreferences\fP \fIwarningsVar\fP
 .br
+\fBSESSIONOBJ StopTraceScroll\fP
+.br
 \fBSESSIONOBJ StyleEditor\fP
 .br
 \fBSESSIONOBJ TabSelected\fP
@@ -1162,6 +1166,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ TraceDrag\fP \fIaction ?x? ?y? ?X? ?Y? ?modifiers?\fP
 .br
 \fBSESSIONOBJ TraceDropCaret\fP \fItarget\fP
+.br
+\fBSESSIONOBJ TraceHover\fP \fIX Y\fP
+.br
+\fBSESSIONOBJ TraceScrollSteps\fP \fItext X Y\fP
 .br
 \fBSESSIONOBJ TraceSelection\fP \fIitem\fP
 .br
@@ -1464,6 +1472,14 @@ using the native text cursor\&. Leaving editable text or cancelling restores its
 position\&. On release the cursor follows the inserted lookup\&. Dropping on a
 selection keeps the surrounding text\&. A drop never runs the script or loads RAW samples\&.
 Prompt text and previous output are protected\&. Escape or data dragcancel cancels a drag\&.
+.PP
+To reach hidden code, hold the dragged trace just inside the top or bottom edge of
+the script text\&. Scrolling starts after a short pause and speeds up closer to the edge\&.
+With word wrap off, the left and right edges scroll long lines horizontally\&. A corner
+can scroll both ways\&. The preview and data draginfo follow the text under the pointer
+even when the mouse is still\&. Move back toward the centre to stop scrolling and fine-tune
+the position\&. Releasing inserts the lookup there\&. Cancelling leaves the new view in place
+and restores the original text cursor\&. The console does not auto-scroll during a trace drag\&.
 .PP
 Selected traces appear in tree order, separated by spaces\&. One Undo removes the whole
 insertion in the editor\&. A time or frequency trace can be inserted without an X axis\&.
@@ -13961,6 +13977,9 @@ Ask for a script path and submit the save command after the user confirms replac
 SaveSnapshot
 Choose a PNG destination for the same plot even if it is renamed while the chooser is open\&.
 .TP
+ScrollTraceDrop
+Continue scrolling under a stationary pointer, only in the original document\&.
+.TP
 SelectAxis
 Resolve the original objects at acceptance even after a source rename\&.
 .TP
@@ -14000,6 +14019,9 @@ Validate an individual saved value against the same definition used by prefs set
 StartupPreferences
 Read startup overrides\&. Defer capability-dependent values until the first graph exists\&.
 .TP
+StopTraceScroll
+Cancel pending edge scrolling before a drop, cancellation or session shutdown\&.
+.TP
 StyleEditor
 Apply editor options after the named fixed-width font has been updated\&.
 .TP
@@ -14023,6 +14045,12 @@ Handle one transition of the trace drag gesture\&.
 .TP
 TraceDropCaret
 Let Tk redraw the caret with the text instead of moving a child window over it\&.
+.TP
+TraceHover
+Refresh the hit target after either pointer motion or an editor scroll\&.
+.TP
+TraceScrollSteps
+Compute signed character and display-line steps inside the editor's edge bands\&.
 .TP
 TraceSelection
 Capture selected traces in tree order only when the pointer is on a selected trace\&.
@@ -16581,6 +16609,16 @@ PlotWindow owning the graph\&.
 .RE
 .PP
 .RS -4n
+\fBScrollTraceDrop\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Continue scrolling under a stationary pointer, only in the original document\&.
+.RS 4n
+\fBSESSIONOBJ ScrollTraceDrop\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBSelectAxis\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -16793,6 +16831,16 @@ Caller variable collecting diagnostics for the embedded console\&.
 .RE
 .PP
 .RS -4n
+\fBStopTraceScroll\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Cancel pending edge scrolling before a drop, cancellation or session shutdown\&.
+.RS 4n
+\fBSESSIONOBJ StopTraceScroll\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBStyleEditor\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -16934,6 +16982,53 @@ Let Tk redraw the caret with the text instead of moving a child window over it\&
 target
 Destination returned by FindDropTarget, or empty to restore the cursor\&.
 .RE
+.PP
+.RS -4n
+\fBTraceHover\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Refresh the hit target after either pointer motion or an editor scroll\&.
+.RS 4n
+\fBSESSIONOBJ TraceHover\fP \fIX Y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+X
+Pointer screen X coordinate\&.
+.TP
+Y
+Pointer screen Y coordinate\&.
+.RE
+.PP
+.RS -4n
+\fBTraceScrollSteps\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Compute signed character and display-line steps inside the editor's edge bands\&.
+.RS 4n
+\fBSESSIONOBJ TraceScrollSteps\fP \fItext X Y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+text
+Active script text widget\&.
+.TP
+X
+Pointer screen X coordinate\&.
+.TP
+Y
+Pointer screen Y coordinate\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+View commands and step counts for axes with more content in that direction\&.
 .PP
 .RS -4n
 \fBTraceSelection\fR (::spicetracesurfer::gui::Session)

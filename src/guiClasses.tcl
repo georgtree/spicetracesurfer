@@ -249,6 +249,14 @@ namespace eval ::spicetracesurfer::gui {
         selection keeps the surrounding text. A drop never runs the script or loads RAW samples.
         Prompt text and previous output are protected. Escape or `data dragcancel` cancels a drag.
 
+        To reach hidden code, hold the dragged trace just inside the top or bottom edge of
+        the script text. Scrolling starts after a short pause and speeds up closer to the edge.
+        With word wrap off, the left and right edges scroll long lines horizontally. A corner
+        can scroll both ways. The preview and `data draginfo` follow the text under the pointer
+        even when the mouse is still. Move back toward the centre to stop scrolling and fine-tune
+        the position. Releasing inserts the lookup there. Cancelling leaves the new view in place
+        and restores the original text cursor. The console does not auto-scroll during a trace drag.
+
         Selected traces appear in tree order, separated by spaces. One Undo removes the whole
         insertion in the editor. A time or frequency trace can be inserted without an X axis.
         The existing axis and freshness checks still apply to graph drops.

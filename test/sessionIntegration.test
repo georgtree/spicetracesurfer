@@ -212,9 +212,30 @@ if {[testConstraint fullIntegration]} {
 }
 
 ### Script editor
+proc ::integration::scriptWinfo {editor args} {
+    # Synthetic drag events do not move the OS pointer or bring the application forward.
+    # If a foreign window covers the point, Windows can report no Tk window. Fall back
+    # only for points inside mapped text widgets, leaving real Tk hits and other queries alone.
+    set hit [::winfo {*}$args]
+    if {$hit ne {} || [llength $args] != 5 || [lrange $args 0 1] ne {containing -displayof}} {
+        return $hit
+    }
+    lassign $args op flag display X Y
+    foreach w [list [$editor subwidget text] $::tkcon::PRIV(console)] {
+        if {![winfo viewable $w]} {continue}
+        set x [expr {$X - [winfo rootx $w]}]
+        set y [expr {$Y - [winfo rooty $w]}]
+        if {$x >= 0 && $x < [winfo width $w] && $y >= 0 && $y < [winfo height $w]} {
+            return $w
+        }
+    }
+    return
+}
+
 proc ::integration::scriptSetup {} {
-    ::app::setup
+    set session [::app::setup]
     set ed [::app::widget editor]
+    interp alias {} [info object namespace $session]::winfo {} ::integration::scriptWinfo $ed
     set ns [info object namespace $ed]
     proc ${ns}::tk_messageBox args {return no}
     proc ${ns}::tk_getSaveFile args {return $::app::picker}
@@ -1686,6 +1707,114 @@ test traceText-2.3 {fast horizontal motion reuses the native cursor and restores
     }
     set result
 } -cleanup ::app::cleanup -result {1 1 a hollow 4 1 1 1 a hollow 4 1}
+
+proc ::integration::dragToEdge {w edge} {
+    set x [expr {[winfo width $w]/2}]
+    set y [expr {[winfo height $w]/2}]
+    switch $edge {
+        top {set y 2}
+        bottom {set y [expr {[winfo height $w]-3}]}
+        left {set x 2}
+        right {set x [expr {[winfo width $w]-3}]}
+        center {}
+    }
+    set point [list -rootx [expr {[winfo rootx $w]+$x}] -rooty [expr {[winfo rooty $w]+$y}]]
+    event generate [::app::tree] <B1-Motion> {*}$point
+    return $point
+}
+
+proc ::integration::dragWait {milliseconds} {
+    after $milliseconds {set ::integration::tick 1}
+    vwait ::integration::tick
+}
+
+proc ::integration::waitForScroll {w view direction} {
+    # Observe two distinct scrolls without sending any further mouse motion.
+    set deadline [expr {[clock milliseconds]+3000}]
+    set start [lindex [$w $view] 0]
+    for {set i 0} {$i < 2} {incr i} {
+        while {([lindex [$w $view] 0]-$start)*$direction <= 0} {
+            if {[clock milliseconds] >= $deadline} {
+                error "No repeated $view scroll from $start in direction $direction"
+            }
+            ::integration::dragWait 15
+        }
+        set start [lindex [$w $view] 0]
+    }
+}
+
+test traceText-3.1 {a stationary drag reveals new lines, moves the caret and drops at the refreshed index} \
+        -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    set trace [::app::sampleTrace]
+    ::app::panel show {Script editor}
+    set original [string repeat "set v 0\n" 150]
+    ::app::editor set $original
+    update
+} -body {
+    ::app::press $trace
+    set point [::integration::dragToEdge $w bottom]
+    set initial [dict get [::app::data draginfo] index]
+    ::integration::waitForScroll $w yview 1
+    set index [dict get [::app::data draginfo] index]
+    set expected "[$w get 1.0 $index]\[trace sample.csv signal\][$w get $index end-1c]"
+    set result [list [$w compare $index > $initial] [::integration::caretAt $w $index]]
+    event generate [::app::tree] <ButtonRelease-1> {*}$point
+    update
+    set view [$w yview]
+    ::integration::dragWait 220
+    lappend result [expr {[::app::editor get] eq $expected}] [expr {[$w yview] eq $view}] [::app::data draginfo]
+    ::app::editor undo
+    lappend result [expr {[::app::editor get] eq $original}]
+} -cleanup ::app::cleanup -result {1 1 1 1 {} 1}
+
+test traceText-3.2 {unwrapped long lines scroll horizontally, reverse, stop on leaving and cancel cleanly} \
+        -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    set trace [::app::sampleTrace]
+    ::app::panel show {Script editor}
+    ::app::editor set [string repeat x 500]
+    ::app::editor cursor 1.1
+    update
+    $w xview moveto 0.4
+    update
+} -body {
+    ::app::press $trace
+    ::integration::dragToEdge $w right
+    ::integration::waitForScroll $w xview 1
+    ::integration::dragToEdge $w center
+    set center [$w xview]
+    ::integration::dragWait 220
+    set result [list [expr {$center eq [$w xview]}]]
+    ::integration::dragToEdge $w left
+    ::integration::waitForScroll $w xview -1
+    ::app::data dragcancel
+    set stopped [$w xview]
+    ::integration::dragWait 220
+    lappend result [expr {$stopped eq [$w xview]}] [::app::editor cursor]
+} -cleanup ::app::cleanup -result {1 1 1.1}
+
+test traceText-3.3 {wrapped lines scroll upwards and leaving the editor stops the timer} \
+        -constraints displayAvailable -setup {
+    set w [::integration::scriptSetup]
+    set trace [::app::sampleTrace]
+    ::app::prefs set -editorWrap true
+    ::app::panel show {Script editor}
+    ::app::editor set [string repeat {abc def ghi } 600]
+    update
+    $w sync
+    $w yview moveto 0.5
+    update
+} -body {
+    ::app::press $trace
+    ::integration::dragToEdge $w top
+    ::integration::waitForScroll $w yview -1
+    ::integration::dragToEdge $::tkcon::PRIV(console) bottom
+    set stopped [$w yview]
+    ::integration::dragWait 220
+    ::app::data dragcancel
+    list [expr {[$w yview] eq $stopped}] [::app::editor cursor]
+} -cleanup ::app::cleanup -result {1 1.0}
 
 test graph-single-1.1 {one Cartesian type expands and collapses in place, retaining the surviving track} \
         -constraints displayAvailable -setup {

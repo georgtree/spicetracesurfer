@@ -466,6 +466,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     destructor {
         # Cancel deferred work, uninstall application aliases and release windows before evaluator resources.
+        my StopTraceScroll
         if {[info exists ToolbarAfter]} {
             after cancel $ToolbarAfter
         }
@@ -2965,18 +2966,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict set DragState state dragging
                     dict set DragState cursor [$WidgetsPaths(dataPanel) treeview cget -cursor]
                 }
-                set target [my FindDropTarget $X $Y]
-                dict set DragState target $target
-                my TraceDropCaret $target
-                if {$target eq {}} {
-                    set cursor [expr {[dict get $DragState plottable] ? {X_cursor} : [dict get $DragState cursor]}]
-                    $WidgetsPaths(dataPanel) treeview configure -cursor $cursor
-                } else {
-                    $WidgetsPaths(dataPanel) treeview configure -cursor plus
-                }
+                my TraceHover $X $Y
                 return -code break
             }
             release {
+                my StopTraceScroll
                 if {$DragState eq {}} {
                     return
                 }
@@ -3009,6 +3003,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
             cancel {
+                my StopTraceScroll
                 my TraceDropCaret {}
                 if {[dict exists $DragState cursor]} {
                     $WidgetsPaths(dataPanel) treeview configure -cursor [dict get $DragState cursor]
@@ -3018,6 +3013,81 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             default {
                 return -code error "unknown drag action '$action'"
             }
+        }
+    }
+    method TraceHover {X Y} {
+        # Refresh the hit target after either pointer motion or an editor scroll.
+        #  X - Pointer screen X coordinate.
+        #  Y - Pointer screen Y coordinate.
+        set target [my FindDropTarget $X $Y]
+        dict set DragState target $target
+        my TraceDropCaret $target
+        if {$target eq {}} {
+            set cursor [expr {[dict get $DragState plottable] ? {X_cursor} : [dict get $DragState cursor]}]
+        } else {
+            set cursor plus
+        }
+        $WidgetsPaths(dataPanel) treeview configure -cursor $cursor
+        if {[lindex $target 0] eq {editor}} {
+            set text [dict get $DragState caret]
+            if {[llength [my TraceScrollSteps $text $X $Y]]} {
+                # Keep the first deadline while motion events update the pointer position.
+                dict set DragState point [list $X $Y]
+                if {![dict exists $DragState scroll]} {
+                    dict set DragState scroll [after 180 [namespace code {my ScrollTraceDrop}]]
+                }
+                return
+            }
+        }
+        my StopTraceScroll
+    }
+    method TraceScrollSteps {text X Y} {
+        # Compute signed character and display-line steps inside the editor's edge bands.
+        #  text - Active script text widget.
+        #  X - Pointer screen X coordinate.
+        #  Y - Pointer screen Y coordinate.
+        # Returns: View commands and step counts for axes with more content in that direction.
+        set steps {}
+        set band [winfo pixels $text 15p]
+        foreach {view size offset} [list yview [winfo height $text] [expr {$Y - [winfo rooty $text]}]\
+                                        xview [winfo width $text] [expr {$X - [winfo rootx $text]}]] {
+            if {$view eq {xview} && [$text cget -wrap] ne {none}} {continue}
+            set edge [expr {min($band, $size / 4)}]
+            set distance [expr {min($offset, $size - 1 - $offset)}]
+            if {$distance < 0 || $distance >= $edge} {continue}
+            lassign [$text $view] first last
+            set speed [expr {$distance < $edge / 3 ? 2 : 1}]
+            if {$offset < $edge && $first > 0} {
+                lappend steps $view [expr {-$speed}]
+            } elseif {$offset >= $size - $edge && $last < 1} {
+                lappend steps $view $speed
+            }
+        }
+        return $steps
+    }
+    method ScrollTraceDrop {} {
+        # Continue scrolling under a stationary pointer, only in the original document.
+        dict unset DragState scroll
+        lassign [dict get $DragState point] X Y
+        set text [dict get $DragState caret]
+        if {![winfo exists $text] || $text ne [$WidgetsPaths(editor) subwidget text] ||
+                [winfo containing -displayof $text $X $Y] ne $text || [$text cget -state] ne {normal}} {
+            my TraceDrag cancel
+            return
+        }
+        set steps [my TraceScrollSteps $text $X $Y]
+        if {![llength $steps]} {return}
+        foreach {view count} $steps {
+            $text $view scroll $count units
+        }
+        dict set DragState scroll [after 60 [namespace code {my ScrollTraceDrop}]]
+        my TraceHover $X $Y
+    }
+    method StopTraceScroll {} {
+        # Cancel pending edge scrolling before a drop, cancellation or session shutdown.
+        if {[info exists DragState] && [dict exists $DragState scroll]} {
+            after cancel [dict get $DragState scroll]
+            dict unset DragState scroll
         }
     }
     method DragInfo {} {
