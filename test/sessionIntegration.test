@@ -498,6 +498,36 @@ test scriptEditor-2.5 {overflow scrolling and keyboard focus follow separate doc
     lappend result [expr {[::app::editor tabscroll right] > $left}] [expr {$before eq [::app::editor current]}]
 } -cleanup ::app::cleanup -result {1 0 0 1 1 1 1}
 
+test scriptEditor-2.6 {layout callbacks protect file titles and cancel a dirty close through the cross} \
+        -constraints displayAvailable -setup {
+    ::integration::scriptSetup
+    set file [makeFile initial guarded.tcl]
+    set editor [::app::widget editor]
+    set layout [$editor subwidget layoutManager]
+    set ns [info object namespace $editor]
+    proc ${ns}::tk_messageBox args {return cancel}
+    ::app::panel show {Script editor}
+    ::app::editor open $file
+    ::app::editor set changed
+    update
+} -body {
+    set page [$layout selecttab]
+    set result [list [$layout edittab $page] [$layout titleedit]]
+    ::app::editor gesture close guarded.tcl
+    update
+    lappend result [::app::editor get] [::app::editor modified]
+    proc ${ns}::tk_messageBox args {return no}
+    ::app::editor gesture close guarded.tcl
+    update
+    lappend result [::app::editor tabs]
+    ::app::editor open $file
+    lappend result [string trim [::app::editor get]]
+} -cleanup {
+    proc ${ns}::tk_messageBox args {return no}
+    ::app::cleanup
+    removeFile $file
+} -result {{} {} changed 1 {{Untitled 1}} initial}
+
 ### File menu, source identity and rename validation
 
 test fileSources-1.1 {extend only the new name and preserve literal characters} \

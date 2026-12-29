@@ -801,7 +801,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSCRIPTEDITOROBJ AddButton\fP \fIlayout\fP
 .br
-\fBSCRIPTEDITOROBJ BeforeClose\fP \fIpage\fP
+\fBSCRIPTEDITOROBJ BeforeClose\fP \fIlayout page\fP
+.br
+\fBSCRIPTEDITOROBJ CanEdit\fP \fIlayout page\fP
 .br
 \fBSCRIPTEDITOROBJ Changed\fP \fIchange\fP
 .br
@@ -832,8 +834,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSCRIPTEDITOROBJ perform\fP \fIop ?args?\fP
 .br
 \fBSCRIPTEDITOROBJ Popup\fP \fIx y\fP
-.br
-\fBSCRIPTEDITOROBJ Removed\fP \fIpage\fP
 .br
 \fBSCRIPTEDITOROBJ run\fP \fIprefix target selection\fP
 .br
@@ -2457,6 +2457,10 @@ panel\&. Hiding the pane preserves every script\&. Use panel focus {Script edito
 selected script\&. Each tab has its own text frame, selection, cursor, scroll position, search
 bar and undo history\&. The tab strip uses splitlayout independent frames\&. Changing tabs
 switches frames without placing the text widgets inside native notebook pages\&.
+\fIScriptEditor\fP and its per-tab \fIScriptDocument\fP are defined together in scriptEditor\&.tcl\&.
+The editor uses -tabclosevalcommand to check for unsaved changes and -tabeditvalcommand
+to limit inline renaming to scripts without files\&. It removes a document from its registry
+when splitlayout reports a completed deletetab operation\&.
 .PP
 \fBFile\fP provides New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save As (Ctrl+Shift+S)
 and Close (Ctrl+W)\&. New creates a blank tab\&. Opening a script selects the existing tab for
@@ -12895,8 +12899,11 @@ Route the plus button through the New action\&.
 BeforeClose
 Keep the layout populated even when the last document is closed\&.
 .TP
+CanEdit
+Allow inline editing only for a script without an associated file\&.
+.TP
 Changed
-Keep the document status in sync with committed tab labels\&.
+Synchronize document state after a committed rename or close\&.
 .TP
 confirm
 Check every tab before session shutdown\&. Leave all pages intact on cancellation\&.
@@ -12939,9 +12946,6 @@ Manage tabs or dispatch an editing action to the selected document\&.
 .TP
 Popup
 Show the Edit menu at the requested screen position\&.
-.TP
-Removed
-Forget a document destroyed by the layout\&.
 .TP
 run
 Evaluate in the selected document and retain its error marker if the script changes tabs\&.
@@ -13043,22 +13047,45 @@ Owning splitlayout\&.
 .PP
 Keep the layout populated even when the last document is closed\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ BeforeClose\fP \fIpage\fP
+\fBSCRIPTEDITOROBJ BeforeClose\fP \fIlayout page\fP
 .br
 .RE
 .PP
 \fBParameters\fR
 .RS 4n
 .TP
+layout
+Owning splitlayout\&.
+.TP
 page
 Page about to be removed\&.
+.RE
+.PP
+.RS -4n
+\fBCanEdit\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Allow inline editing only for a script without an associated file\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ CanEdit\fP \fIlayout page\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+layout
+Owning splitlayout\&.
+.TP
+page
+Tab requested by double-click or edittab\&.
 .RE
 .PP
 .RS -4n
 \fBChanged\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Keep the document status in sync with committed tab labels\&.
+Synchronize document state after a committed rename or close\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ Changed\fP \fIchange\fP
 .br
@@ -13284,23 +13311,6 @@ Horizontal root coordinate\&.
 .TP
 y
 Vertical root coordinate\&.
-.RE
-.PP
-.RS -4n
-\fBRemoved\fR (::spicetracesurfer::gui::ScriptEditor)
-.RE
-.PP
-Forget a document destroyed by the layout\&.
-.RS 4n
-\fBSCRIPTEDITOROBJ Removed\fP \fIpage\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-page
-Former layout page\&.
 .RE
 .PP
 .RS -4n

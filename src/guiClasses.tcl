@@ -1123,6 +1123,10 @@ namespace eval ::spicetracesurfer::gui {
         selected script. Each tab has its own text frame, selection, cursor, scroll position, search
         bar and undo history. The tab strip uses splitlayout independent frames. Changing tabs
         switches frames without placing the text widgets inside native notebook pages.
+        [ScriptEditor] and its per-tab [ScriptDocument] are defined together in `scriptEditor.tcl`.
+        The editor uses `-tabclosevalcommand` to check for unsaved changes and `-tabeditvalcommand`
+        to limit inline renaming to scripts without files. It removes a document from its registry
+        when splitlayout reports a completed `deletetab` operation.
 
         **File** provides New (Ctrl+N), Open (Ctrl+O), Save (Ctrl+S), Save As (Ctrl+Shift+S)
         and Close (Ctrl+W). New creates a blank tab. Opening a script selects the existing tab for
