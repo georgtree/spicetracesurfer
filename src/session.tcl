@@ -2967,6 +2967,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 set target [my FindDropTarget $X $Y]
                 dict set DragState target $target
+                my TraceDropCaret $target
                 if {$target eq {}} {
                     set cursor [expr {[dict get $DragState plottable] ? {X_cursor} : [dict get $DragState cursor]}]
                     $WidgetsPaths(dataPanel) treeview configure -cursor $cursor
@@ -2993,6 +2994,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 try {
                     set target [my FindDropTarget $X $Y]
+                    # Restore before inserting so cleanup cannot move the post-drop cursor back.
+                    my TraceDropCaret {}
                     if {$target ne {}} {
                         set traces [dict get $DragState traces]
                         if {[lindex $target 0] in {editor console}} {
@@ -3006,6 +3009,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
             cancel {
+                my TraceDropCaret {}
                 if {[dict exists $DragState cursor]} {
                     $WidgetsPaths(dataPanel) treeview configure -cursor [dict get $DragState cursor]
                 }
@@ -3041,6 +3045,36 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
         return $result
+    }
+    method TraceDropCaret {target} {
+        # Let Tk redraw the caret with the text instead of moving a child window over it.
+        #  target - Destination returned by FindDropTarget, or empty to restore the cursor.
+        lassign $target destination index
+        switch -- $destination {
+            editor {set text [$WidgetsPaths(editor) subwidget text]}
+            console {set text $::tkcon::PRIV(console)}
+            default {set text {}}
+        }
+        set previous [dict getdef $DragState caret {}]
+        set origin [namespace current]::dropOrigin
+        if {$previous ne $text} {
+            if {($previous ne {}) && [winfo exists $previous]} {
+                $previous mark set insert $origin
+                $previous mark unset $origin
+                $previous configure {*}[dict get $DragState caretOptions]
+            }
+            dict set DragState caret $text
+            if {$text ne {}} {
+                # A mark follows any console output inserted ahead of the draft during the drag.
+                $text mark set $origin insert
+                dict set DragState caretOptions [list -insertunfocussed [$text cget -insertunfocussed]\
+                        -insertwidth [$text cget -insertwidth]]
+                $text configure -insertunfocussed solid -insertwidth 2p
+            }
+        }
+        if {($text ne {}) && [$text compare insert != $index]} {
+            $text mark set insert $index
+        }
     }
     method FindDropTarget {X Y} {
         # Hit-test the active document, editable console draft or a managed plot.

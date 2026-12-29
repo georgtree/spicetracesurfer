@@ -1161,6 +1161,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ TraceDrag\fP \fIaction ?x? ?y? ?X? ?Y? ?modifiers?\fP
 .br
+\fBSESSIONOBJ TraceDropCaret\fP \fItarget\fP
+.br
 \fBSESSIONOBJ TraceSelection\fP \fIitem\fP
 .br
 \fBSESSIONOBJ TraceVector\fP \fIpath\fP
@@ -1457,7 +1459,9 @@ automatic projections created by that request\&.
 .PP
 \fBDropping traces into text\&.\fP Drag a trace from Data onto the active script or the
 editable part of the console\&. The release position chooses the gap between characters,
-including on wrapped lines\&. The caret moves after the inserted lookup\&. Dropping on a
+including on wrapped lines\&. A steady caret previews that gap in the editor or console
+using the native text cursor\&. Leaving editable text or cancelling restores its previous
+position\&. On release the cursor follows the inserted lookup\&. Dropping on a
 selection keeps the surrounding text\&. A drop never runs the script or loads RAW samples\&.
 Prompt text and previous output are protected\&. Escape or data dragcancel cancels a drag\&.
 .PP
@@ -14017,6 +14021,9 @@ Encode current names without inferring nesting from possibly list-shaped names\&
 TraceDrag
 Handle one transition of the trace drag gesture\&.
 .TP
+TraceDropCaret
+Let Tk redraw the caret with the text instead of moving a child window over it\&.
+.TP
 TraceSelection
 Capture selected traces in tree order only when the pointer is on a selected trace\&.
 .TP
@@ -16910,6 +16917,23 @@ Tk state mask at button press\&. Optional, default 0\&.
 .PP
 A press on a trace becomes a drag once either coordinate reaches the movement threshold\&. Release
 resolves the target again\&. Cancellation restores the saved cursor and clears the gesture\&.
+.PP
+.RS -4n
+\fBTraceDropCaret\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Let Tk redraw the caret with the text instead of moving a child window over it\&.
+.RS 4n
+\fBSESSIONOBJ TraceDropCaret\fP \fItarget\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Destination returned by FindDropTarget, or empty to restore the cursor\&.
+.RE
 .PP
 .RS -4n
 \fBTraceSelection\fR (::spicetracesurfer::gui::Session)

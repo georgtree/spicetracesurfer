@@ -243,7 +243,9 @@ namespace eval ::spicetracesurfer::gui {
 
         **Dropping traces into text.** Drag a trace from Data onto the active script or the
         editable part of the console. The release position chooses the gap between characters,
-        including on wrapped lines. The caret moves after the inserted lookup. Dropping on a
+        including on wrapped lines. A steady caret previews that gap in the editor or console
+        using the native text cursor. Leaving editable text or cancelling restores its previous
+        position. On release the cursor follows the inserted lookup. Dropping on a
         selection keeps the surrounding text. A drop never runs the script or loads RAW samples.
         Prompt text and previous output are protected. Escape or `data dragcancel` cancels a drag.
 
