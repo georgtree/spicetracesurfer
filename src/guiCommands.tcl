@@ -57,6 +57,9 @@ namespace eval ::spicetracesurfer::gui::commands {
             return query
         }
         set kind [dict getdef $Metadata $group $operation kind {}]
+        if {($group eq {cursor}) && ($operation eq {pair}) && ([lindex $argv 0] in {list info value values})} {
+            return query
+        }
         if {$kind ne {configuration}} {
             return $kind
         }
@@ -171,6 +174,7 @@ namespace eval ::spicetracesurfer::gui::commands {
             {view crosshairs} {
                 set count 1
             }
+            {cursor configure} -
             {waveform configure} -
             {axis configure} -
             {track configure} {
@@ -6083,5 +6087,216 @@ namespace eval ::spicetracesurfer::gui::commands::log {
         # Copy selected entries or the filtered view.
         Parse {log copy} {Copy selected entries or the filtered view} {} $args
         return [Call $session Activity copy]
+    }
+}
+
+namespace eval ::spicetracesurfer::gui::commands::cursor {
+    namespace path [namespace parent]
+    Register {
+        add        Add        mutation
+        list       List       query
+        info       Info       query
+        configure  Configure  configuration
+        rename     Rename     mutation
+        move       Move       mutation
+        step       Step       mutation
+        attach     Attach     mutation
+        detach     Detach     mutation
+        values     Values     query
+        value      Value      query
+        remove     Remove     mutation
+        pair       Pair       configuration
+    }
+    proc Manager {session opts} {
+        # Resolve the live plot instead of retaining a title across renames.
+        #  session - Owning session.
+        #  opts - Arguments containing the plot title.
+        return [[dict get [Graph $session $opts] window] cursors]
+    }
+    proc Address {} {
+        # Common plot and cursor arguments.
+        return {
+            {plot -help {Cartesian plot title}}
+            {id -help {Cursor ID}}
+        }
+    }
+    proc Settings {} {
+        # Shared switch definitions for creation and configuration.
+        return {
+            {-axis= -help {Shared X axis ID or name}}
+            {-mode= -enum {linear nearest} -help {Sampling policy}}
+            {-locked= -type boolean -help {Prevent movement}}
+            {-name= -help {Unique display name}}
+        }
+    }
+    proc Add {session args} {
+        # Create a vertical cursor. The second cursor creates a directed pair.
+        #  plot - Cartesian plot title.
+        #  -x value - Finite data coordinate.
+        #  -waveform id - Attach to one waveform.
+        #  -all - Sample all waveforms on the selected X axis.
+        #  -axis axis - Shared X axis, default x for unattached cursors.
+        #  -mode mode - linear or nearest.
+        #  -locked boolean - Prevent movement.
+        #  -name name - Display name.
+        # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-locked boolean? ?-name name?
+        # Returns: Stable plot-local cursor ID.
+        set opts [Parse {cursor add} {Add a vertical measurement cursor} [concat {
+            {plot -help {Cartesian plot title}}
+            {-x= -type double -required -help {Data coordinate}}
+            {-waveform= -help {Waveform name}}
+            {-all -help {Read every waveform on this X axis}}
+        } [Settings]] $args]
+        dict set opts all [dict exists $opts all]
+        return [[Manager $session $opts] add [dict remove $opts plot]]
+    }
+    proc List {session args} {
+        # List cursor IDs in creation order.
+        #  plot - Cartesian plot title.
+        set opts [Parse {cursor list} {List measurement cursors} {{plot -help {Cartesian plot title}}} $args]
+        return [[Manager $session $opts] ids]
+    }
+    proc Info {session args} {
+        # Read the definition, including the requested position and resolved axis.
+        #  plot - Plot title.
+        #  id - Cursor ID.
+        set opts [Parse {cursor info} {Read a cursor definition} [Address] $args]
+        return [[Manager $session $opts] configure [dict get $opts id] {}]
+    }
+    proc Configure {session args} {
+        # Read all settings, query one switch or change settings together.
+        #  plot - Plot title.
+        #  id - Cursor ID.
+        # Synopsis: plot id ?-axis axis? ?-mode mode? ?-name name? ?-locked boolean?
+        set query [ConfigurationQuery {cursor configure} $args]
+        set option {}
+        if {[llength $query] == 2} {
+            lassign $query args option
+            if {$option ni {-axis -mode -name -locked}} {
+                error "Unknown cursor option '$option'"
+            }
+        }
+        set opts [Parse {cursor configure} {Give one switch to query it or option/value pairs to edit} \
+                          [concat [Address] [Settings]] $args]
+        set state [[Manager $session $opts] configure [dict get $opts id] [dict remove $opts plot id]]
+        if {$option ne {}} {
+            return [dict get $state [string range $option 1 end]]
+        }
+        return [dict remove $state position waveform all id visible]
+    }
+    proc Rename {session args} {
+        # Change a display name without changing the cursor ID.
+        #  plot - Plot title.
+        #  id - Cursor ID.
+        #  name - New name.
+        set opts [Parse {cursor rename} {Rename a cursor} [concat [Address] {{name -help {Display name}}}] $args]
+        set state [[Manager $session $opts] configure [dict get $opts id] [dict remove $opts plot id]]
+        return [dict get $state name]
+    }
+    proc Move {session args} {
+        # Set a data coordinate and return the resulting reading.
+        #  plot - Plot title.
+        #  id - Cursor ID.
+        #  x - Requested X coordinate.
+        set opts [Parse {cursor move} {Move a measurement cursor} [concat [Address] {
+            {x -type double -help {New data coordinate}}
+        }] $args]
+        set manager [Manager $session $opts]
+        set id [dict get $opts id]
+        $manager configure $id [dict create x [dict get $opts x]]
+        return [$manager values $id]
+    }
+    proc Step {session args} {
+        # Step along the attached vector in acquisition order.
+        #  plot - Plot title.
+        #  id - Cursor ID.
+        #  count - Signed sample count.
+        set opts [Parse {cursor step} {Move by samples} [concat [Address] {
+            {count -type integer -help {Signed sample count}}
+        }] $args]
+        return [[Manager $session $opts] step [dict get $opts id] [dict get $opts count]]
+    }
+    proc Attach {session args} {
+        # Attach to one waveform or all waveforms on the cursor's current X axis.
+        #  plot - Plot title.
+        #  id - Cursor ID.
+        #  waveform - Waveform ID or -all.
+        set opts [Parse {cursor attach} {Change cursor attachment} [concat [Address] {
+            {waveform -help {Waveform ID or -all}}
+        }] $args]
+        set wave [dict get $opts waveform]
+        set all [expr {$wave eq {-all}}]
+        if {$all} {
+            set wave {}
+        }
+        return [[Manager $session $opts] configure [dict get $opts id] [dict create waveform $wave all $all]]
+    }
+    proc Detach {session args} {
+        # Release the attachment while retaining the measured X.
+        #  plot - Plot title.
+        #  id - Cursor ID.
+        set opts [Parse {cursor detach} {Detach a cursor} [Address] $args]
+        return [[Manager $session $opts] detach [dict get $opts id]]
+    }
+    proc Values {session args} {
+        # Return live readings for one cursor or an ID-keyed dictionary for the plot.
+        #  plot - Plot title.
+        #  id - Optional cursor ID.
+        # Synopsis: plot ?id?
+        set opts [Parse {cursor values} {Read cursor measurements} {
+            {plot -help {Cartesian plot title}}
+            {id -optional -help {Cursor ID}}
+        } $args]
+        return [[Manager $session $opts] values [dict getdef $opts id {}]]
+    }
+    proc Value {session args} {
+        # Return one field from a cursor reading.
+        #  plot - Plot title.
+        #  id - Cursor ID.
+        #  field - Reading key such as x, y, status or readings.
+        set opts [Parse {cursor value} {Read one measurement} [concat [Address] {
+            {field -help {Measurement field}}
+        }] $args]
+        return [dict get [[Manager $session $opts] values [dict get $opts id]] [dict get $opts field]]
+    }
+    proc Remove {session args} {
+        # Remove one cursor and its incident pairs.
+        #  plot - Plot title.
+        #  id - Cursor ID.
+        set opts [Parse {cursor remove} {Remove a cursor} [Address] $args]
+        return [[Manager $session $opts] remove [dict get $opts id]]
+    }
+    proc Pair {session args} {
+        # Manage directed pairs and query their measurements. Deltas are destination minus origin.
+        #  operation - add, list, info, values, value, rename, reverse or remove.
+        #  plot - Plot title.
+        # Synopsis: add plot from to
+        #           list plot
+        #           info|values|reverse|remove plot pair
+        #           value plot pair field
+        #           rename plot pair name
+        set spec {
+            {operation -enum {add list info values value rename reverse remove} -help {Pair operation}}
+            {plot -help {Cartesian plot title}}
+        }
+        switch -- [lindex $args 0] {
+            list {}
+            add {
+                lappend spec {from -help {Origin cursor}} {to -help {Destination cursor}}
+            }
+            default {
+                lappend spec {id -help {Pair ID}}
+                switch -- [lindex $args 0] {
+                    value {
+                        lappend spec {field -help {Measurement field}}
+                    }
+                    rename {
+                        lappend spec {name -help {Display name}}
+                    }
+                }
+            }
+        }
+        set opts [Parse {cursor pair} {Manage directed pairs. Use add plot from to or list plot} $spec $args]
+        return [[Manager $session $opts] pair [dict get $opts operation] {*}[lrange $args 2 end]]
     }
 }

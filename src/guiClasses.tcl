@@ -2756,6 +2756,103 @@ namespace eval ::spicetracesurfer::gui {
         The plot retains tracks, default axes and unrelated waveforms. Recording captures one `data remove`
         command using the current name. Replay performs the same cleanup.
 
+        ### Cartesian measurement cursors
+
+        A vertical measurement cursor stores a data coordinate in one Cartesian plot. Its ID
+        survives renaming the cursor, renaming the plot, docking and changing tabs. Each plot has
+        its own ID sequence, with no fixed cursor limit. Destroying the plot releases its cursors.
+        These commands work without drawing markers or opening a table. The mouse crosshairs and
+        `view cursor` remain independent.
+
+        In the application console, open the example transient data and measure two positions
+        inside the first waveform's sweep. In an evaluator script use `::app::cursor`.
+
+        ```tcl
+        set p {Plot 1}
+        set src [data open test/tran.raw]
+        set w [waveform add $p [list $src plot0 v(vdd)]]
+        set a [cursor add $p -waveform $w -x 1e-9 -name Start]
+        set b [cursor add $p -waveform $w -x 2e-9 -name End]
+        set pair [lindex [cursor pair list $p] 0]
+        cursor pair values $p $pair
+        cursor move $p $a 1.5e-9
+        cursor value $p $a y
+        ```
+
+        #### Attachments and measurements
+
+        * `cursor add $p -x 1` creates a free cursor on the primary X axis. Supply `-axis`
+          with a shared X axis name or ID to use a different axis. A free cursor supplies X only.
+        * `cursor attach $p $a $w` follows that waveform's X axis, track and Y axis, including
+          subsequent remapping. A conflicting explicit X axis is rejected. `cursor detach $p $a`
+          retains the measured X. Removing a waveform does the same before its ID can be reused.
+        * `cursor add $p -x 1 -all` or `cursor attach $p $a -all` samples every waveform mapped
+          to the cursor's X axis across all tracks, including hidden waveforms. Set `-axis` to
+          change the group. Each waveform uses its own sample grid. No single Y is implied.
+
+        ```tcl
+        set c [cursor add $p -x 3e-9 -all]
+        dict for {wave reading} [cursor value $p $c readings] {
+            puts [list $wave [dict get $reading status] [dict get $reading x] [dict get $reading y]]
+        }
+        set snapshot [cursor values $p]
+        set startX [dict get $snapshot $a x]
+        cursor configure $p $a -mode nearest
+        cursor step $p $a 1
+        ```
+
+        `cursor list` returns IDs in creation order. Use IDs for all commands. `cursor rename`
+        changes a unique display label. `cursor info` returns the definition, including the requested
+        `position` and stable X axis ID. `cursor values plot id` adds measurements. Without an ID,
+        `cursor values plot` returns a dictionary keyed by cursor ID. Use `cursor configure` with
+        `-locked true` to prevent moving or stepping the cursor.
+
+        | Field | Meaning |
+        | --- | --- |
+        | `x`, `y` | Measured coordinates in original data units. An absent Y is empty. |
+        | `axis`, `yaxis`, `track` | Native X axis ID and, for an attached reading, Y axis and track. |
+        | `index`, `fraction` | Zero-based storage index and fraction towards the following sample. |
+        | `status` | `free`, `all`, `valid`, `outside` or `unavailable`. |
+        | `readings` | Per-waveform dictionaries for all-waveform cursors. |
+
+        Linear interpolation uses the original vectors, independent of zoom, log display and
+        decimation. In `nearest` mode, equal distances select the earlier sample in acquisition
+        order. The requested position stays available separately from the snapped X. Stepping
+        follows acquisition order, including descending sweeps and repeated X values. A step
+        beyond the data raises an error. Out-of-range positions are never extrapolated. Nonfinite
+        X values split runs and an invalid Y produces an unavailable reading.
+
+        [CursorSampler] indexes monotone runs on first use and searches each eligible run by
+        binary search. Read-only vectors share an index within their plot. Reload invalidates
+        the index. Writable vectors are rescanned. At multiple crossings, the first eligible
+        run wins initially. Further readings prefer the run nearest the previous sample index.
+        Use `cursor step` to select another occurrence of a repeated X.
+
+        #### Directed cursor pairs
+
+        Adding a second cursor creates a pair in creation order. Additional cursors leave
+        existing pairs alone. Adding an existing ordered pair returns its ID. The opposite
+        direction can coexist. Reversing into an existing pair is rejected. Removing a cursor
+        deletes only pairs using it. Removing a pair preserves both cursors.
+
+        ```tcl
+        set ac [cursor pair add $p $a $c]
+        set ca [cursor pair add $p $c $a]
+        cursor pair rename $p $ac Delay
+        cursor pair value $p $ac dx
+        cursor pair info $p $ca
+        cursor pair remove $p $ca
+        cursor pair reverse $p $ac
+        ```
+
+        Deltas are destination minus origin. `cursor pair values` exposes `dx`, `dy`, `absdx`,
+        `absdy`, `reciprocal` (one over absolute delta X), `slope` (delta Y over delta X),
+        `xratio`, `yratio` (destination divided by origin) and `gain` (20 times the base-10
+        logarithm of the absolute Y ratio). Undefined results such as division by zero are empty.
+        Axes compare when their IDs match or both share a known automatic quantity and component.
+        X and Y compatibility are independent. For all-waveform comparisons, use the `readings`
+        dictionary for results matched by common waveform ID, including individual snapped X values.
+
         ### Cartesian plots and tracks
 
         A new Cartesian plot starts with `track1`. Adding a second track keeps the same widget,
@@ -3927,4 +4024,5 @@ source [file join [file dirname [info script]] session.tcl]
 source [file join [file dirname [info script]] propertyEditor.tcl]
 source [file join [file dirname [info script]] dataPanel.tcl]
 source [file join [file dirname [info script]] plotsPanel.tcl]
+source [file join [file dirname [info script]] cursorManager.tcl]
 source [file join [file dirname [info script]] plotWindow.tcl]

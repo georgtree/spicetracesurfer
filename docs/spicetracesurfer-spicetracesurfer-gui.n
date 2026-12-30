@@ -75,6 +75,56 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCOLORSBLENDEROBJ blendColors\fP \fIcolor1 color2 weight\fP
 .br
+\fBCursorManager create OBJNAME\fP \fIwindow\fP
+.br
+\fBCursorManager new\fP \fIwindow\fP
+.br
+\fBCURSORMANAGEROBJ destroy\fP
+.br
+\fBCURSORMANAGEROBJ add\fP \fIoptions\fP
+.br
+\fBCURSORMANAGEROBJ Compare\fP \fIpair\fP
+.br
+\fBCURSORMANAGEROBJ Compatible\fP \fIa b\fP
+.br
+\fBCURSORMANAGEROBJ configure\fP \fIid options\fP
+.br
+\fBCURSORMANAGEROBJ Current\fP \fIid\fP
+.br
+\fBCURSORMANAGEROBJ detach\fP \fIid\fP
+.br
+\fBCURSORMANAGEROBJ Differences\fP \fIa b compatible\fP
+.br
+\fBCURSORMANAGEROBJ ids\fP
+.br
+\fBCURSORMANAGEROBJ invalidate\fP
+.br
+\fBCURSORMANAGEROBJ Options\fP \fIitem options\fP
+.br
+\fBCURSORMANAGEROBJ pair\fP \fIoperation ?args?\fP
+.br
+\fBCURSORMANAGEROBJ Reading\fP \fIitem wave\fP
+.br
+\fBCURSORMANAGEROBJ remove\fP \fIid\fP
+.br
+\fBCURSORMANAGEROBJ removing\fP \fIwaves\fP
+.br
+\fBCURSORMANAGEROBJ step\fP \fIid count\fP
+.br
+\fBCURSORMANAGEROBJ uses\fP \fIaxis\fP
+.br
+\fBCURSORMANAGEROBJ values\fP \fI?id?\fP
+.br
+\fBCursorSampler create OBJNAME\fP
+.br
+\fBCursorSampler new\fP
+.br
+\fBCURSORSAMPLEROBJ clear\fP
+.br
+\fBCURSORSAMPLEROBJ Index\fP \fIvector length\fP
+.br
+\fBCURSORSAMPLEROBJ sample\fP \fIxv yv position mode ?hint?\fP
+.br
 \fBDataPanel create OBJNAME\fP \fIframeName ?args?\fP
 .br
 \fBDataPanel new\fP \fIframeName ?args?\fP
@@ -517,6 +567,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ CreateWaveformMenu\fP
 .br
+\fBPLOTWINDOWOBJ cursors\fP
+.br
 \fBPLOTWINDOWOBJ Defaults\fP
 .br
 \fBPLOTWINDOWOBJ DeleteOwnedAxes\fP \fIaxes\fP
@@ -614,6 +666,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ RegisterAxis\fP \fIaxis kind\fP
 .br
 \fBPLOTWINDOWOBJ ReleaseAxes\fP \fIcandidates\fP
+.br
+\fBPLOTWINDOWOBJ releaseCursorAxis\fP \fIaxis\fP
 .br
 \fBPLOTWINDOWOBJ removeAxis\fP \fIaxis\fP
 .br
@@ -4395,6 +4449,114 @@ waveforms whose Y vector belongs to the source\&. When only X disappears, a wave
 an override switches to a compatible default if available\&. Otherwise the waveform is removed\&.
 The plot retains tracks, default axes and unrelated waveforms\&. Recording captures one data remove
 command using the current name\&. Replay performs the same cleanup\&.
+.SS "CARTESIAN MEASUREMENT CURSORS"
+.PP
+A vertical measurement cursor stores a data coordinate in one Cartesian plot\&. Its ID
+survives renaming the cursor, renaming the plot, docking and changing tabs\&. Each plot has
+its own ID sequence, with no fixed cursor limit\&. Destroying the plot releases its cursors\&.
+These commands work without drawing markers or opening a table\&. The mouse crosshairs and
+view cursor remain independent\&.
+.PP
+In the application console, open the example transient data and measure two positions
+inside the first waveform's sweep\&. In an evaluator script use ::app::cursor\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set src [data open test/tran\&.raw]
+set w [waveform add $p [list $src plot0 v(vdd)]]
+set a [cursor add $p -waveform $w -x 1e-9 -name Start]
+set b [cursor add $p -waveform $w -x 2e-9 -name End]
+set pair [lindex [cursor pair list $p] 0]
+cursor pair values $p $pair
+cursor move $p $a 1\&.5e-9
+cursor value $p $a y
+.fi
+.RE
+.PP
+\fBAttachments and measurements\fR
+.TP
+\(bu
+cursor add $p -x 1 creates a free cursor on the primary X axis\&. Supply -axis with a shared X axis name or ID to use a different axis\&. A free cursor supplies X only\&.
+.TP
+\(bu
+cursor attach $p $a $w follows that waveform's X axis, track and Y axis, including subsequent remapping\&. A conflicting explicit X axis is rejected\&. cursor detach $p $a retains the measured X\&. Removing a waveform does the same before its ID can be reused\&.
+.TP
+\(bu
+cursor add $p -x 1 -all or cursor attach $p $a -all samples every waveform mapped to the cursor's X axis across all tracks, including hidden waveforms\&. Set -axis to change the group\&. Each waveform uses its own sample grid\&. No single Y is implied\&.
+.PP
+.RS 4n
+.nf
+set c [cursor add $p -x 3e-9 -all]
+dict for {wave reading} [cursor value $p $c readings] {
+    puts [list $wave [dict get $reading status] [dict get $reading x] [dict get $reading y]]
+}
+set snapshot [cursor values $p]
+set startX [dict get $snapshot $a x]
+cursor configure $p $a -mode nearest
+cursor step $p $a 1
+.fi
+.RE
+.PP
+cursor list returns IDs in creation order\&. Use IDs for all commands\&. cursor rename
+changes a unique display label\&. cursor info returns the definition, including the requested
+position and stable X axis ID\&. cursor values plot id adds measurements\&. Without an ID,
+cursor values plot returns a dictionary keyed by cursor ID\&. Use cursor configure with
+-locked true to prevent moving or stepping the cursor\&.
+.PP
+.RS 4n
+.nf
+┌────────────────────┬─────────────────────────────────────────────────────────────────────┐
+│ Field              │ Meaning                                                             │
+├────────────────────┼─────────────────────────────────────────────────────────────────────┤
+│ x, y               │ Measured coordinates in original data units\&. An absent Y is empty\&.  │
+│ axis, yaxis, track │ Native X axis ID and, for an attached reading, Y axis and track\&.    │
+│ index, fraction    │ Zero-based storage index and fraction towards the following sample\&. │
+│ status             │ free, all, valid, outside or unavailable\&.                           │
+│ readings           │ Per-waveform dictionaries for all-waveform cursors\&.                 │
+└────────────────────┴─────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Linear interpolation uses the original vectors, independent of zoom, log display and
+decimation\&. In nearest mode, equal distances select the earlier sample in acquisition
+order\&. The requested position stays available separately from the snapped X\&. Stepping
+follows acquisition order, including descending sweeps and repeated X values\&. A step
+beyond the data raises an error\&. Out-of-range positions are never extrapolated\&. Nonfinite
+X values split runs and an invalid Y produces an unavailable reading\&.
+.PP
+\fICursorSampler\fP indexes monotone runs on first use and searches each eligible run by
+binary search\&. Read-only vectors share an index within their plot\&. Reload invalidates
+the index\&. Writable vectors are rescanned\&. At multiple crossings, the first eligible
+run wins initially\&. Further readings prefer the run nearest the previous sample index\&.
+Use cursor step to select another occurrence of a repeated X\&.
+.PP
+\fBDirected cursor pairs\fR
+.PP
+Adding a second cursor creates a pair in creation order\&. Additional cursors leave
+existing pairs alone\&. Adding an existing ordered pair returns its ID\&. The opposite
+direction can coexist\&. Reversing into an existing pair is rejected\&. Removing a cursor
+deletes only pairs using it\&. Removing a pair preserves both cursors\&.
+.PP
+.RS 4n
+.nf
+set ac [cursor pair add $p $a $c]
+set ca [cursor pair add $p $c $a]
+cursor pair rename $p $ac Delay
+cursor pair value $p $ac dx
+cursor pair info $p $ca
+cursor pair remove $p $ca
+cursor pair reverse $p $ac
+.fi
+.RE
+.PP
+Deltas are destination minus origin\&. cursor pair values exposes dx, dy, absdx,
+absdy, reciprocal (one over absolute delta X), slope (delta Y over delta X),
+xratio, yratio (destination divided by origin) and gain (20 times the base-10
+logarithm of the absolute Y ratio)\&. Undefined results such as division by zero are empty\&.
+Axes compare when their IDs match or both share a known automatic quantity and component\&.
+X and Y compatibility are independent\&. For all-waveform comparisons, use the readings
+dictionary for results matched by common waveform ID, including individual snapped X values\&.
 .SS "CARTESIAN PLOTS AND TRACKS"
 .PP
 A new Cartesian plot starts with track1\&. Adding a second track keeps the same widget,
@@ -5455,6 +5617,510 @@ Fraction contributed by the second colour, from zero to one\&.
 \fBReturn value\fR
 .PP
 An RGB colour in hexadecimal notation\&.
+.PP
+.RS -4n
+\fBCursorManager\fR (::spicetracesurfer::gui)
+.RE
+.PP
+One Cartesian plot owns this collection of vertical cursors and ordered pairs\&.
+.PP
+.RS 4n
+.nf
+        Cursor identities are independent of display names\&. Measurements use live axis mappings\&.
+.fi
+.RE
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+add
+Create a cursor and form the classic pair when the second cursor arrives\&.
+.TP
+Compare
+Match multi-waveform readings by element identity\&.
+.TP
+Compatible
+Compare stable axis identities or matching known automatic quantity keys\&.
+.TP
+configure
+Apply settings atomically and return the current definition\&.
+.TP
+Current
+Resolve a cursor and follow any live remapping of its waveform\&.
+.TP
+detach
+Retain the measured X when releasing an attached waveform\&.
+.TP
+Differences
+Calculate directed differences, leaving undefined results empty\&.
+.TP
+ids
+Return cursor IDs in creation order\&.
+.TP
+invalidate
+Forget vector topology and sweep hints after a source refresh\&.
+.TP
+Options
+Validate a complete proposed edit before committing any fields\&.
+.TP
+pair
+Manage ordered pairs without changing either endpoint\&.
+.TP
+Reading
+Sample a single waveform at the requested position\&.
+.TP
+remove
+Delete only pairs touching the removed cursor\&.
+.TP
+removing
+Detach before an element name can be reused\&.
+.TP
+step
+Move by recorded samples, preserving duplicate X positions and branch identity\&.
+.TP
+uses
+Protect free and all-waveform X axes from automatic deletion\&.
+.TP
+values
+Read one cursor or an ordered dictionary of all cursor measurements\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Initialise an empty set for a Cartesian PlotWindow\&.
+.RS 4n
+\fBCursorManager create OBJNAME\fP \fIwindow\fP
+.br
+\fBCursorManager new\fP \fIwindow\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+Owning plot widget\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Release the per-plot sampling index\&.
+.RS 4n
+\fBCURSORMANAGEROBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBadd\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Create a cursor and form the classic pair when the second cursor arrives\&.
+.RS 4n
+\fBCURSORMANAGEROBJ add\fP \fIoptions\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Parsed initial settings\&.
+.RE
+.PP
+.RS -4n
+\fBCompare\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Match multi-waveform readings by element identity\&.
+.RS 4n
+\fBCURSORMANAGEROBJ Compare\fP \fIpair\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pair
+Directed pair record\&.
+.RE
+.PP
+.RS -4n
+\fBCompatible\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Compare stable axis identities or matching known automatic quantity keys\&.
+.RS 4n
+\fBCURSORMANAGEROBJ Compatible\fP \fIa b\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+a
+First axis\&.
+.TP
+b
+Second axis\&.
+.RE
+.PP
+.RS -4n
+\fBconfigure\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Apply settings atomically and return the current definition\&.
+.RS 4n
+\fBCURSORMANAGEROBJ configure\fP \fIid options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID\&.
+.TP
+options
+Parsed changes\&.
+.RE
+.PP
+.RS -4n
+\fBCurrent\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Resolve a cursor and follow any live remapping of its waveform\&.
+.RS 4n
+\fBCURSORMANAGEROBJ Current\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBdetach\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Retain the measured X when releasing an attached waveform\&.
+.RS 4n
+\fBCURSORMANAGEROBJ detach\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBDifferences\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Calculate directed differences, leaving undefined results empty\&.
+.RS 4n
+\fBCURSORMANAGEROBJ Differences\fP \fIa b compatible\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+a
+First reading\&.
+.TP
+b
+Second reading\&.
+.TP
+compatible
+Whether the X axes are comparable\&.
+.RE
+.PP
+.RS -4n
+\fBids\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Return cursor IDs in creation order\&.
+.RS 4n
+\fBCURSORMANAGEROBJ ids\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBinvalidate\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Forget vector topology and sweep hints after a source refresh\&.
+.RS 4n
+\fBCURSORMANAGEROBJ invalidate\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBOptions\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Validate a complete proposed edit before committing any fields\&.
+.RS 4n
+\fBCURSORMANAGEROBJ Options\fP \fIitem options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Existing or initial cursor\&.
+.TP
+options
+Parsed changes\&.
+.RE
+.PP
+.RS -4n
+\fBpair\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Manage ordered pairs without changing either endpoint\&.
+.RS 4n
+\fBCURSORMANAGEROBJ pair\fP \fIoperation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Add, list, info, values, value, rename, reverse or remove\&.
+.TP
+args
+Validated arguments for this operation\&.
+.RE
+.PP
+.RS -4n
+\fBReading\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Sample a single waveform at the requested position\&.
+.RS 4n
+\fBCURSORMANAGEROBJ Reading\fP \fIitem wave\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Resolved cursor definition\&.
+.TP
+wave
+Element name\&.
+.RE
+.PP
+.RS -4n
+\fBremove\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Delete only pairs touching the removed cursor\&.
+.RS 4n
+\fBCURSORMANAGEROBJ remove\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBremoving\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Detach before an element name can be reused\&.
+.RS 4n
+\fBCURSORMANAGEROBJ removing\fP \fIwaves\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waves
+Element names about to be removed\&.
+.RE
+.PP
+.RS -4n
+\fBstep\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Move by recorded samples, preserving duplicate X positions and branch identity\&.
+.RS 4n
+\fBCURSORMANAGEROBJ step\fP \fIid count\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Single-waveform cursor\&.
+.TP
+count
+Signed number of samples\&.
+.RE
+.PP
+.RS -4n
+\fBuses\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Protect free and all-waveform X axes from automatic deletion\&.
+.RS 4n
+\fBCURSORMANAGEROBJ uses\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Native axis ID\&.
+.RE
+.PP
+.RS -4n
+\fBvalues\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Read one cursor or an ordered dictionary of all cursor measurements\&.
+.RS 4n
+\fBCURSORMANAGEROBJ values\fP \fI?id?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Optional cursor ID\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBCursorSampler\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Indexes monotone runs of the original Cartesian X vectors\&. A turning
+.PP
+.RS 4n
+.nf
+        point belongs to both adjacent runs\&. No samples are taken from rendered pixels\&.
+.fi
+.RE
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+clear
+Forget source indices after replacement or removal of vectors\&.
+.TP
+Index
+Split a sweep at direction changes and nonfinite coordinates\&.
+.TP
+sample
+Search the nearest eligible sweep in acquisition order, without extrapolation\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::CursorSampler)
+.RE
+.PP
+Keep only run boundaries, never copies of whole vectors\&.
+.RS 4n
+\fBCursorSampler create OBJNAME\fP
+.br
+\fBCursorSampler new\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBclear\fR (::spicetracesurfer::gui::CursorSampler)
+.RE
+.PP
+Forget source indices after replacement or removal of vectors\&.
+.RS 4n
+\fBCURSORSAMPLEROBJ clear\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBIndex\fR (::spicetracesurfer::gui::CursorSampler)
+.RE
+.PP
+Split a sweep at direction changes and nonfinite coordinates\&.
+.RS 4n
+\fBCURSORSAMPLEROBJ Index\fP \fIvector length\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+vector
+Real X vector\&.
+.TP
+length
+Number of samples\&.
+.RE
+.PP
+.RS -4n
+\fBsample\fR (::spicetracesurfer::gui::CursorSampler)
+.RE
+.PP
+Search the nearest eligible sweep in acquisition order, without extrapolation\&.
+.RS 4n
+\fBCURSORSAMPLEROBJ sample\fP \fIxv yv position mode ?hint?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+xv
+Real X vector\&.
+.TP
+yv
+Real Y vector\&.
+.TP
+position
+Requested X coordinate\&.
+.TP
+mode
+Linear or nearest\&.
+.TP
+hint
+Previous sample index, or empty for the first crossing\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Status, coordinates, zero-based index and fraction towards the next sample\&.
 .PP
 .RS -4n
 \fBDataPanel\fR (::spicetracesurfer::gui)
@@ -9291,6 +9957,9 @@ Create this window's checkbuttons and radio groups\&.
 CreateWaveformMenu
 Build the waveform context menu and record the requirements for each action\&.
 .TP
+cursors
+Return this plot's measurement manager, creating it on first use\&.
+.TP
 Defaults
 Resolve live host settings or the defaults of an independent plot\&.
 .TP
@@ -9539,6 +10208,9 @@ Register only axes allocated by this window\&. RBC owns the waveform assignments
 .TP
 ReleaseAxes
 Recycle empty default slots and detach unused extra axes before deleting them\&.
+.TP
+releaseCursorAxis
+Reconsider an automatic axis after a cursor leaves it\&.
 .TP
 removeAxis
 Delete an unused additional axis after rechecking its references\&.
@@ -10698,6 +11370,16 @@ Build the waveform context menu and record the requirements for each action\&.
 .RE
 .PP
 .RS -4n
+\fBcursors\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Return this plot's measurement manager, creating it on first use\&.
+.RS 4n
+\fBPLOTWINDOWOBJ cursors\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBDefaults\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -11603,6 +12285,23 @@ Recycle empty default slots and detach unused extra axes before deleting them\&.
 .TP
 candidates
 Dictionary keyed by axes affected by waveform deletion or failed insertion\&.
+.RE
+.PP
+.RS -4n
+\fBreleaseCursorAxis\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reconsider an automatic axis after a cursor leaves it\&.
+.RS 4n
+\fBPLOTWINDOWOBJ releaseCursorAxis\fP \fIaxis\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+Previously referenced X axis ID\&.
 .RE
 .PP
 .RS -4n

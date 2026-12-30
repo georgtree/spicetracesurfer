@@ -116,6 +116,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             {{Clear selection} ClearSelectedWaveforms 1+ {graph polar smith}}
         }
     }
+    variable Cursors
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences\
             Selection MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
             Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
@@ -269,6 +270,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     destructor {
         # Release the private selection binding and dispose of the frame after either destruction path.
+        if {[info exists Cursors]} {
+            $Cursors destroy
+        }
         after cancel [namespace code {my InitializeHeights}]
         my CancelMove
         set tag [namespace current]::traceSelect
@@ -279,6 +283,21 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             bind $Path <Destroy> {}
             destroy $Path
         }
+    }
+    method cursors {} {
+        # Return this plot's measurement manager, creating it on first use.
+        if {[my configure -type] ne {graph}} {
+            error {Measurement cursors require a Cartesian plot}
+        }
+        if {![info exists Cursors]} {
+            set Cursors [::spicetracesurfer::gui::CursorManager new [self]]
+        }
+        return $Cursors
+    }
+    method releaseCursorAxis {axis} {
+        # Reconsider an automatic axis after a cursor leaves it.
+        #  axis - Previously referenced X axis ID.
+        my ReleaseAxes [dict create $axis 1]
     }
     method subwidget {name} {
         # Resolve a child by role.
@@ -1744,6 +1763,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method AxisVacant {axis} {
         # An unassigned default slot may already contain manually mapped waveforms.
         #  axis - Candidate automatic axis.
+        if {([info exists Cursors]) && ([$Cursors uses $axis])} {
+            return false
+        }
         foreach waveform [$Graph element names] {
             if {([$Graph element cget $waveform -mapx] eq $axis) || ([$Graph element cget $waveform -mapy] eq $axis)} {
                 return false
@@ -1774,6 +1796,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict unset candidates [$Graph marker cget $marker -mapy]
         }
         foreach axis [dict keys $candidates] {
+            if {([info exists Cursors]) && ([$Cursors uses $axis])} {
+                continue
+            }
             if {([dict getdef $AxisSettings $axis kind {}] ni {default extra}) || ![my AxisUnmodified $axis]} {
                 continue
             }
@@ -2578,6 +2603,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method refreshSourceWaveforms {waveforms} {
         # Keep compatible waveforms in place and release unusable ones through the normal pen cleanup.
         #  waveforms - Snapshot returned by vectorWaveforms before the source was reloaded.
+        if {[info exists Cursors]} {
+            $Cursors invalidate
+        }
         set removed [list]
         dict for {waveform binding} $waveforms {
             if {![my RefreshWaveform $waveform {*}$binding]} {
@@ -2667,6 +2695,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {[regexp {^auto[1-9][0-9]*$} $pen]} {
                 dict set pens $pen 1
             }
+        }
+        if {[info exists Cursors]} {
+            $Cursors removing $waveforms
         }
         $Graph element delete {*}$waveforms
         foreach waveform $waveforms {

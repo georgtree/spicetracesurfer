@@ -91,6 +91,36 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBconsole zoom\fP \fI?size?\fP
 .br
+\fBcursor\fP \fIsubcommand \&.\&.\&.\fP
+.br
+\fBcursor -help\fP
+.br
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-locked boolean? ?-name name?\fP
+.br
+\fBcursor attach\fP \fIplot id waveform\fP
+.br
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-locked boolean?\fP
+.br
+\fBcursor detach\fP \fIplot id\fP
+.br
+\fBcursor info\fP \fIplot id\fP
+.br
+\fBcursor list\fP \fIplot\fP
+.br
+\fBcursor move\fP \fIplot id x\fP
+.br
+\fBcursor pair\fP \fIadd plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name\fP
+.br
+\fBcursor remove\fP \fIplot id\fP
+.br
+\fBcursor rename\fP \fIplot id name\fP
+.br
+\fBcursor step\fP \fIplot id count\fP
+.br
+\fBcursor value\fP \fIplot id field\fP
+.br
+\fBcursor values\fP \fIplot ?id?\fP
+.br
 \fBdata\fP \fIsubcommand \&.\&.\&.\fP
 .br
 \fBdata -help\fP
@@ -1718,6 +1748,381 @@ Read or adjust the local TkCon font size\&.
 .TP
 size
 Point size from 6 to 64 or in, out or reset\&.
+.RE
+.PP
+.RS -4n
+\fBcursor\fR (::commandReference::public)
+.RE
+.PP
+A
+command
+ensemble\&.
+.RS 4n
+\fBcursor\fP \fIsubcommand \&.\&.\&.\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+The ensemble supports the following subcommands:
+.RS 4n
+.TP
+\fI-help\fP
+List the operations available in this command group\&.
+.TP
+\fIadd\fP
+Create a vertical cursor\&. The second cursor creates a directed pair\&.
+.TP
+\fIattach\fP
+Attach to one waveform or all waveforms on the cursor's current X axis\&.
+.TP
+\fIconfigure\fP
+Read all settings, query one switch or change settings together\&.
+.TP
+\fIdetach\fP
+Release the attachment while retaining the measured X\&.
+.TP
+\fIinfo\fP
+Read the definition, including the requested position and resolved axis\&.
+.TP
+\fIlist\fP
+List cursor IDs in creation order\&.
+.TP
+\fImove\fP
+Set a data coordinate and return the resulting reading\&.
+.TP
+\fIpair\fP
+Manage directed pairs and query their measurements\&. Deltas are destination minus origin\&.
+.TP
+\fIremove\fP
+Remove one cursor and its incident pairs\&.
+.TP
+\fIrename\fP
+Change a display name without changing the cursor ID\&.
+.TP
+\fIstep\fP
+Step along the attached vector in acquisition order\&.
+.TP
+\fIvalue\fP
+Return one field from a cursor reading\&.
+.TP
+\fIvalues\fP
+Return live readings for one cursor or an ID-keyed dictionary for the plot\&.
+.RE
+.PP
+Refer to the documentation of each subcommand for details\&.
+.PP
+.RS -4n
+\fBcursor -help\fR (::commandReference::public)
+.RE
+.PP
+List the operations available in this command group\&.
+.RS 4n
+\fBcursor -help\fP
+.br
+.RE
+.PP
+\fBDescription\fR
+.PP
+Prints the available operations for this group\&. Append -help to an operation to see its arguments and
+defaults\&.
+.PP
+\fBReturn value\fR
+.PP
+An empty string\&.
+.PP
+.RS -4n
+\fBcursor add\fR (::commandReference::public)
+.RE
+.PP
+Create a vertical cursor\&. The second cursor creates a directed pair\&.
+.RS 4n
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-locked boolean? ?-name name?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+-all
+Sample all waveforms on the selected X axis\&.
+.TP
+-axis axis
+Shared X axis, default x for unattached cursors\&.
+.TP
+-locked boolean
+Prevent movement\&.
+.TP
+-mode mode
+Linear or nearest\&.
+.TP
+-name name
+Display name\&.
+.TP
+-waveform id
+Attach to one waveform\&.
+.TP
+-x value
+Finite data coordinate\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Stable plot-local cursor ID\&.
+.PP
+.RS -4n
+\fBcursor attach\fR (::commandReference::public)
+.RE
+.PP
+Attach to one waveform or all waveforms on the cursor's current X axis\&.
+.RS 4n
+\fBcursor attach\fP \fIplot id waveform\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+waveform
+Waveform ID or -all\&.
+.RE
+.PP
+.RS -4n
+\fBcursor configure\fR (::commandReference::public)
+.RE
+.PP
+Read all settings, query one switch or change settings together\&.
+.RS 4n
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-locked boolean?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBcursor detach\fR (::commandReference::public)
+.RE
+.PP
+Release the attachment while retaining the measured X\&.
+.RS 4n
+\fBcursor detach\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBcursor info\fR (::commandReference::public)
+.RE
+.PP
+Read the definition, including the requested position and resolved axis\&.
+.RS 4n
+\fBcursor info\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBcursor list\fR (::commandReference::public)
+.RE
+.PP
+List cursor IDs in creation order\&.
+.RS 4n
+\fBcursor list\fP \fIplot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.RE
+.PP
+.RS -4n
+\fBcursor move\fR (::commandReference::public)
+.RE
+.PP
+Set a data coordinate and return the resulting reading\&.
+.RS 4n
+\fBcursor move\fP \fIplot id x\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+x
+Requested X coordinate\&.
+.RE
+.PP
+.RS -4n
+\fBcursor pair\fR (::commandReference::public)
+.RE
+.PP
+Manage directed pairs and query their measurements\&. Deltas are destination minus origin\&.
+.RS 4n
+\fBcursor pair\fP \fIadd plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Add, list, info, values, value, rename, reverse or remove\&.
+.TP
+plot
+Plot title\&.
+.RE
+.PP
+.RS -4n
+\fBcursor remove\fR (::commandReference::public)
+.RE
+.PP
+Remove one cursor and its incident pairs\&.
+.RS 4n
+\fBcursor remove\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBcursor rename\fR (::commandReference::public)
+.RE
+.PP
+Change a display name without changing the cursor ID\&.
+.RS 4n
+\fBcursor rename\fP \fIplot id name\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+name
+New name\&.
+.RE
+.PP
+.RS -4n
+\fBcursor step\fR (::commandReference::public)
+.RE
+.PP
+Step along the attached vector in acquisition order\&.
+.RS 4n
+\fBcursor step\fP \fIplot id count\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+count
+Signed sample count\&.
+.RE
+.PP
+.RS -4n
+\fBcursor value\fR (::commandReference::public)
+.RE
+.PP
+Return one field from a cursor reading\&.
+.RS 4n
+\fBcursor value\fP \fIplot id field\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID\&.
+.TP
+field
+Reading key such as x, y, status or readings\&.
+.RE
+.PP
+.RS -4n
+\fBcursor values\fR (::commandReference::public)
+.RE
+.PP
+Return live readings for one cursor or an ID-keyed dictionary for the plot\&.
+.RS 4n
+\fBcursor values\fP \fIplot ?id?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Optional cursor ID\&.
 .RE
 .PP
 .RS -4n

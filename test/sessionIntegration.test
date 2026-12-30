@@ -4506,7 +4506,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
 } -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy}} \
-        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
+        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
@@ -10443,6 +10443,160 @@ test activity-1.8 {script failures preserve completed results and report a singl
     list [lmap row $rows {dict get $row level}] [dict get [lindex $rows 0] details trace]\
             [dict get [lindex $rows 1] message]
 } -cleanup ::app::cleanup -result {{info error} keep {evaluation failed}}
+
+test cursor-1.1 {interpolation, nearest, stepping and identity independent of name} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+} -body {
+    set a [::app::cursor add $p -x 1.25 -waveform $line]
+    set b [::app::cursor add $p -x 2.75]
+    set result [list [::app::cursor list $p] [::app::cursor value $p $a y] [::app::cursor pair list $p]]
+    ::app::cursor rename $p $a Start
+    ::app::cursor attach $p $b $line
+    lappend result [dict get [::app::cursor info $p $a] name] [::app::cursor pair value $p pair1 dy]
+    ::app::cursor configure $p $b -mode nearest
+    lappend result [::app::cursor value $p $b x] [dict get [::app::cursor step $p $b -1] x]
+    ::app::cursor detach $p $b
+    lappend result [::app::cursor value $p $b status] [dict get [::app::cursor move $p $a 4] status]
+    ::app::cursor configure $p $a -locked true
+    lappend result [catch {::app::cursor move $p $a 2}] [::app::cursor configure $p $a -mode]
+    ::app::cursor remove $p $b
+    lappend result [::app::cursor pair list $p]
+} -cleanup ::app::cleanup -result {{cursor1 cursor2} 1.25 pair1 Start 1.5 3.0 2.0 free outside 1 linear {}}
+
+test cursor-1.2 {directed pairs, shared endpoints, reversal, duplicates and singular deltas} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+} -body {
+    foreach x {1 3 1} {
+        ::app::cursor add $p -x $x -waveform $line
+    }
+    set result [list [::app::cursor pair list $p]]
+    set p13 [::app::cursor pair add $p cursor1 cursor3]
+    set p23 [::app::cursor pair add $p cursor2 cursor3]
+    set p31 [::app::cursor pair add $p cursor3 cursor1]
+    lappend result [::app::cursor pair value $p $p13 slope] [::app::cursor pair value $p $p23 dx] \
+            [catch {::app::cursor pair reverse $p $p13}] [catch {::app::cursor pair add $p cursor1 cursor1}]
+    ::app::cursor pair remove $p $p31
+    ::app::cursor pair reverse $p $p13
+    ::app::cursor pair rename $p $p13 Delay
+    lappend result [dict get [::app::cursor pair info $p $p13] name]
+    ::app::cursor move $p cursor3 2
+    set d [::app::cursor pair values $p $p13]
+    lappend result [dict get $d dx] [dict get $d dy] [dict get $d slope] [dict get $d reciprocal]
+    ::app::cursor remove $p cursor2
+    lappend result [::app::cursor pair list $p]
+} -cleanup ::app::cleanup -result {pair1 {} -2.0 1 1 Delay -1.0 -1.0 1.0 1.0 pair2}
+
+test cursor-1.3 {all waveforms follow shared X membership, even when hidden or remapped} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set t [::app::track add $p]
+    ::app::waveform add $p {sample.csv signal} -track track1
+    ::app::waveform add $p {sample.csv signal} -track $t
+    ::app::waveform hide $p -waveforms line2
+} -body {
+    set a [::app::cursor add $p -x 1 -all]
+    set b [::app::cursor add $p -x 2 -waveform line2]
+    set result [list [dict size [::app::cursor value $p $a readings]] \
+            [dict get [::app::cursor pair values $p pair1] readings line2 dy]]
+    ::app::axis add $p -side top -name Sweep
+    ::app::waveform axis $p -x Sweep -waveforms line2
+    lappend result [dict keys [::app::cursor value $p $a readings]] [::app::cursor pair value $p pair1 dx]
+    ::app::cursor configure $p $a -axis Sweep
+    ::app::cursor attach $p $b -all
+    lappend result [dict keys [::app::cursor value $p $b readings]] [::app::cursor pair value $p pair1 dx]
+    ::app::waveform remove $p -waveforms line2
+    lappend result [catch {::app::axis remove $p Sweep}] [dict size [::app::cursor values $p]]
+} -cleanup ::app::cleanup -result {2 1.0 line1 {} line2 1.0 1 2}
+
+test cursor-1.4 {plot ownership, release and recording omit reads} -constraints displayAvailable -setup {
+    ::app::setup
+    set p [::app::plot add]
+    set manager [[::app::plotWindow $p] cursors]
+} -body {
+    ::app::record start
+    ::app::cursor add $p -x 1
+    ::app::cursor add $p -x 2
+    ::app::cursor pair list $p
+    ::app::cursor configure $p cursor1 -mode
+    ::app::cursor pair reverse $p pair1
+    set result [list [lmap cmd [::app::record stop] {lrange $cmd 0 1}]]
+    ::app::plot rename $p Scope
+    lappend result [::app::cursor list {Plot 1}] [::app::cursor pair value Scope pair1 dx]
+    ::app::plot remove Scope -force
+    lappend result [info object isa object $manager]
+    foreach type {polar smith} {
+        set chart [::app::plot add -type $type]
+        lappend result [catch {::app::cursor add $chart -x 1}]
+    }
+    set result
+} -cleanup ::app::cleanup -result {{{cursor add} {cursor add} {cursor pair}} {} -1.0 0 1 1}
+
+test cursor-1.5 {reload replaces the sweep index and removal cannot silently attach to reused IDs} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    ::app::waveform add $p {sample.csv signal}
+    set a [::app::cursor add $p -waveform line1 -x 1.5]
+} -body {
+    set result [list [::app::cursor value $p $a y]]
+    makeFile "time,signal\n3,9\n2,6\n1,3\n" sample.csv
+    ::app::data reload sample.csv
+    lappend result [::app::cursor value $p $a y]
+    ::app::waveform remove $p -waveforms line1
+    ::app::waveform add $p {sample.csv signal}
+    lappend result [::app::cursor value $p $a status] [::app::cursor value $p $a x]
+} -cleanup ::app::cleanup -result {1.5 4.5 free 1.5}
+
+test cursor-1.6 {cursor counts, validation, axis IDs and atomic failure} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    ::app::waveform add $p {sample.csv signal}
+} -body {
+    set result [list [catch {::app::cursor add $p -x Inf}] [catch {::app::cursor add $p -x 1 -waveform line1 -all}] \
+            [catch {::app::cursor add $p -x 1 -axis y}] [catch {::app::cursor add $p -x 1 -waveform missing}]]
+    for {set i 1} {$i <= 100} {incr i} {
+        ::app::cursor add $p -x $i
+    }
+    set old [::app::cursor info $p cursor1]
+    lappend result [llength [::app::cursor list $p]] [::app::cursor pair list $p] \
+            [catch {::app::cursor configure $p cursor1 -mode nearest -name C2}] \
+            [expr {$old eq [::app::cursor info $p cursor1]}]
+    ::app::axis add $p -side top -name Delay
+    set axis [dict get [::app::axis info $p Delay] id]
+    ::app::cursor configure $p cursor1 -axis Delay
+    ::app::axis rename $p Delay Elapsed
+    lappend result [expr {[::app::cursor value $p cursor1 axis] eq $axis}]
+} -cleanup ::app::cleanup -result {1 1 1 1 100 pair1 1 1 1}
+
+test cursor-1.7 {all-waveform pairs match by element and keep per-vector sample coordinates} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    ::app::data open [makeFile "time,output\n1,0\n1.25,5\n3,10\n" irregular.csv]
+    ::app::waveform add $p {sample.csv signal}
+    ::app::waveform add $p {irregular.csv output}
+} -body {
+    set c [::app::cursor add $p -x 1.3 -all -mode nearest]
+    ::app::cursor add $p -x 3 -all
+    set data [::app::cursor value $p $c readings]
+    set delta [::app::cursor pair value $p pair1 readings]
+    list [dict get $data line1 x] [dict get $data line2 x] [dict get $delta line1 dx] \
+            [dict get $delta line2 dx] [dict get $delta line2 yratio] \
+            [expr {abs([dict get $delta line2 gain] - 6.02059991328) < 1e-9}]
+} -cleanup {
+    ::app::cleanup
+    removeFile irregular.csv
+} -result {1.0 1.25 2.0 1.75 2.0 1}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove

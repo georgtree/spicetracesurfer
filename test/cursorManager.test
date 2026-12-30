@@ -1,0 +1,62 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require spicetracesurfer
+package require rbc::vector
+
+namespace eval ::sampling {
+    proc start {xs ys} {
+        variable sampler [::spicetracesurfer::gui::CursorSampler new]
+        variable x [::rbc::vector create #auto -variable {}]
+        variable y [::rbc::vector create #auto -variable {}]
+        $x set $xs
+        $y set $ys
+    }
+    proc readAt {position {mode linear} {hint {}}} {
+        variable sampler
+        variable x
+        variable y
+        set value [$sampler sample $x $y $position $mode $hint]
+        return [list [dict get $value status] [dict get $value x] [dict get $value y] [dict get $value index]]
+    }
+    proc finish {} {
+        variable sampler
+        variable x
+        variable y
+        $sampler destroy
+        ::rbc::vector destroy $x $y
+    }
+}
+
+test sampling-1.1 {descending sweep, external offsets and nearest ties} -setup {
+    ::sampling::start {6 4 2 0} {36 16 4 0}
+    $::sampling::x offset 10
+    $::sampling::y offset 20
+} -body {
+    list [::sampling::readAt 5] [::sampling::readAt 5 nearest] [::sampling::readAt 0] [::sampling::readAt -1]
+} -cleanup ::sampling::finish -result {{valid 5 26.0 0} {valid 6.0 36.0 0} {valid 0 0.0 3} {outside -1 {} {}}}
+
+test sampling-1.2 {loop branches, duplicate X coordinates and exact sample hints} -setup {
+    ::sampling::start {0 1 1 2 1 0} {0 10 20 30 40 50}
+} -body {
+    list [::sampling::readAt 1] [::sampling::readAt 1 linear 2] [::sampling::readAt 1.5] \
+            [::sampling::readAt 1.5 linear 4] [::sampling::readAt 0 linear 5]
+} -cleanup ::sampling::finish -result {{valid 1 10.0 1} {valid 1 20.0 2} {valid 1.5 25.0 2} {valid 1.5 35.0 3} {valid 0 50.0 5}}
+
+test sampling-1.3 {nonfinite samples break interpolation and singleton runs remain readable} -setup {
+    ::sampling::start {0 Inf 2 3 4} {1 2 3 Inf 5}
+} -body {
+    list [::sampling::readAt 0] [::sampling::readAt 1] [::sampling::readAt 2.5] [::sampling::readAt 4]
+} -cleanup ::sampling::finish -result {{valid 0 1.0 0} {outside 1 {} {}} {unavailable 2.5 {} {}} {valid 4 5.0 4}}
+
+test sampling-1.4 {chunk boundaries preserve order and mutable vectors are read live} -setup {
+    ::sampling::start {1} {1}
+    $::sampling::x seq 0 9000
+    $::sampling::y seq 0 9000
+} -body {
+    set result [list [::sampling::readAt 4095.5]]
+    $::sampling::x index 4096 4095.25
+    lappend result [::sampling::readAt 4095.25]
+} -cleanup ::sampling::finish -result {{valid 4095.5 4095.5 4095} {valid 4095.25 4096.0 4096}}
+
+cleanupTests
