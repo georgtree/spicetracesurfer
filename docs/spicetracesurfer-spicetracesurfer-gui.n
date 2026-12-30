@@ -113,6 +113,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ add\fP \fIoptions\fP
 .br
+\fBCURSORMANAGEROBJ branches\fP \fIid x pixel\fP
+.br
 \fBCURSORMANAGEROBJ ChartDifferences\fP \fIa b\fP
 .br
 \fBCURSORMANAGEROBJ Compare\fP \fIpair ?measurements?\fP
@@ -120,6 +122,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBCURSORMANAGEROBJ Compatible\fP \fIa b\fP
 .br
 \fBCURSORMANAGEROBJ configure\fP \fIid options ?sample?\fP
+.br
+\fBCURSORMANAGEROBJ crossing\fP \fIid direction\fP
+.br
+\fBCURSORMANAGEROBJ crossings\fP \fIid\fP
 .br
 \fBCURSORMANAGEROBJ Current\fP \fIid\fP
 .br
@@ -143,7 +149,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ pick\fP \fIwave x y mode ?halo?\fP
 .br
-\fBCURSORMANAGEROBJ preview\fP \fIid x\fP
+\fBCURSORMANAGEROBJ preview\fP \fIid x ?branches?\fP
 .br
 \fBCURSORMANAGEROBJ Reading\fP \fIitem wave remember\fP
 .br
@@ -177,11 +183,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCursorSampler new\fP
 .br
+\fBCURSORSAMPLEROBJ At\fP \fIxv yv xo yo position mode lo\fP
+.br
 \fBCURSORSAMPLEROBJ clear\fP
 .br
 \fBCURSORSAMPLEROBJ Index\fP \fIvector length\fP
 .br
-\fBCURSORSAMPLEROBJ sample\fP \fIxv yv position mode ?hint?\fP
+\fBCURSORSAMPLEROBJ sample\fP \fIxv yv position mode ?hint? ?policy?\fP
 .br
 \fBCursorScripts create OBJNAME\fP \fIwindow manager runner\fP
 .br
@@ -5003,6 +5011,76 @@ the index\&. Writable vectors are rescanned\&. At multiple crossings, the first 
 run wins initially\&. Further readings prefer the run nearest the previous sample index\&.
 Use cursor step to select another occurrence of a repeated X\&.
 .PP
+\fBMultiple Cartesian crossings\fR
+.PP
+Set \fBCrossing\fP in cursor properties, or pass -crossing to cursor add or
+cursor configure\&. This choice is independent of -mode linear|nearest, which
+controls interpolation or snapping inside each sweep\&.
+.PP
+.RS 4n
+.nf
+┌────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ Crossing   │ Selection                                                                                               │
+├────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ continuous │ Start at the first valid intersection and follow the previous sample index\&. This is the default\&.        │
+│ first      │ Always take the earliest valid crossing in acquisition order\&.                                           │
+│ last       │ Always take the latest valid crossing\&.                                                                  │
+│ nearest    │ During a drag, choose the point closest to the mouse vertically on each mapped Y axis\&. Otherwise follow │
+│            │ the previous branch\&.                                                                                    │
+│ all        │ Show a point at every valid intersection and return aligned lists\&.                                      │
+└────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+A shared turning sample counts once\&. Repeated X samples at different indices
+count separately, including both ends of a vertical step\&. No extra samples
+are invented along that step\&. Invalid readings are skipped\&. Snapping can
+merge hits that resolve to the same source sample\&. In all-crossings mode
+the guide and scalar x stay at the requested X\&. Read each hit's x for
+its actual snapped coordinate\&.
+.PP
+On a single attached waveform, \fBPrevious crossing\fP and \fBNext crossing\fP
+in the plot or table menu wrap at the ends and switch to continuous tracking\&.
+From all, Next selects the first and Previous the last\&. These actions
+preserve requested X, respect locking and trigger movement callbacks\&.
+Select one crossing before stepping by sample\&. A sample step resumes
+continuous tracking\&. Nearest drags record cursor move $p $a $x -branches
+$indices, where indices maps each waveform to its preferred sample index\&.
+.PP
+.RS 4n
+.nf
+set a [cursor add $p -waveform $wave -x 1 -crossing all]
+foreach hit [cursor crossings $p $a] {
+    puts [list [dict get $hit index] [dict get $hit y]]
+}
+cursor row add $p {Hysteresis width} {
+    set ys [dict get $item y]
+    if {[llength $ys] != 2} {
+        return {}
+    }
+    expr {abs([lindex $ys 1] - [lindex $ys 0])}
+} -target $a
+cursor crossing $p $a next
+cursor configure $p $a -crossing all
+.fi
+.RE
+.PP
+The read-only cursor crossings query works in every crossing mode\&. It
+returns a list of dictionaries containing x, y, index and fraction\&.
+With all waveforms attached it returns a dictionary keyed by waveform\&.
+Free cursors and polar or Smith trajectories have no Cartesian crossings\&.
+.PP
+The \fBCrossings\fP row and crossings field give the valid count per waveform\&.
+With -crossing all, the y, index and fraction fields are lists in
+acquisition order, including a one-element list for a single hit and empty
+lists for no hits\&. The hits field holds the detailed dictionaries\&.
+Script rows and callbacks receive the same full-precision values in
+item, cursors and, for callbacks, previous\&. With -all, use
+dict get $item readings $wave y for each waveform\&. The table formats
+each Y and fraction individually\&. X differences still use the cursor X
+coordinates\&. Y differences, slope, ratio and gain stay empty unless each
+side supplies one valid, compatible Y value\&.
+.PP
 \fBDirected cursor pairs\fR
 .PP
 By default, adding a second cursor creates a pair in creation order\&. Additional cursors leave
@@ -6735,6 +6813,9 @@ Destructor for the class\&.
 add
 Create a cursor and form the classic pair when the second cursor arrives\&.
 .TP
+branches
+Pick the nearest crossing on each Y axis and record data indices for replay\&.
+.TP
 ChartDifferences
 Compute directed differences using the plotted complex plane and the source sweep\&.
 .TP
@@ -6746,6 +6827,12 @@ Compare stable axis identities or matching known automatic quantity keys\&.
 .TP
 configure
 Apply settings atomically and return the current definition\&.
+.TP
+crossing
+Cycle through the acquisition order at the requested X and resume continuous tracking\&.
+.TP
+crossings
+Return an ordered list per attached waveform without changing the branch\&.
 .TP
 Current
 Resolve a cursor and follow any live remapping of its waveform\&.
@@ -6873,6 +6960,29 @@ Parsed initial settings\&.
 .RE
 .PP
 .RS -4n
+\fBbranches\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Pick the nearest crossing on each Y axis and record data indices for replay\&.
+.RS 4n
+\fBCURSORMANAGEROBJ branches\fP \fIid x pixel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cartesian cursor\&.
+.TP
+x
+Proposed X\&.
+.TP
+pixel
+Graph-relative mouse Y\&.
+.RE
+.PP
+.RS -4n
 \fBChartDifferences\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -6953,6 +7063,43 @@ Parsed changes\&.
 .TP
 sample
 Exact acquisition index when stepping through duplicate X values\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBcrossing\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Cycle through the acquisition order at the requested X and resume continuous tracking\&.
+.RS 4n
+\fBCURSORMANAGEROBJ crossing\fP \fIid direction\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor attached to one waveform\&.
+.TP
+direction
+Next or previous\&.
+.RE
+.PP
+.RS -4n
+\fBcrossings\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Return an ordered list per attached waveform without changing the branch\&.
+.RS 4n
+\fBCURSORMANAGEROBJ crossings\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cartesian cursor ID\&.
 .RE
 .PP
 .RS -4n
@@ -7167,7 +7314,7 @@ Search radius in pixels\&. Optional, default 10\&.
 .PP
 Sample a proposed drag without changing stored coordinates or branch hints\&.
 .RS 4n
-\fBCURSORMANAGEROBJ preview\fP \fIid x\fP
+\fBCURSORMANAGEROBJ preview\fP \fIid x ?branches?\fP
 .br
 .RE
 .PP
@@ -7179,6 +7326,9 @@ Cursor being dragged\&.
 .TP
 x
 Proposed X coordinate or trajectory location dictionary\&.
+.TP
+branches
+Optional waveform to sample index mapping for pointer selection\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -7458,6 +7608,9 @@ Indexes monotone runs of the original Cartesian X vectors\&. A turning
 constructor
 Constructor for the class\&.
 .TP
+At
+Evaluate an exact sample or the interval ending at the lower bound\&.
+.TP
 clear
 Forget source indices after replacement or removal of vectors\&.
 .TP
@@ -7478,6 +7631,41 @@ Keep only run boundaries, never copies of whole vectors\&.
 .br
 \fBCursorSampler new\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBAt\fR (::spicetracesurfer::gui::CursorSampler)
+.RE
+.PP
+Evaluate an exact sample or the interval ending at the lower bound\&.
+.RS 4n
+\fBCURSORSAMPLEROBJ At\fP \fIxv yv xo yo position mode lo\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+xv
+X vector\&.
+.TP
+yv
+Y vector\&.
+.TP
+xo
+X offset\&.
+.TP
+yo
+Y offset\&.
+.TP
+position
+Requested X\&.
+.TP
+mode
+Sampling policy\&.
+.TP
+lo
+Lower bound in acquisition order\&.
 .RE
 .PP
 .RS -4n
@@ -7516,7 +7704,7 @@ Number of samples\&.
 .PP
 Search the nearest eligible sweep in acquisition order, without extrapolation\&.
 .RS 4n
-\fBCURSORSAMPLEROBJ sample\fP \fIxv yv position mode ?hint?\fP
+\fBCURSORSAMPLEROBJ sample\fP \fIxv yv position mode ?hint? ?policy?\fP
 .br
 .RE
 .PP
@@ -7537,11 +7725,14 @@ Linear or nearest\&.
 .TP
 hint
 Previous sample index, or empty for the first crossing\&. Optional, default ""\&.
+.TP
+policy
+Select a branch or collect all valid intersections\&. Optional, default continuous\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
-Status, coordinates, zero-based index and fraction towards the next sample\&.
+A reading with a crossing count and optional aligned lists\&.
 .PP
 .RS -4n
 \fBCursorScripts\fR (::spicetracesurfer::gui)

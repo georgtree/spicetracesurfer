@@ -6158,6 +6158,8 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         show       Show       mutation
         summon     Summon     mutation
         step       Step       mutation
+        crossing   Crossing   mutation
+        crossings  Crossings  query
         attach     Attach     mutation
         detach     Detach     mutation
         values     Values     query
@@ -6185,6 +6187,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Shared switch definitions for creation and configuration.
         return {
             {-axis= -help {Shared X axis ID or name}}
+            {-crossing= -enum {continuous first last nearest all} -help {Cartesian crossing selection}}
             {-mode= -enum {linear nearest} -help {Sampling policy}}
             {-visible= -type boolean -help {Draw measurement markers}}
             {-locked= -type boolean -help {Prevent movement}}
@@ -6215,6 +6218,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -visible boolean - Initially draw markers, default true.
         #  -locked boolean - Prevent movement.
         #  -name name - Display name.
+        #  -crossing policy - Cartesian only. continuous, first, last, nearest or all.
         #  -labelposition ends - Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.
         #  -colormode mode - Use fixed or sequence for this cursor.
         #  -color colour - Fixed guide and label colour or auto for the graph foreground.
@@ -6226,7 +6230,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #
         # Each visual option accepts inherit to follow the global preference.
         #
-        # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean?
+        # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean?
         #           ?-visible boolean? ?-locked boolean? ?-name name?
         #           ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
@@ -6294,6 +6298,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -name name - Unique display name.
         #  -visible boolean - Show the cursor.
         #  -locked boolean - Prevent movement.
+        #  -crossing policy - Cartesian only. continuous, first, last, nearest or all.
         #  -labelposition ends - Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.
         #  -colormode mode - Use fixed or sequence for this cursor.
         #  -color colour - Fixed guide and label colour or auto for the graph foreground.
@@ -6306,7 +6311,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Each visual option accepts inherit to follow the global preference.
         #
         # Synopsis: plot id ?option?
-        # Synopsis: plot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean?
+        # Synopsis: plot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean?
         #           ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
         # Returns: Effective settings or the requested option value.
@@ -6327,6 +6332,9 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         }
         set state [$manager definition $id]
         if {[dict exists $state location]} {
+            if {$option eq {-crossing}} {
+                return -code error {Crossings require a Cartesian plot}
+            }
             if {$option eq {-axis}} {
                 return -code error {Trajectory cursors do not have a selectable X axis}
             }
@@ -6355,11 +6363,13 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -hint index - Preferred branch of a repeated sweep.
         #  -index index - Zero-based source sample.
         #  -fraction value - Position in the source interval, from 0 to 1.
-        # Synopsis: plot id x
+        #  -branches dictionary - Preferred sample index per waveform for nearest crossing selection.
+        # Synopsis: plot id x ?-branches dictionary?
         # Synopsis: plot id -param value ?-hint index?
         # Synopsis: plot id -index index ?-fraction value?
         set opts [Parse {cursor move} {Move a measurement cursor} [concat [Address] {
             {x -optional -type double -help {New Cartesian X coordinate}}
+            {-branches= -help {Waveform to source sample index dictionary for nearest crossing selection}}
         } [Location]] $args]
         set manager [Manager $session $opts]
         set id [dict get $opts id]
@@ -6394,6 +6404,24 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
             {id -help {Cursor ID or -all}}
         } $args]
         return [[Manager $session $opts] summon [dict get $opts id]]
+    }
+    proc Crossings {session args} {
+        # List valid Cartesian intersections in acquisition order without changing the selection.
+        #  plot - Plot title.
+        #  id - Attached cursor.
+        # Returns: A list of x, y, index and fraction dictionaries, keyed by waveform for -all.
+        set opts [Parse {cursor crossings} {List Cartesian intersections} [Address] $args]
+        return [[Manager $session $opts] crossings [dict get $opts id]]
+    }
+    proc Crossing {session args} {
+        # Cycle at fixed X and resume continuous tracking.
+        #  plot - Plot title.
+        #  id - Cursor attached to one Cartesian waveform.
+        #  direction - previous or next.
+        set opts [Parse {cursor crossing} {Select another Cartesian crossing} [concat [Address] {
+            {direction -enum {previous next} -help {Direction in acquisition order}}
+        }] $args]
+        return [[Manager $session $opts] crossing [dict get $opts id] [dict get $opts direction]]
     }
     proc Step {session args} {
         # Step along the attached vector in acquisition order.

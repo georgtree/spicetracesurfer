@@ -429,6 +429,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 waveform    {label {Attachment} action cursorAttach}
                 axis        {label {X axis}}
                 mode        {label {Sampling mode} preference cursorMode}
+                crossing    {label {Crossing} editor {choice continuous first last nearest all}}
                 visible     {editor boolean}
                 locked      {editor boolean}
                 labelposition {preference cursorLabelPosition}
@@ -1905,6 +1906,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set wave [dict get $values waveform]
         if {[$object configure -type] ne {graph}} {
             dict unset fields axis
+            dict unset fields crossing
             dict set fields labelposition preference cursorChartLabelPosition
             dict set fields position label {Sample + fraction}
             set reading [[$object cursors] values [dict get $values id]]

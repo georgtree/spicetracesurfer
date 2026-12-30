@@ -95,7 +95,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor -help\fP
 .br
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 \fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
 .br
@@ -107,7 +107,11 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor configure\fP \fIplot id ?option?\fP
 .br
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+.br
+\fBcursor crossing\fP \fIplot id direction\fP
+.br
+\fBcursor crossings\fP \fIplot id\fP
 .br
 \fBcursor detach\fP \fIplot id\fP
 .br
@@ -117,7 +121,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor list\fP \fIplot\fP
 .br
-\fBcursor move\fP \fIplot id x\fP
+\fBcursor move\fP \fIplot id x ?-branches dictionary?\fP
 .br
 \fBcursor move\fP \fIplot id -param value ?-hint index?\fP
 .br
@@ -1808,6 +1812,12 @@ Bind a named Tcl body or command prefix to committed cursor movement\&.
 \fIconfigure\fP
 Read all settings, query one switch or change settings together\&.
 .TP
+\fIcrossing\fP
+Cycle at fixed X and resume continuous tracking\&.
+.TP
+\fIcrossings\fP
+List valid Cartesian intersections in acquisition order without changing the selection\&.
+.TP
 \fIdetach\fP
 Release a Cartesian attachment while retaining the measured X\&.
 .TP
@@ -1884,7 +1894,7 @@ An empty string\&.
 .PP
 Create a measurement cursor using explicit settings or the global creation defaults\&.
 .RS 4n
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 \fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
 .br
@@ -1912,6 +1922,9 @@ Fixed guide and label colour or auto for the graph foreground\&.
 .TP
 -colormode mode
 Use fixed or sequence for this cursor\&.
+.TP
+-crossing policy
+Cartesian only\&. continuous, first, last, nearest or all\&.
 .TP
 -dashes pattern
 Auto, solid, dashed, dotted or dashdot\&.
@@ -2042,7 +2055,7 @@ Read all settings, query one switch or change settings together\&.
 .RS 4n
 \fBcursor configure\fP \fIplot id ?option?\fP
 .br
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 .RE
 .PP
@@ -2063,6 +2076,9 @@ Fixed guide and label colour or auto for the graph foreground\&.
 .TP
 -colormode mode
 Use fixed or sequence for this cursor\&.
+.TP
+-crossing policy
+Cartesian only\&. continuous, first, last, nearest or all\&.
 .TP
 -dashes pattern
 Auto, solid, dashed, dotted or dashdot\&.
@@ -2102,6 +2118,53 @@ Each visual option accepts inherit to follow the global preference\&.
 \fBReturn value\fR
 .PP
 Effective settings or the requested option value\&.
+.PP
+.RS -4n
+\fBcursor crossing\fR (::commandReference::public)
+.RE
+.PP
+Cycle at fixed X and resume continuous tracking\&.
+.RS 4n
+\fBcursor crossing\fP \fIplot id direction\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor attached to one Cartesian waveform\&.
+.TP
+direction
+Previous or next\&.
+.RE
+.PP
+.RS -4n
+\fBcursor crossings\fR (::commandReference::public)
+.RE
+.PP
+List valid Cartesian intersections in acquisition order without changing the selection\&.
+.RS 4n
+\fBcursor crossings\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Attached cursor\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+A list of x, y, index and fraction dictionaries, keyed by waveform for -all\&.
 .PP
 .RS -4n
 \fBcursor detach\fR (::commandReference::public)
@@ -2186,7 +2249,7 @@ Plot title\&.
 .PP
 Set a data coordinate and return the resulting reading\&.
 .RS 4n
-\fBcursor move\fP \fIplot id x\fP
+\fBcursor move\fP \fIplot id x ?-branches dictionary?\fP
 .br
 \fBcursor move\fP \fIplot id -param value ?-hint index?\fP
 .br
@@ -2205,6 +2268,9 @@ Cursor ID\&.
 .TP
 x
 Requested Cartesian X coordinate\&.
+.TP
+-branches dictionary
+Preferred sample index per waveform for nearest crossing selection\&.
 .TP
 -fraction value
 Position in the source interval, from 0 to 1\&.

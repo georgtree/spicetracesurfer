@@ -1202,6 +1202,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             return
         }
         set readings [dict getdef $item readings [dict create [dict get $item waveform] $item]]
+        set stale [$Graph marker names ${prefix}extra*]
+        if {[llength $stale]} {
+            $Graph marker delete {*}$stale
+        }
         set pointFont [list [font actual TkDefaultFont -family] [dict get $style pointsize]]
         dict for {wave reading} $readings {
             set name ${prefix}point$wave
@@ -1212,9 +1216,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 continue
             }
             set pen [$Graph element cget $wave -pen]
-            my CursorMarker text $name [dict getdef $reading track {}] $axis [dict getdef $reading yaxis {}]\
-                    [list [dict get $reading x] [dict get $reading y]] -text \u25cf -anchor center -font $pointFont\
-                    -foreground [$Graph pen cget $pen -color] -background {} -shadow {}
+            set i 0
+            foreach hit [dict getdef $reading hits [list $reading]] {
+                my CursorMarker text $name [dict getdef $reading track {}] $axis [dict getdef $reading yaxis {}]\
+                        [list [dict get $hit x] [dict get $hit y]] -text \u25cf -anchor center -font $pointFont\
+                        -foreground [$Graph pen cget $pen -color] -background {} -shadow {}
+                set name ${prefix}extra[incr i]_$wave
+            }
         }
     }
     method CursorWave {x y} {
@@ -1330,13 +1338,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         lassign [$Graph axis limits $axis] low high
         set pixel [expr {$x - $offset}]
         set value [expr {max($low, min($high, [$Graph axis invtransform $axis $pixel]))}]
+        if {$origin == $x} {
+            # A vertical drag can select a different sample at the exact same X.
+            set value [dict get [$Cursors configure $id {}] position]
+        }
+        set branches [$Cursors branches $id $value $y]
         if {$release} {
             my CancelCursor
-            if {$origin != $x} {
+            if {($branches ne {}) && (($origin != $x) || ($start != $y))} {
+                my Action CursorAction move $id $value -branches $branches
+            } elseif {$origin != $x} {
                 my Action CursorAction move $id $value
             }
         } else {
-            set reading [$Cursors preview $id $value]
+            set reading [$Cursors preview $id $value $branches]
             my DrawCursor $reading
             my measurementsChanged $reading
         }
@@ -1413,8 +1428,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     -command [namespace code [list {*}$action configure $id -mode\
                                                       [expr {$nearest ? {linear} : {nearest}}]]]
             if {[dict get $item waveform] ne {}} {
+                if {[dict exists $item crossing]} {
+                    foreach direction {previous next} {
+                        $child add command -label "[string totitle $direction] crossing" \
+                                -state [expr {$locked ? {disabled} : {normal}}] \
+                                -command [namespace code [list {*}$action crossing $id $direction]]
+                    }
+                }
+                set disabled [expr {($locked) || ([dict getdef $item crossing {}] eq {all})}]
                 foreach {label count} {{Previous sample} -1 {Next sample} 1} {
-                    $child add command -label $label -state [expr {$locked ? {disabled} : {normal}}]\
+                    $child add command -label $label -state [expr {$disabled ? {disabled} : {normal}}]\
                             -command [namespace code [list {*}$action step $id $count]]
                 }
             } elseif {[dict size $axes] > 1} {
@@ -1458,8 +1481,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
                 return [$manager add $opts]
             }
-            step {
-                return [$manager step $id $value]
+            crossing - step {
+                return [$manager $operation $id $value]
             }
             configure {
                 return [$manager configure $id [dict create [string range $value 1 end] $option]]
@@ -1467,6 +1490,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             move {
                 if {$value eq {-index}} {
                     $manager configure $id [dict create index $option fraction [lindex $args 4]]
+                } elseif {$option eq {-branches}} {
+                    $manager configure $id [dict create x $value branches [lindex $args 3]]
                 } else {
                     $manager configure $id [dict create x $value]
                 }

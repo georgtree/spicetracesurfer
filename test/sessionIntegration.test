@@ -11480,6 +11480,152 @@ test cursorProperties-1.7 {drag preview uses the same local dash pattern, dot si
     lappend result [::app::cursor configure $p $a -dashes]
 } -cleanup ::app::cleanup -result {1 {5 3 1 3} orange 17 solid}
 
+proc ::app::openLoop {} {
+    ::app::setup
+    ::app::data open [makeFile "time,signal\n0,0\n1,2\n1,3\n2,4\n1,7\n0,8\n" loop.csv]
+    return [::app::waveform add {Plot 1} {loop.csv signal}]
+}
+
+proc ::app::closeLoop {} {
+    ::app::cleanup
+    removeFile loop.csv
+}
+
+test cursorCrossing-1.1 {all intersections, script rows, callbacks and ambiguous pairs} -constraints displayAvailable -setup {
+    set p {Plot 1}
+    set w [::app::openLoop]
+    set a [::app::cursor add $p -waveform $w -x 1 -crossing all]
+    set b [::app::cursor add $p -waveform $w -x 2]
+    set row [::app::cursor row add $p Spread {
+        set ys [dict get $item y]
+        if {[llength $ys]} {
+            return [expr {[lindex $ys end] - [lindex $ys 0]}]
+        }
+    } -target $a]
+    set ::seen {}
+    ::app::cursor callback add $p Watch {
+        lappend ::seen [dict get $previous y] [dict get $cursors $id y]
+    } -target $a
+} -body {
+    set result [list [::app::cursor value $p $a y] [::app::cursor value $p $a index] \
+            [::app::cursor table cell $p $a crossings] [::app::cursor table cell $p $a $row]]
+    foreach field {dx dy slope gain} {
+        lappend result [::app::cursor pair value $p pair1 $field]
+    }
+    set data [::app::cursor move $p $a 1.5]
+    lappend result [dict get $data fraction] $::seen
+    ::app::cursor move $p $a 2
+    lappend result [::app::cursor pair value $p pair1 dy]
+    ::app::cursor move $p $a 3
+    lappend result [::app::cursor value $p $a y] [::app::cursor crossings $p $a]
+} -cleanup {
+    unset -nocomplain ::seen
+    ::app::closeLoop
+} -result {{2.0 3.0 7.0} {1 2 4} 3 5.0 1.0 {} {} {} {0.5 0.5} {{2.0 3.0 7.0} {3.5 5.5}} 0.0 {} {}}
+
+test cursorCrossing-1.2 {navigation preserves X, wraps, records only mutations and respects locking} \
+        -constraints displayAvailable -setup {
+    set p {Plot 1}
+    set w [::app::openLoop]
+    set a [::app::cursor add $p -waveform $w -x 1 -crossing last]
+} -body {
+    ::app::record start
+    set hits [::app::cursor crossings $p $a]
+    set result [list [lmap hit $hits {dict get $hit y}] [::app::cursor value $p $a y]]
+    foreach direction {next next previous previous} {
+        lappend result [dict get [::app::cursor crossing $p $a $direction] y]
+    }
+    lappend result [llength [::app::record stop]] [::app::cursor configure $p $a -crossing] \
+            [::app::cursor value $p $a x] [dict get [::app::cursor move $p $a 1.5] y]
+    ::app::cursor configure $p $a -crossing first -locked true
+    lappend result [::app::cursor value $p $a y] [catch {::app::cursor crossing $p $a next}]
+    set chart [::app::plot add -type smith]
+    lappend result [catch {::app::cursor add $chart -index 0 -crossing all}]
+} -cleanup ::app::closeLoop -result {{2.0 3.0 7.0} 7.0 2.0 3.0 2.0 7.0 4 continuous 1.0 5.5 3.5 1 1}
+
+test cursorCrossing-1.3 {all waveforms have independent lists, table counts and pair validity} \
+        -constraints displayAvailable -setup {
+    set p {Plot 1}
+    set w [::app::openLoop]
+    ::app::openSample
+    set v [::app::waveform add $p {sample.csv signal}]
+    set a [::app::cursor add $p -all -x 1 -crossing all]
+    ::app::cursor add $p -all -x 2 -crossing all
+} -body {
+    set hits [::app::cursor crossings $p $a]
+    set pairs [::app::cursor pair value $p pair1 readings]
+    list [llength [dict get $hits $w]] [llength [dict get $hits $v]] \
+            [::app::cursor table cell $p $a [list $w crossings]] [dict get $pairs $w dy] \
+            [dict get $pairs $v dy] [catch {::app::cursor crossing $p $a next}]
+} -cleanup ::app::closeLoop -result {3 1 3 {} 1.0 1}
+
+test cursorCrossing-1.4 {property, formatted lists, plot menu and marker cleanup} -constraints displayAvailable -setup {
+    set p {Plot 1}
+    set w [::app::openLoop]
+    set a [::app::cursor add $p -waveform $w -x 1]
+    set g [[::app::plotWindow] subwidget graph]
+    set menu [[[::app::plotWindow] subwidget contextMenu] entrycget Cursors -menu]
+    ::app::prefs set -cursorFormat %.2f
+    ::app::panel show {Cursor measurements}
+    update
+} -body {
+    ::app::session properties cursor $p $a
+    ::app::session editproperty crossing
+    ::app::session commitproperty all
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+    set result [list [$tree set y $a] [$tree set crossings $a] [llength [$g marker names stsMeasure_*extra*]]]
+    ::testPopup $g <ButtonPress-3> -x 100 -y 100
+    [$menu entrycget C1 -menu] invoke {Previous crossing}
+    update
+    lappend result [::app::cursor value $p $a y] [$g marker names stsMeasure_*extra*]
+} -cleanup ::app::closeLoop -result {{2.00, 3.00, 7.00} 3 2 7.0 {}}
+
+test cursorCrossing-1.5 {nearest drag follows mouse Y and records sample hints in data space} \
+        -constraints displayAvailable -setup {
+    set p {Plot 1}
+    set w [::app::openLoop]
+    set a [::app::cursor add $p -waveform $w -x 0.5 -crossing nearest]
+    set g [[::app::plotWindow] subwidget graph]
+    update
+    set x [$g axis transform x 0.5]
+    set to [$g axis transform x 1.5]
+    set y [$g axis transform [$g element cget $w -mapy] 5.5]
+} -body {
+    ::app::record start
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x $to -y $y
+    update
+    event generate $g <ButtonRelease-1> -x $to -y $y
+    update
+    set commands [::app::record stop]
+    set result [list [::app::cursor value $p $a index] [llength $commands] [lindex $commands 0 end]]
+    ::app::cursor move $p $a 1.5 -branches [dict create $w 2]
+    lappend result [::app::cursor value $p $a y]
+    ::app::cursor {*}[lrange [lindex $commands 0] 1 end]
+    lappend result [::app::cursor value $p $a index]
+} -cleanup ::app::closeLoop -result {3 1 {line1 3} 3.5 3}
+
+test cursorCrossing-1.6 {a vertical gesture at duplicate X selects a sample without rounding X} \
+        -constraints displayAvailable -setup {
+    set p {Plot 1}
+    set w [::app::openLoop]
+    set a [::app::cursor add $p -waveform $w -x 1 -crossing nearest]
+    set g [[::app::plotWindow] subwidget graph]
+    $g axis configure x -min 0 -max 2.173 -loose no
+    update
+    set x [$g axis transform x 1]
+    set axis [$g element cget $w -mapy]
+    set y [$g axis transform $axis 2]
+    set to [$g axis transform $axis 3]
+} -body {
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x $x -y $to
+    event generate $g <ButtonRelease-1> -x $x -y $to
+    update
+    list [::app::cursor value $p $a x] [::app::cursor value $p $a index] [::app::cursor value $p $a y]
+} -cleanup ::app::closeLoop -result {1.0 2 3.0}
+
 test cursorOptions-1.1 {Tcl and engineering formats change display only} -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}

@@ -3052,6 +3052,67 @@ namespace eval ::spicetracesurfer::gui {
         run wins initially. Further readings prefer the run nearest the previous sample index.
         Use `cursor step` to select another occurrence of a repeated X.
 
+        #### Multiple Cartesian crossings
+
+        Set **Crossing** in cursor properties, or pass `-crossing` to `cursor add` or
+        `cursor configure`. This choice is independent of `-mode linear|nearest`, which
+        controls interpolation or snapping inside each sweep.
+
+        | Crossing | Selection |
+        | --- | --- |
+        | continuous | Start at the first valid intersection and follow the previous sample index. This is the default. |
+        | first | Always take the earliest valid crossing in acquisition order. |
+        | last | Always take the latest valid crossing. |
+        | nearest | During a drag, choose the point closest to the mouse vertically on each mapped Y axis. Otherwise follow the previous branch. |
+        | all | Show a point at every valid intersection and return aligned lists. |
+
+        A shared turning sample counts once. Repeated X samples at different indices
+        count separately, including both ends of a vertical step. No extra samples
+        are invented along that step. Invalid readings are skipped. Snapping can
+        merge hits that resolve to the same source sample. In all-crossings mode
+        the guide and scalar `x` stay at the requested X. Read each hit's `x` for
+        its actual snapped coordinate.
+
+        On a single attached waveform, **Previous crossing** and **Next crossing**
+        in the plot or table menu wrap at the ends and switch to continuous tracking.
+        From `all`, Next selects the first and Previous the last. These actions
+        preserve requested X, respect locking and trigger movement callbacks.
+        Select one crossing before stepping by sample. A sample step resumes
+        continuous tracking. Nearest drags record `cursor move $p $a $x -branches
+        $indices`, where `indices` maps each waveform to its preferred sample index.
+
+        ```tcl
+        set a [cursor add $p -waveform $wave -x 1 -crossing all]
+        foreach hit [cursor crossings $p $a] {
+            puts [list [dict get $hit index] [dict get $hit y]]
+        }
+        cursor row add $p {Hysteresis width} {
+            set ys [dict get $item y]
+            if {[llength $ys] != 2} {
+                return {}
+            }
+            expr {abs([lindex $ys 1] - [lindex $ys 0])}
+        } -target $a
+        cursor crossing $p $a next
+        cursor configure $p $a -crossing all
+        ```
+
+        The read-only `cursor crossings` query works in every crossing mode. It
+        returns a list of dictionaries containing `x`, `y`, `index` and `fraction`.
+        With all waveforms attached it returns a dictionary keyed by waveform.
+        Free cursors and polar or Smith trajectories have no Cartesian crossings.
+
+        The **Crossings** row and `crossings` field give the valid count per waveform.
+        With `-crossing all`, the `y`, `index` and `fraction` fields are lists in
+        acquisition order, including a one-element list for a single hit and empty
+        lists for no hits. The `hits` field holds the detailed dictionaries.
+        Script rows and callbacks receive the same full-precision values in
+        `item`, `cursors` and, for callbacks, `previous`. With `-all`, use
+        `dict get $item readings $wave y` for each waveform. The table formats
+        each Y and fraction individually. X differences still use the cursor X
+        coordinates. Y differences, slope, ratio and gain stay empty unless each
+        side supplies one valid, compatible Y value.
+
         #### Directed cursor pairs
 
         By default, adding a second cursor creates a pair in creation order. Additional cursors leave

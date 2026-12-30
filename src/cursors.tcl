@@ -300,15 +300,19 @@ oo::class create ::spicetracesurfer::gui::CursorSampler {
         }
         return $runs
     }
-    method sample {xv yv position mode {hint {}}} {
+    method sample {xv yv position mode {hint {}} {policy continuous}} {
         # Search the nearest eligible sweep in acquisition order, without extrapolation.
         #  xv - Real X vector.
         #  yv - Real Y vector.
         #  position - Requested X coordinate.
         #  mode - linear or nearest.
         #  hint - Previous sample index, or empty for the first crossing.
-        # Returns: Status, coordinates, zero-based index and fraction towards the next sample.
-        set missing [dict create status unavailable x $position y {} index {} fraction {}]
+        #  policy - Select a branch or collect all valid intersections.
+        # Returns: A reading with a crossing count and optional aligned lists.
+        set missing [dict create status unavailable x $position y {} index {} fraction {} crossings 0]
+        if {$policy eq {all}} {
+            dict set missing hits {}
+        }
         if {([namespace which -command $xv] eq {}) || ([namespace which -command $yv] eq {})} {
             return $missing
         }
@@ -318,31 +322,21 @@ oo::class create ::spicetracesurfer::gui::CursorSampler {
         }
         set xo [$xv offset]
         set yo [$yv offset]
+        dict set missing status outside
+        set hits {}
+        set count 0
+        set best {}
         set distance Inf
+        set previous -1
         foreach run [my Index $xv $n] {
-            lassign $run first last direction
-            set a [$xv index [expr {$xo + $first}]]
-            set b [$xv index [expr {$xo + $last}]]
+            lassign $run lo hi direction
+            set a [$xv index [expr {$xo + $lo}]]
+            set b [$xv index [expr {$xo + $hi}]]
             if {($position < min($a,$b)) || ($position > max($a,$b))} {
                 continue
             }
-            set d [expr {$hint eq {} ? 0 : max(0,$first - $hint,$hint - $last)}]
-            if {$d < $distance} {
-                set distance $d
-                set best $run
-            }
-            if {$d == 0} {
-                break
-            }
-        }
-        if {![info exists best]} {
-            dict set missing status outside
-            return $missing
-        }
-        lassign $best lo hi direction
-        if {($hint ne {}) && ($hint >= $lo) && ($hint <= $hi) && ([$xv index [expr {$xo + $hint}]] == $position)} {
-            set lo $hint
-        } else {
+            dict set missing status unavailable
+            set last $hi
             while {$lo < $hi} {
                 set mid [expr {($lo + $hi) / 2}]
                 set x [$xv index [expr {$xo + $mid}]]
@@ -352,7 +346,51 @@ oo::class create ::spicetracesurfer::gui::CursorSampler {
                     set hi $mid
                 }
             }
+            # A vertical segment contributes its recorded samples. Adjacent runs
+            # share a turning point, including when both snap to the same sample.
+            set exact [expr {[$xv index [expr {$xo + $lo}]] == $position}]
+            while {true} {
+                set hit [my At $xv $yv $xo $yo $position $mode $lo]
+                if {($hit ne {}) && ([dict get $hit index] != $previous)} {
+                    set previous [dict get $hit index]
+                    incr count
+                    if {$policy eq {all}} {
+                        lappend hits $hit
+                    }
+                    set d [expr {(($hint eq {}) || ($policy eq {first})) ? 0 : abs($previous - $hint)}]
+                    if {($d < $distance) || ($policy eq {last})} {
+                        set best $hit
+                        set distance $d
+                    }
+                }
+                incr lo
+                if {(!$exact) || ($lo > $last) || ([$xv index [expr {$xo + $lo}]] != $position)} {
+                    break
+                }
+            }
         }
+        if {$best eq {}} {
+            return $missing
+        }
+        if {$policy eq {all}} {
+            set best [dict create x $position hits $hits]
+            foreach field {y index fraction} {
+                dict set best $field [lmap hit $hits {dict get $hit $field}]
+            }
+        }
+        dict set best status valid
+        dict set best crossings $count
+        return $best
+    }
+    method At {xv yv xo yo position mode lo} {
+        # Evaluate an exact sample or the interval ending at the lower bound.
+        #  xv - X vector.
+        #  yv - Y vector.
+        #  xo - X offset.
+        #  yo - Y offset.
+        #  position - Requested X.
+        #  mode - Sampling policy.
+        #  lo - Lower bound in acquisition order.
         set right [$xv index [expr {$xo + $lo}]]
         set fraction 0.0
         if {$right != $position} {
@@ -374,16 +412,16 @@ oo::class create ::spicetracesurfer::gui::CursorSampler {
         }
         set y [$yv index [expr {$yo + $lo}]]
         if {!(($y > -Inf) && ($y < Inf))} {
-            return $missing
+            return {}
         }
         if {$fraction > 0} {
             set next [$yv index [expr {$yo + $lo + 1}]]
             if {!(($next > -Inf) && ($next < Inf))} {
-                return $missing
+                return {}
             }
             set y [expr {(1.0 - $fraction) * $y + $fraction * $next}]
         }
-        return [dict create status valid x $position y $y index $lo fraction $fraction]
+        return [dict create x $position y $y index $lo fraction $fraction]
     }
 }
 
@@ -711,6 +749,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  options - Parsed changes.
         dict set item overrides [my StyleOverrides [dict get $item overrides] options]
         if {$Chart} {
+            if {[dict exists $options crossing]} {
+                return -code error {Crossings require a Cartesian plot}
+            }
             set item [my TrajectoryOptions $item $options]
             set options {}
         } elseif {([dict size [dict filter $options key param index hint fraction]]) ||
@@ -773,6 +814,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         set defaults [dict create id $id name C$label waveform {} all false axis x mode linear locked false visible\
                               true overrides {}]
+        if {!$Chart} {
+            dict set defaults crossing continuous
+        }
         set autopair [dict getdef $options autopair true]
         set item [my Options $defaults [dict remove $options autopair]]
         set Serial $number
@@ -796,12 +840,29 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {![dict size $options]} {
             return $current
         }
-        set item [my Options $current $options]
+        set branches [dict getdef $options branches {}]
+        set item [my Options $current [dict remove $options branches]]
+        if {[dict exists $options branches]} {
+            if {($Chart) || (![dict exists $options x]) || ([dict get $item crossing] ne {nearest})} {
+                return -code error {Branch indices require a Cartesian move with -crossing nearest}
+            }
+            dict for {wave index} $branches {
+                if {(![string is integer -strict $index]) || ($index < 0) ||
+                        (($wave ne [dict get $item waveform]) && (![dict get $item all])) ||
+                        ($wave ni [$Graph element names]) ||
+                        ([$Graph element cget $wave -mapx] ne [dict get $item axis])} {
+                    return -code error {Expected a waveform and a nonnegative sample index for each branch}
+                }
+            }
+        }
         if {([info exists Scripts]) && ([dict size [dict filter $options key x param index]]) && ([$Scripts watches $id])} {
             set previous [my values $id]
         }
         if {([dict exists $options waveform]) || ([dict exists $options axis]) || ([dict exists $options all])} {
             dict unset Hints $id
+        }
+        dict for {wave index} $branches {
+            dict set Hints $id $wave $index
         }
         dict set Cursors $id $item
         $Window refreshCursors $id
@@ -857,16 +918,53 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  wave - Element name.
         #  remember - Update the branch hint only for committed readings.
         set id [dict get $item id]
-        set hint [dict getdef $Hints $id $wave {}]
+        set hint [dict getdef $item branches $wave [dict getdef $Hints $id $wave {}]]
+        set policy [dict get $item crossing]
         set data [$Sampler sample {*}[$Window waveformVectors $wave] [dict get $item position]\
-                          [dict get $item mode] $hint]
-        if {($remember) && ([dict get $data status] eq {valid})} {
+                          [dict get $item mode] $hint $policy]
+        if {($remember) && ($policy ne {all}) && ([dict get $data status] eq {valid})} {
             dict set Hints $id $wave [dict get $data index]
         }
         dict set data waveform $wave
         dict set data track [$Graph element cget $wave -track]
         dict set data yaxis [$Graph element cget $wave -mapy]
         return $data
+    }
+    method crossings {id} {
+        # Return an ordered list per attached waveform without changing the branch.
+        #  id - Cartesian cursor ID.
+        set item [my Current $id]
+        if {($Chart) || ((![dict get $item all]) && ([dict get $item waveform] eq {}))} {
+            return -code error {Crossings require an attached Cartesian cursor}
+        }
+        dict set item crossing all
+        set reading [my Measure $item false]
+        if {[dict get $item all]} {
+            return [dict map {wave value} [dict get $reading readings] {dict get $value hits}]
+        }
+        return [dict get $reading hits]
+    }
+    method crossing {id direction} {
+        # Cycle through the acquisition order at the requested X and resume continuous tracking.
+        #  id - Cursor attached to one waveform.
+        #  direction - next or previous.
+        set item [my Current $id]
+        if {[dict get $item all]} {
+            return -code error {Select one waveform to change crossings}
+        }
+        set hits [my crossings $id]
+        if {![llength $hits]} {
+            return -code error {No crossing at this X}
+        }
+        set index [dict get [my Measure $item false] index]
+        set offset [expr {$direction eq {next} ? 1 : -1}]
+        set i [lsearch -exact [lmap hit $hits {dict get $hit index}] $index]
+        if {[dict get $item crossing] eq {all}} {
+            set i [expr {$offset == 1 ? -1 : 0}]
+        }
+        set hit [lindex $hits [expr {($i + $offset) % [llength $hits]}]]
+        my configure $id [dict create x [dict get $item position] crossing continuous] [dict get $hit index]
+        return [my values $id]
     }
     method values {{id {}} {format string}} {
         # Read one cursor or an ordered dictionary of all cursor measurements.
@@ -892,10 +990,37 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return $result
     }
-    method preview {id x} {
+    method branches {id x pixel} {
+        # Pick the nearest crossing on each Y axis and record data indices for replay.
+        #  id - Cartesian cursor.
+        #  x - Proposed X.
+        #  pixel - Graph-relative mouse Y.
+        set item [my Current $id]
+        if {[dict get $item crossing] ne {nearest}} {
+            return {}
+        }
+        dict set item position $x
+        dict set item crossing all
+        set reading [my Measure $item false]
+        set result {}
+        dict for {wave line} [dict getdef $reading readings [dict create [dict get $item waveform] $reading]] {
+            set distance Inf
+            foreach hit [dict getdef $line hits {}] {
+                set row [$Graph axis transform [dict get $line yaxis] [dict get $hit y]]
+                set d [expr {abs($pixel - $row)}]
+                if {$d < $distance} {
+                    dict set result $wave [dict get $hit index]
+                    set distance $d
+                }
+            }
+        }
+        return $result
+    }
+    method preview {id x {branches {}}} {
         # Sample a proposed drag without changing stored coordinates or branch hints.
         #  id - Cursor being dragged.
         #  x - Proposed X coordinate or trajectory location dictionary.
+        #  branches - Optional waveform to sample index mapping for pointer selection.
         set item [my Current $id]
         if {[dict get $item locked]} {
             return -code error {Unlock the cursor before moving it}
@@ -905,6 +1030,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             dict set item position [expr {[dict get $x index] + [dict get $x fraction]}]
         } else {
             dict set item position $x
+            dict set item branches $branches
         }
         return [my Measure $item false]
     }
@@ -1007,6 +1133,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {$count == 0} {
             return $item
         }
+        if {[dict getdef $item crossing {}] eq {all}} {
+            return -code error {Select a single crossing before stepping}
+        }
         set i [expr {[dict get $item index] + $count}]
         if {($count < 0) && ([dict get $item fraction] > 0)} {
             incr i
@@ -1019,7 +1148,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {($i < 0) || ($i >= [$xv length])} {
             return -code error {Step outside the waveform}
         }
-        my configure $id [dict create x [$xv index [expr {[$xv offset] + $i}]]] $i
+        my configure $id [dict create x [$xv index [expr {[$xv offset] + $i}]] crossing continuous] $i
         return [my values $id]
     }
     method Compatible {a b} {
@@ -1053,6 +1182,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             }
         }
         if {([dict get $a status] eq {valid}) && ([dict get $b status] eq {valid}) &&\
+                    ([llength [dict get $a y]] == 1) && ([llength [dict get $b y]] == 1) &&
                     ([my Compatible [dict get $a yaxis] [dict get $b yaxis]])} {
             set dy [expr {[dict get $b y] - [dict get $a y]}]
             dict set data dy $dy
@@ -1428,7 +1558,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set pairs [dict get $snapshot pairs]
         set columns {}
         set cells {}
-        set rows {x X y Y}
+        set rows {x X y Y crossings Crossings}
         set differences {dx {Delta X} dy {Delta Y} absdx {|Delta X|} absdy {|Delta Y|} reciprocal {1/|Delta X|}\
                                  slope Slope xratio {X ratio} yratio {Y ratio} gain {Gain (dB)}}
         set chart [expr {[$window configure -type] ne {graph}}]
@@ -1555,7 +1685,9 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                     set sign [expr {$imag < 0 ? {-} : {+}}]
                     set magnitude [string trimleft [my Number [expr {abs($imag)}]] { +}]
                     set value [format {%s%si%s} [my Number $real] $sign $magnitude]
-                } elseif {(![string match row* $key]) && ($key ni {index visible locked all}) &&
+                } elseif {(![string match row* $key]) && ([lindex $key end] in {y fraction})} {
+                    set value [join [lmap number $value {my Number $number}] {, }]
+                } elseif {(![string match row* $key]) && ([lindex $key end] ni {index crossings visible locked all}) &&
                         ([string is double -strict $value])} {
                     set value [my Number $value]
                 }
@@ -1605,6 +1737,13 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                         -command [list {*}$Host summon $title $id]
                 $menu add command -label [expr {$locked ? {Unlock} : {Lock}}]\
                         -command [list {*}$Host configure $title $id -locked [expr {!$locked}]]
+                if {([dict exists $state crossing]) && ([dict get $state waveform] ne {})} {
+                    foreach direction {previous next} {
+                        $menu add command -label "[string totitle $direction] crossing" \
+                                -state [expr {$locked ? {disabled} : {normal}}] \
+                                -command [list {*}$Host crossing $title $id $direction]
+                    }
+                }
                 if {[llength [$manager ids]] > 1} {
                     menu $menu.to -tearoff false
                     $menu add cascade -label {Pair with} -menu $menu.to

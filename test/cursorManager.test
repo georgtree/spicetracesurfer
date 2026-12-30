@@ -59,4 +59,29 @@ test sampling-1.4 {chunk boundaries preserve order and mutable vectors are read 
     lappend result [::sampling::readAt 4095.25]
 } -cleanup ::sampling::finish -result {{valid 4095.5 4095.5 4095} {valid 4095.25 4096.0 4096}}
 
+test sampling-2.1 {turns count once, vertical samples remain distinct and invalid Y is skipped} -setup {
+    ::sampling::start {0 1 1 2 1 0 Inf 1 1} {0 2 3 4 7 8 9 Inf 10}
+    $::sampling::x offset 5
+    $::sampling::y offset 9
+} -body {
+    set result {}
+    foreach x {1 2 1.5 3} {
+        set data [$::sampling::sampler sample $::sampling::x $::sampling::y $x linear {} all]
+        lappend result [dict get $data crossings] [dict get $data index] [dict get $data y]
+    }
+    set result
+} -cleanup ::sampling::finish -result {4 {1 2 4 8} {2.0 3.0 7.0 10.0} 1 3 4.0 2 {2 3} {3.5 5.5} 0 {} {}}
+
+test sampling-2.2 {snapping merges shared endpoints and retains actual X per hit} -setup {
+    ::sampling::start {0 2 1 4} {0 20 10 40}
+} -body {
+    set result {}
+    foreach x {1.75 1.25} {
+        set data [$::sampling::sampler sample $::sampling::x $::sampling::y $x nearest {} all]
+        lappend result [dict get $data x] [dict get $data index] \
+                [lmap hit [dict get $data hits] {dict get $hit x}]
+    }
+    set result
+} -cleanup ::sampling::finish -result {1.75 {1 2} {2.0 1.0} 1.25 {1 2} {2.0 1.0}}
+
 cleanupTests
