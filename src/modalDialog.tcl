@@ -142,7 +142,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         set f [ttk::frame $Window.form -padding 12]
         pack $f -fill both -expand true
         if {[dict exists $spec label]} {
-/            ttk::label $f.label -text [dict get $spec label]
+            ttk::label $f.label -text [dict get $spec label]
             grid $f.label -row 0 -columnspan 3 -pady {0 4}
             if {$type eq {entry}} {
                 grid configure $f.label -sticky w
