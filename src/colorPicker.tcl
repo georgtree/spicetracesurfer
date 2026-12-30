@@ -73,7 +73,7 @@ oo::class create ::spicetracesurfer::gui::ColorPicker {
         set palette [ttk::frame $f.palette]
         grid $palette -row 1 -columnspan 3 -sticky ew -pady 12
         set col 0
-        foreach color {#15171b #6b7280 #cbd5e1 #ffffff #e85555 #f58a38 #f5ca42 #78c64b\ #20ba88 #30c6da #4388ed #6959da\
+        foreach color {#15171b #6b7280 #cbd5e1 #ffffff #e85555 #f58a38 #f5ca42 #78c64b #20ba88 #30c6da #4388ed #6959da\
                                #ba66dd #ee6ca1} {
             set chip [canvas $palette.c$col -width $unit -height $unit -background $color -highlightthickness 1\
                               -highlightbackground [ttk::style lookup TFrame -background] -cursor hand2 -takefocus 1]
