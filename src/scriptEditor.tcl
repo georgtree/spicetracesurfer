@@ -59,7 +59,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
             }
         }
     }
-    variable Path Host Layout Documents Preferences Palette Writing GestureTime RestoreFocus
+    variable Path Host Layout ForcedPage Documents Preferences Palette Writing GestureTime RestoreFocus
     self method unknown {w args} {
         # Construct the editor at a Tk pathname or forward an unrecognised class operation.
         #  w - Widget pathname or class operation.
@@ -345,34 +345,79 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         event generate $Path <<ScriptActivity>> -data [list Saved $path]
         return $path
     }
-    method ConfirmPage {page} {
-        # Ask about unsaved changes, including when closing a background tab.
-        #  page - Stable layout page.
-        set doc [dict get $Documents $page]
-        if {[$doc perform busy]} {return 0}
-        if {![$doc modified]} {return 1}
-        switch [tk_messageBox -parent [winfo toplevel $Path] -icon question -type yesnocancel -default cancel\
-                        -title {Script editor} -message "Save changes to \"[$Layout tabtitle $page]\"?"] {
-            yes {
-                return [expr {[my Save $page [$doc perform filename]] ne {}}]
-            }
-            no {
-                event generate $Path <<ScriptActivity>> -data [list {Discarded changes in} [$Layout tabtitle $page]]
-                return 1
-            }
-            default {
-                return 0
+    method needsConfirmation {} {
+        # Return true if any open document requires a save decision.
+        if {![dict getdef $Preferences editorConfirmClose true]} {
+            return false
+        }
+        foreach doc [dict values $Documents] {
+            if {[$doc modified]} {
+                return true
             }
         }
+        return false
     }
-    method confirm {} {
-        # Check every tab before session shutdown. Leave all pages intact on cancellation.
-        foreach page [$Layout tabs] {
-            if {![my ConfirmPage $page]} {
-                return 0
-            }
+    method ConfirmPage {page force rememberVar} {
+        # Check an unsaved document, including a background tab.
+        #  page - Stable layout page.
+        #  force - Allow discarding edits without a question.
+        #  rememberVar - Caller flag shared across all documents in one close request.
+        upvar 1 $rememberVar remember
+        set doc [dict get $Documents $page]
+        if {[$doc perform busy]} {
+            return 0
+        }
+        if {(![$doc modified]) || $force || (![dict getdef $Preferences editorConfirmClose true])} {
+            return 1
+        }
+        set title [$Layout tabtitle $page]
+        set message "Save changes to \"$title\"?\nIf you turn off this prompt, unsaved edits will be lost on close."
+        set answer [ModalDialog confirm $Path {Script editor} $message Save Discard checked]
+        if {$answer eq {cancel}} {
+            return 0
+        }
+        if {($answer eq {yes}) && ([my Save $page [$doc perform filename]] eq {})} {
+            return 0
+        }
+        if {$checked} {
+            set remember true
         }
         return 1
+    }
+    method confirm {{force false}} {
+        # Check every tab before shutdown. Leave all pages intact on cancellation.
+        #  force - Skip save questions while checking for busy documents.
+        set remember false
+        foreach page [$Layout tabs] {
+            if {![my ConfirmPage $page $force remember]} {
+                return 0
+            }
+        }
+        if {$remember} {
+            event generate $Path <<ScriptDisableConfirmation>>
+        }
+        return 1
+    }
+    method close {force {title {}}} {
+        # Close one document using the same validation as the tab close button.
+        #  force - Discard changes without prompting.
+        #  title - Document title, defaulting to the current document.
+        # Returns: False on cancellation.
+        set page [$Layout selecttab]
+        if {$title ne {}} {
+            set page [my Page $title]
+        }
+        if {$force} {
+            set ForcedPage $page
+        }
+        try {
+            $Layout deletetab $page
+        } finally {
+            if {$force} {
+                unset ForcedPage
+            }
+        }
+        return [expr {![dict exists $Documents $page]}]
     }
     method CanEdit {layout page} {
         # Allow inline editing only for a script without an associated file.
@@ -385,11 +430,19 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         #  layout - Owning splitlayout.
         #  page - Page about to be removed.
         set restore [expr {[string first $layout. [focus]] == 0}]
-        if {![my ConfirmPage $page]} {
+        set force [expr {([info exists ForcedPage]) && ($ForcedPage eq $page)}]
+        set remember false
+        if {![my ConfirmPage $page $force remember]} {
             return 0
+        }
+        if {[[dict get $Documents $page] modified]} {
+            event generate $Path <<ScriptActivity>> -data [list {Discarded changes in} [$Layout tabtitle $page]]
         }
         if {[dict size $Documents] == 1} {
             my Add
+        }
+        if {$remember} {
+            event generate $Path <<ScriptDisableConfirmation>>
         }
         set RestoreFocus $restore
         return 1
@@ -540,11 +593,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 return [my Save $page [lindex $args 0]]
             }
             close {
-                if {[llength $args]} {
-                    set page [my Page [lindex $args 0]]
-                }
-                $Layout deletetab $page
-                return [expr {![dict exists $Documents $page]}]
+                return [my close false {*}$args]
             }
             selecttab {
                 $Layout selecttab [my Page [lindex $args 0]]

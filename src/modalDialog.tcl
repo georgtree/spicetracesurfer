@@ -14,6 +14,11 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 All forms require `type` and `title`. Optional keys are `label`, `initial`, `oktext` and
                 `canceltext`. For `entry`, the initial value is literal text.
 
+                For `confirmation`, use `oktext` for the affirmative action and optional `notext` for a
+                second action such as Discard. The callback receives yes or no. Cancel has initial focus.
+                Set `remember true` to add **Don't ask again** and pass its boolean as a second callback
+                argument. Use the class method `confirm` for a synchronous decision.
+
                 For `choice`, supply a nonempty list of `values` for [FilterCombobox]. The optional `caption` labels
                 the field. The initial value defaults to the first item. Set `remember true` to show an unchecked
                 checkbox and pass its boolean value as a second callback argument. The caller decides how to store the
@@ -42,6 +47,45 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         }
         next $w {*}$args
     }
+    self method confirm {parent title message action {alternative {}} {rememberVar {}}} {
+        # Wait for a themed decision while the invoking operation is suspended.
+        #  parent - Owner widget.
+        #  title - Dialog title.
+        #  message - Question and consequences.
+        #  action - Affirmative button caption.
+        #  alternative - Optional negative button caption.
+        #  rememberVar - Optional caller variable receiving the checkbox on acceptance.
+        # Returns: yes, no or cancel. Closing the window always cancels.
+        if {$rememberVar ne {}} {
+            upvar 1 $rememberVar remember
+            set remember false
+        }
+        set owner [winfo toplevel $parent]
+        set w [string trimright $owner .].confirmation
+        if {[winfo exists $w]} {
+            raise $w
+            return cancel
+        }
+        set spec [dict create type confirmation title $title label $message oktext $action notext $alternative]
+        set result [self namespace]::answer($w)
+        dict set spec remember [expr {$rememberVar ne {}}]
+        set $result {cancel false}
+        try {
+            [self] $w -spec $spec -applycommand [list apply {{var response {checked false}} {
+                set $var [list $response $checked]
+            }} $result]
+            $w show
+            tkwait window $w
+            lassign [set $result] response remember
+            return $response
+        } finally {
+            unset -nocomplain $result
+            if {[winfo exists $w]} {
+                $w destroy
+            }
+        }
+    }
+    variable Confirmation
     variable Window Input ApplyCommand RowIds PreviousFocus PreviousGrab GrabStatus
     variable Representation Enabled LastChoice Choice Remember
     constructor {args} {
@@ -59,12 +103,17 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         }
         set type [dict get $spec type]
         set keys {type title label initial oktext canceltext}
-        if {$type eq {selection}} {
+        if {$type eq {confirmation}} {
+            if {![dict exists $spec label]} {
+                return -code error {A confirmation requires a question label}
+            }
+            lappend keys notext remember
+        } elseif {$type eq {selection}} {
             lappend keys choices multiple filter representation
         } elseif {$type eq {choice}} {
             lappend keys values caption remember
         } elseif {$type ne {entry}} {
-            return -code error {Expected dialog type entry, choice or selection}
+            return -code error {Expected dialog type entry, choice, selection or confirmation}
         }
         foreach key [dict keys $spec] {
             if {$key ni $keys} {
@@ -87,7 +136,13 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
         }
         set initial [dict getdef $spec initial {}]
-        if {$type eq {entry}} {
+        if {$type eq {confirmation}} {
+            wm resizable $Window false false
+            set Confirmation yes
+            $f.label configure -wraplength 440 -justify left -anchor w
+            grid configure $f.label -sticky ew -pady {4 12}
+            set Input $f.cancel
+        } elseif {$type eq {entry}} {
             wm resizable $Window false false
             set Input [ttk::entry $f.name -width 40]
             $Input insert 0 $initial
@@ -106,11 +161,6 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             ttk::label $f.caption -text [dict getdef $spec caption Choice]
             grid $f.caption -row 1 -column 0 -sticky w -padx {0 12}
             grid $Input -row 1 -column 1 -columnspan 2 -sticky ew
-            if {[dict getdef $spec remember false]} {
-                set Remember 0
-                ttk::checkbutton $f.remember -text {Remember this choice} -variable [my varname Remember]
-                grid $f.remember -row 2 -columnspan 3 -sticky w -pady {6 0}
-            }
         } else {
             my CreateSelection $f [dict get $spec choices] $initial [dict getdef $spec multiple true]\
                     [dict getdef $spec filter true]
@@ -118,16 +168,47 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 my CreateRepresentation $f.list [dict get $spec representation]
             }
         }
+        if {[dict getdef $spec remember false]} {
+            set Remember 0
+            set caption [expr {$type eq {confirmation} ? {Don't ask again} : {Remember this choice}}]
+            ttk::checkbutton $f.remember -text $caption -variable [my varname Remember]
+            grid $f.remember -row 2 -columnspan 3 -sticky w -pady {6 0}
+        }
         ttk::label $f.message -style DialogError.TLabel -wraplength 320
-        grid $f.message -row 3 -columnspan 3 -sticky ew -pady 4
+        if {$type ne {confirmation}} {
+            grid $f.message -row 3 -columnspan 3 -sticky ew -pady 4
+        }
         ttk::button $f.ok -text [dict getdef $spec oktext OK] -command [namespace code {my accept}]
         ttk::button $f.cancel -text [dict getdef $spec canceltext Cancel] -command [namespace code {my destroy}]
-        grid x $f.ok $f.cancel -row 4 -padx 3
+        if {$type eq {confirmation}} {
+            ttk::separator $f.separator -orient horizontal
+            grid $f.separator -row 4 -columnspan 3 -sticky ew -pady 12
+            grid $f.ok -row 5 -column 0 -sticky e -padx 3
+            if {[dict getdef $spec notext {}] ne {}} {
+                ttk::button $f.no -text [dict get $spec notext] -command [namespace code {my answer no}]
+                grid $f.no -row 5 -column 1 -padx 3
+            }
+            grid $f.cancel -row 5 -column 2 -padx 3
+            $f.cancel configure -default active
+        } else {
+            grid x $f.ok $f.cancel -row 4 -padx 3
+        }
         grid columnconfigure $f 0 -weight 1
         rename ::$Window ::$Window.top
         rename [self] ::$Window
         foreach event {<Return> <KP_Enter>} {
-            bind $Input $event +[namespace code {my accept; break}]
+            if {$type eq {confirmation}} {
+                foreach button [winfo children $f] {
+                    if {[winfo class $button] eq {TButton}} {
+                        bind $button $event "[list $button invoke]\nbreak"
+                    }
+                }
+            } else {
+                bind $Input $event +[namespace code {
+                    my accept
+                    break
+                }]
+            }
         }
         bind $Window <Escape> [namespace code {my destroy}]
         wm protocol $Window WM_DELETE_WINDOW [namespace code {my destroy}]
@@ -168,6 +249,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Read the current draft without applying it.
         #
         # Returns: Entry text, one choice value or a list of selected IDs in tree order.
+        if {[info exists Confirmation]} {
+            return $Confirmation
+        }
         if {[info exists Choice]} {
             return [$Choice draft]
         }
@@ -188,14 +272,19 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         set result [dict create title [wm title $Window] label $label draft [my value]\
                             message [$Window.form.message cget -text] oktext [$Window.form.ok cget -text]\
                             canceltext [$Window.form.cancel cget -text]]
-        if {[info exists Choice]} {
+        if {[info exists Remember]} {
+            dict set result remember $Remember
+        }
+        if {[info exists Confirmation]} {
+            dict set result type confirmation
+            if {[winfo exists $Window.form.no]} {
+                dict set result notext [$Window.form.no cget -text]
+            }
+        } elseif {[info exists Choice]} {
             dict set result type choice
             dict set result choices [my choices]
             dict set result filter [my filter]
             dict set result visible [my visible]
-            if {[info exists Remember]} {
-                dict set result remember $Remember
-            }
         } elseif {[info exists RowIds]} {
             dict set result type selection
             dict set result multiple [expr {[$Input cget -selectmode] eq {multiple}}]
@@ -399,6 +488,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Replace the live draft without invoking the application callback.
         #  value - Literal text, one choice value or a list of selection keys.
         # Returns: The new text or selected keys in display order.
+        if {[info exists Confirmation]} {
+            return -code error {Use dialog answer to respond to a confirmation}
+        }
         if {[info exists Choice]} {
             if {$value ni [$Choice cget -values]} {
                 return -code error "Unknown dialog choice '$value'"
@@ -485,6 +577,23 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
         }
     }
+    method answer {response} {
+        # Resolve a confirmation through the same callback as its buttons.
+        #  response - yes, no or cancel.
+        if {![info exists Confirmation]} {
+            return -code error {The active dialog is not a confirmation}
+        }
+        if {($response eq {cancel}) || (($response eq {no}) && (![winfo exists $Window.form.no]))} {
+            my destroy
+            return
+        }
+        if {$response ni {yes no}} {
+            return -code error {Expected yes, no or cancel}
+        }
+        set Confirmation $response
+        my Submit false
+        return
+    }
     method accept {} {
         # Apply the draft, preserving it and displaying an inline message on error.
         #
@@ -504,13 +613,16 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
             uplevel #0 $command
         } on error {message options} {
+            if {[info exists Confirmation]} {
+                grid $Window.form.message -row 3 -columnspan 3 -sticky ew -pady 4
+            }
             $Window.form.message configure -text $message
             if {$report} {
                 event generate $Window <<ValidationFailed>> -data $message
                 puts stderr $message
             }
             focus $Input
-            if {![info exists RowIds]} {
+            if {(![info exists RowIds]) && (![info exists Confirmation])} {
                 $Input selection range 0 end
             }
             if {!$report} {

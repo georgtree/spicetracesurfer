@@ -1357,7 +1357,7 @@ namespace eval ::spicetracesurfer::gui {
         The status bar shows the tab title, an asterisk for unsaved edits, and the current line and
         column. `editor close` defaults to the selected tab and returns false on cancellation.
         Closing the last script leaves a fresh blank tab. Closing the session checks every
-        modified script, including hidden tabs. Choose Yes to save, No to discard or Cancel to
+        modified script, including hidden tabs, when enabled. Choose Save, Discard or Cancel to
         keep editing. Open reads UTF-8. Save preserves the byte order mark, the first line-ending
         convention and the presence of a final newline. New files use LF. An explicit
         `editor saveas path` replaces the destination without a file chooser.
@@ -2176,6 +2176,64 @@ namespace eval ::spicetracesurfer::gui {
         Ruff writes reStructuredText into `docs/sphinx` and nroff pages into `docs`. Sphinx builds
         the Read the Docs site in `docs` using `_static/manual.css`. Open `docs/index.html` to read it.
 
+        ### Confirming destructive actions
+
+        The main menu, window close button, context menus, plot header and tab close buttons
+        use the same confirmation settings as their commands. All six settings default to true.
+        Change them in Preferences or with `prefs set`. Save the preferences to carry them into
+        the next session.
+
+        | Preferences section | Option | Command |
+        | --- | --- | --- |
+        | General | `-confirmSessionClose` | `session close ?-force?` |
+        | Script editor | `-editorConfirmClose` | `editor close ?tab? ?-force?` |
+        | Data | `-confirmSourceRemoval` | `data remove source ?-force?` |
+        | Data | `-confirmTraceRemoval` | `trace remove path ?-force?` |
+        | Plots → General | `-confirmTabRemoval` | `tab remove tab ?-force?` |
+        | Plots → General | `-confirmPlotRemoval` | `plot remove plot ?-force?` |
+
+        **Don't ask again** starts unchecked. Check it and approve the action to disable only
+        the matching preference. This also saves that one setting for the next launch, preserving
+        other saved values and leaving unrelated session edits unsaved. With `-noconfig` the
+        change lasts for this session. To restore a prompt, enable it in Preferences and choose
+        **Save as defaults**. Cancel, Escape, closing the question and `-force` leave settings alone.
+
+        On the editor prompt, both Save and Discard can turn off future questions. This disables
+        future save prompts, so closing a modified script will discard its changes. A cancelled
+        Save As or a failed save leaves the preference unchanged. During shutdown, all modified
+        tabs still get their own question and the change applies only after all are accepted.
+
+        `dialog remember` reads the checkbox. Use `dialog remember true` to check it before
+        `dialog answer yes`. The `remember` field of `dialog info` reports the same state.
+        The recorder keeps the approved action with `-force` and omits the preference change.
+
+        Removing a file source leaves the file on disk. Removing a calculated trace can lose a
+        result held only in memory. Deleting a plot tab asks once for the tab and all its plots,
+        including detached and hidden plots. Hiding a pane keeps its contents and needs no decision.
+
+        When closing a session, the editor asks about each modified document first, including
+        background tabs. If these questions are enabled and at least one document is modified,
+        they replace the general session question. Cancel or a cancelled Save As keeps the session
+        and all tabs open. Any files already saved remain saved. Disabling `-editorConfirmClose`
+        allows unsaved edits to be discarded. The session question still applies independently.
+
+        Append `-force` to skip the questions for one command. In particular, `session close -force`
+        discards every unsaved script. Busy checks and layout constraints still apply. Cancelled
+        removals return 0 and leave the recording unchanged. Successful removals return an empty
+        string and are recorded with `-force` for unattended replay.
+
+        ```tcl
+        prefs set -confirmPlotRemoval false
+        prefs set -confirmTabRemoval true
+        data remove sample.csv -force
+        ```
+
+        Confirmation dialogs wait for a decision. Cancel has initial focus. Escape and the window
+        close button cancel. A scheduled callback can inspect `dialog info` and respond with
+        `dialog answer yes`, `dialog answer no` or `dialog answer cancel`. Yes activates the named
+        action. No means Discard on a Save prompt and cancels a two-button question. The existing
+        `dialog accept` and `dialog cancel` commands also work. Use `-force` for unattended scripts.
+
         ### Modal dialogs
 
         [ModalDialog] owns the input widgets, focus, grab and validation feedback. The caller supplies a
@@ -2212,15 +2270,17 @@ namespace eval ::spicetracesurfer::gui {
         | `dialog representationfilter ?pattern?` | Read or set the secondary filter                           |
         | `dialog representationchoices`          | List matching representations in display order             |
         | `dialog choices`                        | Read choice keys and labels in display order               |
-        | `dialog remember ?boolean?`             | Read or set the optional Remember this choice checkbox     |
+        | `dialog remember ?boolean?`             | Read or set the optional checkbox on choices or prompts    |
         | `dialog draft ?value?`                  | Read or replace text or the complete list of selected keys |
         | `dialog select key`                     | Replace the selection with one key                         |
         | `dialog toggle key`                     | Toggle one key, respecting the selection mode              |
         | `dialog selectall`                      | Select all visible keys in multiple mode                   |
         | `dialog clear`                          | Clear visible keys in multiple mode or the single choice   |
+        | `dialog answer response`                 | Respond to a confirmation                                 |
         | `dialog accept`                         | Run the OK callback and close on success                   |
         | `dialog cancel`                         | Discard the form without applying it. Safe when idle       |
 
+        For confirmations, `type` is `confirmation` and `notext` names the optional Discard button.
         `dialog info` returns `type`, `title`, `label`, `draft`, `message`, `oktext` and `canceltext`.
         A choice form reports a single value, `choices`, `filter`, `visible` and, when enabled,
         `remember`. Use `dialog select` or `dialog draft` for its value. Toggle and bulk operations
@@ -2318,7 +2378,9 @@ namespace eval ::spicetracesurfer::gui {
 
         Apply, OK and `prefs set` affect the running session. To remove saved overrides, choose
         **Restore defaults** followed by **Save as defaults**, or run `prefs reset` then `prefs save`.
-        The application never writes settings on exit. With multiple instances the last explicit save wins.
+        Closing the application does not save pending settings. An accepted **Don't ask again**
+        request writes only its own setting, even during shutdown. A later **Save as defaults**
+        replaces the saved settings with the current session's committed values.
 
         | Command                  | Effect                                                        |
         |--------------------------|---------------------------------------------------------------|

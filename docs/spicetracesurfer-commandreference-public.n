@@ -145,7 +145,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBdata reload\fP \fIsource\fP
 .br
-\fBdata remove\fP \fIsource\fP
+\fBdata remove\fP \fIsource ?-force?\fP
 .br
 \fBdata rename\fP \fIsource name\fP
 .br
@@ -174,6 +174,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBdialog activate\fP \fIkey\fP
 .br
 \fBdialog active\fP
+.br
+\fBdialog answer\fP \fIyes|no|cancel\fP
 .br
 \fBdialog cancel\fP
 .br
@@ -227,7 +229,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBeditor -help\fP
 .br
-\fBeditor close\fP \fI?tab?\fP
+\fBeditor close\fP \fI?tab? ?-force?\fP
 .br
 \fBeditor copy\fP
 .br
@@ -330,6 +332,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBlog info\fP \fImessage ?-details dictionary?\fP
 .br
 \fBlog notice\fP \fImessage ?-details dictionary?\fP
+.br
+\fBlog sashpos\fP \fI?position?\fP
 .br
 \fBlog save\fP \fI?file? ?-force?\fP
 .br
@@ -451,7 +455,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBplot proportions\fP \fIpane ?-level count? ?-weights weights?\fP
 .br
-\fBplot remove\fP \fIplot\fP
+\fBplot remove\fP \fIplot ?-force?\fP
 .br
 \fBplot rename\fP \fIplot name\fP
 .br
@@ -545,7 +549,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession clickselect\fP \fI?enabled?\fP
 .br
-\fBsession close\fP
+\fBsession close\fP \fI?-force?\fP
 .br
 \fBsession commands\fP \fI?-group name? ?-kind kind?\fP
 .br
@@ -617,7 +621,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtab move\fP \fItab target ?-side side?\fP
 .br
-\fBtab remove\fP \fItab\fP
+\fBtab remove\fP \fItab ?-force?\fP
 .br
 \fBtab rename\fP \fItab name\fP
 .br
@@ -637,7 +641,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBtrace list\fP \fIsource ?-rawplot name?\fP
 .br
-\fBtrace remove\fP \fIpath\fP
+\fBtrace remove\fP \fIpath ?-force?\fP
 .br
 \fBtrace rename\fP \fIpath name\fP
 .br
@@ -2357,7 +2361,7 @@ An empty string\&.
 .PP
 Remove a file source and its plotted waveforms from this session\&.
 .RS 4n
-\fBdata remove\fP \fIsource\fP
+\fBdata remove\fP \fIsource ?-force?\fP
 .br
 .RE
 .PP
@@ -2373,10 +2377,15 @@ Current display name of a RAW or CSV source opened by this session\&.
 Removes waveforms using the source for either axis, including hidden and floating plots\&.
 The input file stays on disk and can be opened again\&. Calculation sources and files in
 use by an asynchronous evaluation or reload cannot be removed\&.
+.RS 4n
+.TP
+-force
+Skip the confirmation for this operation\&.
+.RE
 .PP
 \fBReturn value\fR
 .PP
-An empty string\&.
+An empty string on success or 0 on cancellation\&.
 .PP
 .RS -4n
 \fBdata rename\fR (::commandReference::public)
@@ -2577,6 +2586,9 @@ Reveal and activate a visible choice without selecting it\&.
 \fIactive\fP
 Return the active selection-list key independently of the selection\&.
 .TP
+\fIanswer\fP
+Answer the active confirmation\&. The no response discards unsaved changes on a Save prompt\&.
+.TP
 \fIcancel\fP
 Close the active application form without invoking the callback\&.
 .TP
@@ -2596,7 +2608,7 @@ Change the selection filter without discarding hidden selections\&.
 Inspect the active application form without changing its grab or focus\&.
 .TP
 \fIremember\fP
-Read or change the active form's Remember this choice checkbox\&.
+Read or change Remember this choice or Don't ask again on the active form\&.
 .TP
 \fIrepresentation\fP
 Read or set the secondary choice on a single-selection form\&.
@@ -2686,6 +2698,23 @@ Return the active selection-list key independently of the selection\&.
 .RS 4n
 \fBdialog active\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBdialog answer\fR (::commandReference::public)
+.RE
+.PP
+Answer the active confirmation\&. The no response discards unsaved changes on a Save prompt\&.
+.RS 4n
+\fBdialog answer\fP \fIyes|no|cancel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+response
+Yes, no or cancel\&.
 .RE
 .PP
 .RS -4n
@@ -2792,7 +2821,7 @@ choices\&.
 \fBdialog remember\fR (::commandReference::public)
 .RE
 .PP
-Read or change the active form's Remember this choice checkbox\&.
+Read or change Remember this choice or Don't ask again on the active form\&.
 .RS 4n
 \fBdialog remember\fP \fI?value?\fP
 .br
@@ -3276,7 +3305,7 @@ An empty string\&.
 .PP
 Close one script, returning false if cancelled\&.
 .RS 4n
-\fBeditor close\fP \fI?tab?\fP
+\fBeditor close\fP \fI?tab? ?-force?\fP
 .br
 .RE
 .PP
@@ -3285,6 +3314,9 @@ Close one script, returning false if cancelled\&.
 .TP
 tab
 Script title, defaulting to the selected script\&.
+.TP
+-force
+Skip the confirmation for this operation\&.
 .RE
 .PP
 .RS -4n
@@ -3787,6 +3819,9 @@ Emit a user message without raising a Tcl error\&.
 \fInotice\fP
 Emit a user message without raising a Tcl error\&.
 .TP
+\fIsashpos\fP
+Read or move the divider above the details in the visible activity log\&.
+.TP
 \fIsave\fP
 Save the filtered view as UTF-8 text\&.
 .TP
@@ -3996,6 +4031,34 @@ Text to log\&.
 -details dictionary
 Optional named fields\&.
 .RE
+.PP
+.RS -4n
+\fBlog sashpos\fR (::commandReference::public)
+.RE
+.PP
+Read or move the divider above the details in the visible activity log\&.
+.RS 4n
+\fBlog sashpos\fP \fI?position?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+position
+Not documented\&.
+.RE
+.PP
+\fBDescription\fR
+.RS 4n
+.TP
+position
+Pixel offset from the top of the list\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Actual divider position after clamping\&.
 .PP
 .RS -4n
 \fBlog save\fR (::commandReference::public)
@@ -5480,7 +5543,7 @@ The normalized list of proportions in child order\&.
 .PP
 Delete a plot and its waveforms\&.
 .RS 4n
-\fBplot remove\fP \fIplot\fP
+\fBplot remove\fP \fIplot ?-force?\fP
 .br
 .RE
 .PP
@@ -5495,10 +5558,15 @@ Visible plot title\&.
 .PP
 Deletes the pane and its plotted waveforms while retaining their source data\&. Layout constraints protect
 the last docked pane\&.
+.RS 4n
+.TP
+-force
+Skip the confirmation for this operation\&.
+.RE
 .PP
 \fBReturn value\fR
 .PP
-An empty string\&.
+An empty string on success or 0 on cancellation\&.
 .PP
 .RS -4n
 \fBplot rename\fR (::commandReference::public)
@@ -6727,13 +6795,20 @@ The current mode as 0 or 1\&.
 .PP
 Close the application\&.
 .RS 4n
-\fBsession close\fP
+\fBsession close\fP \fI?-force?\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+-force
+Skip all close questions and discard unsaved scripts\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
-An unsaved script prompts for Save, Discard or Cancel\&. Cancellation leaves the session open\&.
+Enabled save prompts take precedence over the general question\&. Cancellation leaves the session open\&.
 Closing the session destroys its window and removes its application command aliases\&.
 .PP
 \fBReturn value\fR
@@ -7499,7 +7574,7 @@ An empty string\&.
 .PP
 Delete a tab and its panes\&.
 .RS 4n
-\fBtab remove\fP \fItab\fP
+\fBtab remove\fP \fItab ?-force?\fP
 .br
 .RE
 .PP
@@ -7514,10 +7589,15 @@ Tab title\&.
 .PP
 Deletes the tab and its docked plots, including hidden and floating panes whose remembered home is this
 tab\&. Source data remains available\&.
+.RS 4n
+.TP
+-force
+Skip the confirmation for this operation\&.
+.RE
 .PP
 \fBReturn value\fR
 .PP
-An empty string\&.
+An empty string on success or 0 on cancellation\&.
 .PP
 .RS -4n
 \fBtab rename\fR (::commandReference::public)
@@ -7777,7 +7857,7 @@ A list of trace names directly owned by the selected source or RAW plot\&.
 .PP
 Delete a calculation trace, its vector and its plotted waveforms\&.
 .RS 4n
-\fBtrace remove\fP \fIpath\fP
+\fBtrace remove\fP \fIpath ?-force?\fP
 .br
 .RE
 .PP
@@ -7798,10 +7878,15 @@ Use waveform remove to remove a waveform from a graph while retaining the trace\
 trace remove {calculation scaled}
 .fi
 .RE
+.RS 4n
+.TP
+-force
+Skip the confirmation for this operation\&.
+.RE
 .PP
 \fBReturn value\fR
 .PP
-An empty string\&.
+An empty string on success or 0 on cancellation\&.
 .PP
 .RS -4n
 \fBtrace rename\fR (::commandReference::public)

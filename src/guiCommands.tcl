@@ -947,13 +947,17 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     }
     proc Close {session args} {
         # Close the application.
+        #  -force - Skip all close questions and discard unsaved scripts.
         #
-        # An unsaved script prompts for Save, Discard or Cancel. Cancellation leaves the session open.
+        # Enabled save prompts take precedence over the general question. Cancellation leaves the session open.
         # Closing the session destroys its window and removes its application command aliases.
         #
+        # Synopsis: ?-force?
         # Returns: An empty string.
-        Parse {session close} {Close the application} {} $args
-        Call $session Close
+        set opts [Parse {session close} {Close the application} {
+            {-force -help {Discard unsaved changes without prompting}}
+        } $args]
+        Call $session Close [dict exists $opts force]
         return
     }
 }
@@ -975,6 +979,7 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         selectall             SelectAll             interface
         clear                 Clear                 interface
         accept                Accept                interface
+        answer                Answer                interface
         cancel                Cancel                interface
         active                ActiveRow             query
         activate              Activate              interface
@@ -1108,12 +1113,12 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         return [[Active $session] representationchoices]
     }
     proc Remember {session args} {
-        # Read or change the active form's Remember this choice checkbox.
+        # Read or change Remember this choice or Don't ask again on the active form.
         #  value - Optional boolean. Changes take effect only after successful acceptance.
         #
         # Synopsis: ?value?
         # Returns: Current boolean setting.
-        set opts [Parse {dialog remember} {Read or set Remember this choice} {
+        set opts [Parse {dialog remember} {Read or set the active dialog checkbox} {
             {value -optional -type boolean -help {Remember the choice after acceptance}}
         } $args]
         set form [Active $session]
@@ -1172,6 +1177,15 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         # Returns: Remaining selection. Use an empty draft to clear every key.
         Parse {dialog clear} {Clear the selection} {} $args
         return [[Active $session] choose clear]
+    }
+    proc Answer {session args} {
+        # Answer the active confirmation. The no response discards unsaved changes on a Save prompt.
+        #  response - yes, no or cancel.
+        # Synopsis: yes|no|cancel
+        set opts [Parse {dialog answer} {Answer a confirmation dialog} {
+            {response -enum {yes no cancel} -help {Confirmation response}}
+        } $args]
+        return [[Active $session] answer [dict get $opts response]]
     }
     proc Accept {session args} {
         # Submit the current draft through the OK callback.
@@ -2448,13 +2462,14 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         # The input file stays on disk and can be opened again. Calculation sources and files in
         # use by an asynchronous evaluation or reload cannot be removed.
         #
-        # Synopsis: source
-        # Returns: An empty string.
+        #  -force - Skip the confirmation for this operation.
+        # Synopsis: source ?-force?
+        # Returns: An empty string on success or 0 on cancellation.
         set opts [Parse {data remove} {Remove a file source and its plotted waveforms} {
             {source -help {File source name}}
+            {-force -help {Skip the confirmation prompt}}
         } $args]
-        Call $session RemoveFileSource [Owner $session $opts]
-        return
+        return [Call $session RemoveFileSource [Owner $session $opts] [dict exists $opts force]]
     }
     proc Select {session args} {
         # Change tree selection without moving item focus or opening branches.
@@ -2743,12 +2758,17 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
         # trace remove {calculation scaled}
         # ```
         #
-        # Synopsis: path
-        # Returns: An empty string.
+        #  -force - Skip the confirmation for this operation.
+        # Synopsis: path ?-force?
+        # Returns: An empty string on success or 0 on cancellation.
         set opts [Parse {trace remove} {Delete a trace from the calculation source} {
             {path -type list -help {Calculation source and result name}}
+            {-force -help {Skip the confirmation prompt}}
         } $args]
-        Call $session RemoveCalculation [ResolveTrace $session [dict get $opts path]]
+        set trace [ResolveTrace $session [dict get $opts path]]
+        if {[Call $session RemoveCalculation $trace [dict exists $opts force]] eq {0}} {
+            return 0
+        }
         Call $session Log info trace "Removed calculated trace [dict get $opts path]"
         return
     }
@@ -2866,17 +2886,18 @@ namespace eval ::spicetracesurfer::gui::commands::tab {
         # Deletes the tab and its docked plots, including hidden and floating panes whose remembered home is this
         # tab. Source data remains available.
         #
-        # Synopsis: tab
-        # Returns: An empty string.
+        #  -force - Skip the confirmation for this operation.
+        # Synopsis: tab ?-force?
+        # Returns: An empty string on success or 0 on cancellation.
         set opts [Parse {tab remove} {Delete a tab and its panes} {
             {tab -help {Tab title}}
+            {-force -help {Skip the confirmation prompt}}
         } $args]
         set manager [PlotLayout $session]
         set tabs [Tabs $manager]
         set tab [dict get $opts tab]
         set page [Lookup $tabs $tab tab]
-        $manager deletetab $page
-        return
+        return [Call $session DeleteTab $manager $page [dict exists $opts force]]
     }
     proc Info {session args} {
         # Read tab properties.
@@ -3453,13 +3474,29 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
         # Deletes the pane and its plotted waveforms while retaining their source data. Layout constraints protect
         # the last docked pane.
         #
-        # Synopsis: plot
-        # Returns: An empty string.
+        #  -force - Skip the confirmation for this operation.
+        # Synopsis: plot ?-force?
+        # Returns: An empty string on success or 0 on cancellation.
         set opts [Parse {plot remove} {Delete a plot and its waveforms} {
             {plot -help {Visible plot title}}
+            {-force -help {Skip the confirmation prompt}}
         } $args]
         set manager [PlotLayout $session]
-        $manager remove [dict get [Graph $session $opts] id]
+        set graph [Graph $session $opts]
+        set remember false
+        if {![dict exists $opts force]} {
+            lassign [Call $session ConfirmRemoval Plot [dict get $opts plot] [dict get $graph window]] approved remember
+            if {!$approved} {
+                return 0
+            }
+            if {[dict get [Graph $session $opts] window] ne [dict get $graph window]} {
+                return -code error {The plot changed during confirmation}
+            }
+        }
+        $manager remove [dict get $graph id]
+        if {$remember} {
+            Call $session DisableConfirmation confirmPlotRemoval
+        }
         return
     }
     proc List {session args} {
@@ -5717,11 +5754,13 @@ namespace eval ::spicetracesurfer::gui::commands::editor {
     proc Close {session args} {
         # Close one script, returning false if cancelled.
         #  tab - Script title, defaulting to the selected script.
-        # Synopsis: ?tab?
+        #  -force - Skip the confirmation for this operation.
+        # Synopsis: ?tab? ?-force?
         set opts [Parse {editor close} {Close one script, prompting for unsaved changes} {
             {tab -optional -help {Script title}}
+            {-force -help {Skip the confirmation prompt}}
         } $args]
-        return [[Widget $session editor] perform close {*}[dict values $opts]]
+        return [[Widget $session editor] close [dict exists $opts force] {*}[dict values [dict remove $opts force]]]
     }
     proc New {session args} {
         # Create a blank script tab and return its title.

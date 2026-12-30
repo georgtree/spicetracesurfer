@@ -60,7 +60,6 @@ test scriptWidget-1.3 {failed save and invalid UTF-8 leave the document intact} 
     set ch [open $file wb]
     puts -nonewline $ch [binary format H* ff]
     close $ch
-    proc [info object namespace .editor]::tk_messageBox args {return no}
 } -body {
     .editor perform set original
     list [catch {.editor perform saveas [file dirname $file]}] [catch {.editor perform open $file}] \

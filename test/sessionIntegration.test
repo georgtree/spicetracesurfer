@@ -105,7 +105,7 @@ namespace eval ::app {
             if {[info object isa object $session]} {
                 # File objects outlive the session, including those opened by replay.
                 lappend files {*}[dict values [::spicetracesurfer::gui::commands::Sources $session]]
-                ::app::session close
+                ::app::session close -force
             }
             foreach source $files {
                 if {[info object isa object $source]} {
@@ -237,13 +237,202 @@ proc ::integration::scriptSetup {} {
     set ed [::app::widget editor]
     interp alias {} [info object namespace $session]::winfo {} ::integration::scriptWinfo $ed
     set ns [info object namespace $ed]
-    proc ${ns}::tk_messageBox args {return no}
     proc ${ns}::tk_getSaveFile args {return $::app::picker}
     proc ${ns}::tk_getOpenFile args {return $::app::picker}
     return [$ed subwidget text]
 }
 
 ### Activity history and the shared pane
+test confirmation-1.1 {command cancellation is atomic and approved removals replay without prompts} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::evaluate {derive gain {[trace sample.csv signal] * 2}}
+    set tab [::app::tab add]
+    set plot [::app::plot add]
+    update
+} -body {
+    set results {}
+    ::app::record start
+    foreach command [list [list ::app::data remove sample.csv] [list ::app::trace remove {calculation gain}] \
+            [list ::app::plot remove $plot] [list ::app::tab remove $tab]] {
+        after 80 {::app::dialog answer no}
+        lappend results [{*}$command]
+    }
+    lappend results [::app::record commands]
+    after 80 {::app::dialog answer yes}
+    ::app::plot remove $plot
+    after 80 {::app::dialog answer yes}
+    ::app::tab remove $tab
+    lappend results [expr {[::app::record stop] eq [list [list plot remove $plot -force] [list tab remove $tab -force]]}]
+    set results
+} -cleanup ::app::cleanup -result {0 0 0 0 {} 1}
+
+test confirmation-1.2 {plot header cancellation and tab close callback respect independent preferences} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set tab [::app::tab add]
+    set plot [::app::plot add]
+    set book [::spicetracesurfer::gui::commands::PlotLayout $::app::session]
+    update
+    set id [$book locate [::app::plotWindow $plot]]
+} -body {
+    after 80 {::app::dialog cancel}
+    namespace eval [info object namespace $book] [list my GripAction $id close]
+    set result [list [expr {$plot in [::app::plot list]}]]
+    after 80 {::app::dialog cancel}
+    $book deletetab [$book selecttab]
+    lappend result [expr {$tab in [::app::tab list]}]
+    ::app::prefs set -confirmPlotRemoval false -confirmTabRemoval false
+    namespace eval [info object namespace $book] [list my GripAction $id close]
+    $book deletetab [$book selecttab]
+    lappend result [expr {$plot in [::app::plot list]}] [expr {$tab in [::app::tab list]}]
+} -cleanup ::app::cleanup -result {1 1 0 0}
+
+test confirmation-1.3 {unsaved scripts take priority over the session question and Cancel keeps all tabs} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::editor set first
+    ::app::editor new
+    ::app::editor set second
+    set ::questions {}
+} -body {
+    after 80 {
+        lappend ::questions [dict get [::app::dialog info] notext]
+        after 80 {::app::dialog answer cancel}
+        ::app::dialog answer no
+    }
+    ::app::session close
+    lappend ::questions [llength [::app::editor tabs]] [::app::editor get]
+    ::app::prefs set -editorConfirmClose false
+    after 80 {
+        lappend ::questions [dict get [::app::dialog info] title]
+        ::app::dialog cancel
+    }
+    ::app::session close
+    lappend ::questions [::app::editor close]
+    ::app::prefs set -confirmSessionClose false
+    ::app::session close
+    lappend ::questions [winfo exists .app]
+} -cleanup {
+    unset ::questions
+    ::app::cleanup
+} -result {Discard 2 second {Close session} 1 0}
+
+test confirmation-1.4 {disabled removal prompts and forced shutdown leave no pending modal window} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::evaluate {derive gain {[trace sample.csv signal] * 2}}
+} -body {
+    ::app::prefs set -confirmSourceRemoval false -confirmTraceRemoval false
+    ::app::trace remove {calculation gain}
+    ::app::data remove sample.csv
+    set result [list [::app::data list] [::app::trace list calculation]]
+    ::app::editor set unsaved
+    ::app::session close -force
+    lappend result [winfo exists .app]
+} -cleanup ::app::cleanup -result {calculation {} 0}
+
+test confirmation-2.1 {the checkbox persists one preference while leaving unsaved and unrelated settings alone} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory rememberRemoval]
+    ::app::setup false -configdir $dir
+    ::app::prefs set -fontSize 12
+    ::app::prefs save
+    ::app::prefs set -fontSize 13
+    ::app::openSample
+    set ::fields {}
+} -body {
+    ::app::record start
+    after 80 {
+        set form [grab current .app].form
+        lappend ::fields [::app::dialog remember] [$form.separator cget -orient]
+        $form.remember invoke
+        lappend ::fields [dict get [::app::dialog info] remember]
+        ::app::dialog cancel
+    }
+    ::app::data remove sample.csv
+    lappend ::fields [::app::prefs get -key confirmSourceRemoval]
+    after 80 {
+        lappend ::fields [::app::dialog remember]
+        ::app::dialog remember true
+        ::app::dialog answer yes
+    }
+    ::app::data remove sample.csv
+    lappend ::fields [::app::prefs get -key confirmSourceRemoval] [::app::record stop]
+    ::app::cleanup
+    ::app::setup false -configdir $dir
+    lappend ::fields [::app::prefs get -key confirmSourceRemoval] [::app::prefs get -key fontSize] \
+            [::app::prefs get -key confirmTraceRemoval]
+} -cleanup {
+    unset ::fields
+    ::app::cleanup
+    removeDirectory rememberRemoval
+} -result {0 horizontal 1 true 0 false {{data remove sample.csv -force}} false 12 true}
+
+test confirmation-2.2 {remembered session close is written before destruction} -constraints displayAvailable -setup {
+    set dir [makeDirectory rememberClose]
+    ::app::setup false -configdir $dir
+    set path [::app::prefs path]
+} -body {
+    after 80 {
+        ::app::dialog remember true
+        ::app::dialog accept
+    }
+    ::app::session close
+    list [winfo exists .app] [::spicetracesurfer::gui::SettingsStore read $path]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory rememberClose
+} -result {0 {confirmSessionClose false}}
+
+test confirmation-2.3 {editor opt-out waits for every save decision and honours a cancelled Save As} \
+        -constraints displayAvailable -setup {
+    ::integration::scriptSetup
+    ::app::editor set first
+    ::app::editor new
+    ::app::editor set second
+    set ::app::picker {}
+} -body {
+    after 80 {
+        ::app::dialog remember true
+        after 80 {::app::dialog cancel}
+        ::app::dialog answer no
+    }
+    ::app::session close
+    set result [list [::app::prefs get -key editorConfirmClose] [llength [::app::editor tabs]]]
+    foreach response {yes no} {
+        after 80 [list apply {{answer} {
+            ::app::dialog remember true
+            ::app::dialog answer $answer
+        }} $response]
+        lappend result [::app::editor close] [::app::prefs get -key editorConfirmClose]
+    }
+    lappend result [::app::editor close] [::app::prefs get -key confirmSessionClose]
+} -cleanup ::app::cleanup -result {true 2 0 true 1 false 1 true}
+
+test confirmation-2.4 {remember runs through tab validation, plot and calculated trace removal without config files} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    ::app::evaluate {derive gain {[trace sample.csv signal] * 2}}
+    set tab [::app::tab add]
+    set plot [::app::plot add]
+} -body {
+    set result {}
+    foreach {key command} [list confirmPlotRemoval [list ::app::plot remove $plot] \
+            confirmTabRemoval [list ::app::tab remove $tab] confirmTraceRemoval [list ::app::trace remove {calculation gain}]] {
+        after 80 {
+            ::app::dialog remember true
+            ::app::dialog accept
+        }
+        {*}$command
+        lappend result [::app::prefs get -key $key]
+    }
+    lappend result [::app::prefs path] [::app::prefs get -key confirmSourceRemoval]
+} -cleanup ::app::cleanup -result {false false false {} true}
+
 test activity-1.1 {filtering, newest entries, threshold, bounded history and recording} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -400,7 +589,7 @@ test activity-1.4 {file, plot, calculation and editor outcomes are aggregated an
     ::app::waveform add {Plot 1} {sample.csv signal}
     ::app::editor set {derive twice {2 * [trace sample.csv signal]}}
     ::app::editor evaluate evaluator
-    ::app::data remove sample.csv
+    ::app::data remove sample.csv -force
     set rows [::app::log entries]
     list [lmap row $rows {dict get $row category}] [dict get [lindex $rows 0] details traces]\
             [dict get [lindex $rows 1] details waveforms] [dict get [lindex $rows end] details removed]
@@ -513,11 +702,10 @@ test scriptEditor-1.3 {file picker, UTF-8 BOM, CRLF, save point and cancelled se
     ::app::editor new
     ::app::editor set unsaved
     set ns [info object namespace [::app::widget editor]]
-    proc ${ns}::tk_messageBox args {return cancel}
+    after 80 [list ::app::dialog answer cancel]
     ::app::session close
     lappend result [::app::editor get] [::app::editor modified]
 } -cleanup {
-    proc [info object namespace [::app::widget editor]]::tk_messageBox args {return no}
     ::app::cleanup
     removeFile $file
     removeFile $out
@@ -599,8 +787,8 @@ test scriptEditor-2.1 {independent tabs, command and interactive rename, move an
     lappend result [::app::editor tabs]
     ::app::editor selecttab Work
     ::app::editor undo
-    lappend result [::app::editor get] [::app::editor close Draft] [::app::editor current]
-    ::app::editor close
+    lappend result [::app::editor get] [::app::editor close Draft -force] [::app::editor current]
+    ::app::editor close -force
     lappend result [llength [::app::editor tabs]] [::app::editor get]
 } -cleanup ::app::cleanup -result {{Work {Untitled 1}} Work expr 42 editor 1 {Work Draft} beta 1 Work 1 {}}
 
@@ -655,20 +843,20 @@ test scriptEditor-2.3 {file labels, reopening and Save As use document identity}
 test scriptEditor-2.4 {background close and session cancellation protect every dirty tab} -constraints displayAvailable -setup {
     ::integration::scriptSetup
     set ns [info object namespace [::app::widget editor]]
-    proc ${ns}::tk_messageBox args {return cancel}
 } -body {
     ::app::editor set original
     set other [::app::editor new]
+    after 80 [list ::app::dialog answer cancel]
     set result [list [::app::editor close {Untitled 1}]]
+    after 80 [list ::app::dialog answer cancel]
     ::app::session close
     lappend result [::app::editor current] [llength [::app::editor tabs]]
-    proc ${ns}::tk_messageBox args {return yes}
     set ::app::picker {}
+    after 80 [list ::app::dialog answer yes]
     lappend result [::app::editor close {Untitled 1}]
     ::app::editor selecttab {Untitled 1}
     lappend result [::app::editor get]
 } -cleanup {
-    proc ${ns}::tk_messageBox args {return no}
     ::app::cleanup
 } -result {0 {Untitled 2} 2 0 original}
 
@@ -702,7 +890,6 @@ test scriptEditor-2.6 {layout callbacks protect file titles and cancel a dirty c
     set editor [::app::widget editor]
     set layout [$editor subwidget layoutManager]
     set ns [info object namespace $editor]
-    proc ${ns}::tk_messageBox args {return cancel}
     ::app::panel show {Script editor}
     ::app::editor open $file
     ::app::editor set changed
@@ -710,17 +897,17 @@ test scriptEditor-2.6 {layout callbacks protect file titles and cancel a dirty c
 } -body {
     set page [$layout selecttab]
     set result [list [$layout edittab $page] [$layout titleedit]]
+    after 80 [list ::app::dialog answer cancel]
     ::app::editor gesture close guarded.tcl
     update
     lappend result [::app::editor get] [::app::editor modified]
-    proc ${ns}::tk_messageBox args {return no}
+    after 80 [list ::app::dialog answer no]
     ::app::editor gesture close guarded.tcl
     update
     lappend result [::app::editor tabs]
     ::app::editor open $file
     lappend result [string trim [::app::editor get]]
 } -cleanup {
-    proc ${ns}::tk_messageBox args {return no}
     ::app::cleanup
     removeFile $file
 } -result {{} {} changed 1 {{Untitled 1}} initial}
@@ -1064,7 +1251,7 @@ test traceFilter-1.3 {calculation publication, rename and removal update the fil
     set result [list [::app::data matches]]
     ::app::trace rename {calculation amplitude} gain
     lappend result [::app::data matches]
-    ::app::trace remove {calculation gain}
+    ::app::trace remove {calculation gain} -force
     lappend result [::app::data matches]
 } -cleanup ::app::cleanup -result {{} {{calculation gain}} {}}
 
@@ -1164,9 +1351,9 @@ test typeGroups-1.2 {literal types, group recording, selection and pruning on re
     lappend result $changes
     ::app::data expand
     ::tkcon::EmbeddedEval [lindex $changes 0]
-    ::app::trace remove {calculation voltage}
+    ::app::trace remove {calculation voltage} -force
     lappend result [::app::data expanded $group] [::app::data selected]
-    ::app::trace remove {calculation current}
+    ::app::trace remove {calculation current} -force
     lappend result [$tree exists $row] [catch {::app::data expanded $group}]
 } -cleanup ::app::cleanup -result [list {calculation @type {node [V]}} \
         {{calculation @type {node [V]}} {calculation current}} \
@@ -1502,7 +1689,7 @@ test session-2.1 {add, rename, reorder and delete tabs and add a polar pane thro
     lappend result [expr {[$m header $id -title] eq $old}]
     ::app::plot rename $old Polar
     lappend result [dict get [::app::plot info Polar] title]
-    ::app::tab remove Results
+    ::app::tab remove Results -force
     lappend result [expr {[::app::tab current] eq $first}] [winfo exists $polar]
 } -cleanup ::app::cleanup -result {{Tab 2} 1 polar {Results {Tab 1}} 1 Polar 1 0}
 
@@ -2126,6 +2313,7 @@ test session-4.1 {launch and close the actual root from the File menu in an isol
         set session [::spicetracesurfer::launchGui -noconfig]
         update
         set ready [list [winfo exists .topLayout] [winfo exists $::tkcon::PRIV(console)]]
+        after 80 {::app::dialog answer yes}
         .mainMenu.file invoke {Close session}
         lappend ready [info object isa object $session] [llength [info commands ::tkcon::HostPuts]]
     }
@@ -2213,7 +2401,7 @@ test commands-1.1 {every group and operation prints help without executing it} \
     ::tkcon::Context namespace ::
     ::tkcon::Context namespace ::app
     lappend result [::tkcon::EmbeddedEval {tab current}]
-    ::tkcon::EmbeddedEval {session close}
+    ::tkcon::EmbeddedEval {session close -force}
     lappend result [info commands ::app::plot] [info commands ::app::trace] [info commands ::app::setup]
 } -cleanup ::app::cleanup -result {::app ::app::trace ::trace calculation {{Plot 1}} {Tab 1} {} {} ::app::setup}
 
@@ -2278,8 +2466,8 @@ test commands-1.3 {moves, tab ordering, detached panes, locks and main panels} \
         plot dock $p -relative $ref -side left
         plot focus $p
         lappend summary [dict get [plot info $p] state] [dict get [tab info $other] selected]
-        plot remove $p
-        tab remove $other
+        plot remove $p -force
+        tab remove $other -force
         panel hide Console
         lappend summary [dict get [panel info Console] state]
         panel show Console
@@ -2334,7 +2522,7 @@ test commands-1.5 {source a script, handle a literal help name and preserve unre
     lappend result [catch {::app::plot bogus}] [catch {::app::waveform add missing {source trace}}]
     rename ::app::axis {}
     proc ::app::axis {} {return kept}
-    ::app::session close
+    ::app::session close -force
     lappend result [::app::axis] [info commands ::app::session]
 } -cleanup {
     removeFile {command replay.tcl}
@@ -3220,7 +3408,7 @@ test dialogCommands-1.5 {a path reused after removal cannot redirect an open axi
     ::app::trace editaxis {sample.csv signal}
     ::app::dialog select {reference.csv t}
 } -body {
-    ::app::data remove reference.csv
+    ::app::data remove reference.csv -force
     ::app::data open $file
     ::app::record start
     set result [list [catch {::app::dialog accept} message] $message [::app::dialog draft]]
@@ -3305,7 +3493,7 @@ test rawDialect-1.2 {remember after success, reload and reselect by path, replay
     set line [::app::waveform add {Plot 1} [list sweep.raw $raw $traceName]]
     ::app::data reload sweep.raw
     lappend result [dict get [::app::data info sweep.raw] dialect] [expr {$line in [::app::waveform list {Plot 1}]}]
-    ::app::data remove sweep.raw
+    ::app::data remove sweep.raw -force
     ::app::prefs set -rawDialect generic
     namespace eval ::app [lindex $recorded 0]
     lappend result [dict get [::app::data info sweep.raw] dialect] [::app::prefs get -key rawDialect]
@@ -3325,10 +3513,10 @@ test rawDialect-1.3 {noninteractive fallback, preference, explicit override and 
     ::app::prefs set -rawDialect ltspice
     set name [::app::data browse]
     lappend result [dict get [::app::data info $name] dialect]
-    ::app::data remove $name
+    ::app::data remove $name -force
     set name [::app::data open $::app::picker]
     lappend result [dict get [::app::data info $name] dialect]
-    ::app::data remove $name
+    ::app::data remove $name -force
     ::app::prefs set -rawDialect generic
     set name [::app::data browse -dialect ltspice]
     lappend result [dict get [::app::data info $name] dialect] [::app::prefs get -key rawDialect] \
@@ -4234,7 +4422,7 @@ test propertyCommands-1.1 {query without revealing, reject invalid edits, follow
                 [dict get [session propertyinfo name] draft] [record commands]
         session commitproperty {run [1]}
         lappend result [session propertytarget] [dict get [session propertyinfo name] value] [record stop]
-        data remove {run [1]}
+        data remove {run [1]} -force
         lappend result [session propertytarget] [session propertylist] [catch {session commitproperty}]
     }
 } -cleanup ::app::cleanup -result [list {} {} 1 {source sample.csv} 1 0 1 hidden data properties 1 calculation {} \
@@ -4317,7 +4505,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
@@ -5102,7 +5290,7 @@ test projections-1.4 {real Y retains the original axis, follows changes and reus
         set item [::app::waveform info $p $waveform]
         lappend result [dict get [::app::trace info [dict get $item ydata]] axis]
     }
-    ::app::trace remove {calculation Hz}
+    ::app::trace remove {calculation Hz} -force
     lappend result [::app::waveform list $p]
     lassign [::app::waveform add $p {ac_multiplot.raw plot0 v(2)}] mag ph
     lappend result [dict get [::app::waveform info $p $mag] xdata] [llength [::app::trace list calculation]]
@@ -5741,6 +5929,7 @@ test recording-2.2 {replay panel changes, tab and pane deletion and independent 
     set w [::app::addPane Graph]
     $m remove [$m locate $w]
     $m.tabAdd invoke
+    after 80 [list ::app::dialog answer yes]
     $m deletetab [$m selecttab]
     update
     ::app::panel lock Inspector true
@@ -5797,6 +5986,7 @@ test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and r
     set result [list [expr {[::app::data selected] eq {sample.csv}}] \
             [$menu entrycget {Remove source} -state]]
     ::app::record start
+    after 80 [list ::app::dialog answer yes]
     $menu invoke {Remove source}
     update
     lappend result [::app::record stop] [::app::data list] [$tree exists $source] [$tree exists $trace] \
@@ -5806,7 +5996,7 @@ test sourceRemoval-1.1 {remove the clicked RAW source, release its vectors and r
     set reopened [::app::openFromMenu $path]
     lappend result [expr {$source ne $reopened}] [$session sourceRenameEnabled $reopened] \
             [::app::waveform add $p {tran.raw plot0 v(vdd)}]
-} -cleanup ::app::cleanup -result {1 normal {{data remove tran.raw}} {calculation sample.csv} 0 0 0 0 0 {} line2 line2 auto2 1 1 1 line1}
+} -cleanup ::app::cleanup -result {1 normal {{data remove tran.raw -force}} {calculation sample.csv} 0 0 0 0 0 {} line2 line2 auto2 1 1 1 line1}
 
 test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden and floating plots} \
         -constraints displayAvailable -setup {
@@ -5831,7 +6021,7 @@ test sourceRemoval-1.2 {remove CSV traces across tracks, inactive tabs, hidden a
         set current [lindex [plot list -tab [tab current]] 0]
         waveform add $current $path
         update
-        data remove sample.csv
+        data remove sample.csv -force
         update
         set summary [list [data list] [track list $tracks] [plot list -state floating] [plot list -state hidden]]
         foreach title [list $p $tracks $detached $hidden $current] {
@@ -5853,7 +6043,7 @@ test sourceRemoval-1.3 {remove X-only dependencies, preserving other sources and
     set pen [$g element cget $mixed -pen]
     $g element configure $keep -pen $pen
 } -body {
-    ::app::data remove sample.csv
+    ::app::data remove sample.csv -force
     list [::app::waveform list {Plot 1}] [$g pen names $pen] [dict get [::app::waveform info {Plot 1} $keep] ydata] \
             [llength [::app::data list]]
 } -cleanup ::app::cleanup -result {line2 auto1 {other.csv signal} 2}
@@ -5878,7 +6068,7 @@ test sourceRemoval-1.4 {protected, unknown and borrowed sources cause no partial
     lappend result [catch {::app::data remove sample.csv} message options] [dict get $options -errorcode] \
             [::app::waveform list {Plot 1}] [::app::data list] [::app::record stop]
     update
-    ::app::data remove sample.csv
+    ::app::data remove sample.csv -force
     lappend result [::app::data list]
 } -cleanup {
     update
@@ -5897,8 +6087,9 @@ test sourceRemoval-1.5 {replay a menu removal by current name and reopen the sam
     set menu [::app::context $source source]
     set name {run [error injection] $ref}
     ::app::data rename IGBT.txt $name
+    after 80 [list ::app::dialog answer yes]
     $menu invoke {Remove source}
-    set result [list [expr {[lindex [::app::record commands] end] eq [list data remove $name]}]]
+    set result [list [expr {[lindex [::app::record commands] end] eq [list data remove $name -force]}]]
     ::app::openFromMenu [file join [file dirname $::app::fixture] IGBT.txt] csv
     lappend result [::app::waveform list {Plot 1}] [::integration::replay [file join $dir remove.tcl]]
 } -cleanup {
@@ -5914,13 +6105,14 @@ test sourceRemoval-1.6 {literal help names and a stale menu cannot remove a repl
     ::app::data rename [$source configure -name] -help
 } -body {
     ::app::record start
+    after 80 [list ::app::dialog answer yes]
     $menu invoke {Remove source}
     set result [list [::app::record stop] [::app::data list]]
     set replacement [::app::openFromMenu $::app::fixture]
     ::app::data rename [$replacement configure -name] -help
     $menu invoke {Remove source}
     lappend result [::app::data list] [info object isa object $replacement]
-} -cleanup ::app::cleanup -result {{{data remove -- -help}} calculation {calculation -help} 1}
+} -cleanup ::app::cleanup -result {{{data remove -help -force}} calculation {calculation -help} 1}
 
 test sourceRemoval-1.7 {removing a source during a drag restores the cursor and cancels the drop} \
         -constraints displayAvailable -setup {
@@ -5935,7 +6127,7 @@ test sourceRemoval-1.7 {removing a source during a drag restores the cursor and 
     set y [expr {[winfo rooty $g] + [winfo height $g]/2}]
     event generate $tree <B1-Motion> -rootx $x -rooty $y
     set result [list [expr {[$tree cget -cursor] ne $cursor}]]
-    ::app::data remove sample.csv
+    ::app::data remove sample.csv -force
     lappend result [expr {[$tree cget -cursor] eq $cursor}]
     event generate $tree <ButtonRelease-1> -rootx $x -rooty $y
     update
@@ -6289,7 +6481,7 @@ test evaluatorGui-1.1 {startup, persistent namespace, context switching and clea
     }]
     lappend result [::tkcon::EmbeddedEval {list [info exists factor] [evaluate {times 3}] [session context]}]
     ::app::session context evaluator
-    ::tkcon::EmbeddedEval {session close}
+    ::tkcon::EmbeddedEval {session close -force}
     lappend result [namespace exists $ns] [info object isa object $calc] [info commands ::app::evaluate]
 } -cleanup ::app::cleanup -result {calculation {} app 1 1 1 4 app evaluator {evaluator evaluator 8 app} {0 12 app} 0 0 {}}
 
@@ -6343,7 +6535,7 @@ test evaluatorGui-1.4 {file aliases follow rename, reload, removal and reopening
     ::integration::rewrite $file "time,signal\n1,10\n2,20\n3,30"
     ::app::data reload $alias
     lappend result [[::app::evaluate [list trace $alias signal]] range 0 end] [[$tr getVector] range 0 end]
-    ::app::data remove $alias
+    ::app::data remove $alias -force
     lappend result [catch {::app::evaluate [list trace $alias signal]}] [[::app::tree] set $tr axis]
     ::app::data open $file
     lappend result [::app::evaluate {[trace sample.csv signal] range 0 end}]
@@ -6853,7 +7045,7 @@ test evaluatorGui-1.9 {inferred axes follow input names independently of legend 
     ::app::data rename sample.csv {run [1]}
     lappend result [$tree set $row axis] [$tree set [$calc getTrace again] axis] \
             [dict get [::app::trace info {calculation doubled}] axis]
-    ::app::data remove {run [1]}
+    ::app::data remove {run [1]} -force
     lappend result [$tree set $row axis] [$tree set [$calc getTrace local] axis]
 } -cleanup ::app::cleanup -result {{sample.csv time} {calculation doubled} {{run [1]} time} {{run [1]} time} {{run [1]} time} {} {calculation doubled}}
 
@@ -6909,7 +7101,7 @@ test evaluatorGui-1.11 {removal invalidates results even with an independent sur
     }
     ::app::waveform add {Plot 1} {calculation copy}
 } -body {
-    ::app::data remove sample.csv
+    ::app::data remove sample.csv -force
     ::app::data open $path
     set info [::app::trace info {calculation copy}]
     list [dict get $info stale] [dict get $info axis] [::app::waveform list {Plot 1}] \
@@ -6948,7 +7140,7 @@ test evaluatorGui-1.12 {reload a separate axis, preserve compatible plots and re
     ::integration::rewrite $path "t,z\n4 0,0\n5 0,0\n6 0,0"
     ::app::data reload reference.csv
     lappend result [$row configure -axisstatus] [catch {::app::waveform add $p {calculation value}}]
-    ::app::data remove reference.csv
+    ::app::data remove reference.csv -force
     lappend result [$row configure -axisstatus] [$row configure -stale] [$tree set $row axis]
     $row configure -axis [[lindex [$tree children {}] 1] getTrace time]
     [::app::widget dataPanel] refreshDataSource $calc
@@ -7040,7 +7232,7 @@ test traceAxis-1.2 {in-place updates across tracks and hidden and floating panes
             [::app::waveform selected $p] [dict get [::app::waveform info $p $independent] xdata]
     ::app::data rename reference.csv renamed
     lappend result [[::app::tree] set $tr axis]
-    ::app::data remove renamed
+    ::app::data remove renamed -force
     lappend result [::app::waveform list $p] [dict get [::app::waveform info $p $line] xdata] \
             [[::app::tree] set $tr axis] [dict get [::app::trace info $path] axisoverride]
 } -cleanup ::app::cleanup -result {{reference.csv t} {reference.csv t} {reference.csv t} {reference.csv t} {reference.csv t} 1 Custom line1 {reference.csv z} {renamed t} line1 {sample.csv time} time {}}
@@ -7181,7 +7373,7 @@ test traceRename-1.2 {file protection, stale text, focus loss and editor cleanup
     update
     lappend result [$tree item $row -text] [dict get [::app::trace info {calculation scaled2}] stale]
     set f [::app::edit $row trace]
-    ::app::trace remove {calculation scaled2}
+    ::app::trace remove {calculation scaled2} -force
     lappend result [winfo exists $f]
 } -cleanup ::app::cleanup -result {disabled 1 scaled 1 0 scaled {[stale] scaled2} 1 0}
 
@@ -7214,13 +7406,14 @@ test traceRemoval-1.1 {menu removes only the clicked result across tracks, hidde
 } -body {
     set menu [::app::context $row trace]
     ::app::record start
+    after 80 [list ::app::dialog answer yes]
     $menu invoke {Remove trace}
     update
     list [::app::record stop] [$tree exists $row] [info object isa object $row] [namespace which -command $vector] \
             [::app::trace list calculation] [::app::waveform list $t] [::app::waveform list $h] \
             [::app::waveform list $p] [::app::waveform selected $p] [$g pen names auto*] \
             [::app::evaluate {[trace results next] range 0 end}]
-} -cleanup ::app::cleanup -result {{{trace remove {calculation scaled}}} 0 0 {} next {} {} line2 line2 auto2 {3.0 5.0 7.0}}
+} -cleanup ::app::cleanup -result {{{trace remove {calculation scaled} -force}} 0 0 {} next {} {} line2 line2 auto2 {3.0 5.0 7.0}}
 
 test traceRemoval-1.2 {removing an axis restores an override and drops bindings without a fallback} \
         -constraints displayAvailable -setup {
@@ -7235,7 +7428,7 @@ test traceRemoval-1.2 {removing an axis restores an override and drops bindings 
     ::app::waveform add $p {sample.csv signal}
     ::app::waveform add $p {calculation value}
 } -body {
-    ::app::trace remove {calculation axis}
+    ::app::trace remove {calculation axis} -force
     set info [::app::trace info {calculation value}]
     list [::app::waveform list $p] [dict get [::app::waveform info $p line1] xdata] \
             [[::app::tree] set $input axis] [dict get $info stale] [dict get $info axisstatus] \
@@ -7258,7 +7451,7 @@ test traceRemoval-1.3 {reject file, unknown and borrowed results without editing
     set result [list [$menu entrycget {Remove trace} -state] [catch {::app::trace remove {sample.csv signal}}] \
             [catch {::app::trace remove {calculation missing}}]]
     $e evaluateAsync {return done}
-    lappend result [catch {::app::trace remove {calculation keep}} msg opts] [dict get $opts -errorcode] \
+    lappend result [catch {::app::trace remove {calculation keep} -force} msg opts] [dict get $opts -errorcode] \
             [$tree exists $tr] [::app::waveform list {Plot 1}] [::app::record stop]
 } -cleanup {
     update
@@ -7281,12 +7474,13 @@ test traceRemoval-1.4 {stale result, literal name reuse, obsolete menu and recor
     set menu [::app::context [$calc getTrace $name] trace]
 } -body {
     ::app::record start
+    after 80 [list ::app::dialog answer yes]
     $menu invoke {Remove trace}
     set recorded [::app::record stop]
     ::app::record save $file
     ::app::evaluate $script
     $menu invoke {Remove trace}
-    set result [list [expr {$recorded eq [list [list trace remove $path]]}] [dict get [::app::trace info $path] stale]]
+    set result [list [expr {$recorded eq [list [list trace remove $path -force]]}] [dict get [::app::trace info $path] stale]]
     source -encoding utf-8 $file
     lappend result [::app::trace list calculation] [::app::data list]
 } -cleanup {
@@ -7643,7 +7837,7 @@ test properties-1.1 {fixed side tabs, explicit source editing, validation, live 
     ::app::data rename {new [1]} renamed
     update
     lappend result [::app::propertyValue name]
-    ::app::data remove renamed
+    ::app::data remove renamed -force
     update
     lappend result [::app::session propertytarget]
 } -cleanup ::app::cleanup -result {2 1 90 0 90 0 1 sample.csv 1 1 {new [1]} {{data rename sample.csv {new [1]}}} renamed {}}
@@ -7817,7 +8011,7 @@ test properties-1.4 {reveal the hidden pane, edit a result and clear the sheet o
     update
     lappend result [::app::propertyValue name] [::app::trace list calculation]
     ::app::session inspector data
-    ::app::trace remove {calculation {scaled data}}
+    ::app::trace remove {calculation {scaled data}} -force
     update
     lappend result [::app::session propertytarget] [expr {[::app::session inspector] eq {data}}]
 } -cleanup ::app::cleanup -result {1 {scaled data} {{scaled data}} {} 1}
@@ -7891,7 +8085,7 @@ test properties-1.5 {track settings, plot rename and removal follow the same win
     ::app::plot rename {Plot 2} {-help}
     update
     set result [list [::app::propertyValue title] [::app::propertyValue tracklegendmode]]
-    ::app::plot remove -- -help
+    ::app::plot remove -help -force
     update
     lappend result [::app::session propertytarget]
 } -cleanup ::app::cleanup -result {-help both {}}
@@ -8507,7 +8701,7 @@ test multiTrace-3.2 {independent axes allow mixed lengths and losing a secondary
     event generate $tree <Control-ButtonPress-1> -x $x -y $y
     ::integration::pointer $tree <B1-Motion> [::app::graph]
     lappend result [dict get [::app::data draginfo] paths]
-    ::app::data remove shorter.csv
+    ::app::data remove shorter.csv -force
     ::integration::pointer $tree <ButtonRelease-1> [::app::graph]
     lappend result [::app::data draginfo] [expr {[$tree cget -cursor] eq $cursor}] [::app::waveform list $p]
 } -cleanup ::app::cleanup -result [list 1 1 1 {} {sample.csv time} {shorter.csv x} \
@@ -8814,7 +9008,7 @@ test coordinates-1.1 {polar binds the original complex samples and supplies the 
     lappend result [dict get [::app::waveform info $p $line] label]
     ::app::data reload sweep
     lappend result [::app::waveform list $p] [[$g element cget $line -param] index 1]
-    ::app::data remove sweep
+    ::app::data remove sweep -force
     lappend result [::app::waveform list $p]
 } -cleanup {
     ::app::cleanup
@@ -8882,7 +9076,7 @@ test coordinates-1.3 {cross-source coordinate refresh and fallback preserve plot
             ::integration::rewrite $file "t,u\n1,1 5\n2,2 6\n3,3 7\n"
             ::app::data reload sweep.csv
         } elseif {$action eq {remove}} {
-            ::app::data remove sweep.csv
+            ::app::data remove sweep.csv -force
         }
         set x [$g element cget line1 -param]
         set scale [dict get [::app::waveform info $p line1] mapx]
@@ -10016,7 +10210,7 @@ test explicitX-1.3 {validate before projection and share one coordinate across c
             lappend result [dict get [::app::waveform info $plot $line] xdata]
         }
     }
-    ::app::data remove sample.csv
+    ::app::data remove sample.csv -force
     lappend result [::app::waveform list $p]
 } -cleanup ::app::cleanup -result {1 1 1 {} {sample.csv signal} {sample.csv signal} {sample.csv signal} {sample.csv signal} {}}
 
@@ -10221,7 +10415,7 @@ test activity-1.7 {plot changes, preference persistence and visible filtering us
     ::app::log clear
     set p [::app::plot add -type graph]
     ::app::plot rename $p Renamed
-    ::app::plot remove Renamed
+    ::app::plot remove Renamed -force
     ::app::log debug {visible only at debug}
     set controls $frame.log.controls
     $controls.category set plot

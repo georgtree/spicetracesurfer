@@ -10,7 +10,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
     }
-    variable WidgetsPaths PropertyTarget PropertyAfter CalculationDataSource Evaluator EvalNamespace Evaluating\
+    variable ForcedTab WidgetsPaths PropertyTarget PropertyAfter CalculationDataSource Evaluator EvalNamespace Evaluating\
             FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
             ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
             PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect
@@ -181,6 +181,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Settings without either are read at startup. Keep this definition usable without Tk.
         const PreferenceSpec {
             general General {
+                confirmSessionClose {label {Confirm session close} type boolean default true}
                 opaqueResize {label {Resize panes continuously} type boolean default true\
                                       targets {topLayout -opaqueresize plotsPanel -opaqueresize}}
                 winMaximized {label {Start maximized} type boolean default true}
@@ -206,10 +207,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 editorNumbers {label {Line numbers} type boolean default true actions {StyleEditor}}
                 editorCurrent {label {Highlight current line} type boolean default true actions {StyleEditor}}
                 editorWrap {label {Word wrap} type boolean default false actions {StyleEditor}}
+                editorConfirmClose {label {Ask to save modified scripts before closing} type boolean default true actions {StyleEditor}}
                 editorFullTrace {label {Use fully qualified trace lookups on drop} type boolean default false}
             }
             data Data {
+                confirmSourceRemoval {label {Confirm file source removal} type boolean default true}
                 rawDialect {label {RAW dialect} type enum default ask values {ask generic ltspice}}
+                confirmTraceRemoval {label {Confirm calculated trace removal} type boolean default true}
                 dataGroupByType {label {Group traces by type} type boolean default true\
                                          targets {dataPanel -groupbytype}}
                 dataShowHeadings {label {Show column headings} type boolean default true\
@@ -217,8 +221,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             plots Plots {sections {
                 general General {
+                    confirmTabRemoval {label {Confirm plot tab deletion} type boolean default true}
                     showPlotTitles {label {Show pane titles on graphs} type boolean default false\
                                             targets {plotsPanel -showplottitles}}
+                    confirmPlotRemoval {label {Confirm plot pane deletion} type boolean default true}
                     showPlotLegend {label {Show graph legends} type boolean default true\
                                             targets {plotsPanel -showplotlegend}}
                     phaseUnits {label {New phase projections} type enum default degrees values {degrees radians}}
@@ -532,10 +538,118 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         next
     }
-    method Close {} {
-        # Check the document before closing through File, WM or session close.
-        if {$Evaluating} {error {Cannot close the session during evaluation}}
-        if {[$WidgetsPaths(editor) confirm]} {my destroy}
+    method Close {{force false}} {
+        # Give unsaved documents priority over the general close question.
+        #  force - Skip both prompts without bypassing busy checks.
+        if {$Evaluating} {
+            error {Cannot close the session during evaluation}
+        }
+        set editor $WidgetsPaths(editor)
+        set remember false
+        if {(!$force) && (![$editor needsConfirmation]) && ([dict get $Preferences confirmSessionClose])} {
+            set message {Close this session and discard its plots and calculated traces?}
+            if {![dict get $Preferences editorConfirmClose]} {
+                append message { Unsaved script changes will also be lost.}
+            }
+            if {[ModalDialog confirm $WidgetsPaths(topWinPath) {Close session} $message Close {} remember] ne {yes}} {
+                return
+            }
+        }
+        if {[$editor confirm $force]} {
+            if {$remember} {
+                my DisableConfirmation confirmSessionClose
+            }
+            my destroy
+        }
+    }
+    method DisableConfirmation {key} {
+        # Apply an explicit opt-out without recording it or saving unrelated session edits.
+        #  key - Confirmation preference selected by the owning action.
+        my preferences -$key false
+        if {$PreferenceFile eq {}} {
+            return
+        }
+        try {
+            set saved {}
+            if {[file exists $PreferenceFile]} {
+                set saved [SettingsStore read $PreferenceFile]
+            }
+            dict set saved $key false
+            SettingsStore write $PreferenceFile $saved
+        } on error {message options} {
+            my Log warn preferences "Could not save $key: $message" [dict create file $PreferenceFile]
+            puts stderr "Preferences ($PreferenceFile): $message"
+        }
+    }
+    method ConfirmRemoval {kind name parent} {
+        # Ask before removing an object from the session.
+        #  kind - Source, Trace, Tab or Plot.
+        #  name - Current display name, used literally.
+        #  parent - Widget owning the question.
+        # Returns: Approval and the requested preference change.
+        if {![dict get $Preferences confirm${kind}Removal]} {
+            return {true false}
+        }
+        switch -- $kind {
+            Source {
+                set title {Remove source}
+                set question "Remove source '$name' and its waveforms? The file will remain on disk."
+            }
+            Trace {
+                set title {Remove calculated trace}
+                set question "Remove calculated trace '$name' and its waveforms?"
+            }
+            Tab {
+                set title {Delete plot tab}
+                set question "Delete tab '$name' and all its plots, including hidden and floating plots?"
+            }
+            Plot {
+                set title {Delete plot}
+                set question "Delete plot '$name' and its waveforms? Source data will remain available."
+            }
+        }
+        set answer [ModalDialog confirm $parent $title $question $title {} remember]
+        return [list [expr {$answer eq {yes}}] $remember]
+    }
+    method ConfirmLayoutRemoval {kind name parent} {
+        # Answer a splitlayout validation callback after its constraint checks.
+        #  kind - Tab or Plot.
+        #  name - Tab or pane title.
+        #  parent - Owner widget.
+        lassign [my ConfirmRemoval $kind $name $parent] approved remember
+        if {($approved) && ($remember)} {
+            my DisableConfirmation confirm${kind}Removal
+        }
+        return $approved
+    }
+    method ConfirmTab {manager page} {
+        # Validate both splitlayout close gestures and tab remove after constraint checks.
+        #  manager - Plot layout.
+        #  page - Stable tab identity.
+        if {([info exists ForcedTab]) && ($ForcedTab eq $page)} {
+            return true
+        }
+        return [my ConfirmLayoutRemoval Tab [$manager tabtitle $page] $manager]
+    }
+    method DeleteTab {manager page force} {
+        # Limit a forced deletion to the requested page.
+        #  manager - Plot layout.
+        #  page - Validated page.
+        #  force - Skip the question for this invocation.
+        if {$force} {
+            set ForcedTab $page
+        }
+        try {
+            $manager deletetab $page
+        } finally {
+            if {$force} {
+                unset ForcedTab
+            }
+        }
+        if {$page in [$manager tabs]} {
+            return 0
+        }
+        return
     }
     method SetWindowGeometry {} {
         # Set the normal and minimum sizes while the window is still withdrawn.
@@ -989,6 +1103,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $manager minsize $editorNode 300 200
         set WidgetsPaths(editor) [ScriptEditor $editorFrame.editor [namespace code {my EditorAction}]]
         pack $WidgetsPaths(editor) -fill both -expand 1
+        bind $WidgetsPaths(editor) <<ScriptDisableConfirmation>> [namespace code {my DisableConfirmation editorConfirmClose}]
         bind $WidgetsPaths(editor) <<ScriptActivity>> [namespace code {my EditorActivity %d}]
         dict set ToggleablePanes editor [dict create name {Script editor} frame $editorFrame]
         # Reserve a docking position below the console without mapping an extra window.
@@ -2667,11 +2782,20 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     [dict create source [$source configure -name] removed $lost]
         }
     }
-    method RemoveFileSource {source} {
+    method RemoveFileSource {source {force false}} {
         # Close a session-owned file and reconnect surviving traces to their fallback axes.
         #  source - DataSource resolved from the current tree.
+        #  force - Skip the source removal prompt.
         set key [my FileSourceKey $source]
         set name [$source configure -name]
+        set remember false
+        if {!$force} {
+            lassign [my ConfirmRemoval Source $name $WidgetsPaths(dataPanel)] approved remember
+            if {!$approved} {
+                return 0
+            }
+            set key [my FileSourceKey $source]
+        }
         set count [my WaveformCount]
         set overrides [my AxisOverrides]
         $Evaluator detach $name
@@ -2691,6 +2815,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set removed [expr {$count - [my WaveformCount]}]
         my Log notice source "Removed $name and $removed associated waveforms" [dict create source $name removed $removed]
         my CheckAxes $overrides
+        if {$remember} {
+            my DisableConfirmation confirmSourceRemoval
+        }
+        return
     }
     method RefreshProjectionNames {} {
         # Update generated names and any plotted copies following an input rename.
@@ -2795,16 +2923,28 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return $name
     }
-    method RemoveCalculation {trace} {
+    method RemoveCalculation {trace {force false}} {
         # Remove a result from this session and reconcile plots using it on either coordinate.
         #  trace - Trace resolved from the current data tree.
+        #  force - Skip the calculated trace removal prompt.
         if {[$trace getOwner] ne $CalculationDataSource} {
             return -code error {Only traces from this session's calculation source can be removed}
+        }
+        set remember false
+        if {!$force} {
+            lassign [my ConfirmRemoval Trace [$trace configure -name] $WidgetsPaths(dataPanel)] approved remember
+            if {!$approved} {
+                return 0
+            }
         }
         set bindings [$WidgetsPaths(plotsPanel) sourceWaveforms $CalculationDataSource $trace]
         set inherited [my InheritedCoordinates $CalculationDataSource $trace]
         $Evaluator removeResult [$trace configure -name]
         my RefreshCalculations $bindings $inherited
+        if {$remember} {
+            my DisableConfirmation confirmTraceRemoval
+        }
+        return
     }
     method RefreshCoordinates {window waveforms} {
         # Resolve the real coordinate or polar parameter after an axis change.
@@ -3521,7 +3661,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             bind $manager <<SplitlayoutChanged>> +[namespace code [list my LayoutChanged $kind %d]]
             $manager configure -headeractioncommand [namespace code [list my HeaderAction $kind]]
         }
-        $book configure -tabaddcommand [namespace code {my NewTab}]
+        $book configure -tabaddcommand [namespace code {my NewTab}] -tabclosevalcommand [namespace code {my ConfirmTab}]
         bind $book <<SplitlayoutTabSelected>> +[namespace code {my TabSelected}]
         bind $panel <<PlotsPanelGraphAdded>> +[namespace code {my GraphAdded %d}]
         foreach w [$panel plotWindows] {
@@ -3564,6 +3704,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set previousPreferences $Preferences
         try {
             set result [$ensemble [self] $operation {*}$args]
+            if {($operation eq {remove}) && ($group in {data trace tab plot})} {
+                if {$result eq {0}} {
+                    return 0
+                }
+                # Record the approved decision once, including literal switch-like names.
+                if {$args eq {-- -help}} {
+                    set args [list -help -force]
+                } else {
+                    set args [list [lindex $args 0] -force]
+                }
+            }
             if {$group eq {data} && $operation eq {open}} {
                 set source [dict get [::spicetracesurfer::gui::commands::Sources [self]] $result]
                 set args [list [$source configure -filepath] -type [$source configure -filetype]]
@@ -3743,6 +3894,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my GuiAction panel undock {Activity log}
             return false
         }
+        if {($kind eq {plot}) && ($action eq {destroy})} {
+            set id [dict get $data id]
+            return [my ConfirmLayoutRemoval Plot [$manager header $id -title] [$manager frame $id]]
+        }
         if {$action ni {lock unlock}} {
             return true
         }
@@ -3783,7 +3938,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  group - Public ensemble name.
         #  operation - Subcommand accepting a single title.
         #  title - Tab or pane title as it should appear during replay.
-        if {$title eq {-help}} {
+        if {($operation eq {remove}) && ($group in {tab plot})} {
+            lappend Recorded [list $group $operation $title -force]
+        } elseif {$title eq {-help}} {
             lappend Recorded [list $group $operation -- $title]
         } else {
             lappend Recorded [list $group $operation $title]

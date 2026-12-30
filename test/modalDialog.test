@@ -276,6 +276,34 @@ test modalDialog-choice-1.1 {filtering preserves the staged choice and Remember 
     destroy .dialog
 } -result {generic 0 lt* generic {ltspice ltspice} {ltspice 1} 0}
 
+test modal-confirm-1.1 {a confirmation defaults to Cancel and restores the previous grab} -constraints displayAvailable -setup {
+    ::modaltest::open
+} -body {
+    set result {}
+    foreach action {return escape close} {
+        after 80 [list apply {{action} {
+            set w [grab current .]
+            switch -- $action {
+                return {
+                    focus -force $w.form.cancel
+                    event generate $w.form.cancel <Return>
+                }
+                escape {
+                    focus -force $w.form.ok
+                    event generate $w.form.ok <Escape>
+                }
+                close {
+                    uplevel #0 [wm protocol $w WM_DELETE_WINDOW]
+                }
+            }
+        }} $action]
+        lappend result [::spicetracesurfer::gui::ModalDialog confirm .dialog Test Question Delete] [grab current .]
+    }
+    set result
+} -cleanup {
+    destroy .dialog
+} -result {cancel .dialog cancel .dialog cancel .dialog}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

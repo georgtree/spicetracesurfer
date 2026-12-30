@@ -41,8 +41,6 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBACTIVITYLOGOBJ destroy\fP
 .br
-\fBACTIVITYLOGOBJ acknowledge\fP
-.br
 \fBACTIVITYLOGOBJ ApplyFilter\fP
 .br
 \fBACTIVITYLOGOBJ configure\fP \fIprefs\fP
@@ -51,25 +49,23 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBACTIVITYLOGOBJ Details\fP
 .br
-\fBACTIVITYLOGOBJ Display\fP
-.br
-\fBACTIVITYLOGOBJ Expire\fP
-.br
 \fBACTIVITYLOGOBJ filter\fP \fIoptions\fP
 .br
 \fBACTIVITYLOGOBJ format\fP \fI?ids?\fP
 .br
-\fBACTIVITYLOGOBJ notify\fP \fIentry threshold\fP
+\fBACTIVITYLOGOBJ notify\fP \fIentry\fP
 .br
 \fBACTIVITYLOGOBJ queue\fP
 .br
+\fBACTIVITYLOGOBJ QueueResize\fP
+.br
 \fBACTIVITYLOGOBJ Refresh\fP
 .br
+\fBACTIVITYLOGOBJ Resize\fP
+.br
+\fBACTIVITYLOGOBJ sashpos\fP \fI?position?\fP
+.br
 \fBACTIVITYLOGOBJ selection\fP \fI?options?\fP
-.br
-\fBACTIVITYLOGOBJ status\fP
-.br
-\fBACTIVITYLOGOBJ statusBar\fP \fIbar\fP
 .br
 \fBACTIVITYLOGOBJ Values\fP \fIentry\fP
 .br
@@ -290,6 +286,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBMODALDIALOGOBJ destroy\fP
 .br
 \fBMODALDIALOGOBJ accept\fP
+.br
+\fBMODALDIALOGOBJ answer\fP \fIresponse\fP
 .br
 \fBMODALDIALOGOBJ ChoiceLabels\fP \fIvalues\fP
 .br
@@ -865,9 +863,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSCRIPTEDITOROBJ Changed\fP \fIchange\fP
 .br
-\fBSCRIPTEDITOROBJ confirm\fP
+\fBSCRIPTEDITOROBJ close\fP \fIforce ?title?\fP
 .br
-\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage\fP
+\fBSCRIPTEDITOROBJ confirm\fP \fI?force?\fP
+.br
+\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage force rememberVar\fP
 .br
 \fBSCRIPTEDITOROBJ Current\fP
 .br
@@ -884,6 +884,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSCRIPTEDITOROBJ Menus\fP
 .br
 \fBSCRIPTEDITOROBJ modified\fP
+.br
+\fBSCRIPTEDITOROBJ needsConfirmation\fP
 .br
 \fBSCRIPTEDITOROBJ Page\fP \fItitle\fP
 .br
@@ -959,7 +961,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ ClickSelect\fP \fI?enabled?\fP
 .br
-\fBSESSIONOBJ Close\fP
+\fBSESSIONOBJ Close\fP \fI?force?\fP
 .br
 \fBSESSIONOBJ CloseConsole\fP \fIwidget\fP
 .br
@@ -968,6 +970,12 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
 .br
 \fBSESSIONOBJ ConfigureActivity\fP
+.br
+\fBSESSIONOBJ ConfirmLayoutRemoval\fP \fIkind name parent\fP
+.br
+\fBSESSIONOBJ ConfirmRemoval\fP \fIkind name parent\fP
+.br
+\fBSESSIONOBJ ConfirmTab\fP \fImanager page\fP
 .br
 \fBSESSIONOBJ ConsoleContext\fP \fItarget\fP
 .br
@@ -993,7 +1001,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
 .br
+\fBSESSIONOBJ DeleteTab\fP \fImanager page force\fP
+.br
 \fBSESSIONOBJ destroy\fP
+.br
+\fBSESSIONOBJ DisableConfirmation\fP \fIkey\fP
 .br
 \fBSESSIONOBJ DragInfo\fP
 .br
@@ -1149,17 +1161,15 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RefreshToolbarFocus\fP
 .br
-\fBSESSIONOBJ RefreshToolbarIcons\fP
-.br
 \fBSESSIONOBJ RefreshTrackSize\fP \fIwindow\fP
 .br
 \fBSESSIONOBJ ReloadFileSource\fP \fIsource\fP
 .br
 \fBSESSIONOBJ RememberLayout\fP \fIkind\fP
 .br
-\fBSESSIONOBJ RemoveCalculation\fP \fItrace\fP
+\fBSESSIONOBJ RemoveCalculation\fP \fItrace ?force?\fP
 .br
-\fBSESSIONOBJ RemoveFileSource\fP \fIsource\fP
+\fBSESSIONOBJ RemoveFileSource\fP \fIsource ?force?\fP
 .br
 \fBSESSIONOBJ RenameCalculation\fP \fItrace name\fP
 .br
@@ -1279,6 +1289,32 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSettingsStore new\fP
 .br
+\fBStatusBar create OBJNAME\fP \fIpath history command\fP
+.br
+\fBStatusBar new\fP \fIpath history command\fP
+.br
+\fBSTATUSBAROBJ destroy\fP
+.br
+\fBSTATUSBAROBJ acknowledge\fP
+.br
+\fBSTATUSBAROBJ Display\fP
+.br
+\fBSTATUSBAROBJ Expire\fP
+.br
+\fBSTATUSBAROBJ notify\fP \fIentry threshold\fP
+.br
+\fBSTATUSBAROBJ status\fP
+.br
+\fBToolbar create OBJNAME\fP \fIpath selection selectCommand viewCommand\fP
+.br
+\fBToolbar new\fP \fIpath selection selectCommand viewCommand\fP
+.br
+\fBTOOLBAROBJ destroy\fP
+.br
+\fBTOOLBAROBJ RefreshToolbarIcons\fP
+.br
+\fBTOOLBAROBJ target\fP \fItype\fP
+.br
 \fBWindowReveal create OBJNAME\fP \fIw repeat\fP
 .br
 \fBWindowReveal new\fP \fIw repeat\fP
@@ -1334,7 +1370,7 @@ All application ensembles, including editor, are registered in guiCommands\&.tcl
 session\&. For example, \fIDataPanel\fP reports a context request and the session asks the plots panel
 for destinations when it builds the menu\&.
 .PP
-The plot, panel and preferences classes accept a dot-prefixed pathname through their class-level
+The toolbar, status bar, plot, panel and preferences classes accept a dot-prefixed pathname through their class-level
 unknown methods\&. For example, DataPanel \&.data -showheadings true creates the panel and
 returns \&.data\&. Other unknown subcommands are passed to the next implementation\&.
 .PP
@@ -2618,6 +2654,10 @@ context and cursor indicators follow the console and its -showstatusbar setting\
 Clicking the application status bar raises the log and acknowledges notifications\&. No message opens
 the log automatically\&. The console retains its usual error display and clickable stack\&.
 .PP
+Drag the horizontal divider above the details to give a long message more room\&. The list
+absorbs changes in window height\&. With the log visible, use log sashpos to read the divider
+position or log sashpos 150 to place it 150 pixels below the top of the list\&.
+.PP
 The severity and category selectors filter the display\&. Select a row to inspect the complete
 message, metadata and any stack trace\&. \fBCopy\fP copies the selection or all matching entries
 if nothing is selected\&. \fBSave\fP writes all matching entries as UTF-8 text\&. \fBClear\fP discards
@@ -2726,6 +2766,8 @@ prefs save
 .PP
 \fISession\fP owns one \fIActivityHistory\fP service backed by Tcllib logger 0\&.9\&.5 or later\&.
 The standalone image includes it\&. \fIActivityLog\fP in activityLog\&.tcl presents the history\&.
+\fIStatusBar\fP in statusBar\&.tcl owns the notification timer and counts\&. \fIToolbar\fP in
+toolbar\&.tcl owns the navigation buttons and icons\&. \fISession\fP resolves focus and routes commands\&.
 Keep collection independent of Tk\&. Use the existing categories below when adding operations\&.
 .PP
 .RS 4n
@@ -2832,7 +2874,7 @@ session commitname
 The status bar shows the tab title, an asterisk for unsaved edits, and the current line and
 column\&. editor close defaults to the selected tab and returns false on cancellation\&.
 Closing the last script leaves a fresh blank tab\&. Closing the session checks every
-modified script, including hidden tabs\&. Choose Yes to save, No to discard or Cancel to
+modified script, including hidden tabs, when enabled\&. Choose Save, Discard or Cancel to
 keep editing\&. Open reads UTF-8\&. Save preserves the byte order mark, the first line-ending
 convention and the presence of a final newline\&. New files use LF\&. An explicit
 editor saveas path replaces the destination without a file chooser\&.
@@ -3709,6 +3751,71 @@ make doc
 .PP
 Ruff writes reStructuredText into docs/sphinx and nroff pages into docs\&. Sphinx builds
 the Read the Docs site in docs using _static/manual\&.css\&. Open docs/index\&.html to read it\&.
+.SS "CONFIRMING DESTRUCTIVE ACTIONS"
+.PP
+The main menu, window close button, context menus, plot header and tab close buttons
+use the same confirmation settings as their commands\&. All six settings default to true\&.
+Change them in Preferences or with prefs set\&. Save the preferences to carry them into
+the next session\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────────┬───────────────────────┬─────────────────────────────┐
+│ Preferences section │ Option                │ Command                     │
+├─────────────────────┼───────────────────────┼─────────────────────────────┤
+│ General             │ -confirmSessionClose  │ session close ?-force?      │
+│ Script editor       │ -editorConfirmClose   │ editor close ?tab? ?-force? │
+│ Data                │ -confirmSourceRemoval │ data remove source ?-force? │
+│ Data                │ -confirmTraceRemoval  │ trace remove path ?-force?  │
+│ Plots → General     │ -confirmTabRemoval    │ tab remove tab ?-force?     │
+│ Plots → General     │ -confirmPlotRemoval   │ plot remove plot ?-force?   │
+└─────────────────────┴───────────────────────┴─────────────────────────────┘
+.fi
+.RE
+.PP
+\fBDon't ask again\fP starts unchecked\&. Check it and approve the action to disable only
+the matching preference\&. This also saves that one setting for the next launch, preserving
+other saved values and leaving unrelated session edits unsaved\&. With -noconfig the
+change lasts for this session\&. To restore a prompt, enable it in Preferences and choose
+\fBSave as defaults\fP\&. Cancel, Escape, closing the question and -force leave settings alone\&.
+.PP
+On the editor prompt, both Save and Discard can turn off future questions\&. This disables
+future save prompts, so closing a modified script will discard its changes\&. A cancelled
+Save As or a failed save leaves the preference unchanged\&. During shutdown, all modified
+tabs still get their own question and the change applies only after all are accepted\&.
+.PP
+dialog remember reads the checkbox\&. Use dialog remember true to check it before
+dialog answer yes\&. The remember field of dialog info reports the same state\&.
+The recorder keeps the approved action with -force and omits the preference change\&.
+.PP
+Removing a file source leaves the file on disk\&. Removing a calculated trace can lose a
+result held only in memory\&. Deleting a plot tab asks once for the tab and all its plots,
+including detached and hidden plots\&. Hiding a pane keeps its contents and needs no decision\&.
+.PP
+When closing a session, the editor asks about each modified document first, including
+background tabs\&. If these questions are enabled and at least one document is modified,
+they replace the general session question\&. Cancel or a cancelled Save As keeps the session
+and all tabs open\&. Any files already saved remain saved\&. Disabling -editorConfirmClose
+allows unsaved edits to be discarded\&. The session question still applies independently\&.
+.PP
+Append -force to skip the questions for one command\&. In particular, session close -force
+discards every unsaved script\&. Busy checks and layout constraints still apply\&. Cancelled
+removals return 0 and leave the recording unchanged\&. Successful removals return an empty
+string and are recorded with -force for unattended replay\&.
+.PP
+.RS 4n
+.nf
+prefs set -confirmPlotRemoval false
+prefs set -confirmTabRemoval true
+data remove sample\&.csv -force
+.fi
+.RE
+.PP
+Confirmation dialogs wait for a decision\&. Cancel has initial focus\&. Escape and the window
+close button cancel\&. A scheduled callback can inspect dialog info and respond with
+dialog answer yes, dialog answer no or dialog answer cancel\&. Yes activates the named
+action\&. No means Discard on a Save prompt and cancels a two-button question\&. The existing
+dialog accept and dialog cancel commands also work\&. Use -force for unattended scripts\&.
 .SS "MODAL DIALOGS"
 .PP
 \fIModalDialog\fP owns the input widgets, focus, grab and validation feedback\&. The caller supplies a
@@ -3750,18 +3857,20 @@ Native file choosers, TkCon windows and Graphtoolbar export dialogs have their o
 │ dialog representationfilter ?pattern? │ Read or set the secondary filter                           │
 │ dialog representationchoices          │ List matching representations in display order             │
 │ dialog choices                        │ Read choice keys and labels in display order               │
-│ dialog remember ?boolean?             │ Read or set the optional Remember this choice checkbox     │
+│ dialog remember ?boolean?             │ Read or set the optional checkbox on choices or prompts    │
 │ dialog draft ?value?                  │ Read or replace text or the complete list of selected keys │
 │ dialog select key                     │ Replace the selection with one key                         │
 │ dialog toggle key                     │ Toggle one key, respecting the selection mode              │
 │ dialog selectall                      │ Select all visible keys in multiple mode                   │
 │ dialog clear                          │ Clear visible keys in multiple mode or the single choice   │
+│ dialog answer response                │ Respond to a confirmation                                  │
 │ dialog accept                         │ Run the OK callback and close on success                   │
 │ dialog cancel                         │ Discard the form without applying it\&. Safe when idle       │
 └───────────────────────────────────────┴────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
+For confirmations, type is confirmation and notext names the optional Discard button\&.
 dialog info returns type, title, label, draft, message, oktext and canceltext\&.
 A choice form reports a single value, choices, filter, visible and, when enabled,
 remember\&. Use dialog select or dialog draft for its value\&. Toggle and bulk operations
@@ -3863,7 +3972,9 @@ leaves the applied settings in the session and reports the error in the console\
 .PP
 Apply, OK and prefs set affect the running session\&. To remove saved overrides, choose
 \fBRestore defaults\fP followed by \fBSave as defaults\fP, or run prefs reset then prefs save\&.
-The application never writes settings on exit\&. With multiple instances the last explicit save wins\&.
+Closing the application does not save pending settings\&. An accepted \fBDon't ask again\fP
+request writes only its own setting, even during shutdown\&. A later \fBSave as defaults\fP
+replaces the saved settings with the current session's committed values\&.
 .PP
 .RS 4n
 .nf
@@ -5017,7 +5128,7 @@ Optional metadata dictionary\&. Optional, default ""\&.
 \fBActivityLog\fR (::spicetracesurfer::gui)
 .RE
 .PP
-A filterable view of \fIActivityHistory\fP with a separate status bar notification\&.
+A filterable view of \fIActivityHistory\fP with resizable entry details\&.
 .PP
 .RS 4n
 .nf
@@ -5034,9 +5145,6 @@ Constructor for the class\&.
 destructor
 Destructor for the class\&.
 .TP
-acknowledge
-Dismiss the current notification and reset both counters\&.
-.TP
 ApplyFilter
 Send both selectors through the public command\&.
 .TP
@@ -5049,12 +5157,6 @@ Copy selected rows, or the filtered history when nothing is selected\&.
 Details
 Show the complete message, including multiline stack traces\&.
 .TP
-Display
-Keep counts visible even when a long message needs truncation\&.
-.TP
-Expire
-Remove temporary feedback without resetting counters\&.
-.TP
 filter
 Query or update the view without discarding collected entries\&.
 .TP
@@ -5062,22 +5164,25 @@ Query or update the view without discarding collected entries\&.
 Format visible history for copying or saving\&.
 .TP
 notify
-Count unseen issues independently of temporary messages\&.
+Refresh visible rows and immediately remove stale details on clear\&.
 .TP
 queue
 Coalesce bursts and defer work for a hidden pane\&.
 .TP
+QueueResize
+Wait for Tk to finish applying the drag or the new docked geometry\&.
+.TP
 Refresh
 Append new rows, retiring entries evicted by the bounded history\&.
 .TP
+Resize
+Keep the entry list accessible when a large details area moves into a smaller pane\&.
+.TP
+sashpos
+Read or move the divider between the list and the selected entry\&.
+.TP
 selection
 Select rows by stable entry ID or read the current selection\&.
-.TP
-status
-Return the same information exposed in the status bar\&.
-.TP
-statusBar
-Match the embedded console's recessed fields while keeping a fixed row in the main window\&.
 .TP
 Values
 Format the four display fields in local time\&.
@@ -5115,16 +5220,6 @@ Prefix dispatching log operations through the session\&.
 Cancel callbacks before the session destroys the widget hierarchy\&.
 .RS 4n
 \fBACTIVITYLOGOBJ destroy\fP
-.br
-.RE
-.PP
-.RS -4n
-\fBacknowledge\fR (::spicetracesurfer::gui::ActivityLog)
-.RE
-.PP
-Dismiss the current notification and reset both counters\&.
-.RS 4n
-\fBACTIVITYLOGOBJ acknowledge\fP
 .br
 .RE
 .PP
@@ -5176,26 +5271,6 @@ Show the complete message, including multiline stack traces\&.
 .RE
 .PP
 .RS -4n
-\fBDisplay\fR (::spicetracesurfer::gui::ActivityLog)
-.RE
-.PP
-Keep counts visible even when a long message needs truncation\&.
-.RS 4n
-\fBACTIVITYLOGOBJ Display\fP
-.br
-.RE
-.PP
-.RS -4n
-\fBExpire\fR (::spicetracesurfer::gui::ActivityLog)
-.RE
-.PP
-Remove temporary feedback without resetting counters\&.
-.RS 4n
-\fBACTIVITYLOGOBJ Expire\fP
-.br
-.RE
-.PP
-.RS -4n
 \fBfilter\fR (::spicetracesurfer::gui::ActivityLog)
 .RE
 .PP
@@ -5233,9 +5308,9 @@ Optional selected entry identifiers\&. Optional, default ""\&.
 \fBnotify\fR (::spicetracesurfer::gui::ActivityLog)
 .RE
 .PP
-Count unseen issues independently of temporary messages\&.
+Refresh visible rows and immediately remove stale details on clear\&.
 .RS 4n
-\fBACTIVITYLOGOBJ notify\fP \fIentry threshold\fP
+\fBACTIVITYLOGOBJ notify\fP \fIentry\fP
 .br
 .RE
 .PP
@@ -5243,10 +5318,7 @@ Count unseen issues independently of temporary messages\&.
 .RS 4n
 .TP
 entry
-New entry or empty on clear\&.
-.TP
-threshold
-Minimum severity for a status bar notification\&.
+Accepted activity entry or empty on clear\&.
 .RE
 .PP
 .RS -4n
@@ -5260,6 +5332,16 @@ Coalesce bursts and defer work for a hidden pane\&.
 .RE
 .PP
 .RS -4n
+\fBQueueResize\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Wait for Tk to finish applying the drag or the new docked geometry\&.
+.RS 4n
+\fBACTIVITYLOGOBJ QueueResize\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBRefresh\fR (::spicetracesurfer::gui::ActivityLog)
 .RE
 .PP
@@ -5268,6 +5350,37 @@ Append new rows, retiring entries evicted by the bounded history\&.
 \fBACTIVITYLOGOBJ Refresh\fP
 .br
 .RE
+.PP
+.RS -4n
+\fBResize\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Keep the entry list accessible when a large details area moves into a smaller pane\&.
+.RS 4n
+\fBACTIVITYLOGOBJ Resize\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBsashpos\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Read or move the divider between the list and the selected entry\&.
+.RS 4n
+\fBACTIVITYLOGOBJ sashpos\fP \fI?position?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+position
+Optional pixel offset from the top of the list\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Actual divider position in pixels\&.
 .PP
 .RS -4n
 \fBselection\fR (::spicetracesurfer::gui::ActivityLog)
@@ -5284,33 +5397,6 @@ Select rows by stable entry ID or read the current selection\&.
 .TP
 options
 Optional ids list\&. An empty list clears selection\&. Optional, default ""\&.
-.RE
-.PP
-.RS -4n
-\fBstatus\fR (::spicetracesurfer::gui::ActivityLog)
-.RE
-.PP
-Return the same information exposed in the status bar\&.
-.RS 4n
-\fBACTIVITYLOGOBJ status\fP
-.br
-.RE
-.PP
-.RS -4n
-\fBstatusBar\fR (::spicetracesurfer::gui::ActivityLog)
-.RE
-.PP
-Match the embedded console's recessed fields while keeping a fixed row in the main window\&.
-.RS 4n
-\fBACTIVITYLOGOBJ statusBar\fP \fIbar\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-bar
-Session status frame, outside the movable pane hierarchy\&.
 .RE
 .PP
 .RS -4n
@@ -7292,6 +7378,11 @@ calling the prefix\&. Closing destroys the dialog\&.
 All forms require type and title\&. Optional keys are label, initial, oktext and
 canceltext\&. For entry, the initial value is literal text\&.
 .PP
+For confirmation, use oktext for the affirmative action and optional notext for a
+second action such as Discard\&. The callback receives yes or no\&. Cancel has initial focus\&.
+Set remember true to add \fBDon't ask again\fP and pass its boolean as a second callback
+argument\&. Use the class method confirm for a synchronous decision\&.
+.PP
 For choice, supply a nonempty list of values for \fIFilterCombobox\fP\&. The optional caption labels
 the field\&. The initial value defaults to the first item\&. Set remember true to show an unchecked
 checkbox and pass its boolean value as a second callback argument\&. The caller decides how to store the
@@ -7320,6 +7411,9 @@ Configure properties\&. See \fI::oo::configuresupport::configurable\fP [URL: htt
 .TP
 accept
 Apply the draft, preserving it and displaying an inline message on error\&.
+.TP
+answer
+Resolve a confirmation through the same callback as its buttons\&.
 .TP
 ChoiceLabels
 Map each combobox value to its own display label\&.
@@ -7427,6 +7521,23 @@ Apply the draft, preserving it and displaying an inline message on error\&.
 \fBReturn value\fR
 .PP
 True if accepted or false if the callback rejected the draft\&.
+.PP
+.RS -4n
+\fBanswer\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Resolve a confirmation through the same callback as its buttons\&.
+.RS 4n
+\fBMODALDIALOGOBJ answer\fP \fIresponse\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+response
+Yes, no or cancel\&.
+.RE
 .PP
 .RS -4n
 \fBChoiceLabels\fR (::spicetracesurfer::gui::ModalDialog)
@@ -13744,11 +13855,14 @@ Allow inline editing only for a script without an associated file\&.
 Changed
 Synchronize document state after a committed rename or close\&.
 .TP
+\fIclose\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Close one document using the same validation as the tab close button\&.
+.TP
 confirm
-Check every tab before session shutdown\&. Leave all pages intact on cancellation\&.
+Check every tab before shutdown\&. Leave all pages intact on cancellation\&.
 .TP
 ConfirmPage
-Ask about unsaved changes, including when closing a background tab\&.
+Check an unsaved document, including a background tab\&.
 .TP
 Current
 Return the selected document\&.
@@ -13773,6 +13887,9 @@ Keyboard and menu gestures share one action path\&.
 .TP
 modified
 Check the selected document against its save point\&.
+.TP
+needsConfirmation
+Return true if any open document requires a save decision\&.
 .TP
 Page
 Resolve an exact public title to a stable page\&.
@@ -13938,22 +14055,53 @@ Splitlayout change dictionary\&.
 .RE
 .PP
 .RS -4n
+\fBclose\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Close one document using the same validation as the tab close button\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ close\fP \fIforce ?title?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+force
+Discard changes without prompting\&.
+.TP
+title
+Document title, defaulting to the current document\&. Optional, default ""\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+False on cancellation\&.
+.PP
+.RS -4n
 \fBconfirm\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Check every tab before session shutdown\&. Leave all pages intact on cancellation\&.
+Check every tab before shutdown\&. Leave all pages intact on cancellation\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ confirm\fP
+\fBSCRIPTEDITOROBJ confirm\fP \fI?force?\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+force
+Skip save questions while checking for busy documents\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
 \fBConfirmPage\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Ask about unsaved changes, including when closing a background tab\&.
+Check an unsaved document, including a background tab\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage\fP
+\fBSCRIPTEDITOROBJ ConfirmPage\fP \fIpage force rememberVar\fP
 .br
 .RE
 .PP
@@ -13962,6 +14110,12 @@ Ask about unsaved changes, including when closing a background tab\&.
 .TP
 page
 Stable layout page\&.
+.TP
+force
+Allow discarding edits without a question\&.
+.TP
+rememberVar
+Caller flag shared across all documents in one close request\&.
 .RE
 .PP
 .RS -4n
@@ -14072,6 +14226,16 @@ Keyboard and menu gestures share one action path\&.
 Check the selected document against its save point\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ modified\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBneedsConfirmation\fR (::spicetracesurfer::gui::ScriptEditor)
+.RE
+.PP
+Return true if any open document requires a save decision\&.
+.RS 4n
+\fBSCRIPTEDITOROBJ needsConfirmation\fP
 .br
 .RE
 .PP
@@ -14412,7 +14576,7 @@ ClickSelect
 Query or apply the same input mode to all plots, including detached and hidden panes\&.
 .TP
 Close
-Check the document before closing through File, WM or session close\&.
+Give unsaved documents priority over the general close question\&.
 .TP
 CloseConsole
 Hide the pane when TkCon requests closure\&. Keep its interpreter and input alive\&.
@@ -14425,6 +14589,15 @@ Validate the submitted name against live permissions and registered names\&.
 .TP
 ConfigureActivity
 Apply the live collection and display preferences\&.
+.TP
+ConfirmLayoutRemoval
+Answer a splitlayout validation callback after its constraint checks\&.
+.TP
+ConfirmRemoval
+Ask before removing an object from the session\&.
+.TP
+ConfirmTab
+Validate both splitlayout close gestures and tab remove after constraint checks\&.
 .TP
 ConsoleContext
 Select the TkCon namespace or inspect the active target\&.
@@ -14462,8 +14635,14 @@ Return an empty list for deleted objects, including reused widget paths\&.
 DataContextMenu
 Post the menu for the source, RAW plot or trace under the pointer\&.
 .TP
+DeleteTab
+Limit a forced deletion to the requested page\&.
+.TP
 destroy
 Keep the evaluator and its result source alive until the running script returns\&.
+.TP
+DisableConfirmation
+Apply an explicit opt-out without recording it or saving unrelated session edits\&.
 .TP
 DragInfo
 Describe the current tree drag using replayable names instead of object paths\&.
@@ -14695,9 +14874,6 @@ Read metadata without loading trace samples\&. Keep an unchanged edit in progres
 .TP
 RefreshToolbarFocus
 Enable navigation only while a visible plot has keyboard focus\&.
-.TP
-RefreshToolbarIcons
-Recolour the original vector artwork for the current theme\&.
 .TP
 RefreshTrackSize
 Refresh the active track after a native or scripted separator movement\&.
@@ -15317,10 +15493,17 @@ Optional boolean\&. Optional, default ""\&.
 \fBClose\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Check the document before closing through File, WM or session close\&.
+Give unsaved documents priority over the general close question\&.
 .RS 4n
-\fBSESSIONOBJ Close\fP
+\fBSESSIONOBJ Close\fP \fI?force?\fP
 .br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+force
+Skip both prompts without bypassing busy checks\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -15385,6 +15568,76 @@ Apply the live collection and display preferences\&.
 .RS 4n
 \fBSESSIONOBJ ConfigureActivity\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBConfirmLayoutRemoval\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Answer a splitlayout validation callback after its constraint checks\&.
+.RS 4n
+\fBSESSIONOBJ ConfirmLayoutRemoval\fP \fIkind name parent\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Tab or Plot\&.
+.TP
+name
+Tab or pane title\&.
+.TP
+parent
+Owner widget\&.
+.RE
+.PP
+.RS -4n
+\fBConfirmRemoval\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Ask before removing an object from the session\&.
+.RS 4n
+\fBSESSIONOBJ ConfirmRemoval\fP \fIkind name parent\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Source, Trace, Tab or Plot\&.
+.TP
+name
+Current display name, used literally\&.
+.TP
+parent
+Widget owning the question\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Approval and the requested preference change\&.
+.PP
+.RS -4n
+\fBConfirmTab\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Validate both splitlayout close gestures and tab remove after constraint checks\&.
+.RS 4n
+\fBSESSIONOBJ ConfirmTab\fP \fImanager page\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Plot layout\&.
+.TP
+page
+Stable tab identity\&.
 .RE
 .PP
 .RS -4n
@@ -15578,6 +15831,29 @@ Event dictionary with item, tags, X and Y fields\&.
 .RE
 .PP
 .RS -4n
+\fBDeleteTab\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Limit a forced deletion to the requested page\&.
+.RS 4n
+\fBSESSIONOBJ DeleteTab\fP \fImanager page force\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Plot layout\&.
+.TP
+page
+Validated page\&.
+.TP
+force
+Skip the question for this invocation\&.
+.RE
+.PP
+.RS -4n
 \fBdestroy\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -15585,6 +15861,23 @@ Keep the evaluator and its result source alive until the running script returns\
 .RS 4n
 \fBSESSIONOBJ destroy\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBDisableConfirmation\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Apply an explicit opt-out without recording it or saving unrelated session edits\&.
+.RS 4n
+\fBSESSIONOBJ DisableConfirmation\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Confirmation preference selected by the owning action\&.
 .RE
 .PP
 .RS -4n
@@ -17149,16 +17442,6 @@ Enable navigation only while a visible plot has keyboard focus\&.
 .RE
 .PP
 .RS -4n
-\fBRefreshToolbarIcons\fR (::spicetracesurfer::gui::Session)
-.RE
-.PP
-Recolour the original vector artwork for the current theme\&.
-.RS 4n
-\fBSESSIONOBJ RefreshToolbarIcons\fP
-.br
-.RE
-.PP
-.RS -4n
 \fBRefreshTrackSize\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -17220,7 +17503,7 @@ number of levels to climb from that leaf\&.
 .PP
 Remove a result from this session and reconcile plots using it on either coordinate\&.
 .RS 4n
-\fBSESSIONOBJ RemoveCalculation\fP \fItrace\fP
+\fBSESSIONOBJ RemoveCalculation\fP \fItrace ?force?\fP
 .br
 .RE
 .PP
@@ -17229,6 +17512,9 @@ Remove a result from this session and reconcile plots using it on either coordin
 .TP
 trace
 Trace resolved from the current data tree\&.
+.TP
+force
+Skip the calculated trace removal prompt\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -17237,7 +17523,7 @@ Trace resolved from the current data tree\&.
 .PP
 Close a session-owned file and reconnect surviving traces to their fallback axes\&.
 .RS 4n
-\fBSESSIONOBJ RemoveFileSource\fP \fIsource\fP
+\fBSESSIONOBJ RemoveFileSource\fP \fIsource ?force?\fP
 .br
 .RE
 .PP
@@ -17246,6 +17532,9 @@ Close a session-owned file and reconnect surviving traces to their fallback axes
 .TP
 source
 DataSource resolved from the current tree\&.
+.TP
+force
+Skip the source removal prompt\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -18274,6 +18563,225 @@ decides when to save them, including when running from a standalone executable\&
 .PP
 \fBMethod summary\fR
 .RS 4n
+.RE
+.PP
+.RS -4n
+\fBStatusBar\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Displays the current activity and counts unacknowledged warnings and errors\&.
+.PP
+.RS 4n
+.nf
+        Either field invokes the supplied command to reveal the log\&.
+.fi
+.RE
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+acknowledge
+Dismiss the current notification and reset both counters\&.
+.TP
+Display
+Keep counts visible even when a long message needs truncation\&.
+.TP
+Expire
+Remove temporary feedback without resetting counters\&.
+.TP
+notify
+Count unseen issues independently of temporary messages\&.
+.TP
+status
+Return the same information exposed in the status bar\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::StatusBar)
+.RE
+.PP
+Build the two recessed fields independently of the console and log pane\&.
+.RS 4n
+\fBStatusBar create OBJNAME\fP \fIpath history command\fP
+.br
+\fBStatusBar new\fP \fIpath history command\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Frame pathname\&.
+.TP
+history
+Activity history providing severity comparisons\&.
+.TP
+command
+Command to reveal the activity log\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::StatusBar)
+.RE
+.PP
+Cancel any pending message expiry\&.
+.RS 4n
+\fBSTATUSBAROBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBacknowledge\fR (::spicetracesurfer::gui::StatusBar)
+.RE
+.PP
+Dismiss the current notification and reset both counters\&.
+.RS 4n
+\fBSTATUSBAROBJ acknowledge\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBDisplay\fR (::spicetracesurfer::gui::StatusBar)
+.RE
+.PP
+Keep counts visible even when a long message needs truncation\&.
+.RS 4n
+\fBSTATUSBAROBJ Display\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBExpire\fR (::spicetracesurfer::gui::StatusBar)
+.RE
+.PP
+Remove temporary feedback without resetting counters\&.
+.RS 4n
+\fBSTATUSBAROBJ Expire\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBnotify\fR (::spicetracesurfer::gui::StatusBar)
+.RE
+.PP
+Count unseen issues independently of temporary messages\&.
+.RS 4n
+\fBSTATUSBAROBJ notify\fP \fIentry threshold\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+entry
+New entry or empty on clear\&.
+.TP
+threshold
+Minimum severity for a status bar notification\&.
+.RE
+.PP
+.RS -4n
+\fBstatus\fR (::spicetracesurfer::gui::StatusBar)
+.RE
+.PP
+Return the same information exposed in the status bar\&.
+.RS 4n
+\fBSTATUSBAROBJ status\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBToolbar\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Provides themed navigation controls and a shared waveform selection toggle\&. The session resolves plot focus and dispatches actions\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+RefreshToolbarIcons
+Recolour the original vector artwork for the current theme\&.
+.TP
+target
+Update navigation controls for the focused plot\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::Toolbar)
+.RE
+.PP
+Build the toolbar without taking keyboard focus from the active plot\&.
+.RS 4n
+\fBToolbar create OBJNAME\fP \fIpath selection selectCommand viewCommand\fP
+.br
+\fBToolbar new\fP \fIpath selection selectCommand viewCommand\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Toolbar frame pathname\&.
+.TP
+selection
+Fully qualified variable shared by all plots\&.
+.TP
+selectCommand
+Callback for the selection toggle\&.
+.TP
+viewCommand
+Callback prefix receiving the navigation operation\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::Toolbar)
+.RE
+.PP
+Release all normal and disabled images\&.
+.RS 4n
+\fBTOOLBAROBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBRefreshToolbarIcons\fR (::spicetracesurfer::gui::Toolbar)
+.RE
+.PP
+Recolour the original vector artwork for the current theme\&.
+.RS 4n
+\fBTOOLBAROBJ RefreshToolbarIcons\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBtarget\fR (::spicetracesurfer::gui::Toolbar)
+.RE
+.PP
+Update navigation controls for the focused plot\&.
+.RS 4n
+\fBTOOLBAROBJ target\fP \fItype\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+Plot type or empty when no plot has focus\&.
 .RE
 .PP
 .RS -4n
