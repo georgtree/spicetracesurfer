@@ -44,8 +44,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 * `<<PlotWindowMeasurementsChanged>>` invalidates measurement views. Its `preview` field
                   contains a provisional reading during a drag or an empty dictionary after a committed
                   edit, cancellation or structural refresh.
-                * `<<PlotWindowProperties>>` requests graph inspection by default. A `track` or
-                  `waveform` field identifies the requested member by name. An `axis` field selects
+                * `<<PlotWindowProperties>>` requests graph inspection by default. A `track`, `cursor` or
+                  `waveform` field identifies the requested member by name or ID. An `axis` field selects
                   an RBC axis ID. The session resolves that ID to a name and track when editing.
                 * `<<PlotWindowTraceAdded>>` fires synchronously after successful insertion by addTrace or
                   addWaveform. Additional keys are `waveform`, `trace` (Y), `axis` (X) and `track` (empty for
@@ -119,7 +119,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             {{Clear selection} ClearSelectedWaveforms 1+ {graph polar smith}}
         }
     }
-    variable CursorStyle Cursors CursorDrag CursorDirty CursorTimer CursorMenu
+    variable CursorStyle CursorGrabRadius Cursors CursorDrag CursorDirty CursorTimer CursorMenu
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences\
             Selection MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
             Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
@@ -270,7 +270,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }]
         bind $tag <Unmap> [namespace code {my CancelMove}]
         bindtags $Graph [linsert [bindtags $Graph] 0 traceDropTarget $tag]
-        set CursorStyle {cursorLineWidth 1 cursorShowLabels true cursorShowPoints true cursorGrabRadius 5}
+        set CursorStyle {color auto linewidth 1 dashes auto showlabel true showpoints true pointsize 10}
+        set CursorGrabRadius 5
         set CursorTimer {}
         set CursorDirty {}
         set CursorDrag {}
@@ -306,13 +307,26 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Update guide styling without changing the measurement model.
         #  preferences - Validated application preferences.
         set style {}
-        foreach key [dict keys $CursorStyle] {
-            dict set style $key [dict get $preferences $key]
+        set CursorGrabRadius [dict get $preferences cursorGrabRadius]
+        dict for {key preference} [::spicetracesurfer::gui::CursorManager styleMap] {
+            dict set style $key [dict get $preferences $preference]
         }
         if {$style ne $CursorStyle} {
             set CursorStyle $style
             my refreshCursors
         }
+    }
+    method cursorAppearance {item} {
+        # Resolve inherited and automatic settings for committed values and previews.
+        #  item - Cursor definition or sampled reading.
+        set style [dict merge $CursorStyle [dict get $item overrides]]
+        if {[dict get $style color] eq {auto}} {
+            dict set style color [$Graph cget -foreground]
+        }
+        if {[dict get $style dashes] eq {auto}} {
+            dict set style dashes [expr {[dict get $item locked] ? {solid} : {dashed}}]
+        }
+        return $style
     }
     method BindCursors {} {
         # Intercept only cursor gestures before selection and rectangle zoom.
@@ -419,10 +433,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set axis [dict get $item axis]
         set x [dict get $item x]
         set prefix stsMeasure_${id}_
-        set colour [$Graph cget -foreground]
+        set style [my cursorAppearance $item]
+        set colour [dict get $style color]
         set bg [$Graph cget -plotbackground]
         set locked [dict get $item locked]
-        set dashes [expr {$locked ? {} : {5 3}}]
+        set dashes [dict get {solid {} dashed {5 3} dotted {1 3} dashdot {5 3 1 3}} [dict get $style dashes]]
         set label [dict get $item name]
         if {$locked} {
             append label { [L]}
@@ -431,17 +446,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach track [$Graph track order] {
             set yaxis [lindex [my MarginAxes $track left] 0]
             my CursorMarker line ${prefix}line$index $track $axis $yaxis [list $x -Inf $x Inf]\
-                    -outline $colour -linewidth [dict get $CursorStyle cursorLineWidth] -dashes $dashes
-            if {[dict get $CursorStyle cursorShowLabels]} {
+                    -outline $colour -linewidth [dict get $style linewidth] -dashes $dashes
+            if {[dict get $style showlabel]} {
                 my CursorMarker text ${prefix}tag$index $track $axis $yaxis [list $x Inf]\
                         -anchor n -text $label -foreground $bg -background $colour -shadow {}
             }
             incr index
         }
-        if {![dict get $CursorStyle cursorShowPoints]} {
+        if {![dict get $style showpoints]} {
             return
         }
         set readings [dict getdef $item readings [dict create [dict get $item waveform] $item]]
+        set pointFont [list [font actual TkDefaultFont -family] [dict get $style pointsize]]
         dict for {wave reading} $readings {
             set name ${prefix}point$wave
             if {([dict get $reading status] ne {valid}) || ([$Graphtoolbar legend state $wave] eq {hidden})} {
@@ -453,6 +469,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set pen [$Graph element cget $wave -pen]
             my CursorMarker text $name [dict get $reading track] $axis [dict get $reading yaxis]\
                     [list [dict get $reading x] [dict get $reading y]] -text \u25cf -anchor center\
+                    -font $pointFont\
                     -foreground [$Graph pen cget $pen -color] -background {} -shadow {}
         }
     }
@@ -497,7 +514,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 continue
             }
             set pixel [$Graph axis transform $axis [lindex [$Graph marker cget $marker -coords] 0]]
-            if {abs($pixel - $x) <= [dict get $CursorStyle cursorGrabRadius]} {
+            if {abs($pixel - $x) <= $CursorGrabRadius} {
                 focus $Graph
                 # The drag consumes motion until release. Resume tracking on the next ordinary motion.
                 $Graphtoolbar cursor clear
@@ -573,6 +590,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set item [$Cursors configure $id {}]
             set child [menu $menu.$id -tearoff false]
             $menu add cascade -label [dict get $item name] -menu $child
+            $child add command -label Properties... -command [namespace code [list my Notify\
+                    <<PlotWindowProperties>> [dict create cursor $id]]]
+            $child add separator
             set action [list my Action CursorAction]
             set visible [dict get $item visible]
             set locked [dict get $item locked]

@@ -896,6 +896,7 @@ namespace eval ::spicetracesurfer::gui {
         | Trace      | Calculation name, axis and complex X representation    | `trace rename`, `trace axis`                    |
         | Plot       | Title, inheritance, legend, grid and label settings    | `plot rename`, `plot inherit`, `plot configure` |
         | Plot       | Crosshair mode, closest format and search options      | `view crosshairs`                               |
+        | Cursor     | Position, attachment, name, mode, lock and appearance  | `cursor move`, `cursor attach`, `cursor configure` |
         | Track      | Grid visibility and axes, local legend and sizing      | `track configure`                               |
         | Waveform   | Legend label, visibility, line and symbol style        | `waveform configure`                            |
         | Waveform   | Selection, shared X axis and track Y axis              | `waveform select`, `waveform axis`              |
@@ -978,12 +979,14 @@ namespace eval ::spicetracesurfer::gui {
         #### Resetting properties
 
         **Reset to defaults** below the table discards any uncommitted edit and resets the inspected
-        target. The button appears for plots, editable axes and waveforms on all three plot types.
+        target. The button appears for plots, editable axes and waveforms on all three plot types
+        and for Cartesian measurement cursors.
         The inspector stays on the same target even if the selection changes.
 
         | Target   | Command          | Restored settings                               | Preserved state                            |
         |----------|------------------|-------------------------------------------------|--------------------------------------------|
         | Plot     | `plot reset`     | Session plot preferences and crosshair defaults | Name, inheritance flag, axes and waveforms |
+        | Cursor   | `cursor reset`   | Inheritance of all visual settings              | Position, attachment, name, mode and pairs |
         | Waveform | `waveform reset` | Label, pen, visibility and coordinate policy    | Selection, vectors, axes and track         |
         | Axis     | `axis reset`     | Title, tick appearance, direction, linear range | Name, placement, kind and quantity key     |
 
@@ -2796,6 +2799,9 @@ namespace eval ::spicetracesurfer::gui {
         | `cursorAutoPair` | true | Create a directed pair when the cursor count reaches two. |
         | `cursorShowLabels` | true | Show the name at the top of each guide. |
         | `cursorShowPoints` | true | Mark waveform readings with dots. |
+        | `cursorColor` | `auto` | Guide and tag colour. Automatic colour follows the graph foreground. |
+        | `cursorDashes` | `auto` | Automatic pattern is solid when locked and dashed otherwise. |
+        | `cursorPointSize` | 10 | Font size of waveform dots in points, from 1 to 48. |
         | `cursorLineWidth` | 1 | Guide width in pixels, from 1 to 10. |
         | `cursorGrabRadius` | 5 | Maximum horizontal distance to start dragging, from 0 to 30 pixels. |
         | `cursorDigits` | 9 | Significant digits for built-in table values, from 1 to 17. |
@@ -2805,7 +2811,8 @@ namespace eval ::spicetracesurfer::gui {
         They leave existing cursors and pairs unchanged. Use `-mode` and `-autopair` on
         `cursor add` to override them for one addition. Recordings include both effective
         options so replay uses the original sampling and pairing decisions. The other
-        settings apply immediately across Cartesian plots. Table precision leaves script
+        settings apply immediately across Cartesian plots, respecting local overrides.
+        Table precision leaves script
         results, command queries and clipboard data unchanged.
 
         ```tcl
@@ -2813,6 +2820,52 @@ namespace eval ::spicetracesurfer::gui {
         prefs set -cursorLineWidth 2 -cursorDigits 6
         set digits [prefs get -key cursorDigits]
         ```
+
+        #### Individual cursor properties
+
+        Right-click a graph and choose **Cursors → cursor name → Properties...** or
+        right-click a cursor column in the measurement table and choose **Properties...**.
+        Both open the Inspector for that plot and cursor ID. Renaming the cursor or plot
+        keeps the sheet pinned. Removing the cursor clears the sheet.
+
+        Edit **Requested X** to move an unlocked cursor. This is the requested coordinate
+        even when sampling snaps to a different X. **Attachment** accepts a waveform ID,
+        `free` or `-all`. A single waveform supplies the X axis. Detach or select all
+        waveforms to choose a shared X axis yourself. The remaining measurement controls
+        change the name, visibility, lock and sampling mode.
+
+        | Local option | Global preference | Accepted values |
+        | --- | --- | --- |
+        | `-color` | `cursorColor` | Tk colour or `auto` for the graph foreground |
+        | `-linewidth` | `cursorLineWidth` | 1 to 10 pixels |
+        | `-dashes` | `cursorDashes` | `auto`, `solid`, `dashed`, `dotted`, `dashdot` |
+        | `-showlabel` | `cursorShowLabels` | Boolean |
+        | `-showpoints` | `cursorShowPoints` | Boolean |
+        | `-pointsize` | `cursorPointSize` | 1 to 48 points for the dot font |
+
+        Omitted appearance options follow the current global preferences. The sheet marks
+        these rows **(inherited)**. An explicit value pins that field even if it matches the
+        current default. Select or type `inherit` to return one field to its global setting.
+        An explicit `auto` selects the graph foreground or the lock-dependent pattern even
+        if the global preference specifies a different colour or pattern. The guide and
+        name tag share a colour. Dots retain their waveform colours.
+
+        ```tcl
+        set p {Plot 1}
+        set id [cursor add $p -x 1.5e-9 -name Reference -color #e59037]
+        session properties cursor $p $id
+        cursor configure $p $id -linewidth 3 -dashes dotted -showpoints false
+        set width [cursor configure $p $id -linewidth]
+        set pinned [dict get [cursor info $p $id] overrides]
+        cursor configure $p $id -linewidth inherit
+        cursor reset $p $id
+        ```
+
+        `cursor configure` reports effective values. The `overrides` dictionary in
+        `cursor info` contains only explicit appearance settings. **Reset to defaults**
+        and `cursor reset` restore inheritance for all six fields. They preserve the
+        measurement definition, pairs, rows and callbacks. Recordings replay the edits
+        and resets, so inherited fields follow the receiving session's preferences.
 
         #### Cursor overlays and gestures
 

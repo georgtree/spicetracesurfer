@@ -10994,6 +10994,173 @@ test cursorTable-1.6 {graph shortcut reveals the matching sheet and keeps its cu
             [::app::cursor table cell {Plot 1} cursor1 x]
 } -cleanup ::app::cleanup -result {1 {Plot 2} 2 1.0}
 
+test cursorProperties-1.1 {visual overrides remain local even when initially equal to the defaults} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -x 1.5 -waveform $line -linewidth 1 -color red -showlabel false]
+    set b [::app::cursor add $p -x 2 -waveform $line]
+} -body {
+    ::app::cursor configure $p $a -dashes dotted -pointsize 16 -showpoints true
+    ::app::prefs set -cursorColor blue -cursorLineWidth 4 -cursorDashes solid -cursorPointSize 9 -cursorShowPoints false
+    update
+    set result [list [::app::cursor configure $p $a -linewidth] [::app::cursor configure $p $b -linewidth] \
+            [$g marker cget stsMeasure_cursor1_line0 -outline] [$g marker cget stsMeasure_cursor2_line0 -outline] \
+            [$g marker exists stsMeasure_cursor1_tag0] [$g marker exists stsMeasure_cursor2_tag0] \
+            [$g marker exists stsMeasure_cursor1_point$line] [$g marker exists stsMeasure_cursor2_point$line] \
+            [::app::cursor configure $p $a -pointsize] [::app::cursor configure $p $b -dashes]]
+    ::app::cursor configure $p $a -linewidth inherit
+    lappend result [::app::cursor configure $p $a -linewidth] [::app::cursor configure $p $a -color]
+    ::app::cursor reset $p $a
+    update
+    lappend result [dict get [::app::cursor info $p $a] overrides] [::app::cursor configure $p $a -color] \
+            [::app::cursor value $p $a y] [::app::cursor pair list $p] [$g marker exists stsMeasure_cursor1_point$line]
+} -cleanup ::app::cleanup -result {1 4 red blue 0 1 1 0 16 solid 4 red {} blue 1.5 pair1 0}
+
+test cursorProperties-1.2 {invalid styles reject the whole edit and never consume an ID} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 1]
+} -body {
+    ::app::record start
+    set before [::app::cursor info $p $a]
+    set result {}
+    foreach {key value} {-color badColour -pointsize 0 -linewidth 11 -dashes broken -showpoints invalid -showlabel 2} {
+        lappend result [catch {::app::cursor configure $p $a -name Changed $key $value}]
+    }
+    lappend result [catch {::app::prefs set -cursorColor invalidColour}] \
+            [catch {::app::cursor add $p -x 1 -color invalidColour}] [::app::record stop] \
+            [expr {$before eq [::app::cursor info $p $a]}] [::app::cursor add $p -x 2]
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1 1 1 {} 1 cursor2}
+
+test cursorProperties-1.3 {inspector uses public commands and preserves cursor identity across plot renames} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set a [::app::cursor add $p -x 1]
+} -body {
+    ::app::record start
+    ::app::session properties cursor $p $a
+    set result [list [::app::session propertytarget] [dict get [::app::session propertyinfo showpoints] choices]]
+    foreach {key value} {name Start position 1.5 waveform line1 mode nearest linewidth 3 showpoints false locked true} {
+        ::app::session editproperty $key
+        ::app::session commitproperty $value
+        update
+    }
+    lappend result [::app::propertyValue overrides] [::app::readOnly position] [::app::readOnly axis]
+    ::app::session resetproperties
+    update
+    lappend result [::app::propertyValue overrides] [::app::propertyValue position] [::app::propertyValue name] \
+            [::app::propertyValue locked] [::app::propertyValue mode] [::app::propertyValue waveform] \
+            [lmap cmd [::app::record stop] {lindex $cmd 1}]
+    ::app::plot rename $p Scope
+    lappend result [::app::session propertytarget]
+    ::app::cursor remove Scope $a
+    lappend result [::app::session propertytarget] [catch {::app::session properties cursor Scope $a}]
+} -cleanup ::app::cleanup -result {{cursor {Plot 1} cursor1} {false true inherit} {linewidth showpoints} 1 1 {} 1.5 Start true nearest line1 {configure move attach configure configure configure configure reset} {cursor Scope cursor1} {} 1}
+
+test cursorProperties-1.4 {both context menus reveal the same sheet without recording navigation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set a [::app::cursor add $p -x 2 -waveform $line]
+    set w [::app::plotWindow]
+    set g [$w subwidget graph]
+    set menu [[$w subwidget contextMenu] entrycget Cursors -menu]
+    ::app::panel show {Cursor measurements}
+    update
+} -body {
+    ::app::record start
+    ::testPopup $g <ButtonPress-3> -x [$g axis transform x 2] -y [$g axis transform [$g element cget $line -mapy] 2]
+    [$menu entrycget C1 -menu] invoke Properties...
+    update
+    set result [list [::app::session propertytarget]]
+    ::app::session properties plot $p
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+    lassign [$tree bbox x $a] x y
+    ::testPopup $tree <ButtonPress-3> -x [expr {$x + 15}] -y $y
+    $tree.popup invoke Properties...
+    update
+    lappend result [::app::session propertytarget] [::app::record stop]
+} -cleanup ::app::cleanup -result {{cursor {Plot 1} cursor1} {cursor {Plot 1} cursor1} {}}
+
+test cursorProperties-1.5 {sheet attachment, shared axes and per-field inheritance use the same commands} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    ::app::axis add $p -side top -name Sweep
+    set a [::app::cursor add $p -x 1 -waveform $line -showpoints false]
+    ::app::session properties cursor $p $a
+} -body {
+    ::app::record start
+    foreach {key value} {waveform free axis Sweep waveform -all showpoints inherit} {
+        ::app::session editproperty $key
+        ::app::session commitproperty $value
+        update
+    }
+    list [::app::propertyValue axis] [::app::propertyValue waveform] [::app::propertyValue showpoints] \
+            [::app::propertyValue overrides] [lmap cmd [::app::record stop] {lindex $cmd 1}]
+} -cleanup ::app::cleanup -result {Sweep -all true {} {detach configure attach configure}}
+
+test cursorProperties-1.6 {recorded overrides and resets replay against the receiving profile} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory cursorStyleReplay]
+    set path [file join $dir replay.tcl]
+    set p {Plot 1}
+} -body {
+    ::app::record start
+    set a [::app::cursor add $p -x 1 -color red -dashes dotted]
+    set b [::app::cursor add $p -x 2 -color green]
+    ::app::cursor configure $p $a -linewidth 3 -dashes inherit
+    ::app::cursor reset $p $b
+    ::app::record stop
+    ::app::record save $path
+    ::app::cleanup
+    ::app::setup
+    ::app::prefs set -cursorColor blue -cursorDashes dashdot
+    source -encoding utf-8 $path
+    list [::app::cursor configure $p $a -color] [::app::cursor configure $p $a -linewidth] \
+            [::app::cursor configure $p $a -dashes] [::app::cursor configure $p $b -color]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory $dir
+} -result {red 3 dashdot blue}
+
+test cursorProperties-1.7 {drag preview uses the same local dash pattern, dot size and guide colour} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -x 2 -waveform $line -color orange -dashes dashdot -pointsize 17]
+    update
+    set x [$g axis transform x 2]
+    set y [$g axis transform [$g element cget $line -mapy] 2]
+} -body {
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x [$g axis transform x 2.5] -y $y
+    update
+    set result [list [expr {[lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0] > 2.4}] \
+            [$g marker cget stsMeasure_cursor1_line0 -dashes] [$g marker cget stsMeasure_cursor1_tag0 -background] \
+            [font actual [$g marker cget stsMeasure_cursor1_point$line -font] -size]]
+    event generate $g <ButtonRelease-1> -x $x -y $y
+    ::app::cursor configure $p $a -locked true -dashes auto
+    lappend result [::app::cursor configure $p $a -dashes]
+} -cleanup ::app::cleanup -result {1 {5 3 1 3} orange 17 solid}
+
 test cursorPrefs-1.1 {creation defaults and explicit overrides survive replay under different preferences} \
         -constraints displayAvailable -setup {
     ::app::setup

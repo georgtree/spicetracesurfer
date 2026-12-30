@@ -91,6 +91,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ Current\fP \fIid\fP
 .br
+\fBCURSORMANAGEROBJ definition\fP \fIid\fP
+.br
 \fBCURSORMANAGEROBJ detach\fP \fIid\fP
 .br
 \fBCURSORMANAGEROBJ Differences\fP \fIa b compatible\fP
@@ -113,11 +115,15 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ removing\fP \fIwaves\fP
 .br
+\fBCURSORMANAGEROBJ reset\fP \fIid\fP
+.br
 \fBCURSORMANAGEROBJ scripts\fP \fI?runner?\fP
 .br
 \fBCURSORMANAGEROBJ snapshot\fP \fI?preview?\fP
 .br
 \fBCURSORMANAGEROBJ step\fP \fIid count\fP
+.br
+\fBCURSORMANAGEROBJ StyleOverrides\fP \fIoverrides optionsVar\fP
 .br
 \fBCURSORMANAGEROBJ summon\fP \fIid\fP
 .br
@@ -659,6 +665,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ CursorAction\fP \fIoperation ?args?\fP
 .br
+\fBPLOTWINDOWOBJ cursorAppearance\fP \fIitem\fP
+.br
 \fBPLOTWINDOWOBJ CursorMarker\fP \fItype name track axis yaxis coords ?args?\fP
 .br
 \fBPLOTWINDOWOBJ cursors\fP
@@ -1167,6 +1175,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ CurrentPropertyPath\fP
 .br
+\fBSESSIONOBJ CursorTableAction\fP \fIoperation ?args?\fP
+.br
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
 .br
 \fBSESSIONOBJ DeleteTab\fP \fImanager page force\fP
@@ -1286,6 +1296,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ preferenceSpec\fP
 .br
 \fBSESSIONOBJ preferenceUpdates\fP \fIfields preferences\fP
+.br
+\fBSESSIONOBJ PrepareCursorProperties\fP \fIobject values fields\fP
 .br
 \fBSESSIONOBJ PrepareProperties\fP \fIkind object member values\fP
 .br
@@ -2505,19 +2517,20 @@ containing spaces\&. Only graph labels use middle dots as separators\&.
 .PP
 .RS 4n
 .nf
-┌──────────┬─────────────────────────────────────────────────────┬───────────────────────────────────────────┐
-│ Target   │ Editable fields                                     │ Command used for edits                    │
-├──────────┼─────────────────────────────────────────────────────┼───────────────────────────────────────────┤
-│ Source   │ Name when renaming is enabled                       │ data rename                               │
-│ RAW plot │ None                                                │ Read-only metadata                        │
-│ Trace    │ Calculation name, axis and complex X representation │ trace rename, trace axis                  │
-│ Plot     │ Title, inheritance, legend, grid and label settings │ plot rename, plot inherit, plot configure │
-│ Plot     │ Crosshair mode, closest format and search options   │ view crosshairs                           │
-│ Track    │ Grid visibility and axes, local legend and sizing   │ track configure                           │
-│ Waveform │ Legend label, visibility, line and symbol style     │ waveform configure                        │
-│ Waveform │ Selection, shared X axis and track Y axis           │ waveform select, waveform axis            │
-│ Axis     │ Name, title, scale, limits, visibility and ticks    │ axis rename, axis configure               │
-└──────────┴─────────────────────────────────────────────────────┴───────────────────────────────────────────┘
+┌──────────┬───────────────────────────────────────────────────────┬──────────────────────────────────────────────┐
+│ Target   │ Editable fields                                       │ Command used for edits                       │
+├──────────┼───────────────────────────────────────────────────────┼──────────────────────────────────────────────┤
+│ Source   │ Name when renaming is enabled                         │ data rename                                  │
+│ RAW plot │ None                                                  │ Read-only metadata                           │
+│ Trace    │ Calculation name, axis and complex X representation   │ trace rename, trace axis                     │
+│ Plot     │ Title, inheritance, legend, grid and label settings   │ plot rename, plot inherit, plot configure    │
+│ Plot     │ Crosshair mode, closest format and search options     │ view crosshairs                              │
+│ Cursor   │ Position, attachment, name, mode, lock and appearance │ cursor move, cursor attach, cursor configure │
+│ Track    │ Grid visibility and axes, local legend and sizing     │ track configure                              │
+│ Waveform │ Legend label, visibility, line and symbol style       │ waveform configure                           │
+│ Waveform │ Selection, shared X axis and track Y axis             │ waveform select, waveform axis               │
+│ Axis     │ Name, title, scale, limits, visibility and ticks      │ axis rename, axis configure                  │
+└──────────┴───────────────────────────────────────────────────────┴──────────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -2606,7 +2619,8 @@ Keep validation and recording in the underlying commands\&.
 \fBResetting properties\fR
 .PP
 \fBReset to defaults\fP below the table discards any uncommitted edit and resets the inspected
-target\&. The button appears for plots, editable axes and waveforms on all three plot types\&.
+target\&. The button appears for plots, editable axes and waveforms on all three plot types
+and for Cartesian measurement cursors\&.
 The inspector stays on the same target even if the selection changes\&.
 .PP
 .RS 4n
@@ -2616,6 +2630,8 @@ The inspector stays on the same target even if the selection changes\&.
 ├──────────┼────────────────┼───────────────────────────────────────────────┼──────────────────────────────────────────┤
 │ Plot     │ plot reset     │ Session plot preferences and crosshair        │ Name, inheritance flag, axes and         │
 │          │                │ defaults                                      │ waveforms                                │
+│ Cursor   │ cursor reset   │ Inheritance of all visual settings            │ Position, attachment, name, mode and     │
+│          │                │                                               │ pairs                                    │
 │ Waveform │ waveform reset │ Label, pen, visibility and coordinate policy  │ Selection, vectors, axes and track       │
 │ Axis     │ axis reset     │ Title, tick appearance, direction, linear     │ Name, placement, kind and quantity key   │
 │          │                │ range                                         │                                          │
@@ -4611,18 +4627,21 @@ profile\&. The plot still owns the individual cursors, pairs and scripts\&.
 .PP
 .RS 4n
 .nf
-┌──────────────────┬─────────┬─────────────────────────────────────────────────────────────────────┐
-│ Preference       │ Default │ Effect                                                              │
-├──────────────────┼─────────┼─────────────────────────────────────────────────────────────────────┤
-│ cursorMode       │ linear  │ Interpolate or use nearest to snap new cursors to samples\&.          │
-│ cursorAutoPair   │ true    │ Create a directed pair when the cursor count reaches two\&.           │
-│ cursorShowLabels │ true    │ Show the name at the top of each guide\&.                             │
-│ cursorShowPoints │ true    │ Mark waveform readings with dots\&.                                   │
-│ cursorLineWidth  │ 1       │ Guide width in pixels, from 1 to 10\&.                                │
-│ cursorGrabRadius │ 5       │ Maximum horizontal distance to start dragging, from 0 to 30 pixels\&. │
-│ cursorDigits     │ 9       │ Significant digits for built-in table values, from 1 to 17\&.         │
-│ cursorFollowDrag │ true    │ Select the dragged cursor's plot in the visible table\&.              │
-└──────────────────┴─────────┴─────────────────────────────────────────────────────────────────────┘
+┌──────────────────┬─────────┬──────────────────────────────────────────────────────────────────────┐
+│ Preference       │ Default │ Effect                                                               │
+├──────────────────┼─────────┼──────────────────────────────────────────────────────────────────────┤
+│ cursorMode       │ linear  │ Interpolate or use nearest to snap new cursors to samples\&.           │
+│ cursorAutoPair   │ true    │ Create a directed pair when the cursor count reaches two\&.            │
+│ cursorShowLabels │ true    │ Show the name at the top of each guide\&.                              │
+│ cursorShowPoints │ true    │ Mark waveform readings with dots\&.                                    │
+│ cursorColor      │ auto    │ Guide and tag colour\&. Automatic colour follows the graph foreground\&. │
+│ cursorDashes     │ auto    │ Automatic pattern is solid when locked and dashed otherwise\&.         │
+│ cursorPointSize  │ 10      │ Font size of waveform dots in points, from 1 to 48\&.                  │
+│ cursorLineWidth  │ 1       │ Guide width in pixels, from 1 to 10\&.                                 │
+│ cursorGrabRadius │ 5       │ Maximum horizontal distance to start dragging, from 0 to 30 pixels\&.  │
+│ cursorDigits     │ 9       │ Significant digits for built-in table values, from 1 to 17\&.          │
+│ cursorFollowDrag │ true    │ Select the dragged cursor's plot in the visible table\&.               │
+└──────────────────┴─────────┴──────────────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -4630,7 +4649,8 @@ The first two settings apply when adding a cursor with the mouse or a command\&.
 They leave existing cursors and pairs unchanged\&. Use -mode and -autopair on
 cursor add to override them for one addition\&. Recordings include both effective
 options so replay uses the original sampling and pairing decisions\&. The other
-settings apply immediately across Cartesian plots\&. Table precision leaves script
+settings apply immediately across Cartesian plots, respecting local overrides\&.
+Table precision leaves script
 results, command queries and clipboard data unchanged\&.
 .PP
 .RS 4n
@@ -4640,6 +4660,60 @@ prefs set -cursorLineWidth 2 -cursorDigits 6
 set digits [prefs get -key cursorDigits]
 .fi
 .RE
+.PP
+\fBIndividual cursor properties\fR
+.PP
+Right-click a graph and choose \fBCursors → cursor name → Properties\&.\&.\&.\fP or
+right-click a cursor column in the measurement table and choose \fBProperties\&.\&.\&.\fP\&.
+Both open the Inspector for that plot and cursor ID\&. Renaming the cursor or plot
+keeps the sheet pinned\&. Removing the cursor clears the sheet\&.
+.PP
+Edit \fBRequested X\fP to move an unlocked cursor\&. This is the requested coordinate
+even when sampling snaps to a different X\&. \fBAttachment\fP accepts a waveform ID,
+free or -all\&. A single waveform supplies the X axis\&. Detach or select all
+waveforms to choose a shared X axis yourself\&. The remaining measurement controls
+change the name, visibility, lock and sampling mode\&.
+.PP
+.RS 4n
+.nf
+┌──────────────┬───────────────────┬────────────────────────────────────────────┐
+│ Local option │ Global preference │ Accepted values                            │
+├──────────────┼───────────────────┼────────────────────────────────────────────┤
+│ -color       │ cursorColor       │ Tk colour or auto for the graph foreground │
+│ -linewidth   │ cursorLineWidth   │ 1 to 10 pixels                             │
+│ -dashes      │ cursorDashes      │ auto, solid, dashed, dotted, dashdot       │
+│ -showlabel   │ cursorShowLabels  │ Boolean                                    │
+│ -showpoints  │ cursorShowPoints  │ Boolean                                    │
+│ -pointsize   │ cursorPointSize   │ 1 to 48 points for the dot font            │
+└──────────────┴───────────────────┴────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Omitted appearance options follow the current global preferences\&. The sheet marks
+these rows \fB(inherited)\fP\&. An explicit value pins that field even if it matches the
+current default\&. Select or type inherit to return one field to its global setting\&.
+An explicit auto selects the graph foreground or the lock-dependent pattern even
+if the global preference specifies a different colour or pattern\&. The guide and
+name tag share a colour\&. Dots retain their waveform colours\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+set id [cursor add $p -x 1\&.5e-9 -name Reference -color #e59037]
+session properties cursor $p $id
+cursor configure $p $id -linewidth 3 -dashes dotted -showpoints false
+set width [cursor configure $p $id -linewidth]
+set pinned [dict get [cursor info $p $id] overrides]
+cursor configure $p $id -linewidth inherit
+cursor reset $p $id
+.fi
+.RE
+.PP
+cursor configure reports effective values\&. The overrides dictionary in
+cursor info contains only explicit appearance settings\&. \fBReset to defaults\fP
+and cursor reset restore inheritance for all six fields\&. They preserve the
+measurement definition, pairs, rows and callbacks\&. Recordings replay the edits
+and resets, so inherited fields follow the receiving session's preferences\&.
 .PP
 \fBCursor overlays and gestures\fR
 .PP
@@ -6175,6 +6249,9 @@ Apply settings atomically and return the current definition\&.
 Current
 Resolve a cursor and follow any live remapping of its waveform\&.
 .TP
+definition
+Return the effective appearance and explicit overrides alongside the definition\&.
+.TP
 detach
 Retain the measured X when releasing an attached waveform\&.
 .TP
@@ -6208,6 +6285,9 @@ Delete only pairs touching the removed cursor\&.
 removing
 Detach before an element name can be reused\&.
 .TP
+reset
+Remove visual overrides while preserving measurement state and attachments\&.
+.TP
 scripts
 Resolve the optional script registry without allocating it during ordinary redraws\&.
 .TP
@@ -6216,6 +6296,9 @@ Sample each cursor once and compute every directed pair from the same readings\&
 .TP
 step
 Move by recorded samples, preserving duplicate X positions and branch identity\&.
+.TP
+StyleOverrides
+Extract and validate visual changes before committing any cursor edits\&.
 .TP
 summon
 Reveal a cursor at the centre of its current X viewport without changing the view\&.
@@ -6354,6 +6437,23 @@ Cursor ID\&.
 .RE
 .PP
 .RS -4n
+\fBdefinition\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Return the effective appearance and explicit overrides alongside the definition\&.
+.RS 4n
+\fBCURSORMANAGEROBJ definition\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
 \fBdetach\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -6451,9 +6551,6 @@ Existing or initial cursor\&.
 .TP
 options
 Parsed changes\&.
-.TP
-sample
-Exact acquisition index when stepping through duplicate X values\&.
 .RE
 .PP
 .RS -4n
@@ -6554,6 +6651,23 @@ Element names about to be removed\&.
 .RE
 .PP
 .RS -4n
+\fBreset\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Remove visual overrides while preserving measurement state and attachments\&.
+.RS 4n
+\fBCURSORMANAGEROBJ reset\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
 \fBscripts\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -6605,6 +6719,26 @@ Single-waveform cursor\&.
 .TP
 count
 Signed number of samples\&.
+.RE
+.PP
+.RS -4n
+\fBStyleOverrides\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Extract and validate visual changes before committing any cursor edits\&.
+.RS 4n
+\fBCURSORMANAGEROBJ StyleOverrides\fP \fIoverrides optionsVar\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+overrides
+Current explicit settings\&.
+.TP
+optionsVar
+Caller variable containing all changes\&.
 .RE
 .PP
 .RS -4n
@@ -11135,7 +11269,7 @@ pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded
 <<PlotWindowMeasurementsChanged>> invalidates measurement views\&. Its preview field contains a provisional reading during a drag or an empty dictionary after a committed edit, cancellation or structural refresh\&.
 .TP
 \(bu
-<<PlotWindowProperties>> requests graph inspection by default\&. A track or waveform field identifies the requested member by name\&. An axis field selects an RBC axis ID\&. The session resolves that ID to a name and track when editing\&.
+<<PlotWindowProperties>> requests graph inspection by default\&. A track, cursor or waveform field identifies the requested member by name or ID\&. An axis field selects an RBC axis ID\&. The session resolves that ID to a name and track when editing\&.
 .TP
 \(bu
 <<PlotWindowTraceAdded>> fires synchronously after successful insertion by addTrace or addWaveform\&. Additional keys are waveform, trace (Y), axis (X) and track (empty for polar and Smith plots)\&. The panel uses this event for focus and tab selection\&.
@@ -11346,6 +11480,9 @@ Build the waveform context menu and record the requirements for each action\&.
 .TP
 CursorAction
 Apply the same menu actions to an independent PlotWindow without a session\&.
+.TP
+cursorAppearance
+Resolve inherited and automatic settings for committed values and previews\&.
 .TP
 CursorMarker
 Update a native marker in place during a drag\&.
@@ -12867,6 +13004,23 @@ Cursor subcommand\&.
 .TP
 args
 Resolved local arguments\&.
+.RE
+.PP
+.RS -4n
+\fBcursorAppearance\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve inherited and automatic settings for committed values and previews\&.
+.RS 4n
+\fBPLOTWINDOWOBJ cursorAppearance\fP \fIitem\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Cursor definition or sampled reading\&.
 .RE
 .PP
 .RS -4n
@@ -17017,6 +17171,9 @@ Create the outer splitlayout, populate its panes and connect the panel callbacks
 CurrentPropertyPath
 Return an empty list for deleted objects, including reused widget paths\&.
 .TP
+CursorTableAction
+Route a column menu request through the same public command as the plot menu\&.
+.TP
 DataContextMenu
 Post the menu for the source, RAW plot or trace under the pointer\&.
 .TP
@@ -17174,7 +17331,7 @@ PlotAction
 Translate a plot gesture before the widget changes state\&.
 .TP
 PlotProperties
-Inspect the graph, track, axis or waveform identified by its menu\&.
+Inspect the graph, track, axis, cursor or waveform identified by its menu\&.
 .TP
 PlotTrace
 Translate a drop or menu choice using the live graph address\&.
@@ -17196,6 +17353,9 @@ Read the shared definition used to build and validate the preferences dialog\&.
 .TP
 preferenceUpdates
 Group changed values by target widget and deduplicate actions in specification order\&.
+.TP
+PrepareCursorProperties
+Present effective values and identify explicit appearance overrides\&.
 .TP
 PrepareProperties
 Project live info onto the fields supported by this particular target\&.
@@ -18240,6 +18400,26 @@ Return an empty list for deleted objects, including reused widget paths\&.
 .RE
 .PP
 .RS -4n
+\fBCursorTableAction\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Route a column menu request through the same public command as the plot menu\&.
+.RS 4n
+\fBSESSIONOBJ CursorTableAction\fP \fIoperation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Properties request or cursor operation\&.
+.TP
+args
+Plot title and operation arguments\&.
+.RE
+.PP
+.RS -4n
 \fBDataContextMenu\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -19251,7 +19431,7 @@ The rename dialog handles validation errors itself and stays open for correction
 \fBPlotProperties\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Inspect the graph, track, axis or waveform identified by its menu\&.
+Inspect the graph, track, axis, cursor or waveform identified by its menu\&.
 .RS 4n
 \fBSESSIONOBJ PlotProperties\fP \fIdata\fP
 .br
@@ -19432,6 +19612,29 @@ Dictionary of preference keys and values\&.
 A two-element list containing action names and a dictionary of widget option lists\&.
 .PP
 .RS -4n
+\fBPrepareCursorProperties\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Present effective values and identify explicit appearance overrides\&.
+.RS 4n
+\fBSESSIONOBJ PrepareCursorProperties\fP \fIobject values fields\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+object
+Owning PlotWindow\&.
+.TP
+values
+Cursor definition with resolved guide settings\&.
+.TP
+fields
+Sheet-local definitions\&.
+.RE
+.PP
+.RS -4n
 \fBPrepareProperties\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -19561,7 +19764,7 @@ object
 Model object or PlotWindow\&.
 .TP
 member
-Track name, waveform name, RBC axis ID or empty\&.
+Track name, waveform name, cursor ID, RBC axis ID or empty\&.
 .RE
 .PP
 .RS -4n
@@ -20109,7 +20312,7 @@ object
 Clicked model object or plot window\&.
 .TP
 member
-Optional track name, waveform name or RBC axis ID\&. Optional, default ""\&.
+Optional track name, waveform name, cursor ID or RBC axis ID\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -20569,7 +20772,7 @@ object
 Object resolved by the public command\&.
 .TP
 member
-Track name, waveform name, RBC axis ID or empty\&.
+Track name, waveform name, cursor ID, RBC axis ID or empty\&.
 .RE
 .PP
 .RS -4n

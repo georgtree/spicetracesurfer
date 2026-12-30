@@ -95,13 +95,15 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor -help\fP
 .br
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name?\fP
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 \fBcursor attach\fP \fIplot id waveform\fP
 .br
 \fBcursor callback\fP \fIadd plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list plot info|remove plot id edit plot ?id?\fP
 .br
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean?\fP
+\fBcursor configure\fP \fIplot id ?option?\fP
+.br
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 \fBcursor detach\fP \fIplot id\fP
 .br
@@ -118,6 +120,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBcursor remove\fP \fIplot id\fP
 .br
 \fBcursor rename\fP \fIplot id name\fP
+.br
+\fBcursor reset\fP \fIplot id\fP
 .br
 \fBcursor row\fP \fIadd plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list|refresh plot info|remove plot id edit plot ?id?\fP
 .br
@@ -1799,7 +1803,7 @@ Release the attachment while retaining the measured X\&.
 Hide markers without changing measurements\&.
 .TP
 \fIinfo\fP
-Read the definition, including the requested position and resolved axis\&.
+Read the definition, including position, resolved axis, effective appearance and explicit overrides\&.
 .TP
 \fIlist\fP
 List cursor IDs in creation order\&.
@@ -1815,6 +1819,9 @@ Remove one cursor and its incident pairs\&.
 .TP
 \fIrename\fP
 Change a display name without changing the cursor ID\&.
+.TP
+\fIreset\fP
+Restore inheritance for every visual option without moving or detaching the cursor\&.
 .TP
 \fIrow\fP
 Define a calculated measurement for cursor or pair columns\&.
@@ -1865,7 +1872,7 @@ An empty string\&.
 .PP
 Create a vertical cursor using explicit settings or the global creation defaults\&.
 .RS 4n
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name?\fP
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 .RE
 .PP
@@ -1884,6 +1891,15 @@ Automatically pair the first two cursors when adding the second\&.
 -axis axis
 Shared X axis, default x for unattached cursors\&.
 .TP
+-color colour
+Guide and label colour or auto for the graph foreground\&.
+.TP
+-dashes pattern
+Auto, solid, dashed, dotted or dashdot\&.
+.TP
+-linewidth pixels
+Guide width from 1 to 10 pixels\&.
+.TP
 -locked boolean
 Prevent movement\&.
 .TP
@@ -1892,6 +1908,15 @@ Linear or nearest\&.
 .TP
 -name name
 Display name\&.
+.TP
+-pointsize points
+Font size of the dots from 1 to 48 points\&.
+.TP
+-showlabel boolean
+Draw the name above each guide\&.
+.TP
+-showpoints boolean
+Draw dots at waveform readings\&.
 .TP
 -visible boolean
 Initially draw markers, default true\&.
@@ -1902,6 +1927,10 @@ Attach to one waveform\&.
 -x value
 Finite data coordinate\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+Each visual option accepts inherit to follow the global preference\&.
 .PP
 \fBReturn value\fR
 .PP
@@ -1977,7 +2006,9 @@ All (default) or one cursor ID\&.
 .PP
 Read all settings, query one switch or change settings together\&.
 .RS 4n
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean?\fP
+\fBcursor configure\fP \fIplot id ?option?\fP
+.br
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 .RE
 .PP
@@ -1989,7 +2020,48 @@ Plot title\&.
 .TP
 id
 Cursor ID\&.
+.TP
+-axis axis
+Shared X axis for a free or all-waveform cursor\&.
+.TP
+-color colour
+Guide and label colour or auto for the graph foreground\&.
+.TP
+-dashes pattern
+Auto, solid, dashed, dotted or dashdot\&.
+.TP
+-linewidth pixels
+Guide width from 1 to 10 pixels\&.
+.TP
+-locked boolean
+Prevent movement\&.
+.TP
+-mode mode
+Sampling policy, linear or nearest\&.
+.TP
+-name name
+Unique display name\&.
+.TP
+-pointsize points
+Font size of the dots from 1 to 48 points\&.
+.TP
+-showlabel boolean
+Draw the name above each guide\&.
+.TP
+-showpoints boolean
+Draw dots at waveform readings\&.
+.TP
+-visible boolean
+Show the cursor\&.
 .RE
+.PP
+\fBDescription\fR
+.PP
+Each visual option accepts inherit to follow the global preference\&.
+.PP
+\fBReturn value\fR
+.PP
+Effective settings or the requested option value\&.
 .PP
 .RS -4n
 \fBcursor detach\fR (::commandReference::public)
@@ -2035,7 +2107,7 @@ Cursor ID\&.
 \fBcursor info\fR (::commandReference::public)
 .RE
 .PP
-Read the definition, including the requested position and resolved axis\&.
+Read the definition, including position, resolved axis, effective appearance and explicit overrides\&.
 .RS 4n
 \fBcursor info\fP \fIplot id\fP
 .br
@@ -2152,6 +2224,26 @@ Cursor ID\&.
 .TP
 name
 New name\&.
+.RE
+.PP
+.RS -4n
+\fBcursor reset\fR (::commandReference::public)
+.RE
+.PP
+Restore inheritance for every visual option without moving or detaching the cursor\&.
+.RS 4n
+\fBcursor reset\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+id
+Cursor ID\&.
 .RE
 .PP
 .RS -4n
@@ -7314,7 +7406,7 @@ Read the pinned object's current public address without revealing the Inspector\
 Read or move the property sheet viewport\&.
 .TP
 \fIresetproperties\fP
-Discard any draft and reset the pinned plot, axis or supported waveform\&.
+Discard any draft and reset the pinned plot, cursor, axis or supported waveform\&.
 .TP
 \fIstate\fP
 Read or request the main window state without changing startup preferences\&.
@@ -7677,13 +7769,13 @@ Show an object in the fixed Properties page without changing the tree or wavefor
 .RS 4n
 .TP
 kind
-One of source, rawplot, trace, plot, track, waveform or axis\&.
+One of source, rawplot, trace, plot, track, waveform, cursor or axis\&.
 .TP
 target
 Source name, trace path or plot title\&.
 .TP
 member
-RAW plot, track, waveform or axis name\&.
+RAW plot, track, waveform, cursor ID or axis name\&.
 .TP
 -track track
 Track scope for a local Y axis name\&.
@@ -7920,7 +8012,7 @@ Scroll distance unit\&.
 \fBsession resetproperties\fR (::commandReference::public)
 .RE
 .PP
-Discard any draft and reset the pinned plot, axis or supported waveform\&.
+Discard any draft and reset the pinned plot, cursor, axis or supported waveform\&.
 .RS 4n
 \fBsession resetproperties\fP
 .br

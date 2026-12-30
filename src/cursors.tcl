@@ -393,6 +393,18 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         return {preamble {One Cartesian plot owns this collection of vertical cursors and ordered pairs.
             Cursor identities are independent of display names. Measurements use live axis mappings.}}
     }
+    self method styleMap {} {
+        # Map appearance switches to their shared preference names.
+        return {
+            color cursorColor linewidth cursorLineWidth dashes cursorDashes
+            showlabel cursorShowLabels showpoints cursorShowPoints pointsize cursorPointSize
+        }
+    }
+    self method validColor {value} {
+        # Check a guide colour before committing preferences or a local override.
+        #  value - Tk colour or auto for the graph foreground.
+        return [expr {($value eq {auto}) || (![catch {winfo rgb . $value}])}]
+    }
     variable Window Graph Sampler Cursors Pairs Serial PairSerial Hints Scripts
     constructor {window} {
         # Initialise an empty set for a Cartesian PlotWindow.
@@ -463,11 +475,66 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         my invalidate
     }
+    method StyleOverrides {overrides optionsVar} {
+        # Extract and validate visual changes before committing any cursor edits.
+        #  overrides - Current explicit settings.
+        #  optionsVar - Caller variable containing all changes.
+        upvar 1 $optionsVar options
+        dict for {key preference} [[self class] styleMap] {
+            if {![dict exists $options $key]} {
+                continue
+            }
+            set value [dict get $options $key]
+            dict unset options $key
+            if {$value eq {inherit}} {
+                dict unset overrides $key
+                continue
+            }
+            switch -- $key {
+                color {
+                    if {![[self class] validColor $value]} {
+                        error {Expected a Tk colour, auto or inherit}
+                    }
+                }
+                linewidth - pointsize {
+                    set limit [expr {$key eq {linewidth} ? 10 : 48}]
+                    if {(![string is integer -strict $value]) || ($value < 1) || ($value > $limit)} {
+                        error "Expected $key from 1 to $limit or inherit"
+                    }
+                }
+                dashes {
+                    if {$value ni {auto solid dashed dotted dashdot}} {
+                        error {Expected auto, solid, dashed, dotted, dashdot or inherit}
+                    }
+                }
+                showlabel - showpoints {
+                    if {![string is boolean -strict $value]} {
+                        error "Expected a boolean or inherit for $key"
+                    }
+                    set value [expr {$value ? {true} : {false}}]
+                }
+            }
+            dict set overrides $key $value
+        }
+        return $overrides
+    }
+    method definition {id} {
+        # Return the effective appearance and explicit overrides alongside the definition.
+        #  id - Cursor ID.
+        set item [my Current $id]
+        return [dict merge $item [$Window cursorAppearance $item]]
+    }
+    method reset {id} {
+        # Remove visual overrides while preserving measurement state and attachments.
+        #  id - Cursor ID.
+        my configure $id [dict create overrides {}]
+        return
+    }
     method Options {item options} {
         # Validate a complete proposed edit before committing any fields.
         #  item - Existing or initial cursor.
         #  options - Parsed changes.
-        #  sample - Exact acquisition index when stepping through duplicate X values.
+        dict set item overrides [my StyleOverrides [dict get $item overrides] options]
         if {[dict exists $options x]} {
             set x [dict get $options x]
             if {!(($x > -Inf) && ($x < Inf))} {
@@ -522,7 +589,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         while {"C$label" in $names} {
             incr label
         }
-        set defaults [dict create id $id name C$label waveform {} all false axis x mode linear locked false visible true]
+        set defaults [dict create id $id name C$label waveform {} all false axis x mode linear locked false visible true overrides {}]
         set autopair [dict getdef $options autopair true]
         set item [my Options $defaults [dict remove $options autopair]]
         set Serial $number
@@ -1206,6 +1273,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                         }
                     }
                 }
+                $menu add command -label Properties... -command [list {*}$Host properties $title $id]
                 $menu add command -label {Remove cursor} -command [list {*}$Host remove $title $id]
             } elseif {$id in [$manager pair list]} {
                 $menu add command -label {Reverse pair} -command [list {*}$Host pair reverse $title $id]

@@ -754,9 +754,9 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     }
     proc Inspect {session args} {
         # Show an object in the fixed Properties page without changing the tree or waveform selection.
-        #  kind - One of source, rawplot, trace, plot, track, waveform or axis.
+        #  kind - One of source, rawplot, trace, plot, track, waveform, cursor or axis.
         #  target - Source name, trace path or plot title.
-        #  member - RAW plot, track, waveform or axis name.
+        #  member - RAW plot, track, waveform, cursor ID or axis name.
         #  -track track - Track scope for a local Y axis name.
         #
         # `session properties track {Plot 1} track1` opens the track sheet.
@@ -765,14 +765,14 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         # Synopsis: kind target ?member? ?-track track?
         # Returns: An empty string.
         set opts [Parse {session properties} {Open the property editor} {
-            {kind -enum {source rawplot trace plot track waveform axis} -help {Object kind}}
+            {kind -enum {source rawplot trace plot track waveform axis cursor} -help {Object kind}}
             {target -help {Source name, trace path or plot title}}
-            {member -optional -help {RAW plot, track, waveform or axis name}}
+            {member -optional -help {RAW plot, track, waveform, cursor ID or axis name}}
             {-track= -help {Track scope for an axis}}
         } $args]
         dict with opts {}
-        if {($kind in {rawplot track waveform axis}) != [dict exists $opts member]} {
-            return -code error {Supply a member name only for rawplot, track, waveform and axis}
+        if {($kind in {rawplot track waveform axis cursor}) != [dict exists $opts member]} {
+            return -code error {Supply a member name only for rawplot, track, waveform, cursor and axis}
         }
         if {($kind ne {axis}) && [dict exists $opts track]} {
             return -code error {-track requires an axis target}
@@ -793,6 +793,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             plot -
             track -
             waveform -
+            cursor -
             axis {
                 set object [dict get [Graph $session [dict create plot $target]] window]
                 if {$kind eq {axis}} {
@@ -802,6 +803,9 @@ namespace eval ::spicetracesurfer::gui::commands::session {
                     if {$member ni [::spicetracesurfer::gui::commands::track::Order $object]} {
                         return -code error "Unknown track '$member'"
                     }
+                    set reference $member
+                } elseif {$kind eq {cursor}} {
+                    [$object cursors] configure $member {}
                     set reference $member
                 } elseif {$kind eq {waveform}} {
                     set reference $member
@@ -910,7 +914,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         return
     }
     proc ResetProperties {session args} {
-        # Discard any draft and reset the pinned plot, axis or supported waveform.
+        # Discard any draft and reset the pinned plot, cursor, axis or supported waveform.
         #
         # Returns: An empty string.
         Parse {session resetproperties} {Reset the inspected object's properties} {} $args
@@ -6115,6 +6119,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         list       List       query
         info       Info       query
         configure  Configure  configuration
+        reset      Reset      mutation
         rename     Rename     mutation
         move       Move       mutation
         hide       Hide       mutation
@@ -6152,6 +6157,12 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
             {-visible= -type boolean -help {Draw measurement markers}}
             {-locked= -type boolean -help {Prevent movement}}
             {-name= -help {Unique display name}}
+            {-color= -help {Guide colour, auto or inherit}}
+            {-linewidth= -help {Guide width in pixels, 1 to 10 or inherit}}
+            {-dashes= -help {auto, solid, dashed, dotted, dashdot or inherit}}
+            {-showlabel= -help {Show guide label, boolean or inherit}}
+            {-showpoints= -help {Mark waveform readings, boolean or inherit}}
+            {-pointsize= -help {Point font size in points, 1 to 48 or inherit}}
         }
     }
     proc Add {session args} {
@@ -6166,8 +6177,19 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -visible boolean - Initially draw markers, default true.
         #  -locked boolean - Prevent movement.
         #  -name name - Display name.
+        #  -color colour - Guide and label colour or auto for the graph foreground.
+        #  -linewidth pixels - Guide width from 1 to 10 pixels.
+        #  -dashes pattern - auto, solid, dashed, dotted or dashdot.
+        #  -showlabel boolean - Draw the name above each guide.
+        #  -showpoints boolean - Draw dots at waveform readings.
+        #  -pointsize points - Font size of the dots from 1 to 48 points.
+        #
+        # Each visual option accepts inherit to follow the global preference.
+        #
         # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean?
         #           ?-visible boolean? ?-locked boolean? ?-name name?
+        #           ?-color colour? ?-linewidth pixels? ?-dashes pattern?
+        #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
         # Returns: Stable plot-local cursor ID.
         set opts [CreationOptions $session $args]
         return [[Manager $session $opts] add [dict remove $opts plot]]
@@ -6199,32 +6221,62 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         return [[Manager $session $opts] ids]
     }
     proc Info {session args} {
-        # Read the definition, including the requested position and resolved axis.
+        # Read the definition, including position, resolved axis, effective appearance and explicit overrides.
         #  plot - Plot title.
         #  id - Cursor ID.
         set opts [Parse {cursor info} {Read a cursor definition} [Address] $args]
-        return [[Manager $session $opts] configure [dict get $opts id] {}]
+        return [[Manager $session $opts] definition [dict get $opts id]]
+    }
+    proc Reset {session args} {
+        # Restore inheritance for every visual option without moving or detaching the cursor.
+        #  plot - Cartesian plot title.
+        #  id - Cursor ID.
+        set opts [Parse {cursor reset} {Restore inherited cursor appearance} [Address] $args]
+        return [[Manager $session $opts] reset [dict get $opts id]]
     }
     proc Configure {session args} {
         # Read all settings, query one switch or change settings together.
         #  plot - Plot title.
         #  id - Cursor ID.
+        #  -axis axis - Shared X axis for a free or all-waveform cursor.
+        #  -mode mode - Sampling policy, linear or nearest.
+        #  -name name - Unique display name.
+        #  -visible boolean - Show the cursor.
+        #  -locked boolean - Prevent movement.
+        #  -color colour - Guide and label colour or auto for the graph foreground.
+        #  -linewidth pixels - Guide width from 1 to 10 pixels.
+        #  -dashes pattern - auto, solid, dashed, dotted or dashdot.
+        #  -showlabel boolean - Draw the name above each guide.
+        #  -showpoints boolean - Draw dots at waveform readings.
+        #  -pointsize points - Font size of the dots from 1 to 48 points.
+        #
+        # Each visual option accepts inherit to follow the global preference.
+        #
+        # Synopsis: plot id ?option?
         # Synopsis: plot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean?
+        #           ?-color colour? ?-linewidth pixels? ?-dashes pattern?
+        #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
+        # Returns: Effective settings or the requested option value.
         set query [ConfigurationQuery {cursor configure} $args]
         set option {}
         if {[llength $query] == 2} {
             lassign $query args option
-            if {$option ni {-axis -mode -name -locked -visible}} {
+            if {$option ni [lmap spec [Settings] {string trimright [lindex $spec 0] =}]} {
                 error "Unknown cursor option '$option'"
             }
         }
         set opts [Parse {cursor configure} {Give one switch to query it or option/value pairs to edit} \
                           [concat [Address] [Settings]] $args]
-        set state [[Manager $session $opts] configure [dict get $opts id] [dict remove $opts plot id]]
+        set manager [Manager $session $opts]
+        set id [dict get $opts id]
+        if {[dict size $opts] > 2} {
+            $manager configure $id [dict remove $opts plot id]
+        }
+        set state [$manager definition $id]
         if {$option ne {}} {
             return [dict get $state [string range $option 1 end]]
         }
-        return [dict remove $state position waveform all id]
+        return [dict remove $state position waveform all id overrides]
     }
     proc Rename {session args} {
         # Change a display name without changing the cursor ID.
