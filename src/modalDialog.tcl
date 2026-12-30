@@ -506,6 +506,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         } on error {message options} {
             $Window.form.message configure -text $message
             if {$report} {
+                event generate $Window <<ValidationFailed>> -data $message
                 puts stderr $message
             }
             focus $Input

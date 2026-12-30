@@ -14,6 +14,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
             ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
             PendingAdd GraphState SelectedPage ToolbarIcons ToolbarAfter ClickSelect
+    variable History ActivityView FirstActivity PlotTitles
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
         #  pages - Ordered page triples from the session specification.
@@ -280,6 +281,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                              targets {plotsPanel -smithlegendrows}}
                 }
             }}
+            activity {Activity log} {
+                logLevel {label {Minimum recorded severity} type enum default info values {debug info notice warn error critical}
+                          actions {ConfigureActivity}}
+                logNotifyLevel {label {Minimum status bar severity} type enum default notice
+                                values {debug info notice warn error critical}}
+                logMaxEntries {label {Maximum entries} type integer default 5000 min 1 max 1000000 actions {ConfigureActivity}}
+                logAutoScroll {label {Follow new entries} type boolean default true actions {ConfigureActivity}}
+            }
         }
         variable PreferenceFields
         variable DefaultPreferences
@@ -424,6 +433,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         WindowReveal prepare $path false
         set FileDataSources {}
         set Preferences $DefaultPreferences
+        set History [ActivityHistory new [namespace code {my NotifyActivity}]]
         set warnings {}
         set PreferenceFile [SettingsStore path $options]
         set pending [my StartupPreferences warnings]
@@ -458,7 +468,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         wm protocol $WidgetsPaths(topWinPath) WM_DELETE_WINDOW [namespace code {my Close}]
         my ShowWindow
+        trace add execution ::tkcon::WriteError enter [namespace code {my ConsoleError}]
+        my Log notice session {SpiceTraceSurfer started}
+        my Log debug session "Tcl [info patchlevel], Tk [package provide Tk], logger [package provide logger]"
+        if {($PreferenceFile ne {}) && (![file exists $PreferenceFile])} {
+            my Log debug preferences {No saved preferences found}
+        }
+        my Log debug evaluation {Initialized evaluator}
         foreach warning $warnings {
+            my Log warn preferences $warning [dict create file $PreferenceFile]
             puts stderr "Preferences ($PreferenceFile): $warning"
         }
         set PreviousErrorHandler [interp bgerror {}]
@@ -466,6 +484,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     destructor {
         # Cancel deferred work, uninstall application aliases and release windows before evaluator resources.
+        if {[info commands ::tkcon::WriteError] ne {}} {
+            trace remove execution ::tkcon::WriteError enter [namespace code {my ConsoleError}]
+        }
+        if {[info exists ActivityView]} {
+            $ActivityView destroy
+            unset ActivityView
+        }
+        if {[info exists History]} {
+            my Log notice session {Closing SpiceTraceSurfer}
+            $History destroy
+        }
         my StopTraceScroll
         if {[info exists ToolbarAfter]} {
             after cancel $ToolbarAfter
@@ -709,6 +738,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method setTheme {} {
         # Apply the selected theme to the existing menus, tooltips and embedded console.
         set theme [my ActivateTheme]
+        $ActivityView configure $Preferences
         set book $WidgetsPaths(dataBook)
         foreach frame [linsert [$book tabs] 0 $book.body] {
             $frame configure -background [ttk::style lookup TFrame -background]
@@ -911,6 +941,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set view [::frame $book.body -background $bg -borderwidth 0 -highlightthickness 0]
         set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel -actioncommand [namespace code {my GuiAction data}]\
                                              {*}$options]
+        bind $WidgetsPaths(dataPanel) <<ValidationFailed>> [namespace code {my Log warn source %d}]
         set WidgetsPaths(properties) [PropertyEditor $view.properties]
         foreach {key label} {dataPanel Data properties Properties} {
             set page [::frame $book.$key -background $bg -borderwidth 0 -highlightthickness 0]
@@ -978,6 +1009,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set WidgetsPaths(plotsPanel) [PlotsPanel $topRightNodeFrame.plotsPanel\
                 -actioncommand [namespace code {my PlotAction}]\
                 -keepfocuscommand [namespace code {my ConsoleHasFocus}] {*}[dict getdef $options plotsPanel {}]]
+        bind $WidgetsPaths(plotsPanel) <<ValidationFailed>> [namespace code {my Log warn plot %d}]
         pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
         dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
         # Establish the editor's return slot before hiding it.
@@ -1002,12 +1034,135 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $manager minsize $editorNode 300 200
         set WidgetsPaths(editor) [ScriptEditor $editorFrame.editor [namespace code {my EditorAction}]]
         pack $WidgetsPaths(editor) -fill both -expand 1
+        bind $WidgetsPaths(editor) <<ScriptActivity>> [namespace code {my EditorActivity %d}]
         dict set ToggleablePanes editor [dict create name {Script editor} frame $editorFrame]
+        # Reserve a docking position below the console without mapping an extra window.
+        lassign [$manager split [$manager locate $bottomRightNodeFrame] -orient vertical] consoleNode logNode
+        set frame [$manager frame $logNode]
+        $manager header $logNode -title {Activity log} -closeaction hide
+        set ActivityView [ActivityLog new $frame.log $History [namespace code {my GuiAction log}]]
+        dict set ToggleablePanes activity [dict create name {Activity log} frame $frame]
+        set FirstActivity true
+        $manager hide $logNode
         $manager hide $editorNode
         # create menubar
         my CreateMenu
         pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayout)
         my CreateToolbar
+        # Keep the activity row anchored to the main window when the console floats or hides.
+        set WidgetsPaths(statusBar) [ttk::frame [string trimright $WidgetsPaths(topWinPath) .].statusBar]
+        $ActivityView statusBar $WidgetsPaths(statusBar)
+        pack $WidgetsPaths(statusBar) -side bottom -fill x -before $manager
+    }
+    ### Activity history and notifications
+    method Log {level category message {details {}}} {
+        # Record an outcome without changing the return value of its caller.
+        #  level - Logger severity.
+        #  category - Originating subsystem.
+        #  message - Short result summary.
+        #  details - Structured fields for inspection and export.
+        $History write $level $category $message $details
+    }
+    method NotifyActivity {entry} {
+        # Update the view once it exists.
+        #  entry - Accepted activity dictionary or empty on clear.
+        if {([info exists ActivityView]) && ([info exists WidgetsPaths(statusBar)])} {
+            $ActivityView notify $entry [dict get $Preferences logNotifyLevel]
+        }
+    }
+    method ConfigureActivity {} {
+        # Apply the live collection and display preferences.
+        $History configure [dict get $Preferences logLevel] [dict get $Preferences logMaxEntries]
+        $ActivityView configure $Preferences
+    }
+    method ShowActivity {manager id state} {
+        # Float once, then honour the user's last placement.
+        #  manager - Outer splitlayout.
+        #  id - Pane identifier or hidden frame.
+        #  state - Current placement.
+        if {$state eq {hidden}} {
+            if {$FirstActivity} {
+                $manager show $id -state floating -onclose hide
+                wm title $id {Activity log}
+                wm geometry $id 780x400
+                set FirstActivity false
+            } else {
+                $manager show $id
+            }
+        }
+        $ActivityView acknowledge
+    }
+    method Activity {operation args} {
+        # Dispatch non-recorded activity operations.
+        #  operation - Public history or view command.
+        #  args - Parsed options.
+        switch -- $operation {
+            entries -
+            clear {
+                return [$History $operation {*}$args]
+            }
+            show {
+                my CheckFocusRequest
+                set previous $Executing
+                set Executing 1
+                try {
+                    ::spicetracesurfer::gui::commands::panel [self] show {Activity log}
+                    if {$Recording} {
+                        my RememberLayout panel
+                    }
+                } finally {
+                    set Executing $previous
+                }
+                set frame [dict get $ToggleablePanes activity frame]
+                set top [winfo toplevel $frame]
+                if {[wm state $top] in {withdrawn iconic}} {
+                    wm deiconify $top
+                }
+                raise $top
+                focus $frame.log.entries
+                return
+            }
+            default {
+                return [$ActivityView $operation {*}$args]
+            }
+        }
+    }
+    method SaveActivity {opts} {
+        # Write the filtered view, using the file dialog's overwrite confirmation when interactive.
+        #  opts - Parsed file and force switches.
+        set flags {WRONLY CREAT}
+        if {[dict exists $opts file]} {
+            set path [dict get $opts file]
+            lappend flags [expr {[dict exists $opts force] ? {TRUNC} : {EXCL}}]
+        } else {
+            set path [tk_getSaveFile -parent [winfo toplevel [dict get $ToggleablePanes activity frame]]\
+                              -defaultextension .log -initialfile activity.log]
+            if {$path eq {}} {
+                return
+            }
+            lappend flags TRUNC
+        }
+        set text [$ActivityView format]
+        set channel [open $path $flags]
+        try {
+            fconfigure $channel -encoding utf-8 -translation lf
+            if {$text ne {}} {
+                puts $channel $text
+            }
+        } finally {
+            close $channel
+        }
+        return $path
+    }
+    method ConsoleError {command operation} {
+        # Observe only rendered errors. Caught script failures and ordinary stderr never reach WriteError.
+        #  command - TkCon error command with widget, message and stack.
+        #  operation - Execution trace phase.
+        lassign $command name widget message stack
+        # Host errors were recorded with their original return options by ReportError.
+        if {[llength $command] == 5} {
+            my Log error evaluation $message [dict create errorInfo $stack]
+        }
     }
     method RevealConsole {} {
         # Restore a hidden console in its previous docking state after TkCon displays an error.
@@ -1062,11 +1217,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             focus -force $previous
         }
     }
-    method ReportError {message options} {
+    method ReportError {message options {category session} {level error}} {
         # Display one diagnostic with the original stack available through TkCon's error link.
         #  message - User-facing description.
         #  options - Tcl return options from catch, try or the background exception handler.
-        ::tkcon::EmbeddedError $message [dict getdef $options -errorinfo {}]
+        #  category - Originating subsystem.
+        #  level - Warnings for rejected drafts, errors for failed operations.
+        set stack [dict getdef $options -errorinfo {}]
+        my Log $level $category $message [dict create errorCode [dict getdef $options -errorcode {}] errorInfo $stack]
+        ::tkcon::EmbeddedError $message $stack
     }
     method BackgroundError {message options} {
         # Handle uncaught binding and asynchronous errors for the lifetime of this session.
@@ -1086,7 +1245,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         try {
             return [my Execute $group $operation {*}$args]
         } on error {message options} {
-            my ReportError $message $options
+            set categories {data source trace trace prefs preferences editor editor record record
+                            plot plot axis plot waveform plot track plot view plot}
+            set category [dict getdef $categories $group session]
+            if {$operation eq {evaluate}} {
+                set category evaluation
+            } elseif {$operation in {export exportdialog exportaccept}} {
+                set category export
+            }
+            my ReportError $message $options $category
             return
         }
     }
@@ -1183,7 +1350,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 dict set values $key $value
             }
         }
-        return [SettingsStore write $file $values]
+        set result [SettingsStore write $file $values]
+        my Log notice preferences "Saved preferences to $file" [dict create file $file]
+        return $result
     }
     method LoadPreferences {file} {
         # Resolve missing values against factory defaults and validate the entire update before applying it.
@@ -1195,6 +1364,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             lappend options -$key [dict getdef $values $key [Session preferenceDefault $field]]
         }
         set result [my Execute prefs set {*}$options]
+        my Log notice preferences "Loaded preferences from $file" [dict create file $file]
         set window [my OpenPreferencesWindow]
         if {$window ne {}} {
             ::spicetracesurfer::gui::commands::Call $window LoadDraft $result
@@ -1264,7 +1434,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             my Execute prefs $action {*}$arguments
         } on error {message options} {
-            my ReportError $message $options
+            my ReportError $message $options preferences
         }
     }
     method OpenPreferencesWindow {} {
@@ -1283,6 +1453,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     -applycommand [namespace code {my Execute prefs set}]\
                     -storagecommand [namespace code {my PreferenceFileAction}] -globalenabled [expr {$PreferenceFile ne {}}]]
         }
+        bind $WidgetsPaths(preferences) <<ValidationFailed>> [namespace code {my Log warn preferences %d}]
         $WidgetsPaths(preferences) show [my preferences]
     }
     method resetPreferences {} {
@@ -1821,7 +1992,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {!$report} {
                 return -options $options $message
             }
-            my ReportError $message $options
+            my ReportError $message $options preferences warn
             return false
         }
         return true
@@ -2207,6 +2378,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             dict set spec representation [dict create values {real imag mag ph} enabled $enabled initial $operation]
         }
         set w [ModalDialog $panel.changeAxis -spec $spec -applycommand [namespace code $callback]]
+        bind $w <<ValidationFailed>> [namespace code {my Log warn trace %d}]
         $w show
     }
     method AddWithX {window track traces targets selected {operation {}}} {
@@ -2381,6 +2553,56 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  path - Absolute normalized path.
         return [NameGenerator fileKey $path]
     }
+    method SourceSummary {source verb started} {
+        # Count metadata without materialising lazy vectors.
+        #  source - Loaded file source.
+        #  verb - Completed operation.
+        #  started - Start time in milliseconds.
+        set plots [$source getRawPlots]
+        set traces [dict size [$source getTraces]]
+        dict for {key plot} $plots {
+            incr traces [dict size [$plot getTraces]]
+        }
+        set name [$source configure -name]
+        set elapsed [expr {[clock milliseconds] - $started}]
+        set message [format {%s "%s" — %d plots, %d traces (%d ms)} $verb $name [dict size $plots] $traces $elapsed]
+        my Log notice source $message [dict create source $name file [$source configure -filepath]\
+                plots [dict size $plots] traces $traces durationMs $elapsed]
+    }
+    method AxisOverrides {} {
+        # Inspect only rows with manual axes, without reading any samples.
+        set overrides {}
+        foreach trace [$WidgetsPaths(dataPanel) treeview tag has axisOverride] {
+            dict set overrides $trace [$trace configure -axisstatus]
+        }
+        return $overrides
+    }
+    method CheckAxes {before} {
+        # Report lost or incompatible manual axes as one consequence of a file change.
+        #  before - Trace identities and statuses before replacement or removal.
+        set affected {}
+        dict for {trace status} $before {
+            if {![info object isa object $trace]} {
+                continue
+            }
+            if {[$trace configure -axisoverride] eq {}} {
+                dict set affected [$trace path] default
+            } elseif {($status eq {valid}) && ([$trace configure -axisstatus] ne {valid})} {
+                dict set affected [$trace path] [$trace configure -axisstatus]
+            }
+        }
+        if {[dict size $affected]} {
+            my Log warn trace "Manual axes lost or incompatible for [dict size $affected] traces" [dict create axes $affected]
+        }
+    }
+    method WaveformCount {} {
+        # Count plotted copies, including stale results removed by a source change.
+        set count 0
+        foreach window [$WidgetsPaths(plotsPanel) plotWindows] {
+            incr count [llength [$window graph element names]]
+        }
+        return $count
+    }
     method OpenFileSource {path fileType {dialect {}}} {
         # Open a file once per session and select its row, restoring a hidden data panel if necessary.
         #  path - File selected by the user.
@@ -2395,6 +2617,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[dict exists $FileDataSources $key]} {
             set source [dict get $FileDataSources $key]
         } else {
+            set started [clock milliseconds]
+            my Log debug source "Opening $path"
             set options [list]
             if {$fileType eq {raw}} {
                 if {$dialect eq {}} {
@@ -2419,6 +2643,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 return -options $options $message
             }
             dict set FileDataSources $key $source
+            my SourceSummary $source Loaded $started
         }
         set frame [dict get $ToggleablePanes dataPanel frame]
         if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
@@ -2467,15 +2692,28 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set panel $WidgetsPaths(plotsPanel)
         set bindings [$panel sourceWaveforms $source]
         set inherited [my InheritedCoordinates $source]
+        set started [clock milliseconds]
+        set count [my WaveformCount]
+        set overrides [my AxisOverrides]
         $source reload
         $WidgetsPaths(dataPanel) refreshDataSource $source
         my RefreshCalculations $bindings $inherited
+        my SourceSummary $source Reloaded $started
+        my CheckAxes $overrides
+        set lost [expr {$count - [my WaveformCount]}]
+        if {$lost > 0} {
+            my Log warn source "Reloading [$source configure -name] removed $lost waveforms"\
+                    [dict create source [$source configure -name] removed $lost]
+        }
     }
     method RemoveFileSource {source} {
         # Close a session-owned file and reconnect surviving traces to their fallback axes.
         #  source - DataSource resolved from the current tree.
         set key [my FileSourceKey $source]
-        $Evaluator detach [$source configure -name]
+        set name [$source configure -name]
+        set count [my WaveformCount]
+        set overrides [my AxisOverrides]
+        $Evaluator detach $name
         foreach trace [dict getdef $DragState traces {}] {
             if {[$trace configure -source] eq $source} {
                 my TraceDrag cancel
@@ -2489,6 +2727,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         dict unset FileDataSources $key
         $source destroy
         my RefreshCalculations $bindings $inherited
+        set removed [expr {$count - [my WaveformCount]}]
+        my Log notice source "Removed $name and $removed associated waveforms" [dict create source $name removed $removed]
+        my CheckAxes $overrides
     }
     method RefreshProjectionNames {} {
         # Update generated names and any plotted copies following an input rename.
@@ -2548,6 +2789,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 $WidgetsPaths(dataPanel) refreshDataSource $CalculationDataSource
             }
             my QueueProperties
+            set title [lindex [my PropertyPath plot $window {}] 0]
+            set count [llength $waveforms]
+            set created [expr {[dict size [$CalculationDataSource getTraces]] - [dict size $before]}]
+            if {$created > 0} {
+                my Log debug trace "Created $created projections"
+            }
+            set target $title
+            if {$track ne {}} {
+                append target ", $track"
+            }
+            my Log info plot "Added $count waveforms from [llength $traces] traces to $target"\
+                    [dict create plot $title track $track traces [llength $traces] waveforms $count]
             return $waveforms
         } on error {message options} {
             if {[llength $waveforms]} {
@@ -2653,6 +2906,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $WidgetsPaths(dataPanel) addDataSource $CalculationDataSource
         set EvalNamespace [$Evaluator evaluate {namespace current}]
         interp alias {} ${EvalNamespace}::session {} ::app::session
+        interp alias {} ${EvalNamespace}::log {} ::app::log
         # Adapt only the session's script commands. The model continues to return Trace objects.
         foreach command {derive publish} {
             interp alias {} ${EvalNamespace}::$command {} [namespace current]::my PublishResult $command
@@ -2669,6 +2923,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return
         }
         $WidgetsPaths(dataPanel) addTrace $trace
+        set name [$trace configure -name]
+        set verb [dict get {derive Derived publish Published} $operation]
+        set size [$trace configure -length]
+        my Log info trace "$verb $name — $size [$trace configure -numtype] samples"\
+                [dict create trace $name length $size type [$trace configure -numtype]]
         my QueueProperties
         return [$trace configure -name]
     }
@@ -2779,6 +3038,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Apply editor options after the named fixed-width font has been updated.
         $WidgetsPaths(editor) style $Preferences
     }
+    method EditorActivity {data} {
+        # Collect completed edits, including saves requested while closing a tab.
+        #  data - Action and document path or scratch title.
+        lassign $data verb name
+        my Log info editor "$verb script $name" [dict create document $name]
+    }
     method EditorAction {operation args} {
         # Menus and keyboard shortcuts use the same validation as console input.
         #  operation - Editor command selected by the user.
@@ -2797,7 +3062,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  selection - If true, pass only the selection to the execution callback.
         #
         # Returns: The result of evaluating the requested range.
-        return [$WidgetsPaths(editor) run [namespace code {my EditorScript}] $target $selection]
+        set started [clock milliseconds]
+        set title [$WidgetsPaths(editor) perform current]
+        my Log debug evaluation "Evaluating $title in $target"
+        set result [$WidgetsPaths(editor) run [namespace code {my EditorScript}] $target $selection]
+        set duration [expr {[clock milliseconds] - $started}]
+        set subject [expr {$selection ? "selection in $title" : $title}]
+        my Log [expr {$selection ? {info} : {notice}}] evaluation "Evaluated $subject in $target ($duration ms)"\
+                [dict create script $title target $target selection $selection durationMs $duration]
+        return $result
     }
     method EditorScript {target script} {
         # Evaluate without changing the interactive console namespace.
@@ -2854,6 +3127,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set spec [dict create type choice title {Open RAW file} label [file tail $path] caption Dialect\
                           values {generic ltspice} initial generic remember true oktext Open]
         ModalDialog $w -spec $spec -applycommand [namespace code [list my OpenRawChoice $path]]
+        bind $w <<ValidationFailed>> [namespace code {my Log error source %d}]
         $w show
         return
     }
@@ -3280,6 +3554,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set Recorded {}
         set panel $WidgetsPaths(plotsPanel)
         set book [::spicetracesurfer::gui::commands::PlotLayout [self]]
+        set PlotTitles {}
         set Managers [dict create plot $book panel $WidgetsPaths(topLayout)]
         dict for {kind manager} $Managers {
             bind $manager <<SplitlayoutChanged>> +[namespace code [list my LayoutChanged $kind %d]]
@@ -3412,9 +3687,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 my Baseline
                 set Recorded {}
                 set Recording 1
+                my Log notice record {Started command recording}
             }
             stop {
                 set Recording 0
+                my Log notice record "Stopped recording — [llength $Recorded] commands" [dict create count [llength $Recorded]]
                 return $Recorded
             }
             clear {
@@ -3422,6 +3699,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     my Baseline
                 }
                 set Recorded {}
+                my Log info record {Cleared recording}
             }
             status {
                 return $Recording
@@ -3442,6 +3720,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 } finally {
                     close $channel
                 }
+                my Log notice record "Saved [llength $Recorded] commands to $path" [dict create file $path]
                 return $path
             }
         }
@@ -3498,6 +3777,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #
         # Returns: False when the session handled the request, true to run the default action.
         set action [dict get $data action]
+        if {($kind eq {panel}) && ($action eq {undock}) &&\
+                ([$manager frame [dict get $data id]] eq [dict get $ToggleablePanes activity frame])} {
+            my GuiAction panel undock {Activity log}
+            return false
+        }
         if {$action ni {lock unlock}} {
             return true
         }
@@ -3592,6 +3876,48 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Defer an added pane until GraphAdded supplies its graph type. Refresh the layout index after
         # processing the event so the next edit sees the new identities.
         my QueueProperties
+        if {($kind eq {panel}) && ([dict get $change operation] in {undock show})} {
+            # A tear-off gesture calls splitlayout's undock directly with its default close policy.
+            set frame [dict get $ToggleablePanes activity frame]
+            set manager $WidgetsPaths(topLayout)
+            if {([dict getdef $change frame {}] eq $frame) && ([$manager state $frame] eq {floating})} {
+                set token [$manager locate $frame -state floating]
+                if {[dict get [$manager floating $token] onclose] ne {hide}} {
+                    wm title $frame {Activity log}
+                    wm protocol $frame WM_DELETE_WINDOW [namespace code {my GuiAction panel hide {Activity log}}]
+                }
+            }
+        }
+        if {$kind eq {plot}} {
+            switch -- [dict get $change operation] {
+                addtab {
+                    my Log info session "Created tab [dict get $change title]"
+                }
+                tabtitle {
+                    my Log info session "Renamed tab [dict get $change oldtitle] to [dict get $change title]"
+                }
+                deletetab {
+                    my Log info session "Removed tab [dict get $change title]"
+                }
+                remove {
+                    foreach frame [dict get $change removed] {
+                        if {[dict exists $PlotTitles $frame]} {
+                            my Log info plot "Removed plot [dict get $PlotTitles $frame]"
+                        }
+                    }
+                }
+                panetitle {
+                    set old [dict get $change oldtitle]
+                    dict set PlotTitles [dict get $change frame] [dict get $change title]
+                    if {$old ne {}} {
+                        my Log info plot "Renamed plot $old to [dict get $change title]"
+                    }
+                }
+            }
+            foreach frame [dict getdef $change removed {}] {
+                dict unset PlotTitles $frame
+            }
+        }
         if {!$Recording || $Executing} {
             return
         }
@@ -3815,7 +4141,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             if {$method eq {renameAxis}} {
                 return -options $options $message
             }
-            my ReportError $message $options
+            my ReportError $message $options plot
             return
         }
     }
@@ -3850,9 +4176,38 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my ClearProperties
         }
     }
+    method ExportDialog {window command} {
+        # Observe the actual write only while the native export form is active.
+        #  window - PlotWindow owning the form.
+        #  command - Original graphtoolbar menu callback.
+        set graph [$window subwidget graph]
+        set callback [namespace code [list my ExportResult $window]]
+        trace add execution $graph leave $callback
+        try {
+            uplevel #0 $command
+        } finally {
+            if {[winfo exists $graph]} {
+                trace remove execution $graph leave $callback
+            }
+        }
+    }
+    method ExportResult {window command code result operation} {
+        # Ignore configuration, cancellation and failed writes.
+        #  window - PlotWindow owning the form.
+        #  command - Graph subcommand executed by the export form.
+        #  code - Tcl completion code.
+        #  result - Graph command result.
+        #  operation - Execution trace phase.
+        lassign $command graph format action file
+        if {($code == 0) && ($format in {svg pdf postscript}) && ($action eq {output}) && ($file ne {})} {
+            set title [$window configure -title]
+            my Log notice export "Exported $title to $file" [dict create plot $title file $file]
+        }
+    }
     method WatchGraph {w} {
         # Connect property requests, committed edits and graphtoolbar notifications to the session.
         #  w - PlotWindow widget to observe for the rest of its lifetime.
+        dict set PlotTitles [winfo parent $w] [$w configure -title]
         my WatchToolbarFocus [winfo parent $w]
         ::spicetracesurfer::gui::commands::Call $w SetClickSelect $ClickSelect
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
@@ -3868,6 +4223,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             bind $w <<PlotWindow$event>> +[namespace code {my QueueProperties}]
         }
         set toolbar [$w subwidget graphtoolbar]
+        set menu [$toolbar subwidget exportMenu]
+        foreach label {PostScript... SVG... PDF...} {
+            set command [$menu entrycget $label -command]
+            $menu entryconfigure $label -command [namespace code [list my ExportDialog $w $command]]
+        }
         foreach event {GraphtoolbarViewChanged GraphtoolbarLegendChanged GraphtoolbarCrosshairsChanged} {
             bind $toolbar <<$event>> +[namespace code {my QueueProperties}]
         }
@@ -3884,6 +4244,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # with the new graph type and remember its initial state.
         lassign $data leaf w
         my WatchGraph $w
+        set title [$w configure -title]
+        my Log info plot "Created [$w configure -type] plot $title" [dict create plot $title type [$w configure -type]]
         if {!$Recording || $Executing} {
             return
         }

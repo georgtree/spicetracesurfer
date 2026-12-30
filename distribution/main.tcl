@@ -22,6 +22,11 @@ namespace eval ::standalone {
         if {![llength [::app::plot list]]} {
             return -code error "No initial plot"
         }
+        ::app::log notice {Image activity probe}
+        set entry [lindex [::app::log entries -category user -limit 1] 0]
+        if {[dict get $entry message] ne {Image activity probe}} {
+            return -code error {Missing embedded activity logger}
+        }
         foreach path [list [info library] $::tk_library $::spicetracesurfer::packageDir] {
             if {![string match "$root/*" $path]} {
                 return -code error "Unexpected external library $path"

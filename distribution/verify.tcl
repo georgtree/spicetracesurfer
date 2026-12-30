@@ -16,6 +16,7 @@ foreach name {argparse rbc-tk9 tclmeasure tclsimrawreader tcl-csv TkTable} {
 }
 package require spicetracesurfer
 package require textutil::adjust
+package require logger 0.9.5
 foreach name {argparse rbc tclmeasure tclsimrawreader tclcsv} {
     set path [dict get $native $name]
     if {[lsearch -index 0 -exact [info loaded] $path] < 0} {

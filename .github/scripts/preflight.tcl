@@ -7,7 +7,7 @@ try {
     }
     package require Tk
     wm withdraw .
-    foreach package {Tktable tooltip splitlayout ttkmenu rbc::graphtoolbar} {
+    foreach package {logger Tktable tooltip splitlayout ttkmenu rbc::graphtoolbar} {
         puts "$package [package require $package]"
     }
     if {{postcontext} ni [info class methods ::rbc::graphtoolbar::graphtoolbar -all]} {

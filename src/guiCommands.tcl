@@ -1308,7 +1308,19 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         if {![dict size $opts]} {
             return -code error {Supply at least one preference}
         }
-        return [$session preferences {*}[Switches $opts]]
+        set before [$session preferences]
+        set result [$session preferences {*}[Switches $opts]]
+        set changes {}
+        dict for {key value} $result {
+            if {$value ne [dict get $before $key]} {
+                lappend changes $key
+            }
+        }
+        if {[llength $changes]} {
+            set level [expr {[llength $changes] == 1 ? {debug} : {info}}]
+            Call $session Log $level preferences "Applied [llength $changes] preferences" [dict create fields $changes]
+        }
+        return $result
     }
     proc Reset {session args} {
         # Restore the application defaults.
@@ -1318,6 +1330,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         # Returns: The complete dictionary of default preferences.
         Parse {prefs reset} {Restore the application defaults} {} $args
         $session resetPreferences
+        Call $session Log notice preferences {Restored default preferences}
         return [$session preferences]
     }
     proc Path {session args} {
@@ -2406,6 +2419,9 @@ namespace eval ::spicetracesurfer::gui::commands::data {
         } $args]
         set owner [Owner $session $opts]
         Call $session CommitSourceName $owner [dict get $opts name]
+        if {[dict get $opts source] ne [$owner configure -name]} {
+            Call $session Log info source "Renamed source [dict get $opts source] to [$owner configure -name]"
+        }
         return [$owner configure -name]
     }
     proc Reload {session args} {
@@ -2712,7 +2728,9 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
             {path -type list -help {Calculation source and result name}}
             {name -help {New unique trace name}}
         } $args]
-        return [Call $session RenameCalculation [ResolveTrace $session [dict get $opts path]] [dict get $opts name]]
+        set result [Call $session RenameCalculation [ResolveTrace $session [dict get $opts path]] [dict get $opts name]]
+        Call $session Log info trace "Renamed [dict get $opts path] to [dict get $opts name]"
+        return $result
     }
     proc Remove {session args} {
         # Delete a calculation trace, its vector and its plotted waveforms.
@@ -2731,6 +2749,7 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
             {path -type list -help {Calculation source and result name}}
         } $args]
         Call $session RemoveCalculation [ResolveTrace $session [dict get $opts path]]
+        Call $session Log info trace "Removed calculated trace [dict get $opts path]"
         return
     }
     proc EditAxis {session args} {
@@ -2775,7 +2794,9 @@ namespace eval ::spicetracesurfer::gui::commands::trace {
             set axis [ResolveTrace $session $axis]
         }
         Call $session ChangeAxis $trace $axis [dict getdef $opts representation {}]
-        return [TracePath [$trace configure -axis]]
+        set path [TracePath [$trace configure -axis]]
+        Call $session Log info trace "Changed axis of [dict get $opts path] to $path"
+        return $path
     }
 }
 
@@ -3090,8 +3111,10 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         # Synopsis: pane
         # Returns: An empty string.
         set opts [Parse [list $group show] {Restore a hidden pane} [Subject $group] $args]
-        lassign [Resolve $session $group $opts] manager id state
-        if {$state eq {hidden}} {
+        lassign [Resolve $session $group $opts] manager id state records title
+        if {($group eq {panel}) && ($title eq {Activity log})} {
+            Call $session ShowActivity $manager $id $state
+        } elseif {$state eq {hidden}} {
             $manager show $id
         }
         return
@@ -3110,7 +3133,11 @@ namespace eval ::spicetracesurfer::gui::commands::pane {
         }] $args]
         lassign [Resolve $session $group $opts] manager id state records title
         Docked $records $title
-        $manager undock $id {*}[Switches [dict remove $opts $group]]
+        set switches [Switches [dict remove $opts $group]]
+        if {($group eq {panel}) && ($title eq {Activity log})} {
+            lappend switches -onclose hide -title $title
+        }
+        $manager undock $id {*}$switches
         return
     }
     proc Dock {group session args} {
@@ -3719,7 +3746,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
             {-colormode= -help {PostScript color mode}}
         } $args]
         set w [dict get [Graph $session $opts] window]
+        set title [dict get $opts plot]
         dict unset opts plot
+        set started [clock milliseconds]
         set file [dict get $opts file]
         set format [string tolower [file extension $file]]
         set options [Switches [dict remove $opts file]]
@@ -3748,6 +3777,9 @@ namespace eval ::spicetracesurfer::gui::commands::plot {
                 return -code error {Expected .png, .ps, .eps, .svg or .pdf}
             }
         }
+        set duration [expr {[clock milliseconds] - $started}]
+        Call $session Log notice export "Exported $title to $file ($duration ms)"\
+                [dict create plot $title file $file durationMs $duration]
         return $file
     }
 }
@@ -3957,7 +3989,9 @@ namespace eval ::spicetracesurfer::gui::commands::track {
         if {($anchor ne {}) && ($anchor ni $order)} {
             return -code error "Unknown track '$anchor'"
         }
-        return [$w addTrack $anchor [dict get $opts side]]
+        set track [$w addTrack $anchor [dict get $opts side]]
+        Call $session Log info plot "Added $track to [dict get $opts plot]"
+        return $track
     }
     proc Remove {session args} {
         # Remove a track and its plotted waveforms.
@@ -3983,6 +4017,7 @@ namespace eval ::spicetracesurfer::gui::commands::track {
             return -code error {The last or a protected track cannot be removed}
         }
         $w removeTrack $track
+        Call $session Log info plot "Removed $track from [dict get $opts plot]"
         return
     }
 }
@@ -4137,7 +4172,11 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
             {-waveforms= -type list -help {Waveform names, defaults to the selection}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        return [Call $w MoveWaveformsToTrack [Waveforms $w $opts] [dict get $opts track]]
+        set names [Call $w MoveWaveformsToTrack [Waveforms $w $opts] [dict get $opts track]]
+        if {[llength $names]} {
+            Call $session Log info plot "Moved [llength $names] waveforms to [dict get $opts track] on [dict get $opts plot]"
+        }
+        return $names
     }
     proc DragStart {session args} {
         # Begin a move preview using the selection if it contains the grabbed waveform.
@@ -4508,7 +4547,11 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
             }
             dict set mapping $dimension $name
         }
-        return [Call $w ChangeWaveformsAxis $waveforms $mapping]
+        set names [Call $w ChangeWaveformsAxis $waveforms $mapping]
+        if {[llength $names]} {
+            Call $session Log info plot "Changed axes for [llength $names] waveforms on [dict get $opts plot]"
+        }
+        return $names
     }
     proc Remove {session args} {
         # Remove waveforms, defaulting to the current selection.
@@ -4525,7 +4568,11 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
             {-waveforms= -type list -help {List of waveform names}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        Call $w RemoveWaveforms [Waveforms $w $opts]
+        set names [Waveforms $w $opts]
+        Call $w RemoveWaveforms $names
+        if {[llength $names]} {
+            Call $session Log info plot "Removed [llength $names] waveforms from [dict get $opts plot]"
+        }
         return
     }
 }
@@ -4563,7 +4610,9 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         } $args]
         set w [dict get [Graph $session $opts] window]
         set id [Call $w CreateManualAxis [dict get $opts side] [dict get $opts track] $opts]
-        return [$w axisName $id]
+        set name [$w axisName $id]
+        Call $session Log info plot "Created axis $name on [dict get $opts plot]"
+        return $name
     }
     proc EditName {session args} {
         # Open the axis name editor. Acceptance uses the normal `axis rename` recording path.
@@ -4600,7 +4649,9 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         } $args]
         set w [dict get [Graph $session $opts] window]
         set id [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
-        return [$w renameAxis $id [dict get $opts name]]
+        set result [$w renameAxis $id [dict get $opts name]]
+        Call $session Log info plot "Renamed axis [dict get $opts axis] to [dict get $opts name]"
+        return $result
     }
     proc Remove {session args} {
         # Remove an unused manual or extra axis.
@@ -4618,7 +4669,9 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
             {-track= -default {} -help {Track scope}}
         } $args]
         set w [dict get [Graph $session $opts] window]
-        $w removeAxis [$w resolveAxis [dict get $opts axis] [dict get $opts track]]
+        set result [$w removeAxis [$w resolveAxis [dict get $opts axis] [dict get $opts track]]]
+        Call $session Log info plot "Removed axis [dict get $opts axis] from [dict get $opts plot]"
+        return $result
     }
     proc List {session args} {
         # List axis names or inspect one Axis properties submenu.
@@ -4714,7 +4767,12 @@ namespace eval ::spicetracesurfer::gui::commands::axis {
         }
         set w [dict get [Graph $session $opts] window]
         set id [$w resolveAxis [dict get $opts axis] [dict getdef $opts track {}]]
-        Call $w ConfigureAxis $id [dict remove $opts plot axis track]
+        set result [Call $w ConfigureAxis $id [dict remove $opts plot axis track]]
+        if {[dict exists $opts logscale]} {
+            set mode [expr {[dict get $opts logscale] ? {log} : {linear}}]
+            Call $session Log info plot "Set [dict get $opts axis] on [dict get $opts plot] to $mode scale"
+        }
+        return $result
     }
     proc Info {session args} {
         # Read axis properties.
@@ -5023,7 +5081,9 @@ namespace eval ::spicetracesurfer::gui::commands::view {
             {mode -enum {linear log toggle} -help {Scale mode}}
             {-track= -help {Track scope for axis names}}
         } $args]
-        return [Navigate $session scale $opts]
+        set result [Navigate $session scale $opts]
+        Call $session Log info plot "Changed scale of [dict get $opts axis] on [dict get $opts plot]" $result
+        return $result
     }
     proc Previous {session args} {
         # Undo the previous view change.
@@ -5852,5 +5912,124 @@ namespace eval ::spicetracesurfer::gui::commands::editor {
             {-selection -help {Run only selected text}}
         } $args]
         return [Call $session RunEditor [dict get $opts target] [dict exists $opts selection]]
+    }
+}
+
+namespace eval ::spicetracesurfer::gui::commands::log {
+    namespace path [namespace parent]
+    Register {
+        entries       Entries          query
+        status        Status           query
+        filter        Filter           interface
+        selection     Selection        interface
+        clear         Clear            control
+        acknowledge   Acknowledge      control
+        show          Show             interface
+        copy          Copy             interface
+        save          Save             control
+        debug         {Write debug}    control
+        info          {Write info}     control
+        notice        {Write notice}   control
+        warn          {Write warn}     control
+        error         {Write error}    control
+        critical      {Write critical} control
+    }
+    proc Filters {} {
+        # Common selection criteria for queries and the view.
+        return {
+            {-level= -enum {debug info notice warn warning error critical} -help {Minimum severity}}
+            {-category= -enum {all session source trace plot editor evaluation export preferences record user}
+                -help {Activity category}}
+        }
+    }
+    proc Normalize {opts} {
+        # Accept the long spelling of the warning level.
+        #  opts - Parsed criteria.
+        if {[dict getdef $opts level {}] eq {warning}} {
+            dict set opts level warn
+        }
+        return $opts
+    }
+    proc Entries {session args} {
+        # Return chronological history independently of the graphical filter.
+        #  -level level - Minimum severity.
+        #  -category category - Category or all.
+        #  -limit count - Last count matches.
+        #
+        # Synopsis: ?-level level? ?-category category? ?-limit count?
+        set opts [Parse {log entries} {List activity dictionaries} [linsert [Filters] end\
+                {-limit= -type integer -validate {$arg >= 0} -help {Maximum matches}}] $args]
+        return [Call $session Activity entries [Normalize $opts]]
+    }
+    proc Filter {session args} {
+        # Read or update the activity view.
+        #  -level level - Minimum severity.
+        #  -category category - Category or all.
+        #
+        # Synopsis: ?-level level? ?-category category?
+        set opts [Parse {log filter} {Read or change the activity filter} [Filters] $args]
+        return [Call $session Activity filter [Normalize $opts]]
+    }
+    proc Selection {session args} {
+        # Read selected entry IDs or select matching rows and reveal the last one.
+        #  ids - Optional list of entry identifiers. Pass an empty list to clear the selection.
+        #
+        # Synopsis: ?ids?
+        set opts [Parse {log selection} {Read or select activity entries by ID} {
+            {ids -optional -type list -help {Entry IDs returned by log entries}}
+        } $args]
+        return [Call $session Activity selection $opts]
+    }
+    proc Write {level session args} {
+        # Emit a user message without raising a Tcl error.
+        #  message - Text to log.
+        #  -details dictionary - Optional named fields.
+        #
+        # Synopsis: message ?-details dictionary?
+        set opts [Parse [list log $level] {Write a user activity} {
+            {message -help {Message text}}
+            {-details= -help {Metadata dictionary}}
+        } $args]
+        set details [dict getdef $opts details {}]
+        dict size $details
+        Call $session Log $level user [dict get $opts message] $details
+        return
+    }
+    proc Save {session args} {
+        # Save the filtered view as UTF-8 text.
+        #  file - Optional destination. Omit to open the chooser.
+        #  -force - Allow overwriting an explicitly named file.
+        #
+        # Synopsis: ?file? ?-force?
+        set opts [Parse {log save} {Save the filtered activity history} {
+            {file -optional -help {Output filename}}
+            {-force -help {Replace an existing file}}
+        } $args]
+        return [Call $session SaveActivity $opts]
+    }
+    proc Status {session args} {
+        # Return the status bar message and unacknowledged counts.
+        Parse {log status} {Return the status bar message and unacknowledged counts} {} $args
+        return [Call $session Activity status]
+    }
+    proc Clear {session args} {
+        # Clear the history and notifications.
+        Parse {log clear} {Clear the history and notifications} {} $args
+        return [Call $session Activity clear]
+    }
+    proc Acknowledge {session args} {
+        # Dismiss activity notifications.
+        Parse {log acknowledge} {Dismiss activity notifications} {} $args
+        return [Call $session Activity acknowledge]
+    }
+    proc Show {session args} {
+        # Reveal and focus the activity log.
+        Parse {log show} {Reveal and focus the activity log} {} $args
+        return [Call $session Activity show]
+    }
+    proc Copy {session args} {
+        # Copy selected entries or the filtered view.
+        Parse {log copy} {Copy selected entries or the filtered view} {} $args
+        return [Call $session Activity copy]
     }
 }

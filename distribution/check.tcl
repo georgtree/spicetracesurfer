@@ -9,6 +9,10 @@ proc checkStage {} {
     package require spicetracesurfer
     ::spicetracesurfer::launchGui -noconfig
     update idletasks
+    ::app::log notice {Staged activity probe}
+    if {[dict get [lindex [::app::log entries -category user -limit 1] 0] message] ne {Staged activity probe}} {
+        return -code error {Activity history unavailable in staged application}
+    }
     if {![llength [::app::plot list]]} {
         return -code error {Missing initial plot}
     }

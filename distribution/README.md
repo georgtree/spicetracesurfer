@@ -14,6 +14,16 @@ executable from this prefix. Users do not need a separate Tcl/Tk installation.
 RBC links Cairo statically on both platforms and winpthreads statically on
 Windows. The six extensions keep their own shared libraries in the ZIP.
 
+## Activity log
+
+The GUI requires Tcllib `logger` 0.9.5 or later and splitlayout with support for
+`show -state floating -onclose hide` and `undock -onclose hide`. The standalone
+build copies the Tcl scripts and package index from the pinned Tcllib
+`modules/log` directory into `lib/log`. No external Tcllib installation or
+writable log directory is needed. The image check requires the logger index,
+logger implementation and activity widget. The staged ZIP test also writes and
+reads a message through the public command interface.
+
 ## Script editor
 
 The source installation and standalone image include the Tcl lexer adapted from
@@ -240,7 +250,7 @@ confirming the previous builder has stopped.
 
 `verify.tcl` runs under the staged tclsh without a display. It checks all six
 native library files and indexes and loads the application model, including
-C argparse and its help dependency `textutil::adjust`. `check.tcl` runs under
+C argparse and its help dependency `textutil::adjust`, and checks `logger`. `check.tcl` runs under
 the staged wish, mounts a temporary ZIP and starts a session. It checks the
 initial plot and verifies the six native load paths point into the ZIP.
 `test-fetch.sh` exercises branch updates, tags, override precedence, failure
@@ -276,8 +286,8 @@ replacement under the same filename triggers a new download. Only the requested
 package directory is installed from each archive, so RBC's bundled argparse
 cannot shadow the selected native package.
 
-The shared Tcl/Tk test runtime includes TkTable, TclCSV, ttkmenu, tooltip and
-textutil built or copied from the manifest on a cache miss. Compiler, platform,
+The shared Tcl/Tk test runtime includes TkTable, TclCSV, ttkmenu, tooltip,
+Tcllib textutil and logger built or copied from the manifest on a cache miss. Compiler, platform,
 installation path, resolved revisions and setup scripts contribute to the key.
 The application is installed fresh for each run. The tests require a working Tk
 display and the integration coverage check. An old rolling dependency should

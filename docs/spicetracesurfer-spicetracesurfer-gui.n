@@ -15,6 +15,64 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBTracePathLabel\fP \fIpath\fP
 .br
+\fBActivityHistory create OBJNAME\fP \fInotify\fP
+.br
+\fBActivityHistory new\fP \fInotify\fP
+.br
+\fBACTIVITYHISTORYOBJ destroy\fP
+.br
+\fBACTIVITYHISTORYOBJ accepts\fP \fIminimum level\fP
+.br
+\fBACTIVITYHISTORYOBJ append\fP \fIlevel payload\fP
+.br
+\fBACTIVITYHISTORYOBJ clear\fP
+.br
+\fBACTIVITYHISTORYOBJ configure\fP \fIlevel limit\fP
+.br
+\fBACTIVITYHISTORYOBJ entries\fP \fI?options?\fP
+.br
+\fBACTIVITYHISTORYOBJ Trim\fP
+.br
+\fBACTIVITYHISTORYOBJ write\fP \fIlevel category message ?details?\fP
+.br
+\fBActivityLog create OBJNAME\fP \fIpath history host\fP
+.br
+\fBActivityLog new\fP \fIpath history host\fP
+.br
+\fBACTIVITYLOGOBJ destroy\fP
+.br
+\fBACTIVITYLOGOBJ acknowledge\fP
+.br
+\fBACTIVITYLOGOBJ ApplyFilter\fP
+.br
+\fBACTIVITYLOGOBJ configure\fP \fIprefs\fP
+.br
+\fBACTIVITYLOGOBJ copy\fP
+.br
+\fBACTIVITYLOGOBJ Details\fP
+.br
+\fBACTIVITYLOGOBJ Display\fP
+.br
+\fBACTIVITYLOGOBJ Expire\fP
+.br
+\fBACTIVITYLOGOBJ filter\fP \fIoptions\fP
+.br
+\fBACTIVITYLOGOBJ format\fP \fI?ids?\fP
+.br
+\fBACTIVITYLOGOBJ notify\fP \fIentry threshold\fP
+.br
+\fBACTIVITYLOGOBJ queue\fP
+.br
+\fBACTIVITYLOGOBJ Refresh\fP
+.br
+\fBACTIVITYLOGOBJ selection\fP \fI?options?\fP
+.br
+\fBACTIVITYLOGOBJ status\fP
+.br
+\fBACTIVITYLOGOBJ statusBar\fP \fIbar\fP
+.br
+\fBACTIVITYLOGOBJ Values\fP \fIentry\fP
+.br
 \fBColorsBlender create OBJNAME\fP
 .br
 \fBColorsBlender new\fP
@@ -863,6 +921,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ ActiveDialog\fP
 .br
+\fBSESSIONOBJ Activity\fP \fIoperation ?args?\fP
+.br
 \fBSESSIONOBJ AddConsoleContexts\fP \fImenu variableName\fP
 .br
 \fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records traces action\fP
@@ -875,6 +935,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ AxisChoices\fP \fItrace\fP
 .br
+\fBSESSIONOBJ AxisOverrides\fP
+.br
 \fBSESSIONOBJ BackgroundError\fP \fImessage options\fP
 .br
 \fBSESSIONOBJ Baseline\fP
@@ -886,6 +948,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ BuildTraceMenu\fP \fItrace\fP
 .br
 \fBSESSIONOBJ ChangeAxis\fP \fItrace axis ?operation?\fP
+.br
+\fBSESSIONOBJ CheckAxes\fP \fIbefore\fP
 .br
 \fBSESSIONOBJ CheckFocusRequest\fP
 .br
@@ -903,7 +967,11 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ CommitSourceName\fP \fIsource name\fP
 .br
+\fBSESSIONOBJ ConfigureActivity\fP
+.br
 \fBSESSIONOBJ ConsoleContext\fP \fItarget\fP
+.br
+\fBSESSIONOBJ ConsoleError\fP \fIcommand operation\fP
 .br
 \fBSESSIONOBJ ConsoleHasFocus\fP
 .br
@@ -935,6 +1003,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ EditorAction\fP \fIoperation ?args?\fP
 .br
+\fBSESSIONOBJ EditorActivity\fP \fIdata\fP
+.br
 \fBSESSIONOBJ EditorScript\fP \fItarget script\fP
 .br
 \fBSESSIONOBJ EditProperty\fP \fIfield\fP
@@ -944,6 +1014,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ Execute\fP \fIgroup operation ?args?\fP
 .br
 \fBSESSIONOBJ ExpandSubtree\fP
+.br
+\fBSESSIONOBJ ExportDialog\fP \fIwindow command\fP
+.br
+\fBSESSIONOBJ ExportResult\fP \fIwindow command code result operation\fP
 .br
 \fBSESSIONOBJ FilePathKey\fP \fIpath\fP
 .br
@@ -991,6 +1065,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ LoadPreferences\fP \fIfile\fP
 .br
+\fBSESSIONOBJ Log\fP \fIlevel category message ?details?\fP
+.br
 \fBSESSIONOBJ NameDraft\fP \fIopts ?submit?\fP
 .br
 \fBSESSIONOBJ NameEdit\fP
@@ -998,6 +1074,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ NavigateProperty\fP \fIfield action\fP
 .br
 \fBSESSIONOBJ NewTab\fP \fIbook\fP
+.br
+\fBSESSIONOBJ NotifyActivity\fP \fIentry\fP
 .br
 \fBSESSIONOBJ OpenFileDialog\fP \fIfiletype ?dialect?\fP
 .br
@@ -1087,7 +1165,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ RenameItem\fP \fIitem name\fP
 .br
-\fBSESSIONOBJ ReportError\fP \fImessage options\fP
+\fBSESSIONOBJ ReportError\fP \fImessage options ?category? ?level?\fP
 .br
 \fBSESSIONOBJ RequestFileAction\fP \fIoperation source\fP
 .br
@@ -1115,6 +1193,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ SampleWindow\fP \fIw emit\fP
 .br
+\fBSESSIONOBJ SaveActivity\fP \fIopts\fP
+.br
 \fBSESSIONOBJ SavePreferences\fP \fIfile\fP
 .br
 \fBSESSIONOBJ SaveRecording\fP
@@ -1135,6 +1215,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ SetWindowGeometry\fP
 .br
+\fBSESSIONOBJ ShowActivity\fP \fImanager id state\fP
+.br
 \fBSESSIONOBJ ShowInspectorPage\fP
 .br
 \fBSESSIONOBJ showPreferences\fP
@@ -1144,6 +1226,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ ShowWindow\fP
 .br
 \fBSESSIONOBJ sourceRenameEnabled\fP \fI?args?\fP
+.br
+\fBSESSIONOBJ SourceSummary\fP \fIsource verb started\fP
 .br
 \fBSESSIONOBJ StartupPreference\fP \fIkey value\fP
 .br
@@ -1184,6 +1268,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ WatchToolbarFocus\fP \fIframe\fP
 .br
 \fBSESSIONOBJ WaveformAxisChoices\fP \fIwindow waveform dimension\fP
+.br
+\fBSESSIONOBJ WaveformCount\fP
 .br
 \fBSESSIONOBJ WindowState\fP \fIwindow state\fP
 .br
@@ -1243,7 +1329,7 @@ here in guiClasses\&.tcl before either plot widget is loaded\&.
 All application ensembles, including editor, are registered in guiCommands\&.tcl\&.
 .SS "OWNERSHIP AND IDENTITY"
 .PP
-\fISession\fP coordinates the Inspector, Plots panel, Console and Script editor in the outer splitlayout\&.
+\fISession\fP coordinates the Inspector, Plots panel, Console, Script editor and Activity log in the outer splitlayout\&.
 \fIPlotsPanel\fP owns a second splitlayout for plot tabs and panes\&. Keep cross-panel decisions in the
 session\&. For example, \fIDataPanel\fP reports a context request and the session asks the plots panel
 for destinations when it builds the menu\&.
@@ -2521,6 +2607,172 @@ waveform info $p $e
 The inspector calls waveform configure through the session\&. The command resolves the plot
 and calls ConfigureWaveform\&. Only the successful command enters the recording\&. Automatic
 restyling and label refreshes add no commands and leave plot inheritance unchanged\&.
+.SS "ACTIVITY LOG"
+.PP
+Choose \fBView → Activity log\fP, click the message or counts at the bottom of the main window or run
+log show\&. The pane starts hidden and first opens in its own window\&. Use its dock button
+to place it below the console, or drag it to another edge of the main layout\&. Closing
+the pane keeps collecting messages\&. Reopening restores its last position during this session\&.
+The application status bar stays visible when the console is hidden or floating\&. TkCon's own
+context and cursor indicators follow the console and its -showstatusbar setting\&.
+Clicking the application status bar raises the log and acknowledges notifications\&. No message opens
+the log automatically\&. The console retains its usual error display and clickable stack\&.
+.PP
+The severity and category selectors filter the display\&. Select a row to inspect the complete
+message, metadata and any stack trace\&. \fBCopy\fP copies the selection or all matching entries
+if nothing is selected\&. \fBSave\fP writes all matching entries as UTF-8 text\&. \fBClear\fP discards
+the entire history, including rows excluded by the current filter, and resets the counters\&.
+The history lives in memory until the session closes\&. Review file paths and exception details
+before sharing an exported log\&.
+.PP
+.RS 4n
+.nf
+log show
+panel dock {Activity log}
+panel hide {Activity log}
+panel show {Activity log}
+panel undock {Activity log}
+log filter -level warn -category source
+log selection
+log copy
+log save sources\&.log
+log filter -level debug -category all
+log status
+log acknowledge
+.fi
+.RE
+.PP
+Use log entries for structured data\&. The query ignores the display filter and returns entries
+oldest first\&. -limit takes the last matching entries\&. Each dictionary contains a session-local
+id, a timestamp in milliseconds since the Unix epoch, level, category, message and
+a details dictionary\&. The viewer displays local time\&. log save refuses to overwrite an
+explicitly named file unless given -force\&. Omitting the filename opens the save dialog\&.
+Pass a list of matching IDs to log selection to select rows and reveal the last one\&.
+Use log selection {} to clear it and log selection to query it\&.
+.PP
+.RS 4n
+.nf
+log notice {Sweep completed} -details [dict create points 501 durationMs 83]
+log warn {Result contains gaps}
+foreach row [log entries -level warn -limit 10] {
+    puts [dict get $row message]
+}
+log entries -category user
+log save activity\&.log -force
+log clear
+.fi
+.RE
+.PP
+Both the application and evaluator expose log\&. User messages use category user\&.
+log error and log critical write messages without raising Tcl exceptions\&.
+log entries -level warning accepts the longer spelling of warn as does log filter\&.
+Use the canonical warn for preferences and writing messages\&.
+.PP
+\fBSeverity and notification policy\fR
+.PP
+Thresholds include the selected level and all higher levels\&. Choose the lowest severity
+that describes the outcome\&. The two higher Tcllib levels, alert and emergency, are reserved\&.
+.PP
+.RS 4n
+.nf
+┌──────────┬────────────────────────────────────────────────────────────────────────────────┬──────────────────────────┐
+│ Level    │ When to use it                                                                 │ Status bar lifetime when │
+│          │                                                                                │ enabled                  │
+├──────────┼────────────────────────────────────────────────────────────────────────────────┼──────────────────────────┤
+│ debug    │ Internal decisions, projection creation and diagnostic context                 │ 3 seconds                │
+│ info     │ Routine successful work such as adding a group of waveforms                    │ 3 seconds                │
+│ notice   │ Significant completion such as loading a source, running a script or exporting │ 5 seconds                │
+│          │ a plot                                                                         │                          │
+│ warn     │ A recoverable consequence or rejected edit, such as losing an axis during      │ 8 seconds                │
+│          │ reload                                                                         │                          │
+│ error    │ A requested operation failed and the application can continue                  │ Until acknowledged or    │
+│          │                                                                                │ superseded               │
+│ critical │ Continued operation or data integrity is at risk after recovery failed         │ Until acknowledged or    │
+│          │                                                                                │ superseded               │
+└──────────┴────────────────────────────────────────────────────────────────────────────────┴──────────────────────────┘
+.fi
+.RE
+.PP
+A lower severity cannot displace a more severe notification while it is visible\&.
+Warning and error counts include collected messages even when the message threshold is
+higher\&. Critical messages count as errors\&. Counts persist after temporary feedback expires\&.
+log acknowledge resets the counters and message without clearing history\&.
+.PP
+\fBPreferences → Activity log\fP uses the same fields as prefs set\&. Save preferences to
+retain them across launches\&. Entries filtered out during collection cannot be recovered\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────┬─────────┬──────────────────────────────────────────────────────────────┐
+│ Option          │ Default │ Effect                                                       │
+├─────────────────┼─────────┼──────────────────────────────────────────────────────────────┤
+│ -logLevel       │ info    │ Minimum severity retained by Tcllib logger                   │
+│ -logNotifyLevel │ notice  │ Minimum retained severity to display in the status bar       │
+│ -logMaxEntries  │ 5000    │ Retain the newest 1 to 1000000 entries, trimming immediately │
+│ -logAutoScroll  │ true    │ Follow newly displayed rows                                  │
+└─────────────────┴─────────┴──────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+.RS 4n
+.nf
+prefs set -logLevel info -logNotifyLevel info -logMaxEntries 2000 -logAutoScroll false
+prefs get -key logLevel
+prefs save
+.fi
+.RE
+.PP
+\fBLogging conventions for new features\fR
+.PP
+\fISession\fP owns one \fIActivityHistory\fP service backed by Tcllib logger 0\&.9\&.5 or later\&.
+The standalone image includes it\&. \fIActivityLog\fP in activityLog\&.tcl presents the history\&.
+Keep collection independent of Tk\&. Use the existing categories below when adding operations\&.
+.PP
+.RS 4n
+.nf
+┌─────────────┬─────────────────────────────────────────────────────────────────┐
+│ Category    │ Typical outcomes                                                │
+├─────────────┼─────────────────────────────────────────────────────────────────┤
+│ session     │ Startup, shutdown, tab lifecycle and background failures        │
+│ source      │ RAW and CSV open, reload, rename, removal and lost waveforms    │
+│ trace       │ Calculated results, publication, axis reassignment and fallback │
+│ plot        │ Plots, tracks, axes and waveform batches                        │
+│ evaluation  │ Completed scripts, selections and interactive Tcl exceptions    │
+│ editor      │ File open, save and deliberately discarded edits                │
+│ export      │ Completed output files and export failures                      │
+│ preferences │ Settings changes, persistence and invalid startup values        │
+│ record      │ Recorder start, stop, clear and written scripts                 │
+│ user        │ Messages explicitly submitted through the log ensemble          │
+└─────────────┴─────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+For each new feature, decide which result a user can act on\&. Emit it once at the shared
+implementation after a successful commit\&. Use a completion event if both the native gesture
+and command reach that event\&. Use my Log in Session or Call $session Log in a command
+handler\&. Preserve the original result, Tcl return options and recording behaviour\&.
+.PP
+.RS 4n
+.nf
+set details [dict create plot $title count [llength $names]]
+my Log info plot "Added [llength $names] waveforms to $title" $details
+.fi
+.RE
+.TP
+\(bu
+Aggregate a selection into one entry\&. Include names, counts, elapsed milliseconds or output paths where useful\&. Keep additional fields in details and avoid logging whole scripts, vector values, credentials or command arguments\&.
+.TP
+\(bu
+Report unexpected losses separately at warn level\&. A script may publish results before a later error\&. Keep those completed entries and omit the script success message\&.
+.TP
+\(bu
+Preserve intentional catch handling\&. Command errors propagate to their caller\&. Record errors when displayed by the GUI, interactive console or background handler\&. A command invoked directly by a Tcl script can handle or explicitly log its own error\&. Ordinary stderr output and stdout do not create entries\&.
+.TP
+\(bu
+Keep cancellation, draft typing, queries, selection, cursor movement, zoom, pan, scrolling, rearrangement and focus changes silent\&. Never feed automatic reporting back through the recorder or recursively log the log viewer's operations\&.
+.TP
+\(bu
+Add regression tests for the command and GUI path, an unsuccessful or cancelled operation, and the number of messages for a batch\&. Update this category table, command help and the relevant feature section together\&.
 .SS "SCRIPT EDITOR"
 .PP
 Choose \fBView → Script editor\fP or run panel show {Script editor}\&. The editor starts hidden\&.
@@ -4565,6 +4817,518 @@ path
 Source, optional RAW plot and local trace name as a Tcl list\&.
 .RE
 .SH CLASSES
+.PP
+.RS -4n
+\fBActivityHistory\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Bounded, chronological activity entries for one session\&. Tcllib logger
+.PP
+.RS 4n
+.nf
+        applies the collection threshold before invoking the in-memory destination\&.
+.fi
+.RE
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+accepts
+Compare two logger levels\&.
+.TP
+\fIappend\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Store an accepted message and notify the view\&.
+.TP
+clear
+Drop the history without reusing entry identifiers\&.
+.TP
+configure
+Apply preferences and evict old entries immediately\&.
+.TP
+entries
+Return matching entries oldest first, limiting to the most recent matches\&.
+.TP
+Trim
+Remove the oldest entries in insertion order\&.
+.TP
+write
+Submit a single logical outcome\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Create a private service without modifying the application's other loggers\&.
+.RS 4n
+\fBActivityHistory create OBJNAME\fP \fInotify\fP
+.br
+\fBActivityHistory new\fP \fInotify\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+notify
+Command prefix receiving the accepted entry, or an empty value after clearing\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Remove service procedures and registrations on session shutdown\&.
+.RS 4n
+\fBACTIVITYHISTORYOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBaccepts\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Compare two logger levels\&.
+.RS 4n
+\fBACTIVITYHISTORYOBJ accepts\fP \fIminimum level\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+minimum
+Inclusive threshold\&.
+.TP
+level
+Message severity\&.
+.RE
+.PP
+.RS -4n
+\fBappend\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Store an accepted message and notify the view\&.
+.RS 4n
+\fBACTIVITYHISTORYOBJ append\fP \fIlevel payload\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+level
+Effective service severity\&.
+.TP
+payload
+Category, text and metadata\&.
+.RE
+.PP
+.RS -4n
+\fBclear\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Drop the history without reusing entry identifiers\&.
+.RS 4n
+\fBACTIVITYHISTORYOBJ clear\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconfigure\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Apply preferences and evict old entries immediately\&.
+.RS 4n
+\fBACTIVITYHISTORYOBJ configure\fP \fIlevel limit\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+level
+Minimum severity\&.
+.TP
+limit
+Positive maximum entry count\&.
+.RE
+.PP
+.RS -4n
+\fBentries\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Return matching entries oldest first, limiting to the most recent matches\&.
+.RS 4n
+\fBACTIVITYHISTORYOBJ entries\fP \fI?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Optional level, category and limit filters\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBTrim\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Remove the oldest entries in insertion order\&.
+.RS 4n
+\fBACTIVITYHISTORYOBJ Trim\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBwrite\fR (::spicetracesurfer::gui::ActivityHistory)
+.RE
+.PP
+Submit a single logical outcome\&.
+.RS 4n
+\fBACTIVITYHISTORYOBJ write\fP \fIlevel category message ?details?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+level
+Tcllib severity\&.
+.TP
+category
+Originating application subsystem\&.
+.TP
+message
+Short user-facing description\&.
+.TP
+details
+Optional metadata dictionary\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBActivityLog\fR (::spicetracesurfer::gui)
+.RE
+.PP
+A filterable view of \fIActivityHistory\fP with a separate status bar notification\&.
+.PP
+.RS 4n
+.nf
+        Hiding the pane suspends row rendering while collection continues\&.
+.fi
+.RE
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+acknowledge
+Dismiss the current notification and reset both counters\&.
+.TP
+ApplyFilter
+Send both selectors through the public command\&.
+.TP
+configure
+Refresh the view after a preference change\&.
+.TP
+copy
+Copy selected rows, or the filtered history when nothing is selected\&.
+.TP
+Details
+Show the complete message, including multiline stack traces\&.
+.TP
+Display
+Keep counts visible even when a long message needs truncation\&.
+.TP
+Expire
+Remove temporary feedback without resetting counters\&.
+.TP
+filter
+Query or update the view without discarding collected entries\&.
+.TP
+\fIformat\fP [URL: https://www\&.tcl-lang\&.org/man/tcl9\&.0/TclCmd/index\&.html]
+Format visible history for copying or saving\&.
+.TP
+notify
+Count unseen issues independently of temporary messages\&.
+.TP
+queue
+Coalesce bursts and defer work for a hidden pane\&.
+.TP
+Refresh
+Append new rows, retiring entries evicted by the bounded history\&.
+.TP
+selection
+Select rows by stable entry ID or read the current selection\&.
+.TP
+status
+Return the same information exposed in the status bar\&.
+.TP
+statusBar
+Match the embedded console's recessed fields while keeping a fixed row in the main window\&.
+.TP
+Values
+Format the four display fields in local time\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Build the activity controls inside a splitlayout frame\&.
+.RS 4n
+\fBActivityLog create OBJNAME\fP \fIpath history host\fP
+.br
+\fBActivityLog new\fP \fIpath history host\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+Frame pathname\&.
+.TP
+history
+Session's activity collector\&.
+.TP
+host
+Prefix dispatching log operations through the session\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Cancel callbacks before the session destroys the widget hierarchy\&.
+.RS 4n
+\fBACTIVITYLOGOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBacknowledge\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Dismiss the current notification and reset both counters\&.
+.RS 4n
+\fBACTIVITYLOGOBJ acknowledge\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBApplyFilter\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Send both selectors through the public command\&.
+.RS 4n
+\fBACTIVITYLOGOBJ ApplyFilter\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBconfigure\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Refresh the view after a preference change\&.
+.RS 4n
+\fBACTIVITYLOGOBJ configure\fP \fIprefs\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+prefs
+Committed session preferences\&.
+.RE
+.PP
+.RS -4n
+\fBcopy\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Copy selected rows, or the filtered history when nothing is selected\&.
+.RS 4n
+\fBACTIVITYLOGOBJ copy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBDetails\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Show the complete message, including multiline stack traces\&.
+.RS 4n
+\fBACTIVITYLOGOBJ Details\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBDisplay\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Keep counts visible even when a long message needs truncation\&.
+.RS 4n
+\fBACTIVITYLOGOBJ Display\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBExpire\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Remove temporary feedback without resetting counters\&.
+.RS 4n
+\fBACTIVITYLOGOBJ Expire\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBfilter\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Query or update the view without discarding collected entries\&.
+.RS 4n
+\fBACTIVITYLOGOBJ filter\fP \fIoptions\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+New minimum severity and/or category\&.
+.RE
+.PP
+.RS -4n
+\fBformat\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Format visible history for copying or saving\&.
+.RS 4n
+\fBACTIVITYLOGOBJ format\fP \fI?ids?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+ids
+Optional selected entry identifiers\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBnotify\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Count unseen issues independently of temporary messages\&.
+.RS 4n
+\fBACTIVITYLOGOBJ notify\fP \fIentry threshold\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+entry
+New entry or empty on clear\&.
+.TP
+threshold
+Minimum severity for a status bar notification\&.
+.RE
+.PP
+.RS -4n
+\fBqueue\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Coalesce bursts and defer work for a hidden pane\&.
+.RS 4n
+\fBACTIVITYLOGOBJ queue\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBRefresh\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Append new rows, retiring entries evicted by the bounded history\&.
+.RS 4n
+\fBACTIVITYLOGOBJ Refresh\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBselection\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Select rows by stable entry ID or read the current selection\&.
+.RS 4n
+\fBACTIVITYLOGOBJ selection\fP \fI?options?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+options
+Optional ids list\&. An empty list clears selection\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBstatus\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Return the same information exposed in the status bar\&.
+.RS 4n
+\fBACTIVITYLOGOBJ status\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBstatusBar\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Match the embedded console's recessed fields while keeping a fixed row in the main window\&.
+.RS 4n
+\fBACTIVITYLOGOBJ statusBar\fP \fIbar\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+bar
+Session status frame, outside the movable pane hierarchy\&.
+.RE
+.PP
+.RS -4n
+\fBValues\fR (::spicetracesurfer::gui::ActivityLog)
+.RE
+.PP
+Format the four display fields in local time\&.
+.RS 4n
+\fBACTIVITYLOGOBJ Values\fP \fIentry\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+entry
+Activity dictionary\&.
+.RE
 .PP
 .RS -4n
 \fBColorsBlender\fR (::spicetracesurfer::gui)
@@ -13590,6 +14354,9 @@ Select the session theme and match the classic Tk toplevel to the frame backgrou
 ActiveDialog
 Resolve only the innermost application form belonging to this session\&.
 .TP
+Activity
+Dispatch non-recorded activity operations\&.
+.TP
 AddConsoleContexts
 Add the same context choices to the console menubar and right-click menus\&.
 .TP
@@ -13608,6 +14375,9 @@ Enumerate each compatible path once without reading vector samples\&.
 AxisChoices
 Map plain path keys to labels in tree order\&.
 .TP
+AxisOverrides
+Inspect only rows with manual axes, without reading any samples\&.
+.TP
 BackgroundError
 Handle uncaught binding and asynchronous errors for the lifetime of this session\&.
 .TP
@@ -13625,6 +14395,9 @@ Rebuild the destination menu from live docked, floating and hidden plots\&.
 .TP
 ChangeAxis
 Update direct plots and the inherited coordinate of generated samples\&.
+.TP
+CheckAxes
+Report lost or incompatible manual axes as one consequence of a file change\&.
 .TP
 CheckFocusRequest
 Avoid switching pages or moving focus away from an active grab\&.
@@ -13650,8 +14423,14 @@ Use the same editor submission as Return, propagating errors to the caller\&.
 CommitSourceName
 Validate the submitted name against live permissions and registered names\&.
 .TP
+ConfigureActivity
+Apply the live collection and display preferences\&.
+.TP
 ConsoleContext
 Select the TkCon namespace or inspect the active target\&.
+.TP
+ConsoleError
+Observe only rendered errors\&. Caught script failures and ordinary stderr never reach WriteError\&.
 .TP
 ConsoleHasFocus
 Check the current pane identity because docking can replace its leaf ID\&.
@@ -13698,6 +14477,9 @@ Check permission before revealing the tree and starting an inline edit\&.
 EditorAction
 Menus and keyboard shortcuts use the same validation as console input\&.
 .TP
+EditorActivity
+Collect completed edits, including saves requested while closing a tab\&.
+.TP
 EditorScript
 Evaluate without changing the interactive console namespace\&.
 .TP
@@ -13712,6 +14494,12 @@ Run the same public operation for a GUI callback, a console command or a replay 
 .TP
 ExpandSubtree
 Expand the focused branch and record its descendants in a single operation\&.
+.TP
+ExportDialog
+Observe the actual write only while the native export form is active\&.
+.TP
+ExportResult
+Ignore configuration, cancellation and failed writes\&.
 .TP
 FilePathKey
 Return the session lookup key for a normalized file path\&.
@@ -13782,6 +14570,9 @@ Translate a completed splitlayout edit using the previous layout index\&.
 LoadPreferences
 Resolve missing values against factory defaults and validate the entire update before applying it\&.
 .TP
+Log
+Record an outcome without changing the return value of its caller\&.
+.TP
 NameDraft
 Operate on the same live entry for draft changes and direct submissions\&.
 .TP
@@ -13793,6 +14584,9 @@ Validate before revealing the sheet and dispatching a row action\&.
 .TP
 NewTab
 Handle the plot notebook's add button through the tab ensemble\&.
+.TP
+NotifyActivity
+Update the view once it exists\&.
 .TP
 OpenFileDialog
 Prompt for a file and populate the data panel unless the chooser is cancelled\&.
@@ -13968,6 +14762,9 @@ Synchronize all plot windows at a command or recording boundary\&.
 SampleWindow
 Compare a plot's selection, visibility, track sizes, axis ranges and crosshair settings\&.
 .TP
+SaveActivity
+Write the filtered view, using the file dialog's overwrite confirmation when interactive\&.
+.TP
 SavePreferences
 Write committed changes only\&. Draft edits and local plot overrides stay out of the file\&.
 .TP
@@ -13998,6 +14795,9 @@ Submit one axis command from the inspector or dialog\&.
 SetWindowGeometry
 Set the normal and minimum sizes while the window is still withdrawn\&.
 .TP
+ShowActivity
+Float once, then honour the user's last placement\&.
+.TP
 ShowInspectorPage
 Switch tools without ever unmapping the viewport or rebuilding either tool\&.
 .TP
@@ -14012,6 +14812,9 @@ Process pending startup geometry and theme changes before showing the session wi
 .TP
 sourceRenameEnabled
 Query or change whether this session allows a source to be renamed from the tree\&.
+.TP
+SourceSummary
+Count metadata without materialising lazy vectors\&.
 .TP
 StartupPreference
 Validate an individual saved value against the same definition used by prefs set\&.
@@ -14072,6 +14875,9 @@ A pane frame becomes a toplevel when floated\&.
 .TP
 WaveformAxisChoices
 Resolve public axis names when the inspector opens the picker\&.
+.TP
+WaveformCount
+Count plotted copies, including stale results removed by a source change\&.
 .TP
 WindowState
 Query the window manager or request a state without caching asynchronous results\&.
@@ -14140,6 +14946,26 @@ Resolve only the innermost application form belonging to this session\&.
 \fBReturn value\fR
 .PP
 The current ModalDialog or empty for unrelated grabs and other windows\&.
+.PP
+.RS -4n
+\fBActivity\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Dispatch non-recorded activity operations\&.
+.RS 4n
+\fBSESSIONOBJ Activity\fP \fIoperation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Public history or view command\&.
+.TP
+args
+Parsed options\&.
+.RE
 .PP
 .RS -4n
 \fBAddConsoleContexts\fR (::spicetracesurfer::gui::Session)
@@ -14284,6 +15110,16 @@ Inspected trace\&.
 .RE
 .PP
 .RS -4n
+\fBAxisOverrides\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Inspect only rows with manual axes, without reading any samples\&.
+.RS 4n
+\fBSESSIONOBJ AxisOverrides\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBBackgroundError\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -14401,6 +15237,23 @@ Replacement X trace, or empty to restore the default\&.
 .TP
 operation
 Optional complex coordinate representation\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBCheckAxes\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Report lost or incompatible manual axes as one consequence of a file change\&.
+.RS 4n
+\fBSESSIONOBJ CheckAxes\fP \fIbefore\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+before
+Trace identities and statuses before replacement or removal\&.
 .RE
 .PP
 .RS -4n
@@ -14525,6 +15378,16 @@ Proposed literal source name\&.
 .RE
 .PP
 .RS -4n
+\fBConfigureActivity\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Apply the live collection and display preferences\&.
+.RS 4n
+\fBSESSIONOBJ ConfigureActivity\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBConsoleContext\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -14539,6 +15402,26 @@ Select the TkCon namespace or inspect the active target\&.
 .TP
 target
 App, evaluator or an empty string for a query\&.
+.RE
+.PP
+.RS -4n
+\fBConsoleError\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Observe only rendered errors\&. Caught script failures and ordinary stderr never reach WriteError\&.
+.RS 4n
+\fBSESSIONOBJ ConsoleError\fP \fIcommand operation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+command
+TkCon error command with widget, message and stack\&.
+.TP
+operation
+Execution trace phase\&.
 .RE
 .PP
 .RS -4n
@@ -14782,6 +15665,23 @@ Public command arguments\&.
 Reveal the console for a nonempty evaluation result without changing its active namespace\&.
 .PP
 .RS -4n
+\fBEditorActivity\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Collect completed edits, including saves requested while closing a tab\&.
+.RS 4n
+\fBSESSIONOBJ EditorActivity\fP \fIdata\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+data
+Action and document path or scratch title\&.
+.RE
+.PP
+.RS -4n
 \fBEditorScript\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -14881,6 +15781,55 @@ Expand the focused branch and record its descendants in a single operation\&.
 .RS 4n
 \fBSESSIONOBJ ExpandSubtree\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBExportDialog\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Observe the actual write only while the native export form is active\&.
+.RS 4n
+\fBSESSIONOBJ ExportDialog\fP \fIwindow command\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+PlotWindow owning the form\&.
+.TP
+command
+Original graphtoolbar menu callback\&.
+.RE
+.PP
+.RS -4n
+\fBExportResult\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Ignore configuration, cancellation and failed writes\&.
+.RS 4n
+\fBSESSIONOBJ ExportResult\fP \fIwindow command code result operation\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+PlotWindow owning the form\&.
+.TP
+command
+Graph subcommand executed by the export form\&.
+.TP
+code
+Tcl completion code\&.
+.TP
+result
+Graph command result\&.
+.TP
+operation
+Execution trace phase\&.
 .RE
 .PP
 .RS -4n
@@ -15310,6 +16259,32 @@ Resolved preferences filename\&.
 .RE
 .PP
 .RS -4n
+\fBLog\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Record an outcome without changing the return value of its caller\&.
+.RS 4n
+\fBSESSIONOBJ Log\fP \fIlevel category message ?details?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+level
+Logger severity\&.
+.TP
+category
+Originating subsystem\&.
+.TP
+message
+Short result summary\&.
+.TP
+details
+Structured fields for inspection and export\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
 \fBNameDraft\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -15387,6 +16362,23 @@ Plot splitlayout manager invoking the callback\&.
 \fBReturn value\fR
 .PP
 The selected page path required by the add button callback\&.
+.PP
+.RS -4n
+\fBNotifyActivity\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Update the view once it exists\&.
+.RS 4n
+\fBSESSIONOBJ NotifyActivity\fP \fIentry\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+entry
+Accepted activity dictionary or empty on clear\&.
+.RE
 .PP
 .RS -4n
 \fBOpenFileDialog\fR (::spicetracesurfer::gui::Session)
@@ -16306,7 +17298,7 @@ Literal text from the inline editor\&.
 .PP
 Display one diagnostic with the original stack available through TkCon's error link\&.
 .RS 4n
-\fBSESSIONOBJ ReportError\fP \fImessage options\fP
+\fBSESSIONOBJ ReportError\fP \fImessage options ?category? ?level?\fP
 .br
 .RE
 .PP
@@ -16318,6 +17310,12 @@ User-facing description\&.
 .TP
 options
 Tcl return options from catch, try or the background exception handler\&.
+.TP
+category
+Originating subsystem\&. Optional, default session\&.
+.TP
+level
+Warnings for rejected drafts, errors for failed operations\&. Optional, default error\&.
 .RE
 .PP
 .RS -4n
@@ -16561,6 +17559,23 @@ The first sample establishes a baseline\&. Repeated notifications with identical
 produce no additional commands\&.
 .PP
 .RS -4n
+\fBSaveActivity\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Write the filtered view, using the file dialog's overwrite confirmation when interactive\&.
+.RS 4n
+\fBSESSIONOBJ SaveActivity\fP \fIopts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+opts
+Parsed file and force switches\&.
+.RE
+.PP
+.RS -4n
 \fBSavePreferences\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -16715,6 +17730,29 @@ Set the normal and minimum sizes while the window is still withdrawn\&.
 .RE
 .PP
 .RS -4n
+\fBShowActivity\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Float once, then honour the user's last placement\&.
+.RS 4n
+\fBSESSIONOBJ ShowActivity\fP \fImanager id state\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Outer splitlayout\&.
+.TP
+id
+Pane identifier or hidden frame\&.
+.TP
+state
+Current placement\&.
+.RE
+.PP
+.RS -4n
 \fBShowInspectorPage\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -16792,6 +17830,29 @@ follow object identity, including when the source display name changes\&.
 \fBReturn value\fR
 .PP
 The effective boolean setting\&.
+.PP
+.RS -4n
+\fBSourceSummary\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Count metadata without materialising lazy vectors\&.
+.RS 4n
+\fBSESSIONOBJ SourceSummary\fP \fIsource verb started\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+source
+Loaded file source\&.
+.TP
+verb
+Completed operation\&.
+.TP
+started
+Start time in milliseconds\&.
+.RE
 .PP
 .RS -4n
 \fBStartupPreference\fR (::spicetracesurfer::gui::Session)
@@ -17143,6 +18204,16 @@ Waveform whose track determines the Y margins\&.
 .TP
 dimension
 Shared x or local y\&.
+.RE
+.PP
+.RS -4n
+\fBWaveformCount\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Count plotted copies, including stale results removed by a source change\&.
+.RS 4n
+\fBSESSIONOBJ WaveformCount\fP
+.br
 .RE
 .PP
 .RS -4n

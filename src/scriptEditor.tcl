@@ -342,6 +342,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 set Writing {}
             }
         }
+        event generate $Path <<ScriptActivity>> -data [list Saved $path]
         return $path
     }
     method ConfirmPage {page} {
@@ -356,6 +357,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 return [expr {[my Save $page [$doc perform filename]] ne {}}]
             }
             no {
+                event generate $Path <<ScriptActivity>> -data [list {Discarded changes in} [$Layout tabtitle $page]]
                 return 1
             }
             default {
@@ -525,6 +527,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 set existing [my FilePage $path]
                 if {$existing eq {}} {
                     my Add $path
+                    event generate $Path <<ScriptActivity>> -data [list Opened $path]
                 } else {
                     $Layout selecttab $existing
                 }

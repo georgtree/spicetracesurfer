@@ -191,6 +191,7 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         try {
             my CommitDraft $close
         } on error {message options} {
+            event generate $Subwidgets(window) <<ValidationFailed>> -data $message
             puts stderr "Invalid preferences: $message"
             return false
         }

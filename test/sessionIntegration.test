@@ -243,6 +243,150 @@ proc ::integration::scriptSetup {} {
     return [$ed subwidget text]
 }
 
+### Activity history and the shared pane
+test activity-1.1 {filtering, newest entries, threshold, bounded history and recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::prefs set -logMaxEntries 5 -logLevel info -logNotifyLevel notice
+    ::app::record start
+    ::app::log clear
+} -body {
+    ::app::log debug ignored
+    ::app::log info first
+    set result [list [llength [::app::log entries]] [dict get [::app::log status] message]]
+    ::app::log notice second
+    ::app::log warn third
+    ::app::log error fourth
+    ::app::log critical fifth -details {id 42}
+    ::app::log info sixth
+    set status [::app::log status]
+    set entries [::app::log entries -category user -level warning -limit 2]
+    lappend result [dict get $status warnings] [dict get $status errors] [dict get $status message]\
+            [dict get [lindex $entries end] details id] [dict get [lindex $entries 0] level]\
+            [dict get [lindex [::app::log entries] 0] message] [::app::log entries -limit 0]
+    ::app::log acknowledge
+    lappend result [dict get [::app::log status] errors] [::app::record stop]
+    ::app::prefs set -logMaxEntries 2
+    lappend result [llength [::app::log entries]] [catch {::app::prefs set -logMaxEntries 0}]
+} -cleanup ::app::cleanup -result {1 {} 1 2 fifth 42 error second {} 0 {} 2 1}
+
+test activity-1.2 {status bar opens a floating log, native close hides and docking persists} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set pane {Activity log}
+    set manager [::app::widget topLayout]
+    set bar [::app::widget statusBar]
+} -body {
+    set result [list [dict get [::app::panel info $pane] state]]
+    event generate $bar.activity <ButtonRelease-1>
+    update
+    set frame [$manager frame [lindex [$manager floating] 0]]
+    lappend result [dict get [::app::panel info $pane] state] [wm title $frame]
+    uplevel #0 [wm protocol $frame WM_DELETE_WINDOW]
+    lappend result [dict get [::app::panel info $pane] state]
+    ::app::log clear
+    ::app::log warn {Hidden message}
+    ::app::log show
+    update
+    lappend result [dict get [::app::log status] warnings] [llength [$frame.log.entries children {}]]
+    ::app::panel dock $pane
+    ::app::panel hide $pane
+    ::app::panel show $pane
+    lappend result [dict get [::app::panel info $pane] state]
+    ::app::panel undock $pane
+    lappend result [dict get [$manager floating [lindex [$manager floating] 0]] onclose]
+    set result
+} -cleanup ::app::cleanup -result {hidden floating {Activity log} hidden 0 1 docked hide}
+
+test activity-1.9 {main status bar stays at the bottom independently of TkCon and its own status line} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set bar [::app::widget statusBar]
+    set manager [::app::widget topLayout]
+    set originalStatus [::app::console configure -showstatusbar]
+    ::app::console configure -showstatusbar false
+    ::app::log clear
+} -body {
+    set result [list [winfo exists [::app::widget toolbar].activity]]
+    foreach operation {undock hide show dock} {
+        ::app::panel $operation Console
+        update
+        lappend result [expr {([winfo ismapped $bar]) && ([winfo width $bar] == [winfo width .app]) &&\
+                ([winfo y $bar] + [winfo height $bar] == [winfo height .app]) &&\
+                ([winfo y $manager] + [winfo height $manager] <= [winfo y $bar])}]
+    }
+    ::app::log warn [string repeat {Long warning } 100]
+    update
+    lappend result [string match {*Long warning*...} [$bar.activity cget -text]] [$bar.counts cget -text]
+    event generate $bar.counts <ButtonRelease-1>
+    update
+    lappend result [dict get [::app::panel info {Activity log}] state] [dict get [::app::log status] warnings]
+} -cleanup {
+    ::app::console configure -showstatusbar $originalStatus
+    ::app::cleanup
+} -result {0 1 1 1 1 1 {Warnings 1    Errors 0} floating 0}
+
+test activity-1.3 {filtered copy and UTF-8 export match the pane and do not overwrite by default} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set path [file join [makeDirectory activity] activity.log]
+    ::app::log clear
+} -body {
+    ::app::log info excluded
+    ::app::evaluate {log notice {ΔV [literal]} -details {samples 123}}
+    set id [dict get [lindex [::app::log entries -limit 1] 0] id]
+    ::app::log selection [list $id]
+    set selected [::app::log copy]
+    ::app::log selection {}
+    ::app::log filter -level notice -category user
+    set text [::app::log copy]
+    if {$selected ne $text} {
+        error {Copy did not restrict output to the selected entry}
+    }
+    ::app::log save $path
+    set channel [open $path r]
+    try {
+        fconfigure $channel -encoding utf-8
+        set written [read $channel]
+    } finally {
+        close $channel
+    }
+    list [expr {$written eq "$text\n"}] [expr {[string first {ΔV [literal]} $text] >= 0}]\
+            [expr {[string first excluded $text] < 0}] [catch {::app::log save $path}]\
+            [dict get [::app::log filter] category] [llength [::app::log entries -category user]]
+} -cleanup {
+    removeDirectory activity
+    ::app::cleanup
+} -result {1 1 1 1 user 2}
+
+test activity-1.4 {file, plot, calculation and editor outcomes are aggregated and cancellations stay silent} \
+        -constraints displayAvailable -setup {
+    ::integration::scriptSetup
+    ::app::log clear
+} -body {
+    ::app::openSample
+    ::app::waveform add {Plot 1} {sample.csv signal}
+    ::app::editor set {derive twice {2 * [trace sample.csv signal]}}
+    ::app::editor evaluate evaluator
+    ::app::data remove sample.csv
+    set rows [::app::log entries]
+    list [lmap row $rows {dict get $row category}] [dict get [lindex $rows 0] details traces]\
+            [dict get [lindex $rows 1] details waveforms] [dict get [lindex $rows end] details removed]
+} -cleanup ::app::cleanup -result {{source plot trace evaluation source} 2 1 1}
+
+test activity-1.5 {report one error per displayed exception without counting caught failures or stderr} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::log clear
+} -body {
+    catch {::app::data reload missing}
+    puts stderr {diagnostic}
+    ::app::console draft {error {test activity}}
+    ::app::console submit
+    set rows [::app::log entries -level error]
+    list [llength $rows] [dict get [lindex $rows 0] message] [dict exists [lindex $rows 0] details errorInfo]
+} -cleanup ::app::cleanup -result {1 {test activity} 1}
+
 test scriptEditor-1.1 {hidden right-hand pane, own menus and floating persistence} \
         -constraints displayAvailable -setup {
     set w [::integration::scriptSetup]
@@ -1146,8 +1290,8 @@ test errors-1.5 {invalid preferences keep the draft, grab and focus and show the
     update
     list [grab current .app] [expr {[focus] eq $field}] [$field get] \
             [::app::consoleCount {Invalid preferences:}] \
-            [dict get [::app::panel info Console] state]
-} -cleanup ::app::cleanup -result {.app.preferences 1 0 1 docked}
+            [dict get [::app::panel info Console] state] [dict get [::app::log status] warnings]
+} -cleanup ::app::cleanup -result {.app.preferences 1 0 1 docked 1}
 
 test errors-1.6 {modal validation keeps inline feedback, focus and the grab without recording a reveal} \
         -constraints displayAvailable -setup {
@@ -3648,7 +3792,7 @@ test prefsWindow-1.1 {closed queries stay lazy and page selection follows the li
     lappend result [::app::prefs page]
     ::app::prefs hide
     lappend result [::app::prefs visible] [grab current .app] [catch {::app::prefs draft}]
-} -cleanup ::app::cleanup -result {0 {general appearance editor data plots} 1 1 1 1 1 0 1 general plots 1 plots data 0 {} 1}
+} -cleanup ::app::cleanup -result {0 {general appearance editor data plots activity} 1 1 1 1 1 0 1 general plots 1 plots data 0 {} 1}
 
 test prefsWindow-1.2 {TkCon drafts survive raising, apply only differences and discard pending defaults} \
         -constraints displayAvailable -setup {
@@ -4141,7 +4285,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log filter} {log selection} {log show} {log copy}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
@@ -4464,7 +4608,7 @@ test commands-2.1 {panel placement, focus and locking preserve the original cont
     set frame [winfo parent [::app::widget plotsPanel]]
     lappend result [expr {[focus -lastfor .app] eq $frame}] \
             [expr {$original eq [list [::app::tree] [::app::graph] [::app::widget console]]}]
-} -cleanup ::app::cleanup -result {{Console Inspector {Plots panel} {Script editor}} horizontal Inspector Console vertical Console 1 1 1 hidden 1 floating 1 docked 1 1}
+} -cleanup ::app::cleanup -result {{{Activity log} Console Inspector {Plots panel} {Script editor}} horizontal Inspector Console vertical Console 1 1 1 hidden 1 floating 1 docked 1 1}
 
 test commands-2.2 {preference dialog reuse, atomic validation, global reset and local reset} \
         -constraints displayAvailable -setup {
@@ -6566,12 +6710,12 @@ test parity-8.1 {automate real vector forms with retry, reset, cancellation and 
     }
     after 0 [list ::app::plot exportcancel $p]
     ::app::plot exportdialog $p eps
-    lappend result [::app::record stop]
+    lappend result [llength [::app::log entries -category export]] [::app::record stop]
 } -cleanup {
     unset -nocomplain ::app::form
     removeDirectory forms
     ::app::cleanup
-} -result {{ps 1 badDimension 1 1} {} {svg 1 badDimension 1 1} {} {pdf 1 badDimension 1 1} {} {}}
+} -result {{ps 1 badDimension 1 1} {} {svg 1 badDimension 1 1} {} {pdf 1 badDimension 1 1} {} 3 {}}
 
 test consoleMenus-1.1 {embedded menus omit close, calculator, font and help on both surfaces} \
         -constraints displayAvailable -setup {
@@ -10006,6 +10150,73 @@ test trackMove-1.5 {old axes recycle and replay ignores current selection} \
     ::app::waveform remove $p -waveforms line1
     lappend result [::app::waveform draginfo $p]
 } -cleanup ::app::cleanup -result {{} track2 Voltage track2 Voltage {}}
+
+test activity-1.6 {successful reload reports aggregate losses and axis fallback} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set file [makeFile "time,x,y\n0,1,2\n3,4,5" changes.csv]
+    ::app::data open $file
+    ::app::waveform add {Plot 1} {changes.csv x}
+    ::app::trace axis {changes.csv y} {changes.csv x}
+    ::app::log clear
+} -body {
+    ::integration::rewrite $file "time,y\n0,2\n3,5"
+    ::app::data reload changes.csv
+    set result [list [llength [::app::log entries -level notice]]]
+    foreach row [::app::log entries -level warn] {
+        lappend result [dict get $row category]
+    }
+    lappend result [dict get [lindex [::app::log entries -category source -level warn] 0] details removed]
+} -cleanup ::app::cleanup -result {3 trace source 1}
+
+test activity-1.7 {plot changes, preference persistence and visible filtering use the same commands} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory logprefs]
+    set dest [file join $dir prefs.tcl]
+    set manager [::app::widget topLayout]
+} -body {
+    ::app::prefs set -logLevel debug -logMaxEntries 20 -logNotifyLevel warn -logAutoScroll false
+    ::app::prefs save $dest
+    ::app::prefs reset
+    ::app::prefs load $dest
+    ::app::record start
+    ::app::log clear
+    ::app::log show
+    update
+    set result [list [::app::record stop] [::app::prefs get -key logLevel] [::app::prefs get -key logAutoScroll]]
+    set frame [$manager frame [lindex [$manager floating] 0]]
+    ::app::log clear
+    set p [::app::plot add -type graph]
+    ::app::plot rename $p Renamed
+    ::app::plot remove Renamed
+    ::app::log debug {visible only at debug}
+    set controls $frame.log.controls
+    $controls.category set plot
+    event generate $controls.category <<ComboboxSelected>>
+    update
+    lappend result [dict get [::app::log filter] category] [llength [$frame.log.entries children {}]]\
+            [llength [::app::log entries -category user]]
+    ::app::log clear
+    lappend result [$frame.log.entries children {}]
+} -cleanup {
+    removeDirectory logprefs
+    ::app::cleanup
+} -result {{} debug false plot 3 1 {}}
+
+test activity-1.8 {script failures preserve completed results and report a single error} \
+        -constraints displayAvailable -setup {
+    ::integration::scriptSetup
+    ::app::editor set {derive keep {2 + 3}
+        error {evaluation failed}}
+    ::app::log clear
+} -body {
+    ::app::console draft {editor evaluate evaluator}
+    ::app::console submit
+    set rows [::app::log entries]
+    list [lmap row $rows {dict get $row level}] [dict get [lindex $rows 0] details trace]\
+            [dict get [lindex $rows 1] message]
+} -cleanup ::app::cleanup -result {{info error} keep {evaluation failed}}
 
 if {[testConstraint fullIntegration]} {
     ::integration::monitor remove

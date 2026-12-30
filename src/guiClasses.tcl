@@ -35,7 +35,7 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Ownership and identity
 
-        [Session] coordinates the Inspector, Plots panel, Console and Script editor in the outer splitlayout.
+        [Session] coordinates the Inspector, Plots panel, Console, Script editor and Activity log in the outer splitlayout.
         [PlotsPanel] owns a second splitlayout for plot tabs and panes. Keep cross-panel decisions in the
         session. For example, [DataPanel] reports a context request and the session asks the plots panel
         for destinations when it builds the menu.
@@ -1162,6 +1162,143 @@ namespace eval ::spicetracesurfer::gui {
         The inspector calls `waveform configure` through the session. The command resolves the plot
         and calls ConfigureWaveform. Only the successful command enters the recording. Automatic
         restyling and label refreshes add no commands and leave plot inheritance unchanged.
+
+        ### Activity log
+
+        Choose **View → Activity log**, click the message or counts at the bottom of the main window or run
+        `log show`. The pane starts hidden and first opens in its own window. Use its dock button
+        to place it below the console, or drag it to another edge of the main layout. Closing
+        the pane keeps collecting messages. Reopening restores its last position during this session.
+        The application status bar stays visible when the console is hidden or floating. TkCon's own
+        context and cursor indicators follow the console and its `-showstatusbar` setting.
+        Clicking the application status bar raises the log and acknowledges notifications. No message opens
+        the log automatically. The console retains its usual error display and clickable stack.
+
+        The severity and category selectors filter the display. Select a row to inspect the complete
+        message, metadata and any stack trace. **Copy** copies the selection or all matching entries
+        if nothing is selected. **Save** writes all matching entries as UTF-8 text. **Clear** discards
+        the entire history, including rows excluded by the current filter, and resets the counters.
+        The history lives in memory until the session closes. Review file paths and exception details
+        before sharing an exported log.
+
+        ```tcl
+        log show
+        panel dock {Activity log}
+        panel hide {Activity log}
+        panel show {Activity log}
+        panel undock {Activity log}
+        log filter -level warn -category source
+        log selection
+        log copy
+        log save sources.log
+        log filter -level debug -category all
+        log status
+        log acknowledge
+        ```
+
+        Use `log entries` for structured data. The query ignores the display filter and returns entries
+        oldest first. `-limit` takes the last matching entries. Each dictionary contains a session-local
+        `id`, a `timestamp` in milliseconds since the Unix epoch, `level`, `category`, `message` and
+        a `details` dictionary. The viewer displays local time. `log save` refuses to overwrite an
+        explicitly named file unless given `-force`. Omitting the filename opens the save dialog.
+        Pass a list of matching IDs to `log selection` to select rows and reveal the last one.
+        Use `log selection {}` to clear it and `log selection` to query it.
+
+        ```tcl
+        log notice {Sweep completed} -details [dict create points 501 durationMs 83]
+        log warn {Result contains gaps}
+        foreach row [log entries -level warn -limit 10] {
+            puts [dict get $row message]
+        }
+        log entries -category user
+        log save activity.log -force
+        log clear
+        ```
+
+        Both the application and evaluator expose `log`. User messages use category `user`.
+        `log error` and `log critical` write messages without raising Tcl exceptions.
+        `log entries -level warning` accepts the longer spelling of `warn` as does `log filter`.
+        Use the canonical `warn` for preferences and writing messages.
+
+        #### Severity and notification policy
+
+        Thresholds include the selected level and all higher levels. Choose the lowest severity
+        that describes the outcome. The two higher Tcllib levels, alert and emergency, are reserved.
+
+        | Level | When to use it | Status bar lifetime when enabled |
+        | --- | --- | --- |
+        | debug | Internal decisions, projection creation and diagnostic context | 3 seconds |
+        | info | Routine successful work such as adding a group of waveforms | 3 seconds |
+        | notice | Significant completion such as loading a source, running a script or exporting a plot | 5 seconds |
+        | warn | A recoverable consequence or rejected edit, such as losing an axis during reload | 8 seconds |
+        | error | A requested operation failed and the application can continue | Until acknowledged or superseded |
+        | critical | Continued operation or data integrity is at risk after recovery failed | Until acknowledged or superseded |
+
+        A lower severity cannot displace a more severe notification while it is visible.
+        Warning and error counts include collected messages even when the message threshold is
+        higher. Critical messages count as errors. Counts persist after temporary feedback expires.
+        `log acknowledge` resets the counters and message without clearing history.
+
+        **Preferences → Activity log** uses the same fields as `prefs set`. Save preferences to
+        retain them across launches. Entries filtered out during collection cannot be recovered.
+
+        | Option | Default | Effect |
+        | --- | --- | --- |
+        | `-logLevel` | info | Minimum severity retained by Tcllib logger |
+        | `-logNotifyLevel` | notice | Minimum retained severity to display in the status bar |
+        | `-logMaxEntries` | 5000 | Retain the newest 1 to 1000000 entries, trimming immediately |
+        | `-logAutoScroll` | true | Follow newly displayed rows |
+
+        ```tcl
+        prefs set -logLevel info -logNotifyLevel info -logMaxEntries 2000 -logAutoScroll false
+        prefs get -key logLevel
+        prefs save
+        ```
+
+        #### Logging conventions for new features
+
+        [Session] owns one [ActivityHistory] service backed by Tcllib `logger` 0.9.5 or later.
+        The standalone image includes it. [ActivityLog] in `activityLog.tcl` presents the history.
+        Keep collection independent of Tk. Use the existing categories below when adding operations.
+
+        | Category | Typical outcomes |
+        | --- | --- |
+        | session | Startup, shutdown, tab lifecycle and background failures |
+        | source | RAW and CSV open, reload, rename, removal and lost waveforms |
+        | trace | Calculated results, publication, axis reassignment and fallback |
+        | plot | Plots, tracks, axes and waveform batches |
+        | evaluation | Completed scripts, selections and interactive Tcl exceptions |
+        | editor | File open, save and deliberately discarded edits |
+        | export | Completed output files and export failures |
+        | preferences | Settings changes, persistence and invalid startup values |
+        | record | Recorder start, stop, clear and written scripts |
+        | user | Messages explicitly submitted through the log ensemble |
+
+        For each new feature, decide which result a user can act on. Emit it once at the shared
+        implementation after a successful commit. Use a completion event if both the native gesture
+        and command reach that event. Use `my Log` in Session or `Call $session Log` in a command
+        handler. Preserve the original result, Tcl return options and recording behaviour.
+
+        ```tcl
+        set details [dict create plot $title count [llength $names]]
+        my Log info plot "Added [llength $names] waveforms to $title" $details
+        ```
+
+        - Aggregate a selection into one entry. Include names, counts, elapsed milliseconds or output
+          paths where useful. Keep additional fields in `details` and avoid logging whole scripts,
+          vector values, credentials or command arguments.
+        - Report unexpected losses separately at warn level. A script may publish results before a
+          later error. Keep those completed entries and omit the script success message.
+        - Preserve intentional `catch` handling. Command errors propagate to their caller. Record errors
+          when displayed by the GUI, interactive console or background handler. A command invoked
+          directly by a Tcl script can handle or explicitly log its own error. Ordinary stderr output
+          and stdout do not create entries.
+        - Keep cancellation, draft typing, queries, selection, cursor movement, zoom, pan, scrolling,
+          rearrangement and focus changes silent. Never feed automatic reporting back through the
+          recorder or recursively log the log viewer's operations.
+        - Add regression tests for the command and GUI path, an unsuccessful or cancelled operation,
+          and the number of messages for a batch. Update this category table, command help and the
+          relevant feature section together.
 
         ### Script editor
 
@@ -3715,6 +3852,7 @@ source [file join [file dirname [info script]] filteredList.tcl]
 source [file join [file dirname [info script]] filterCombobox.tcl]
 source [file join [file dirname [info script]] modalDialog.tcl]
 source [file join [file dirname [info script]] preferencesWindow.tcl]
+source [file join [file dirname [info script]] activityLog.tcl]
 source [file join [file dirname [info script]] session.tcl]
 source [file join [file dirname [info script]] propertyEditor.tcl]
 source [file join [file dirname [info script]] dataPanel.tcl]

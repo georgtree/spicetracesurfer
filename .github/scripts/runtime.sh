@@ -54,7 +54,7 @@ for name in TkTable tcl-csv ttkmenu; do
     fi
     make install-libraries
 done
-cp -R "$work/tklib/modules/tooltip" "$work/tcllib/modules/textutil" "$prefix/lib/"
+cp -R "$work/tklib/modules/tooltip" "$work/tcllib/modules/textutil" "$work/tcllib/modules/log" "$prefix/lib/"
 
 # Check the installed index and native library with the same shell used by tcltest.
 shell=$prefix/bin/tclsh9.1

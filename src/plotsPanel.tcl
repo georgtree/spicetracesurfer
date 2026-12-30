@@ -231,6 +231,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
             if {[info exists TitleError]} {
                 set TitleError $message
             } else {
+                event generate $Subwidgets(frame) <<ValidationFailed>> -data $message
                 puts stderr $message
             }
             return false

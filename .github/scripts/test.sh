@@ -25,7 +25,7 @@ else
     # Expose only dependencies, leaving Tcl/Tk to the shared test runtime.
     lib=$root/_build/standalone/build/prefix/lib
     deps=("$lib"/{argparse,rbc,tclcsv,tclmeasure,tclsimrawreader,Tktable,splitlayout,ttkmenu}[0-9]*
-          "$lib/textutil" "$lib/tooltip")
+          "$lib/textutil" "$lib/tooltip" "$lib/log")
     for dir in "${deps[@]}"; do
         [[ -f $dir/pkgIndex.tcl ]] || { echo "Missing staged dependency: $dir" >&2; exit 1; }
     done

@@ -436,6 +436,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
                 set RejectedName $name
                 return -options $options $message
             }
+            event generate $Subwidgets(frame) <<ValidationFailed>> -data $message
             puts stderr "Name not accepted: $message"
             if {$keep && [winfo exists $entry]} {
                 set RejectedName $name

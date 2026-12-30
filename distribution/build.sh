@@ -122,6 +122,8 @@ done
 mkdir "$prefix/lib/tooltip" "$build/spicetracesurfer"
 cp "$build"/tklib/modules/tooltip/*.tcl "$prefix/lib/tooltip/"
 mkdir "$prefix/lib/textutil"
+mkdir "$prefix/lib/log"
+cp "$build"/tcllib/modules/log/*.tcl "$prefix/lib/log/"
 cp "$build"/tcllib/modules/textutil/*.tcl "$prefix/lib/textutil/"
 run_build build_package spicetracesurfer
 # Remove the toolbar's private Tcl fallback so a broken native install fails visibly.
