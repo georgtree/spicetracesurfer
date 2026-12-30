@@ -13,7 +13,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     variable WidgetsPaths PropertyTarget PropertyAfter CalculationDataSource Evaluator EvalNamespace Evaluating\
             FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
             ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
-            PendingAdd GraphState SelectedPage ToolbarIcons ToolbarAfter ClickSelect
+            PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect
     variable History ActivityView FirstActivity PlotTitles
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
@@ -499,9 +499,6 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[info exists ToolbarAfter]} {
             after cancel $ToolbarAfter
         }
-        foreach key [array names ToolbarIcons] {
-            image delete $ToolbarIcons($key)
-        }
         if {[info exists PropertyAfter]} {
             after cancel $PropertyAfter
         }
@@ -801,50 +798,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     ### Session toolbar
     method CreateToolbar {} {
         # Keep focus in the plot while invoking a navigation button.
-        set bar [ttk::frame [string trimright $WidgetsPaths(topWinPath) .].toolbar -padding {4 2}]
-        set WidgetsPaths(toolbar) $bar
+        set bar [string trimright $WidgetsPaths(topWinPath) .].toolbar
         set ClickSelect 0
-        foreach {key label} {
-            reset       {Reset zoom}
-            previous    {Previous zoom}
-            autoscaleX  {Autoscale X}
-            autoscaleY  {Autoscale Y across all tracks}
-            autoscale   {Autoscale all axes}
-            clickselect {Select waveforms with one click}
-        } {
-            if {$key eq {autoscaleX}} {
-                pack [ttk::separator $bar.scaleDivider -orient vertical] -side left -fill y -padx 5 -pady 3
-            }
-            set ToolbarIcons($key) [image create photo]
-            if {$key eq {clickselect}} {
-                pack [ttk::separator $bar.divider -orient vertical] -side left -fill y -padx 5 -pady 3
-                ttk::checkbutton $bar.$key -style Toolbutton -image $ToolbarIcons($key) -variable [my varname ClickSelect]\
-                        -command [namespace code {my GuiAction session clickselect $ClickSelect}]
-            } else {
-                set ToolbarIcons($key,disabled) [image create photo]
-                ttk::button $bar.$key -style Toolbutton -state disabled\
-                        -image [list $ToolbarIcons($key) disabled $ToolbarIcons($key,disabled)]\
-                        -command [namespace code [list my ToolbarView $key]]
-            }
-            $bar.$key configure -takefocus 0 -padding 4
-            ::tooltip::tooltip $bar.$key $label
-            pack $bar.$key -side left -padx 1
-        }
-        bind $bar <<ThemeChanged>> [namespace code {my RefreshToolbarIcons}]
-        my RefreshToolbarIcons
+        set WidgetsPaths(toolbar) [Toolbar $bar [my varname ClickSelect]\
+                [namespace code {my GuiAction session clickselect $ClickSelect}] [namespace code {my ToolbarView}]]
         my WatchToolbarFocus $WidgetsPaths(topWinPath)
         my WatchToolbarFocus [winfo parent $WidgetsPaths(plotsPanel)]
         pack $bar -side top -fill x -before $WidgetsPaths(topLayout)
-    }
-    method RefreshToolbarIcons {} {
-        # Recolour the original vector artwork for the current theme.
-        set fg [ttk::style lookup Toolbutton -foreground {} [ttk::style lookup TLabel -foreground]]
-        set dim [ttk::style lookup TLabel -foreground disabled $fg]
-        foreach key [array names ToolbarIcons] {
-            lassign [split $key ,] name state
-            set color [expr {$state eq {disabled} ? $dim : $fg}]
-            $ToolbarIcons($key) configure -format svg -data [Icons svg $name $color]
-        }
     }
     method WatchToolbarFocus {frame} {
         # A pane frame becomes a toplevel when floated.
@@ -862,16 +822,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method RefreshToolbarFocus {} {
         # Enable navigation only while a visible plot has keyboard focus.
         unset -nocomplain ToolbarAfter
-        if {![info exists Managers] || ![winfo exists $WidgetsPaths(toolbar)]} {
+        if {(![info exists Managers]) || (![winfo exists $WidgetsPaths(toolbar)])} {
             return
         }
-        lassign [my ToolbarTarget] plot type
-        foreach key {reset previous autoscale} {
-            $WidgetsPaths(toolbar).$key state [expr {$plot eq {} ? {disabled} : {!disabled}}]
-        }
-        foreach key {autoscaleX autoscaleY} {
-            $WidgetsPaths(toolbar).$key state [expr {$type eq {graph} ? {!disabled} : {disabled}}]
-        }
+        lassign [my ToolbarTarget] - type
+        $WidgetsPaths(toolbar) target $type
     }
     method ToolbarTarget {} {
         # Read live focus for both the button states and their commands.
@@ -1040,6 +995,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         lassign [$manager split [$manager locate $bottomRightNodeFrame] -orient vertical] consoleNode logNode
         set frame [$manager frame $logNode]
         $manager header $logNode -title {Activity log} -closeaction hide
+        $manager minsize $logNode 320 200
         set ActivityView [ActivityLog new $frame.log $History [namespace code {my GuiAction log}]]
         dict set ToggleablePanes activity [dict create name {Activity log} frame $frame]
         set FirstActivity true
@@ -1050,8 +1006,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         pack $WidgetsPaths(menubarPath) -side top -fill x -before $WidgetsPaths(topLayout)
         my CreateToolbar
         # Keep the activity row anchored to the main window when the console floats or hides.
-        set WidgetsPaths(statusBar) [ttk::frame [string trimright $WidgetsPaths(topWinPath) .].statusBar]
-        $ActivityView statusBar $WidgetsPaths(statusBar)
+        set bar [string trimright $WidgetsPaths(topWinPath) .].statusBar
+        set WidgetsPaths(statusBar) [StatusBar $bar $History [namespace code {my GuiAction log show}]]
         pack $WidgetsPaths(statusBar) -side bottom -fill x -before $manager
     }
     ### Activity history and notifications
@@ -1067,7 +1023,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Update the view once it exists.
         #  entry - Accepted activity dictionary or empty on clear.
         if {([info exists ActivityView]) && ([info exists WidgetsPaths(statusBar)])} {
-            $ActivityView notify $entry [dict get $Preferences logNotifyLevel]
+            $ActivityView notify $entry
+            $WidgetsPaths(statusBar) notify $entry [dict get $Preferences logNotifyLevel]
         }
     }
     method ConfigureActivity {} {
@@ -1090,13 +1047,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 $manager show $id
             }
         }
-        $ActivityView acknowledge
+        $WidgetsPaths(statusBar) acknowledge
     }
     method Activity {operation args} {
         # Dispatch non-recorded activity operations.
         #  operation - Public history or view command.
         #  args - Parsed options.
         switch -- $operation {
+            status -
+            acknowledge {
+                return [$WidgetsPaths(statusBar) $operation]
+            }
             entries -
             clear {
                 return [$History $operation {*}$args]

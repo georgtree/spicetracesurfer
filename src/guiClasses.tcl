@@ -40,7 +40,7 @@ namespace eval ::spicetracesurfer::gui {
         session. For example, [DataPanel] reports a context request and the session asks the plots panel
         for destinations when it builds the menu.
 
-        The plot, panel and preferences classes accept a dot-prefixed pathname through their class-level
+        The toolbar, status bar, plot, panel and preferences classes accept a dot-prefixed pathname through their class-level
         `unknown` methods. For example, `DataPanel .data -showheadings true` creates the panel and
         returns `.data`. Other unknown subcommands are passed to the next implementation.
 
@@ -1174,6 +1174,10 @@ namespace eval ::spicetracesurfer::gui {
         Clicking the application status bar raises the log and acknowledges notifications. No message opens
         the log automatically. The console retains its usual error display and clickable stack.
 
+        Drag the horizontal divider above the details to give a long message more room. The list
+        absorbs changes in window height. With the log visible, use `log sashpos` to read the divider
+        position or `log sashpos 150` to place it 150 pixels below the top of the list.
+
         The severity and category selectors filter the display. Select a row to inspect the complete
         message, metadata and any stack trace. **Copy** copies the selection or all matching entries
         if nothing is selected. **Save** writes all matching entries as UTF-8 text. **Clear** discards
@@ -1259,6 +1263,8 @@ namespace eval ::spicetracesurfer::gui {
 
         [Session] owns one [ActivityHistory] service backed by Tcllib `logger` 0.9.5 or later.
         The standalone image includes it. [ActivityLog] in `activityLog.tcl` presents the history.
+        [StatusBar] in `statusBar.tcl` owns the notification timer and counts. [Toolbar] in
+        `toolbar.tcl` owns the navigation buttons and icons. [Session] resolves focus and routes commands.
         Keep collection independent of Tk. Use the existing categories below when adding operations.
 
         | Category | Typical outcomes |
@@ -3852,6 +3858,8 @@ source [file join [file dirname [info script]] filteredList.tcl]
 source [file join [file dirname [info script]] filterCombobox.tcl]
 source [file join [file dirname [info script]] modalDialog.tcl]
 source [file join [file dirname [info script]] preferencesWindow.tcl]
+source [file join [file dirname [info script]] toolbar.tcl]
+source [file join [file dirname [info script]] statusBar.tcl]
 source [file join [file dirname [info script]] activityLog.tcl]
 source [file join [file dirname [info script]] session.tcl]
 source [file join [file dirname [info script]] propertyEditor.tcl]

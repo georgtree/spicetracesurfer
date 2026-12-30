@@ -110,10 +110,10 @@ oo::class create ::spicetracesurfer::gui::ActivityHistory {
 oo::class create ::spicetracesurfer::gui::ActivityLog {
     classmethod _ruffClassHook {} {
         # Describe the activity view for Ruff.
-        return {preamble {A filterable view of [ActivityHistory] with a separate status bar notification.
+        return {preamble {A filterable view of [ActivityHistory] with resizable entry details.
             Hiding the pane suspends row rendering while collection continues.}}
     }
-    variable Path Tree History Host Status Counts Filter Level Category Follow Pending Timer Message Severity Warnings Errors Last
+    variable Path Tree History Host Filter Level Category Follow Pending Last PendingResize
     constructor {path history host} {
         # Build the activity controls inside a splitlayout frame.
         #  path - Frame pathname.
@@ -123,16 +123,12 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
         set History $history
         set Host $host
         set Pending {}
-        set Timer {}
+        set PendingResize {}
         set Last 0
         set Follow true
         set Level debug
         set Category all
         set Filter [dict create level debug category all]
-        set Message {}
-        set Severity {}
-        set Warnings 0
-        set Errors 0
         set bar [ttk::frame $path.controls]
         foreach {key var values} [list level Level [::logger::levels] category Category\
                                          {all session source trace plot editor evaluation export preferences record user}] {
@@ -142,6 +138,14 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
         }
         foreach {op label} {clear Clear save Save... copy Copy} {
             pack [ttk::button $bar.$op -text $label -width 6 -command [list {*}$Host $op]] -side right -padx 2
+        }
+        set split [ttk::panedwindow $path.split -orient vertical]
+        set rows [ttk::frame $split.rows]
+        set detail [ttk::frame $split.detail]
+        $split add $rows -weight 1
+        $split add $detail -weight 0
+        foreach event {<Configure> <ButtonRelease-1>} {
+            bind $split $event [namespace code {my QueueResize}]
         }
         set Tree [ttk::treeview $path.entries -columns {time level category message} -show headings -height 8]
         foreach {column title width} {time Time 110 level Level 80 category Category 105 message Message 340} {
@@ -154,10 +158,15 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
         text $path.details -height 4 -width 1 -wrap word -state disabled -font TkFixedFont\
                 -yscrollcommand [list $path.dy set]
         ttk::scrollbar $path.dy -command [list $path.details yview]
-        grid $bar -columnspan 2 -sticky ew -pady 3
-        grid $Tree $path.y -sticky nsew
-        grid $path.x -sticky ew
-        grid $path.details $path.dy -sticky nsew
+        grid $bar -sticky ew -pady 3
+        grid $split -sticky nsew
+        grid $Tree $path.y -in $rows -sticky nsew
+        grid $path.x -in $rows -sticky ew
+        grid $path.details $path.dy -in $detail -sticky nsew
+        foreach pane [list $rows $detail] {
+            grid rowconfigure $pane 0 -weight 1
+            grid columnconfigure $pane 0 -weight 1
+        }
         grid rowconfigure $path 1 -weight 1
         grid columnconfigure $path 0 -weight 1
         bind $Tree <<TreeviewSelect>> [namespace code {my Details}]
@@ -168,22 +177,7 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
     destructor {
         # Cancel callbacks before the session destroys the widget hierarchy.
         after cancel $Pending
-        after cancel $Timer
-    }
-    method statusBar {bar} {
-        # Match the embedded console's recessed fields while keeping a fixed row in the main window.
-        #  bar - Session status frame, outside the movable pane hierarchy.
-        set Status [ttk::label $bar.activity -anchor w -width 1 -relief sunken -padding {6 2}]
-        set Counts [ttk::label $bar.counts -anchor e -relief sunken -padding {6 2}]
-        pack $Counts -side right -fill y
-        pack $Status -side left -fill both -expand true
-        foreach field [list $Status $Counts] {
-            $field configure -cursor hand2
-            bind $field <ButtonRelease-1> [list {*}$Host show]
-        }
-        bind $Status <Configure> [namespace code {my Display}]
-        ::tooltip::tooltip $Counts {Unacknowledged warnings and errors. Click to open the activity log.}
-        my Display
+        after cancel $PendingResize
     }
     method configure {prefs} {
         # Refresh the view after a preference change.
@@ -198,85 +192,45 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
                 -foreground [ttk::style lookup Treeview -foreground {} black]
         my queue
     }
-    method notify {entry threshold} {
-        # Count unseen issues independently of temporary messages.
-        #  entry - New entry or empty on clear.
-        #  threshold - Minimum severity for a status bar notification.
-        my queue
+    method notify {entry} {
+        # Refresh visible rows and immediately remove stale details on clear.
+        #  entry - Accepted activity entry or empty on clear.
         if {$entry eq {}} {
             $Tree delete [$Tree children {}]
             my Details
-            my acknowledge
-            return
         }
-        set level [dict get $entry level]
-        if {$level eq {warn}} {
-            incr Warnings
-        } elseif {[$History accepts error $level]} {
-            incr Errors
+        my queue
+    }
+    method QueueResize {} {
+        # Wait for Tk to finish applying the drag or the new docked geometry.
+        if {$PendingResize eq {}} {
+            set PendingResize [after idle [namespace code {my Resize}]]
         }
-        if {([$History accepts $threshold $level]) && (($Severity eq {}) || ([$History accepts $Severity $level]))} {
-            after cancel $Timer
-            set Severity $level
-            set Message [dict get $entry message]
-            set delay [dict getdef {debug 3000 info 3000 notice 5000 warn 8000} $level 0]
-            if {$delay} {
-                set Timer [after $delay [namespace code {my Expire}]]
+    }
+    method Resize {} {
+        # Keep the entry list accessible when a large details area moves into a smaller pane.
+        set PendingResize {}
+        if {[winfo ismapped $Path.split]} {
+            my sashpos [$Path.split sashpos 0]
+        }
+    }
+    method sashpos {{position {}}} {
+        # Read or move the divider between the list and the selected entry.
+        #  position - Optional pixel offset from the top of the list.
+        # Returns: Actual divider position in pixels.
+        if {![winfo ismapped $Path.split]} {
+            return -code error {Show the activity log before positioning its divider}
+        }
+        if {$position ne {}} {
+            set height [winfo height $Path.split]
+            set minimum [expr {min(70,$height / 2)}]
+            set maximum [expr {max($minimum,$height - 40)}]
+            set position [expr {max($minimum,min($maximum,$position))}]
+            if {$position != [$Path.split sashpos 0]} {
+                return [$Path.split sashpos 0 $position]
             }
         }
-        if {($level eq $Severity) || ([$History accepts warn $level])} {
-            my Display
-        }
-    }
-    method Display {} {
-        # Keep counts visible even when a long message needs truncation.
-        set label {Activity log}
-        if {$Message ne {}} {
-            set label "[string toupper $Severity]  [lindex [split $Message \n] 0]"
-        }
-        $Counts configure -text "Warnings $Warnings    Errors $Errors"
-        # Limit the text to the available space. Tooltip and history keep the full message.
-        set width [expr {max(80,[winfo width $Status] - 28)}]
-        set font [ttk::style lookup TLabel -font {} TkDefaultFont]
-        if {[string length $label] > 256} {
-            set label "[string range $label 0 252]..."
-        }
-        if {[font measure $font $label] > $width} {
-            set start 0
-            set end [string length $label]
-            while {$start < $end} {
-                set middle [expr {($start + $end) / 2}]
-                if {[font measure $font [string range $label 0 $middle]] <= $width} {
-                    set start [expr {$middle + 1}]
-                } else {
-                    set end $middle
-                }
-            }
-            set label "[string range $label 0 [expr {$start - 1}]]..."
-        }
-        $Status configure -text $label
-        set hint {Open activity log}
-        if {$Message ne {}} {
-            set hint "[string toupper $Severity] - $Message"
-        }
-        ::tooltip::tooltip $Status $hint
-    }
-    method Expire {} {
-        # Remove temporary feedback without resetting counters.
-        set Message {}
-        set Severity {}
-        my Display
-    }
-    method acknowledge {} {
-        # Dismiss the current notification and reset both counters.
-        after cancel $Timer
-        set Warnings 0
-        set Errors 0
-        my Expire
-    }
-    method status {} {
-        # Return the same information exposed in the status bar.
-        return [dict create warnings $Warnings errors $Errors level $Severity message $Message]
+        return [$Path.split sashpos 0]
     }
     method ApplyFilter {} {
         # Send both selectors through the public command.

@@ -5920,6 +5920,7 @@ namespace eval ::spicetracesurfer::gui::commands::log {
     Register {
         entries       Entries          query
         status        Status           query
+        sashpos       Sashpos          interface
         filter        Filter           interface
         selection     Selection        interface
         clear         Clear            control
@@ -6006,6 +6007,18 @@ namespace eval ::spicetracesurfer::gui::commands::log {
             {-force -help {Replace an existing file}}
         } $args]
         return [Call $session SaveActivity $opts]
+    }
+    proc Sashpos {session args} {
+        # Read or move the divider above the details in the visible activity log.
+        # Synopsis: ?position?
+        #  position - Pixel offset from the top of the list.
+        # Returns: Actual divider position after clamping.
+        set opts [Parse {log sashpos} {Read or move the activity log divider} {
+            {position -optional -type integer -help {New pixel coordinate}}
+        } $args]
+        # Resolve pending geometry after a scripted log show or panel dock.
+        update idletasks
+        return [Call $session Activity sashpos {*}[dict getdef $opts position {}]]
     }
     proc Status {session args} {
         # Return the status bar message and unacknowledged counts.
