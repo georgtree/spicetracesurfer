@@ -1017,7 +1017,7 @@ namespace eval ::spicetracesurfer::gui {
 
         **Reset to defaults** below the table discards any uncommitted edit and resets the inspected
         target. The button appears for plots, editable axes and waveforms on all three plot types
-        and for Cartesian measurement cursors.
+        and for measurement cursors.
         The inspector stays on the same target even if the selection changes.
 
         | Target   | Command          | Restored settings                               | Preserved state                            |
@@ -2803,9 +2803,9 @@ namespace eval ::spicetracesurfer::gui {
         The plot retains tracks, default axes and unrelated waveforms. Recording captures one `data remove`
         command using the current name. Replay performs the same cleanup.
 
-        ### Cartesian measurement cursors
+        ### Measurement cursors
 
-        A vertical measurement cursor stores a data coordinate in one Cartesian plot. Its ID
+        A cursor stores a Cartesian X coordinate or a position on a polar or Smith trajectory. Its ID
         survives renaming the cursor, renaming the plot, docking and changing tabs. Each plot has
         its own ID sequence, with no fixed cursor limit. Destroying the plot releases its cursors.
         New cursors are visible by default. The mouse crosshairs and
@@ -2841,7 +2841,7 @@ namespace eval ::spicetracesurfer::gui {
         | `cursorDashes` | `auto` | Automatic pattern is solid when locked and dashed otherwise. |
         | `cursorPointSize` | 10 | Font size of waveform dots in points, from 1 to 48. |
         | `cursorLineWidth` | 1 | Guide width in pixels, from 1 to 10. |
-        | `cursorGrabRadius` | 5 | Grab radius for the vertical guide, from 0 to 30 pixels. |
+        | `cursorGrabRadius` | 5 | Grab radius for each guide, from 0 to 30 pixels. |
         | `cursorDigits` | 9 | Significant digits for built-in table values, from 1 to 17. |
         | `cursorFollowDrag` | true | Select the dragged cursor's plot in the visible table. |
 
@@ -2849,7 +2849,7 @@ namespace eval ::spicetracesurfer::gui {
         They leave existing cursors and pairs unchanged. Use `-mode` and `-autopair` on
         `cursor add` to override them for one addition. Recordings include both effective
         options so replay uses the original sampling and pairing decisions. The other
-        settings apply immediately across Cartesian plots, respecting local overrides.
+        settings apply immediately across all plots, respecting local overrides.
         Table precision leaves script
         results, command queries and clipboard data unchanged.
 
@@ -2905,7 +2905,7 @@ namespace eval ::spicetracesurfer::gui {
         measurement definition, pairs, rows and callbacks. Recordings replay the edits
         and resets, so inherited fields follow the receiving session's preferences.
 
-        #### Cursor overlays and gestures
+        #### Cartesian cursor overlays and gestures
 
         Visible cursors draw a guide and name on each Cartesian track. A coloured dot marks
         each valid reading on its own waveform. Hiding a waveform suppresses its dot while
@@ -3031,13 +3031,82 @@ namespace eval ::spicetracesurfer::gui {
         cursor pair reverse $p $ac
         ```
 
-        Deltas are destination minus origin. `cursor pair values` exposes `dx`, `dy`, `absdx`,
+        On Cartesian plots, deltas are destination minus origin. `cursor pair values` exposes `dx`, `dy`, `absdx`,
         `absdy`, `reciprocal` (one over absolute delta X), `slope` (delta Y over delta X),
         `xratio`, `yratio` (destination divided by origin) and `gain` (20 times the base-10
         logarithm of the absolute Y ratio). Undefined results such as division by zero are empty.
         Axes compare when their IDs match or both share a known automatic quantity and component.
         X and Y compatibility are independent. For all-waveform comparisons, use the `readings`
         dictionary for results matched by common waveform ID, including individual snapped X values.
+
+        #### Polar and Smith measurement cursors
+
+        On a polar or Smith chart the cross follows an anchor waveform. Its vertical and horizontal
+        guides carry the same label at the top and right edges. The intersection is the plotted
+        complex value, which is the reflection coefficient Gamma on a Smith chart. The independent
+        mouse crosshairs pause during a drag. This feature requires RBC with `element evaluate`.
+
+        Ctrl+Shift+click a trace or right-click it and choose **Cursors → Add on**. Empty space has
+        no sweep position. Drag either guide or label to follow the anchor. Escape cancels the preview.
+        Releasing commits one source index and fraction, so replay is independent of window size and zoom.
+        The Inspector exposes **Sample + fraction** and **Sweep parameter**. Entering 2.25 in the first
+        field selects a quarter of the interval from sample 2 to sample 3. Editing the second prefers the
+        current branch of a repeated sweep. Locking disables both edits.
+
+        For example, given a loaded CSV named `sweep.csv` with frequency in the first column and a
+        complex reflection coefficient named `s11`, measure two points on a logarithmic sweep.
+
+        ```tcl
+        set p [plot add -type smith]
+        set w [waveform add $p {sweep.csv s11}]
+        waveform configure $p $w -cdataformat gamma -paraminterpolation log
+        set a [cursor add $p -waveform $w -param 1e6]
+        set b [cursor add $p -waveform $w -index 2 -fraction 0.5]
+        cursor value $p $a complex
+        lassign [cursor value $p $a complex -complexformat list] real imag
+        cursor table cell $p $a complex -complexformat list
+        cursor move $p $b -param 1e7 -hint 3
+        cursor step $p $a 1
+        cursor pair value $p pair1 dparam
+        ```
+
+        * `-index` is zero based. The optional `-fraction` goes from 0 to 1. At the last sample only
+          zero is valid. Use this form to revisit a particular branch or a point without a parameter.
+        * `-param` uses the waveform's sweep (the first input vector for real pairs). The waveform's
+          **Parameter interpolation** property accepts `linear` (default), `log` for positive sweeps or
+          `index` for exact matches. Use `-hint` to prefer a nearby source index. Without a hint the first
+          match wins. Out-of-range moves fail without changing the cursor. Reloading data can leave a
+          stored location unavailable until a valid location or data source is restored.
+        * Cursor `-mode nearest` snaps to an original sample. The default `linear` follows RBC's
+          interpolated path. Smith input is converted to Gamma before interpolation. At 50 Ω, halfway
+          between the plotted points for 0 Ω and 150 Ω, the equivalent impedance is 30 Ω.
+        * **All waveforms** or `cursor attach $p $a -all` keeps the anchor and samples other elements at
+          its measured parameter. Supply `-waveform $w -all` on creation to choose the anchor explicitly.
+          With only `-all`, the first element supplies it. Read `readings` by waveform ID. Missing matches
+          have status `unavailable`. Select **Anchor only** or attach to a particular waveform to leave
+          this mode. Reattachment preserves the measured parameter when available.
+        * **Summon** selects the closest visible point to the viewport centre without changing the zoom.
+          Hide, show, styling, script rows, callbacks and pair operations work as on Cartesian plots.
+          Chart cursors require an anchor. Removing that waveform also removes its cursors, dependent
+          pairs and targeted scripts. Hiding a waveform retains its measurements.
+
+        **Reading fields.** The `location` dictionary stores the requested parameter or sample address.
+        The measured `index`, `fraction`, `param` and `paramsource` follow RBC. The last two are optional.
+        Use `x` and `y` for real and imaginary components, `radius` for magnitude and `angle` with
+        `angleUnits` for phase. The `complex` row displays signed text such as `0.25-i0.5`. Request
+        `-complexformat list` on `cursor value`, `cursor values`, `cursor table cell` or `cursor table values`
+        for a pair of Tcl numbers. Script snapshots also expose `complexList` directly.
+
+        Smith readings include `gamma`, `z0`, `impedance`, `admittance`, their normalized equivalents,
+        resistance, reactance, conductance and susceptance where defined. `vswr` is (1 + magnitude)
+        divided by (1 − magnitude) below unit magnitude. `returnLoss` is −20 log10(magnitude) in dB
+        for nonzero magnitude. Singular quantities are omitted and display as a dash.
+
+        Chart pairs report destination minus origin for `dparam`, `dx`, `dy`, `dcomplex` and `dradius`.
+        Phase difference `dangle` is in degrees from −180 inclusive to +180 exclusive, even across
+        different angle units. Gain is 20 log10 of the magnitude ratio. Smith pairs additionally
+        report `dimpedance`, `dadmittance`, their component differences, `dvswr` and `dreturnLoss`
+        when defined. Complex differences are numeric pairs in scripts.
 
         #### Cursor measurement table
 
@@ -3055,9 +3124,8 @@ namespace eval ::spicetracesurfer::gui {
         panel hide {Cursor measurements}
         ```
 
-        Each Cartesian plot has its own tab, including hidden and floating plots. Tabs follow
-        plot renames. Removing a plot removes its sheet. Polar and Smith charts have no cursor
-        sheets. Drag tabs to reorder them independently of the plots. Switching sheets leaves
+        Each plot has its own tab, including hidden and floating plots. Tabs follow
+        plot renames. Removing a plot removes its sheet. Drag tabs to reorder them independently of the plots. Switching sheets leaves
         the plot layout unchanged. Each page retains its own column widths and scroll position.
 
         Each cursor has one column. Directed pairs follow the cursors, with both endpoint names
@@ -3083,7 +3151,7 @@ namespace eval ::spicetracesurfer::gui {
         | Command | Result |
         | --- | --- |
         | `cursor table tabs` | Plot titles in sheet order |
-        | `cursor table current` | Selected title or empty when no Cartesian plots exist |
+        | `cursor table current` | Selected title or empty when no plots exist |
         | `cursor table select $p` | Select the plot's sheet without showing the pane |
         | `cursor table move $p before $other` | Reorder sheets using before or after |
         | `cursor table tabscroll right` | Scroll the tab strip left or right |

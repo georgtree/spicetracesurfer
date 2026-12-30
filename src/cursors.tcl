@@ -390,7 +390,7 @@ oo::class create ::spicetracesurfer::gui::CursorSampler {
 oo::class create ::spicetracesurfer::gui::CursorManager {
     classmethod _ruffClassHook {} {
         # Describe ownership and stable identities for Ruff.
-        return {preamble {One Cartesian plot owns this collection of vertical cursors and ordered pairs.
+        return {preamble {One plot owns this collection of measurement cursors and ordered pairs.
             Cursor identities are independent of display names. Measurements use live axis mappings.}}
     }
     self method styleMap {} {
@@ -405,12 +405,13 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  value - Tk colour or auto for the graph foreground.
         return [expr {($value eq {auto}) || (![catch {winfo rgb . $value}])}]
     }
-    variable Window Graph Sampler Cursors Pairs Serial PairSerial Hints Scripts
+    variable Window Graph Chart Sampler Cursors Pairs Serial PairSerial Hints Scripts
     constructor {window} {
-        # Initialise an empty set for a Cartesian PlotWindow.
+        # Initialise an empty set for a PlotWindow.
         #  window - Owning plot widget.
         set Window $window
         set Graph [$Window subwidget graph]
+        set Chart [expr {[$Window configure -type] ne {graph}}]
         set Sampler [::spicetracesurfer::gui::CursorSampler new]
         set Cursors {}
         set Pairs {}
@@ -450,7 +451,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         set item [dict get $Cursors $id]
         set wave [dict get $item waveform]
-        if {$wave ne {}} {
+        if {(!$Chart) && ($wave ne {})} {
             dict set item axis [$Graph element cget $wave -mapx]
         }
         return $item
@@ -470,7 +471,11 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  waves - Element names about to be removed.
         dict for {id item} $Cursors {
             if {[dict get $item waveform] in $waves} {
-                my detach $id
+                if {$Chart} {
+                    my remove $id
+                } else {
+                    my detach $id
+                }
             }
         }
         my invalidate
@@ -522,6 +527,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Return the effective appearance and explicit overrides alongside the definition.
         #  id - Cursor ID.
         set item [my Current $id]
+        if {$Chart} {
+            dict unset item axis
+        }
         return [dict merge $item [$Window cursorAppearance $item]]
     }
     method reset {id} {
@@ -530,11 +538,171 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         my configure $id [dict create overrides {}]
         return
     }
+    method TrajectoryOptions {item options} {
+        # Validate a source location before committing any part of a chart edit.
+        #  item - Current definition or creation defaults.
+        #  options - Parsed add, attach or movement arguments.
+        if {([dict exists $options x]) || ([dict exists $options axis])} {
+            return -code error {Use -param or -index for a polar or Smith cursor}
+        }
+        set location [dict filter $options key param index fraction hint]
+        set result [dict merge $item [dict remove $options param index fraction hint]]
+        set wave [dict get $result waveform]
+        if {($wave eq {}) && ([dict get $result all])} {
+            set wave [dict get $item waveform]
+            if {$wave eq {}} {
+                set wave [lindex [$Graph element names] 0]
+            }
+            dict set result waveform $wave
+        }
+        if {($wave eq {}) || ($wave ni [$Graph element names])} {
+            return -code error {A polar or Smith cursor needs a waveform}
+        }
+        if {[dict size $location]} {
+            if {[dict get $item locked]} {
+                return -code error {Unlock the cursor before moving it}
+            }
+            dict set result location $location
+        } elseif {![dict exists $item location]} {
+            return -code error {Supply -param or -index for a trajectory cursor}
+        } elseif {$wave ne [dict get $item waveform]} {
+            set old [my Measure $item false]
+            if {[dict exists $old param]} {
+                dict set result location [dict create param [dict get $old param]]
+            }
+        } elseif {![dict exists $options all]} {
+            return $result
+        }
+        set location [dict get $result location]
+        set sample [my Evaluate $wave $location linear]
+        if {[dict exists $location param]} {
+            dict set result position [dict get $location param]
+        } else {
+            dict set result position [expr {[dict get $sample index] + [dict get $sample fraction]}]
+        }
+        return $result
+    }
+    method Evaluate {wave location mode} {
+        # Evaluate the plotted trajectory in RBC, including its Smith conversions.
+        #  wave - Plot-local element.
+        #  location - Parameter and optional branch hint, or index and optional fraction.
+        #  mode - Interpolate or snap to an original source sample.
+        set args {}
+        dict for {key value} $location {
+            lappend args -$key $value
+        }
+        set hit [$Graph element evaluate $wave {*}$args]
+        if {($mode eq {nearest}) && ([dict get $hit fraction] > 0)} {
+            set index [dict get $hit index]
+            if {[dict get $hit fraction] > 0.5} {
+                incr index
+            }
+            set hit [$Graph element evaluate $wave -index $index]
+        }
+        dict unset hit name
+        dict set hit waveform $wave
+        dict set hit status valid
+        dict set hit complexList [list [dict get $hit x] [dict get $hit y]]
+        if {[$Window configure -type] eq {smith}} {
+            set rho [dict get $hit radius]
+            if {$rho < 1} {
+                dict set hit vswr [expr {(1.0 + $rho) / (1.0 - $rho)}]
+            }
+            if {$rho > 0} {
+                dict set hit returnLoss [expr {-20.0 * log10($rho)}]
+            }
+        }
+        return $hit
+    }
+    method Trajectory {item} {
+        # Sample the anchor and optionally every other element at the same sweep value.
+        #  item - Definition or provisional drag position.
+        set wave [dict get $item waveform]
+        set mode [dict get $item mode]
+        set missing {status unavailable x {} y {}}
+        if {[catch {my Evaluate $wave [dict get $item location] $mode} hit]} {
+            set hit $missing
+        }
+        set result [dict merge [dict remove $item axis] $hit]
+        if {[dict get $item all]} {
+            foreach other [$Graph element names] {
+                if {$other eq $wave} {
+                    set reading $hit
+                } elseif {(![dict exists $hit param]) || ([catch {
+                    my Evaluate $other [dict create param [dict get $hit param]] $mode
+                } reading])} {
+                    set reading $missing
+                }
+                dict set result readings $other $reading
+            }
+        }
+        return $result
+    }
+    method pick {wave x y mode {halo 10}} {
+        # Resolve a graph pixel to a reproducible source position.
+        #  wave - Restrict the search to this element, or empty for any visible trace.
+        #  x - Horizontal pixel.
+        #  y - Vertical pixel.
+        #  mode - Sampling policy.
+        #  halo - Search radius in pixels.
+        set names {}
+        if {$wave ne {}} {
+            if {[[$Window subwidget graphtoolbar] legend state $wave] eq {hidden}} {
+                return
+            }
+            lappend names $wave
+        }
+        set interpolate [expr {$mode eq {linear}}]
+        if {![$Graph element closest $x $y hit -interpolate $interpolate -halo $halo -- {*}$names]} {
+            return
+        }
+        return [dict create waveform $hit(name) index $hit(index) fraction [dict getdef [array get hit] fraction 0]]
+    }
+    method ChartDifferences {a b} {
+        # Compute directed differences using the plotted complex plane and the source sweep.
+        #  a - Origin measurement.
+        #  b - Destination measurement.
+        set data {}
+        if {([dict get $a status] ne {valid}) || ([dict get $b status] ne {valid})} {
+            return $data
+        }
+        foreach field {param x y radius resistance reactance conductance susceptance vswr returnLoss} {
+            if {([dict exists $a $field]) && ([dict exists $b $field])} {
+                dict set data d$field [expr {[dict get $b $field] - [dict get $a $field]}]
+            }
+        }
+        set pi [expr {acos(-1)}]
+        foreach item [list $a $b] key {start end} {
+            set angle [dict get $item angle]
+            if {[dict get $item angleUnits] eq {radians}} {
+                set angle [expr {$angle * 180.0 / $pi}]
+            }
+            set $key $angle
+        }
+        dict set data dangle [expr {fmod($end - $start + 540.0, 360.0) - 180.0}]
+        dict set data dcomplex [list [dict get $data dx] [dict get $data dy]]
+        foreach {key real imag} {dimpedance dresistance dreactance dadmittance dconductance dsusceptance} {
+            if {([dict exists $data $real]) && ([dict exists $data $imag])} {
+                dict set data $key [list [dict get $data $real] [dict get $data $imag]]
+            }
+        }
+        if {([dict get $a radius] > 0) && ([dict get $b radius] > 0)} {
+            dict set data gain [expr {20.0 * (log10([dict get $b radius]) - log10([dict get $a radius]))}]
+        }
+        return $data
+    }
     method Options {item options} {
         # Validate a complete proposed edit before committing any fields.
         #  item - Existing or initial cursor.
         #  options - Parsed changes.
         dict set item overrides [my StyleOverrides [dict get $item overrides] options]
+        if {$Chart} {
+            set item [my TrajectoryOptions $item $options]
+            set options {}
+        } elseif {([dict size [dict filter $options key param index hint fraction]]) ||
+                  ((![dict exists $item position]) && (![dict exists $options x]))} {
+            return -code error {Cartesian cursors require -x at creation and use X coordinates}
+        }
         if {[dict exists $options x]} {
             set x [dict get $options x]
             if {!(($x > -Inf) && ($x < Inf))} {
@@ -555,7 +723,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         set item [dict merge $item $options]
         set wave [dict get $item waveform]
-        if {$wave ne {}} {
+        if {(!$Chart) && ($wave ne {})} {
             if {[dict get $item all]} {
                 return -code error {Choose one waveform or all waveforms}
             }
@@ -615,7 +783,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             return $current
         }
         set item [my Options $current $options]
-        if {([info exists Scripts]) && ([dict exists $options x]) && ([$Scripts watches $id])} {
+        if {([info exists Scripts]) && ([dict size [dict filter $options key x param index]]) && ([$Scripts watches $id])} {
             set previous [my values $id]
         }
         if {([dict exists $options waveform]) || ([dict exists $options axis]) || ([dict exists $options all])} {
@@ -635,9 +803,12 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         return $item
     }
     method detach {id} {
-        # Retain the measured X when releasing an attached waveform.
+        # Retain the measured X when releasing an attached Cartesian waveform.
         #  id - Cursor ID.
         set item [my Current $id]
+        if {$Chart} {
+            return -code error {A trajectory cursor must stay attached to a waveform}
+        }
         dict set item position [dict get [my values $id] x]
         dict set item waveform {}
         dict set item all false
@@ -652,7 +823,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         set current [my Current $id]
         dict unset Cursors $id
         $Window refreshCursors $id
-        $Window releaseCursorAxis [dict get $current axis]
+        if {!$Chart} {
+            $Window releaseCursorAxis [dict get $current axis]
+        }
         dict unset Hints $id
         dict for {key pair} $Pairs {
             if {$id in [list [dict get $pair from] [dict get $pair to]]} {
@@ -681,32 +854,67 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         dict set data yaxis [$Graph element cget $wave -mapy]
         return $data
     }
-    method values {{id {}}} {
+    method values {{id {}} {format string}} {
         # Read one cursor or an ordered dictionary of all cursor measurements.
         #  id - Optional cursor ID.
+        #  format - Complex display string or numeric list.
         if {$id eq {}} {
             set result [dict create]
             foreach key [my ids] {
-                dict set result $key [my values $key]
+                dict set result $key [my values $key $format]
             }
             return $result
         }
-        return [my Measure [my Current $id] true]
+        set result [my Measure [my Current $id] true]
+        if {($format eq {list}) && ($Chart)} {
+            if {[dict exists $result complexList]} {
+                dict set result complex [dict get $result complexList]
+            }
+            dict for {wave reading} [dict getdef $result readings {}] {
+                if {[dict exists $reading complexList]} {
+                    dict set result readings $wave complex [dict get $reading complexList]
+                }
+            }
+        }
+        return $result
     }
     method preview {id x} {
         # Sample a proposed drag without changing stored coordinates or branch hints.
         #  id - Cursor being dragged.
-        #  x - Proposed X coordinate.
+        #  x - Proposed X coordinate or trajectory location dictionary.
         set item [my Current $id]
         if {[dict get $item locked]} {
             return -code error {Unlock the cursor before moving it}
         }
-        dict set item position $x
+        if {$Chart} {
+            dict set item location $x
+            dict set item position [expr {[dict get $x index] + [dict get $x fraction]}]
+        } else {
+            dict set item position $x
+        }
         return [my Measure $item false]
     }
     method summon {id} {
-        # Reveal a cursor at the centre of its current X viewport without changing the view.
+        # Reveal a guide at the X midpoint or the closest visible trajectory point to the chart centre.
         #  id - Cursor ID.
+        if {$Chart} {
+            set item [my Current $id]
+            lassign [$Graph extents plotarea] left top width height
+            set hit [my pick [dict get $item waveform] [expr {$left + $width / 2}] [expr {$top + $height / 2}] \
+                    [dict get $item mode] [expr {max($width, $height)}]]
+            if {$hit eq {}} {
+                return -code error {No visible trajectory point}
+            }
+            set options [dict remove $hit waveform]
+            set preview [my preview $id $options]
+            if {([dict get $preview status] ne {valid}) ||
+                    (![$Graph inside {*}[$Graph transform [dict get $preview x] [dict get $preview y]]])} {
+                return -code error {No visible trajectory point}
+            }
+            dict set options visible true
+            my configure $id $options
+            return [my values $id]
+        }
         set axis [dict get [my Current $id] axis]
         lassign [$Graph axis limits $axis] low high
         if {[$Graph axis cget $axis -logscale]} {
@@ -725,6 +933,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Resolve a stored or provisional cursor against live waveforms.
         #  item - Cursor definition.
         #  remember - Preserve the chosen branch for subsequent movement.
+        if {$Chart} {
+            return [my Trajectory $item]
+        }
         set wave [dict get $item waveform]
         if {$wave ne {}} {
             return [dict merge $item [my Reading $item $wave $remember]]
@@ -745,7 +956,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
     }
     method step {id count} {
         # Move by recorded samples, preserving duplicate X positions and branch identity.
-        #  id - Single-waveform cursor.
+        #  id - Cursor attached to one Cartesian waveform or a trajectory anchor.
         #  count - Signed number of samples.
         set item [my values $id]
         if {[dict get $item status] ne {valid}} {
@@ -754,11 +965,15 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {$count == 0} {
             return $item
         }
-        set xv [lindex [$Window waveformVectors [dict get $item waveform]] 0]
         set i [expr {[dict get $item index] + $count}]
         if {($count < 0) && ([dict get $item fraction] > 0)} {
             incr i
         }
+        if {$Chart} {
+            my configure $id [dict create index $i]
+            return [my values $id]
+        }
+        set xv [lindex [$Window waveformVectors [dict get $item waveform]] 0]
         if {($i < 0) || ($i >= [$xv length])} {
             return -code error {Step outside the waveform}
         }
@@ -780,6 +995,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  a - First reading.
         #  b - Second reading.
         #  compatible - Whether the X axes are comparable.
+        if {$Chart} {
+            return [my ChartDifferences $a $b]
+        }
         set data [dict create dx {} dy {} absdx {} absdy {} reciprocal {} slope {} xratio {} yratio {} gain {}]
         if {$compatible} {
             set dx [expr {[dict get $b x] - [dict get $a x]}]
@@ -838,7 +1056,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             set a [my values [dict get $pair from]]
             set b [my values [dict get $pair to]]
         }
-        set compatible [my Compatible [dict get $a axis] [dict get $b axis]]
+        set compatible [expr {($Chart) || ([my Compatible [dict get $a axis] [dict get $b axis]])}]
         set result [dict merge $pair [my Differences $a $b $compatible]]
         if {([dict get $a all]) || ([dict get $b all])} {
             dict set result readings {}
@@ -931,7 +1149,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
     classmethod _ruffClassHook {} {
         # Describe the measurement view and its two host callbacks.
         return {preamble {
-            A read-only measurement sheet with independent splitlayout pages. Each Cartesian PlotWindow owns its
+            A read-only measurement sheet with independent splitlayout pages. Each PlotWindow owns its
             measurements. The provider returns a dictionary of windows and titles. The optional action prefix receives
             public cursor subcommands. Call reconcile after plot changes and changed on measurement notifications.
         }}
@@ -965,7 +1183,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set SyncNeeded true
         set Layout [::splitlayout::splitlayout $path.tabs -tabmanagement independent -taboverflow scroll\
                             -tabaddbutton false -tabclosebutton none -tabrename false]
-        ttk::label $path.empty -text {Add a Cartesian plot to display measurements.} -anchor center
+        ttk::label $path.empty -text {Add a plot to display measurements.} -anchor center
         pack $path.empty -fill both -expand true
         rename ::$path ::$path.fr
         rename [self] ::$path
@@ -1095,7 +1313,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 return $page
             }
         }
-        return -code error "Unknown Cartesian plot '$title'"
+        return -code error "Unknown plot '$title'"
     }
     method Window {page} {
         # Find the plot owning a sheet.
@@ -1105,12 +1323,13 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 return $window
             }
         }
-        return -code error {No Cartesian plot selected}
+        return -code error {No plot selected}
     }
-    method Sheet {page {live false}} {
+    method Sheet {page {live false} {format string}} {
         # Build the full-precision matrix shared by display, clipboard and commands.
         #  page - Plot page.
         #  live - Include uncommitted pointer feedback for display only.
+        #  format - Numeric list or signed text for plotted complex values.
         set window [my Window $page]
         set preview {}
         if {$live} {
@@ -1124,12 +1343,31 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set rows {x X y Y}
         set differences {dx {Delta X} dy {Delta Y} absdx {|Delta X|} absdy {|Delta Y|} reciprocal {1/|Delta X|}\
                                  slope Slope xratio {X ratio} yratio {Y ratio} gain {Gain (dB)}}
+        set chart [expr {[$window configure -type] ne {graph}}]
+        if {$chart} {
+            set rows {param Parameter complex Complex x Real y Imaginary radius Magnitude angle Angle angleUnits Units}
+            set differences {dparam {Delta parameter} dcomplex {Delta complex} dx {Delta real} dy {Delta imaginary}
+                dradius {Delta magnitude} dangle {Delta angle (deg)} gain {Gain (dB)}}
+            if {[$window configure -type] eq {smith}} {
+                lappend rows gamma Gamma z0 {Z0 (Ω)} impedance {Z (Ω)} admittance {Y (S)} resistance {R (Ω)} \
+                        reactance {X (Ω)} conductance {G (S)} susceptance {B (S)} vswr VSWR returnLoss {Return loss (dB)}
+                lappend rows normalizedImpedance {Normalized Z} normalizedAdmittance {Normalized Y}
+                lappend differences dimpedance {Delta Z (Ω)} dadmittance {Delta Y (S)} \
+                        dresistance {Delta R} dreactance {Delta X} dconductance {Delta G} \
+                        dsusceptance {Delta B} dvswr {Delta VSWR} dreturnLoss {Delta return loss (dB)}
+            }
+        }
+        set singles $rows
         if {[dict size $pairs]} {
             set rows [dict merge $rows $differences]
         }
         set rows [dict merge $rows {waveform Waveform axis {X axis} yaxis {Y axis} track Track index Sample\
                                             fraction Fraction mode Sampling status Status visible Visible\
                                             locked Locked}]
+        if {$chart} {
+            set rows [dict remove $rows axis yaxis track]
+            dict set rows all {All waveforms}
+        }
         dict for {id item} $cursors {
             dict set columns $id [dict get $item name]
         }
@@ -1141,26 +1379,34 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         dict for {id item} [dict merge $cursors $pairs] {
             dict for {field label} $rows {
                 if {[dict exists $item $field]} {
-                    dict set cells $id $field [dict get $item $field]
+                    if {($field eq {complex}) && ($format eq {list})} {
+                        dict set cells $id $field [dict get $item complexList]
+                    } else {
+                        dict set cells $id $field [dict get $item $field]
+                    }
                 }
             }
             dict for {wave reading} [dict getdef $item readings {}] {
                 if {[dict exists $cursors $id]} {
-                    set fields {x X y Y status Status}
+                    set fields [dict merge $singles {status Status}]
                 } else {
                     set fields $differences
                 }
                 dict for {field label} $fields {
                     set key [list $wave $field]
                     dict set rows $key "$wave / $label"
-                    dict set cells $id $key [dict get $reading $field]
+                    if {($field eq {complex}) && ($format eq {list})} {
+                        dict set cells $id $key [dict getdef $reading complexList {}]
+                    } else {
+                        dict set cells $id $key [dict getdef $reading $field {}]
+                    }
                 }
             }
         }
         set scripts [[$window cursors] scripts]
         if {$scripts ne {}} {
             set extra [$scripts rows $snapshot [expr {$preview ne {}}]]
-            set rows [dict merge {x X y Y} [dict get $extra rows] $rows]
+            set rows [dict merge $singles [dict get $extra rows] $rows]
             dict for {id values} [dict get $extra cells] {
                 dict set cells $id [dict merge [dict get $cells $id] $values]
             }
@@ -1184,7 +1430,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         # Populate an individual sheet before display or a scripted viewport operation.
         #  page - Existing page.
         set tree [dict get $Trees $page]
-        set data [my Sheet $page true]
+        set data [my Sheet $page true list]
         set ids [dict keys [dict get $data columns]]
         if {[$tree cget -columns] ne $ids} {
             set widths [dict create]
@@ -1215,6 +1461,11 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 set value [dict getdef $data cells $id $key {}]
                 if {$value eq {}} {
                     set value -
+                } elseif {(![string match row* $key]) && ([lindex $key end] in {complex dcomplex impedance
+                        admittance gamma normalizedImpedance normalizedAdmittance dimpedance dadmittance})} {
+                    lassign $value real imag
+                    set sign [expr {$imag < 0 ? {-} : {+}}]
+                    set value [format {%.*g%si%.*g} $Digits $real $sign $Digits [expr {abs($imag)}]]
                 } elseif {(![string match row* $key]) && ([string is double -strict $value])} {
                     set value [format %.*g $Digits $value]
                 }
@@ -1362,10 +1613,10 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 return [my perform tabs]
             }
             values {
-                return [my Sheet $page]
+                return [my Sheet $page false [lindex $args 1]]
             }
             cell {
-                set data [my Sheet $page]
+                set data [my Sheet $page false [lindex $args 3]]
                 if {(![dict exists $data columns $key]) || (![dict exists $data rows $field])} {
                     error {Unknown measurement column or row}
                 }

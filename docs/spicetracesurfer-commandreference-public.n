@@ -97,6 +97,10 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
+\fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
+.br
+\fBcursor add\fP \fIplot -waveform id -index index ?-fraction value? ?-all? ?options \&.\&.\&.?\fP
+.br
 \fBcursor attach\fP \fIplot id waveform\fP
 .br
 \fBcursor callback\fP \fIadd plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list plot info|remove plot id edit plot ?id?\fP
@@ -115,6 +119,10 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor move\fP \fIplot id x\fP
 .br
+\fBcursor move\fP \fIplot id -param value ?-hint index?\fP
+.br
+\fBcursor move\fP \fIplot id -index index ?-fraction value?\fP
+.br
 \fBcursor pair\fP \fIadd plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name\fP
 .br
 \fBcursor remove\fP \fIplot id\fP
@@ -131,11 +139,11 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor summon\fP \fIplot id\fP
 .br
-\fBcursor table\fP \fItabs|current select|values|copy plot cell plot column row move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?\fP
+\fBcursor table\fP \fItabs|current select|copy plot values plot ?-complexformat string|list? cell plot column row ?-complexformat string|list? move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?\fP
 .br
-\fBcursor value\fP \fIplot id field\fP
+\fBcursor value\fP \fIplot id field ?-complexformat format?\fP
 .br
-\fBcursor values\fP \fIplot ?id?\fP
+\fBcursor values\fP \fIplot ?id? ?-complexformat format?\fP
 .br
 \fBdata\fP \fIsubcommand \&.\&.\&.\fP
 .br
@@ -1787,10 +1795,10 @@ The ensemble supports the following subcommands:
 List the operations available in this command group\&.
 .TP
 \fIadd\fP
-Create a vertical cursor using explicit settings or the global creation defaults\&.
+Create a measurement cursor using explicit settings or the global creation defaults\&.
 .TP
 \fIattach\fP
-Attach to one waveform or all waveforms on the cursor's current X axis\&.
+Attach to one waveform or read all at the shared X or chart parameter\&.
 .TP
 \fIcallback\fP
 Bind a named Tcl body or command prefix to committed cursor movement\&.
@@ -1799,7 +1807,7 @@ Bind a named Tcl body or command prefix to committed cursor movement\&.
 Read all settings, query one switch or change settings together\&.
 .TP
 \fIdetach\fP
-Release the attachment while retaining the measured X\&.
+Release a Cartesian attachment while retaining the measured X\&.
 .TP
 \fIhide\fP
 Hide markers without changing measurements\&.
@@ -1835,7 +1843,7 @@ Reveal markers at the stored position\&.
 Step along the attached vector in acquisition order\&.
 .TP
 \fIsummon\fP
-Reveal and centre an unlocked cursor in its X viewport\&.
+Reveal an unlocked cursor near the viewport centre\&.
 .TP
 \fItable\fP
 Inspect or control the measurement sheets\&. Use panel show {Cursor measurements} to reveal them\&.
@@ -1872,9 +1880,13 @@ An empty string\&.
 \fBcursor add\fR (::commandReference::public)
 .RE
 .PP
-Create a vertical cursor using explicit settings or the global creation defaults\&.
+Create a measurement cursor using explicit settings or the global creation defaults\&.
 .RS 4n
 \fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+.br
+\fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
+.br
+\fBcursor add\fP \fIplot -waveform id -index index ?-fraction value? ?-all? ?options \&.\&.\&.?\fP
 .br
 .RE
 .PP
@@ -1882,10 +1894,10 @@ Create a vertical cursor using explicit settings or the global creation defaults
 .RS 4n
 .TP
 plot
-Cartesian plot title\&.
+Plot title\&.
 .TP
 -all
-Sample all waveforms on the selected X axis\&.
+Sample all waveforms on this X axis or at the chart anchor parameter\&.
 .TP
 -autopair boolean
 Automatically pair the first two cursors when adding the second\&.
@@ -1899,6 +1911,15 @@ Guide and label colour or auto for the graph foreground\&.
 -dashes pattern
 Auto, solid, dashed, dotted or dashdot\&.
 .TP
+-fraction value
+Fraction toward the next sample\&.
+.TP
+-hint index
+Preferred source index when a sweep repeats\&.
+.TP
+-index index
+Zero-based trajectory sample\&.
+.TP
 -linewidth pixels
 Guide width from 1 to 10 pixels\&.
 .TP
@@ -1910,6 +1931,9 @@ Linear or nearest\&.
 .TP
 -name name
 Display name\&.
+.TP
+-param value
+Sweep value on a polar or Smith waveform\&.
 .TP
 -pointsize points
 Font size of the dots from 1 to 48 points\&.
@@ -1924,10 +1948,10 @@ Draw dots at waveform readings\&.
 Initially draw markers, default true\&.
 .TP
 -waveform id
-Attach to one waveform\&.
+Attach to one waveform, also used as the chart anchor\&.
 .TP
 -x value
-Finite data coordinate\&.
+Finite Cartesian X coordinate\&.
 .RE
 .PP
 \fBDescription\fR
@@ -1942,7 +1966,7 @@ Stable plot-local cursor ID\&.
 \fBcursor attach\fR (::commandReference::public)
 .RE
 .PP
-Attach to one waveform or all waveforms on the cursor's current X axis\&.
+Attach to one waveform or read all at the shared X or chart parameter\&.
 .RS 4n
 \fBcursor attach\fP \fIplot id waveform\fP
 .br
@@ -1978,7 +2002,7 @@ action
 Add, configure, list, info, remove or edit\&.
 .TP
 plot
-Cartesian plot title\&.
+Plot title\&.
 .TP
 name
 Callback name\&.
@@ -2069,7 +2093,7 @@ Effective settings or the requested option value\&.
 \fBcursor detach\fR (::commandReference::public)
 .RE
 .PP
-Release the attachment while retaining the measured X\&.
+Release a Cartesian attachment while retaining the measured X\&.
 .RS 4n
 \fBcursor detach\fP \fIplot id\fP
 .br
@@ -2099,7 +2123,7 @@ Hide markers without changing measurements\&.
 .RS 4n
 .TP
 plot
-Cartesian plot title\&.
+Plot title\&.
 .TP
 id
 Cursor ID\&.
@@ -2139,7 +2163,7 @@ List cursor IDs in creation order\&.
 .RS 4n
 .TP
 plot
-Cartesian plot title\&.
+Plot title\&.
 .RE
 .PP
 .RS -4n
@@ -2149,6 +2173,10 @@ Cartesian plot title\&.
 Set a data coordinate and return the resulting reading\&.
 .RS 4n
 \fBcursor move\fP \fIplot id x\fP
+.br
+\fBcursor move\fP \fIplot id -param value ?-hint index?\fP
+.br
+\fBcursor move\fP \fIplot id -index index ?-fraction value?\fP
 .br
 .RE
 .PP
@@ -2162,7 +2190,19 @@ id
 Cursor ID\&.
 .TP
 x
-Requested X coordinate\&.
+Requested Cartesian X coordinate\&.
+.TP
+-fraction value
+Position in the source interval, from 0 to 1\&.
+.TP
+-hint index
+Preferred branch of a repeated sweep\&.
+.TP
+-index index
+Zero-based source sample\&.
+.TP
+-param value
+Sweep parameter\&.
 .RE
 .PP
 .RS -4n
@@ -2242,7 +2282,7 @@ Restore inheritance for every visual option without moving or detaching the curs
 .RS 4n
 .TP
 plot
-Cartesian plot title\&.
+Plot title\&.
 .TP
 id
 Cursor ID\&.
@@ -2265,7 +2305,7 @@ action
 Add, configure, list, info, remove, edit or refresh\&.
 .TP
 plot
-Cartesian plot title\&.
+Plot title\&.
 .TP
 name
 Row caption\&.
@@ -2303,7 +2343,7 @@ Reveal markers at the stored position\&.
 .RS 4n
 .TP
 plot
-Cartesian plot title\&.
+Plot title\&.
 .TP
 id
 Cursor ID\&.
@@ -2336,7 +2376,7 @@ Signed sample count\&.
 \fBcursor summon\fR (::commandReference::public)
 .RE
 .PP
-Reveal and centre an unlocked cursor in its X viewport\&.
+Reveal an unlocked cursor near the viewport centre\&.
 .RS 4n
 \fBcursor summon\fP \fIplot id\fP
 .br
@@ -2346,7 +2386,7 @@ Reveal and centre an unlocked cursor in its X viewport\&.
 .RS 4n
 .TP
 plot
-Cartesian plot title\&.
+Plot title\&.
 .TP
 id
 Cursor ID\&.
@@ -2358,7 +2398,7 @@ Cursor ID\&.
 .PP
 Inspect or control the measurement sheets\&. Use panel show {Cursor measurements} to reveal them\&.
 .RS 4n
-\fBcursor table\fP \fItabs|current select|values|copy plot cell plot column row move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?\fP
+\fBcursor table\fP \fItabs|current select|copy plot values plot ?-complexformat string|list? cell plot column row ?-complexformat string|list? move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?\fP
 .br
 .RE
 .PP
@@ -2369,7 +2409,7 @@ operation
 Page, measurement or viewport operation\&.
 .TP
 plot
-Cartesian plot title for operations addressing a page\&.
+Plot title for operations addressing a page\&.
 .RE
 .PP
 .RS -4n
@@ -2378,7 +2418,7 @@ Cartesian plot title for operations addressing a page\&.
 .PP
 Return one field from a cursor reading\&.
 .RS 4n
-\fBcursor value\fP \fIplot id field\fP
+\fBcursor value\fP \fIplot id field ?-complexformat format?\fP
 .br
 .RE
 .PP
@@ -2393,6 +2433,9 @@ Cursor ID\&.
 .TP
 field
 Reading key such as x, y, status or readings\&.
+.TP
+-complexformat format
+Return complex as signed text (string) or a numeric pair (list)\&.
 .RE
 .PP
 .RS -4n
@@ -2401,7 +2444,7 @@ Reading key such as x, y, status or readings\&.
 .PP
 Return live readings for one cursor or an ID-keyed dictionary for the plot\&.
 .RS 4n
-\fBcursor values\fP \fIplot ?id?\fP
+\fBcursor values\fP \fIplot ?id? ?-complexformat format?\fP
 .br
 .RE
 .PP
@@ -2413,6 +2456,9 @@ Plot title\&.
 .TP
 id
 Optional cursor ID\&.
+.TP
+-complexformat format
+Return complex as string or list, including all-waveform readings\&.
 .RE
 .PP
 .RS -4n
@@ -9810,6 +9856,9 @@ Integer line width from 0 to 32767\&.
 .TP
 -outline color
 Symbol outline colour\&.
+.TP
+-paraminterpolation mode
+Polar or Smith sweep mapping, linear, log or index\&.
 .TP
 -pixels size
 Integer symbol size from 1 to 32767\&.

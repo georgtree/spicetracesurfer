@@ -10572,6 +10572,209 @@ test activity-1.8 {script failures preserve completed results and report a singl
             [dict get [lindex $rows 1] message]
 } -cleanup ::app::cleanup -result {{info error} keep {evaluation failed}}
 
+test trajectory-1.1 {Smith source conversion, log sweep, table, callback and directed pair} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,z\n1,0 0\n100,150 0" smithCursor.csv]
+    set p [::app::plot add -type smith]
+    set w [::app::waveform add $p {smithCursor.csv z}]
+    ::app::waveform configure $p $w -cdataformat impedance -paraminterpolation log
+    set a [::app::cursor add $p -waveform $w -param 10]
+    set b [::app::cursor add $p -waveform $w -index 1]
+    set ::events {}
+    update
+} -body {
+    set result [list [::app::cursor value $p $a complex] [::app::cursor value $p $a complex -complexformat list] \
+            [::app::cursor table cell $p $a resistance] [::app::cursor pair value $p pair1 dx]]
+    set row [::app::cursor row add $p Real {dict get $item resistance}]
+    ::app::cursor callback add $p Change {
+        lappend ::events [dict get $previous resistance] [dict get $cursors $id resistance]
+    } -target $a
+    ::app::cursor move $p $a -index 0
+    lappend result [::app::cursor table cell $p $a $row] $::events
+    ::app::cursor step $p $a 1
+    lappend result [::app::cursor value $p $a index] [::app::cursor value $p $a impedance]
+    set result
+} -cleanup {
+    unset -nocomplain ::events
+    ::app::cleanup
+} -result {-0.25+i0.0 {-0.25 0.0} 30.0 0.75 0.0 {30.0 0.0} 1 {150.0 0.0}}
+
+test trajectory-1.2 {polar all-wave reading, attachment and lifecycle} -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,a,b\n1,0 1,1 1\n3,2 -3,3 1" polarCursor.csv]
+    set p [::app::plot add -type polar]
+    set a [::app::waveform add $p {polarCursor.csv a}]
+    set b [::app::waveform add $p {polarCursor.csv b}]
+    set id [::app::cursor add $p -waveform $a -all -index 0 -fraction 0.5]
+    update
+} -body {
+    set result [list [::app::cursor table cell $p $id complex] [::app::cursor table cell $p $id [list $b complex]]]
+    ::app::cursor attach $p $id $b
+    ::app::cursor configure $p $id -mode nearest
+    lappend result [::app::cursor value $p $id index] [catch {::app::cursor detach $p $id}]
+    ::app::cursor move $p $id -param 2.8
+    lappend result [::app::cursor value $p $id index]
+    ::app::waveform remove $p -waveforms $b
+    lappend result [::app::cursor list $p]
+} -cleanup ::app::cleanup -result {1.0-i1.0 2.0+i1.0 0 1 1 {}}
+
+test trajectory-1.3 {chart gestures, drag preview, escape, commit, hide and summon} -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,a\n1,-0.5 -0.5\n3,0.5 0.5" gesture.csv]
+    set p [::app::plot add -type polar]
+    set wave [::app::waveform add $p {gesture.csv a}]
+    set w [::app::plotWindow $p]
+    set g [$w subwidget graph]
+    update
+    focus -force $g
+    lassign [$g transform 0 0] x y
+    lassign [$g transform 0.25 0.25] u v
+} -body {
+    ::app::record start
+    event generate $g <Control-Shift-ButtonPress-1> -x $x -y $y
+    event generate $g <ButtonRelease-1> -x $x -y $y
+    update
+    set id [lindex [::app::cursor list $p] 0]
+    set before [::app::cursor value $p $id param]
+    set result [list [llength [$g marker names stsMeasure_*]]]
+    foreach cancel {true false} {
+        event generate $g <ButtonPress-1> -x $x -y $y
+        event generate $g <B1-Motion> -x $u -y $v
+        update
+        lappend result [expr {[::app::cursor value $p $id param] == $before}]
+        if {$cancel} {
+            event generate $g <Escape>
+        } else {
+            event generate $g <ButtonRelease-1> -x $u -y $v
+        }
+        update
+    }
+    lappend result [expr {abs([::app::cursor value $p $id param]-2.5) < 0.05}]
+    ::app::cursor hide $p $id
+    update
+    lappend result [$g marker names stsMeasure_*]
+    ::app::cursor summon $p $id
+    update
+    lappend result [expr {abs([::app::cursor value $p $id param]-2) < 0.05}] \
+            [lmap cmd [::app::record stop] {lindex $cmd 1}]
+} -cleanup ::app::cleanup -result {5 1 1 1 {} 1 {add move hide summon}}
+
+test trajectory-1.4 {menu, property editor, locked state, sampling and parameter policy} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,a\n1,-0.5 0\n100,0.5 0" menu.csv]
+    set p [::app::plot add -type smith]
+    set wave [::app::waveform add $p {menu.csv a}]
+    set w [::app::plotWindow $p]
+    set g [$w subwidget graph]
+    set menu [[$w subwidget contextMenu] entrycget Cursors -menu]
+    update
+    lassign [$g transform 0 0] x y
+} -body {
+    ::app::record start
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    $menu invoke "Add on $wave"
+    update
+    set id [lindex [::app::cursor list $p] 0]
+    ::app::session properties waveform $p $wave
+    ::app::session editproperty paraminterpolation
+    ::app::session commitproperty log
+    set result [list [::app::waveform configure $p $wave -paraminterpolation]]
+    ::app::session properties cursor $p $id
+    ::app::session editproperty position
+    ::app::session commitproperty 0.5
+    ::app::session editproperty param
+    ::app::session commitproperty 10
+    lappend result [expr {abs([::app::cursor value $p $id param]-10.0) < 1e-9}]
+    ::app::cursor configure $p $id -locked true -showlabel false
+    update
+    lappend result [llength [$g marker names stsMeasure_*]] [catch {::app::cursor move $p $id -index 1}]
+    ::app::waveform reset $p -waveforms $wave
+    lappend result [::app::waveform configure $p $wave -paraminterpolation] \
+            [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
+} -cleanup ::app::cleanup -result {log 1 3 1 linear {{cursor add} {waveform configure} {cursor move} {cursor move} {cursor configure} {waveform reset}}}
+
+test trajectory-1.5 {real polar input, branch selection, phase wrap and invalid edits} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "theta,r\n350,1\n10,1\n350,2" phase.csv]
+    set p [::app::plot add -type polar]
+    set wave [::app::waveform add $p {phase.csv r}]
+    ::app::waveform configure $p $wave -angleunits degrees -datacoordinates polar
+    set a [::app::cursor add $p -waveform $wave -param 350]
+    set b [::app::cursor add $p -waveform $wave -index 1]
+} -body {
+    set result [list [expr {abs([::app::cursor pair value $p pair1 dangle]-20.0) < 1e-8}]]
+    ::app::cursor move $p $a -param 350 -hint 2
+    lappend result [::app::cursor value $p $a index]
+    foreach args {{-index -1} {-index 0 -param 350} {-index 0 -fraction 1.2} {-param 351} {-fraction 0.3} {1}} {
+        lappend result [catch {::app::cursor move $p $a {*}$args}]
+    }
+    lappend result [::app::cursor value $p $a index] [::app::cursor value $p $a radius]
+} -cleanup ::app::cleanup -result {1 2 1 1 1 1 1 1 2 2.0}
+
+test trajectory-1.6 {both label hit boxes preserve the pointer offset and replay one edit each} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,a\n1,-0.75 -0.75\n3,0.75 0.75" label.csv]
+    set p [::app::plot add -type polar]
+    set w [::app::waveform add $p {label.csv a}]
+    set g [[::app::plotWindow $p] subwidget graph]
+    ::app::prefs set -cursorGrabRadius 0
+    ::app::record start
+    set id [::app::cursor add $p -waveform $w -param 2 -name {Cursor reference}]
+    update
+    focus -force $g
+} -body {
+    set result {}
+    foreach side {top right} {
+        set before [::app::cursor value $p $id param]
+        lassign [$g transform [::app::cursor value $p $id x] [::app::cursor value $p $id y]] cx cy
+        if {$side eq {top}} {
+            set x [expr {$cx + 20}]
+            set y [expr {[$g axis transform y [lindex [$g axis limits y] 1]] + 6}]
+        } else {
+            set x [expr {[$g axis transform x [lindex [$g axis limits x] 1]] - 15}]
+            set y [expr {$cy + 4}]
+        }
+        event generate $g <ButtonPress-1> -x $x -y $y
+        event generate $g <B1-Motion> -x [expr {$x + 12}] -y [expr {$y - 12}]
+        event generate $g <ButtonRelease-1> -x [expr {$x + 12}] -y [expr {$y - 12}]
+        update
+        lappend result [expr {[::app::cursor value $p $id param] > $before}]
+    }
+    set cmds [::app::record stop]
+    lappend result [lmap cmd $cmds {lindex $cmd 1}]
+    set expected [::app::cursor value $p $id complex]
+    ::app::cursor move $p $id -index 0
+    set last [lindex $cmds end]
+    ::app::cursor {*}[lrange $last 1 end]
+    lappend result [expr {$expected eq [::app::cursor value $p $id complex]}]
+} -cleanup ::app::cleanup -result {1 1 {add move move} 1}
+
+test trajectory-1.7 {table numeric pairs, live display, data reload and unavailable intervals} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,a\n1,-1 1\n3,2 -2" reload.csv]
+    set p [::app::plot add -type polar]
+    set w [::app::waveform add $p {reload.csv a}]
+    set id [::app::cursor add $p -waveform $w -param 2]
+    ::app::panel show {Cursor measurements}
+    ::app::cursor table select $p
+    update
+} -body {
+    set tree [[::app::widget cursorTable] subwidget tree]
+    set result [list [$tree set complex $id] [::app::cursor table cell $p $id complex -complexformat list]]
+    makeFile "freq,a\n4,1 2\n6,2 3" reload.csv
+    ::app::data reload reload.csv
+    update
+    lappend result [::app::cursor value $p $id status] [$tree set complex $id]
+    ::app::cursor move $p $id -param 5
+    lappend result [dict get [::app::cursor table values $p -complexformat list] cells $id complex] \
+            [dict get [::app::cursor values $p -complexformat list] $id complex]
+} -cleanup ::app::cleanup -result {0.5-i0.5 {0.5 -0.5} unavailable - {1.5 2.5} {1.5 2.5}}
+
 test cursorPrefix-1.1 {default argument order, fixed literal words and fresh procedure lookup} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -11005,7 +11208,7 @@ test cursorTable-1.2 {tabs retain identity through rename, move, hide, float and
     ::app::plot remove {Scope [A]} -force
     update
     lappend result [::app::cursor table tabs] [::app::cursor table current] [winfo exists $tree]
-} -cleanup ::app::cleanup -result {{{Plot 1} {Plot 2}} {Scope [A]} {{Scope [A]} {Plot 1}} 1 floating {{Plot 1}} {Plot 1} 0}
+} -cleanup ::app::cleanup -result {{{Plot 1} {Plot 4} {Plot 3} {Plot 2}} {Scope [A]} {{Scope [A]} {Plot 1} {Plot 4} {Plot 3}} 1 floating {{Plot 1} {Plot 4} {Plot 3}} {Plot 1} 0}
 
 test cursorTable-1.3 {live display follows cursor and pair edits without losing column widths} \
         -constraints displayAvailable -setup {

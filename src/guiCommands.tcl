@@ -4405,6 +4405,7 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
         #  plot - Plot title.
         #  waveform - Local waveform name.
         #  -label text - Use a fixed legend label.
+        #  -paraminterpolation mode - Polar or Smith sweep mapping, linear, log or index.
         #  -cdataformat quantity - Complex Smith traces accept auto, gamma, impedance or admittance.
         #  -z0 ohms - Smith reference impedance in positive finite ohms or auto to follow the chart.
         #  -angleunits units - On polar plots and Smith charts, use auto to inherit, or pin radians or degrees.
@@ -4434,6 +4435,7 @@ namespace eval ::spicetracesurfer::gui::commands::waveform {
             {plot -help {Plot title}}
             {waveform -help {Waveform name}}
             {-label= -help {Fixed legend label}}
+            {-paraminterpolation= -enum {linear log index} -help {Trajectory parameter interpolation}}
             {-cdataformat= -enum {auto gamma impedance admittance} -help {Inherit or override complex Smith input}}
             {-z0= -help {Smith reference impedance in ohms or auto}}
             {-angleunits= -enum {auto radians degrees} -help {Inherit or override polar angle units}}
@@ -6159,7 +6161,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     proc Address {} {
         # Common plot and cursor arguments.
         return {
-            {plot -help {Cartesian plot title}}
+            {plot -help {Plot title}}
             {id -help {Cursor ID}}
         }
     }
@@ -6180,11 +6182,15 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         }
     }
     proc Add {session args} {
-        # Create a vertical cursor using explicit settings or the global creation defaults.
-        #  plot - Cartesian plot title.
-        #  -x value - Finite data coordinate.
-        #  -waveform id - Attach to one waveform.
-        #  -all - Sample all waveforms on the selected X axis.
+        # Create a measurement cursor using explicit settings or the global creation defaults.
+        #  plot - Plot title.
+        #  -x value - Finite Cartesian X coordinate.
+        #  -param value - Sweep value on a polar or Smith waveform.
+        #  -hint index - Preferred source index when a sweep repeats.
+        #  -index index - Zero-based trajectory sample.
+        #  -fraction value - Fraction toward the next sample.
+        #  -waveform id - Attach to one waveform, also used as the chart anchor.
+        #  -all - Sample all waveforms on this X axis or at the chart anchor parameter.
         #  -axis axis - Shared X axis, default x for unattached cursors.
         #  -mode mode - linear or nearest.
         #  -autopair boolean - Automatically pair the first two cursors when adding the second.
@@ -6204,22 +6210,33 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #           ?-visible boolean? ?-locked boolean? ?-name name?
         #           ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
+        # Synopsis: plot -waveform id -param value ?-hint index? ?-all? ?options ...?
+        # Synopsis: plot -waveform id -index index ?-fraction value? ?-all? ?options ...?
         # Returns: Stable plot-local cursor ID.
         set opts [CreationOptions $session $args]
         return [[Manager $session $opts] add [dict remove $opts plot]]
+    }
+    proc Location {} {
+        # Shared trajectory address for creation and movement.
+        return {
+            {-param= -type double -help {Sweep parameter}}
+            {-hint= -type integer -help {Preferred source branch index}}
+            {-index= -type integer -help {Zero-based sample index}}
+            {-fraction= -type double -help {Fraction toward the next sample}}
+        }
     }
     proc CreationOptions {session argv} {
         # Resolve creation defaults consistently for execution and portable recordings.
         #  session - Owning session.
         #  argv - Original cursor add arguments.
         set spec [concat {
-            {plot -help {Cartesian plot title}}
-            {-x= -type double -required -help {Data coordinate}}
+            {plot -help {Plot title}}
+            {-x= -type double -help {Cartesian X coordinate}}
             {-waveform= -help {Waveform name}}
-            {-all -help {Read every waveform on this X axis}}
+            {-all -help {Read all waveforms at this X or sweep parameter}}
             {-autopair= -type boolean -help {Automatically pair the first two cursors}}
-        } [Settings]]
-        set help {Add a vertical measurement cursor}
+        } [Location] [Settings]]
+        set help {Add a measurement cursor}
         if {$argv eq {-help}} {
             tailcall Parse {cursor add} $help $spec $argv
         }
@@ -6230,8 +6247,8 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     }
     proc List {session args} {
         # List cursor IDs in creation order.
-        #  plot - Cartesian plot title.
-        set opts [Parse {cursor list} {List measurement cursors} {{plot -help {Cartesian plot title}}} $args]
+        #  plot - Plot title.
+        set opts [Parse {cursor list} {List measurement cursors} {{plot -help {Plot title}}} $args]
         return [[Manager $session $opts] ids]
     }
     proc Info {session args} {
@@ -6243,7 +6260,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     }
     proc Reset {session args} {
         # Restore inheritance for every visual option without moving or detaching the cursor.
-        #  plot - Cartesian plot title.
+        #  plot - Plot title.
         #  id - Cursor ID.
         set opts [Parse {cursor reset} {Restore inherited cursor appearance} [Address] $args]
         return [[Manager $session $opts] reset [dict get $opts id]]
@@ -6287,10 +6304,16 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
             $manager configure $id [dict remove $opts plot id]
         }
         set state [$manager definition $id]
+        if {[dict exists $state location]} {
+            if {$option eq {-axis}} {
+                return -code error {Trajectory cursors do not have a selectable X axis}
+            }
+            dict unset state axis
+        }
         if {$option ne {}} {
             return [dict get $state [string range $option 1 end]]
         }
-        return [dict remove $state position waveform all id overrides]
+        return [dict remove $state position location waveform all id overrides]
     }
     proc Rename {session args} {
         # Change a display name without changing the cursor ID.
@@ -6305,34 +6328,45 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Set a data coordinate and return the resulting reading.
         #  plot - Plot title.
         #  id - Cursor ID.
-        #  x - Requested X coordinate.
+        #  x - Requested Cartesian X coordinate.
+        #  -param value - Sweep parameter.
+        #  -hint index - Preferred branch of a repeated sweep.
+        #  -index index - Zero-based source sample.
+        #  -fraction value - Position in the source interval, from 0 to 1.
+        # Synopsis: plot id x
+        # Synopsis: plot id -param value ?-hint index?
+        # Synopsis: plot id -index index ?-fraction value?
         set opts [Parse {cursor move} {Move a measurement cursor} [concat [Address] {
-            {x -type double -help {New data coordinate}}
-        }] $args]
+            {x -optional -type double -help {New Cartesian X coordinate}}
+        } [Location]] $args]
         set manager [Manager $session $opts]
         set id [dict get $opts id]
-        $manager configure $id [dict create x [dict get $opts x]]
+        set location [dict remove $opts plot id]
+        if {![dict size $location]} {
+            return -code error {Supply a coordinate, -param or -index}
+        }
+        $manager configure $id $location
         return [$manager values $id]
     }
     proc Hide {session args} {
         # Hide markers without changing measurements.
-        #  plot - Cartesian plot title.
+        #  plot - Plot title.
         #  id - Cursor ID.
         set opts [Parse {cursor hide} {Hide markers without changing measurements} [Address] $args]
         return [[Manager $session $opts] configure [dict get $opts id] {visible false}]
     }
     proc Show {session args} {
         # Reveal markers at the stored position.
-        #  plot - Cartesian plot title.
+        #  plot - Plot title.
         #  id - Cursor ID.
         set opts [Parse {cursor show} {Reveal markers at the stored position} [Address] $args]
         return [[Manager $session $opts] configure [dict get $opts id] {visible true}]
     }
     proc Summon {session args} {
-        # Reveal and centre an unlocked cursor in its X viewport.
-        #  plot - Cartesian plot title.
+        # Reveal an unlocked cursor near the viewport centre.
+        #  plot - Plot title.
         #  id - Cursor ID.
-        set opts [Parse {cursor summon} {Reveal and centre an unlocked cursor in its X viewport} [Address] $args]
+        set opts [Parse {cursor summon} {Reveal an unlocked cursor near the viewport centre} [Address] $args]
         return [[Manager $session $opts] summon [dict get $opts id]]
     }
     proc Step {session args} {
@@ -6346,7 +6380,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         return [[Manager $session $opts] step [dict get $opts id] [dict get $opts count]]
     }
     proc Attach {session args} {
-        # Attach to one waveform or all waveforms on the cursor's current X axis.
+        # Attach to one waveform or read all at the shared X or chart parameter.
         #  plot - Plot title.
         #  id - Cursor ID.
         #  waveform - Waveform ID or -all.
@@ -6361,7 +6395,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         return [[Manager $session $opts] configure [dict get $opts id] [dict create waveform $wave all $all]]
     }
     proc Detach {session args} {
-        # Release the attachment while retaining the measured X.
+        # Release a Cartesian attachment while retaining the measured X.
         #  plot - Plot title.
         #  id - Cursor ID.
         set opts [Parse {cursor detach} {Detach a cursor} [Address] $args]
@@ -6371,22 +6405,28 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Return live readings for one cursor or an ID-keyed dictionary for the plot.
         #  plot - Plot title.
         #  id - Optional cursor ID.
-        # Synopsis: plot ?id?
+        #  -complexformat format - Return complex as string or list, including all-waveform readings.
+        # Synopsis: plot ?id? ?-complexformat format?
         set opts [Parse {cursor values} {Read cursor measurements} {
-            {plot -help {Cartesian plot title}}
+            {plot -help {Plot title}}
             {id -optional -help {Cursor ID}}
+            {-complexformat= -enum {string list} -default string -help {Plotted complex value format}}
         } $args]
-        return [[Manager $session $opts] values [dict getdef $opts id {}]]
+        return [[Manager $session $opts] values [dict getdef $opts id {}] [dict get $opts complexformat]]
     }
     proc Value {session args} {
         # Return one field from a cursor reading.
         #  plot - Plot title.
         #  id - Cursor ID.
         #  field - Reading key such as x, y, status or readings.
+        #  -complexformat format - Return complex as signed text (string) or a numeric pair (list).
+        # Synopsis: plot id field ?-complexformat format?
         set opts [Parse {cursor value} {Read one measurement} [concat [Address] {
             {field -help {Measurement field}}
+            {-complexformat= -enum {string list} -default string -help {Plotted complex value format}}
         }] $args]
-        return [dict get [[Manager $session $opts] values [dict get $opts id]] [dict get $opts field]]
+        return [dict get [[Manager $session $opts] values [dict get $opts id] [dict get $opts complexformat]] \
+                [dict get $opts field]]
     }
     proc Remove {session args} {
         # Remove one cursor and its incident pairs.
@@ -6398,7 +6438,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     proc Row {session args} {
         # Define a calculated measurement for cursor or pair columns.
         #  action - add, configure, list, info, remove, edit or refresh.
-        #  plot - Cartesian plot title.
+        #  plot - Plot title.
         #  name - Row caption.
         #  script - Tcl body or command prefix returning the cell value.
         #  -target selector - cursors (default), pairs, all or one column ID.
@@ -6418,7 +6458,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     proc Callback {session args} {
         # Bind a named Tcl body or command prefix to committed cursor movement.
         #  action - add, configure, list, info, remove or edit.
-        #  plot - Cartesian plot title.
+        #  plot - Plot title.
         #  name - Callback name.
         #  script - Tcl body or command prefix.
         #  -target selector - all (default) or one cursor ID.
@@ -6444,7 +6484,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         if {$kind eq {row}} {
             lappend actions refresh
         }
-        set spec [list [list action -enum $actions -help {Script operation}] {plot -help {Cartesian plot title}}]
+        set spec [list [list action -enum $actions -help {Script operation}] {plot -help {Plot title}}]
         set action [lindex $args 0]
         switch -- $action {
             add {
@@ -6502,10 +6542,11 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     proc Table {session args} {
         # Inspect or control the measurement sheets. Use panel show {Cursor measurements} to reveal them.
         #  operation - Page, measurement or viewport operation.
-        #  plot - Cartesian plot title for operations addressing a page.
+        #  plot - Plot title for operations addressing a page.
         # Synopsis: tabs|current
-        #           select|values|copy plot
-        #           cell plot column row
+        #           select|copy plot
+        #           values plot ?-complexformat string|list?
+        #           cell plot column row ?-complexformat string|list?
         #           move plot before|after other
         #           tabscroll left|right
         #           view plot x|y ?moveto fraction|scroll count units|pages?
@@ -6514,7 +6555,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         }
         set op [lindex $args 0]
         if {$op ni {tabs current tabscroll -help}} {
-            lappend spec {plot -help {Cartesian plot title}}
+            lappend spec {plot -help {Plot title}}
         }
         switch -- $op {
             cell {
@@ -6533,8 +6574,18 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
                         {units -optional -enum {units pages} -help {Distance unit}}
             }
         }
+        if {$op in {values cell}} {
+            lappend spec {-complexformat= -enum {string list} -default string -help {Plotted complex value format}}
+        }
         set opts [Parse {cursor table} {Manage plot measurement tabs and read full precision values} $spec $args]
         set table [Widget $session cursorTable]
+        if {$op eq {cell}} {
+            return [$table perform cell [dict get $opts plot] [dict get $opts column] [dict get $opts row] \
+                    [dict get $opts complexformat]]
+        }
+        if {$op eq {values}} {
+            return [$table perform values [dict get $opts plot] [dict get $opts complexformat]]
+        }
         if {$op eq {view}} {
             return [$table perform view [dict get $opts plot] [dict get $opts axis] {*}[ScrollArguments $opts]]
         }
@@ -6551,7 +6602,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #           rename plot pair name
         set spec {
             {operation -enum {add list info values value rename reverse remove} -help {Pair operation}}
-            {plot -help {Cartesian plot title}}
+            {plot -help {Plot title}}
         }
         switch -- [lindex $args 0] {
             list {}

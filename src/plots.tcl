@@ -953,6 +953,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             menu $tracks.add -tearoff 0
             menu $tracks.position -tearoff 0
             $Graphtoolbar configure -menupostcommand [namespace code [list my PostTrackMenu $tracks $axes]]
+        } else {
+            set CursorMenu [$Graphtoolbar addContextMenu Cursors]
+            $Graphtoolbar configure -menupostcommand [namespace code {my PostChartMenu}]
         }
         my CreateWaveformMenu
         my SetTheme
@@ -988,9 +991,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set CursorTimer {}
         set CursorDirty {}
         set CursorDrag {}
-        if {[info exists CursorMenu]} {
-            my BindCursors
-        }
+        my BindCursors
         set Initialized 1
     }
     destructor {
@@ -1015,7 +1016,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             destroy $Path
         }
     }
-    ### Cartesian measurement overlays
+    ### Measurement overlays
     method cursorStyle {preferences} {
         # Update guide styling without changing the measurement model.
         #  preferences - Validated application preferences.
@@ -1048,7 +1049,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         bind $tag <Control-Shift-ButtonPress-1> [namespace code {
             if {[my SelectionArea %x %y]} {
                 focus $Graph
-                my AddCursor %x [my CursorWave %x %y]
+                my AddCursor %x %y [my CursorWave %x %y]
                 break
             }
         }]
@@ -1061,11 +1062,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set tag [namespace current]::measureDrag
         bind $tag <Enter> {break}
         bind $tag <B1-Motion> [namespace code {
-            my DragCursor %x false
+            my DragCursor %x %y false
             break
         }]
         bind $tag <ButtonRelease-1> [namespace code {
-            my DragCursor %x true
+            my DragCursor %x %y true
             break
         }]
         bind $tag <Escape> [namespace code {
@@ -1127,7 +1128,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Update a native marker in place during a drag.
         #  type - RBC marker type.
         #  name - Private marker ID.
-        #  track - Owning track.
+        #  track - Owning track, empty for a chart.
         #  axis - Shared X axis.
         #  yaxis - Track Y axis.
         #  coords - Marker coordinates.
@@ -1135,15 +1136,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[$Graph marker exists $name]} {
             $Graph marker configure $name -coords $coords {*}$args
         } else {
-            $Graph marker create $type -name $name -track $track -mapx $axis -mapy $yaxis -coords $coords\
+            set mapping {}
+            if {$track ne {}} {
+                set mapping [list -track $track -mapx $axis -mapy $yaxis]
+            }
+            $Graph marker create $type -name $name {*}$mapping -coords $coords\
                     -bindtags {} -state disabled -under no {*}$args
         }
     }
     method DrawCursor {item} {
-        # Draw a shared guide, a name tag and a point at each visible valid reading.
+        # Draw a vertical guide or chart cross, labels and visible waveform intersections.
         #  item - Committed reading or temporary preview.
         set id [dict get $item id]
-        set axis [dict get $item axis]
+        set axis [dict getdef $item axis {}]
         set x [dict get $item x]
         set prefix stsMeasure_${id}_
         set style [my cursorAppearance $item]
@@ -1155,16 +1160,32 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$locked} {
             append label { [L]}
         }
-        set index 0
-        foreach track [$Graph track order] {
-            set yaxis [lindex [my MarginAxes $track left] 0]
-            my CursorMarker line ${prefix}line$index $track $axis $yaxis [list $x -Inf $x Inf]\
-                    -outline $colour -linewidth [dict get $style linewidth] -dashes $dashes
-            if {[dict get $style showlabel]} {
-                my CursorMarker text ${prefix}tag$index $track $axis $yaxis [list $x Inf]\
-                        -anchor n -text $label -foreground $bg -background $colour -shadow {}
+        if {[my configure -type] ne {graph}} {
+            if {[dict get $item status] ne {valid}} {
+                return
             }
-            incr index
+            set y [dict get $item y]
+            foreach n {0 1} coords [list [list $x -Inf $x Inf] [list -Inf $y Inf $y]] \
+                    end [list [list $x Inf] [list Inf $y]] anchor {n e} {
+                my CursorMarker line ${prefix}line$n {} {} {} $coords -outline $colour \
+                        -linewidth [dict get $style linewidth] -dashes $dashes
+                if {[dict get $style showlabel]} {
+                    my CursorMarker text ${prefix}tag$n {} {} {} $end -anchor $anchor -text $label \
+                            -foreground $bg -background $colour -shadow {}
+                }
+            }
+        } else {
+            set index 0
+            foreach track [$Graph track order] {
+                set yaxis [lindex [my MarginAxes $track left] 0]
+                my CursorMarker line ${prefix}line$index $track $axis $yaxis [list $x -Inf $x Inf]\
+                        -outline $colour -linewidth [dict get $style linewidth] -dashes $dashes
+                if {[dict get $style showlabel]} {
+                    my CursorMarker text ${prefix}tag$index $track $axis $yaxis [list $x Inf]\
+                            -anchor n -text $label -foreground $bg -background $colour -shadow {}
+                }
+                incr index
+            }
         }
         if {![dict get $style showpoints]} {
             return
@@ -1180,7 +1201,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 continue
             }
             set pen [$Graph element cget $wave -pen]
-            my CursorMarker text $name [dict get $reading track] $axis [dict get $reading yaxis]\
+            my CursorMarker text $name [dict getdef $reading track {}] $axis [dict getdef $reading yaxis {}]\
                     [list [dict get $reading x] [dict get $reading y]] -text \u25cf -anchor center -font $pointFont\
                     -foreground [$Graph pen cget $pen -color] -background {} -shadow {}
         }
@@ -1194,10 +1215,24 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return
     }
-    method AddCursor {x wave} {
-        # Translate a graph pixel through the target waveform's own X axis.
+    method AddCursor {x y wave} {
+        # Resolve a click to a Cartesian X coordinate or trajectory sample and fraction.
         #  x - Horizontal graph pixel.
+        #  y - Vertical graph pixel.
         #  wave - Local element, empty for free or -all for all waveforms.
+        if {[my configure -type] ne {graph}} {
+            set options {}
+            if {$wave eq {-all}} {
+                set options -all
+                set wave {}
+            }
+            set hit [[my cursors] pick $wave $x $y linear]
+            if {$hit eq {}} {
+                return
+            }
+            return [my Action CursorAction add -waveform [dict get $hit waveform] -index [dict get $hit index] \
+                    -fraction [dict get $hit fraction] {*}$options]
+        }
         set axis x
         set options {}
         if {$wave eq {-all}} {
@@ -1233,27 +1268,51 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 continue
             }
             set pixel [$Graph axis transform $axis [lindex [$Graph marker cget $marker -coords] 0]]
-            if {($label) || (abs($pixel - $x) <= $CursorGrabRadius)} {
+            set row $y
+            set horizontal false
+            if {[my configure -type] ne {graph}} {
+                set row [$Graph axis transform y [lindex [$Graph marker cget stsMeasure_${id}_line1 -coords] 1]]
+                set horizontal [expr {abs($row - $y) <= $CursorGrabRadius}]
+            }
+            if {($label) || ($horizontal) || (abs($pixel - $x) <= $CursorGrabRadius)} {
                 focus $Graph
                 # The drag consumes motion until release. Resume tracking on the next ordinary motion.
                 $Graphtoolbar cursor clear
                 bindtags $Graph [linsert [bindtags $Graph] 0 [namespace current]::measureDrag]
                 # Preserve the grab point across zoom levels and nonlinear X mappings.
                 set offset [expr {$label ? $x - $pixel : 0}]
-                set CursorDrag [list $id $axis $x [dict get $item locked] $offset]
+                set CursorDrag [list $id $axis $x [dict get $item locked] $offset $y $pixel $row]
                 return true
             }
         }
         return false
     }
-    method DragCursor {x release} {
+    method DragCursor {x y release} {
         # Preview without recording motion. Commit one data-space move on release.
         #  x - Horizontal graph pixel.
+        #  y - Vertical graph pixel.
         #  release - True for the final mouse event.
-        lassign $CursorDrag id axis origin locked offset
+        lassign $CursorDrag id axis origin locked offset start pixel row
         if {$locked} {
             if {$release} {
                 my EndCursorDrag
+            }
+            return
+        }
+        if {[my configure -type] ne {graph}} {
+            set item [$Cursors configure $id {}]
+            set wave [dict get $item waveform]
+            set hit [$Cursors pick $wave [expr {$pixel + $x - $origin}] [expr {$row + $y - $start}] \
+                    [dict get $item mode] [expr {[winfo width $Graph] + [winfo height $Graph]}]]
+            if {$release} {
+                my CancelCursor
+                if {($hit ne {}) && (($origin != $x) || ($start != $y))} {
+                    my Action CursorAction move $id -index [dict get $hit index] -fraction [dict get $hit fraction]
+                }
+            } elseif {$hit ne {}} {
+                set reading [$Cursors preview $id [dict remove $hit waveform]]
+                my DrawCursor $reading
+                my measurementsChanged $reading
             }
             return
         }
@@ -1277,6 +1336,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             my refreshCursors [lindex $CursorDrag 0]
         }
     }
+    method PostChartMenu {menu X Y args} {
+        # Populate the trajectory menu at the popup location.
+        #  menu - Graphtoolbar menu.
+        #  X - Root X pixel.
+        #  Y - Root Y pixel.
+        #  args - Additional posting options.
+        my PopulateCursors [expr {$X - [winfo rootx $Graph]}] [expr {$Y - [winfo rooty $Graph]}]
+        ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
+    }
     method PopulateCursors {x y} {
         # Include hidden and off-screen cursors so every guide remains reachable.
         #  x - Horizontal graph pixel.
@@ -1290,10 +1358,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[my SelectionArea $x $y]} {
             set wave [my CursorWave $x $y]
             if {$wave ne {}} {
-                $menu add command -label "Add on $wave" -command [namespace code [list my AddCursor $x $wave]]
+                $menu add command -label "Add on $wave" -command [namespace code [list my AddCursor $x $y $wave]]
             }
-            $menu add command -label {Add free cursor} -command [namespace code [list my AddCursor $x {}]]
-            $menu add command -label {Add on all waveforms} -command [namespace code [list my AddCursor $x -all]]
+            if {[my configure -type] eq {graph}} {
+                $menu add command -label {Add free cursor} -command [namespace code [list my AddCursor $x $y {}]]
+            }
+            if {($wave ne {}) || ([my configure -type] eq {graph})} {
+                $menu add command -label {Add on all waveforms} -command [namespace code [list my AddCursor $x $y -all]]
+            }
         }
         if {$ActionCommand ne {}} {
             $menu add command -label {Show measurements} -command [namespace code {my Action ShowMeasurements}]
@@ -1307,7 +1379,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[$menu index end] ne {none}} {
             $menu add separator
         }
-        set axes [my axisReferences {} x]
+        if {[my configure -type] eq {graph}} {
+            set axes [my axisReferences {} x]
+        }
         foreach id [$Cursors ids] {
             set item [$Cursors configure $id {}]
             set child [menu $menu.$id -tearoff false]
@@ -1346,7 +1420,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 $child add command -label "Attach to $wave" -command [namespace code [list {*}$action attach $id $wave]]
             }
             $child add command -label {All waveforms} -command [namespace code [list {*}$action attach $id -all]]
-            $child add command -label Detach -command [namespace code [list {*}$action detach $id]]
+            if {[my configure -type] eq {graph}} {
+                $child add command -label Detach -command [namespace code [list {*}$action detach $id]]
+            } else {
+                set anchor [dict get $item waveform]
+                $child add command -label {Anchor only} -command [namespace code [list {*}$action attach $id $anchor]]
+            }
             $child add separator
             $child add command -label Remove -command [namespace code [list {*}$action remove $id]]
         }
@@ -1359,19 +1438,28 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         lassign $args id value option
         switch -- $operation {
             add {
-                set opts [dict create x $value]
-                if {$option eq {-all}} {
-                    dict set opts all true
-                } elseif {$option eq {-waveform}} {
-                    dict set opts waveform [lindex $args 3]
+                set opts {}
+                foreach {key setting} $args {
+                    if {$key eq {-all}} {
+                        dict set opts all true
+                    } else {
+                        dict set opts [string range $key 1 end] $setting
+                    }
                 }
                 return [$manager add $opts]
+            }
+            step {
+                return [$manager step $id $value]
             }
             configure {
                 return [$manager configure $id [dict create [string range $value 1 end] $option]]
             }
             move {
-                $manager configure $id [dict create x $value]
+                if {$value eq {-index}} {
+                    $manager configure $id [dict create index $option fraction [lindex $args 4]]
+                } else {
+                    $manager configure $id [dict create x $value]
+                }
                 return [$manager values $id]
             }
             hide - show {
@@ -1391,9 +1479,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method cursors {} {
         # Return this plot's measurement manager, creating it on first use.
-        if {[my configure -type] ne {graph}} {
-            return -code error {Measurement cursors require a Cartesian plot}
-        }
         if {![info exists Cursors]} {
             set Cursors [::spicetracesurfer::gui::CursorManager new [self]]
         }
@@ -1562,6 +1647,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     $Graph element configure $waveform {*}$edits
                 }
             }
+        }
+        if {[my configure -type] ne {graph}} {
+            my refreshCursors
         }
         set Title $name
         set GraphPreferences $settings
@@ -3157,6 +3245,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Returns: Inspector fields for this waveform and its normal automatic pen.
         set fields [dict getdef $WaveformOverrides $waveform {}]
         set result [dict create followlabel [expr {{label} ni $fields}]]
+        if {[my configure -type] ne {graph}} {
+            dict set result paraminterpolation [$Graph element cget $waveform -paraminterpolation]
+        }
         foreach {field key} {datacoordinates coordinatepolicy angleunits angleunitpolicy cdataformat cdataformatpolicy\
                                      z0 z0policy} {
             set policy [my CoordinatePolicy $waveform $field]
@@ -3254,6 +3345,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach waveform $waveforms {
             set edits $options
             if {$reset} {
+                if {[my configure -type] ne {graph}} {
+                    dict set edits paraminterpolation linear
+                }
                 foreach field {datacoordinates angleunits cdataformat z0} {
                     if {[my CoordinatePolicy $waveform $field] ne {}} {
                         dict set edits $field auto
@@ -3345,7 +3439,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             dict set changes -$field $value
         }
-        set edits [dict remove $options label followlabel hideplot datacoordinates angleunits cdataformat z0]
+        if {[dict exists $options paraminterpolation]} {
+            if {[my configure -type] eq {graph}} {
+                return -code error {Parameter interpolation requires a polar or Smith plot}
+            }
+            dict set changes -paraminterpolation [dict get $options paraminterpolation]
+        }
+        set edits [dict remove $options label followlabel hideplot datacoordinates angleunits cdataformat z0 paraminterpolation]
         if {[dict size $edits]} {
             set pen [$Graph element cget $waveform -pen]
             set defaults [my AutoPenStyle $pen]
@@ -3643,6 +3743,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             return -options $options $message
         }
+        if {[dict size $previous]} {
+            my refreshCursors
+        }
         return [dict keys $previous]
     }
     method ClearSelectedWaveforms {} {
@@ -3760,6 +3863,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             if {[$Graph element cget $waveform $option] ne $vector} {
                 lappend options $option $vector
             }
+        }
+        if {([my configure -type] ne {graph}) && ($fields eq {-xdata -ydata}) && ($x ne {})} {
+            dict set options -param [$x getVector]
         }
         if {[my configure -type] eq {graph}} {
             set mapping {}
@@ -3936,11 +4042,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             } else {
                 set coordinates [list -x $xVec -y $yVec]
                 if {[my configure -type] in {polar smith}} {
-                    lappend coordinates -datacoordinates [my configure -datacoordinates]
+                    lappend coordinates -datacoordinates [my configure -datacoordinates] -param $xVec
                 }
             }
             if {[my configure -type] in {polar smith}} {
-                lappend coordinates -angleunits [my configure -angleunits]
+                lappend coordinates -angleunits [my configure -angleunits] -paraminterpolation linear
             }
             if {[my configure -type] eq {smith}} {
                 lappend coordinates -z0 [my configure -z0]

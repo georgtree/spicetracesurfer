@@ -931,6 +931,23 @@ test plotWindow-renderer-1.1 {default restores Tk options independently of Cairo
     destroy .rendererProbe
 } -result {default native gray 1 1 native gray}
 
+test plotWindow-trajectory-1.1 {standalone polar cursor menu uses the anchor for sample steps} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make -type polar]
+    set wave [.plot addTrace ::pwtest::waveform]
+    set menu [[.plot subwidget contextMenu] entrycget Cursors -menu]
+    update
+    lassign [$g transform 1.5 1.5] x y
+} -body {
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    $menu invoke {Add on all waveforms}
+    update
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    [$menu entrycget C1 -menu] invoke {Next sample}
+    set result [[.plot cursors] values cursor1]
+    list [dict get $result all] [dict get $result index] [dict get $result readings $wave complex]
+} -cleanup ::pwtest::cleanup -result {true 1 2.0+i2.0}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

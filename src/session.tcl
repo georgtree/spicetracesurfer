@@ -417,6 +417,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 id          {label {Cursor ID}}
                 name        {editor text}
                 position    {label {Requested X} editor text action cursorMove}
+                param       {label {Sweep parameter} editor text action cursorParameter}
                 waveform    {label {Attachment} action cursorAttach}
                 axis        {label {X axis}}
                 mode        {label {Sampling mode} preference cursorMode}
@@ -440,6 +441,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 xdata           {label {X trace}}
                 ydata           {label {Y trace}}
                 datacoordinates {label {Data coordinates} preference @DataCoordinates policy coordinatepolicy}
+                paraminterpolation {label {Parameter interpolation} editor {choice linear log index}}
                 angleunits      {label {Angle units} preference @AngleUnits policy angleunitpolicy}
                 cdataformat     {label {Complex input} preference smithDataFormat policy cdataformatpolicy}
                 z0              {label {Reference impedance (Ω)} preference smithZ0 policy z0policy}
@@ -1891,12 +1893,33 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  values - Cursor definition with resolved guide settings.
         #  fields - Sheet-local definitions.
         set wave [dict get $values waveform]
-        if {$wave eq {}} {
-            dict set values waveform [expr {[dict get $values all] ? {-all} : {free}}]
-            dict set fields axis editor [list choice {*}[dict values [$object axisReferences {} x]]]
+        if {[$object configure -type] ne {graph}} {
+            dict unset fields axis
+            dict set fields position label {Sample + fraction}
+            set reading [[$object cursors] values [dict get $values id]]
+            dict set values param [dict getdef $values location param [dict getdef $reading param {}]]
+            if {[dict exists $values location param]} {
+                dict set values position {}
+                if {[dict get $reading status] eq {valid}} {
+                    dict set values position [expr {[dict get $reading index] + [dict get $reading fraction]}]
+                }
+            }
+            if {[dict get $values locked]} {
+                dict unset fields param editor
+            }
+            if {[dict get $values all]} {
+                dict set values waveform -all
+            }
+            dict set fields waveform editor [list choice -all {*}[$object graph element names]]
+        } else {
+            dict unset fields param
+            if {$wave eq {}} {
+                dict set values waveform [expr {[dict get $values all] ? {-all} : {free}}]
+                dict set fields axis editor [list choice {*}[dict values [$object axisReferences {} x]]]
+            }
+            dict set values axis [$object axisName [dict get $values axis]]
+            dict set fields waveform editor [list choice free -all {*}[$object graph element names]]
         }
-        dict set values axis [$object axisName [dict get $values axis]]
-        dict set fields waveform editor [list choice free -all {*}[$object graph element names]]
         if {[dict get $values locked]} {
             dict unset fields position editor
         }
@@ -2170,8 +2193,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 axisRename {
                     my Execute axis rename {*}[lrange $path 0 1] $value {*}[lrange $path 2 end]
                 }
+                cursorParameter {
+                    set reading [[$object cursors] values $waveform]
+                    set hint {}
+                    if {[dict exists $reading index]} {
+                        set hint [list -hint [dict get $reading index]]
+                    }
+                    my Execute cursor move {*}$path -param $value {*}$hint
+                }
                 cursorMove {
-                    my Execute cursor move {*}$path $value
+                    if {[$object configure -type] eq {graph}} {
+                        my Execute cursor move {*}$path $value
+                    } else {
+                        set index [expr {entier(floor($value))}]
+                        my Execute cursor move {*}$path -index $index -fraction [expr {$value - $index}]
+                    }
                 }
                 cursorAttach {
                     if {$value eq {free}} {
@@ -4568,11 +4604,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         return [my GuiAction cursor $operation {*}$args]
     }
     method StyleCursors {} {
-        # Update overlays across all Cartesian plots, including hidden and floating ones.
+        # Update overlays across all plots, including hidden and floating ones.
         foreach w [$WidgetsPaths(plotsPanel) plotWindows] {
-            if {[$w configure -type] eq {graph}} {
-                $w cursorStyle $Preferences
-            }
+            $w cursorStyle $Preferences
         }
     }
     method StyleCursorTable {} {
@@ -4580,12 +4614,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $WidgetsPaths(cursorTable) displayOptions [dict get $Preferences cursorDigits] [dict get $Preferences cursorFollowDrag]
     }
     method MeasurementPlots {} {
-        # Return Cartesian windows keyed by stable widget path, including hidden and floating plots.
+        # Return plot windows keyed by stable widget path, including hidden and floating plots.
         set plots {}
         dict for {title record} [::spicetracesurfer::gui::commands::Graphs $WidgetsPaths(plotsPanel)] {
-            if {[dict get $record type] eq {graph}} {
-                dict set plots [dict get $record window] $title
-            }
+            dict set plots [dict get $record window] $title
         }
         return $plots
     }
@@ -4597,10 +4629,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ::spicetracesurfer::gui::commands::Call $w SetClickSelect $ClickSelect
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement waveform %d}]
+        $w cursorStyle $Preferences
+        bind $w <<PlotWindowMeasurementsChanged>> +[list $WidgetsPaths(cursorTable) changed %d]
+        $WidgetsPaths(cursorTable) reconcile
         if {[$w configure -type] eq {graph}} {
-            $w cursorStyle $Preferences
-            bind $w <<PlotWindowMeasurementsChanged>> +[list $WidgetsPaths(cursorTable) changed %d]
-            $WidgetsPaths(cursorTable) reconcile
             bind $w <<PlotWindowTrackRemoved>> +[namespace code {my CheckReplacement track %d}]
             bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my RefreshTrackSize $w]]
             bind [$w subwidget graph] <ButtonRelease-1> +[namespace code [list my RefreshTrackSize $w]]
