@@ -119,7 +119,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             {{Clear selection} ClearSelectedWaveforms 1+ {graph polar smith}}
         }
     }
-    variable Cursors CursorDrag CursorDirty CursorTimer CursorMenu
+    variable CursorStyle Cursors CursorDrag CursorDirty CursorTimer CursorMenu
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences\
             Selection MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
             Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial
@@ -270,6 +270,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }]
         bind $tag <Unmap> [namespace code {my CancelMove}]
         bindtags $Graph [linsert [bindtags $Graph] 0 traceDropTarget $tag]
+        set CursorStyle {cursorLineWidth 1 cursorShowLabels true cursorShowPoints true cursorGrabRadius 5}
         set CursorTimer {}
         set CursorDirty {}
         set CursorDrag {}
@@ -284,9 +285,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             after cancel $CursorTimer
             $Cursors destroy
         }
-        set tag [namespace current]::measure
-        foreach event [bind $tag] {
-            bind $tag $event {}
+        foreach tag [list [namespace current]::measure [namespace current]::measureDrag] {
+            foreach event [bind $tag] {
+                bind $tag $event {}
+            }
         }
         after cancel [namespace code {my InitializeHeights}]
         my CancelMove
@@ -300,6 +302,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     ### Cartesian measurement overlays
+    method cursorStyle {preferences} {
+        # Update guide styling without changing the measurement model.
+        #  preferences - Validated application preferences.
+        set style {}
+        foreach key [dict keys $CursorStyle] {
+            dict set style $key [dict get $preferences $key]
+        }
+        if {$style ne $CursorStyle} {
+            set CursorStyle $style
+            my refreshCursors
+        }
+    }
     method BindCursors {} {
         # Intercept only cursor gestures before selection and rectangle zoom.
         set tag [namespace current]::measure
@@ -316,25 +330,28 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 break
             }
         }]
+        # Install this tag only while dragging, ahead of the toolbar's motion bindings.
+        set tag [namespace current]::measureDrag
+        bind $tag <Enter> {break}
         bind $tag <B1-Motion> [namespace code {
-            if {$CursorDrag ne {}} {
-                my DragCursor %x false
-                break
-            }
+            my DragCursor %x false
+            break
         }]
         bind $tag <ButtonRelease-1> [namespace code {
-            if {$CursorDrag ne {}} {
-                my DragCursor %x true
-                break
-            }
+            my DragCursor %x true
+            break
         }]
         bind $tag <Escape> [namespace code {
-            if {$CursorDrag ne {}} {
-                my CancelCursor
-                break
-            }
+            my CancelCursor
+            break
         }]
         bind $tag <Unmap> [namespace code {my CancelCursor}]
+    }
+    method EndCursorDrag {} {
+        # Release pointer handling without undoing unrelated binding changes.
+        set tag [namespace current]::measureDrag
+        bindtags $Graph [lsearch -all -inline -not -exact [bindtags $Graph] $tag]
+        set CursorDrag {}
     }
     method measurementsChanged {{preview {}}} {
         # Notify measurement views without forcing a resample of inactive plots.
@@ -347,8 +364,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {![info exists Cursors]} {
             return
         }
-        if {($id eq {}) || ([lindex $CursorDrag 0] eq $id)} {
-            set CursorDrag {}
+        if {($CursorDrag ne {}) && (($id eq {}) || ([lindex $CursorDrag 0] eq $id))} {
+            my EndCursorDrag
         }
         if {$id eq {}} {
             set ids [$Cursors ids]
@@ -414,10 +431,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach track [$Graph track order] {
             set yaxis [lindex [my MarginAxes $track left] 0]
             my CursorMarker line ${prefix}line$index $track $axis $yaxis [list $x -Inf $x Inf]\
-                    -outline $colour -linewidth 1 -dashes $dashes
-            my CursorMarker text ${prefix}tag$index $track $axis $yaxis [list $x Inf]\
-                    -anchor n -text $label -foreground $bg -background $colour -shadow {}
+                    -outline $colour -linewidth [dict get $CursorStyle cursorLineWidth] -dashes $dashes
+            if {[dict get $CursorStyle cursorShowLabels]} {
+                my CursorMarker text ${prefix}tag$index $track $axis $yaxis [list $x Inf]\
+                        -anchor n -text $label -foreground $bg -background $colour -shadow {}
+            }
             incr index
+        }
+        if {![dict get $CursorStyle cursorShowPoints]} {
+            return
         }
         set readings [dict getdef $item readings [dict create [dict get $item waveform] $item]]
         dict for {wave reading} $readings {
@@ -475,8 +497,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 continue
             }
             set pixel [$Graph axis transform $axis [lindex [$Graph marker cget $marker -coords] 0]]
-            if {abs($pixel - $x) <= 5} {
+            if {abs($pixel - $x) <= [dict get $CursorStyle cursorGrabRadius]} {
                 focus $Graph
+                # The drag consumes motion until release. Resume tracking on the next ordinary motion.
+                $Graphtoolbar cursor clear
+                bindtags $Graph [linsert [bindtags $Graph] 0 [namespace current]::measureDrag]
                 set CursorDrag [list $id $axis $x [dict get $item locked]]
                 return true
             }
@@ -490,7 +515,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         lassign $CursorDrag id axis origin locked
         if {$locked} {
             if {$release} {
-                set CursorDrag {}
+                my EndCursorDrag
             }
             return
         }

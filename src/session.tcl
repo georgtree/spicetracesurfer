@@ -287,6 +287,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                              targets {plotsPanel -smithlegendrows}}
                 }
             }}
+            cursors Cursors {
+                cursorMode {label {Sampling for new cursors} type enum default linear values {linear nearest}}
+                cursorAutoPair {label {Pair the first two cursors automatically} type boolean default true}
+                cursorShowLabels {label {Show cursor labels} type boolean default true actions {StyleCursors}}
+                cursorShowPoints {label {Mark waveform intersections} type boolean default true actions {StyleCursors}}
+                cursorLineWidth {label {Guide width (pixels)} type integer default 1 min 1 max 10 actions {StyleCursors}}
+                cursorGrabRadius {label {Drag radius (pixels)} type integer default 5 min 0 max 30 actions {StyleCursors}}
+                cursorDigits {label {Significant digits in the table} type integer default 9 min 1 max 17 actions {StyleCursorTable}}
+                cursorFollowDrag {label {Select the plot's sheet while dragging} type boolean default true actions {StyleCursorTable}}
+            }
             activity {Activity log} {
                 logLevel {label {Minimum recorded severity} type enum default info values {debug info notice warn error critical}
                           actions {ConfigureActivity}}
@@ -1081,8 +1091,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $WidgetsPaths(plotsPanel) <<ValidationFailed>> [namespace code {my Log warn plot %d}]
         pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
         dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
-        # Keep the measurement sheet directly below the plots when first shown.
-        lassign [$manager split $topRightNode -orient vertical -ratio 0.65] plotNode tableNode
+        # Reserve the lower half of the Inspector column for the measurement sheet.
+        lassign [$manager split $leftNode -orient vertical -ratio 0.5] inspectorNode tableNode
         set frame [$manager frame $tableNode]
         $manager header $tableNode -title {Cursor measurements} -closeaction hide
         $manager minsize $tableNode 300 150
@@ -3776,6 +3786,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 lappend args -waveforms $result
             }
+            if {($group eq {cursor}) && ($operation eq {add})} {
+                set opts [::spicetracesurfer::gui::commands::cursor::CreationOptions [self] $args]
+                set args [list [dict get $opts plot] {*}[::spicetracesurfer::gui::commands::Switches\
+                        [dict remove $opts plot all]]]
+                if {[dict get $opts all]} {
+                    lappend args -all
+                }
+            }
             lappend Recorded [list $group $operation {*}$args]
             return $result
         } finally {
@@ -4429,6 +4447,18 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         my Execute cursor $kind {*}$action {*}[::spicetracesurfer::gui::commands::Switches $draft]
     }
 
+    method StyleCursors {} {
+        # Update overlays across all Cartesian plots, including hidden and floating ones.
+        foreach w [$WidgetsPaths(plotsPanel) plotWindows] {
+            if {[$w configure -type] eq {graph}} {
+                $w cursorStyle $Preferences
+            }
+        }
+    }
+    method StyleCursorTable {} {
+        # Refresh the measurement view without changing stored or exported readings.
+        $WidgetsPaths(cursorTable) displayOptions [dict get $Preferences cursorDigits] [dict get $Preferences cursorFollowDrag]
+    }
     method MeasurementPlots {} {
         # Return Cartesian windows keyed by stable widget path, including hidden and floating plots.
         set plots {}
@@ -4448,6 +4478,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement waveform %d}]
         if {[$w configure -type] eq {graph}} {
+            $w cursorStyle $Preferences
             bind $w <<PlotWindowMeasurementsChanged>> +[list $WidgetsPaths(cursorTable) changed %d]
             $WidgetsPaths(cursorTable) reconcile
             bind $w <<PlotWindowTrackRemoved>> +[namespace code {my CheckReplacement track %d}]

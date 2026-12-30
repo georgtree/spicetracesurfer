@@ -4012,7 +4012,7 @@ test prefsWindow-1.1 {closed queries stay lazy and page selection follows the li
     lappend result [::app::prefs page]
     ::app::prefs hide
     lappend result [::app::prefs visible] [grab current .app] [catch {::app::prefs draft}]
-} -cleanup ::app::cleanup -result {0 {general appearance editor data plots activity} 1 1 1 1 1 0 1 general plots 1 plots data 0 {} 1}
+} -cleanup ::app::cleanup -result {0 {general appearance editor data plots cursors activity} 1 1 1 1 1 0 1 general plots 1 plots data 0 {} 1}
 
 test prefsWindow-1.2 {TkCon drafts survive raising, apply only differences and discard pending defaults} \
         -constraints displayAvailable -setup {
@@ -4505,7 +4505,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair} {cursor row} {cursor callback}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
@@ -6879,12 +6879,24 @@ test parity-7.1 {coordinate inspection, selection and transient crosshairs on a 
     set id [::app::waveform identify $p $x $y]
     set result [list [dict get $point track] [dict get $hit name] $id [::app::waveform selected $p]]
     ::app::waveform select $p [list $id]
-    ::app::view cursor $p $x $y
+    ::app::view crosshairs $p $x $y
     update idletasks
-    lappend result [dict get [::app::view cursorinfo $p] closest name]
-    ::app::view clearcursor $p
-    lappend result [::app::view cursorinfo $p] [::app::waveform identify $p -1 -1] [::app::record stop]
+    lappend result [dict get [::app::view crosshairs $p info] closest name]
+    ::app::view crosshairs $p clear
+    lappend result [::app::view crosshairs $p info] [::app::waveform identify $p -1 -1] [::app::record stop]
 } -cleanup ::app::cleanup -result {track1 line1 line1 {} line1 {} {} {{waveform select {Plot 1} line1}}}
+
+test parity-7.1a {crosshairs replace all old pointer operations in the view ensemble} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    set operations [::app::session commands -group view]
+    set result [list [expr {{crosshairs} in $operations}]]
+    foreach op {cursor cursorinfo clearcursor} {
+        lappend result [expr {$op in $operations}] [catch {::app::view $op {Plot 1}}]
+    }
+    set result
+} -cleanup ::app::cleanup -result {1 0 1 0 1 0 1}
 
 test parity-7.2 {track and polar coordinates use the live graph mappings} -constraints displayAvailable -setup {
     ::app::setup
@@ -10981,6 +10993,148 @@ test cursorTable-1.6 {graph shortcut reveals the matching sheet and keeps its cu
     list [winfo ismapped $table] [::app::cursor table current] [[$table subwidget tree] set x cursor1] \
             [::app::cursor table cell {Plot 1} cursor1 x]
 } -cleanup ::app::cleanup -result {1 {Plot 2} 2 1.0}
+
+test cursorPrefs-1.1 {creation defaults and explicit overrides survive replay under different preferences} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory cursorDefaults]
+    set path [file join $dir replay.tcl]
+    set p {Plot 1}
+} -body {
+    ::app::prefs set -cursorMode nearest -cursorAutoPair false
+    ::app::record start
+    set a [::app::cursor add $p -x 1 -all]
+    set b [::app::cursor add $p -x 2 -mode linear]
+    ::app::record stop
+    ::app::record save $path
+    ::app::prefs set -cursorMode linear -cursorAutoPair true
+    set result [list [dict get [::app::cursor info $p $a] mode] [::app::cursor pair list $p]]
+    ::app::cleanup
+    ::app::setup
+    source -encoding utf-8 $path
+    lappend result [dict get [::app::cursor info $p $a] mode] [dict get [::app::cursor info $p $b] mode] \
+            [::app::cursor pair list $p]
+    set q [::app::plot add]
+    ::app::prefs set -cursorAutoPair false
+    ::app::cursor add $q -x 1
+    ::app::cursor add $q -x 2 -autopair true
+    lappend result [::app::cursor pair list $q]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory cursorDefaults
+} -result {nearest {} nearest linear {} pair1}
+
+test cursorPrefs-1.2 {preference page applies live guide and table settings without changing readings} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set a [::app::cursor add $p -x 1.23456 -waveform $line]
+    set row [::app::cursor row add $p Exact {return 1.23456}]
+    set g [[::app::plotWindow] subwidget graph]
+    ::app::panel show {Cursor measurements}
+    update
+} -body {
+    ::app::prefs show
+    ::app::prefs page cursors
+    ::app::prefs draft -cursorDigits 3 -cursorLineWidth 3 -cursorShowLabels false -cursorShowPoints false
+    ::app::prefs accept
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+    set result [list [$tree set x $a] [$tree set $row $a] [::app::cursor table cell $p $a x] \
+            [$g marker names stsMeasure_*] [$g marker cget stsMeasure_cursor1_line0 -linewidth]]
+    ::app::prefs set -cursorShowLabels true -cursorShowPoints true
+    update
+    lappend result [llength [$g marker names stsMeasure_*]] [catch {::app::prefs set -cursorDigits 18}] \
+            [::app::prefs get -key cursorDigits]
+} -cleanup ::app::cleanup -result {1.23 1.23456 1.23456 stsMeasure_cursor1_line0 3 3 1 3}
+
+test cursorPrefs-1.3 {restored preferences govern pointer creation, drag radius and sheet selection} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory cursorProfile]
+    ::app::setup false -configdir $dir
+    ::app::prefs set -cursorMode nearest -cursorGrabRadius 12 -cursorFollowDrag false -cursorLineWidth 2
+    ::app::prefs save
+    ::app::cleanup
+    ::app::setup false -configdir $dir
+    ::app::openSample
+    set p [::app::plot add]
+    set line [::app::waveform add $p {sample.csv signal}]
+    set g [[::app::plotWindow $p] subwidget graph]
+    ::app::panel show {Cursor measurements}
+    update
+    set x [$g axis transform x 2]
+    set y [$g axis transform [$g element cget $line -mapy] 2]
+    set to [$g axis transform x 2.8]
+} -body {
+    event generate $g <Control-Shift-ButtonPress-1> -x $x -y $y
+    event generate $g <ButtonRelease-1> -x $x -y $y
+    update
+    set result [list [::app::cursor configure $p cursor1 -mode] [$g marker cget stsMeasure_cursor1_line0 -linewidth]]
+    ::app::cursor table select {Plot 1}
+    event generate $g <ButtonPress-1> -x [expr {$x + 9}] -y $y
+    event generate $g <B1-Motion> -x $to -y $y
+    update
+    lappend result [::app::cursor table current]
+    event generate $g <ButtonRelease-1> -x $to -y $y
+    lappend result [::app::cursor value $p cursor1 x]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory $dir
+} -result {nearest 2 {Plot 1} 3.0}
+
+test cursorLayout-1.1 {first show splits the Inspector column equally and preserves the plots column} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+} -body {
+    ::app::panel show {Cursor measurements}
+    update
+    lassign [dict get [::app::panel layout] children] left right
+    set weights [::app::panel proportions Inspector]
+    list [dict get $left orient] [lmap child [dict get $left children] {dict get $child title}] \
+            [expr {abs([lindex $weights 0] - 0.5) < 0.02}] \
+            [lmap child [dict get $right children] {dict get $child title}]
+} -cleanup ::app::cleanup -result {vertical {Inspector {Cursor measurements}} 1 {{Plots panel} Console}}
+
+test cursorDrag-1.1 {current and closest annotations stay clear during preview and resume after cancel or release} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set g [[::app::plotWindow] subwidget graph]
+    ::app::cursor add $p -waveform $line -x 2
+    update
+    focus -force $g
+    set x [$g axis transform x 2]
+    set y [$g axis transform [$g element cget $line -mapy] 2]
+    set to [$g axis transform x 2.5]
+    set targetY [$g axis transform [$g element cget $line -mapy] 2.5]
+} -body {
+    set result {}
+    foreach mode {current closest} {
+        ::app::view crosshairs $p -mode $mode
+        ::app::view crosshairs $p $x $y
+        update
+        lappend result [expr {[llength [$g marker names gtbCrosshairs*]] > 0}]
+        ::app::record start
+        event generate $g <ButtonPress-1> -x $x -y $y
+        event generate $g <B1-Motion> -x $to -y $targetY
+        lappend result [$g marker names gtbCrosshairs*]
+        update
+        lappend result [$g marker names gtbCrosshairs*] [::app::view crosshairs $p info] \
+                [$g marker exists stsMeasure_cursor1_line0]
+        if {$mode eq {current}} {
+            event generate $g <Escape>
+        }
+        event generate $g <ButtonRelease-1> -x $to -y $targetY
+        event generate $g <Motion> -x $x -y $y
+        lappend result [expr {[llength [$g marker names gtbCrosshairs*]] > 0}] \
+                [::app::view crosshairs $p -mode] [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
+    }
+    set result
+} -cleanup ::app::cleanup -result {1 {} {} {} 1 1 current {} 1 {} {} {} 1 1 closest {{cursor move}}}
 
 test cursor-2.1 {native overlays follow tracks, visibility, snapping and deletion} -constraints displayAvailable -setup {
     ::app::setup

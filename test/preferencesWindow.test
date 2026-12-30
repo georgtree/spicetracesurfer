@@ -43,7 +43,7 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
             [dict get $parsed polarAngleUnits] [dict get $parsed theme] [dict get $parsed winWidth] \
             [dict get $parsed smithDataCoordinates] [dict get $parsed smithAngleUnits] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {57 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
+} -result {65 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
@@ -163,10 +163,11 @@ test preferenceSpec-2.1 {generate the pages, controls and limits from the applic
             [$nb.appearance.fontSize cget -to] [$nb.appearance.theme cget -values] \
             [winfo class $nb.data.dataShowHeadings] [winfo class $nb.plots.sections.general.plotShowStructure] \
             [winfo class $nb.plots.sections.general.plotTooltips] [winfo class $nb.general.opaqueResize] \
-            [winfo class $nb.plots.sections.general.followTrace] [winfo class $nb.editor.editorFullTrace]
+            [winfo class $nb.plots.sections.general.followTrace] [winfo class $nb.editor.editorFullTrace] \
+            [$nb.cursors.cursorMode cget -values] [$nb.cursors.cursorDigits cget -to]
 } -cleanup {
     destroy .prefs
-} -result {{General Appearance {Script editor} Data Plots {Activity log}} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton}
+} -result {{General Appearance {Script editor} Data Plots Cursors {Activity log}} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton {linear nearest} 17}
 
 test preferenceSpec-2.1a {the Plots page commits graph visibility and grid choices} \
         -constraints displayAvailable -setup {

@@ -40,6 +40,9 @@ test registration-1.2 {declared kinds resolve to a policy for the supplied argum
         {axis configure Scope Power -track track2}
         {axis configure Scope Power -track track2 -title {}}
         {waveform configure Scope line1 -label -help}
+        {view crosshairs Scope -5 10}
+        {view crosshairs Scope info}
+        {view crosshairs Scope clear}
         {view crosshairs Scope -halo}
         {plot proportions -weights -level 0}
         {panel proportions Console -weights {2 1}}
@@ -52,7 +55,7 @@ test registration-1.2 {declared kinds resolve to a policy for the supplied argum
         lappend kinds [${root}::CommandKind $group $operation [lrange $call 2 end]]
     }
     set kinds
-} -result {query query mutation query mutation query mutation mutation query query mutation query mutation interface control}
+} -result {query query mutation query mutation query mutation mutation interface query interface query query mutation query mutation interface control}
 
 namespace eval ::revealtest {
     # Exercise the Windows startup sequence directly on any Tk display.

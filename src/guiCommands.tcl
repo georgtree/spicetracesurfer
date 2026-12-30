@@ -45,6 +45,17 @@ namespace eval ::spicetracesurfer::gui::commands {
         variable Metadata
         return [dict keys $Metadata]
     }
+    proc CrosshairAction {argv} {
+        # Separate transient pointer operations from recorded setting changes.
+        #  argv - Plot followed by a pixel pair, info, clear or configuration options.
+        if {([llength $argv] == 2) && ([lindex $argv 1] in {info clear})} {
+            return [lindex $argv 1]
+        }
+        if {([llength $argv] == 3) && ([string is integer -strict [lindex $argv 1]])} {
+            return set
+        }
+        return {}
+    }
     proc CommandKind {group operation argv} {
         # Resolve a declaration for one call before recording or refreshing the inspector.
         #  group - Public ensemble name.
@@ -57,6 +68,16 @@ namespace eval ::spicetracesurfer::gui::commands {
             return query
         }
         set kind [dict getdef $Metadata $group $operation kind {}]
+        if {($group eq {view}) && ($operation eq {crosshairs})} {
+            switch -- [CrosshairAction $argv] {
+                info {
+                    return query
+                }
+                set - clear {
+                    return interface
+                }
+            }
+        }
         if {($group eq {cursor}) && ($operation in {row callback})} {
             switch -- [lindex $argv 0] {
                 info - list {
@@ -4880,9 +4901,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         crosshairs    Crosshairs    configuration
         coordinates   Coordinates   query
         closest       Closest       query
-        cursor        Cursor        interface
-        cursorinfo    CursorInfo    query
-        clearcursor   ClearCursor   interface
     }
     proc Coordinates {session args} {
         # Read axis coordinates and track at a point.
@@ -4918,37 +4936,6 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         set hit [$toolbar cursor closest [dict get $opts x] [dict get $opts y]\
                          {*}[Switches [dict remove $opts plot x y]]]
         return $hit
-    }
-    proc Cursor {session args} {
-        # Display the configured crosshair tool at a point.
-        #  plot - Plot title.
-        #  x - Graph-local horizontal pixel.
-        #  y - Graph-local vertical pixel.
-        set opts [Parse {view cursor} {Display the configured crosshair tool at a point} {
-            {plot -help {Plot title}}
-            {x -type integer -help {Graph-local horizontal pixel}}
-            {y -type integer -help {Graph-local vertical pixel}}
-        } $args]
-        set toolbar [dict get [Graph $session $opts] path]
-        return [$toolbar cursor set [dict get $opts x] [dict get $opts y]]
-    }
-    proc CursorInfo {session args} {
-        # Read live cursor coordinates and mode.
-        #  plot - Plot title.
-        set opts [Parse {view cursorinfo} {Read live cursor coordinates and mode} {
-            {plot -help {Plot title}}
-        } $args]
-        set toolbar [dict get [Graph $session $opts] path]
-        return [$toolbar cursor info]
-    }
-    proc ClearCursor {session args} {
-        # Hide the cursor until mouse motion resumes.
-        #  plot - Plot title.
-        set opts [Parse {view clearcursor} {Hide the cursor until mouse motion resumes} {
-            {plot -help {Plot title}}
-        } $args]
-        set toolbar [dict get [Graph $session $opts] path]
-        return [$toolbar cursor clear]
     }
     proc Navigate {session operation opts} {
         # Translate public axis references at the navigation boundary and keep RBC history ID-based.
@@ -5185,7 +5172,9 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         return [$graphtoolbar view cancel]
     }
     proc Crosshairs {session args} {
-        # Read or edit the crosshair settings of one plot.
+        # Position transient crosshairs, inspect or clear them, or change their settings.
+        #  x - Graph-local horizontal pixel.
+        #  y - Graph-local vertical pixel.
         #  plot - Plot title.
         #  -mode mode - Crosshair mode. Choose current, closest, none or disabled.
         #  -format format - Closest-point coordinate format supported by the plot representation.
@@ -5199,11 +5188,24 @@ namespace eval ::spicetracesurfer::gui::commands::view {
         #
         # Omit settings to read all available options. Give one switch to read its value.
         #
+        # Synopsis: plot x y
+        # Synopsis: plot info|clear
         # Synopsis: plot ?option?
         # Synopsis: plot option value ?option value ...?
-        # Returns: One value for a single switch. Otherwise the settings dictionary with bare keys.
+        # Returns: Live data for info, one value for a switch or the settings dictionary.
+        set action [CrosshairAction $args]
+        if {$action ne {}} {
+            set toolbar [dict get [Graph $session [dict create plot [lindex $args 0]]] path]
+            if {$action eq {set}} {
+                if {![string is integer -strict [lindex $args 2]]} {
+                    error {Expected an integer Y pixel}
+                }
+                return [$toolbar cursor set {*}[lrange $args 1 end]]
+            }
+            return [$toolbar cursor $action]
+        }
         lassign [ParseConfiguration $session {view crosshairs}\
-                {Read or change crosshair settings} {
+                {Set crosshairs with plot x y, use plot info or plot clear, or configure settings} {
             {plot -help {Plot title}}
             {-mode= -enum {current closest none disabled} -help {Crosshair mode}}
             {-format= -help {Closest coordinate format for this plot}}
@@ -6153,26 +6155,42 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         }
     }
     proc Add {session args} {
-        # Create a vertical cursor. The second cursor creates a directed pair.
+        # Create a vertical cursor using explicit settings or the global creation defaults.
         #  plot - Cartesian plot title.
         #  -x value - Finite data coordinate.
         #  -waveform id - Attach to one waveform.
         #  -all - Sample all waveforms on the selected X axis.
         #  -axis axis - Shared X axis, default x for unattached cursors.
         #  -mode mode - linear or nearest.
+        #  -autopair boolean - Automatically pair the first two cursors when adding the second.
         #  -visible boolean - Initially draw markers, default true.
         #  -locked boolean - Prevent movement.
         #  -name name - Display name.
-        # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-visible boolean? ?-locked boolean? ?-name name?
+        # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean?
+        #           ?-visible boolean? ?-locked boolean? ?-name name?
         # Returns: Stable plot-local cursor ID.
-        set opts [Parse {cursor add} {Add a vertical measurement cursor} [concat {
+        set opts [CreationOptions $session $args]
+        return [[Manager $session $opts] add [dict remove $opts plot]]
+    }
+    proc CreationOptions {session argv} {
+        # Resolve creation defaults consistently for execution and portable recordings.
+        #  session - Owning session.
+        #  argv - Original cursor add arguments.
+        set spec [concat {
             {plot -help {Cartesian plot title}}
             {-x= -type double -required -help {Data coordinate}}
             {-waveform= -help {Waveform name}}
             {-all -help {Read every waveform on this X axis}}
-        } [Settings]] $args]
+            {-autopair= -type boolean -help {Automatically pair the first two cursors}}
+        } [Settings]]
+        set help {Add a vertical measurement cursor}
+        if {$argv eq {-help}} {
+            tailcall Parse {cursor add} $help $spec $argv
+        }
+        set opts [Parse {cursor add} $help $spec $argv]
         dict set opts all [dict exists $opts all]
-        return [[Manager $session $opts] add [dict remove $opts plot]]
+        return [dict merge [dict create mode [$session preferences -cursorMode]\
+                autopair [$session preferences -cursorAutoPair]] $opts]
     }
     proc List {session args} {
         # List cursor IDs in creation order.

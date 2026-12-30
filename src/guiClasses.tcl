@@ -1568,15 +1568,17 @@ namespace eval ::spicetracesurfer::gui {
             waveform clear $p
         }
         view crosshairs $p -mode current
-        view cursor $p 180 120
-        view cursorinfo $p
-        view clearcursor $p
+        view crosshairs $p 180 120
+        view crosshairs $p info
+        view crosshairs $p clear
         ```
 
-        Select by resolved waveform name to keep recordings independent of plot size. A manual
-        cursor uses the existing mode and marker styles without moving the system pointer. Motion
+        Select by resolved waveform name to keep recordings independent of plot size. Manual
+        crosshair placement uses the existing mode and marker styles without moving the system pointer. Motion
         or a mode change returns control to the mouse. Info reports the nearest hit for closest
-        mode. Cursor placement and clearing are transient, unlike crosshair configuration.
+        mode. Placement and clearing are transient. Recordings capture configuration changes.
+        The former `view cursor`, `view cursorinfo` and `view clearcursor` commands have been
+        removed. Use the three positional forms of `view crosshairs` shown above.
 
         ### Vector export forms
 
@@ -2766,7 +2768,7 @@ namespace eval ::spicetracesurfer::gui {
         survives renaming the cursor, renaming the plot, docking and changing tabs. Each plot has
         its own ID sequence, with no fixed cursor limit. Destroying the plot releases its cursors.
         New cursors are visible by default. The mouse crosshairs and
-        `view cursor` remain independent.
+        `view crosshairs` remain independent.
 
         In the application console, open the example transient data and measure two positions
         inside the first waveform's sweep. In an evaluator script use `::app::cursor`.
@@ -2776,11 +2778,40 @@ namespace eval ::spicetracesurfer::gui {
         set src [data open test/tran.raw]
         set w [waveform add $p [list $src plot0 v(vdd)]]
         set a [cursor add $p -waveform $w -x 1e-9 -name Start]
-        set b [cursor add $p -waveform $w -x 2e-9 -name End]
+        set b [cursor add $p -waveform $w -x 2e-9 -name End -autopair true]
         set pair [lindex [cursor pair list $p] 0]
         cursor pair values $p $pair
         cursor move $p $a 1.5e-9
         cursor value $p $a y
+        ```
+
+        #### Cursor preferences
+
+        Open **Preferences → Cursors** or use `prefs set`. These settings belong to the user
+        profile. The plot still owns the individual cursors, pairs and scripts.
+
+        | Preference | Default | Effect |
+        | --- | --- | --- |
+        | `cursorMode` | `linear` | Interpolate or use `nearest` to snap new cursors to samples. |
+        | `cursorAutoPair` | true | Create a directed pair when the cursor count reaches two. |
+        | `cursorShowLabels` | true | Show the name at the top of each guide. |
+        | `cursorShowPoints` | true | Mark waveform readings with dots. |
+        | `cursorLineWidth` | 1 | Guide width in pixels, from 1 to 10. |
+        | `cursorGrabRadius` | 5 | Maximum horizontal distance to start dragging, from 0 to 30 pixels. |
+        | `cursorDigits` | 9 | Significant digits for built-in table values, from 1 to 17. |
+        | `cursorFollowDrag` | true | Select the dragged cursor's plot in the visible table. |
+
+        The first two settings apply when adding a cursor with the mouse or a command.
+        They leave existing cursors and pairs unchanged. Use `-mode` and `-autopair` on
+        `cursor add` to override them for one addition. Recordings include both effective
+        options so replay uses the original sampling and pairing decisions. The other
+        settings apply immediately across Cartesian plots. Table precision leaves script
+        results, command queries and clipboard data unchanged.
+
+        ```tcl
+        prefs set -cursorMode nearest -cursorAutoPair false
+        prefs set -cursorLineWidth 2 -cursorDigits 6
+        set digits [prefs get -key cursorDigits]
         ```
 
         #### Cursor overlays and gestures
@@ -2805,7 +2836,11 @@ namespace eval ::spicetracesurfer::gui {
         | Cursor submenu, Snap to samples or Interpolate | Change the sampling mode | `cursor configure $p $a -mode nearest` or `linear` |
         | Cursor submenu, Remove | Delete the cursor and dependent pairs | `cursor remove $p $a` |
 
-        Drag within five pixels of the guide. At an overlap the newest visible guide wins.
+        Dragging a guide temporarily clears the mouse crosshairs and current or closest
+        annotation. The next ordinary pointer motion resumes the configured mode after
+        release or Escape. This leaves plot settings and recordings unchanged.
+
+        By default, drag within five pixels of the guide. At an overlap the newest visible guide wins.
         Use the Cursors submenu to hide one temporarily. Locked guides are solid and carry
         an L in brackets. Unlocked guides are dashed. Shift+drag still pans and Ctrl+drag
         retains waveform handling. Axes, legends and track separators keep their own gestures.
@@ -2887,7 +2922,7 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Directed cursor pairs
 
-        Adding a second cursor creates a pair in creation order. Additional cursors leave
+        By default, adding a second cursor creates a pair in creation order. Additional cursors leave
         existing pairs alone. Adding an existing ordered pair returns its ID. The opposite
         direction can coexist. Reversing into an existing pair is rejected. Removing a cursor
         deletes only pairs using it. Removing a pair preserves both cursors.
@@ -2912,7 +2947,8 @@ namespace eval ::spicetracesurfer::gui {
 
         #### Cursor measurement table
 
-        Choose **View → Cursor measurements** to show the pane below the plots. To jump directly
+        Choose **View → Cursor measurements** to show the pane below the Inspector.
+        Initially they share the left column equally. Drag the divider to resize them. To jump directly
         to a plot's sheet, right-click the graph and choose **Cursors → Show measurements**.
         The pane starts hidden. Use its header to move, float, dock or hide it. Closing the pane
         preserves the measurements. The same layout actions are available from the console.
@@ -2938,9 +2974,9 @@ namespace eval ::spicetracesurfer::gui {
         All-waveform cursors add rows per waveform, including individual snapped positions.
         For a pair involving an all-waveform cursor, per-waveform results use matching element IDs.
 
-        Dragging a cursor selects its live sheet while the pane is visible. The sheet previews
+        By default, dragging a cursor selects its live sheet while the pane is visible. The sheet previews
         the cursor and dependent pairs together. Escape restores the original measurements.
-        Commands and clipboard copies always use committed data. Displayed numbers use up to
+        Commands and clipboard copies always use committed data. Built-in readings default to
         nine significant digits. Queries and tab-separated clipboard text retain full precision.
 
         Right-click a cursor column to show, hide, summon, lock, unlock or remove that cursor.
@@ -4332,7 +4368,5 @@ source [file join [file dirname [info script]] session.tcl]
 source [file join [file dirname [info script]] propertyEditor.tcl]
 source [file join [file dirname [info script]] dataPanel.tcl]
 source [file join [file dirname [info script]] plotsPanel.tcl]
-source [file join [file dirname [info script]] cursorScripts.tcl]
-source [file join [file dirname [info script]] cursorManager.tcl]
-source [file join [file dirname [info script]] cursorTable.tcl]
+source [file join [file dirname [info script]] cursors.tcl]
 source [file join [file dirname [info script]] plotWindow.tcl]

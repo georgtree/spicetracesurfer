@@ -175,6 +175,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORTABLEOBJ CreateSheet\fP \fIpage\fP
 .br
+\fBCURSORTABLEOBJ displayOptions\fP \fIdigits follow\fP
+.br
 \fBCURSORTABLEOBJ Page\fP \fItitle\fP
 .br
 \fBCURSORTABLEOBJ Paint\fP
@@ -661,6 +663,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ cursors\fP
 .br
+\fBPLOTWINDOWOBJ cursorStyle\fP \fIpreferences\fP
+.br
 \fBPLOTWINDOWOBJ CursorWave\fP \fIx y\fP
 .br
 \fBPLOTWINDOWOBJ Defaults\fP
@@ -684,6 +688,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ EditGraphPreference\fP \fIkey\fP
 .br
 \fBPLOTWINDOWOBJ EditWaveform\fP
+.br
+\fBPLOTWINDOWOBJ EndCursorDrag\fP
 .br
 \fBPLOTWINDOWOBJ ExportWaveforms\fP
 .br
@@ -1412,6 +1418,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ StartupPreferences\fP \fIwarningsVar\fP
 .br
 \fBSESSIONOBJ StopTraceScroll\fP
+.br
+\fBSESSIONOBJ StyleCursors\fP
+.br
+\fBSESSIONOBJ StyleCursorTable\fP
 .br
 \fBSESSIONOBJ StyleEditor\fP
 .br
@@ -3273,16 +3283,18 @@ if {$hit ne {}} {
     waveform clear $p
 }
 view crosshairs $p -mode current
-view cursor $p 180 120
-view cursorinfo $p
-view clearcursor $p
+view crosshairs $p 180 120
+view crosshairs $p info
+view crosshairs $p clear
 .fi
 .RE
 .PP
-Select by resolved waveform name to keep recordings independent of plot size\&. A manual
-cursor uses the existing mode and marker styles without moving the system pointer\&. Motion
+Select by resolved waveform name to keep recordings independent of plot size\&. Manual
+crosshair placement uses the existing mode and marker styles without moving the system pointer\&. Motion
 or a mode change returns control to the mouse\&. Info reports the nearest hit for closest
-mode\&. Cursor placement and clearing are transient, unlike crosshair configuration\&.
+mode\&. Placement and clearing are transient\&. Recordings capture configuration changes\&.
+The former view cursor, view cursorinfo and view clearcursor commands have been
+removed\&. Use the three positional forms of view crosshairs shown above\&.
 .SS "VECTOR EXPORT FORMS"
 .PP
 plot exportdialog waits for the modal form\&. Schedule automation before opening it\&.
@@ -4573,7 +4585,7 @@ A vertical measurement cursor stores a data coordinate in one Cartesian plot\&. 
 survives renaming the cursor, renaming the plot, docking and changing tabs\&. Each plot has
 its own ID sequence, with no fixed cursor limit\&. Destroying the plot releases its cursors\&.
 New cursors are visible by default\&. The mouse crosshairs and
-view cursor remain independent\&.
+view crosshairs remain independent\&.
 .PP
 In the application console, open the example transient data and measure two positions
 inside the first waveform's sweep\&. In an evaluator script use ::app::cursor\&.
@@ -4584,11 +4596,48 @@ set p {Plot 1}
 set src [data open test/tran\&.raw]
 set w [waveform add $p [list $src plot0 v(vdd)]]
 set a [cursor add $p -waveform $w -x 1e-9 -name Start]
-set b [cursor add $p -waveform $w -x 2e-9 -name End]
+set b [cursor add $p -waveform $w -x 2e-9 -name End -autopair true]
 set pair [lindex [cursor pair list $p] 0]
 cursor pair values $p $pair
 cursor move $p $a 1\&.5e-9
 cursor value $p $a y
+.fi
+.RE
+.PP
+\fBCursor preferences\fR
+.PP
+Open \fBPreferences → Cursors\fP or use prefs set\&. These settings belong to the user
+profile\&. The plot still owns the individual cursors, pairs and scripts\&.
+.PP
+.RS 4n
+.nf
+┌──────────────────┬─────────┬─────────────────────────────────────────────────────────────────────┐
+│ Preference       │ Default │ Effect                                                              │
+├──────────────────┼─────────┼─────────────────────────────────────────────────────────────────────┤
+│ cursorMode       │ linear  │ Interpolate or use nearest to snap new cursors to samples\&.          │
+│ cursorAutoPair   │ true    │ Create a directed pair when the cursor count reaches two\&.           │
+│ cursorShowLabels │ true    │ Show the name at the top of each guide\&.                             │
+│ cursorShowPoints │ true    │ Mark waveform readings with dots\&.                                   │
+│ cursorLineWidth  │ 1       │ Guide width in pixels, from 1 to 10\&.                                │
+│ cursorGrabRadius │ 5       │ Maximum horizontal distance to start dragging, from 0 to 30 pixels\&. │
+│ cursorDigits     │ 9       │ Significant digits for built-in table values, from 1 to 17\&.         │
+│ cursorFollowDrag │ true    │ Select the dragged cursor's plot in the visible table\&.              │
+└──────────────────┴─────────┴─────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+The first two settings apply when adding a cursor with the mouse or a command\&.
+They leave existing cursors and pairs unchanged\&. Use -mode and -autopair on
+cursor add to override them for one addition\&. Recordings include both effective
+options so replay uses the original sampling and pairing decisions\&. The other
+settings apply immediately across Cartesian plots\&. Table precision leaves script
+results, command queries and clipboard data unchanged\&.
+.PP
+.RS 4n
+.nf
+prefs set -cursorMode nearest -cursorAutoPair false
+prefs set -cursorLineWidth 2 -cursorDigits 6
+set digits [prefs get -key cursorDigits]
 .fi
 .RE
 .PP
@@ -4633,7 +4682,11 @@ the requested X, so snapped dots can lie on either side of it\&.
 .fi
 .RE
 .PP
-Drag within five pixels of the guide\&. At an overlap the newest visible guide wins\&.
+Dragging a guide temporarily clears the mouse crosshairs and current or closest
+annotation\&. The next ordinary pointer motion resumes the configured mode after
+release or Escape\&. This leaves plot settings and recordings unchanged\&.
+.PP
+By default, drag within five pixels of the guide\&. At an overlap the newest visible guide wins\&.
 Use the Cursors submenu to hide one temporarily\&. Locked guides are solid and carry
 an L in brackets\&. Unlocked guides are dashed\&. Shift+drag still pans and Ctrl+drag
 retains waveform handling\&. Axes, legends and track separators keep their own gestures\&.
@@ -4725,7 +4778,7 @@ Use cursor step to select another occurrence of a repeated X\&.
 .PP
 \fBDirected cursor pairs\fR
 .PP
-Adding a second cursor creates a pair in creation order\&. Additional cursors leave
+By default, adding a second cursor creates a pair in creation order\&. Additional cursors leave
 existing pairs alone\&. Adding an existing ordered pair returns its ID\&. The opposite
 direction can coexist\&. Reversing into an existing pair is rejected\&. Removing a cursor
 deletes only pairs using it\&. Removing a pair preserves both cursors\&.
@@ -4752,7 +4805,8 @@ dictionary for results matched by common waveform ID, including individual snapp
 .PP
 \fBCursor measurement table\fR
 .PP
-Choose \fBView → Cursor measurements\fP to show the pane below the plots\&. To jump directly
+Choose \fBView → Cursor measurements\fP to show the pane below the Inspector\&.
+Initially they share the left column equally\&. Drag the divider to resize them\&. To jump directly
 to a plot's sheet, right-click the graph and choose \fBCursors → Show measurements\fP\&.
 The pane starts hidden\&. Use its header to move, float, dock or hide it\&. Closing the pane
 preserves the measurements\&. The same layout actions are available from the console\&.
@@ -4780,9 +4834,9 @@ A dash marks an undefined or inapplicable value\&. Hidden cursors remain in the 
 All-waveform cursors add rows per waveform, including individual snapped positions\&.
 For a pair involving an all-waveform cursor, per-waveform results use matching element IDs\&.
 .PP
-Dragging a cursor selects its live sheet while the pane is visible\&. The sheet previews
+By default, dragging a cursor selects its live sheet while the pane is visible\&. The sheet previews
 the cursor and dependent pairs together\&. Escape restores the original measurements\&.
-Commands and clipboard copies always use committed data\&. Displayed numbers use up to
+Commands and clipboard copies always use committed data\&. Built-in readings default to
 nine significant digits\&. Queries and tab-separated clipboard text retain full precision\&.
 .PP
 Right-click a cursor column to show, hide, summon, lock, unlock or remove that cursor\&.
@@ -7016,6 +7070,9 @@ Dispatch the copy gesture through the host or handle it locally\&.
 CreateSheet
 Give each plot independent column widths, scroll positions and row selection\&.
 .TP
+displayOptions
+Apply table-only preferences to the current and future sheets\&.
+.TP
 Page
 Resolve literal titles, including glob and Tcl metacharacters\&.
 .TP
@@ -7154,6 +7211,26 @@ Give each plot independent column widths, scroll positions and row selection\&.
 .TP
 page
 New splitlayout page\&.
+.RE
+.PP
+.RS -4n
+\fBdisplayOptions\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Apply table-only preferences to the current and future sheets\&.
+.RS 4n
+\fBCURSORTABLEOBJ displayOptions\fP \fIdigits follow\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+digits
+Significant digits for built-in numeric readings\&.
+.TP
+follow
+Select the dragged cursor's plot during preview\&.
 .RE
 .PP
 .RS -4n
@@ -11276,6 +11353,9 @@ Update a native marker in place during a drag\&.
 cursors
 Return this plot's measurement manager, creating it on first use\&.
 .TP
+cursorStyle
+Update guide styling without changing the measurement model\&.
+.TP
 CursorWave
 Find the nearest plotted waveform within the normal selection halo\&.
 .TP
@@ -11311,6 +11391,9 @@ Route a menu edit through the same setters as a programmatic change\&.
 .TP
 EditWaveform
 Request inspection of exactly one selected waveform\&.
+.TP
+EndCursorDrag
+Release pointer handling without undoing unrelated binding changes\&.
 .TP
 ExportWaveforms
 Reserve the selected waveform export action\&. This callback currently does nothing\&.
@@ -12832,6 +12915,23 @@ Return this plot's measurement manager, creating it on first use\&.
 .RE
 .PP
 .RS -4n
+\fBcursorStyle\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Update guide styling without changing the measurement model\&.
+.RS 4n
+\fBPLOTWINDOWOBJ cursorStyle\fP \fIpreferences\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+preferences
+Validated application preferences\&.
+.RE
+.PP
+.RS -4n
 \fBCursorWave\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -13042,6 +13142,16 @@ Selected menu variable\&.
 Request inspection of exactly one selected waveform\&.
 .RS 4n
 \fBPLOTWINDOWOBJ EditWaveform\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBEndCursorDrag\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Release pointer handling without undoing unrelated binding changes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ EndCursorDrag\fP
 .br
 .RE
 .PP
@@ -17285,6 +17395,12 @@ Read startup overrides\&. Defer capability-dependent values until the first grap
 StopTraceScroll
 Cancel pending edge scrolling before a drop, cancellation or session shutdown\&.
 .TP
+StyleCursors
+Update overlays across all Cartesian plots, including hidden and floating ones\&.
+.TP
+StyleCursorTable
+Refresh the measurement view without changing stored or exported readings\&.
+.TP
 StyleEditor
 Apply editor options after the named fixed-width font has been updated\&.
 .TP
@@ -20559,6 +20675,26 @@ Caller variable collecting diagnostics for the embedded console\&.
 Cancel pending edge scrolling before a drop, cancellation or session shutdown\&.
 .RS 4n
 \fBSESSIONOBJ StopTraceScroll\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBStyleCursors\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Update overlays across all Cartesian plots, including hidden and floating ones\&.
+.RS 4n
+\fBSESSIONOBJ StyleCursors\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBStyleCursorTable\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Refresh the measurement view without changing stored or exported readings\&.
+.RS 4n
+\fBSESSIONOBJ StyleCursorTable\fP
 .br
 .RE
 .PP

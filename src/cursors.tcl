@@ -1,0 +1,1336 @@
+### Measurement scripts and callbacks
+
+oo::class create ::spicetracesurfer::gui::CursorScripts {
+    classmethod _ruffClassHook {} {
+        # Describe the lifetime of a plot's script registry.
+        return {preamble {
+            One CursorManager owns these measurement rows and movement callbacks.
+            The host executes trusted Tcl bodies or list-valued command prefixes. Only committed
+            moves dispatch callbacks. Calculation previews never replace the committed cache.
+        }}
+    }
+    self method defaults {kind} {
+        # Share definition defaults between command registration and the editor.
+        #  kind - row or callback.
+        set target [expr {$kind eq {row} ? {cursors} : {all}}]
+        return [dict create target $target context app enabled true mode script\
+                arguments {plot id item cursors pairs previous preview}]
+    }
+    variable Window Manager Runner Definitions Serial Errors Cache Busy
+    constructor {window manager runner} {
+        # Initialise the plot-local registry.
+        #  window - Owning PlotWindow.
+        #  manager - Source of stable IDs and snapshots.
+        #  runner - Host prefix accepting the context, body and argument dictionary.
+        set Window $window
+        set Manager $manager
+        set Runner $runner
+        set Definitions {row {} callback {}}
+        set Serial {row 0 callback 0}
+        set Errors {}
+        set Cache {}
+        set Busy false
+    }
+    method ids {kind} {
+        # Return IDs in registration order.
+        #  kind - row or callback.
+        return [dict keys [dict get $Definitions $kind]]
+    }
+    method get {kind key} {
+        # Read a definition and the latest failure for each affected column.
+        #  kind - row or callback.
+        #  key - Stable script ID.
+        if {![dict exists $Definitions $kind $key]} {
+            error "Unknown cursor $kind '$key'"
+        }
+        return [dict merge [dict get $Definitions $kind $key] [dict create errors [dict getdef $Errors $key {}]]]
+    }
+    method watches {id} {
+        # Avoid sampling a plot on movement when no enabled definition needs the snapshot.
+        #  id - Cursor being moved.
+        dict for {key spec} [dict get $Definitions row] {
+            if {[dict get $spec enabled]} {
+                return true
+            }
+        }
+        dict for {key spec} [dict get $Definitions callback] {
+            if {([dict get $spec enabled]) && ([dict get $spec target] in [list all $id])} {
+                return true
+            }
+        }
+        return false
+    }
+    method targets {kind} {
+        # List valid column selectors for a script.
+        #  kind - row or callback.
+        set targets [list all {*}[$Manager ids]]
+        if {$kind eq {row}} {
+            lappend targets cursors pairs {*}[$Manager pair list]
+        }
+        return $targets
+    }
+    method put {kind key options} {
+        # Validate a proposed definition before allocating its ID or changing a live script.
+        #  kind - row or callback.
+        #  key - Existing ID or empty for creation.
+        #  options - Replacement fields.
+        if {$key eq {}} {
+            set spec [[self class] defaults $kind]
+        } else {
+            set spec [dict remove [my get $kind $key] errors]
+        }
+        set spec [dict merge $spec $options]
+        set name [dict get $spec name]
+        if {[string trim $name] eq {}} {
+            error {Supply a script name}
+        }
+        dict for {other item} [dict get $Definitions $kind] {
+            if {($other ne $key) && ([dict get $item name] eq $name)} {
+                error "Duplicate $kind name '$name'"
+            }
+        }
+        set body [dict get $spec script]
+        if {[dict get $spec mode] eq {prefix}} {
+            if {(![string is list -strict $body]) || ([lindex $body 0] eq {})} {
+                error {Supply a command prefix as a Tcl list with a nonempty command name}
+            }
+        } elseif {([string trim $body] eq {}) || (![info complete $body])} {
+            error {Supply a complete Tcl script}
+        }
+        set fields [dict get [[self class] defaults $kind] arguments]
+        foreach field [dict get $spec arguments] {
+            if {$field ni $fields} {
+                error "Unknown cursor argument '$field'. Expected one of $fields"
+            }
+        }
+        if {[dict get $spec target] ni [my targets $kind]} {
+            error "Unknown $kind target '[dict get $spec target]'"
+        }
+        if {$key eq {}} {
+            dict incr Serial $kind
+            set key $kind[dict get $Serial $kind]
+        }
+        dict set spec id $key
+        dict set Definitions $kind $key $spec
+        dict unset Errors $key
+        set Cache {}
+        $Window measurementsChanged
+        return $key
+    }
+    method remove {kind key} {
+        # Delete one definition without changing any measurements.
+        #  kind - row or callback.
+        #  key - Stable ID.
+        my get $kind $key
+        dict unset Definitions $kind $key
+        dict unset Errors $key
+        set Cache {}
+        $Window measurementsChanged
+    }
+    method prune {} {
+        # Drop single-column definitions whose target has just been removed.
+        set live [concat [$Manager ids] [$Manager pair list]]
+        dict for {key failures} $Errors {
+            foreach id [dict keys $failures] {
+                if {$id ni $live} {
+                    dict unset Errors $key $id
+                }
+            }
+        }
+        foreach kind {row callback} {
+            set targets [my targets $kind]
+            dict for {key spec} [dict get $Definitions $kind] {
+                if {[dict get $spec target] ni $targets} {
+                    my remove $kind $key
+                }
+            }
+        }
+        set Cache {}
+    }
+    method Invoke {spec id item snapshot previous preview} {
+        # Isolate one failure and report it once until the script succeeds again.
+        #  spec - Validated script definition.
+        #  id - Current column.
+        #  item - Current cursor or pair reading.
+        #  snapshot - All readings in this plot.
+        #  previous - Previous reading for movement callbacks.
+        #  preview - True for provisional display only.
+        set key [dict get $spec id]
+        set plot [$Window configure -title]
+        set context [dict merge $snapshot [dict create plot $plot id $id item $item previous $previous preview $preview]]
+        set Busy true
+        try {
+            set result [{*}$Runner run $spec $context]
+        } on error {message options} {
+            if {$preview} {
+                return #ERROR
+            }
+            if {(![dict exists $Errors $key $id]) || ([dict get $Errors $key $id] ne $message)} {
+                dict set Errors $key $id $message
+                {*}$Runner error $spec $context $message $options
+            }
+            return #ERROR
+        } finally {
+            set Busy false
+        }
+        if {(!$preview) && ([dict exists $Errors $key $id])} {
+            dict unset Errors $key $id
+        }
+        return $result
+    }
+    method rows {snapshot preview} {
+        # Build scripted cells from the same snapshot as the built-in measurements.
+        #  snapshot - Cursor and pair dictionaries.
+        #  preview - Whether the readings include a pending drag.
+        if {$Busy} {
+            error {Recursive cursor measurement}
+        }
+        if {![dict size [dict get $Definitions row]]} {
+            return {rows {} cells {}}
+        }
+        set stamp [list [$Window configure -title] $snapshot]
+        if {(!$preview) && ([dict getdef $Cache stamp {}] eq $stamp)} {
+            return [dict get $Cache data]
+        }
+        set data {rows {} cells {}}
+        dict for {key spec} [dict get $Definitions row] {
+            if {![dict get $spec enabled]} {
+                continue
+            }
+            dict set data rows $key [dict get $spec name]
+            set target [dict get $spec target]
+            foreach group {cursors pairs} {
+                dict for {id item} [dict get $snapshot $group] {
+                    if {$target in [list all $group $id]} {
+                        dict set data cells $id $key [my Invoke $spec $id $item $snapshot {} $preview]
+                    }
+                }
+            }
+        }
+        if {!$preview} {
+            set Cache [dict create stamp $stamp data $data]
+        }
+        return $data
+    }
+    method moved {id previous} {
+        # Notify matching callbacks synchronously, even if the table is hidden.
+        #  id - Moved cursor.
+        #  previous - Its reading before the edit.
+        set snapshot [$Manager snapshot]
+        set item [dict get $snapshot cursors $id]
+        if {$previous eq $item} {
+            return
+        }
+        set Cache {}
+        dict for {key spec} [dict get $Definitions callback] {
+            if {([dict get $spec enabled]) && ([dict get $spec target] in [list all $id])} {
+                my Invoke $spec $id $item $snapshot $previous false
+            }
+        }
+        my rows $snapshot false
+    }
+    method refresh {} {
+        # Recompute after changing a variable or procedure used by a script.
+        set Cache {}
+        set data [my rows [$Manager snapshot] false]
+        $Window measurementsChanged
+        return $data
+    }
+}
+
+### Sampling and plot-local cursor management
+
+oo::class create ::spicetracesurfer::gui::CursorSampler {
+    classmethod _ruffClassHook {} {
+        # Describe the numerical backend for Ruff.
+        return {preamble {Indexes monotone runs of the original Cartesian X vectors. A turning
+            point belongs to both adjacent runs. No samples are taken from rendered pixels.}}
+    }
+    variable Runs
+    constructor {} {
+        # Keep only run boundaries, never copies of whole vectors.
+        my clear
+    }
+    method clear {} {
+        # Forget source indices after replacement or removal of vectors.
+        set Runs {}
+    }
+    method Index {vector length} {
+        # Split a sweep at direction changes and nonfinite coordinates.
+        #  vector - Real X vector.
+        #  length - Number of samples.
+        if {([dict exists $Runs $vector]) && ([$vector readonly])} {
+            return [dict get $Runs $vector]
+        }
+        set offset [$vector offset]
+        set runs {}
+        set start -1
+        set direction 0
+        set i -1
+        for {set first 0} {$first < $length} {incr first 4096} {
+            set last [expr {min($length - 1,$first + 4095)}]
+            foreach x [$vector range [expr {$offset + $first}] [expr {$offset + $last}]] {
+                incr i
+                if {!(($x > -Inf) && ($x < Inf))} {
+                    if {$start >= 0} {
+                        lappend runs [list $start [expr {$i - 1}] $direction]
+                    }
+                    set start -1
+                    set direction 0
+                    continue
+                }
+                if {$start < 0} {
+                    set start $i
+                } elseif {$x != $previous} {
+                    set sign [expr {$x > $previous ? 1 : -1}]
+                    if {($direction != 0) && ($sign != $direction)} {
+                        lappend runs [list $start [expr {$i - 1}] $direction]
+                        set start [expr {$i - 1}]
+                    }
+                    set direction $sign
+                }
+                set previous $x
+            }
+        }
+        if {$start >= 0} {
+            lappend runs [list $start $i $direction]
+        }
+        if {[$vector readonly]} {
+            dict set Runs $vector $runs
+        }
+        return $runs
+    }
+    method sample {xv yv position mode {hint {}}} {
+        # Search the nearest eligible sweep in acquisition order, without extrapolation.
+        #  xv - Real X vector.
+        #  yv - Real Y vector.
+        #  position - Requested X coordinate.
+        #  mode - linear or nearest.
+        #  hint - Previous sample index, or empty for the first crossing.
+        # Returns: Status, coordinates, zero-based index and fraction towards the next sample.
+        set missing [dict create status unavailable x $position y {} index {} fraction {}]
+        if {([namespace which -command $xv] eq {}) || ([namespace which -command $yv] eq {})} {
+            return $missing
+        }
+        set n [$xv length]
+        if {(!$n) || ($n != [$yv length]) || ([$xv type] ne {real}) || ([$yv type] ne {real})} {
+            return $missing
+        }
+        set xo [$xv offset]
+        set yo [$yv offset]
+        set distance Inf
+        foreach run [my Index $xv $n] {
+            lassign $run first last direction
+            set a [$xv index [expr {$xo + $first}]]
+            set b [$xv index [expr {$xo + $last}]]
+            if {($position < min($a,$b)) || ($position > max($a,$b))} {
+                continue
+            }
+            set d [expr {$hint eq {} ? 0 : max(0,$first - $hint,$hint - $last)}]
+            if {$d < $distance} {
+                set distance $d
+                set best $run
+            }
+            if {$d == 0} {
+                break
+            }
+        }
+        if {![info exists best]} {
+            dict set missing status outside
+            return $missing
+        }
+        lassign $best lo hi direction
+        if {($hint ne {}) && ($hint >= $lo) && ($hint <= $hi) && ([$xv index [expr {$xo + $hint}]] == $position)} {
+            set lo $hint
+        } else {
+            while {$lo < $hi} {
+                set mid [expr {($lo + $hi) / 2}]
+                set x [$xv index [expr {$xo + $mid}]]
+                if {$direction < 0 ? $x > $position : $x < $position} {
+                    set lo [expr {$mid + 1}]
+                } else {
+                    set hi $mid
+                }
+            }
+        }
+        set right [$xv index [expr {$xo + $lo}]]
+        set fraction 0.0
+        if {$right != $position} {
+            incr lo -1
+            set left [$xv index [expr {$xo + $lo}]]
+            set span [expr {$right - $left}]
+            if {abs($span) == Inf} {
+                set fraction [expr {($position / 2.0 - $left / 2.0) / ($right / 2.0 - $left / 2.0)}]
+            } else {
+                set fraction [expr {($position - $left) / $span}]
+            }
+            if {$mode eq {nearest}} {
+                if {$fraction > 0.5} {
+                    incr lo
+                }
+                set position [$xv index [expr {$xo + $lo}]]
+                set fraction 0.0
+            }
+        }
+        set y [$yv index [expr {$yo + $lo}]]
+        if {!(($y > -Inf) && ($y < Inf))} {
+            return $missing
+        }
+        if {$fraction > 0} {
+            set next [$yv index [expr {$yo + $lo + 1}]]
+            if {!(($next > -Inf) && ($next < Inf))} {
+                return $missing
+            }
+            set y [expr {(1.0 - $fraction) * $y + $fraction * $next}]
+        }
+        return [dict create status valid x $position y $y index $lo fraction $fraction]
+    }
+}
+
+oo::class create ::spicetracesurfer::gui::CursorManager {
+    classmethod _ruffClassHook {} {
+        # Describe ownership and stable identities for Ruff.
+        return {preamble {One Cartesian plot owns this collection of vertical cursors and ordered pairs.
+            Cursor identities are independent of display names. Measurements use live axis mappings.}}
+    }
+    variable Window Graph Sampler Cursors Pairs Serial PairSerial Hints Scripts
+    constructor {window} {
+        # Initialise an empty set for a Cartesian PlotWindow.
+        #  window - Owning plot widget.
+        set Window $window
+        set Graph [$Window subwidget graph]
+        set Sampler [::spicetracesurfer::gui::CursorSampler new]
+        set Cursors {}
+        set Pairs {}
+        set Hints {}
+        set Serial 0
+        set PairSerial 0
+    }
+    destructor {
+        # Release the per-plot sampling index.
+        if {[info exists Scripts]} {
+            $Scripts destroy
+        }
+        $Sampler destroy
+    }
+    method scripts {{runner {}}} {
+        # Resolve the optional script registry without allocating it during ordinary redraws.
+        #  runner - Session callback for initial creation.
+        if {![info exists Scripts]} {
+            if {$runner eq {}} {
+                return
+            }
+            set Scripts [::spicetracesurfer::gui::CursorScripts new $Window [self] $runner]
+        }
+        return $Scripts
+    }
+    method invalidate {} {
+        # Forget vector topology and sweep hints after a source refresh.
+        $Window refreshCursors
+        $Sampler clear
+        set Hints {}
+    }
+    method Current {id} {
+        # Resolve a cursor and follow any live remapping of its waveform.
+        #  id - Cursor ID.
+        if {![dict exists $Cursors $id]} {
+            error "Unknown cursor '$id'"
+        }
+        set item [dict get $Cursors $id]
+        set wave [dict get $item waveform]
+        if {$wave ne {}} {
+            dict set item axis [$Graph element cget $wave -mapx]
+        }
+        return $item
+    }
+    method uses {axis} {
+        # Protect free and all-waveform X axes from automatic deletion.
+        #  axis - Native axis ID.
+        dict for {id item} $Cursors {
+            if {([dict get $item waveform] eq {}) && ([dict get $item axis] eq $axis)} {
+                return true
+            }
+        }
+        return false
+    }
+    method removing {waves} {
+        # Detach before an element name can be reused.
+        #  waves - Element names about to be removed.
+        dict for {id item} $Cursors {
+            if {[dict get $item waveform] in $waves} {
+                my detach $id
+            }
+        }
+        my invalidate
+    }
+    method Options {item options} {
+        # Validate a complete proposed edit before committing any fields.
+        #  item - Existing or initial cursor.
+        #  options - Parsed changes.
+        #  sample - Exact acquisition index when stepping through duplicate X values.
+        if {[dict exists $options x]} {
+            set x [dict get $options x]
+            if {!(($x > -Inf) && ($x < Inf))} {
+                error {Expected a finite X coordinate}
+            }
+            if {[dict get $item locked]} {
+                error {Unlock the cursor before moving it}
+            }
+            dict set item position [expr {double($x)}]
+            dict unset options x
+        }
+        if {[dict exists $options axis]} {
+            set axis [$Window resolveAxis [dict get $options axis]]
+            if {![dict exists [$Window axisReferences {} x] $axis]} {
+                error {Expected a shared X axis}
+            }
+            dict set options axis $axis
+        }
+        set item [dict merge $item $options]
+        set wave [dict get $item waveform]
+        if {$wave ne {}} {
+            if {[dict get $item all]} {
+                error {Choose one waveform or all waveforms}
+            }
+            if {$wave ni [$Graph element names]} {
+                error "Unknown waveform '$wave'"
+            }
+            set axis [$Graph element cget $wave -mapx]
+            if {([dict exists $options axis]) && ($axis ne [dict get $options axis])} {
+                error {A waveform cursor must use the waveform's X axis}
+            }
+            dict set item axis $axis
+        }
+        set name [dict get $item name]
+        if {[string trim $name] eq {}} {
+            error {Cursor name cannot be blank}
+        }
+        dict for {other existing} $Cursors {
+            if {($other ne [dict get $item id]) && ([dict get $existing name] eq $name)} {
+                error "Duplicate cursor name '$name'"
+            }
+        }
+        return $item
+    }
+    method add {options} {
+        # Create a cursor and form the classic pair when the second cursor arrives.
+        #  options - Parsed initial settings.
+        set number [expr {$Serial + 1}]
+        set id cursor$number
+        set names [lmap existing [dict values $Cursors] {dict get $existing name}]
+        set label $number
+        while {"C$label" in $names} {
+            incr label
+        }
+        set defaults [dict create id $id name C$label waveform {} all false axis x mode linear locked false visible true]
+        set autopair [dict getdef $options autopair true]
+        set item [my Options $defaults [dict remove $options autopair]]
+        set Serial $number
+        dict set Cursors $id $item
+        $Window refreshCursors $id
+        if {($autopair) && ([dict size $Cursors] == 2)} {
+            my pair add {*}[dict keys $Cursors]
+        }
+        return $id
+    }
+    method ids {} {
+        # Return cursor IDs in creation order.
+        return [dict keys $Cursors]
+    }
+    method configure {id options {sample {}}} {
+        # Apply settings atomically and return the current definition.
+        #  id - Cursor ID.
+        #  options - Parsed changes.
+        #  sample - Exact acquisition index when stepping through duplicate X values.
+        set current [my Current $id]
+        if {![dict size $options]} {
+            return $current
+        }
+        set item [my Options $current $options]
+        if {([info exists Scripts]) && ([dict exists $options x]) && ([$Scripts watches $id])} {
+            set previous [my values $id]
+        }
+        if {([dict exists $options waveform]) || ([dict exists $options axis]) || ([dict exists $options all])} {
+            dict unset Hints $id
+        }
+        dict set Cursors $id $item
+        $Window refreshCursors $id
+        if {[dict get $current axis] ne [dict get $item axis]} {
+            $Window releaseCursorAxis [dict get $current axis]
+        }
+        if {$sample ne {}} {
+            dict set Hints $id [dict get $item waveform] $sample
+        }
+        if {[info exists previous]} {
+            $Scripts moved $id $previous
+        }
+        return $item
+    }
+    method detach {id} {
+        # Retain the measured X when releasing an attached waveform.
+        #  id - Cursor ID.
+        set item [my Current $id]
+        dict set item position [dict get [my values $id] x]
+        dict set item waveform {}
+        dict set item all false
+        dict set Cursors $id $item
+        $Window refreshCursors $id
+        dict unset Hints $id
+        return $id
+    }
+    method remove {id} {
+        # Delete only pairs touching the removed cursor.
+        #  id - Cursor ID.
+        set current [my Current $id]
+        dict unset Cursors $id
+        $Window refreshCursors $id
+        $Window releaseCursorAxis [dict get $current axis]
+        dict unset Hints $id
+        dict for {key pair} $Pairs {
+            if {$id in [list [dict get $pair from] [dict get $pair to]]} {
+                dict unset Pairs $key
+            }
+        }
+        if {[info exists Scripts]} {
+            $Scripts prune
+        }
+        return
+    }
+    method Reading {item wave remember} {
+        # Sample a single waveform at the requested position.
+        #  item - Resolved cursor definition.
+        #  wave - Element name.
+        #  remember - Update the branch hint only for committed readings.
+        set id [dict get $item id]
+        set hint [dict getdef $Hints $id $wave {}]
+        set data [$Sampler sample {*}[$Window waveformVectors $wave] [dict get $item position] [dict get $item mode] $hint]
+        if {($remember) && ([dict get $data status] eq {valid})} {
+            dict set Hints $id $wave [dict get $data index]
+        }
+        dict set data waveform $wave
+        dict set data track [$Graph element cget $wave -track]
+        dict set data yaxis [$Graph element cget $wave -mapy]
+        return $data
+    }
+    method values {{id {}}} {
+        # Read one cursor or an ordered dictionary of all cursor measurements.
+        #  id - Optional cursor ID.
+        if {$id eq {}} {
+            set result {}
+            foreach key [my ids] {
+                dict set result $key [my values $key]
+            }
+            return $result
+        }
+        return [my Measure [my Current $id] true]
+    }
+    method preview {id x} {
+        # Sample a proposed drag without changing stored coordinates or branch hints.
+        #  id - Cursor being dragged.
+        #  x - Proposed X coordinate.
+        set item [my Current $id]
+        if {[dict get $item locked]} {
+            error {Unlock the cursor before moving it}
+        }
+        dict set item position $x
+        return [my Measure $item false]
+    }
+    method summon {id} {
+        # Reveal a cursor at the centre of its current X viewport without changing the view.
+        #  id - Cursor ID.
+        set axis [dict get [my Current $id] axis]
+        lassign [$Graph axis limits $axis] low high
+        if {[$Graph axis cget $axis -logscale]} {
+            set x [expr {exp((log($low) + log($high)) / 2.0)}]
+        } else {
+            set x [expr {$low / 2.0 + $high / 2.0}]
+        }
+        set snapped [dict get [my preview $id $x] x]
+        if {($snapped < $low) || ($snapped > $high)} {
+            error {No visible sample. Switch to linear mode or adjust the view}
+        }
+        my configure $id [dict create x $x visible true]
+        return [my values $id]
+    }
+    method Measure {item remember} {
+        # Resolve a stored or provisional cursor against live waveforms.
+        #  item - Cursor definition.
+        #  remember - Preserve the chosen branch for subsequent movement.
+        set wave [dict get $item waveform]
+        if {$wave ne {}} {
+            return [dict merge $item [my Reading $item $wave $remember]]
+        }
+        dict set item x [dict get $item position]
+        dict set item y {}
+        dict set item status free
+        if {[dict get $item all]} {
+            dict set item status all
+            dict set item readings {}
+            foreach line [$Graph element names] {
+                if {[$Graph element cget $line -mapx] eq [dict get $item axis]} {
+                    dict set item readings $line [my Reading $item $line $remember]
+                }
+            }
+        }
+        return $item
+    }
+    method step {id count} {
+        # Move by recorded samples, preserving duplicate X positions and branch identity.
+        #  id - Single-waveform cursor.
+        #  count - Signed number of samples.
+        set item [my values $id]
+        if {[dict get $item status] ne {valid}} {
+            error {Stepping requires a valid single-waveform reading}
+        }
+        if {$count == 0} {
+            return $item
+        }
+        set xv [lindex [$Window waveformVectors [dict get $item waveform]] 0]
+        set i [expr {[dict get $item index] + $count}]
+        if {($count < 0) && ([dict get $item fraction] > 0)} {
+            incr i
+        }
+        if {($i < 0) || ($i >= [$xv length])} {
+            error {Step outside the waveform}
+        }
+        my configure $id [dict create x [$xv index [expr {[$xv offset] + $i}]]] $i
+        return [my values $id]
+    }
+    method Compatible {a b} {
+        # Compare stable axis identities or matching known automatic quantity keys.
+        #  a - First axis.
+        #  b - Second axis.
+        if {$a eq $b} {
+            return true
+        }
+        set key [$Window axisKey $a]
+        return [expr {($key ne {}) && ([lindex $key 0] ne {unknown}) && ($key eq [$Window axisKey $b])}]
+    }
+    method Differences {a b compatible} {
+        # Calculate directed differences, leaving undefined results empty.
+        #  a - First reading.
+        #  b - Second reading.
+        #  compatible - Whether the X axes are comparable.
+        set data [dict create dx {} dy {} absdx {} absdy {} reciprocal {} slope {} xratio {} yratio {} gain {}]
+        if {$compatible} {
+            set dx [expr {[dict get $b x] - [dict get $a x]}]
+            dict set data dx $dx
+            dict set data absdx [expr {abs($dx)}]
+            if {$dx != 0} {
+                dict set data reciprocal [expr {1.0 / abs($dx)}]
+            }
+            if {[dict get $a x] != 0} {
+                dict set data xratio [expr {double([dict get $b x]) / [dict get $a x]}]
+            }
+        }
+        if {([dict get $a status] eq {valid}) && ([dict get $b status] eq {valid}) &&\
+                ([my Compatible [dict get $a yaxis] [dict get $b yaxis]])} {
+            set dy [expr {[dict get $b y] - [dict get $a y]}]
+            dict set data dy $dy
+            dict set data absdy [expr {abs($dy)}]
+            if {($compatible) && ($dx != 0)} {
+                dict set data slope [expr {double($dy) / $dx}]
+            }
+            if {[dict get $a y] != 0} {
+                set ratio [expr {double([dict get $b y]) / [dict get $a y]}]
+                dict set data yratio $ratio
+                if {$ratio != 0} {
+                    dict set data gain [expr {20.0 * log10(abs($ratio))}]
+                }
+            }
+        }
+        return $data
+    }
+    method snapshot {{preview {}}} {
+        # Sample each cursor once and compute every directed pair from the same readings.
+        #  preview - Optional transient reading for the cursor being dragged.
+        set measurements {}
+        foreach id [my ids] {
+            if {$id eq [dict getdef $preview id {}]} {
+                dict set measurements $id $preview
+            } else {
+                dict set measurements $id [my values $id]
+            }
+        }
+        set pairs {}
+        dict for {id pair} $Pairs {
+            dict set pairs $id [my Compare $pair $measurements]
+        }
+        return [dict create cursors $measurements pairs $pairs]
+    }
+    method Compare {pair {measurements {}}} {
+        # Match multi-waveform readings by element identity.
+        #  pair - Directed pair record.
+        #  measurements - Optional complete snapshot keyed by cursor ID.
+        if {[dict size $measurements]} {
+            set a [dict get $measurements [dict get $pair from]]
+            set b [dict get $measurements [dict get $pair to]]
+        } else {
+            set a [my values [dict get $pair from]]
+            set b [my values [dict get $pair to]]
+        }
+        set compatible [my Compatible [dict get $a axis] [dict get $b axis]]
+        set result [dict merge $pair [my Differences $a $b $compatible]]
+        if {([dict get $a all]) || ([dict get $b all])} {
+            dict set result readings {}
+            set first [dict getdef $a readings [dict create [dict get $a waveform] $a]]
+            set last [dict getdef $b readings [dict create [dict get $b waveform] $b]]
+            dict for {wave value} $first {
+                if {[dict exists $last $wave]} {
+                    dict set result readings $wave [my Differences $value [dict get $last $wave] $compatible]
+                }
+            }
+        }
+        return $result
+    }
+    method pair {operation args} {
+        # Manage ordered pairs without changing either endpoint.
+        #  operation - add, list, info, values, value, rename, reverse or remove.
+        #  args - Validated arguments for this operation.
+        lassign $args key value
+        switch -- $operation {
+            list {
+                return [dict keys $Pairs]
+            }
+            add {
+                my Current $key
+                my Current $value
+                if {$key eq $value} {
+                    error {A pair requires two different cursors}
+                }
+                dict for {id record} $Pairs {
+                    if {([dict get $record from] eq $key) && ([dict get $record to] eq $value)} {
+                        return $id
+                    }
+                }
+                set id pair[incr PairSerial]
+                dict set Pairs $id [dict create id $id name P$PairSerial from $key to $value]
+                $Window measurementsChanged
+                return $id
+            }
+        }
+        if {![dict exists $Pairs $key]} {
+            error "Unknown cursor pair '$key'"
+        }
+        set pair [dict get $Pairs $key]
+        switch -- $operation {
+            info {
+                return $pair
+            }
+            values {
+                return [my Compare $pair]
+            }
+            value {
+                return [dict get [my Compare $pair] $value]
+            }
+            rename {
+                if {[string trim $value] eq {}} {
+                    error {Pair name cannot be blank}
+                }
+                dict set Pairs $key name $value
+            }
+            reverse {
+                set a [dict get $pair from]
+                set b [dict get $pair to]
+                dict for {id existing} $Pairs {
+                    if {([dict get $existing from] eq $b) && ([dict get $existing to] eq $a)} {
+                        error "Reverse pair already exists as '$id'"
+                    }
+                }
+                dict set Pairs $key from $b
+                dict set Pairs $key to $a
+            }
+            remove {
+                dict unset Pairs $key
+                if {[info exists Scripts]} {
+                    $Scripts prune
+                }
+                $Window measurementsChanged
+                return
+            }
+            default {
+                error "Unknown pair operation '$operation'"
+            }
+        }
+        $Window measurementsChanged
+        return $key
+    }
+}
+
+### Cursor measurement table
+
+oo::class create ::spicetracesurfer::gui::CursorTable {
+    classmethod _ruffClassHook {} {
+        # Describe the measurement view and its two host callbacks.
+        return {preamble {
+            A read-only measurement sheet with independent splitlayout pages. Each Cartesian
+            PlotWindow owns its measurements. The provider returns a dictionary of windows
+            and titles. The optional action prefix receives public cursor subcommands.
+            Call reconcile after plot changes and changed on measurement notifications.
+        }}
+    }
+    self method unknown {w args} {
+        # Construct a table at a widget path.
+        #  w - Frame pathname or class operation.
+        #  args - Provider and optional action prefix.
+        if {[string match .* $w]} {
+            [self] new $w {*}$args
+            return $w
+        }
+        next $w {*}$args
+    }
+    variable Digits FollowDrag
+    variable Path Provider Host Layout Pages Trees Preview Pending SyncNeeded
+    constructor {path provider {host {}}} {
+        # Create a tab strip without independent add, close or rename controls.
+        #  path - New frame.
+        #  provider - Command returning plot paths and titles.
+        #  host - Optional prefix handling cursor actions.
+        package require splitlayout
+        set Path [ttk::frame $path]
+        set Digits 9
+        set FollowDrag true
+        set Provider $provider
+        set Host $host
+        set Pages {}
+        set Trees {}
+        set Preview {}
+        set Pending {}
+        set SyncNeeded true
+        set Layout [::splitlayout::splitlayout $path.tabs -tabmanagement independent -taboverflow scroll\
+                -tabaddbutton false -tabclosebutton none -tabrename false]
+        ttk::label $path.empty -text {Add a Cartesian plot to display measurements.} -anchor center
+        pack $path.empty -fill both -expand true
+        rename ::$path ::$path.fr
+        rename [self] ::$path
+        bind $path <Destroy> +[list [self] destroy]
+        bind $path <Map> +[namespace code {my reconcile}]
+        bind $Layout <<SplitlayoutTabSelected>> +[namespace code {my Queue}]
+    }
+    destructor {
+        # Cancel pending draws before destroying any child frames.
+        after cancel $Pending
+        if {[winfo exists $Path]} {
+            bind $Path <Destroy> {}
+            destroy $Path
+        }
+    }
+    method displayOptions {digits follow} {
+        # Apply table-only preferences to the current and future sheets.
+        #  digits - Significant digits for built-in numeric readings.
+        #  follow - Select the dragged cursor's plot during preview.
+        set Digits $digits
+        set FollowDrag $follow
+        my Queue
+    }
+    method reconcile {} {
+        # Defer layout discovery until splitlayout has completed its edit.
+        set SyncNeeded true
+        my Queue
+    }
+    method changed {change} {
+        # Retain only the latest drag preview. A committed change clears it.
+        #  change - PlotWindowMeasurementsChanged payload.
+        set window [dict get $change window]
+        set preview [dict get $change preview]
+        if {$preview eq {}} {
+            dict unset Preview $window
+        } else {
+            if {![winfo ismapped $Path]} {
+                return
+            }
+            dict set Preview $window $preview
+            if {($FollowDrag) && ([dict exists $Pages $window]) && ([$Layout selecttab] ne [dict get $Pages $window])} {
+                $Layout selecttab [dict get $Pages $window]
+            }
+        }
+        if {[dict getdef $Pages $window {}] eq [$Layout selecttab]} {
+            my Queue
+        }
+    }
+    method Queue {} {
+        # Coalesce mouse motion and batch operations while the sheet is visible.
+        if {($Pending eq {}) && ([winfo ismapped $Path])} {
+            set Pending [after idle [namespace code {my Paint}]]
+        }
+    }
+    method Sync {} {
+        # Keep stable pages across plot renames, floating and tab reordering.
+        if {!$SyncNeeded} {
+            return
+        }
+        set SyncNeeded false
+        set plots [{*}$Provider]
+        dict for {window page} $Pages {
+            if {![dict exists $plots $window]} {
+                $Layout deletetab $page
+                dict unset Pages $window
+                dict unset Trees $page
+                dict unset Preview $window
+            }
+        }
+        set selected [$Layout selecttab]
+        dict for {window title} $plots {
+            if {![dict exists $Pages $window]} {
+                set page [$Layout addtab $title]
+                dict set Pages $window $page
+                my CreateSheet $page
+            } else {
+                set page [dict get $Pages $window]
+                if {[$Layout tabtitle $page] ne $title} {
+                    $Layout tabtitle $page $title
+                }
+            }
+        }
+        if {[dict size $Pages]} {
+            pack forget $Path.empty
+            pack $Layout -fill both -expand true
+            if {$selected eq {}} {
+                set selected [lindex [$Layout tabs] 0]
+            }
+            if {[$Layout selecttab] ne $selected} {
+                $Layout selecttab $selected
+            }
+        } else {
+            pack forget $Layout
+            pack $Path.empty -fill both -expand true
+        }
+    }
+    method CreateSheet {page} {
+        # Give each plot independent column widths, scroll positions and row selection.
+        #  page - New splitlayout page.
+        set leaf [$Layout root $page]
+        if {$leaf eq {}} {
+            set leaf [$Layout addleaf $page]
+        }
+        set f [$Layout frame $leaf]
+        set tree [ttk::treeview $f.sheet -selectmode browse -height 6 -titlecolumns 1\
+                -xscrollcommand [list $f.x set] -yscrollcommand [list $f.y set]]
+        dict set Trees $page $tree
+        $tree heading #0 -text Measurement -anchor w
+        $tree column #0 -width 160 -minwidth 90 -stretch false
+        ttk::scrollbar $f.x -orient horizontal -command [list $tree xview]
+        ttk::scrollbar $f.y -orient vertical -command [list $tree yview]
+        grid $tree $f.y -sticky nsew
+        grid $f.x -sticky ew
+        grid columnconfigure $f 0 -weight 1
+        grid rowconfigure $f 0 -weight 1
+        bind $tree <Button-3> [namespace code [list my Popup $page %x %X %Y]]
+        bind $tree <<Copy>> [namespace code {
+            my Copy [$Layout selecttab]
+            break
+        }]
+    }
+    method Page {title} {
+        # Resolve literal titles, including glob and Tcl metacharacters.
+        #  title - Plot title.
+        foreach page [$Layout tabs] {
+            if {[$Layout tabtitle $page] eq $title} {
+                return $page
+            }
+        }
+        error "Unknown Cartesian plot '$title'"
+    }
+    method Window {page} {
+        # Find the plot owning a sheet.
+        #  page - Existing page.
+        dict for {window candidate} $Pages {
+            if {$candidate eq $page} {
+                return $window
+            }
+        }
+        error {No Cartesian plot selected}
+    }
+    method Sheet {page {live false}} {
+        # Build the full-precision matrix shared by display, clipboard and commands.
+        #  page - Plot page.
+        #  live - Include uncommitted pointer feedback for display only.
+        set window [my Window $page]
+        set preview {}
+        if {$live} {
+            set preview [dict getdef $Preview $window {}]
+        }
+        set snapshot [[$window cursors] snapshot $preview]
+        set cursors [dict get $snapshot cursors]
+        set pairs [dict get $snapshot pairs]
+        set columns {}
+        set cells {}
+        set rows {x X y Y}
+        set differences {dx {Delta X} dy {Delta Y} absdx {|Delta X|} absdy {|Delta Y|} reciprocal {1/|Delta X|} slope Slope
+                         xratio {X ratio} yratio {Y ratio} gain {Gain (dB)}}
+        if {[dict size $pairs]} {
+            set rows [dict merge $rows $differences]
+        }
+        set rows [dict merge $rows {waveform Waveform axis {X axis} yaxis {Y axis} track Track index Sample
+                fraction Fraction mode Sampling status Status visible Visible locked Locked}]
+        dict for {id item} $cursors {
+            dict set columns $id [dict get $item name]
+        }
+        dict for {id pair} $pairs {
+            set a [dict get $columns [dict get $pair from]]
+            set b [dict get $columns [dict get $pair to]]
+            dict set columns $id "[dict get $pair name]  $a -> $b"
+        }
+        dict for {id item} [dict merge $cursors $pairs] {
+            dict for {field label} $rows {
+                if {[dict exists $item $field]} {
+                    dict set cells $id $field [dict get $item $field]
+                }
+            }
+            dict for {wave reading} [dict getdef $item readings {}] {
+                if {[dict exists $cursors $id]} {
+                    set fields {x X y Y status Status}
+                } else {
+                    set fields $differences
+                }
+                dict for {field label} $fields {
+                    set key [list $wave $field]
+                    dict set rows $key "$wave / $label"
+                    dict set cells $id $key [dict get $reading $field]
+                }
+            }
+        }
+        set scripts [[$window cursors] scripts]
+        if {$scripts ne {}} {
+            set extra [$scripts rows $snapshot [expr {$preview ne {}}]]
+            set rows [dict merge {x X y Y} [dict get $extra rows] $rows]
+            dict for {id values} [dict get $extra cells] {
+                dict set cells $id [dict merge [dict get $cells $id] $values]
+            }
+        }
+        return [dict create columns $columns rows $rows cells $cells]
+    }
+    method Paint {} {
+        # Refresh the selected view in place without replacing the tree on every motion.
+        set Pending {}
+        if {![winfo ismapped $Path]} {
+            return
+        }
+        my Sync
+        set page [$Layout selecttab]
+        if {$page eq {}} {
+            return
+        }
+        my Render $page
+    }
+    method Render {page} {
+        # Populate an individual sheet before display or a scripted viewport operation.
+        #  page - Existing page.
+        set tree [dict get $Trees $page]
+        set data [my Sheet $page true]
+        set ids [dict keys [dict get $data columns]]
+        if {[$tree cget -columns] ne $ids} {
+            set widths {}
+            foreach id [$tree cget -columns] {
+                dict set widths $id [$tree column $id -width]
+            }
+            $tree configure -columns $ids
+            foreach id $ids {
+                $tree column $id -anchor e -minwidth 70 -width [dict getdef $widths $id 145] -stretch false
+            }
+        }
+        dict for {id name} [dict get $data columns] {
+            $tree heading $id -text $name
+        }
+        set rows [dict get $data rows]
+        if {![llength $ids]} {
+            set rows {empty {No cursors}}
+        }
+        if {[$tree children {}] ne [dict keys $rows]} {
+            $tree delete [$tree children {}]
+            dict for {key label} $rows {
+                $tree insert {} end -id $key -text $label
+            }
+        }
+        foreach key [dict keys $rows] {
+            set values {}
+            foreach id $ids {
+                set value [dict getdef $data cells $id $key {}]
+                if {$value eq {}} {
+                    set value -
+                } elseif {(![string match row* $key]) && ([string is double -strict $value])} {
+                    set value [format %.*g $Digits $value]
+                }
+                lappend values $value
+            }
+            if {[$tree item $key -values] ne $values} {
+                $tree item $key -values $values
+            }
+        }
+    }
+    method Copy {page} {
+        # Dispatch the copy gesture through the host or handle it locally.
+        #  page - Source page.
+        set title [$Layout tabtitle $page]
+        if {$Host ne {}} {
+            return [{*}$Host table copy $title]
+        }
+        return [my perform copy $title]
+    }
+    method Popup {page x X Y} {
+        # Resolve the clicked column by ID and route edits to the cursor commands.
+        #  page - Source page.
+        #  x - Local horizontal coordinate.
+        #  X - Screen X.
+        #  Y - Screen Y.
+        set tree [dict get $Trees $page]
+        set column [$tree identify column $x 0]
+        set title [$Layout tabtitle $page]
+        set menu $tree.popup
+        destroy $menu
+        menu $menu -tearoff false
+        $menu add command -label {Copy table} -command [namespace code [list my Copy $page]]
+        if {$Host ne {}} {
+            my ScriptMenus $menu $title [[my Window $page] cursors]
+        }
+        if {($Host ne {}) && ($column ni {{} #0})} {
+            set id [$tree column $column -id]
+            set manager [[my Window $page] cursors]
+            $menu add separator
+            if {$id in [$manager ids]} {
+                set state [$manager configure $id {}]
+                set op [expr {[dict get $state visible] ? {hide} : {show}}]
+                $menu add command -label [string totitle $op] -command [list {*}$Host $op $title $id]
+                set locked [dict get $state locked]
+                $menu add command -label Summon -state [expr {$locked ? {disabled} : {normal}}]\
+                        -command [list {*}$Host summon $title $id]
+                $menu add command -label [expr {$locked ? {Unlock} : {Lock}}]\
+                        -command [list {*}$Host configure $title $id -locked [expr {!$locked}]]
+                if {[llength [$manager ids]] > 1} {
+                    menu $menu.to -tearoff false
+                    $menu add cascade -label {Pair with} -menu $menu.to
+                    foreach other [$manager ids] {
+                        if {$other ne $id} {
+                            $menu.to add command -label [dict get [$manager configure $other {}] name]\
+                                    -command [list {*}$Host pair add $title $id $other]
+                        }
+                    }
+                }
+                $menu add command -label {Remove cursor} -command [list {*}$Host remove $title $id]
+            } elseif {$id in [$manager pair list]} {
+                $menu add command -label {Reverse pair} -command [list {*}$Host pair reverse $title $id]
+                $menu add command -label {Remove pair} -command [list {*}$Host pair remove $title $id]
+            }
+        }
+        ::spicetracesurfer::gui::PresentMenu $menu $X $Y
+    }
+    method ScriptMenus {menu title manager} {
+        # Build script actions even on an empty sheet, before any cursor is created.
+        #  menu - Column popup.
+        #  title - Current plot title.
+        #  manager - Plot-local cursor manager.
+        set scripts [$manager scripts]
+        foreach {kind label} {row {Measurement rows} callback {Movement callbacks}} {
+            set child [menu $menu.$kind -tearoff false]
+            $menu add cascade -label $label -menu $child
+            set prefix [list {*}$Host $kind]
+            $child add command -label {Add...} -command [list {*}$prefix edit $title]
+            if {$scripts eq {}} {
+                continue
+            }
+            if {$kind eq {row}} {
+                $child add command -label Recalculate -command [list {*}$prefix refresh $title]
+            }
+            foreach key [$scripts ids $kind] {
+                set spec [$scripts get $kind $key]
+                set actions [menu $child.$key -tearoff false]
+                $child add cascade -label [dict get $spec name] -menu $actions
+                $actions add command -label {Edit...} -command [list {*}$prefix edit $title $key]
+                set enabled [dict get $spec enabled]
+                $actions add command -label [expr {$enabled ? {Disable} : {Enable}}]\
+                        -command [list {*}$prefix configure $title $key -enabled [expr {!$enabled}]]
+                $actions add command -label Remove -command [list {*}$prefix remove $title $key]
+            }
+        }
+    }
+    method Clipboard {data} {
+        # Copy tab-separated full precision readings with a single line per row.
+        #  data - Committed matrix.
+        set headings [dict get $data columns]
+        set clean [list \t { } \n { } \r { }]
+        set lines [list [join [linsert [lmap name [dict values $headings] {string map $clean $name}] 0 Measurement] \t]]
+        dict for {key label} [dict get $data rows] {
+            set line [list [string map $clean $label]]
+            foreach id [dict keys $headings] {
+                lappend line [string map $clean [dict getdef $data cells $id $key {}]]
+            }
+            lappend lines [join $line \t]
+        }
+        set text [join $lines \n]
+        clipboard clear -displayof $Path
+        clipboard append -displayof $Path -- $text
+        return $text
+    }
+    method perform {operation args} {
+        # Query or control pages using the same operations as the cursor table command.
+        #  operation - Public table action.
+        #  args - Validated operation arguments.
+        my Sync
+        switch -- $operation {
+            tabs {
+                return [lmap page [$Layout tabs] {$Layout tabtitle $page}]
+            }
+            current {
+                set page [$Layout selecttab]
+                if {$page ne {}} {
+                    return [$Layout tabtitle $page]
+                }
+                return
+            }
+            tabscroll {
+                return [$Layout tabscroll {*}$args]
+            }
+        }
+        lassign $args title key field
+        set page [my Page $title]
+        switch -- $operation {
+            select {
+                $Layout selecttab $page
+                my Queue
+                return $title
+            }
+            move {
+                $Layout movetab $page -$key [my Page $field]
+                return [my perform tabs]
+            }
+            values {
+                return [my Sheet $page]
+            }
+            cell {
+                set data [my Sheet $page]
+                if {(![dict exists $data columns $key]) || (![dict exists $data rows $field])} {
+                    error {Unknown measurement column or row}
+                }
+                return [dict getdef $data cells $key $field {}]
+            }
+            copy {
+                return [my Clipboard [my Sheet $page]]
+            }
+            view {
+                my Render $page
+                set tree [dict get $Trees $page]
+                $tree ${key}view {*}[lrange $args 2 end]
+                return [$tree ${key}view]
+            }
+            default {
+                error "Unknown measurement table operation '$operation'"
+            }
+        }
+    }
+    method subwidget {name} {
+        # Resolve a child for integration and tests.
+        #  name - layout or tree for the selected sheet.
+        my Sync
+        switch -- $name {
+            layout {
+                return $Layout
+            }
+            tree {
+                return [dict getdef $Trees [$Layout selecttab] {}]
+            }
+            default {
+                error "Unknown cursor table subwidget '$name'"
+            }
+        }
+    }
+}
