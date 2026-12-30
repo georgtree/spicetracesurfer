@@ -57,6 +57,19 @@ namespace eval ::spicetracesurfer::gui::commands {
             return query
         }
         set kind [dict getdef $Metadata $group $operation kind {}]
+        if {($group eq {cursor}) && ($operation in {row callback})} {
+            switch -- [lindex $argv 0] {
+                info - list {
+                    return query
+                }
+                edit - refresh {
+                    return interface
+                }
+                default {
+                    return mutation
+                }
+            }
+        }
         if {($group eq {cursor}) && ($operation eq {table}) && ([lindex $argv 0] in {tabs current values cell})} {
             return query
         }
@@ -1044,7 +1057,7 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         # Inspect the active application form without changing its grab or focus.
         #
         # Returns: An empty dictionary when idle. Otherwise type, title, label, draft, message, oktext and
-        # canceltext. Choice forms expose choices and an optional remember flag. List forms include multiple and
+        # canceltext. Script forms include targets. Choice forms expose choices and an optional remember flag. List forms include multiple and
         # choices.
         Parse {dialog info} {Inspect the active application dialog} {} $args
         set form [Call $session ActiveDialog]
@@ -1136,7 +1149,7 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
     }
     proc Draft {session args} {
         # Read or replace the entire draft without submitting it.
-        #  value - Entry text, one combobox value or a list of choice keys. Omit to query.
+        #  value - Entry text, a script dictionary, one combobox value or a list of choice keys. Omit to query.
         #
         # Synopsis: ?value?
         # Returns: Entry text, a combobox value or selected keys in display order.
@@ -6113,6 +6126,8 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         remove     Remove     mutation
         pair       Pair       configuration
         table      Table      interface
+        row        Row        configuration
+        callback   Callback   configuration
     }
     proc Manager {session opts} {
         # Resolve the live plot instead of retaining a title across renames.
@@ -6295,6 +6310,110 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  id - Cursor ID.
         set opts [Parse {cursor remove} {Remove a cursor} [Address] $args]
         return [[Manager $session $opts] remove [dict get $opts id]]
+    }
+    proc Row {session args} {
+        # Define a calculated measurement for cursor or pair columns.
+        #  action - add, configure, list, info, remove, edit or refresh.
+        #  plot - Cartesian plot title.
+        #  name - Row caption.
+        #  script - Tcl body or command prefix returning the cell value.
+        #  -target selector - cursors (default), pairs, all or one column ID.
+        #  -mode mode - script (default) or prefix.
+        #  -arguments fields - Ordered prefix arguments, default plot id item cursors pairs previous preview.
+        #  -context namespace - app (default) or evaluator.
+        #  -enabled boolean - Show and calculate this row.
+        # Synopsis: add plot name script ?-mode mode? ?-arguments fields?
+        #           ?-target selector? ?-context namespace? ?-enabled boolean?
+        #           configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields?
+        #           ?-target selector? ?-context namespace? ?-enabled boolean?
+        #           list|refresh plot
+        #           info|remove plot id
+        #           edit plot ?id?
+        tailcall Script row $session {*}$args
+    }
+    proc Callback {session args} {
+        # Bind a named Tcl body or command prefix to committed cursor movement.
+        #  action - add, configure, list, info, remove or edit.
+        #  plot - Cartesian plot title.
+        #  name - Callback name.
+        #  script - Tcl body or command prefix.
+        #  -target selector - all (default) or one cursor ID.
+        #  -mode mode - script (default) or prefix.
+        #  -arguments fields - Ordered prefix arguments, default plot id item cursors pairs previous preview.
+        #  -context namespace - app (default) or evaluator.
+        #  -enabled boolean - Dispatch this callback on movement.
+        # Synopsis: add plot name script ?-mode mode? ?-arguments fields?
+        #           ?-target selector? ?-context namespace? ?-enabled boolean?
+        #           configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields?
+        #           ?-target selector? ?-context namespace? ?-enabled boolean?
+        #           list plot
+        #           info|remove plot id
+        #           edit plot ?id?
+        tailcall Script callback $session {*}$args
+    }
+    proc Script {kind session args} {
+        # Parse script operations and share validation between dialogs and direct commands.
+        #  kind - row or callback.
+        #  session - Owning session.
+        #  args - Public arguments.
+        set actions {add configure list info remove edit}
+        if {$kind eq {row}} {
+            lappend actions refresh
+        }
+        set spec [list [list action -enum $actions -help {Script operation}] {plot -help {Cartesian plot title}}]
+        set action [lindex $args 0]
+        switch -- $action {
+            add {
+                lappend spec {name -help {Display name}} {script -help {Tcl body or command prefix}}
+            }
+            configure {
+                lappend spec {id -help {Script ID}} {-name= -help {Display name}} {-script= -help {Tcl body or command prefix}}
+            }
+            info - remove {
+                lappend spec {id -help {Script ID}}
+            }
+            edit {
+                lappend spec {id -optional -help {Existing script ID, omit to create}}
+            }
+        }
+        if {$action in {add configure -help}} {
+            lappend spec {-mode= -enum {script prefix} -help {Run a Tcl body or invoke a command prefix}}\
+                    {-arguments= -help {Prefix fields in order, default plot id item cursors pairs previous preview}}\
+                    {-target= -help {Column selector}} {-context= -enum {app evaluator} -help {Execution namespace}}\
+                    {-enabled= -type boolean -help {Run this script}}
+        }
+        set opts [Parse [list cursor $kind] "Manage plot-local $kind scripts" $spec $args]
+        set window [dict get [Graph $session $opts] window]
+        set registry [[$window cursors] scripts [list ::spicetracesurfer::gui::commands::Call $session RunCursorScript]]
+        set id [dict getdef $opts id {}]
+        switch -- $action {
+            list {
+                return [$registry ids $kind]
+            }
+            info {
+                return [$registry get $kind $id]
+            }
+            edit {
+                return [Call $session EditCursorScript $window $registry $kind $id]
+            }
+            refresh {
+                return [$registry refresh]
+            }
+            remove {
+                $registry remove $kind $id
+                return
+            }
+            add - configure {
+                set changes [dict remove $opts action plot id]
+                if {![dict size $changes]} {
+                    error {Supply at least one script option}
+                }
+                if {$action eq {configure}} {
+                    $registry get $kind $id
+                }
+                return [$registry put $kind $id $changes]
+            }
+        }
     }
     proc Table {session args} {
         # Inspect or control the measurement sheets. Use panel show {Cursor measurements} to reveal them.

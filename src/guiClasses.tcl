@@ -2015,6 +2015,7 @@ namespace eval ::spicetracesurfer::gui {
         | Track separator drag            | SampleWindow compares native sizes     | track configure                          |
         | Track scrollbar                 | PlotAction submits track view          | None, viewport only                      |
         | Track and manual axis menus     | PlotAction with live names             | track add/remove, axis add/remove/rename |
+        | Cursor script dialog            | Session applies the accepted draft    | cursor row or callback add or configure  |
         | Measurement sheet column menu   | CursorTable through GuiAction          | cursor edits and directed pair commands  |
         | Cursor drag and cursor menus    | PlotAction with coordinates or IDs     | cursor move or selected cursor command   |
         | Click selection and clearing    | PlotAction with hit test result        | waveform select or clear                 |
@@ -2978,6 +2979,187 @@ namespace eval ::spicetracesurfer::gui {
         fixed measurement column. [CursorManager] computes each snapshot once per cursor,
         then derives the pair cells from those same readings. The view coalesces changes
         at idle and redraws only the visible sheet. Scripts can query any sheet synchronously.
+
+        #### Scripted measurements and movement callbacks
+
+        Right-click the measurement table, including the empty area. Choose **Measurement rows**
+        or **Movement callbacks**, then **Add...**. Enter a name, choose the target and execution
+        context, enter a Tcl body or command prefix and press **Apply**. The default mode
+        is `script`, including for existing commands and recordings. Return inserts a new line.
+        Existing entries have **Edit...**, **Disable** or **Enable**, and **Remove** actions.
+        **Recalculate** refreshes rows after external inputs change. Closing the pane keeps
+        definitions active. Removing the plot releases them.
+
+        A row returns one cell per matching column. A movement callback runs once for each
+        matching committed movement. Its return value is ignored. Both receive all cursor
+        and pair readings from their own plot, including hidden cursors and waveforms.
+        Use the stable IDs returned by the commands, since the displayed names can change.
+
+        The following console example creates a fresh plot and reports the distance of each
+        cursor from the leftmost cursor. The callback logs the new span after a move.
+
+        ```tcl
+        set p [plot add]
+        set a [cursor add $p -x 1e-6]
+        set b [cursor add $p -x 4e-6]
+        set c [cursor add $p -x 8e-6]
+        set row [cursor row add $p {From first (us)} {
+            set positions [dict map {key reading} $cursors {dict get $reading x}]
+            set left [tcl::mathfunc::min {*}[dict values $positions]]
+            format %.3f [expr {1e6 * ([dict get $item x] - $left)}]
+        }]
+        set watch [cursor callback add $p Span {
+            set xs [lmap reading [dict values $cursors] {dict get $reading x}]
+            set span [expr {[tcl::mathfunc::max {*}$xs] - [tcl::mathfunc::min {*}$xs]}]
+            log info "$plot, moved $id, span $span"
+        } -target $a]
+        cursor move $p $a 2e-6
+        cursor table cell $p $c $row
+        panel show {Cursor measurements}
+        cursor table select $p
+        ```
+
+        The last cursor's row now reads `6.000`. A row can also calculate pair results.
+        For example, express the signed difference in nanoseconds for a time-domain plot.
+
+        ```tcl
+        set delay [cursor row add $p {Delay (ns)} {
+            set dx [dict get $item dx]
+            if {$dx eq {}} {
+                return {}
+            }
+            expr {1e9 * $dx}
+        } -target pairs]
+        set pair [cursor pair add $p $a $c]
+        cursor table cell $p $pair $delay
+        ```
+
+        | Local variable | Meaning |
+        | --- | --- |
+        | `$plot` | Current plot title |
+        | `$id` | Column ID for a row or moved cursor ID for a callback |
+        | `$item` | Reading dictionary for this ID, including any per-waveform readings |
+        | `$cursors` | Every cursor reading keyed by cursor ID |
+        | `$pairs` | All directed pair readings keyed by pair ID, including from and to |
+        | `$previous` | Previous reading of the moved cursor, empty for a row |
+        | `$preview` | True during a provisional drag calculation, false for committed readings |
+
+        Row targets are `cursors` (default), `pairs`, `all`, or an individual cursor or pair ID.
+        For a mixed row use `dict exists $pairs $id` to identify a pair. Callback targets are
+        `all` (default) or one cursor ID. Removing a cursor or pair also removes definitions
+        explicitly targeting that ID. Group targets apply to future columns too.
+
+        For an all-waveforms cursor, iterate over `dict get $item readings` and check each
+        reading's status before using its Y value. A single-waveform cursor provides Y when
+        its status is `valid`. Return an empty string for an unavailable result. The sheet
+        preserves the string returned by Tcl, including deliberate decimal formatting.
+
+        **Calling a procedure.** Both rows and movement callbacks accept `-mode prefix`.
+        Supply a Tcl list containing the command name followed by any fixed arguments.
+        The application appends the selected snapshot values, one Tcl word per field.
+        Use `-arguments` to match an existing procedure's signature. Omit dollar signs in
+        the field list. The default order is `plot id item cursors pairs previous preview`.
+        An empty list passes only the fixed arguments. The field meanings are the same as
+        the local variables above.
+
+        Define these procedures in the application console. The example uses the plot
+        and cursor IDs from the preceding example.
+
+        ```tcl
+        proc calculateOffset {item cursors} {
+            expr {[dict get $item x] - [dict get $cursors cursor1 x]}
+        }
+        proc onCursorMove {plot id item cursors pairs} {
+            set x [dict get $item x]
+            log info "$plot moved $id to $x with [dict size $pairs] pairs"
+        }
+
+        set offset [cursor row add $p Relative calculateOffset -mode prefix -arguments {item cursors}]
+        set observer [cursor callback add $p Monitor onCursorMove -mode prefix \
+                -target $a -arguments {plot id item cursors pairs}]
+        cursor move $p $a 3e-6
+        cursor table cell $p $c $offset
+        ```
+
+        Build prefixes with `list` to preserve spaces and special characters in fixed arguments.
+        For instance, the first word after the procedure name below is a fixed scale factor.
+        The pair reading is appended as its second argument.
+
+        ```tcl
+        proc scaledDelta {factor item} {
+            set dx [dict get $item dx]
+            if {$dx ne {}} {
+                return [expr {$factor * $dx}]
+            }
+            return {}
+        }
+        set scaled [cursor row add $p Nanoseconds [list scaledDelta 1e9] \
+                -mode prefix -target pairs -arguments item]
+        cursor row configure $p $scaled -script [list scaledDelta 1e6] -name Microseconds
+        cursor row info $p $scaled
+        cursor callback configure $p $observer -mode script -script {log info "Moved $id"}
+        ```
+
+        The editor's **Mode** selector and **Arguments** field correspond to `-mode` and
+        `-arguments`. In prefix mode, enter the command list itself in the multiline box,
+        for example `scaledDelta 1e9`. Enter `item` in Arguments. In script mode, the box
+        contains a Tcl body and the argument order is retained but ignored. The `script`
+        field in `info` and `dialog draft` holds the body or prefix in either mode.
+
+        Prefix lookup happens at invocation in the selected application or evaluator namespace.
+        After redefining a procedure, use `cursor row refresh $p` to refresh cached cells.
+        Recordings store the prefix and argument selection. Define the procedure in the
+        appropriate namespace before replay. A missing command or wrong argument count
+        follows the same error handling as a failing script body.
+
+        **Timing and execution context.** Scripts and prefixes run synchronously. Each script
+        body has a fresh local scope.
+        The default `-context app` resolves application commands directly. Use
+        `-context evaluator` for procedures and trace access in the session evaluator.
+        In that context use `::app::cursor` for direct cursor queries. Use the supplied
+        dictionaries for preview values. Ordinary cursor queries see committed positions.
+        Namespace variables and procedures are shared with the chosen context. Declare
+        persistent variables explicitly with `variable` or a fully qualified name.
+
+        Movement includes a drag release, `cursor move`, `cursor step` and `cursor summon`
+        when the resulting reading changes. Callbacks run in registration order, then
+        rows recalculate against the same snapshot, even with the table hidden. Creating,
+        hiding, renaming and deleting cursors do not dispatch movement callbacks. Neither
+        hovering, dragging before release nor cancelling with Escape dispatches a callback.
+        A visible table can evaluate rows many times while dragging. Keep rows fast and
+        free of side effects. Use a callback for side effects such as logging.
+
+        Committed row results are reused for an unchanged snapshot. Table queries, clipboard
+        copies and redraws use that cache. After changing an external variable or helper,
+        use `cursor row refresh $p`. Preview results are temporary. A failed cell displays
+        `#ERROR`. Committed failures are available under `errors` in the definition and in
+        the evaluation activity log. Repeated identical failures in one column are logged
+        once until recovery. A failure leaves other calculations and the cursor move intact.
+
+        These are trusted Tcl scripts in the application interpreter. Run only definitions
+        and recordings you trust. The session blocks nested edits and measurement table
+        calls during evaluation to prevent recursion. Cursor queries and log messages are
+        supported. Avoid running the event loop from a script.
+
+        **Command and recording examples.** Both groups support `list`, `info`, `add`,
+        `configure`, `edit` and `remove`. Names must be unique within each group and plot.
+        The `edit` action opens the same form as the popup. Omit the ID to create a new
+        definition. Use `dialog info`, `dialog draft`, `dialog accept` and `dialog cancel`
+        to drive it. Applying records a single add or configure command, including the
+        literal Tcl body or command prefix. Recording includes definition changes and committed moves.
+        Replay invokes callbacks from those moves. Dialog drafts, queries, previews and
+        manual recalculation are excluded.
+
+        ```tcl
+        cursor row list $p
+        cursor row info $p $row
+        cursor row configure $p $row -name Offset -enabled true
+        cursor callback configure $p $watch -target all -enabled false
+        cursor callback info $p $watch
+        cursor row refresh $p
+        cursor callback remove $p $watch
+        cursor row remove $p $delay
+        ```
 
         ### Cartesian plots and tracks
 
@@ -4150,6 +4332,7 @@ source [file join [file dirname [info script]] session.tcl]
 source [file join [file dirname [info script]] propertyEditor.tcl]
 source [file join [file dirname [info script]] dataPanel.tcl]
 source [file join [file dirname [info script]] plotsPanel.tcl]
+source [file join [file dirname [info script]] cursorScripts.tcl]
 source [file join [file dirname [info script]] cursorManager.tcl]
 source [file join [file dirname [info script]] cursorTable.tcl]
 source [file join [file dirname [info script]] plotWindow.tcl]

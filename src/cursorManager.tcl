@@ -151,7 +151,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         return {preamble {One Cartesian plot owns this collection of vertical cursors and ordered pairs.
             Cursor identities are independent of display names. Measurements use live axis mappings.}}
     }
-    variable Window Graph Sampler Cursors Pairs Serial PairSerial Hints
+    variable Window Graph Sampler Cursors Pairs Serial PairSerial Hints Scripts
     constructor {window} {
         # Initialise an empty set for a Cartesian PlotWindow.
         #  window - Owning plot widget.
@@ -166,7 +166,21 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
     }
     destructor {
         # Release the per-plot sampling index.
+        if {[info exists Scripts]} {
+            $Scripts destroy
+        }
         $Sampler destroy
+    }
+    method scripts {{runner {}}} {
+        # Resolve the optional script registry without allocating it during ordinary redraws.
+        #  runner - Session callback for initial creation.
+        if {![info exists Scripts]} {
+            if {$runner eq {}} {
+                return
+            }
+            set Scripts [::spicetracesurfer::gui::CursorScripts new $Window [self] $runner]
+        }
+        return $Scripts
     }
     method invalidate {} {
         # Forget vector topology and sweep hints after a source refresh.
@@ -211,6 +225,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Validate a complete proposed edit before committing any fields.
         #  item - Existing or initial cursor.
         #  options - Parsed changes.
+        #  sample - Exact acquisition index when stepping through duplicate X values.
         if {[dict exists $options x]} {
             set x [dict get $options x]
             if {!(($x > -Inf) && ($x < Inf))} {
@@ -279,15 +294,19 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Return cursor IDs in creation order.
         return [dict keys $Cursors]
     }
-    method configure {id options} {
+    method configure {id options {sample {}}} {
         # Apply settings atomically and return the current definition.
         #  id - Cursor ID.
         #  options - Parsed changes.
+        #  sample - Exact acquisition index when stepping through duplicate X values.
         set current [my Current $id]
         if {![dict size $options]} {
             return $current
         }
         set item [my Options $current $options]
+        if {([info exists Scripts]) && ([dict exists $options x]) && ([$Scripts watches $id])} {
+            set previous [my values $id]
+        }
         if {([dict exists $options waveform]) || ([dict exists $options axis]) || ([dict exists $options all])} {
             dict unset Hints $id
         }
@@ -295,6 +314,12 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         $Window refreshCursors $id
         if {[dict get $current axis] ne [dict get $item axis]} {
             $Window releaseCursorAxis [dict get $current axis]
+        }
+        if {$sample ne {}} {
+            dict set Hints $id [dict get $item waveform] $sample
+        }
+        if {[info exists previous]} {
+            $Scripts moved $id $previous
         }
         return $item
     }
@@ -322,6 +347,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             if {$id in [list [dict get $pair from] [dict get $pair to]]} {
                 dict unset Pairs $key
             }
+        }
+        if {[info exists Scripts]} {
+            $Scripts prune
         }
         return
     }
@@ -422,8 +450,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {($i < 0) || ($i >= [$xv length])} {
             error {Step outside the waveform}
         }
-        my configure $id [dict create x [$xv index [expr {[$xv offset] + $i}]]]
-        dict set Hints $id [dict get $item waveform] $i
+        my configure $id [dict create x [$xv index [expr {[$xv offset] + $i}]]] $i
         return [my values $id]
     }
     method Compatible {a b} {
@@ -572,6 +599,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             }
             remove {
                 dict unset Pairs $key
+                if {[info exists Scripts]} {
+                    $Scripts prune
+                }
                 $Window measurementsChanged
                 return
             }

@@ -4506,7 +4506,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
 } -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
-        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair}} \
+        {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair} {cursor row} {cursor callback}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
 test commands-kind-1.2 {each live operation has exactly one declaration and help stays private to discovery} \
@@ -10443,6 +10443,393 @@ test activity-1.8 {script failures preserve completed results and report a singl
     list [lmap row $rows {dict get $row level}] [dict get [lindex $rows 0] details trace]\
             [dict get [lindex $rows 1] message]
 } -cleanup ::app::cleanup -result {{info error} keep {evaluation failed}}
+
+test cursorPrefix-1.1 {default argument order, fixed literal words and fresh procedure lookup} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 1]
+    set b [::app::cursor add $p -x 4]
+    set ::calls {}
+    proc ::app::observe {label plot id item cursors pairs previous preview} {
+        lappend ::calls [list $label $plot $id [dict get $item x] [dict get $cursors cursor2 x] \
+                [dict get $pairs pair1 dx] [dict get $previous x] $preview]
+    }
+} -body {
+    set label {fixed [error bad] $x ; another}
+    set cb [::app::cursor callback add $p Notify [list observe $label] -mode prefix -target $a]
+    ::app::cursor move $p $a 2
+    ::app::cursor move $p $b 6
+    proc ::app::observe {args} {
+        lappend ::calls replaced
+    }
+    ::app::cursor move $p $a 3
+    list $::calls [dict get [::app::cursor callback info $p $cb] arguments]
+} -cleanup {
+    unset ::calls
+    rename ::app::observe {}
+    ::app::cleanup
+} -result {{{{fixed [error bad] $x ; another} {Plot 1} cursor1 2.0 4.0 2.0 1.0 false} replaced} {plot id item cursors pairs previous preview}}
+
+test cursorPrefix-1.2 {ordered subsets, evaluator pair calculation and legacy body switching} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 1]
+    set b [::app::cursor add $p -x 4]
+    proc ::app::offset {item cursors} {
+        expr {[dict get $item x] - [dict get $cursors cursor1 x]}
+    }
+    ::app::session evaluate {proc difference {factor pair} {
+        expr {$factor * [dict get $pair dx]}
+    }}
+} -body {
+    set row [::app::cursor row add $p Offset offset -mode prefix -arguments {item cursors}]
+    set pair [::app::cursor row add $p Pair {difference 10} -target pairs -context evaluator -mode prefix -arguments item]
+    set result [list [::app::cursor table cell $p $b $row] [::app::cursor table cell $p pair1 $pair]]
+    ::app::cursor row configure $p $row -script {dict get $item x} -mode script
+    lappend result [::app::cursor table cell $p $b $row]
+    ::app::cursor row configure $p $row -mode prefix -script {string toupper} -arguments id
+    lappend result [::app::cursor table cell $p $b $row]
+    ::app::cursor row configure $p $row -script {string length hello} -arguments {}
+    lappend result [::app::cursor table cell $p $b $row]
+} -cleanup {
+    rename ::app::offset {}
+    ::app::cleanup
+} -result {3.0 30.0 4.0 CURSOR2 5}
+
+test cursorPrefix-1.3 {validation is atomic and unresolved commands recover after definition} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 3]
+} -body {
+    set row [::app::cursor row add $p Test {dict get $item x}]
+    set old [::app::cursor row info $p $row]
+    set result [list [dict get $old mode]]
+    foreach bad [list {} {{}} "\{"] {
+        lappend result [catch {::app::cursor row configure $p $row -mode prefix -script $bad}]
+    }
+    lappend result [catch {::app::cursor row configure $p $row -mode prefix -arguments {id bad}}] \
+            [expr {$old eq [::app::cursor row info $p $row]}]
+    ::app::cursor row configure $p $row -mode prefix -script missingProc -arguments item
+    lappend result [::app::cursor table cell $p $a $row]
+    proc ::app::missingProc {reading} {
+        return [dict get $reading x]
+    }
+    ::app::cursor row refresh $p
+    lappend result [::app::cursor table cell $p $a $row] [dict get [::app::cursor row info $p $row] errors]
+} -cleanup {
+    catch {rename ::app::missingProc {}}
+    ::app::cleanup
+} -result {script 1 1 1 1 1 #ERROR 3.0 {}}
+
+test cursorPrefix-1.4 {editor mode controls and command drafts agree for rows and callbacks} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 1]
+    set ::seen {}
+} -body {
+    set result {}
+    ::app::record start
+    foreach kind {row callback} {
+        ::app::cursor $kind edit $p
+        update
+        set s [grab current .app].form.script
+        lappend result [$s.arguments instate disabled]
+        $s.mode set prefix
+        event generate $s.mode <<ComboboxSelected>>
+        lappend result [$s.arguments instate !disabled]
+        set draft [::app::dialog draft]
+        dict set draft name Test
+        dict set draft arguments id
+        if {$kind eq {callback}} {
+            dict set draft script {lappend ::seen}
+        } else {
+            dict set draft script {string toupper}
+        }
+        ::app::dialog draft $draft
+        ::app::dialog accept
+        ::app::cursor $kind edit $p ${kind}1
+        update
+        set read [::app::dialog draft]
+        lappend result [dict get $read mode] [dict get $read arguments]
+        ::app::dialog cancel
+    }
+    ::app::cursor move $p $a 2
+    set commands [::app::record stop]
+    lappend result [::app::cursor table cell $p $a row1] $::seen [llength $commands]
+} -cleanup {
+    unset ::seen
+    ::app::cleanup
+} -result {1 1 prefix id 1 1 prefix id CURSOR1 cursor1 3}
+
+test cursorPrefix-1.5 {saved commands replay prefixes with fixed words and selected arguments} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory prefixReplay]
+    set path [file join $dir replay.tcl]
+    set ::seen {}
+} -body {
+    set p {Plot 1}
+    ::app::record start
+    set a [::app::cursor add $p -x 1]
+    set row [::app::cursor row add $p Value {dict get $item x}]
+    ::app::cursor row configure $p $row -mode prefix -script {string toupper} -arguments id
+    ::app::cursor callback add $p Record [list lappend ::seen {A [1]}] -mode prefix -arguments {id plot}
+    ::app::cursor move $p $a 2
+    ::app::record stop
+    ::app::record save $path
+    ::app::cleanup
+    ::app::setup
+    source -encoding utf-8 $path
+    list $::seen [::app::cursor table cell $p $a $row]
+} -cleanup {
+    unset ::seen
+    ::app::cleanup
+    removeDirectory prefixReplay
+} -result {{{A [1]} cursor1 {Plot 1} {A [1]} cursor1 {Plot 1}} CURSOR1}
+
+test cursorScript-1.1 {row scopes, snapshots, pair values and movement callbacks with the panel hidden} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 1]
+    set b [::app::cursor add $p -x 3]
+    set ::events {}
+} -body {
+    set row [::app::cursor row add $p Offset {expr {[dict get $item x] - [dict get $cursors cursor1 x]}}]
+    set delta [::app::cursor row add $p Square {expr {[dict get $item dx] ** 2}} -target pairs]
+    set cb [::app::cursor callback add $p Test {
+        lappend ::events [list $plot $id [dict get $previous x] [dict get $item x] [dict get $pairs pair1 dx] \
+                [cursor value $plot cursor2 x] [dict size $cursors] $preview]
+    } -target $a]
+    ::app::cursor move $p $b 4
+    ::app::cursor move $p $a 2
+    ::app::cursor move $p $a 2
+    ::app::cursor hide $p $a
+    list $::events [::app::cursor table cell $p $b $row] [::app::cursor table cell $p pair1 $delta] \
+            [::app::cursor table cell $p $a $delta] [dict get [::app::cursor callback info $p $cb] errors]
+} -cleanup {
+    unset ::events
+    ::app::cleanup
+} -result {{{{Plot 1} cursor1 1.0 2.0 2.0 4.0 2 false}} 2.0 4.0 {} {}}
+
+test cursorScript-1.2 {bad scripts and recursive mutations are isolated and can be corrected} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 1]
+    set ::called 0
+} -body {
+    set bad [::app::cursor row add $p Bad {error broken}]
+    set first [::app::cursor callback add $p Recursive {cursor move $plot $id 0}]
+    set second [::app::cursor callback add $p Second {incr ::called}]
+    ::app::cursor move $p $a 2
+    set result [list [::app::cursor table cell $p $a $bad] [dict get [::app::cursor row info $p $bad] errors $a] \
+            [dict exists [::app::cursor callback info $p $first] errors $a] [::app::cursor value $p $a x] $::called]
+    ::app::cursor callback configure $p $second -enabled false
+    ::app::cursor row configure $p $bad -script {dict get $item x}
+    ::app::cursor move $p $a 3
+    lappend result [::app::cursor table cell $p $a $bad] [dict get [::app::cursor row info $p $bad] errors] $::called
+} -cleanup {
+    unset ::called
+    ::app::cleanup
+} -result {{#ERROR} broken 1 2.0 1 3.0 {} 1}
+
+test cursorScript-1.3 {popup and dialog actions record literal definitions and edits, never previews or queries} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 3]
+    ::app::panel show {Cursor measurements}
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+} -body {
+    ::app::record start
+    ::testPopup $tree <ButtonPress-3> -x 10 -y 10
+    $tree.popup.row invoke Add...
+    update
+    set enabled [[grab current .app].form.script.enabled instate selected]
+    set draft [::app::dialog draft]
+    dict set draft name {A [1]}
+    dict set draft script {
+        set x [dict get $item x]
+        expr {$x * 2}
+    }
+    ::app::dialog draft $draft
+    ::app::dialog accept
+    update
+    set result [list $enabled [$tree set row1 $a] [$tree item row1 -text] [::app::cursor row list $p]]
+    ::app::cursor row edit $p row1
+    update
+    lappend result [expr {[dict get [::app::dialog draft] script] eq [dict get $draft script]}]
+    ::app::dialog cancel
+    ::app::cursor callback edit $p
+    update
+    set draft [::app::dialog draft]
+    dict set draft name Observe
+    dict set draft script {set ::moved $id}
+    dict set draft target $a
+    ::app::dialog draft $draft
+    ::app::dialog accept
+    ::app::cursor move $p $a 5
+    update
+    lappend result $::moved [$tree set row1 $a] [lmap cmd [::app::record stop] {lrange $cmd 0 2}]
+} -cleanup {
+    unset -nocomplain ::moved
+    ::app::cleanup
+} -result {1 6.0 {A [1]} row1 1 cursor1 10.0 {{cursor row add} {cursor callback add} {cursor move {Plot 1}}}}
+
+test cursorScript-1.4 {evaluator scope, manual calculation, disable, validation and lifetime} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 3]
+    set b [::app::cursor add $p -x 4]
+    ::app::session evaluate {proc scale {x} {variable k
+        expr {$x * $k}
+    }
+    set k 2}
+} -body {
+    set row [::app::cursor row add $p Value {scale [dict get $item x]} -target $a -context evaluator]
+    set result [list [::app::cursor table cell $p $a $row] [::app::cursor table cell $p $b $row]]
+    ::app::session evaluate {set k 3}
+    ::app::cursor row refresh $p
+    lappend result [::app::cursor table cell $p $a $row]
+    ::app::cursor row configure $p $row -enabled false
+    lappend result [dict exists [::app::cursor table values $p] rows $row]
+    ::app::cursor callback add $p Watch {return} -target $a
+    ::app::cursor callback add $p Global {return}
+    ::app::cursor row add $p Pair {return 1} -target pair1
+    lappend result [catch {::app::cursor callback add $p Bad {return} -target pair1}] \
+            [catch {::app::cursor row configure $p $row -script "if \{"}] \
+            [dict get [::app::cursor row info $p $row] script]
+    ::app::cursor remove $p $a
+    lappend result [::app::cursor row list $p] [::app::cursor callback list $p]
+} -cleanup ::app::cleanup -result {6.0 {} 9.0 0 1 1 {scale [dict get $item x]} {} callback2}
+
+test cursorScript-1.5 {live calculations preview and cancel without dispatching a callback} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set w [::app::waveform add $p {sample.csv signal}]
+    set a [::app::cursor add $p -x 2 -waveform $w]
+    set row [::app::cursor row add $p Twice {expr {2 * [dict get $item y]}}]
+    set ::moves {}
+    ::app::cursor callback add $p Count {lappend ::moves [dict get $item x]}
+    ::app::panel show {Cursor measurements}
+    set g [[::app::plotWindow] subwidget graph]
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+    focus -force $g
+    set x [$g axis transform x 2]
+    set y [$g axis transform [$g element cget $w -mapy] 2]
+    set to [$g axis transform x 2.5]
+} -body {
+    set result {}
+    foreach cancel {true false} {
+        event generate $g <ButtonPress-1> -x $x -y $y
+        event generate $g <B1-Motion> -x $to -y $y
+        update
+        lappend result [expr {[$tree set $row $a] > 4.8}] [::app::cursor table cell $p $a $row] [llength $::moves]
+        if {$cancel} {
+            event generate $g <Escape>
+        }
+        event generate $g <ButtonRelease-1> -x $to -y $y
+        update
+    }
+    ::app::cursor step $p $a -1
+    ::app::cursor summon $p $a
+    lappend result [llength $::moves] [lindex $::moves 1]
+} -cleanup {
+    unset ::moves
+    ::app::cleanup
+} -result {1 4.0 0 1 4.0 0 2 2.0}
+
+test cursorScript-1.6 {recording replays literal definitions and dispatches once per move} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory cursorReplay]
+    set path [file join $dir replay.tcl]
+    set ::calls {}
+} -body {
+    set p {Plot 1}
+    ::app::record start
+    set a [::app::cursor add $p -x 1]
+    set row [::app::cursor row add $p {Test [x]} {format {%s=%s} $id [dict get $item x]}]
+    ::app::cursor callback add $p Count {lappend ::calls [dict get $item x]}
+    ::app::cursor row refresh $p
+    ::app::cursor move $p $a 2
+    ::app::cursor row info $p $row
+    set commands [::app::record stop]
+    ::app::record save $path
+    ::app::cleanup
+    ::app::setup
+    source -encoding utf-8 $path
+    list [llength $commands] $::calls [::app::cursor table cell $p $a $row]
+} -cleanup {
+    unset ::calls
+    ::app::cleanup
+    removeDirectory cursorReplay
+} -result {4 {2.0 2.0} cursor1=2.0}
+
+test cursorScript-1.7 {plot isolation, all-waveform readings, caching and error log deduplication} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    ::app::waveform add $p {sample.csv signal}
+    set a [::app::cursor add $p -all -x 2]
+    set q [::app::plot add]
+    ::app::cursor add $q -x 3
+    set ::count 0
+} -body {
+    set row [::app::cursor row add $p Sample {
+        incr ::count
+        list $plot [dict size $cursors] [dict get $item readings line1 y]
+    }]
+    ::app::cursor row add $p Broken {error failure}
+    ::app::plot rename $p Scope
+    set result [list [::app::cursor row list $q] [::app::cursor table cell Scope $a $row]]
+    ::app::cursor table copy Scope
+    ::app::cursor table values Scope
+    lappend result $::count
+    ::app::cursor row refresh Scope
+    set messages [::app::log entries -category evaluation -level error]
+    lappend result $::count [llength $messages] [dict get [lindex $messages 0] details column]
+} -cleanup {
+    unset ::count
+    ::app::cleanup
+} -result {{} {Scope 1 2.0} 1 2 1 cursor1}
+
+test cursorScript-1.8 {scripts survive renaming and release with their plot, including targeted callbacks} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p [::app::plot add]
+    set a [::app::cursor add $p -x 1]
+    set other [::app::cursor add {Plot 1} -x 0]
+    set ::events {}
+} -body {
+    set cb [::app::cursor callback add $p Watch {
+        log info "Moved $id"
+        lappend ::events $plot
+    } -target $a]
+    set registry [[[::app::plotWindow $p] cursors] scripts]
+    ::app::plot rename $p {Plot [scope]}
+    ::app::cursor move {Plot 1} $other 5
+    ::app::cursor move {Plot [scope]} $a 3
+    set result [list $::events [dict get [::app::cursor callback info {Plot [scope]} $cb] errors]]
+    ::app::cursor callback remove {Plot [scope]} $cb
+    ::app::cursor move {Plot [scope]} $a 4
+    ::app::plot remove {Plot [scope]} -force
+    lappend result [info object isa object $registry] [llength $::events]
+} -cleanup {
+    unset ::events
+    ::app::cleanup
+} -result {{{Plot [scope]}} {} 0 1}
 
 test cursorTable-1.1 {hidden sheet exposes full precision, named pair headers and per-waveform rows} \
         -constraints displayAvailable -setup {

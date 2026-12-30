@@ -87,7 +87,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ Compatible\fP \fIa b\fP
 .br
-\fBCURSORMANAGEROBJ configure\fP \fIid options\fP
+\fBCURSORMANAGEROBJ configure\fP \fIid options ?sample?\fP
 .br
 \fBCURSORMANAGEROBJ Current\fP \fIid\fP
 .br
@@ -113,6 +113,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ removing\fP \fIwaves\fP
 .br
+\fBCURSORMANAGEROBJ scripts\fP \fI?runner?\fP
+.br
 \fBCURSORMANAGEROBJ snapshot\fP \fI?preview?\fP
 .br
 \fBCURSORMANAGEROBJ step\fP \fIid count\fP
@@ -132,6 +134,32 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBCURSORSAMPLEROBJ Index\fP \fIvector length\fP
 .br
 \fBCURSORSAMPLEROBJ sample\fP \fIxv yv position mode ?hint?\fP
+.br
+\fBCursorScripts create OBJNAME\fP \fIwindow manager runner\fP
+.br
+\fBCursorScripts new\fP \fIwindow manager runner\fP
+.br
+\fBCURSORSCRIPTSOBJ get\fP \fIkind key\fP
+.br
+\fBCURSORSCRIPTSOBJ ids\fP \fIkind\fP
+.br
+\fBCURSORSCRIPTSOBJ Invoke\fP \fIspec id item snapshot previous preview\fP
+.br
+\fBCURSORSCRIPTSOBJ moved\fP \fIid previous\fP
+.br
+\fBCURSORSCRIPTSOBJ prune\fP
+.br
+\fBCURSORSCRIPTSOBJ put\fP \fIkind key options\fP
+.br
+\fBCURSORSCRIPTSOBJ refresh\fP
+.br
+\fBCURSORSCRIPTSOBJ remove\fP \fIkind key\fP
+.br
+\fBCURSORSCRIPTSOBJ rows\fP \fIsnapshot preview\fP
+.br
+\fBCURSORSCRIPTSOBJ targets\fP \fIkind\fP
+.br
+\fBCURSORSCRIPTSOBJ watches\fP \fIid\fP
 .br
 \fBCursorTable create OBJNAME\fP \fIpath provider ?host?\fP
 .br
@@ -160,6 +188,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBCURSORTABLEOBJ reconcile\fP
 .br
 \fBCURSORTABLEOBJ Render\fP \fIpage\fP
+.br
+\fBCURSORTABLEOBJ ScriptMenus\fP \fImenu title manager\fP
 .br
 \fBCURSORTABLEOBJ Sheet\fP \fIpage ?live?\fP
 .br
@@ -391,6 +421,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBMODALDIALOGOBJ CreateRepresentation\fP \fIpane spec\fP
 .br
+\fBMODALDIALOGOBJ CreateScript\fP \fIf targets initial\fP
+.br
 \fBMODALDIALOGOBJ CreateSelection\fP \fIf choices initial multiple filter\fP
 .br
 \fBMODALDIALOGOBJ describe\fP
@@ -412,6 +444,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBMODALDIALOGOBJ representationfilter\fP \fI?args?\fP
 .br
 \fBMODALDIALOGOBJ RepresentationInput\fP
+.br
+\fBMODALDIALOGOBJ ScriptDraft\fP \fIdraft\fP
+.br
+\fBMODALDIALOGOBJ ScriptMode\fP
 .br
 \fBMODALDIALOGOBJ show\fP
 .br
@@ -1055,6 +1091,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ AddWithX\fP \fIwindow track traces targets selected ?operation?\fP
 .br
+\fBSESSIONOBJ ApplyCursorScript\fP \fIwindow kind id draft\fP
+.br
 \fBSESSIONOBJ ApplyProperty\fP \fIreport key value\fP
 .br
 \fBSESSIONOBJ AxisCandidates\fP \fItrace\fP
@@ -1134,6 +1172,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ DragInfo\fP
 .br
 \fBSESSIONOBJ EditAxis\fP \fItrace ?window? ?track? ?traces?\fP
+.br
+\fBSESSIONOBJ EditCursorScript\fP \fIwindow registry kind id\fP
 .br
 \fBSESSIONOBJ EditName\fP \fIitem\fP
 .br
@@ -1322,6 +1362,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ RevealData\fP \fIrow activate\fP
 .br
 \fBSESSIONOBJ RevealPanel\fP \fIkey\fP
+.br
+\fBSESSIONOBJ RunCursorScript\fP \fIoperation spec context ?args?\fP
 .br
 \fBSESSIONOBJ RunEditor\fP \fItarget selection\fP
 .br
@@ -3723,6 +3765,7 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 │ Track separator drag            │ SampleWindow compares native sizes    │ track configure                          │
 │ Track scrollbar                 │ PlotAction submits track view         │ None, viewport only                      │
 │ Track and manual axis menus     │ PlotAction with live names            │ track add/remove, axis add/remove/rename │
+│ Cursor script dialog            │ Session applies the accepted draft    │ cursor row or callback add or configure  │
 │ Measurement sheet column menu   │ CursorTable through GuiAction         │ cursor edits and directed pair commands  │
 │ Cursor drag and cursor menus    │ PlotAction with coordinates or IDs    │ cursor move or selected cursor command   │
 │ Click selection and clearing    │ PlotAction with hit test result       │ waveform select or clear                 │
@@ -4786,6 +4829,201 @@ set y [cursor table cell $p $c [list $w y]]
 fixed measurement column\&. \fICursorManager\fP computes each snapshot once per cursor,
 then derives the pair cells from those same readings\&. The view coalesces changes
 at idle and redraws only the visible sheet\&. Scripts can query any sheet synchronously\&.
+.PP
+\fBScripted measurements and movement callbacks\fR
+.PP
+Right-click the measurement table, including the empty area\&. Choose \fBMeasurement rows\fP
+or \fBMovement callbacks\fP, then \fBAdd\&.\&.\&.\fP\&. Enter a name, choose the target and execution
+context, enter a Tcl body or command prefix and press \fBApply\fP\&. The default mode
+is script, including for existing commands and recordings\&. Return inserts a new line\&.
+Existing entries have \fBEdit\&.\&.\&.\fP, \fBDisable\fP or \fBEnable\fP, and \fBRemove\fP actions\&.
+\fBRecalculate\fP refreshes rows after external inputs change\&. Closing the pane keeps
+definitions active\&. Removing the plot releases them\&.
+.PP
+A row returns one cell per matching column\&. A movement callback runs once for each
+matching committed movement\&. Its return value is ignored\&. Both receive all cursor
+and pair readings from their own plot, including hidden cursors and waveforms\&.
+Use the stable IDs returned by the commands, since the displayed names can change\&.
+.PP
+The following console example creates a fresh plot and reports the distance of each
+cursor from the leftmost cursor\&. The callback logs the new span after a move\&.
+.PP
+.RS 4n
+.nf
+set p [plot add]
+set a [cursor add $p -x 1e-6]
+set b [cursor add $p -x 4e-6]
+set c [cursor add $p -x 8e-6]
+set row [cursor row add $p {From first (us)} {
+    set positions [dict map {key reading} $cursors {dict get $reading x}]
+    set left [tcl::mathfunc::min {*}[dict values $positions]]
+    format %\&.3f [expr {1e6 * ([dict get $item x] - $left)}]
+}]
+set watch [cursor callback add $p Span {
+    set xs [lmap reading [dict values $cursors] {dict get $reading x}]
+    set span [expr {[tcl::mathfunc::max {*}$xs] - [tcl::mathfunc::min {*}$xs]}]
+    log info "$plot, moved $id, span $span"
+} -target $a]
+cursor move $p $a 2e-6
+cursor table cell $p $c $row
+panel show {Cursor measurements}
+cursor table select $p
+.fi
+.RE
+.PP
+The last cursor's row now reads 6\&.000\&. A row can also calculate pair results\&.
+For example, express the signed difference in nanoseconds for a time-domain plot\&.
+.PP
+.RS 4n
+.nf
+set delay [cursor row add $p {Delay (ns)} {
+    set dx [dict get $item dx]
+    if {$dx eq {}} {
+        return {}
+    }
+    expr {1e9 * $dx}
+} -target pairs]
+set pair [cursor pair add $p $a $c]
+cursor table cell $p $pair $delay
+.fi
+.RE
+.PP
+.RS 4n
+.nf
+┌────────────────┬──────────────────────────────────────────────────────────────────────────┐
+│ Local variable │ Meaning                                                                  │
+├────────────────┼──────────────────────────────────────────────────────────────────────────┤
+│ $plot          │ Current plot title                                                       │
+│ $id            │ Column ID for a row or moved cursor ID for a callback                    │
+│ $item          │ Reading dictionary for this ID, including any per-waveform readings      │
+│ $cursors       │ Every cursor reading keyed by cursor ID                                  │
+│ $pairs         │ All directed pair readings keyed by pair ID, including from and to       │
+│ $previous      │ Previous reading of the moved cursor, empty for a row                    │
+│ $preview       │ True during a provisional drag calculation, false for committed readings │
+└────────────────┴──────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Row targets are cursors (default), pairs, all, or an individual cursor or pair ID\&.
+For a mixed row use dict exists $pairs $id to identify a pair\&. Callback targets are
+all (default) or one cursor ID\&. Removing a cursor or pair also removes definitions
+explicitly targeting that ID\&. Group targets apply to future columns too\&.
+.PP
+For an all-waveforms cursor, iterate over dict get $item readings and check each
+reading's status before using its Y value\&. A single-waveform cursor provides Y when
+its status is valid\&. Return an empty string for an unavailable result\&. The sheet
+preserves the string returned by Tcl, including deliberate decimal formatting\&.
+.PP
+\fBCalling a procedure\&.\fP Both rows and movement callbacks accept -mode prefix\&.
+Supply a Tcl list containing the command name followed by any fixed arguments\&.
+The application appends the selected snapshot values, one Tcl word per field\&.
+Use -arguments to match an existing procedure's signature\&. Omit dollar signs in
+the field list\&. The default order is plot id item cursors pairs previous preview\&.
+An empty list passes only the fixed arguments\&. The field meanings are the same as
+the local variables above\&.
+.PP
+Define these procedures in the application console\&. The example uses the plot
+and cursor IDs from the preceding example\&.
+.PP
+.RS 4n
+.nf
+proc calculateOffset {item cursors} {
+    expr {[dict get $item x] - [dict get $cursors cursor1 x]}
+}
+proc onCursorMove {plot id item cursors pairs} {
+    set x [dict get $item x]
+    log info "$plot moved $id to $x with [dict size $pairs] pairs"
+}
+
+set offset [cursor row add $p Relative calculateOffset -mode prefix -arguments {item cursors}]
+set observer [cursor callback add $p Monitor onCursorMove -mode prefix  -target $a -arguments {plot id item cursors pairs}]
+cursor move $p $a 3e-6
+cursor table cell $p $c $offset
+.fi
+.RE
+.PP
+Build prefixes with list to preserve spaces and special characters in fixed arguments\&.
+For instance, the first word after the procedure name below is a fixed scale factor\&.
+The pair reading is appended as its second argument\&.
+.PP
+.RS 4n
+.nf
+proc scaledDelta {factor item} {
+    set dx [dict get $item dx]
+    if {$dx ne {}} {
+        return [expr {$factor * $dx}]
+    }
+    return {}
+}
+set scaled [cursor row add $p Nanoseconds [list scaledDelta 1e9]  -mode prefix -target pairs -arguments item]
+cursor row configure $p $scaled -script [list scaledDelta 1e6] -name Microseconds
+cursor row info $p $scaled
+cursor callback configure $p $observer -mode script -script {log info "Moved $id"}
+.fi
+.RE
+.PP
+The editor's \fBMode\fP selector and \fBArguments\fP field correspond to -mode and
+-arguments\&. In prefix mode, enter the command list itself in the multiline box,
+for example scaledDelta 1e9\&. Enter item in Arguments\&. In script mode, the box
+contains a Tcl body and the argument order is retained but ignored\&. The script
+field in info and dialog draft holds the body or prefix in either mode\&.
+.PP
+Prefix lookup happens at invocation in the selected application or evaluator namespace\&.
+After redefining a procedure, use cursor row refresh $p to refresh cached cells\&.
+Recordings store the prefix and argument selection\&. Define the procedure in the
+appropriate namespace before replay\&. A missing command or wrong argument count
+follows the same error handling as a failing script body\&.
+.PP
+\fBTiming and execution context\&.\fP Scripts and prefixes run synchronously\&. Each script
+body has a fresh local scope\&.
+The default -context app resolves application commands directly\&. Use
+-context evaluator for procedures and trace access in the session evaluator\&.
+In that context use ::app::cursor for direct cursor queries\&. Use the supplied
+dictionaries for preview values\&. Ordinary cursor queries see committed positions\&.
+Namespace variables and procedures are shared with the chosen context\&. Declare
+persistent variables explicitly with variable or a fully qualified name\&.
+.PP
+Movement includes a drag release, cursor move, cursor step and cursor summon
+when the resulting reading changes\&. Callbacks run in registration order, then
+rows recalculate against the same snapshot, even with the table hidden\&. Creating,
+hiding, renaming and deleting cursors do not dispatch movement callbacks\&. Neither
+hovering, dragging before release nor cancelling with Escape dispatches a callback\&.
+A visible table can evaluate rows many times while dragging\&. Keep rows fast and
+free of side effects\&. Use a callback for side effects such as logging\&.
+.PP
+Committed row results are reused for an unchanged snapshot\&. Table queries, clipboard
+copies and redraws use that cache\&. After changing an external variable or helper,
+use cursor row refresh $p\&. Preview results are temporary\&. A failed cell displays
+#ERROR\&. Committed failures are available under errors in the definition and in
+the evaluation activity log\&. Repeated identical failures in one column are logged
+once until recovery\&. A failure leaves other calculations and the cursor move intact\&.
+.PP
+These are trusted Tcl scripts in the application interpreter\&. Run only definitions
+and recordings you trust\&. The session blocks nested edits and measurement table
+calls during evaluation to prevent recursion\&. Cursor queries and log messages are
+supported\&. Avoid running the event loop from a script\&.
+.PP
+\fBCommand and recording examples\&.\fP Both groups support list, info, add,
+configure, edit and remove\&. Names must be unique within each group and plot\&.
+The edit action opens the same form as the popup\&. Omit the ID to create a new
+definition\&. Use dialog info, dialog draft, dialog accept and dialog cancel
+to drive it\&. Applying records a single add or configure command, including the
+literal Tcl body or command prefix\&. Recording includes definition changes and committed moves\&.
+Replay invokes callbacks from those moves\&. Dialog drafts, queries, previews and
+manual recalculation are excluded\&.
+.PP
+.RS 4n
+.nf
+cursor row list $p
+cursor row info $p $row
+cursor row configure $p $row -name Offset -enabled true
+cursor callback configure $p $watch -target all -enabled false
+cursor callback info $p $watch
+cursor row refresh $p
+cursor callback remove $p $watch
+cursor row remove $p $delay
+.fi
+.RE
 .SS "CARTESIAN PLOTS AND TRACKS"
 .PP
 A new Cartesian plot starts with track1\&. Adding a second track keeps the same widget,
@@ -5916,6 +6154,9 @@ Delete only pairs touching the removed cursor\&.
 removing
 Detach before an element name can be reused\&.
 .TP
+scripts
+Resolve the optional script registry without allocating it during ordinary redraws\&.
+.TP
 snapshot
 Sample each cursor once and compute every directed pair from the same readings\&.
 .TP
@@ -6024,7 +6265,7 @@ Second axis\&.
 .PP
 Apply settings atomically and return the current definition\&.
 .RS 4n
-\fBCURSORMANAGEROBJ configure\fP \fIid options\fP
+\fBCURSORMANAGEROBJ configure\fP \fIid options ?sample?\fP
 .br
 .RE
 .PP
@@ -6036,6 +6277,9 @@ Cursor ID\&.
 .TP
 options
 Parsed changes\&.
+.TP
+sample
+Exact acquisition index when stepping through duplicate X values\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -6153,6 +6397,9 @@ Existing or initial cursor\&.
 .TP
 options
 Parsed changes\&.
+.TP
+sample
+Exact acquisition index when stepping through duplicate X values\&.
 .RE
 .PP
 .RS -4n
@@ -6250,6 +6497,23 @@ Detach before an element name can be reused\&.
 .TP
 waves
 Element names about to be removed\&.
+.RE
+.PP
+.RS -4n
+\fBscripts\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Resolve the optional script registry without allocating it during ordinary redraws\&.
+.RS 4n
+\fBCURSORMANAGEROBJ scripts\fP \fI?runner?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+runner
+Session callback for initial creation\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -6444,6 +6708,285 @@ Previous sample index, or empty for the first crossing\&. Optional, default ""\&
 Status, coordinates, zero-based index and fraction towards the next sample\&.
 .PP
 .RS -4n
+\fBCursorScripts\fR (::spicetracesurfer::gui)
+.RE
+.PP
+One CursorManager owns these measurement rows and movement callbacks\&.
+The host executes trusted Tcl bodies or list-valued command prefixes\&. Only committed
+moves dispatch callbacks\&. Calculation previews never replace the committed cache\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+get
+Read a definition and the latest failure for each affected column\&.
+.TP
+ids
+Return IDs in registration order\&.
+.TP
+Invoke
+Isolate one failure and report it once until the script succeeds again\&.
+.TP
+moved
+Notify matching callbacks synchronously, even if the table is hidden\&.
+.TP
+prune
+Drop single-column definitions whose target has just been removed\&.
+.TP
+put
+Validate a proposed definition before allocating its ID or changing a live script\&.
+.TP
+refresh
+Recompute after changing a variable or procedure used by a script\&.
+.TP
+remove
+Delete one definition without changing any measurements\&.
+.TP
+rows
+Build scripted cells from the same snapshot as the built-in measurements\&.
+.TP
+targets
+List valid column selectors for a script\&.
+.TP
+watches
+Avoid sampling a plot on movement when no enabled definition needs the snapshot\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Initialise the plot-local registry\&.
+.RS 4n
+\fBCursorScripts create OBJNAME\fP \fIwindow manager runner\fP
+.br
+\fBCursorScripts new\fP \fIwindow manager runner\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+Owning PlotWindow\&.
+.TP
+manager
+Source of stable IDs and snapshots\&.
+.TP
+runner
+Host prefix accepting the context, body and argument dictionary\&.
+.RE
+.PP
+.RS -4n
+\fBget\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Read a definition and the latest failure for each affected column\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ get\fP \fIkind key\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Row or callback\&.
+.TP
+key
+Stable script ID\&.
+.RE
+.PP
+.RS -4n
+\fBids\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Return IDs in registration order\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ ids\fP \fIkind\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Row or callback\&.
+.RE
+.PP
+.RS -4n
+\fBInvoke\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Isolate one failure and report it once until the script succeeds again\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ Invoke\fP \fIspec id item snapshot previous preview\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+spec
+Validated script definition\&.
+.TP
+id
+Current column\&.
+.TP
+item
+Current cursor or pair reading\&.
+.TP
+snapshot
+All readings in this plot\&.
+.TP
+previous
+Previous reading for movement callbacks\&.
+.TP
+preview
+True for provisional display only\&.
+.RE
+.PP
+.RS -4n
+\fBmoved\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Notify matching callbacks synchronously, even if the table is hidden\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ moved\fP \fIid previous\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Moved cursor\&.
+.TP
+previous
+Its reading before the edit\&.
+.RE
+.PP
+.RS -4n
+\fBprune\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Drop single-column definitions whose target has just been removed\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ prune\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBput\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Validate a proposed definition before allocating its ID or changing a live script\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ put\fP \fIkind key options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Row or callback\&.
+.TP
+key
+Existing ID or empty for creation\&.
+.TP
+options
+Replacement fields\&.
+.RE
+.PP
+.RS -4n
+\fBrefresh\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Recompute after changing a variable or procedure used by a script\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ refresh\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBremove\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Delete one definition without changing any measurements\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ remove\fP \fIkind key\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Row or callback\&.
+.TP
+key
+Stable ID\&.
+.RE
+.PP
+.RS -4n
+\fBrows\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Build scripted cells from the same snapshot as the built-in measurements\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ rows\fP \fIsnapshot preview\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+snapshot
+Cursor and pair dictionaries\&.
+.TP
+preview
+Whether the readings include a pending drag\&.
+.RE
+.PP
+.RS -4n
+\fBtargets\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+List valid column selectors for a script\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ targets\fP \fIkind\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+kind
+Row or callback\&.
+.RE
+.PP
+.RS -4n
+\fBwatches\fR (::spicetracesurfer::gui::CursorScripts)
+.RE
+.PP
+Avoid sampling a plot on movement when no enabled definition needs the snapshot\&.
+.RS 4n
+\fBCURSORSCRIPTSOBJ watches\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor being moved\&.
+.RE
+.PP
+.RS -4n
 \fBCursorTable\fR (::spicetracesurfer::gui)
 .RE
 .PP
@@ -6493,6 +7036,9 @@ Defer layout discovery until splitlayout has completed its edit\&.
 .TP
 Render
 Populate an individual sheet before display or a scripted viewport operation\&.
+.TP
+ScriptMenus
+Build script actions even on an empty sheet, before any cursor is created\&.
 .TP
 Sheet
 Build the full-precision matrix shared by display, clipboard and commands\&.
@@ -6718,6 +7264,29 @@ Populate an individual sheet before display or a scripted viewport operation\&.
 .TP
 page
 Existing page\&.
+.RE
+.PP
+.RS -4n
+\fBScriptMenus\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Build script actions even on an empty sheet, before any cursor is created\&.
+.RS 4n
+\fBCURSORTABLEOBJ ScriptMenus\fP \fImenu title manager\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Column popup\&.
+.TP
+title
+Current plot title\&.
+.TP
+manager
+Plot-local cursor manager\&.
 .RE
 .PP
 .RS -4n
@@ -8706,6 +9275,11 @@ calling the prefix\&. Closing destroys the dialog\&.
 All forms require type and title\&. Optional keys are label, initial, oktext and
 canceltext\&. For entry, the initial value is literal text\&.
 .PP
+For script, supply targets and an initial dictionary containing name, target, context,
+enabled and script\&. Optional mode and arguments select a script body or a command
+prefix with an ordered argument list\&. The editor preserves newlines and returns the same dictionary
+shape to the apply callback\&. The host owns script validation and execution\&.
+.PP
 For confirmation, use oktext for the affirmative action and optional notext for a
 second action such as Discard\&. The callback receives yes or no\&. Cancel has initial focus\&.
 Set remember true to add \fBDon't ask again\fP and pass its boolean as a second callback
@@ -8755,6 +9329,9 @@ Apply a selection gesture using the same keys as the callback\&.
 CreateRepresentation
 Attach a secondary choice to eligible IDs on single-selection forms\&.
 .TP
+CreateScript
+Build the multiline editor, leaving Return available for new lines\&.
+.TP
 CreateSelection
 Build a scrollable list with private row IDs and optional bulk actions\&.
 .TP
@@ -8787,6 +9364,12 @@ Read or change the search independently of the primary list and both drafts\&.
 .TP
 RepresentationInput
 Resolve the enabled selector after synchronising any pending row change\&.
+.TP
+ScriptDraft
+Validate the complete dictionary before replacing any controls\&.
+.TP
+ScriptMode
+Keep the chosen argument order when temporarily switching back to a body\&.
 .TP
 show
 Centre the window over its owner and take a local grab without waiting for a result\&.
@@ -8940,6 +9523,29 @@ Filtered list pathname\&.
 .TP
 spec
 Values, enabled IDs and optional initial value\&.
+.RE
+.PP
+.RS -4n
+\fBCreateScript\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Build the multiline editor, leaving Return available for new lines\&.
+.RS 4n
+\fBMODALDIALOGOBJ CreateScript\fP \fIf targets initial\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+f
+Dialog content frame\&.
+.TP
+targets
+Permitted measurement selectors\&.
+.TP
+initial
+Complete script definition\&.
 .RE
 .PP
 .RS -4n
@@ -9132,6 +9738,33 @@ Resolve the enabled selector after synchronising any pending row change\&.
 .RE
 .PP
 .RS -4n
+\fBScriptDraft\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Validate the complete dictionary before replacing any controls\&.
+.RS 4n
+\fBMODALDIALOGOBJ ScriptDraft\fP \fIdraft\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+draft
+Script caption, target, context, enabled flag and Tcl body\&.
+.RE
+.PP
+.RS -4n
+\fBScriptMode\fR (::spicetracesurfer::gui::ModalDialog)
+.RE
+.PP
+Keep the chosen argument order when temporarily switching back to a body\&.
+.RS 4n
+\fBMODALDIALOGOBJ ScriptMode\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBshow\fR (::spicetracesurfer::gui::ModalDialog)
 .RE
 .PP
@@ -9180,7 +9813,7 @@ Read the current draft without applying it\&.
 .PP
 \fBReturn value\fR
 .PP
-Entry text, one choice value or a list of selected IDs in tree order\&.
+Entry text, one choice value, a script dictionary or selected IDs in tree order\&.
 .PP
 .RS -4n
 \fBvisible\fR (::spicetracesurfer::gui::ModalDialog)
@@ -16169,6 +16802,9 @@ Append one destination group with a nested choice only for multiple tracks\&.
 AddWithX
 Resolve live names at acceptance and submit one recordable insertion\&.
 .TP
+ApplyCursorScript
+Translate dialog acceptance into a single recordable public command\&.
+.TP
 ApplyProperty
 Route an edit through the normal command, validation and recording machinery\&.
 .TP
@@ -16288,6 +16924,9 @@ Describe the current tree drag using replayable names instead of object paths\&.
 .TP
 EditAxis
 Offer plain paths and a separate projection selector for complex candidates\&.
+.TP
+EditCursorScript
+Open a non-blocking script form owned by the measurement pane\&.
 .TP
 EditName
 Check permission before revealing the tree and starting an inline edit\&.
@@ -16570,6 +17209,9 @@ Share tree navigation between data see and data activate without changing select
 .TP
 RevealPanel
 Reveal a pane for transient feedback or navigation without recording a layout edit\&.
+.TP
+RunCursorScript
+Run a Tcl body or invoke a command prefix in the selected namespace\&.
 .TP
 RunEditor
 Keep the original Tcl error stack for the console and the editor's line marker\&.
@@ -16864,6 +17506,32 @@ List containing one candidate path\&.
 .TP
 operation
 Optional complex X projection\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBApplyCursorScript\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Translate dialog acceptance into a single recordable public command\&.
+.RS 4n
+\fBSESSIONOBJ ApplyCursorScript\fP \fIwindow kind id draft\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+Original plot widget\&.
+.TP
+kind
+Row or callback\&.
+.TP
+id
+Empty for a new script\&.
+.TP
+draft
+Complete validated form fields\&.
 .RE
 .PP
 .RS -4n
@@ -17556,6 +18224,32 @@ Destination track for a Cartesian plot\&. Optional, default ""\&.
 .TP
 traces
 All Y traces for a single shared X choice\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBEditCursorScript\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Open a non-blocking script form owned by the measurement pane\&.
+.RS 4n
+\fBSESSIONOBJ EditCursorScript\fP \fIwindow registry kind id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+window
+Target plot\&.
+.TP
+registry
+Plot-local script definitions\&.
+.TP
+kind
+Row or callback\&.
+.TP
+id
+Existing definition or empty to create one\&.
 .RE
 .PP
 .RS -4n
@@ -19431,6 +20125,32 @@ Reveal a pane for transient feedback or navigation without recording a layout ed
 .TP
 key
 Toggleable pane key, console or dataPanel\&.
+.RE
+.PP
+.RS -4n
+\fBRunCursorScript\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Run a Tcl body or invoke a command prefix in the selected namespace\&.
+.RS 4n
+\fBSESSIONOBJ RunCursorScript\fP \fIoperation spec context ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Run or error\&.
+.TP
+spec
+Registered definition\&.
+.TP
+context
+Named snapshot arguments\&.
+.TP
+args
+Failure message and completion options\&.
 .RE
 .PP
 .RS -4n

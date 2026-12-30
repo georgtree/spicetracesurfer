@@ -14,7 +14,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
             ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
             PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect
-    variable History ActivityView FirstActivity PlotTitles
+    variable History ActivityView FirstActivity PlotTitles InCursorScript
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
         #  pages - Ordered page triples from the session specification.
@@ -3702,6 +3702,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Returns: The ensemble result. Command errors propagate to the caller.
         set ensemble ::spicetracesurfer::gui::commands::$group
         set kind [::spicetracesurfer::gui::commands::CommandKind $group $operation $args]
+        if {[info exists InCursorScript]} {
+            set writingLog [expr {($group eq {log}) && ($operation in {debug info notice warn error critical})}]
+            if {(($kind ne {query}) && (!$writingLog)) || (($group eq {cursor}) && ($operation eq {table}))} {
+                error {Cursor scripts may query measurements and write logs but cannot edit the session or read the table}
+            }
+        }
         if {$kind eq {mutation}} {
             my QueueProperties
         }
@@ -4344,6 +4350,85 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my Log notice export "Exported $title to $file" [dict create plot $title file $file]
         }
     }
+    ### Cursor scripts
+    method RunCursorScript {operation spec context args} {
+        # Run a Tcl body or invoke a command prefix in the selected namespace.
+        #  operation - run or error.
+        #  spec - Registered definition.
+        #  context - Named snapshot arguments.
+        #  args - Failure message and completion options.
+        if {$operation eq {error}} {
+            lassign $args message options
+            set title [dict get $context plot]
+            set column [dict get $context id]
+            set name [dict get $spec name]
+            my Log error evaluation "$title · $name ($column): $message" [dict create plot $title column $column\
+                    script [dict get $spec id] errorInfo [dict getdef $options -errorinfo $message]]
+            return
+        }
+        set ns ::app
+        if {[dict get $spec context] eq {evaluator}} {
+            set ns $EvalNamespace
+        }
+        if {[info exists InCursorScript]} {
+            error {Recursive cursor script}
+        }
+        set InCursorScript true
+        try {
+            set script [dict get $spec script]
+            if {[dict get $spec mode] eq {prefix}} {
+                # Build one list so neither fixed arguments nor snapshot values undergo substitution.
+                set values [lmap field [dict get $spec arguments] {dict get $context $field}]
+                set command [list {*}$script {*}$values]
+                set code [catch {namespace eval $ns $command} result options]
+            } else {
+                set lambda [list [dict keys $context] $script $ns]
+                set code [catch {apply $lambda {*}[dict values $context]} result options]
+            }
+            if {$code == 1} {
+                return -options $options $result
+            }
+            if {$code != 0} {
+                error "Unexpected cursor script completion code $code"
+            }
+            return $result
+        } finally {
+            unset InCursorScript
+        }
+    }
+    method EditCursorScript {window registry kind id} {
+        # Open a non-blocking script form owned by the measurement pane.
+        #  window - Target plot.
+        #  registry - Plot-local script definitions.
+        #  kind - row or callback.
+        #  id - Existing definition or empty to create one.
+        set draft [dict merge [CursorScripts defaults $kind] {name {} script {}}]
+        if {$id ne {}} {
+            set draft [dict remove [$registry get $kind $id] id errors]
+        }
+        set title [$window configure -title]
+        set spec [dict create type script title "$title - Cursor $kind" targets [$registry targets $kind]\
+                label {Script variables: $plot, $id, $item, $cursors, $pairs, $previous and $preview} initial $draft oktext Apply]
+        set callback [namespace code [list my ApplyCursorScript $window $kind $id]]
+        set form [ModalDialog $WidgetsPaths(cursorTable).script -spec $spec -applycommand $callback]
+        $form show
+    }
+    method ApplyCursorScript {window kind id draft} {
+        # Translate dialog acceptance into a single recordable public command.
+        #  window - Original plot widget.
+        #  kind - row or callback.
+        #  id - Empty for a new script.
+        #  draft - Complete validated form fields.
+        set plot [$window configure -title]
+        if {$id eq {}} {
+            set action [list add $plot [dict get $draft name] [dict get $draft script]]
+            set draft [dict remove $draft name script]
+        } else {
+            set action [list configure $plot $id]
+        }
+        my Execute cursor $kind {*}$action {*}[::spicetracesurfer::gui::commands::Switches $draft]
+    }
+
     method MeasurementPlots {} {
         # Return Cartesian windows keyed by stable widget path, including hidden and floating plots.
         set plots {}

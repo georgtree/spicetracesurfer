@@ -14,6 +14,11 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 All forms require `type` and `title`. Optional keys are `label`, `initial`, `oktext` and
                 `canceltext`. For `entry`, the initial value is literal text.
 
+                For `script`, supply `targets` and an `initial` dictionary containing `name`, `target`, `context`,
+                `enabled` and `script`. Optional `mode` and `arguments` select a script body or a command
+                prefix with an ordered argument list. The editor preserves newlines and returns the same dictionary
+                shape to the apply callback. The host owns script validation and execution.
+
                 For `confirmation`, use `oktext` for the affirmative action and optional `notext` for a
                 second action such as Discard. The callback receives yes or no. Cancel has initial focus.
                 Set `remember true` to add **Don't ask again** and pass its boolean as a second callback
@@ -85,7 +90,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
         }
     }
-    variable Confirmation
+    variable Confirmation ScriptForm ScriptEnabled ScriptDefaults ScriptLabel
     variable Window Input ApplyCommand RowIds PreviousFocus PreviousGrab GrabStatus
     variable Representation Enabled LastChoice Choice Remember
     constructor {args} {
@@ -112,8 +117,10 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             lappend keys choices multiple filter representation
         } elseif {$type eq {choice}} {
             lappend keys values caption remember
+        } elseif {$type eq {script}} {
+            lappend keys targets
         } elseif {$type ne {entry}} {
-            return -code error {Expected dialog type entry, choice, selection or confirmation}
+            return -code error {Expected dialog type entry, choice, selection, script or confirmation}
         }
         foreach key [dict keys $spec] {
             if {$key ni $keys} {
@@ -142,6 +149,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             $f.label configure -wraplength 440 -justify left -anchor w
             grid configure $f.label -sticky ew -pady {4 12}
             set Input $f.cancel
+        } elseif {$type eq {script}} {
+            set ScriptLabel [dict getdef $spec label {}]
+            my CreateScript $f [dict get $spec targets] $initial
         } elseif {$type eq {entry}} {
             wm resizable $Window false false
             set Input [ttk::entry $f.name -width 40]
@@ -245,10 +255,98 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         }
         raise $Window
     }
+    method CreateScript {f targets initial} {
+        # Build the multiline editor, leaving Return available for new lines.
+        #  f - Dialog content frame.
+        #  targets - Permitted measurement selectors.
+        #  initial - Complete script definition.
+        set ScriptForm [ttk::frame $f.script]
+        set s $ScriptForm
+        grid $s -row 1 -columnspan 3 -sticky nsew
+        grid rowconfigure $f 1 -weight 1
+        grid columnconfigure $s 1 -weight 1
+        grid rowconfigure $s 3 -weight 1
+        ttk::label $s.caption -text Name
+        set Input [ttk::entry $s.name]
+        ttk::checkbutton $s.enabled -text Enabled -variable [my varname ScriptEnabled]
+        grid $s.caption $s.name - $s.enabled -sticky ew -padx 4 -pady 4
+        ttk::label $s.targetLabel -text Target
+        ttk::combobox $s.target -state readonly -values $targets -width 16
+        ttk::label $s.contextLabel -text Context
+        ttk::combobox $s.context -state readonly -values {app evaluator} -width 12
+        grid $s.targetLabel $s.target $s.contextLabel $s.context -sticky ew -padx 4 -pady 4
+        ttk::label $s.modeLabel -text Mode
+        ttk::combobox $s.mode -state readonly -values {script prefix} -width 10
+        ttk::label $s.argumentsLabel -text Arguments
+        ttk::entry $s.arguments -width 42
+        grid $s.modeLabel $s.mode $s.argumentsLabel $s.arguments -sticky ew -padx 4 -pady 4
+        bind $s.mode <<ComboboxSelected>> [namespace code {my ScriptMode}]
+        set ScriptDefaults [dict create mode script arguments [dict getdef $initial arguments {}]]
+        set fg [ttk::style lookup TEntry -foreground]
+        set bg [ttk::style lookup TEntry -fieldbackground]
+        text $s.body -width 66 -height 10 -wrap word -undo true -font TkFixedFont -padx 6 -pady 6\
+                -yscrollcommand [list $s.scroll set]
+        if {($fg ne {}) && ($bg ne {})} {
+            $s.body configure -foreground $fg -insertbackground $fg -background $bg
+        }
+        ttk::scrollbar $s.scroll -command [list $s.body yview]
+        grid $s.body -row 3 -columnspan 4 -sticky nsew -pady 6
+        grid $s.scroll -row 3 -column 4 -sticky ns -pady 6
+        my ScriptDraft $initial
+    }
+    method ScriptMode {} {
+        # Keep the chosen argument order when temporarily switching back to a body.
+        set s $ScriptForm
+        if {[$s.mode get] eq {prefix}} {
+            $s.arguments configure -state normal
+            set label {Enter a Tcl command list below. Arguments are field names without dollar signs.}
+        } else {
+            $s.arguments configure -state disabled
+            set label $ScriptLabel
+        }
+        if {[winfo exists $Window.form.label]} {
+            $Window.form.label configure -text $label
+        }
+    }
+    method ScriptDraft {draft} {
+        # Validate the complete dictionary before replacing any controls.
+        #  draft - Script caption, target, context, enabled flag and Tcl body.
+        set s $ScriptForm
+        set draft [dict merge $ScriptDefaults $draft]
+        if {[lsort [dict keys $draft]] ne {arguments context enabled mode name script target}} {
+            error {Expected name, target, context, enabled and script}
+        }
+        foreach field {context target mode} {
+            if {[dict get $draft $field] ni [$s.$field cget -values]} {
+                error "Unknown script $field"
+            }
+        }
+        if {![string is boolean -strict [dict get $draft enabled]]} {
+            error {Expected a boolean enabled flag}
+        }
+        set ScriptEnabled [expr {!![dict get $draft enabled]}]
+        $s.name delete 0 end
+        $s.name insert 0 [dict get $draft name]
+        $s.target set [dict get $draft target]
+        $s.context set [dict get $draft context]
+        $s.mode set [dict get $draft mode]
+        $s.arguments configure -state normal
+        $s.arguments delete 0 end
+        $s.arguments insert 0 [dict get $draft arguments]
+        my ScriptMode
+        $s.body delete 1.0 end
+        $s.body insert 1.0 [dict get $draft script]
+        $s.body edit reset
+    }
     method value {} {
         # Read the current draft without applying it.
         #
-        # Returns: Entry text, one choice value or a list of selected IDs in tree order.
+        # Returns: Entry text, one choice value, a script dictionary or selected IDs in tree order.
+        if {[info exists ScriptForm]} {
+            set s $ScriptForm
+            return [dict create name [$s.name get] target [$s.target get] context [$s.context get]\
+                    mode [$s.mode get] arguments [$s.arguments get] enabled $ScriptEnabled script [$s.body get 1.0 end-1c]]
+        }
         if {[info exists Confirmation]} {
             return $Confirmation
         }
@@ -275,7 +373,10 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         if {[info exists Remember]} {
             dict set result remember $Remember
         }
-        if {[info exists Confirmation]} {
+        if {[info exists ScriptForm]} {
+            dict set result type script
+            dict set result targets [$ScriptForm.target cget -values]
+        } elseif {[info exists Confirmation]} {
             dict set result type confirmation
             if {[winfo exists $Window.form.no]} {
                 dict set result notext [$Window.form.no cget -text]
@@ -491,7 +592,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         if {[info exists Confirmation]} {
             return -code error {Use dialog answer to respond to a confirmation}
         }
-        if {[info exists Choice]} {
+        if {[info exists ScriptForm]} {
+            my ScriptDraft $value
+        } elseif {[info exists Choice]} {
             if {$value ni [$Choice cget -values]} {
                 return -code error "Unknown dialog choice '$value'"
             }

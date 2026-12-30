@@ -218,6 +218,14 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 }
             }
         }
+        set scripts [[$window cursors] scripts]
+        if {$scripts ne {}} {
+            set extra [$scripts rows $snapshot [expr {$preview ne {}}]]
+            set rows [dict merge {x X y Y} [dict get $extra rows] $rows]
+            dict for {id values} [dict get $extra cells] {
+                dict set cells $id [dict merge [dict get $cells $id] $values]
+            }
+        }
         return [dict create columns $columns rows $rows cells $cells]
     }
     method Paint {} {
@@ -268,7 +276,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 set value [dict getdef $data cells $id $key {}]
                 if {$value eq {}} {
                     set value -
-                } elseif {[string is double -strict $value]} {
+                } elseif {(![string match row* $key]) && ([string is double -strict $value])} {
                     set value [format %.9g $value]
                 }
                 lappend values $value
@@ -300,6 +308,9 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         destroy $menu
         menu $menu -tearoff false
         $menu add command -label {Copy table} -command [namespace code [list my Copy $page]]
+        if {$Host ne {}} {
+            my ScriptMenus $menu $title [[my Window $page] cursors]
+        }
         if {($Host ne {}) && ($column ni {{} #0})} {
             set id [$tree column $column -id]
             set manager [[my Window $page] cursors]
@@ -330,6 +341,35 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             }
         }
         ::spicetracesurfer::gui::PresentMenu $menu $X $Y
+    }
+    method ScriptMenus {menu title manager} {
+        # Build script actions even on an empty sheet, before any cursor is created.
+        #  menu - Column popup.
+        #  title - Current plot title.
+        #  manager - Plot-local cursor manager.
+        set scripts [$manager scripts]
+        foreach {kind label} {row {Measurement rows} callback {Movement callbacks}} {
+            set child [menu $menu.$kind -tearoff false]
+            $menu add cascade -label $label -menu $child
+            set prefix [list {*}$Host $kind]
+            $child add command -label {Add...} -command [list {*}$prefix edit $title]
+            if {$scripts eq {}} {
+                continue
+            }
+            if {$kind eq {row}} {
+                $child add command -label Recalculate -command [list {*}$prefix refresh $title]
+            }
+            foreach key [$scripts ids $kind] {
+                set spec [$scripts get $kind $key]
+                set actions [menu $child.$key -tearoff false]
+                $child add cascade -label [dict get $spec name] -menu $actions
+                $actions add command -label {Edit...} -command [list {*}$prefix edit $title $key]
+                set enabled [dict get $spec enabled]
+                $actions add command -label [expr {$enabled ? {Disable} : {Enable}}]\
+                        -command [list {*}$prefix configure $title $key -enabled [expr {!$enabled}]]
+                $actions add command -label Remove -command [list {*}$prefix remove $title $key]
+            }
+        }
     }
     method Clipboard {data} {
         # Copy tab-separated full precision readings with a single line per row.
