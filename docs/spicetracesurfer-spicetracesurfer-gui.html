@@ -1574,8 +1574,8 @@ this mechanism.</p>
 <section id="gui-source-layout">
 <span id="r-spicetracesurfer-gui-gui-source-layout"></span><span id="r-3a3aspicetracesurfer3a3aguiqzgui20source20layout"></span><h3>GUI source layout<a class="headerlink" href="#gui-source-layout" title="Link to this heading"></a></h3>
 <p>Load <code class="docutils literal notranslate"><span class="pre">guiClasses.tcl</span></code> to register the GUI without starting Tk. It contains shared helpers and
-sources each megawidget from its own file, named after the class with a lowercase first letter.
-For example, <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel"><span class="std std-ref">DataPanel</span></a> lives in <code class="docutils literal notranslate"><span class="pre">dataPanel.tcl</span></code> and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a> in <code class="docutils literal notranslate"><span class="pre">plotWindow.tcl</span></code>.
+sources the widget files. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3adatapanel"><span class="std std-ref">DataPanel</span></a> lives in <code class="docutils literal notranslate"><span class="pre">dataPanel.tcl</span></code>. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a> and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a>
+share <code class="docutils literal notranslate"><span class="pre">plots.tcl</span></code>. The measurement classes and <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable"><span class="std std-ref">CursorTable</span></a> share <code class="docutils literal notranslate"><span class="pre">cursors.tcl</span></code>.
 The <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession"><span class="std std-ref">Session</span></a> controller lives in <code class="docutils literal notranslate"><span class="pre">session.tcl</span></code>. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"><span class="std std-ref">PlotPreferences</span></a> is a shared mixin defined
 here in <code class="docutils literal notranslate"><span class="pre">guiClasses.tcl</span></code> before either plot widget is loaded.
 All application ensembles, including <code class="docutils literal notranslate"><span class="pre">editor</span></code>, are registered in <code class="docutils literal notranslate"><span class="pre">guiCommands.tcl</span></code>.</p>
@@ -5097,7 +5097,7 @@ profile. The plot still owns the individual cursors, pairs and scripts.</p>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorGrabRadius</span></code></p></td>
 <td><p>5</p></td>
-<td><p>Maximum horizontal distance to start dragging, from 0 to 30 pixels.</p></td>
+<td><p>Grab radius for the vertical guide, from 0 to 30 pixels.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDigits</span></code></p></td>
 <td><p>9</p></td>
@@ -5221,7 +5221,7 @@ the requested X, so snapped dots can lie on either side of it.</p>
 <td><p>Add a free cursor on the primary X axis</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">$p</span> <span class="pre">-x</span> <span class="pre">$x</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Drag a guide with button 1</p></td>
+<tr class="row-even"><td><p>Drag a guide or its label with button 1</p></td>
 <td><p>Preview the reading and commit at release</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">$x</span></code></p></td>
 </tr>
@@ -5263,10 +5263,13 @@ the requested X, so snapped dots can lie on either side of it.</p>
 </tr>
 </tbody>
 </table>
-<p>Dragging a guide temporarily clears the mouse crosshairs and current or closest
+<p>Dragging a guide or label temporarily clears the mouse crosshairs and current or closest
 annotation. The next ordinary pointer motion resumes the configured mode after
 release or Escape. This leaves plot settings and recordings unchanged.</p>
-<p>By default, drag within five pixels of the guide. At an overlap the newest visible guide wins.
+<p>Start a drag anywhere inside a visible cursor label on any track. The guide keeps
+its horizontal offset from the pointer, even when grabbed near the end of a long name.
+Hiding the label removes its hit area. You can still drag within five pixels of the
+vertical guide by default. When guides overlap, the newest visible guide wins.
 Use the Cursors submenu to hide one temporarily. Locked guides are solid and carry
 an L in brackets. Unlocked guides are dashed. Shift+drag still pans and Ctrl+drag
 retains waveform handling. Axes, legends and track separators keep their own gestures.
@@ -7223,10 +7226,9 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </section>
 <section id="cursortable">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable"></span><span id="index-162"></span><span id="index-161"></span><h3><code class="docutils literal notranslate"><span class="pre">CursorTable</span></code><a class="headerlink" href="#cursortable" title="Link to this heading"></a></h3>
-<p>A read-only measurement sheet with independent splitlayout pages. Each Cartesian
-PlotWindow owns its measurements. The provider returns a dictionary of windows
-and titles. The optional action prefix receives public cursor subcommands.
-Call reconcile after plot changes and changed on measurement notifications.</p>
+<p>A read-only measurement sheet with independent splitlayout pages. Each Cartesian PlotWindow owns its
+measurements. The provider returns a dictionary of windows and titles. The optional action prefix receives
+public cursor subcommands. Call reconcile after plot changes and changed on measurement notifications.</p>
 <p class="rubric">Method summary</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
@@ -9771,7 +9773,7 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aaxisvacant"><span class="std std-ref">AxisVacant</span></a></dt><dd><p>An unassigned default slot may already contain manually mapped waveforms.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3abegincursor"><span class="std std-ref">BeginCursor</span></a></dt><dd><p>Prefer the newest visible guide when several guides coincide.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3abegincursor"><span class="std std-ref">BeginCursor</span></a></dt><dd><p>Use the rendered label on any track, otherwise prefer the newest nearby guide.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3abeginmove"><span class="std std-ref">BeginMove</span></a></dt><dd><p>Capture the selection once, without changing it.</p>
 </dd>
@@ -10551,7 +10553,7 @@ empty placement fields. Shared X axes have an empty track.</p>
 </section>
 <section id="begincursor">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3abegincursor"></span><span id="index-557"></span><span id="index-556"></span><h4><code class="docutils literal notranslate"><span class="pre">BeginCursor</span></code><a class="headerlink" href="#begincursor" title="Link to this heading"></a></h4>
-<p>Prefer the newest visible guide when several guides coincide.</p>
+<p>Use the rendered label on any track, otherwise prefer the newest nearby guide.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ BeginCursor</strong> <em>x y</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">

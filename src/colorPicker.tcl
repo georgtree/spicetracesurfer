@@ -32,8 +32,8 @@ oo::class create ::spicetracesurfer::gui::ColorPicker {
         grid $f.plane -row 0 -column 0
         grid $f.hue -row 0 -column 1 -padx 10
         $f.plane create image 0 0 -anchor nw -image $Plane
-        set white {}
-        set black {}
+        set white [list]
+        set black [list]
         for {set x 0} {$x < $Width} {incr x} {
             lappend white [format {#ffffff%02x} [expr {255 - 255 * $x / ($Width - 1)}]]
         }
@@ -59,7 +59,7 @@ oo::class create ::spicetracesurfer::gui::ColorPicker {
         foreach {key title col} {old Current 0 new New 1} {
             grid [ttk::label $side.$key -text $title] -row 0 -column $col -padx 4
             grid [canvas $side.${key}chip -width [expr {4 * $unit}] -height [expr {2 * $unit}]\
-                    -highlightthickness 0] -row 1 -column $col -sticky ew -padx 2 -pady {3 9}
+                          -highlightthickness 0] -row 1 -column $col -sticky ew -padx 2 -pady {3 9}
             grid columnconfigure $side $col -weight 1 -uniform preview
         }
         set row 2
@@ -73,10 +73,10 @@ oo::class create ::spicetracesurfer::gui::ColorPicker {
         set palette [ttk::frame $f.palette]
         grid $palette -row 1 -columnspan 3 -sticky ew -pady 12
         set col 0
-        foreach color {#15171b #6b7280 #cbd5e1 #ffffff #e85555 #f58a38 #f5ca42 #78c64b
-                       #20ba88 #30c6da #4388ed #6959da #ba66dd #ee6ca1} {
+        foreach color {#15171b #6b7280 #cbd5e1 #ffffff #e85555 #f58a38 #f5ca42 #78c64b\ #20ba88 #30c6da #4388ed #6959da\
+                               #ba66dd #ee6ca1} {
             set chip [canvas $palette.c$col -width $unit -height $unit -background $color -highlightthickness 1\
-                    -highlightbackground [ttk::style lookup TFrame -background] -cursor hand2 -takefocus 1]
+                              -highlightbackground [ttk::style lookup TFrame -background] -cursor hand2 -takefocus 1]
             grid $chip -row 0 -column $col -sticky ew -padx 1
             grid columnconfigure $palette $col -weight 1 -uniform chips
             foreach event {<Button-1> <space> <Return>} {
@@ -129,7 +129,7 @@ oo::class create ::spicetracesurfer::gui::ColorPicker {
             return
         }
         if {($Draft eq {}) || ([catch {winfo rgb $Frame $Draft}])} {
-            error {Enter a Tk colour name or hexadecimal colour such as #3478d4}
+            return -code error {Enter a Tk colour name or hexadecimal colour such as #3478d4}
         }
     }
     method Hex {channels} {
@@ -145,7 +145,7 @@ oo::class create ::spicetracesurfer::gui::ColorPicker {
         set c [expr {$v * $s}]
         set x [expr {$c * (1 - abs(fmod($h, 2.0) - 1))}]
         set parts [lindex [list [list $c $x 0] [list $x $c 0] [list 0 $c $x] [list 0 $x $c]\
-                [list $x 0 $c] [list $c 0 $x]] [expr {int($h) % 6}]]
+                                   [list $x 0 $c] [list $c 0 $x]] [expr {int($h) % 6}]]
         return [lmap component $parts {expr {round(255 * ($component + $v - $c))}}]
     }
     method Gradient {} {

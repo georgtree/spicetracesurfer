@@ -1588,8 +1588,8 @@ this mechanism\&.
 .SS "GUI SOURCE LAYOUT"
 .PP
 Load guiClasses\&.tcl to register the GUI without starting Tk\&. It contains shared helpers and
-sources each megawidget from its own file, named after the class with a lowercase first letter\&.
-For example, \fIDataPanel\fP lives in dataPanel\&.tcl and \fIPlotWindow\fP in plotWindow\&.tcl\&.
+sources the widget files\&. \fIDataPanel\fP lives in dataPanel\&.tcl\&. \fIPlotsPanel\fP and \fIPlotWindow\fP
+share plots\&.tcl\&. The measurement classes and \fICursorTable\fP share cursors\&.tcl\&.
 The \fISession\fP controller lives in session\&.tcl\&. \fIPlotPreferences\fP is a shared mixin defined
 here in guiClasses\&.tcl before either plot widget is loaded\&.
 All application ensembles, including editor, are registered in guiCommands\&.tcl\&.
@@ -4718,7 +4718,7 @@ profile\&. The plot still owns the individual cursors, pairs and scripts\&.
 │ cursorDashes     │ auto    │ Automatic pattern is solid when locked and dashed otherwise\&.         │
 │ cursorPointSize  │ 10      │ Font size of waveform dots in points, from 1 to 48\&.                  │
 │ cursorLineWidth  │ 1       │ Guide width in pixels, from 1 to 10\&.                                 │
-│ cursorGrabRadius │ 5       │ Maximum horizontal distance to start dragging, from 0 to 30 pixels\&.  │
+│ cursorGrabRadius │ 5       │ Grab radius for the vertical guide, from 0 to 30 pixels\&.             │
 │ cursorDigits     │ 9       │ Significant digits for built-in table values, from 1 to 17\&.          │
 │ cursorFollowDrag │ true    │ Select the dragged cursor's plot in the visible table\&.               │
 └──────────────────┴─────────┴──────────────────────────────────────────────────────────────────────┘
@@ -4811,7 +4811,7 @@ the requested X, so snapped dots can lie on either side of it\&.
 │                                                             │ that waveform            │ -waveform $w                │
 │ Ctrl+Shift+click empty plot space                           │ Add a free cursor on the │ cursor add $p -x $x         │
 │                                                             │ primary X axis           │                             │
-│ Drag a guide with button 1                                  │ Preview the reading and  │ cursor move $p $a $x        │
+│ Drag a guide or its label with button 1                     │ Preview the reading and  │ cursor move $p $a $x        │
 │                                                             │ commit at release        │                             │
 │ Escape during a drag                                        │ Restore the original     │ No command recorded         │
 │                                                             │ reading                  │                             │
@@ -4836,11 +4836,14 @@ the requested X, so snapped dots can lie on either side of it\&.
 .fi
 .RE
 .PP
-Dragging a guide temporarily clears the mouse crosshairs and current or closest
+Dragging a guide or label temporarily clears the mouse crosshairs and current or closest
 annotation\&. The next ordinary pointer motion resumes the configured mode after
 release or Escape\&. This leaves plot settings and recordings unchanged\&.
 .PP
-By default, drag within five pixels of the guide\&. At an overlap the newest visible guide wins\&.
+Start a drag anywhere inside a visible cursor label on any track\&. The guide keeps
+its horizontal offset from the pointer, even when grabbed near the end of a long name\&.
+Hiding the label removes its hit area\&. You can still drag within five pixels of the
+vertical guide by default\&. When guides overlap, the newest visible guide wins\&.
 Use the Cursors submenu to hide one temporarily\&. Locked guides are solid and carry
 an L in brackets\&. Unlocked guides are dashed\&. Shift+drag still pans and Ctrl+drag
 retains waveform handling\&. Axes, legends and track separators keep their own gestures\&.
@@ -7538,10 +7541,9 @@ Cursor being moved\&.
 \fBCursorTable\fR (::spicetracesurfer::gui)
 .RE
 .PP
-A read-only measurement sheet with independent splitlayout pages\&. Each Cartesian
-PlotWindow owns its measurements\&. The provider returns a dictionary of windows
-and titles\&. The optional action prefix receives public cursor subcommands\&.
-Call reconcile after plot changes and changed on measurement notifications\&.
+A read-only measurement sheet with independent splitlayout pages\&. Each Cartesian PlotWindow owns its
+measurements\&. The provider returns a dictionary of windows and titles\&. The optional action prefix receives
+public cursor subcommands\&. Call reconcile after plot changes and changed on measurement notifications\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -11782,7 +11784,7 @@ AxisVacant
 An unassigned default slot may already contain manually mapped waveforms\&.
 .TP
 BeginCursor
-Prefer the newest visible guide when several guides coincide\&.
+Use the rendered label on any track, otherwise prefer the newest nearby guide\&.
 .TP
 BeginMove
 Capture the selection once, without changing it\&.
@@ -13028,7 +13030,7 @@ Candidate automatic axis\&.
 \fBBeginCursor\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Prefer the newest visible guide when several guides coincide\&.
+Use the rendered label on any track, otherwise prefer the newest nearby guide\&.
 .RS 4n
 \fBPLOTWINDOWOBJ BeginCursor\fP \fIx y\fP
 .br

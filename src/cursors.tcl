@@ -14,7 +14,7 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         #  kind - row or callback.
         set target [expr {$kind eq {row} ? {cursors} : {all}}]
         return [dict create target $target context app enabled true mode script\
-                arguments {plot id item cursors pairs previous preview}]
+                        arguments {plot id item cursors pairs previous preview}]
     }
     variable Window Manager Runner Definitions Serial Errors Cache Busy
     constructor {window manager runner} {
@@ -41,7 +41,7 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         #  kind - row or callback.
         #  key - Stable script ID.
         if {![dict exists $Definitions $kind $key]} {
-            error "Unknown cursor $kind '$key'"
+            return -code error "Unknown cursor $kind '$key'"
         }
         return [dict merge [dict get $Definitions $kind $key] [dict create errors [dict getdef $Errors $key {}]]]
     }
@@ -82,29 +82,29 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         set spec [dict merge $spec $options]
         set name [dict get $spec name]
         if {[string trim $name] eq {}} {
-            error {Supply a script name}
+            return -code error {Supply a script name}
         }
         dict for {other item} [dict get $Definitions $kind] {
             if {($other ne $key) && ([dict get $item name] eq $name)} {
-                error "Duplicate $kind name '$name'"
+                return -code error "Duplicate $kind name '$name'"
             }
         }
         set body [dict get $spec script]
         if {[dict get $spec mode] eq {prefix}} {
             if {(![string is list -strict $body]) || ([lindex $body 0] eq {})} {
-                error {Supply a command prefix as a Tcl list with a nonempty command name}
+                return -code error {Supply a command prefix as a Tcl list with a nonempty command name}
             }
         } elseif {([string trim $body] eq {}) || (![info complete $body])} {
-            error {Supply a complete Tcl script}
+            return -code error {Supply a complete Tcl script}
         }
         set fields [dict get [[self class] defaults $kind] arguments]
         foreach field [dict get $spec arguments] {
             if {$field ni $fields} {
-                error "Unknown cursor argument '$field'. Expected one of $fields"
+                return -code error "Unknown cursor argument '$field'. Expected one of $fields"
             }
         }
         if {[dict get $spec target] ni [my targets $kind]} {
-            error "Unknown $kind target '[dict get $spec target]'"
+            return -code error "Unknown $kind target '[dict get $spec target]'"
         }
         if {$key eq {}} {
             dict incr Serial $kind
@@ -157,7 +157,8 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         #  preview - True for provisional display only.
         set key [dict get $spec id]
         set plot [$Window configure -title]
-        set context [dict merge $snapshot [dict create plot $plot id $id item $item previous $previous preview $preview]]
+        set context [dict merge $snapshot [dict create plot $plot id $id item $item previous $previous\
+                                                   preview $preview]]
         set Busy true
         try {
             set result [{*}$Runner run $spec $context]
@@ -183,7 +184,7 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
         #  snapshot - Cursor and pair dictionaries.
         #  preview - Whether the readings include a pending drag.
         if {$Busy} {
-            error {Recursive cursor measurement}
+            return -code error {Recursive cursor measurement}
         }
         if {![dict size [dict get $Definitions row]]} {
             return {rows {} cells {}}
@@ -239,7 +240,6 @@ oo::class create ::spicetracesurfer::gui::CursorScripts {
 }
 
 ### Sampling and plot-local cursor management
-
 oo::class create ::spicetracesurfer::gui::CursorSampler {
     classmethod _ruffClassHook {} {
         # Describe the numerical backend for Ruff.
@@ -263,7 +263,7 @@ oo::class create ::spicetracesurfer::gui::CursorSampler {
             return [dict get $Runs $vector]
         }
         set offset [$vector offset]
-        set runs {}
+        set runs [list]
         set start -1
         set direction 0
         set i -1
@@ -446,7 +446,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Resolve a cursor and follow any live remapping of its waveform.
         #  id - Cursor ID.
         if {![dict exists $Cursors $id]} {
-            error "Unknown cursor '$id'"
+            return -code error "Unknown cursor '$id'"
         }
         set item [dict get $Cursors $id]
         set wave [dict get $item waveform]
@@ -493,23 +493,23 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             switch -- $key {
                 color {
                     if {![[self class] validColor $value]} {
-                        error {Expected a Tk colour, auto or inherit}
+                        return -code error {Expected a Tk colour, auto or inherit}
                     }
                 }
                 linewidth - pointsize {
                     set limit [expr {$key eq {linewidth} ? 10 : 48}]
                     if {(![string is integer -strict $value]) || ($value < 1) || ($value > $limit)} {
-                        error "Expected $key from 1 to $limit or inherit"
+                        return -code error "Expected $key from 1 to $limit or inherit"
                     }
                 }
                 dashes {
                     if {$value ni {auto solid dashed dotted dashdot}} {
-                        error {Expected auto, solid, dashed, dotted, dashdot or inherit}
+                        return -code error {Expected auto, solid, dashed, dotted, dashdot or inherit}
                     }
                 }
                 showlabel - showpoints {
                     if {![string is boolean -strict $value]} {
-                        error "Expected a boolean or inherit for $key"
+                        return -code error "Expected a boolean or inherit for $key"
                     }
                     set value [expr {$value ? {true} : {false}}]
                 }
@@ -538,10 +538,10 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {[dict exists $options x]} {
             set x [dict get $options x]
             if {!(($x > -Inf) && ($x < Inf))} {
-                error {Expected a finite X coordinate}
+                return -code error {Expected a finite X coordinate}
             }
             if {[dict get $item locked]} {
-                error {Unlock the cursor before moving it}
+                return -code error {Unlock the cursor before moving it}
             }
             dict set item position [expr {double($x)}]
             dict unset options x
@@ -549,7 +549,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         if {[dict exists $options axis]} {
             set axis [$Window resolveAxis [dict get $options axis]]
             if {![dict exists [$Window axisReferences {} x] $axis]} {
-                error {Expected a shared X axis}
+                return -code error {Expected a shared X axis}
             }
             dict set options axis $axis
         }
@@ -557,24 +557,24 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         set wave [dict get $item waveform]
         if {$wave ne {}} {
             if {[dict get $item all]} {
-                error {Choose one waveform or all waveforms}
+                return -code error {Choose one waveform or all waveforms}
             }
             if {$wave ni [$Graph element names]} {
-                error "Unknown waveform '$wave'"
+                return -code error "Unknown waveform '$wave'"
             }
             set axis [$Graph element cget $wave -mapx]
             if {([dict exists $options axis]) && ($axis ne [dict get $options axis])} {
-                error {A waveform cursor must use the waveform's X axis}
+                return -code error {A waveform cursor must use the waveform's X axis}
             }
             dict set item axis $axis
         }
         set name [dict get $item name]
         if {[string trim $name] eq {}} {
-            error {Cursor name cannot be blank}
+            return -code error {Cursor name cannot be blank}
         }
         dict for {other existing} $Cursors {
             if {($other ne [dict get $item id]) && ([dict get $existing name] eq $name)} {
-                error "Duplicate cursor name '$name'"
+                return -code error "Duplicate cursor name '$name'"
             }
         }
         return $item
@@ -589,7 +589,8 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         while {"C$label" in $names} {
             incr label
         }
-        set defaults [dict create id $id name C$label waveform {} all false axis x mode linear locked false visible true overrides {}]
+        set defaults [dict create id $id name C$label waveform {} all false axis x mode linear locked false visible\
+                              true overrides {}]
         set autopair [dict getdef $options autopair true]
         set item [my Options $defaults [dict remove $options autopair]]
         set Serial $number
@@ -670,7 +671,8 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  remember - Update the branch hint only for committed readings.
         set id [dict get $item id]
         set hint [dict getdef $Hints $id $wave {}]
-        set data [$Sampler sample {*}[$Window waveformVectors $wave] [dict get $item position] [dict get $item mode] $hint]
+        set data [$Sampler sample {*}[$Window waveformVectors $wave] [dict get $item position]\
+                          [dict get $item mode] $hint]
         if {($remember) && ([dict get $data status] eq {valid})} {
             dict set Hints $id $wave [dict get $data index]
         }
@@ -683,7 +685,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         # Read one cursor or an ordered dictionary of all cursor measurements.
         #  id - Optional cursor ID.
         if {$id eq {}} {
-            set result {}
+            set result [dict create]
             foreach key [my ids] {
                 dict set result $key [my values $key]
             }
@@ -697,7 +699,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  x - Proposed X coordinate.
         set item [my Current $id]
         if {[dict get $item locked]} {
-            error {Unlock the cursor before moving it}
+            return -code error {Unlock the cursor before moving it}
         }
         dict set item position $x
         return [my Measure $item false]
@@ -714,7 +716,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         set snapped [dict get [my preview $id $x] x]
         if {($snapped < $low) || ($snapped > $high)} {
-            error {No visible sample. Switch to linear mode or adjust the view}
+            return -code error {No visible sample. Switch to linear mode or adjust the view}
         }
         my configure $id [dict create x $x visible true]
         return [my values $id]
@@ -747,7 +749,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  count - Signed number of samples.
         set item [my values $id]
         if {[dict get $item status] ne {valid}} {
-            error {Stepping requires a valid single-waveform reading}
+            return -code error {Stepping requires a valid single-waveform reading}
         }
         if {$count == 0} {
             return $item
@@ -758,7 +760,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             incr i
         }
         if {($i < 0) || ($i >= [$xv length])} {
-            error {Step outside the waveform}
+            return -code error {Step outside the waveform}
         }
         my configure $id [dict create x [$xv index [expr {[$xv offset] + $i}]]] $i
         return [my values $id]
@@ -791,7 +793,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             }
         }
         if {([dict get $a status] eq {valid}) && ([dict get $b status] eq {valid}) &&\
-                ([my Compatible [dict get $a yaxis] [dict get $b yaxis]])} {
+                    ([my Compatible [dict get $a yaxis] [dict get $b yaxis]])} {
             set dy [expr {[dict get $b y] - [dict get $a y]}]
             dict set data dy $dy
             dict set data absdy [expr {abs($dy)}]
@@ -811,7 +813,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
     method snapshot {{preview {}}} {
         # Sample each cursor once and compute every directed pair from the same readings.
         #  preview - Optional transient reading for the cursor being dragged.
-        set measurements {}
+        set measurements [dict create]
         foreach id [my ids] {
             if {$id eq [dict getdef $preview id {}]} {
                 dict set measurements $id $preview
@@ -819,7 +821,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 dict set measurements $id [my values $id]
             }
         }
-        set pairs {}
+        set pairs [dict create]
         dict for {id pair} $Pairs {
             dict set pairs $id [my Compare $pair $measurements]
         }
@@ -863,7 +865,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 my Current $key
                 my Current $value
                 if {$key eq $value} {
-                    error {A pair requires two different cursors}
+                    return -code error {A pair requires two different cursors}
                 }
                 dict for {id record} $Pairs {
                     if {([dict get $record from] eq $key) && ([dict get $record to] eq $value)} {
@@ -877,7 +879,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             }
         }
         if {![dict exists $Pairs $key]} {
-            error "Unknown cursor pair '$key'"
+            return -code error "Unknown cursor pair '$key'"
         }
         set pair [dict get $Pairs $key]
         switch -- $operation {
@@ -892,7 +894,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             }
             rename {
                 if {[string trim $value] eq {}} {
-                    error {Pair name cannot be blank}
+                    return -code error {Pair name cannot be blank}
                 }
                 dict set Pairs $key name $value
             }
@@ -901,7 +903,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 set b [dict get $pair to]
                 dict for {id existing} $Pairs {
                     if {([dict get $existing from] eq $b) && ([dict get $existing to] eq $a)} {
-                        error "Reverse pair already exists as '$id'"
+                        return -code error "Reverse pair already exists as '$id'"
                     }
                 }
                 dict set Pairs $key from $b
@@ -916,7 +918,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 return
             }
             default {
-                error "Unknown pair operation '$operation'"
+                return -code error "Unknown pair operation '$operation'"
             }
         }
         $Window measurementsChanged
@@ -925,15 +927,13 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
 }
 
 ### Cursor measurement table
-
 oo::class create ::spicetracesurfer::gui::CursorTable {
     classmethod _ruffClassHook {} {
         # Describe the measurement view and its two host callbacks.
         return {preamble {
-            A read-only measurement sheet with independent splitlayout pages. Each Cartesian
-            PlotWindow owns its measurements. The provider returns a dictionary of windows
-            and titles. The optional action prefix receives public cursor subcommands.
-            Call reconcile after plot changes and changed on measurement notifications.
+            A read-only measurement sheet with independent splitlayout pages. Each Cartesian PlotWindow owns its
+            measurements. The provider returns a dictionary of windows and titles. The optional action prefix receives
+            public cursor subcommands. Call reconcile after plot changes and changed on measurement notifications.
         }}
     }
     self method unknown {w args} {
@@ -946,8 +946,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         }
         next $w {*}$args
     }
-    variable Digits FollowDrag
-    variable Path Provider Host Layout Pages Trees Preview Pending SyncNeeded
+    variable Digits FollowDrag Path Provider Host Layout Pages Trees Preview Pending SyncNeeded
     constructor {path provider {host {}}} {
         # Create a tab strip without independent add, close or rename controls.
         #  path - New frame.
@@ -965,7 +964,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set Pending {}
         set SyncNeeded true
         set Layout [::splitlayout::splitlayout $path.tabs -tabmanagement independent -taboverflow scroll\
-                -tabaddbutton false -tabclosebutton none -tabrename false]
+                            -tabaddbutton false -tabclosebutton none -tabrename false]
         ttk::label $path.empty -text {Add a Cartesian plot to display measurements.} -anchor center
         pack $path.empty -fill both -expand true
         rename ::$path ::$path.fr
@@ -1071,8 +1070,8 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             set leaf [$Layout addleaf $page]
         }
         set f [$Layout frame $leaf]
-        set tree [ttk::treeview $f.sheet -selectmode browse -height 6 -titlecolumns 1\
-                -xscrollcommand [list $f.x set] -yscrollcommand [list $f.y set]]
+        set tree [ttk::treeview $f.sheet -selectmode browse -height 6 -titlecolumns 1 -xscrollcommand [list $f.x set]\
+                          -yscrollcommand [list $f.y set]]
         dict set Trees $page $tree
         $tree heading #0 -text Measurement -anchor w
         $tree column #0 -width 160 -minwidth 90 -stretch false
@@ -1096,7 +1095,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 return $page
             }
         }
-        error "Unknown Cartesian plot '$title'"
+        return -code error "Unknown Cartesian plot '$title'"
     }
     method Window {page} {
         # Find the plot owning a sheet.
@@ -1106,7 +1105,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 return $window
             }
         }
-        error {No Cartesian plot selected}
+        return -code error {No Cartesian plot selected}
     }
     method Sheet {page {live false}} {
         # Build the full-precision matrix shared by display, clipboard and commands.
@@ -1123,13 +1122,14 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set columns {}
         set cells {}
         set rows {x X y Y}
-        set differences {dx {Delta X} dy {Delta Y} absdx {|Delta X|} absdy {|Delta Y|} reciprocal {1/|Delta X|} slope Slope
-                         xratio {X ratio} yratio {Y ratio} gain {Gain (dB)}}
+        set differences {dx {Delta X} dy {Delta Y} absdx {|Delta X|} absdy {|Delta Y|} reciprocal {1/|Delta X|}\
+                                 slope Slope xratio {X ratio} yratio {Y ratio} gain {Gain (dB)}}
         if {[dict size $pairs]} {
             set rows [dict merge $rows $differences]
         }
-        set rows [dict merge $rows {waveform Waveform axis {X axis} yaxis {Y axis} track Track index Sample
-                fraction Fraction mode Sampling status Status visible Visible locked Locked}]
+        set rows [dict merge $rows {waveform Waveform axis {X axis} yaxis {Y axis} track Track index Sample\
+                                            fraction Fraction mode Sampling status Status visible Visible\
+                                            locked Locked}]
         dict for {id item} $cursors {
             dict set columns $id [dict get $item name]
         }
@@ -1187,7 +1187,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set data [my Sheet $page true]
         set ids [dict keys [dict get $data columns]]
         if {[$tree cget -columns] ne $ids} {
-            set widths {}
+            set widths [dict create]
             foreach id [$tree cget -columns] {
                 dict set widths $id [$tree column $id -width]
             }
@@ -1210,7 +1210,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             }
         }
         foreach key [dict keys $rows] {
-            set values {}
+            set values [list]
             foreach id $ids {
                 set value [dict getdef $data cells $id $key {}]
                 if {$value eq {}} {
@@ -1381,7 +1381,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 return [$tree ${key}view]
             }
             default {
-                error "Unknown measurement table operation '$operation'"
+                return -code error "Unknown measurement table operation '$operation'"
             }
         }
     }
@@ -1397,7 +1397,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 return [dict getdef $Trees [$Layout selecttab] {}]
             }
             default {
-                error "Unknown cursor table subwidget '$name'"
+                return -code error "Unknown cursor table subwidget '$name'"
             }
         }
     }

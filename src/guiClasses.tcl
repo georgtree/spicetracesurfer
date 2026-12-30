@@ -27,8 +27,8 @@ namespace eval ::spicetracesurfer::gui {
         ### GUI source layout
 
         Load `guiClasses.tcl` to register the GUI without starting Tk. It contains shared helpers and
-        sources each megawidget from its own file, named after the class with a lowercase first letter.
-        For example, [DataPanel] lives in `dataPanel.tcl` and [PlotWindow] in `plotWindow.tcl`.
+        sources the widget files. [DataPanel] lives in `dataPanel.tcl`. [PlotsPanel] and [PlotWindow]
+        share `plots.tcl`. The measurement classes and [CursorTable] share `cursors.tcl`.
         The [Session] controller lives in `session.tcl`. [PlotPreferences] is a shared mixin defined
         here in `guiClasses.tcl` before either plot widget is loaded.
         All application ensembles, including `editor`, are registered in `guiCommands.tcl`.
@@ -2841,7 +2841,7 @@ namespace eval ::spicetracesurfer::gui {
         | `cursorDashes` | `auto` | Automatic pattern is solid when locked and dashed otherwise. |
         | `cursorPointSize` | 10 | Font size of waveform dots in points, from 1 to 48. |
         | `cursorLineWidth` | 1 | Guide width in pixels, from 1 to 10. |
-        | `cursorGrabRadius` | 5 | Maximum horizontal distance to start dragging, from 0 to 30 pixels. |
+        | `cursorGrabRadius` | 5 | Grab radius for the vertical guide, from 0 to 30 pixels. |
         | `cursorDigits` | 9 | Significant digits for built-in table values, from 1 to 17. |
         | `cursorFollowDrag` | true | Select the dragged cursor's plot in the visible table. |
 
@@ -2916,7 +2916,7 @@ namespace eval ::spicetracesurfer::gui {
         | --- | --- | --- |
         | Ctrl+Shift+click a waveform | Add a cursor attached to that waveform | `cursor add $p -x $x -waveform $w` |
         | Ctrl+Shift+click empty plot space | Add a free cursor on the primary X axis | `cursor add $p -x $x` |
-        | Drag a guide with button 1 | Preview the reading and commit at release | `cursor move $p $a $x` |
+        | Drag a guide or its label with button 1 | Preview the reading and commit at release | `cursor move $p $a $x` |
         | Escape during a drag | Restore the original reading | No command recorded |
         | Right-click a different waveform, choose Cursors, the cursor name and Attach to | Follow the new waveform and its X axis | `cursor attach $p $a $w` |
         | Cursors, Add on all waveforms | Read the primary X group at the pointer | `cursor add $p -x $x -all` |
@@ -2927,11 +2927,14 @@ namespace eval ::spicetracesurfer::gui {
         | Cursor submenu, Snap to samples or Interpolate | Change the sampling mode | `cursor configure $p $a -mode nearest` or `linear` |
         | Cursor submenu, Remove | Delete the cursor and dependent pairs | `cursor remove $p $a` |
 
-        Dragging a guide temporarily clears the mouse crosshairs and current or closest
+        Dragging a guide or label temporarily clears the mouse crosshairs and current or closest
         annotation. The next ordinary pointer motion resumes the configured mode after
         release or Escape. This leaves plot settings and recordings unchanged.
 
-        By default, drag within five pixels of the guide. At an overlap the newest visible guide wins.
+        Start a drag anywhere inside a visible cursor label on any track. The guide keeps
+        its horizontal offset from the pointer, even when grabbed near the end of a long name.
+        Hiding the label removes its hit area. You can still drag within five pixels of the
+        vertical guide by default. When guides overlap, the newest visible guide wins.
         Use the Cursors submenu to hide one temporarily. Locked guides are solid and carry
         an L in brackets. Unlocked guides are dashed. Shift+drag still pans and Ctrl+drag
         retains waveform handling. Axes, legends and track separators keep their own gestures.
@@ -4459,6 +4462,5 @@ source [file join [file dirname [info script]] activityLog.tcl]
 source [file join [file dirname [info script]] session.tcl]
 source [file join [file dirname [info script]] propertyEditor.tcl]
 source [file join [file dirname [info script]] dataPanel.tcl]
-source [file join [file dirname [info script]] plotsPanel.tcl]
 source [file join [file dirname [info script]] cursors.tcl]
-source [file join [file dirname [info script]] plotWindow.tcl]
+source [file join [file dirname [info script]] plots.tcl]

@@ -84,7 +84,7 @@ oo::class create ::spicetracesurfer::gui::ActivityHistory {
         }
         set level [dict getdef $options level debug]
         set category [dict getdef $options category all]
-        set selected {}
+        set selected [list]
         dict for {id entry} $Entries {
             if {($category ne {all}) && ([dict get $entry category] ne $category)} {
                 continue
@@ -131,7 +131,8 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
         set Filter [dict create level debug category all]
         set bar [ttk::frame $path.controls]
         foreach {key var values} [list level Level [::logger::levels] category Category\
-                                         {all session source trace plot editor evaluation export preferences record user}] {
+                                         {all session source trace plot editor evaluation export preferences\
+                                                  record user}] {
             ttk::combobox $bar.$key -width 11 -state readonly -values $values -textvariable [my varname $var]
             bind $bar.$key <<ComboboxSelected>> [namespace code {my ApplyFilter}]
             pack $bar.$key -side left -padx 2
@@ -184,8 +185,8 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
         #  prefs - Committed session preferences.
         set Follow [dict get $prefs logAutoScroll]
         set dark [expr {[dict get $prefs theme] eq {dark}}]
-        foreach {level light night} {debug #555555 #aaaaaa notice #135699 #8cc8ff warn #915200 #ffd479
-                                     error #ae1414 #ff9393 critical #950036 #ff87be} {
+        foreach {level light night} {debug #555555 #aaaaaa notice #135699 #8cc8ff warn #915200 #ffd479 error #ae1414\
+                                             #ff9393 critical #950036 #ff87be} {
             $Tree tag configure $level -foreground [expr {$dark ? $night : $light}]
         }
         $Path.details configure -background [ttk::style lookup Treeview -fieldbackground {} white]\
@@ -266,7 +267,7 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
             }
             $Tree delete $id
         }
-        set added {}
+        set added [list]
         foreach entry [lreverse $entries] {
             set id [dict get $entry id]
             if {$id <= $Last} {
@@ -311,7 +312,7 @@ oo::class create ::spicetracesurfer::gui::ActivityLog {
     method format {{ids {}}} {
         # Format visible history for copying or saving.
         #  ids - Optional selected entry identifiers.
-        set rows {}
+        set rows [list]
         foreach entry [$History entries $Filter] {
             if {([llength $ids] > 0) && ([dict get $entry id] ni $ids)} {
                 continue

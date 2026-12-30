@@ -142,7 +142,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         set f [ttk::frame $Window.form -padding 12]
         pack $f -fill both -expand true
         if {[dict exists $spec label]} {
-            ttk::label $f.label -text [dict get $spec label]
+/            ttk::label $f.label -text [dict get $spec label]
             grid $f.label -row 0 -columnspan 3 -pady {0 4}
             if {$type eq {entry}} {
                 grid configure $f.label -sticky w
@@ -334,15 +334,15 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         set s $ScriptForm
         set draft [dict merge $ScriptDefaults $draft]
         if {[lsort [dict keys $draft]] ne {arguments context enabled mode name script target}} {
-            error {Expected name, target, context, enabled and script}
+            return -code error {Expected name, target, context, enabled and script}
         }
         foreach field {context target mode} {
             if {[dict get $draft $field] ni [$s.$field cget -values]} {
-                error "Unknown script $field"
+                return -code error "Unknown script $field"
             }
         }
         if {![string is boolean -strict [dict get $draft enabled]]} {
-            error {Expected a boolean enabled flag}
+            return -code error {Expected a boolean enabled flag}
         }
         set ScriptEnabled [expr {!![dict get $draft enabled]}]
         $s.name delete 0 end
@@ -365,7 +365,8 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         if {[info exists ScriptForm]} {
             set s $ScriptForm
             return [dict create name [$s.name get] target [$s.target get] context [$s.context get]\
-                    mode [$s.mode get] arguments [$s.arguments get] enabled $ScriptEnabled script [$s.body get 1.0 end-1c]]
+                            mode [$s.mode get] arguments [$s.arguments get] enabled $ScriptEnabled\
+                            script [$s.body get 1.0 end-1c]]
         }
         if {[info exists Confirmation]} {
             return $Confirmation
@@ -430,7 +431,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         if {![info exists RowIds]} {
             return -code error {The active dialog is not a selection form}
         }
-        set choices {}
+        set choices [dict create]
         dict for {row id} $RowIds {
             dict set choices $id [$Input set $row label]
         }
@@ -480,7 +481,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
     method ChoiceLabels {values} {
         # Map each combobox value to its own display label.
         #  values - All or filtered values.
-        set labels {}
+        set labels [dict create]
         foreach value $values {
             dict set labels $value $value
         }
