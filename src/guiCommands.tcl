@@ -540,6 +540,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         propertylist      PropertyList      query
         propertyinfo      PropertyInfo      query
         editproperty      EditProperty      interface
+        pickcolor         PickColor         interface
         propertydraft     PropertyDraft     interface
         propertyfilter    PropertyFilter    interface
         propertychoices   PropertyChoices   query
@@ -839,11 +840,23 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         # Synopsis: field
         # Returns: A dictionary with label, value, editable, choices and editing. An active
         # editor also supplies draft. Choices are accepted command values in dropdown order.
+        # For a colour field, colors maps supported special values to picker captions.
         set opts [Parse {session propertyinfo} {Inspect a property row} {
             {field -help {Property key}}
         } $args]
         Call $session PropertyAddress
         return [Call [Widget $session properties] FieldInfo [dict get $opts field]]
+    }
+    proc PickColor {session args} {
+        # Open a colour picker for the pinned cursor or waveform.
+        #  field - color, outline or fill where supported.
+        #
+        # Use `dialog draft` to set a Tk colour, then `dialog accept` or `dialog cancel`.
+        set opts [Parse {session pickcolor} {Open the property colour picker} {
+            {field -help {Colour property key}}
+        } $args]
+        Call $session PickColor [dict get $opts field]
+        return
     }
     proc EditProperty {session args} {
         # Reveal the pinned sheet and start editing a writable field.
@@ -1082,7 +1095,8 @@ namespace eval ::spicetracesurfer::gui::commands::dialog {
         # Inspect the active application form without changing its grab or focus.
         #
         # Returns: An empty dictionary when idle. Otherwise type, title, label, draft, message, oktext and
-        # canceltext. Script forms include targets. Choice forms expose choices and an optional remember flag. List forms include multiple and
+        # canceltext. Colour forms use type color and a literal draft.
+        # Script forms include targets. Choice forms expose choices and an optional remember flag. List forms include multiple and
         # choices.
         Parse {dialog info} {Inspect the active application dialog} {} $args
         set form [Call $session ActiveDialog]

@@ -14,6 +14,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 All forms require `type` and `title`. Optional keys are `label`, `initial`, `oktext` and
                 `canceltext`. For `entry`, the initial value is literal text.
 
+                For `color`, supply an initial Tk colour and an optional `policies` dictionary mapping
+                special values to button captions. [ColorPicker] edits the draft until acceptance.
+
                 For `script`, supply `targets` and an `initial` dictionary containing `name`, `target`, `context`,
                 `enabled` and `script`. Optional `mode` and `arguments` select a script body or a command
                 prefix with an ordered argument list. The editor preserves newlines and returns the same dictionary
@@ -90,6 +93,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             }
         }
     }
+    variable Picker
     variable Confirmation ScriptForm ScriptEnabled ScriptDefaults ScriptLabel
     variable Window Input ApplyCommand RowIds PreviousFocus PreviousGrab GrabStatus
     variable Representation Enabled LastChoice Choice Remember
@@ -119,8 +123,10 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
             lappend keys values caption remember
         } elseif {$type eq {script}} {
             lappend keys targets
+        } elseif {$type eq {color}} {
+            lappend keys policies
         } elseif {$type ne {entry}} {
-            return -code error {Expected dialog type entry, choice, selection, script or confirmation}
+            return -code error {Expected dialog type entry, choice, selection, script, color or confirmation}
         }
         foreach key [dict keys $spec] {
             if {$key ni $keys} {
@@ -152,6 +158,11 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         } elseif {$type eq {script}} {
             set ScriptLabel [dict getdef $spec label {}]
             my CreateScript $f [dict get $spec targets] $initial
+        } elseif {$type eq {color}} {
+            wm resizable $Window false false
+            set Picker [::spicetracesurfer::gui::ColorPicker new $f.picker $initial [dict getdef $spec policies {}]]
+            grid $f.picker -row 1 -columnspan 3 -sticky ew
+            set Input [$Picker input]
         } elseif {$type eq {entry}} {
             wm resizable $Window false false
             set Input [ttk::entry $f.name -width 40]
@@ -214,10 +225,16 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                     }
                 }
             } else {
-                bind $Input $event +[namespace code {
-                    my accept
-                    break
-                }]
+                set inputs [list $Input]
+                if {[info exists Picker]} {
+                    set inputs [$Picker inputs]
+                }
+                foreach input $inputs {
+                    bind $input $event +[namespace code {
+                        my accept
+                        break
+                    }]
+                }
             }
         }
         bind $Window <Escape> [namespace code {my destroy}]
@@ -229,6 +246,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         if {[info exists Window] && [winfo exists $Window]} {
             bind $Window <Destroy> {}
             destroy $Window
+        }
+        if {[info exists Picker]} {
+            $Picker destroy
         }
         if {[info exists PreviousGrab] && [winfo exists $PreviousGrab] && [winfo ismapped $PreviousGrab]} {
             if {$GrabStatus eq {global}} {
@@ -397,7 +417,7 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
                 dict set result representation [my representation]
             }
         } else {
-            dict set result type entry
+            dict set result type [expr {[info exists Picker] ? {color} : {entry}}]
         }
         return $result
     }
@@ -594,6 +614,8 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         }
         if {[info exists ScriptForm]} {
             my ScriptDraft $value
+        } elseif {[info exists Picker]} {
+            $Picker draft $value
         } elseif {[info exists Choice]} {
             if {$value ni [$Choice cget -values]} {
                 return -code error "Unknown dialog choice '$value'"
@@ -707,6 +729,9 @@ oo::configurable create ::spicetracesurfer::gui::ModalDialog {
         # Run the form callback once and close only after successful validation.
         #  report - Print a GUI error or propagate it to a command caller.
         try {
+            if {[info exists Picker]} {
+                $Picker validate
+            }
             set command [list {*}$ApplyCommand [my value]]
             if {[info exists Representation]} {
                 lappend command [my representation]

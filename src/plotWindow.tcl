@@ -196,6 +196,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         WindowReveal watch [$Graphtoolbar subwidget toolbarFrame]
         set Graph [$Graphtoolbar subwidget graph]
+        $Graph configure -highlightthickness 0
         set WaveformOverrides {}
         set MoveState {}
         set ManualMappings {}

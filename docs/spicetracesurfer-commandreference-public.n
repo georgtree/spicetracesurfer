@@ -619,6 +619,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBsession nameedit\fP
 .br
+\fBsession pickcolor\fP \fIfield\fP
+.br
 \fBsession properties\fP \fIkind target ?member? ?-track track?\fP
 .br
 \fBsession propertyactivate\fP \fIfield\fP
@@ -3507,7 +3509,8 @@ Inspect the active application form without changing its grab or focus\&.
 \fBReturn value\fR
 .PP
 An empty dictionary when idle\&. Otherwise type, title, label, draft, message, oktext and
-canceltext\&. Script forms include targets\&. Choice forms expose choices and an optional remember flag\&. List forms include multiple and
+canceltext\&. Colour forms use type color and a literal draft\&.
+Script forms include targets\&. Choice forms expose choices and an optional remember flag\&. List forms include multiple and
 choices\&.
 .PP
 .RS -4n
@@ -7366,6 +7369,9 @@ Read or replace the active source, calculated trace, script tab, plot tab or plo
 \fInameedit\fP
 Inspect the inline name editor without moving focus\&.
 .TP
+\fIpickcolor\fP
+Open a colour picker for the pinned cursor or waveform\&.
+.TP
 \fIproperties\fP
 Show an object in the fixed Properties page without changing the tree or waveform selection\&.
 .TP
@@ -7756,6 +7762,27 @@ A dictionary with kind, target and draft, or empty when idle\&.
 The target is a source name, calculated trace path, script tab, plot tab or plot title\&.
 .PP
 .RS -4n
+\fBsession pickcolor\fR (::commandReference::public)
+.RE
+.PP
+Open a colour picker for the pinned cursor or waveform\&.
+.RS 4n
+\fBsession pickcolor\fP \fIfield\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Color, outline or fill where supported\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Use dialog draft to set a Tk colour, then dialog accept or dialog cancel\&.
+.PP
+.RS -4n
 \fBsession properties\fR (::commandReference::public)
 .RE
 .PP
@@ -7936,6 +7963,7 @@ Key from session propertylist\&.
 .PP
 A dictionary with label, value, editable, choices and editing\&. An active
 editor also supplies draft\&. Choices are accepted command values in dropdown order\&.
+For a colour field, colors maps supported special values to picker captions\&.
 .PP
 .RS -4n
 \fBsession propertylist\fR (::commandReference::public)

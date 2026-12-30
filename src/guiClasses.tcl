@@ -909,6 +909,42 @@ namespace eval ::spicetracesurfer::gui {
         captures a successful edit once. Opening a page is navigation and does not enter the recording.
         Compatible axis paths are collected only when opening the chooser or inspecting its row.
 
+        #### Choosing colours
+
+        Click the swatch beside a waveform's line colour, symbol outline or symbol fill,
+        or beside a measurement cursor's guide colour. The same [ColorPicker] uses the
+        current application theme on Windows and Linux. Double-click the text to type
+        directly in the table. Hover over a swatch to read a value in a narrow column.
+
+        Choose a hue on the vertical strip. Drag across the large square to adjust saturation
+        and up or down to adjust brightness. You can also click a preset, edit the red,
+        green and blue channels (0 to 255), or type a Tk colour name or hexadecimal value.
+        Compare **Current** and **New** before pressing **OK**. Cancel or Escape discards
+        the draft. Invalid colours leave the form open for correction.
+
+        **Auto** restores automatic waveform styling or follows the graph foreground for a
+        cursor. **Inherit** returns the cursor to its global guide colour. **Hollow** clears
+        the symbol fill and displays a slash in the swatch. These buttons appear only for
+        fields that support them. The `colors` dictionary in `session propertyinfo` maps
+        each available special value to its caption.
+
+        ```tcl
+        set p {Plot 1}
+        session properties waveform $p line1
+        session pickcolor color
+        dialog draft #27ac8c
+        dialog accept
+        session pickcolor fill
+        dialog draft {}
+        dialog accept
+        ```
+
+        Use `session pickcolor outline` for the symbol outline. For a cursor, run
+        `session properties cursor $p cursor1` followed by `session pickcolor color`.
+        The picker uses the normal `waveform configure` or `cursor configure` command
+        on acceptance. Only a successful change enters the recording. Opening the picker,
+        previewing a colour and cancelling it leave the plot unchanged.
+
         #### Driving the property editor
 
         Use these commands to inspect or operate the same sheet as the user. Inspection resolves
@@ -920,6 +956,7 @@ namespace eval ::spicetracesurfer::gui {
         | `session propertytarget`           | Current arguments for `session properties`, including any track |
         | `session propertylist`             | Field keys in display order, including read-only rows           |
         | `session propertyinfo field`       | Row label, committed value, editability, choices and edit state |
+        | `session pickcolor field`          | Open the themed picker for a colour field                        |
         | `session editproperty field`       | Reveal the sheet and open a writable field                      |
         | `session propertyfilter ?pattern?` | Read or set the filter of the active choice editor              |
         | `session propertychoices`          | Matching public keys in their original order                    |
@@ -2291,6 +2328,7 @@ namespace eval ::spicetracesurfer::gui {
 
         For confirmations, `type` is `confirmation` and `notext` names the optional Discard button.
         `dialog info` returns `type`, `title`, `label`, `draft`, `message`, `oktext` and `canceltext`.
+        A colour form reports `type` as `color` and its draft as a literal colour or policy.
         A choice form reports a single value, `choices`, `filter`, `visible` and, when enabled,
         `remember`. Use `dialog select` or `dialog draft` for its value. Toggle and bulk operations
         apply only to list forms. A selection form also reports `multiple`, `choices`, `filter` and `visible`. Forms
@@ -4412,6 +4450,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotPreferences {
 # Widget definitions and the session controller.
 source [file join [file dirname [info script]] filteredList.tcl]
 source [file join [file dirname [info script]] filterCombobox.tcl]
+source [file join [file dirname [info script]] colorPicker.tcl]
 source [file join [file dirname [info script]] modalDialog.tcl]
 source [file join [file dirname [info script]] preferencesWindow.tcl]
 source [file join [file dirname [info script]] toolbar.tcl]

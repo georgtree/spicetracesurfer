@@ -69,6 +69,36 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBACTIVITYLOGOBJ Values\fP \fIentry\fP
 .br
+\fBColorPicker create OBJNAME\fP \fIframe initial policies\fP
+.br
+\fBColorPicker new\fP \fIframe initial policies\fP
+.br
+\fBCOLORPICKEROBJ destroy\fP
+.br
+\fBCOLORPICKEROBJ Channels\fP \fIh s v\fP
+.br
+\fBCOLORPICKEROBJ draft\fP \fIvalue\fP
+.br
+\fBCOLORPICKEROBJ FromRGB\fP \fI?args?\fP
+.br
+\fBCOLORPICKEROBJ FromText\fP \fI?args?\fP
+.br
+\fBCOLORPICKEROBJ Gradient\fP
+.br
+\fBCOLORPICKEROBJ Hex\fP \fIchannels\fP
+.br
+\fBCOLORPICKEROBJ input\fP
+.br
+\fBCOLORPICKEROBJ inputs\fP
+.br
+\fBCOLORPICKEROBJ Preview\fP \fIchip value\fP
+.br
+\fBCOLORPICKEROBJ Select\fP \fIcontrol x y\fP
+.br
+\fBCOLORPICKEROBJ Sync\fP \fIchannels\fP
+.br
+\fBCOLORPICKEROBJ validate\fP
+.br
 \fBColorsBlender create OBJNAME\fP
 .br
 \fBColorsBlender new\fP
@@ -905,9 +935,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPREFERENCESWINDOWOBJ WindowDestroyed\fP \fIw\fP
 .br
-\fBPropertyEditor create OBJNAME\fP \fIw\fP
+\fBPropertyEditor create OBJNAME\fP \fIw ?pickCommand?\fP
 .br
-\fBPropertyEditor new\fP \fIw\fP
+\fBPropertyEditor new\fP \fIw ?pickCommand?\fP
 .br
 \fBPROPERTYEDITOROBJ destroy\fP
 .br
@@ -922,6 +952,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPROPERTYEDITOROBJ CheckWritable\fP \fIkey\fP
 .br
 \fBPROPERTYEDITOROBJ Choices\fP \fIeditor\fP
+.br
+\fBPROPERTYEDITOROBJ colorOptions\fP \fIkey\fP
 .br
 \fBPROPERTYEDITOROBJ commit\fP \fI?selected?\fP
 .br
@@ -965,9 +997,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPROPERTYEDITOROBJ SheetView\fP \fIaxis request\fP
 .br
+\fBPROPERTYEDITOROBJ StyleSwatch\fP \fIkey\fP
+.br
 \fBPROPERTYEDITOROBJ Submit\fP \fIselected callback\fP
 .br
 \fBPROPERTYEDITOROBJ SubmitDraft\fP \fIopts callback\fP
+.br
+\fBPROPERTYEDITOROBJ Swatch\fP \fIkey\fP
 .br
 \fBPROPERTYEDITOROBJ value\fP \fIkey\fP
 .br
@@ -1104,6 +1140,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ AddGraphSubmenu\fP \fImenu label records traces action\fP
 .br
 \fBSESSIONOBJ AddWithX\fP \fIwindow track traces targets selected ?operation?\fP
+.br
+\fBSESSIONOBJ ApplyColor\fP \fItarget field value\fP
 .br
 \fBSESSIONOBJ ApplyCursorScript\fP \fIwindow kind id draft\fP
 .br
@@ -1278,6 +1316,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBSESSIONOBJ OpenPreferencesWindow\fP
 .br
 \fBSESSIONOBJ OpenRawChoice\fP \fIpath dialect remember\fP
+.br
+\fBSESSIONOBJ PickColor\fP \fIfield\fP
 .br
 \fBSESSIONOBJ PlotAction\fP \fIwindow method ?args?\fP
 .br
@@ -2541,6 +2581,44 @@ writes into a model object\&. Both callbacks send public operations through Exec
 captures a successful edit once\&. Opening a page is navigation and does not enter the recording\&.
 Compatible axis paths are collected only when opening the chooser or inspecting its row\&.
 .PP
+\fBChoosing colours\fR
+.PP
+Click the swatch beside a waveform's line colour, symbol outline or symbol fill,
+or beside a measurement cursor's guide colour\&. The same \fIColorPicker\fP uses the
+current application theme on Windows and Linux\&. Double-click the text to type
+directly in the table\&. Hover over a swatch to read a value in a narrow column\&.
+.PP
+Choose a hue on the vertical strip\&. Drag across the large square to adjust saturation
+and up or down to adjust brightness\&. You can also click a preset, edit the red,
+green and blue channels (0 to 255), or type a Tk colour name or hexadecimal value\&.
+Compare \fBCurrent\fP and \fBNew\fP before pressing \fBOK\fP\&. Cancel or Escape discards
+the draft\&. Invalid colours leave the form open for correction\&.
+.PP
+\fBAuto\fP restores automatic waveform styling or follows the graph foreground for a
+cursor\&. \fBInherit\fP returns the cursor to its global guide colour\&. \fBHollow\fP clears
+the symbol fill and displays a slash in the swatch\&. These buttons appear only for
+fields that support them\&. The colors dictionary in session propertyinfo maps
+each available special value to its caption\&.
+.PP
+.RS 4n
+.nf
+set p {Plot 1}
+session properties waveform $p line1
+session pickcolor color
+dialog draft #27ac8c
+dialog accept
+session pickcolor fill
+dialog draft {}
+dialog accept
+.fi
+.RE
+.PP
+Use session pickcolor outline for the symbol outline\&. For a cursor, run
+session properties cursor $p cursor1 followed by session pickcolor color\&.
+The picker uses the normal waveform configure or cursor configure command
+on acceptance\&. Only a successful change enters the recording\&. Opening the picker,
+previewing a colour and cancelling it leave the plot unchanged\&.
+.PP
 \fBDriving the property editor\fR
 .PP
 Use these commands to inspect or operate the same sheet as the user\&. Inspection resolves
@@ -2555,6 +2633,7 @@ live target, both the address and the field list are empty\&.
 │ session propertytarget           │ Current arguments for session properties, including any track   │
 │ session propertylist             │ Field keys in display order, including read-only rows           │
 │ session propertyinfo field       │ Row label, committed value, editability, choices and edit state │
+│ session pickcolor field          │ Open the themed picker for a colour field                       │
 │ session editproperty field       │ Reveal the sheet and open a writable field                      │
 │ session propertyfilter ?pattern? │ Read or set the filter of the active choice editor              │
 │ session propertychoices          │ Matching public keys in their original order                    │
@@ -4072,6 +4151,7 @@ Native file choosers, TkCon windows and Graphtoolbar export dialogs have their o
 .PP
 For confirmations, type is confirmation and notext names the optional Discard button\&.
 dialog info returns type, title, label, draft, message, oktext and canceltext\&.
+A colour form reports type as color and its draft as a literal colour or policy\&.
 A choice form reports a single value, choices, filter, visible and, when enabled,
 remember\&. Use dialog select or dialog draft for its value\&. Toggle and bulk operations
 apply only to list forms\&. A selection form also reports multiple, choices, filter and visible\&. Forms
@@ -6171,6 +6251,286 @@ Format the four display fields in local time\&.
 .TP
 entry
 Activity dictionary\&.
+.RE
+.PP
+.RS -4n
+\fBColorPicker\fR (::spicetracesurfer::gui)
+.RE
+.PP
+A themed colour editor hosted by ModalDialog\&. The colour plane, RGB controls and
+literal Tk colour entry share one draft\&. The caller supplies the non-colour policies
+supported by the target field and remains responsible for committing the draft\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+Channels
+Convert HSV to byte values, preserving red at both hue endpoints\&.
+.TP
+draft
+Replace the colour text and update all controls for valid values\&.
+.TP
+FromRGB
+Convert completed RGB edits and mark incomplete input as invalid\&.
+.TP
+FromText
+Synchronise the HSV indicators without replacing literal Tk colour names\&.
+.TP
+Gradient
+Composite saturation and brightness ramps over the pure hue in native Tk\&.
+.TP
+Hex
+Format three 8-bit colour components\&.
+.TP
+input
+Return the initial focus target for the dialog\&.
+.TP
+inputs
+Return the entries that submit the colour on Return\&.
+.TP
+Preview
+Draw a colour or a labelled special value\&.
+.TP
+Select
+Clamp a pointer press or drag to the colour plane or hue strip\&.
+.TP
+Sync
+Move the indicators and update the RGB values without recursive edits\&.
+.TP
+validate
+Reject partial channel edits and unsupported colour names on submission\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Create the controls and the two reusable transparency gradients\&.
+.RS 4n
+\fBColorPicker create OBJNAME\fP \fIframe initial policies\fP
+.br
+\fBColorPicker new\fP \fIframe initial policies\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+frame
+Child path in the dialog\&.
+.TP
+initial
+Current property value\&.
+.TP
+policies
+Dictionary of special values and their button captions\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Release Tk photos even when the parent window is destroyed externally\&.
+.RS 4n
+\fBCOLORPICKEROBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBChannels\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Convert HSV to byte values, preserving red at both hue endpoints\&.
+.RS 4n
+\fBCOLORPICKEROBJ Channels\fP \fIh s v\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+h
+Hue in sectors from zero to six\&.
+.TP
+s
+Saturation from zero to one\&.
+.TP
+v
+Brightness from zero to one\&.
+.RE
+.PP
+.RS -4n
+\fBdraft\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Replace the colour text and update all controls for valid values\&.
+.RS 4n
+\fBCOLORPICKEROBJ draft\fP \fIvalue\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Tk colour or supported policy\&.
+.RE
+.PP
+.RS -4n
+\fBFromRGB\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Convert completed RGB edits and mark incomplete input as invalid\&.
+.RS 4n
+\fBCOLORPICKEROBJ FromRGB\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Variable trace arguments\&.
+.RE
+.PP
+.RS -4n
+\fBFromText\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Synchronise the HSV indicators without replacing literal Tk colour names\&.
+.RS 4n
+\fBCOLORPICKEROBJ FromText\fP \fI?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+args
+Variable trace arguments\&.
+.RE
+.PP
+.RS -4n
+\fBGradient\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Composite saturation and brightness ramps over the pure hue in native Tk\&.
+.RS 4n
+\fBCOLORPICKEROBJ Gradient\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBHex\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Format three 8-bit colour components\&.
+.RS 4n
+\fBCOLORPICKEROBJ Hex\fP \fIchannels\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+channels
+Red, green and blue\&.
+.RE
+.PP
+.RS -4n
+\fBinput\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Return the initial focus target for the dialog\&.
+.RS 4n
+\fBCOLORPICKEROBJ input\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBinputs\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Return the entries that submit the colour on Return\&.
+.RS 4n
+\fBCOLORPICKEROBJ inputs\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBPreview\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Draw a colour or a labelled special value\&.
+.RS 4n
+\fBCOLORPICKEROBJ Preview\fP \fIchip value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+chip
+Preview canvas\&.
+.TP
+value
+Draft or original value\&.
+.RE
+.PP
+.RS -4n
+\fBSelect\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Clamp a pointer press or drag to the colour plane or hue strip\&.
+.RS 4n
+\fBCOLORPICKEROBJ Select\fP \fIcontrol x y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+control
+Plane or hue\&.
+.TP
+x
+Horizontal pointer pixel\&.
+.TP
+y
+Vertical pointer pixel\&.
+.RE
+.PP
+.RS -4n
+\fBSync\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Move the indicators and update the RGB values without recursive edits\&.
+.RS 4n
+\fBCOLORPICKEROBJ Sync\fP \fIchannels\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+channels
+RGB byte list\&.
+.RE
+.PP
+.RS -4n
+\fBvalidate\fR (::spicetracesurfer::gui::ColorPicker)
+.RE
+.PP
+Reject partial channel edits and unsupported colour names on submission\&.
+.RS 4n
+\fBCOLORPICKEROBJ validate\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -9485,6 +9845,9 @@ calling the prefix\&. Closing destroys the dialog\&.
 .PP
 All forms require type and title\&. Optional keys are label, initial, oktext and
 canceltext\&. For entry, the initial value is literal text\&.
+.PP
+For color, supply an initial Tk colour and an optional policies dictionary mapping
+special values to button captions\&. \fIColorPicker\fP edits the draft until acceptance\&.
 .PP
 For script, supply targets and an initial dictionary containing name, target, context,
 enabled and script\&. Optional mode and arguments select a script body or a command
@@ -15246,6 +15609,9 @@ Reject read-only fields without discarding an existing draft\&.
 Choices
 Resolve the choices for a single field only when requested\&.
 .TP
+colorOptions
+Return supported special values for an editable colour field\&.
+.TP
 commit
 Submit changed values only\&. Keep the field open when validation fails\&.
 .TP
@@ -15309,11 +15675,17 @@ Read or set a TkTable pixel width and keep the canvas scroll region in sync\&.
 SheetView
 Return viewport fractions after an optional movement\&.
 .TP
+StyleSwatch
+Refresh the displayed chip and literal value after a theme or font change\&.
+.TP
 Submit
 Compare against the stored or displayed value and close only after acceptance\&.
 .TP
 SubmitDraft
 Apply optional console input through the same path as a deferred commit\&.
+.TP
+Swatch
+Let TkTable scroll the clickable sample and its text as one value cell\&.
 .TP
 value
 Read a committed value\&.
@@ -15325,9 +15697,9 @@ Read a committed value\&.
 .PP
 Build a two-column property sheet independent of the inspected objects\&.
 .RS 4n
-\fBPropertyEditor create OBJNAME\fP \fIw\fP
+\fBPropertyEditor create OBJNAME\fP \fIw ?pickCommand?\fP
 .br
-\fBPropertyEditor new\fP \fIw\fP
+\fBPropertyEditor new\fP \fIw ?pickCommand?\fP
 .br
 .RE
 .PP
@@ -15336,6 +15708,9 @@ Build a two-column property sheet independent of the inspected objects\&.
 .TP
 w
 Frame pathname\&.
+.TP
+pickCommand
+Optional prefix receiving a colour property key when its swatch is clicked\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -15436,6 +15811,23 @@ Field editor specification\&.
 .RE
 .PP
 .RS -4n
+\fBcolorOptions\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Return supported special values for an editable colour field\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ colorOptions\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Property identifier\&.
+.RE
+.PP
+.RS -4n
 \fBcommit\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
@@ -15469,7 +15861,7 @@ title
 Description of the current target\&.
 .TP
 rows
-Ordered dictionary of keys to lists containing caption, value and optional editor\&. Omit the editor for read-only rows\&. Use text or a list starting with choice followed by values\&. For dynamic choices supply dynamic, a command prefix returning a list and optionally the stored setting when it differs from the displayed value\&. For mapped choices supply mapped, a prefix returning a value-to-label dictionary, the effective value and the stored value\&. The callback receives the underlying value even for duplicate labels\&.
+Ordered dictionary of keys to lists containing caption, value and optional editor\&. A fourth item on a text row supplies a colour policy dictionary and enables the swatch\&. Omit the editor for read-only rows\&. Use text or a list starting with choice followed by values\&. For dynamic choices supply dynamic, a command prefix returning a list and optionally the stored setting when it differs from the displayed value\&. For mapped choices supply mapped, a prefix returning a value-to-label dictionary, the effective value and the stored value\&. The callback receives the underlying value even for duplicate labels\&.
 .TP
 command
 Command prefix receiving the key and proposed value\&. Return false to reject\&.
@@ -15780,6 +16172,23 @@ Validated Tk scrolling arguments\&.
 .RE
 .PP
 .RS -4n
+\fBStyleSwatch\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Refresh the displayed chip and literal value after a theme or font change\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ StyleSwatch\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Colour field on the current sheet\&.
+.RE
+.PP
+.RS -4n
 \fBSubmit\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
@@ -15817,6 +16226,23 @@ Parsed arguments with an optional value\&.
 .TP
 callback
 Session submission prefix that propagates validation errors\&.
+.RE
+.PP
+.RS -4n
+\fBSwatch\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Let TkTable scroll the clickable sample and its text as one value cell\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ Swatch\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Property identifier\&.
 .RE
 .PP
 .RS -4n
@@ -17066,6 +17492,9 @@ Append one destination group with a nested choice only for multiple tracks\&.
 AddWithX
 Resolve live names at acceptance and submit one recordable insertion\&.
 .TP
+ApplyColor
+Reject a stale dialog before using the ordinary validated property edit\&.
+.TP
 ApplyCursorScript
 Translate dialog acceptance into a single recordable public command\&.
 .TP
@@ -17326,6 +17755,9 @@ Return the currently open editor or empty without constructing or raising it\&.
 .TP
 OpenRawChoice
 Submit the selected reader first\&. A failed open leaves the preference unchanged\&.
+.TP
+PickColor
+Open a themed picker for a colour field on the currently pinned object\&.
 .TP
 PlotAction
 Translate a plot gesture before the widget changes state\&.
@@ -17782,6 +18214,29 @@ List containing one candidate path\&.
 .TP
 operation
 Optional complex X projection\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBApplyColor\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Reject a stale dialog before using the ordinary validated property edit\&.
+.RS 4n
+\fBSESSIONOBJ ApplyColor\fP \fItarget field value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+target
+Pinned identity at opening\&.
+.TP
+field
+Inspector key\&.
+.TP
+value
+Colour or special policy\&.
 .RE
 .PP
 .RS -4n
@@ -19397,6 +19852,23 @@ Selected RAW dialect\&.
 .TP
 remember
 Save the selection for later opens in this session\&.
+.RE
+.PP
+.RS -4n
+\fBPickColor\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Open a themed picker for a colour field on the currently pinned object\&.
+.RS 4n
+\fBSESSIONOBJ PickColor\fP \fIfield\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+field
+Inspector key\&.
 .RE
 .PP
 .RS -4n

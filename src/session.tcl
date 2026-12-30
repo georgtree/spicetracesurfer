@@ -422,7 +422,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 mode        {label {Sampling mode} preference cursorMode}
                 visible     {editor boolean}
                 locked      {editor boolean}
-                color       {preference cursorColor}
+                color       {preference cursorColor colors {auto Auto inherit Inherit}}
                 linewidth   {preference cursorLineWidth}
                 dashes      {preference cursorDashes}
                 showlabel   {preference cursorShowLabels}
@@ -443,12 +443,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 angleunits      {label {Angle units} preference @AngleUnits policy angleunitpolicy}
                 cdataformat     {label {Complex input} preference smithDataFormat policy cdataformatpolicy}
                 z0              {label {Reference impedance (Ω)} preference smithZ0 policy z0policy}
-                color           {label {Line colour} editor text}
+                color           {label {Line colour} editor text colors {auto Auto}}
                 linewidth       {label {Line width} editor text}
                 dashes          {editor text}
                 pixels          {label {Symbol size} editor text}
-                outline         {label {Symbol outline} editor text}
-                fill            {label {Symbol fill} editor text}
+                outline         {label {Symbol outline} editor text colors {auto Auto}}
+                fill            {label {Symbol fill} editor text colors {auto Auto {} Hollow}}
                 symbol          {editor {choice auto none circle square triangle diamond plus cross arrow splus scross}}
             }
         }
@@ -1045,7 +1045,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set WidgetsPaths(dataPanel) [DataPanel $view.dataPanel -actioncommand [namespace code {my GuiAction data}]\
                                              {*}$options]
         bind $WidgetsPaths(dataPanel) <<ValidationFailed>> [namespace code {my Log warn source %d}]
-        set WidgetsPaths(properties) [PropertyEditor $view.properties]
+        set WidgetsPaths(properties) [PropertyEditor $view.properties [namespace code {my GuiAction session pickcolor}]]
         foreach {key label} {dataPanel Data properties Properties} {
             set page [::frame $book.$key -background $bg -borderwidth 0 -highlightthickness 0]
             foreach event {<Map> <Configure>} {
@@ -1776,6 +1776,36 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return [linsert $path 0 [lindex $PropertyTarget 0]]
     }
+    method PickColor {field} {
+        # Open a themed picker for a colour field on the currently pinned object.
+        #  field - Inspector key.
+        my PropertyAddress
+        set editor $WidgetsPaths(properties)
+        set policies [$editor colorOptions $field]
+        if {[my ActiveDialog] ne {}} {
+            error {An application dialog is already open}
+        }
+        my InspectorPage properties
+        $editor cancel
+        set info [::spicetracesurfer::gui::commands::Call $editor FieldInfo $field]
+        set spec [dict create type color title [dict get $info label] initial [dict get $info value] policies $policies]
+        set callback [namespace code [list my ApplyColor $PropertyTarget $field]]
+        set form [ModalDialog $editor.color -spec $spec -applycommand $callback]
+        bind $form <<ValidationFailed>> [namespace code {my Log warn preferences %d}]
+        $form show
+    }
+    method ApplyColor {target field value} {
+        # Reject a stale dialog before using the ordinary validated property edit.
+        #  target - Pinned identity at opening.
+        #  field - Inspector key.
+        #  value - Colour or special policy.
+        if {(![llength [my PropertyAddress]]) || ($target ne $PropertyTarget)} {
+            error {The inspected object has changed}
+        }
+        if {$value ne [$WidgetsPaths(properties) value $field]} {
+            my ApplyProperty false $field $value
+        }
+    }
     method EditProperty {field} {
         # Validate the field before revealing the sheet or replacing a draft.
         #  field - Property key on the current sheet.
@@ -2022,6 +2052,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
             dict set rows $key [list $label $value $editor]
+            if {[dict exists $field colors]} {
+                dict lappend rows $key [dict get $field colors]
+            }
         }
         return $rows
     }

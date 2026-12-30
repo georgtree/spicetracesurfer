@@ -4306,6 +4306,122 @@ test inlineDraft-1.5 {static and dynamic lists change only the active combobox u
     lappend result [dict get [::app::session propertyinfo mapy] value] [::app::record stop]
 } -cleanup ::app::cleanup -result [list on 1 on 1 Power {} Power {{waveform axis {Plot 1} -y Power -waveforms line1}}]
 
+test propertyColor-1.1 {picker validates drafts and records only accepted waveform edits} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    ::app::session properties waveform $p $line
+    update
+} -body {
+    ::app::record start
+    set result [list [catch {::app::session pickcolor linewidth}]]
+    foreach {key value} {color #245680 outline orange fill {}} {
+        ::app::session pickcolor $key
+        update
+        lappend result [dict get [::app::dialog info] type]
+        ::app::dialog draft badColour
+        lappend result [catch {::app::dialog accept}]
+        ::app::dialog draft $value
+        ::app::dialog accept
+        update
+        lappend result [dict get [::app::waveform info $p $line] $key]
+    }
+    ::app::session pickcolor fill
+    ::app::dialog draft red
+    ::app::dialog cancel
+    lappend result [::app::propertyValue fill] [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
+} -cleanup ::app::cleanup -result {1 color 1 #245680 color 1 orange color 1 {} {} {{waveform configure} {waveform configure} {waveform configure}}}
+
+test propertyColor-1.2 {swatch, hue, plane and RGB controls share a draft and restore cursor inheritance} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 1 -color blue]
+    ::app::session properties cursor $p $a
+    set table [::app::widget properties].table
+    set row [expr {1 + [lsearch -exact [::app::session propertylist] color]}]
+    set chip $table.chip$row.sample
+    $table see $row,1
+    update
+} -body {
+    set result [list [$chip cget -background]]
+    event generate $chip <Button-1>
+    update
+    set f [grab current .app].form.picker
+    event generate $f.hue <Button-1> -x 2 -y 0
+    event generate $f.plane <Button-1> -x [winfo width $f.plane] -y 0
+    lappend result [::app::dialog draft] [$f.side.rgbRed get]
+    $f.side.rgbGreen set 128
+    lappend result [::app::dialog draft] [::app::cursor configure $p $a -color]
+    ::app::dialog accept
+    update
+    lappend result [$chip cget -background]
+    ::app::session pickcolor color
+    ::app::dialog draft inherit
+    ::app::dialog accept
+    update
+    lappend result [dict get [::app::cursor info $p $a] overrides]
+    ::app::session editproperty color
+    ::app::session commitproperty purple
+    update
+    lappend result [$chip cget -background]
+} -cleanup ::app::cleanup -result {blue #ff0000 255 #ff8000 blue #ff8000 {} purple}
+
+test propertyColor-1.3 {stale targets, unchanged drafts and cancellation leave inheritance and recordings alone} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 1]
+    set b [::app::cursor add $p -x 2]
+    ::app::session properties cursor $p $a
+    update
+} -body {
+    ::app::record start
+    ::app::session pickcolor color
+    ::app::dialog accept
+    ::app::session pickcolor color
+    ::app::dialog draft orange
+    ::app::session properties cursor $p $b
+    set result [list [catch {::app::dialog accept}] [dict get [::app::dialog info] draft]]
+    ::app::dialog cancel
+    lappend result [dict get [::app::cursor info $p $a] overrides] [dict get [::app::cursor info $p $b] overrides] \
+            [::app::record stop] [grab current .app]
+} -cleanup ::app::cleanup -result {1 orange {} {} {} {}}
+
+test propertyColor-1.4 {hollow fill, automatic colours, gradients and cleanup under both themes} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    ::app::waveform configure $p $line -fill {}
+    ::app::session properties waveform $p $line
+    update
+} -body {
+    set result {}
+    foreach theme {light dark} {
+        ::app::prefs set -theme $theme
+        update
+        ::app::session pickcolor fill
+        update
+        set form [grab current .app]
+        set f $form.form.picker
+        set img [$f.plane itemcget 1 -image]
+        lappend result [::app::dialog draft] [$img get 0 0] [$img get 0 [expr {[image height $img] - 1}]]
+        ::app::dialog draft blue
+        lappend result [$img get [expr {[image width $img] - 1}] 0]
+        ::app::dialog cancel
+        update
+        lappend result [expr {$img ni [image names]}]
+    }
+    ::app::session pickcolor fill
+    ::app::dialog draft auto
+    ::app::dialog accept
+    lappend result [expr {{fill} ni [dict get [::app::waveform info $p $line] overrides]}]
+} -cleanup ::app::cleanup -result {{} {255 255 255} {0 0 0} {0 0 255} 1 {} {255 255 255} {0 0 0} {0 0 255} 1 1}
+
 test propertySpec-1.1 {shared choices follow the plot type and preserve Inspector captions} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -4505,7 +4621,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session pickcolor} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair} {cursor row} {cursor callback}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 

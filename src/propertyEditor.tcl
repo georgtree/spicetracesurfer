@@ -12,7 +12,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
     }
     variable Frame Table Cells Rows Apply Reset Key Index Viewport NaturalWidth Initial ChoiceKeys ExplicitChoice
-    variable ColumnDrag ManualWidths
+    variable ColumnDrag ManualWidths PickCommand
     self method unknown {w args} {
         # Construct an editor at a widget path.
         #  w - Frame pathname or class method.
@@ -23,9 +23,11 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
         next $w {*}$args
     }
-    constructor {w} {
+    constructor {w {pickCommand {}}} {
         # Build a two-column property sheet independent of the inspected objects.
         #  w - Frame pathname.
+        #  pickCommand - Optional prefix receiving a colour property key when its swatch is clicked.
+        set PickCommand $pickCommand
         package require Tktable 2.12
         set Frame [ttk::frame $w -style InspectorProperties.TFrame -padding {1 0 0 0}]
         set Key {}
@@ -135,15 +137,25 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             $Table tag configure $tag -background $accent -foreground $selected -relief flat
         }
         $Viewport configure -background $bg
+        dict for {key row} $Index {
+            if {[winfo exists $Table.chip$row]} {
+                my StyleSwatch $key
+            }
+        }
         my MeasureTable
     }
     method MeasureTable {} {
         # Size each column for its widest literal value, including padding and the heading.
         set label [font measure TkHeadingFont Property]
         set value [font measure TkHeadingFont Value]
-        foreach row [dict values $Index] {
+        dict for {key row} $Index {
             set label [expr {max($label, [font measure TkDefaultFont $Cells($row,0)])}]
-            set value [expr {max($value, [font measure TkDefaultFont $Cells($row,1)])}]
+            set width [font measure TkDefaultFont $Cells($row,1)]
+            if {[llength [dict get $Rows $key]] == 4} {
+                set caption [dict getdef [my colorOptions $key] $Cells($row,1) $Cells($row,1)]
+                set width [expr {[font measure TkDefaultFont $caption] + [font metrics TkDefaultFont -linespace] + 10}]
+            }
+            set value [expr {max($value, $width)}]
         }
         incr label 12
         incr value 16
@@ -221,10 +233,61 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             return [uplevel #0 [list {*}$Reset]]
         }
     }
+    method StyleSwatch {key} {
+        # Refresh the displayed chip and literal value after a theme or font change.
+        #  key - Colour field on the current sheet.
+        set row [dict get $Index $key]
+        set f $Table.chip$row
+        set bg [$Table cget -background]
+        set fg [$Table cget -foreground]
+        set size [font metrics TkDefaultFont -linespace]
+        $f configure -background $bg
+        $f.value configure -background $bg -foreground $fg -text $Cells($row,1)
+        $f.sample configure -width $size -height $size -highlightbackground $fg
+        $f.sample delete all
+        set color $Cells($row,1)
+        if {[catch {winfo rgb $f $color}]} {
+            $f.sample configure -background $bg
+            $f.sample create line 0 $size $size 0 -fill $fg
+            $f.value configure -text [dict getdef [my colorOptions $key] $color $color]
+        } else {
+            $f.sample configure -background $color
+        }
+    }
+    method Swatch {key} {
+        # Let TkTable scroll the clickable sample and its text as one value cell.
+        #  key - Property identifier.
+        if {($PickCommand eq {}) || ([llength [dict get $Rows $key]] != 4)} {
+            return
+        }
+        set row [dict get $Index $key]
+        set f [frame $Table.chip$row -borderwidth 0]
+        pack [canvas $f.sample -cursor hand2 -highlightthickness 1 -takefocus 1] -side left -padx 4
+        pack [label $f.value -font TkDefaultFont -anchor w -padx 0 -borderwidth 0] -side left -fill both -expand true
+        my StyleSwatch $key
+        if {![catch {package require tooltip}]} {
+            ::tooltip::tooltip $f.sample "Choose colour ([$f.value cget -text])"
+        }
+        foreach event {<Button-1> <Return> <space>} {
+            bind $f.sample $event [list {*}$PickCommand $key]
+        }
+        bind $f.value <Double-Button-1> [namespace code [list my edit $key]]
+        $Table window configure $row,1 -window $f -sticky nsew -padx 0 -pady 0
+    }
+    method colorOptions {key} {
+        # Return supported special values for an editable colour field.
+        #  key - Property identifier.
+        set row [my Field $key]
+        if {[llength $row] != 4} {
+            error "Property '$key' is not a colour"
+        }
+        return [lindex $row 3]
+    }
     method display {title rows command {force true} {reset {}}} {
         # Replace the sheet. Each key identifies one row independently of its caption.
         #  title - Description of the current target.
         #  rows - Ordered dictionary of keys to lists containing caption, value and optional editor.
+        #    A fourth item on a text row supplies a colour policy dictionary and enables the swatch.
         #    Omit the editor for read-only rows. Use text or a list starting with choice followed by values.
         #    For dynamic choices supply dynamic, a command prefix returning a list and optionally
         #    the stored setting when it differs from the displayed value. For mapped choices supply
@@ -252,6 +315,9 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         $Table selection clear all
         $Table activate {}
         foreach n [dict values $Index] {
+            if {[winfo exists $Table.chip$n]} {
+                $Table window delete $n,1
+            }
             unset -nocomplain Cells($n,0) Cells($n,1)
         }
         set Index [dict create]
@@ -266,6 +332,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             }
             set Cells($n,0) $label
             set Cells($n,1) $value
+            my Swatch $key
         }
         my MeasureTable
         $Viewport xview moveto 0
@@ -392,6 +459,9 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
         set result [dict create label $label value $value editable [expr {$editor ne {}}] choices $choices\
                             editing $editing]
+        if {[llength [my Field $key]] == 4} {
+            dict set result colors [my colorOptions $key]
+        }
         if {$editing} {
             dict set result draft $draft
         }
@@ -423,6 +493,9 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
             return
         }
         set cell [dict get $Index $key],1
+        if {[winfo exists $Table.chip[dict get $Index $key]]} {
+            $Table window delete $cell
+        }
         $Table activate $cell
         $Table see $cell
         if {$NaturalWidth > [winfo width $Viewport]} {
@@ -572,11 +645,13 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
     method cancel {} {
         # Removing the embedded window also destroys the temporary ttk editor.
         if {$Key ne {}} {
+            set previous $Key
             set cell [dict get $Index $Key],1
             set ChoiceKeys {}
             set Key {}
             if {[winfo exists $Table]} {
                 $Table window delete $cell
+                my Swatch $previous
             }
         }
     }
