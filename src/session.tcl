@@ -292,7 +292,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 cursorAutoPair {label {Pair the first two cursors automatically} type boolean default true}
                 cursorShowLabels {label {Show cursor labels} type boolean default true actions {StyleCursors}}
                 cursorShowPoints {label {Mark waveform intersections} type boolean default true actions {StyleCursors}}
-                cursorColor {label {Guide colour} type string default auto actions {StyleCursors}
+                cursorLabelPosition {label {Cartesian label} type enum default top values {top bottom} actions {StyleCursors}}
+                cursorChartLabelPosition {label {Polar and Smith labels} type enum default topright
+                                          values {topleft topright bottomleft bottomright} actions {StyleCursors}}
+                cursorColorMode {label {Guide colour mode} type enum default fixed values {fixed sequence} actions {StyleCursors}}
+                cursorColor {label {Fixed guide colour} type string default auto actions {StyleCursors} colors {auto Auto}
                              validate {[::spicetracesurfer::gui::CursorManager validColor $arg]}
                              errormsg {Expected a Tk colour or auto}}
                 cursorDashes {label {Guide pattern} type enum default auto values {auto solid dashed dotted dashdot}
@@ -300,7 +304,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 cursorPointSize {label {Point font size (pt)} type integer default 10 min 1 max 48 actions {StyleCursors}}
                 cursorLineWidth {label {Guide width (pixels)} type integer default 1 min 1 max 10 actions {StyleCursors}}
                 cursorGrabRadius {label {Drag radius (pixels)} type integer default 5 min 0 max 30 actions {StyleCursors}}
-                cursorDigits {label {Significant digits in the table} type integer default 9 min 1 max 17 actions {StyleCursorTable}}
+                cursorFormat {label {Table number format} type string default %.*g actions {StyleCursorTable}
+                              examples {%.*g %.3f %.6f %.3e %.6g engineering eng:%.3f}
+                              validate {[::spicetracesurfer::gui::CursorTable validFormat $arg]}
+                              errormsg {Use one floating-point format such as %.3f, %.3e, %.*g or eng:%.3f}}
+                cursorDigits {label {Precision for .* formats} type integer default 9 min 1 max 17 actions {StyleCursorTable}}
                 cursorFollowDrag {label {Select the plot's sheet while dragging} type boolean default true actions {StyleCursorTable}}
             }
             activity {Activity log} {
@@ -423,6 +431,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 mode        {label {Sampling mode} preference cursorMode}
                 visible     {editor boolean}
                 locked      {editor boolean}
+                labelposition {preference cursorLabelPosition}
+                colormode   {preference cursorColorMode}
                 color       {preference cursorColor colors {auto Auto inherit Inherit}}
                 linewidth   {preference cursorLineWidth}
                 dashes      {preference cursorDashes}
@@ -1895,6 +1905,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set wave [dict get $values waveform]
         if {[$object configure -type] ne {graph}} {
             dict unset fields axis
+            dict set fields labelposition preference cursorChartLabelPosition
             dict set fields position label {Sample + fraction}
             set reading [[$object cursors] values [dict get $values id]]
             dict set values param [dict getdef $values location param [dict getdef $reading param {}]]
@@ -1923,7 +1934,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[dict get $values locked]} {
             dict unset fields position editor
         }
-        dict for {key preference} [CursorManager styleMap] {
+        dict for {key preference} [CursorManager styleMap [$object configure -type]] {
             dict set fields $key inherited [expr {![dict exists $values overrides $key]}]
         }
         dict set values overrides [dict keys [dict get $values overrides]]
@@ -4611,7 +4622,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method StyleCursorTable {} {
         # Refresh the measurement view without changing stored or exported readings.
-        $WidgetsPaths(cursorTable) displayOptions [dict get $Preferences cursorDigits] [dict get $Preferences cursorFollowDrag]
+        $WidgetsPaths(cursorTable) displayOptions [dict get $Preferences cursorDigits] \
+                [dict get $Preferences cursorFollowDrag] [dict get $Preferences cursorFormat]
     }
     method MeasurementPlots {} {
         # Return plot windows keyed by stable widget path, including hidden and floating plots.

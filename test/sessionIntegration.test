@@ -4621,7 +4621,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session pickcolor} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session pickcolor} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs pickcolor} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair} {cursor row} {cursor callback}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
@@ -11479,6 +11479,173 @@ test cursorProperties-1.7 {drag preview uses the same local dash pattern, dot si
     ::app::cursor configure $p $a -locked true -dashes auto
     lappend result [::app::cursor configure $p $a -dashes]
 } -cleanup ::app::cleanup -result {1 {5 3 1 3} orange 17 solid}
+
+test cursorOptions-1.1 {Tcl and engineering formats change display only} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 0.0000123456]
+    set b [::app::cursor add $p -x -999999.9]
+    set c [::app::cursor add $p -x 0]
+    set row [::app::cursor row add $p Raw {return 1.2345678}]
+    ::app::panel show {Cursor measurements}
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+} -body {
+    set result {}
+    foreach pattern {%.6f %.2e eng:%.2f engineering} {
+        ::app::prefs set -cursorDigits 2 -cursorFormat $pattern
+        update
+        lappend result [$tree set x $a]
+    }
+    lappend result [$tree set x $b] [$tree set x $c] [$tree set $row $a] \
+            [expr {[::app::cursor table cell $p $a x] == 0.0000123456}]
+    foreach bad {%s %g%g %1000000f eng:%.2e %n} {
+        lappend result [catch {::app::prefs set -cursorFormat $bad}]
+    }
+    lappend result [::app::prefs get -key cursorFormat]
+} -cleanup ::app::cleanup -result {0.000012 1.23e-05 12.35e-06 12.35e-06 -1.00e+06 0.00e+00 1.2345678 1 1 1 1 1 1 engineering}
+
+test cursorOptions-1.2 {sequence colours follow stable IDs, local modes and resets} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [[::app::plotWindow] subwidget graph]
+    ::app::prefs set -cursorColor orange -cursorColorMode sequence -cursorLabelPosition bottom
+    for {set i 1} {$i <= 6} {incr i} {
+        ::app::cursor add $p -x $i
+    }
+    update
+} -body {
+    set colors [lmap id [::app::cursor list $p] {::app::cursor configure $p $id -color}]
+    set result [list [llength [lsort -unique $colors]] [$g marker cget stsMeasure_cursor1_tag0 -anchor]]
+    ::app::cursor remove $p cursor1
+    ::app::session properties cursor $p cursor2
+    foreach {key value} {colormode fixed labelposition top} {
+        ::app::session editproperty $key
+        ::app::session commitproperty $value
+        update
+    }
+    lappend result [$g marker cget stsMeasure_cursor2_line0 -outline] [$g marker cget stsMeasure_cursor2_tag0 -anchor]
+    ::app::cursor reset $p cursor2
+    update
+    lappend result [expr {[$g marker cget stsMeasure_cursor2_line0 -outline] eq [lindex $colors 1]}] \
+            [catch {::app::cursor configure $p cursor2 -labelposition bottomleft}] \
+            [catch {::app::cursor configure $p cursor2 -colormode unknown}]
+    ::app::prefs set -cursorColorMode fixed
+    ::app::cursor configure $p cursor2 -colormode sequence
+    lappend result [expr {[::app::cursor configure $p cursor2 -color] eq [lindex $colors 1]}]
+    ::app::cursor configure $p cursor2 -colormode inherit
+    lappend result [::app::cursor configure $p cursor2 -color]
+} -cleanup ::app::cleanup -result {6 s orange n 1 1 1 1 orange}
+
+test cursorOptions-1.3 {global colour picker accepts to draft, restores modal grab and honours cancel} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::prefs show
+    ::app::prefs page cursors
+    set w [grab current .app]
+    set page $w.container.notebook.cursors
+} -body {
+    set result [list [catch {::app::prefs pickcolor -cursorDigits}]]
+    ::app::prefs pickcolor -cursorColor
+    ::app::dialog draft #34abcd
+    ::app::dialog accept
+    update
+    lappend result [expr {[grab current .app] eq $w}] [::app::prefs get -key cursorColor] \
+            [::app::prefs draft -cursorColor] [$page.cursorColorSwatch cget -background]
+    $page.cursorColorPick invoke
+    ::app::dialog draft red
+    ::app::dialog cancel
+    lappend result [::app::prefs draft -cursorColor]
+    ::app::prefs accept
+    lappend result [::app::prefs get -key cursorColor]
+} -cleanup ::app::cleanup -result {1 1 auto #34abcd #34abcd #34abcd #34abcd}
+
+test cursorOptions-1.4 {summon all spreads unlocked cursors, including hidden guides, and records once} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set w [::app::plotWindow]
+    set g [$w subwidget graph]
+    set menu [[$w subwidget contextMenu] entrycget Cursors -menu]
+    set a [::app::cursor add $p -x 1000 -visible false]
+    set b [::app::cursor add $p -x 2000 -locked true]
+    set c [::app::cursor add $p -x 3000]
+    $g axis configure x -min 1 -max 1000 -logscale yes -loose no
+    update
+} -body {
+    ::app::record start
+    ::testPopup $g <ButtonPress-3> -x 100 -y 100
+    $menu invoke {Summon all cursors}
+    set result [list [::app::record stop] [::app::cursor configure $p $a -visible] \
+            [expr {abs([::app::cursor value $p $a x]-10) < 1e-8}] [::app::cursor value $p $b x] \
+            [expr {abs([::app::cursor value $p $c x]-100) < 1e-8}]]
+    set summary [::app::cursor summon $p -all]
+    lappend result [dict get $summary summoned] [dict get $summary skipped]
+} -cleanup ::app::cleanup -result {{{cursor summon {Plot 1} -all}} true 1 2000.0 1 {cursor1 cursor3} {cursor2 locked}}
+
+test cursorOptions-1.5 {polar and Smith labels, formatted complex components and table menu} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,z\n1,0.25 -0.125\n3,0.75 -0.5" labels.csv]
+    ::app::prefs set -cursorChartLabelPosition bottomleft -cursorFormat %.3f
+    ::app::panel show {Cursor measurements}
+} -body {
+    set result {}
+    foreach type {polar smith} {
+        set p [::app::plot add -type $type]
+        set w [::app::waveform add $p {labels.csv z}]
+        set g [[::app::plotWindow $p] subwidget graph]
+        set a [::app::cursor add $p -waveform $w -index 0]
+        ::app::cursor table select $p
+        update
+        set tree [[::app::widget cursorTable] subwidget tree]
+        lappend result [$tree set complex $a] [$g marker cget stsMeasure_cursor1_tag0 -anchor] \
+                [$g marker cget stsMeasure_cursor1_tag1 -anchor]
+        ::app::cursor configure $p $a -labelposition topright
+        update
+        lappend result [$g marker cget stsMeasure_cursor1_tag0 -anchor] [$g marker cget stsMeasure_cursor1_tag1 -anchor]
+        ::app::cursor configure $p $a -labelposition inherit
+        ::app::cursor hide $p $a
+        update
+        ::testPopup $tree <ButtonPress-3> -x 10 -y 10
+        $tree.popup invoke {Summon all cursors}
+        update
+        lappend result [$g marker cget stsMeasure_cursor1_tag1 -anchor]
+    }
+    set result
+} -cleanup ::app::cleanup -result {0.250-i0.125 s w n e w 0.250-i0.125 s w n e w}
+
+test cursorOptions-1.6 {restored appearance and table format follow the theme on existing cursors} \
+        -constraints displayAvailable -setup {
+    set dir [makeDirectory cursorAppearance]
+    ::app::setup false -configdir $dir
+    ::app::prefs set -cursorColorMode sequence -cursorColor red -cursorLabelPosition bottom \
+            -cursorChartLabelPosition topleft -cursorFormat eng:%.1f -theme light
+    ::app::prefs save
+    ::app::cleanup
+    ::app::setup false -configdir $dir
+    set p {Plot 1}
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -x 0.012]
+    set b [::app::cursor add $p -x 2 -colormode fixed]
+    ::app::panel show {Cursor measurements}
+    update
+} -body {
+    set light [::app::cursor configure $p $a -color]
+    set tree [[::app::widget cursorTable] subwidget tree]
+    set result [list [$tree set x $a] [::app::cursor configure $p $a -labelposition] \
+            [::app::prefs get -key cursorChartLabelPosition] [::app::cursor configure $p $b -color]]
+    ::app::prefs set -theme dark
+    update
+    lappend result [expr {[$g marker cget stsMeasure_cursor1_line0 -outline] ne $light}] \
+            [$g marker cget stsMeasure_cursor2_line0 -outline]
+    ::app::prefs set -theme light
+    update
+    lappend result [expr {[$g marker cget stsMeasure_cursor1_line0 -outline] eq $light}]
+} -cleanup {
+    ::app::cleanup
+    removeDirectory $dir
+} -result {12.0e-03 bottom topleft red 1 red 1}
 
 test cursorPrefs-1.1 {creation defaults and explicit overrides survive replay under different preferences} \
         -constraints displayAvailable -setup {

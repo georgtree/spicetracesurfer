@@ -2835,14 +2835,18 @@ namespace eval ::spicetracesurfer::gui {
         | --- | --- | --- |
         | `cursorMode` | `linear` | Interpolate or use `nearest` to snap new cursors to samples. |
         | `cursorAutoPair` | true | Create a directed pair when the cursor count reaches two. |
-        | `cursorShowLabels` | true | Show the name at the top of each guide. |
+        | `cursorShowLabels` | true | Show cursor names at the selected guide ends. |
         | `cursorShowPoints` | true | Mark waveform readings with dots. |
-        | `cursorColor` | `auto` | Guide and tag colour. Automatic colour follows the graph foreground. |
+        | `cursorLabelPosition` | `top` | Cartesian labels at the `top` or `bottom` of each track. |
+        | `cursorChartLabelPosition` | `topright` | Polar and Smith guide ends, one of `topleft`, `topright`, `bottomleft`, `bottomright`. |
+        | `cursorColorMode` | `fixed` | Use the fixed colour or assign a `sequence` by creation order. |
+        | `cursorColor` | `auto` | Fixed guide and tag colour. Automatic colour follows the graph foreground. |
         | `cursorDashes` | `auto` | Automatic pattern is solid when locked and dashed otherwise. |
         | `cursorPointSize` | 10 | Font size of waveform dots in points, from 1 to 48. |
         | `cursorLineWidth` | 1 | Guide width in pixels, from 1 to 10. |
         | `cursorGrabRadius` | 5 | Grab radius for each guide, from 0 to 30 pixels. |
-        | `cursorDigits` | 9 | Significant digits for built-in table values, from 1 to 17. |
+        | `cursorFormat` | `%.*g` | Numeric display format for built-in table measurements. |
+        | `cursorDigits` | 9 | Precision from 1 to 17 for `.*` formats and `engineering`. |
         | `cursorFollowDrag` | true | Select the dragged cursor's plot in the visible table. |
 
         The first two settings apply when adding a cursor with the mouse or a command.
@@ -2850,8 +2854,29 @@ namespace eval ::spicetracesurfer::gui {
         `cursor add` to override them for one addition. Recordings include both effective
         options so replay uses the original sampling and pairing decisions. The other
         settings apply immediately across all plots, respecting local overrides.
-        Table precision leaves script
-        results, command queries and clipboard data unchanged.
+        Table formatting leaves script results, command queries, sample indices and clipboard data unchanged.
+
+        In **Preferences → Cursors**, select a number format or type a single Tcl floating-point
+        conversion. The supported conversions are `f`, `e`, `E`, `g` and `G`. Width and precision can
+        each contain up to two digits. A precision of `.*` uses `cursorDigits`. Fixed precision in the
+        format takes precedence. Complex measurements use the same format for both components.
+
+        | Format | Display of 0.0000123456 |
+        | --- | --- |
+        | `%.7f` | 0.0000123 |
+        | `%.3e` | 1.235e-05 |
+        | `eng:%.3f` | 12.346e-06 |
+
+        Engineering notation uses a multiple of three for the exponent. The application accepts
+        `engineering` as shorthand for `eng:%.*f`. Use `eng:` with a fixed-point conversion to specify
+        decimal places independently. Rounding a mantissa to 1000 advances the exponent by three.
+
+        **Choose…** opens the themed colour picker beside the fixed colour sample. The equivalent
+        command is `prefs pickcolor -cursorColor` while Preferences is open. Use `dialog draft`,
+        `dialog accept` or `dialog cancel` as in the Inspector. Accepting the picker changes only
+        the draft. Apply or OK commits the preferences. The fixed colour is retained while the
+        sequence is selected. Each plot has its own sequence, with separate light and dark palettes.
+        Renaming or deleting a cursor leaves other colours stable. The palette repeats after 256 IDs.
 
         ```tcl
         prefs set -cursorMode nearest -cursorAutoPair false
@@ -2874,7 +2899,9 @@ namespace eval ::spicetracesurfer::gui {
 
         | Local option | Global preference | Accepted values |
         | --- | --- | --- |
-        | `-color` | `cursorColor` | Tk colour or `auto` for the graph foreground |
+        | `-labelposition` | `cursorLabelPosition` or `cursorChartLabelPosition` | The positions for this plot type |
+        | `-colormode` | `cursorColorMode` | `fixed` or `sequence` |
+        | `-color` | `cursorColor` | Tk colour or `auto` for the graph foreground in fixed mode |
         | `-linewidth` | `cursorLineWidth` | 1 to 10 pixels |
         | `-dashes` | `cursorDashes` | `auto`, `solid`, `dashed`, `dotted`, `dashdot` |
         | `-showlabel` | `cursorShowLabels` | Boolean |
@@ -2893,6 +2920,8 @@ namespace eval ::spicetracesurfer::gui {
         set id [cursor add $p -x 1.5e-9 -name Reference -color #e59037]
         session properties cursor $p $id
         cursor configure $p $id -linewidth 3 -dashes dotted -showpoints false
+        cursor configure $p $id -labelposition bottom -colormode fixed -color #e59037
+        cursor configure $p $id -colormode inherit -labelposition inherit
         set width [cursor configure $p $id -linewidth]
         set pinned [dict get [cursor info $p $id] overrides]
         cursor configure $p $id -linewidth inherit
@@ -2901,7 +2930,7 @@ namespace eval ::spicetracesurfer::gui {
 
         `cursor configure` reports effective values. The `overrides` dictionary in
         `cursor info` contains only explicit appearance settings. **Reset to defaults**
-        and `cursor reset` restore inheritance for all six fields. They preserve the
+        and `cursor reset` restore inheritance for all appearance fields. They preserve the
         measurement definition, pairs, rows and callbacks. Recordings replay the edits
         and resets, so inherited fields follow the receiving session's preferences.
 
@@ -2942,6 +2971,15 @@ namespace eval ::spicetracesurfer::gui {
         leave the committed cursor, its sweep branch and pair results unchanged.
 
         #### Visibility and summon
+
+        **Cursors → Summon all cursors** on the plot and **Summon all cursors** in the table's
+        context menu run `cursor summon $p -all`. The action distributes unlocked cursors in
+        creation order across the visible width, including hidden cursors. Log axes use equal
+        logarithmic spacing. Chart cursors seek the nearest visible point on each anchor to their
+        assigned target. Snapping or overlapping traces can put multiple cursors at the same point.
+        Locked cursors and those without a visible reading keep their previous state. The command
+        returns a list of successful IDs under `summoned` and a dictionary of reasons under `skipped`.
+        The whole action records one command.
 
         Right-click the plot and open Cursors. Each cursor has a submenu even if hidden or
         outside the view. Hide and Show preserve position, attachment, locks and pairs.
@@ -3042,7 +3080,7 @@ namespace eval ::spicetracesurfer::gui {
         #### Polar and Smith measurement cursors
 
         On a polar or Smith chart the cross follows an anchor waveform. Its vertical and horizontal
-        guides carry the same label at the top and right edges. The intersection is the plotted
+        guides carry the same label at two edges, initially top and right. The intersection is the plotted
         complex value, which is the reflection coefficient Gamma on a Smith chart. The independent
         mouse crosshairs pause during a drag. This feature requires RBC with `element evaluate`.
 
@@ -3840,6 +3878,8 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         variable colors
         set colors(light) {#0068c8 #d84000 #008850 #9828b8}
         set colors(dark) {#50c8f8 #f8b048 #68e880 #f088e8}
+        set colors(cursor,light) {#ab244e #006f73 #7146bb #996100}
+        set colors(cursor,dark) {#ff8998 #65e4cf #c7a2ff #f3d66b}
     }
     classmethod Linear {value} {
         # Decode one eight-bit sRGB channel.
@@ -3893,32 +3933,40 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         }
         return $points
     }
-    classmethod Color {index background} {
+    classmethod cursorColor {index background} {
+        # Return a stable guide colour without consuming or changing waveform colours.
+        #  index - Zero-based creation number within the plot.
+        #  background - Light or dark palette.
+        return [my Color $index $background cursor]
+    }
+    classmethod Color {index background {palette line}} {
         # Extend the palette lazily by maximising distance from earlier colours.
         #  index - Zero-based style index.
         #  background - Palette background, either `light` or `dark`.
+        #  palette - Independent line or cursor seed and distance cache.
         #
         # Returns: A Tk colour from the repeating 256-entry palette.
         my variable colors points nearest
+        set key [expr {$palette eq {cursor} ? "cursor,$background" : $background}]
         set index [expr {$index % 256}]
-        if {$index < [llength $colors($background)]} {
-            return [lindex $colors($background) $index]
+        if {$index < [llength $colors($key)]} {
+            return [lindex $colors($key) $index]
         }
         # The first extension processes all four seeds. Later calls resume with
         # the last colour selected, which has yet to update the distances.
-        if {![info exists points($background)]} {
-            set points($background) [my Candidates $background]
-            set nearest($background) [lrepeat [expr {[llength $points($background)] / 4}] Inf]
+        if {![info exists points($key)]} {
+            set points($key) [my Candidates $background]
+            set nearest($key) [lrepeat [expr {[llength $points($key)] / 4}] Inf]
             set next 0
         } else {
-            set next [expr {[llength $colors($background)] - 1}]
+            set next [expr {[llength $colors($key)] - 1}]
         }
         for {} {$next < $index} {incr next} {
-            scan [lindex $colors($background) $next] "#%2x%2x%2x" r g b
+            scan [lindex $colors($key) $next] "#%2x%2x%2x" r g b
             lassign [my Lab [my Linear $r] [my Linear $g] [my Linear $b]] u v w
             # Maximise the minimum squared distance. Grid order breaks ties.
             set best -1
-            set nearest($background) [lmap {L A B hex} $points($background) d $nearest($background) {
+            set nearest($key) [lmap {L A B hex} $points($key) d $nearest($key) {
                 set x [expr {$L - $u}]
                 set y [expr {$A - $v}]
                 set z [expr {$B - $w}]
@@ -3929,14 +3977,14 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
                 }
                 set d
             }]
-            if {$next + 1 == [llength $colors($background)]} {
-                lappend colors($background) $chosen
+            if {$next + 1 == [llength $colors($key)]} {
+                lappend colors($key) $chosen
             }
         }
         if {$index == 255} {
-            unset points($background) nearest($background)
+            unset points($key) nearest($key)
         }
-        return [lindex $colors($background) $index]
+        return [lindex $colors($key) $index]
     }
     classmethod Grey {index background} {
         # Alternate intensity extremes and fill the intervening gaps by bisection.

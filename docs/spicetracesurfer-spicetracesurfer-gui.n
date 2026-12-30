@@ -163,6 +163,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ summon\fP \fIid\fP
 .br
+\fBCURSORMANAGEROBJ SummonAt\fP \fIid fraction\fP
+.br
 \fBCURSORMANAGEROBJ Trajectory\fP \fIitem\fP
 .br
 \fBCURSORMANAGEROBJ TrajectoryOptions\fP \fIitem options\fP
@@ -221,7 +223,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORTABLEOBJ CreateSheet\fP \fIpage\fP
 .br
-\fBCURSORTABLEOBJ displayOptions\fP \fIdigits follow\fP
+\fBCURSORTABLEOBJ displayOptions\fP \fIdigits follow ?pattern?\fP
+.br
+\fBCURSORTABLEOBJ Number\fP \fIvalue\fP
 .br
 \fBCURSORTABLEOBJ Page\fP \fItitle\fP
 .br
@@ -441,7 +445,9 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBLINESTYLEOBJ Candidates\fP \fIbackground\fP
 .br
-\fBLINESTYLEOBJ Color\fP \fIindex background\fP
+\fBLINESTYLEOBJ Color\fP \fIindex background ?palette?\fP
+.br
+\fBLINESTYLEOBJ cursorColor\fP \fIindex background\fP
 .br
 \fBLINESTYLEOBJ generate\fP \fI?args?\fP
 .br
@@ -787,6 +793,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ PaintCursors\fP
 .br
+\fBPLOTWINDOWOBJ PaletteBackground\fP
+.br
 \fBPLOTWINDOWOBJ PlaceLegend\fP \fIposition rows\fP
 .br
 \fBPLOTWINDOWOBJ PopulateAxes\fP \fImenu track dimension\fP
@@ -937,6 +945,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPREFERENCESWINDOWOBJ Page\fP \fIname\fP
 .br
+\fBPREFERENCESWINDOWOBJ pickColor\fP \fIkey\fP
+.br
 \fBPREFERENCESWINDOWOBJ PostFileMenu\fP
 .br
 \fBPREFERENCESWINDOWOBJ RefreshChoices\fP
@@ -944,6 +954,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPREFERENCESWINDOWOBJ Section\fP \fIname\fP
 .br
 \fBPREFERENCESWINDOWOBJ show\fP \fIpreferences\fP
+.br
+\fBPREFERENCESWINDOWOBJ Swatch\fP \fIkey ?args?\fP
 .br
 \fBPREFERENCESWINDOWOBJ WindowDestroyed\fP \fIw\fP
 .br
@@ -4719,21 +4731,25 @@ profile\&. The plot still owns the individual cursors, pairs and scripts\&.
 .PP
 .RS 4n
 .nf
-┌──────────────────┬─────────┬──────────────────────────────────────────────────────────────────────┐
-│ Preference       │ Default │ Effect                                                               │
-├──────────────────┼─────────┼──────────────────────────────────────────────────────────────────────┤
-│ cursorMode       │ linear  │ Interpolate or use nearest to snap new cursors to samples\&.           │
-│ cursorAutoPair   │ true    │ Create a directed pair when the cursor count reaches two\&.            │
-│ cursorShowLabels │ true    │ Show the name at the top of each guide\&.                              │
-│ cursorShowPoints │ true    │ Mark waveform readings with dots\&.                                    │
-│ cursorColor      │ auto    │ Guide and tag colour\&. Automatic colour follows the graph foreground\&. │
-│ cursorDashes     │ auto    │ Automatic pattern is solid when locked and dashed otherwise\&.         │
-│ cursorPointSize  │ 10      │ Font size of waveform dots in points, from 1 to 48\&.                  │
-│ cursorLineWidth  │ 1       │ Guide width in pixels, from 1 to 10\&.                                 │
-│ cursorGrabRadius │ 5       │ Grab radius for each guide, from 0 to 30 pixels\&.                     │
-│ cursorDigits     │ 9       │ Significant digits for built-in table values, from 1 to 17\&.          │
-│ cursorFollowDrag │ true    │ Select the dragged cursor's plot in the visible table\&.               │
-└──────────────────┴─────────┴──────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────┬──────────┬────────────────────────────────────────────────────────────────────────────────┐
+│ Preference               │ Default  │ Effect                                                                         │
+├──────────────────────────┼──────────┼────────────────────────────────────────────────────────────────────────────────┤
+│ cursorMode               │ linear   │ Interpolate or use nearest to snap new cursors to samples\&.                     │
+│ cursorAutoPair           │ true     │ Create a directed pair when the cursor count reaches two\&.                      │
+│ cursorShowLabels         │ true     │ Show cursor names at the selected guide ends\&.                                  │
+│ cursorShowPoints         │ true     │ Mark waveform readings with dots\&.                                              │
+│ cursorLabelPosition      │ top      │ Cartesian labels at the top or bottom of each track\&.                           │
+│ cursorChartLabelPosition │ topright │ Polar and Smith guide ends, one of topleft, topright, bottomleft, bottomright\&. │
+│ cursorColorMode          │ fixed    │ Use the fixed colour or assign a sequence by creation order\&.                   │
+│ cursorColor              │ auto     │ Fixed guide and tag colour\&. Automatic colour follows the graph foreground\&.     │
+│ cursorDashes             │ auto     │ Automatic pattern is solid when locked and dashed otherwise\&.                   │
+│ cursorPointSize          │ 10       │ Font size of waveform dots in points, from 1 to 48\&.                            │
+│ cursorLineWidth          │ 1        │ Guide width in pixels, from 1 to 10\&.                                           │
+│ cursorGrabRadius         │ 5        │ Grab radius for each guide, from 0 to 30 pixels\&.                               │
+│ cursorFormat             │ %\&.*g     │ Numeric display format for built-in table measurements\&.                        │
+│ cursorDigits             │ 9        │ Precision from 1 to 17 for \&.* formats and engineering\&.                         │
+│ cursorFollowDrag         │ true     │ Select the dragged cursor's plot in the visible table\&.                         │
+└──────────────────────────┴──────────┴────────────────────────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -4742,8 +4758,35 @@ They leave existing cursors and pairs unchanged\&. Use -mode and -autopair on
 cursor add to override them for one addition\&. Recordings include both effective
 options so replay uses the original sampling and pairing decisions\&. The other
 settings apply immediately across all plots, respecting local overrides\&.
-Table precision leaves script
-results, command queries and clipboard data unchanged\&.
+Table formatting leaves script results, command queries, sample indices and clipboard data unchanged\&.
+.PP
+In \fBPreferences → Cursors\fP, select a number format or type a single Tcl floating-point
+conversion\&. The supported conversions are f, e, E, g and G\&. Width and precision can
+each contain up to two digits\&. A precision of \&.* uses cursorDigits\&. Fixed precision in the
+format takes precedence\&. Complex measurements use the same format for both components\&.
+.PP
+.RS 4n
+.nf
+┌──────────┬─────────────────────────┐
+│ Format   │ Display of 0\&.0000123456 │
+├──────────┼─────────────────────────┤
+│ %\&.7f     │ 0\&.0000123               │
+│ %\&.3e     │ 1\&.235e-05               │
+│ eng:%\&.3f │ 12\&.346e-06              │
+└──────────┴─────────────────────────┘
+.fi
+.RE
+.PP
+Engineering notation uses a multiple of three for the exponent\&. The application accepts
+engineering as shorthand for eng:%\&.*f\&. Use eng: with a fixed-point conversion to specify
+decimal places independently\&. Rounding a mantissa to 1000 advances the exponent by three\&.
+.PP
+\fBChoose…\fP opens the themed colour picker beside the fixed colour sample\&. The equivalent
+command is prefs pickcolor -cursorColor while Preferences is open\&. Use dialog draft,
+dialog accept or dialog cancel as in the Inspector\&. Accepting the picker changes only
+the draft\&. Apply or OK commits the preferences\&. The fixed colour is retained while the
+sequence is selected\&. Each plot has its own sequence, with separate light and dark palettes\&.
+Renaming or deleting a cursor leaves other colours stable\&. The palette repeats after 256 IDs\&.
 .PP
 .RS 4n
 .nf
@@ -4768,16 +4811,20 @@ change the name, visibility, lock and sampling mode\&.
 .PP
 .RS 4n
 .nf
-┌──────────────┬───────────────────┬────────────────────────────────────────────┐
-│ Local option │ Global preference │ Accepted values                            │
-├──────────────┼───────────────────┼────────────────────────────────────────────┤
-│ -color       │ cursorColor       │ Tk colour or auto for the graph foreground │
-│ -linewidth   │ cursorLineWidth   │ 1 to 10 pixels                             │
-│ -dashes      │ cursorDashes      │ auto, solid, dashed, dotted, dashdot       │
-│ -showlabel   │ cursorShowLabels  │ Boolean                                    │
-│ -showpoints  │ cursorShowPoints  │ Boolean                                    │
-│ -pointsize   │ cursorPointSize   │ 1 to 48 points for the dot font            │
-└──────────────┴───────────────────┴────────────────────────────────────────────┘
+┌────────────────┬──────────────────────────────────────────────┬──────────────────────────────────────────────────────┐
+│ Local option   │ Global preference                            │ Accepted values                                      │
+├────────────────┼──────────────────────────────────────────────┼──────────────────────────────────────────────────────┤
+│ -labelposition │ cursorLabelPosition or                       │ The positions for this plot type                     │
+│                │ cursorChartLabelPosition                     │                                                      │
+│ -colormode     │ cursorColorMode                              │ fixed or sequence                                    │
+│ -color         │ cursorColor                                  │ Tk colour or auto for the graph foreground in fixed  │
+│                │                                              │ mode                                                 │
+│ -linewidth     │ cursorLineWidth                              │ 1 to 10 pixels                                       │
+│ -dashes        │ cursorDashes                                 │ auto, solid, dashed, dotted, dashdot                 │
+│ -showlabel     │ cursorShowLabels                             │ Boolean                                              │
+│ -showpoints    │ cursorShowPoints                             │ Boolean                                              │
+│ -pointsize     │ cursorPointSize                              │ 1 to 48 points for the dot font                      │
+└────────────────┴──────────────────────────────────────────────┴──────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -4794,6 +4841,8 @@ set p {Plot 1}
 set id [cursor add $p -x 1\&.5e-9 -name Reference -color #e59037]
 session properties cursor $p $id
 cursor configure $p $id -linewidth 3 -dashes dotted -showpoints false
+cursor configure $p $id -labelposition bottom -colormode fixed -color #e59037
+cursor configure $p $id -colormode inherit -labelposition inherit
 set width [cursor configure $p $id -linewidth]
 set pinned [dict get [cursor info $p $id] overrides]
 cursor configure $p $id -linewidth inherit
@@ -4803,7 +4852,7 @@ cursor reset $p $id
 .PP
 cursor configure reports effective values\&. The overrides dictionary in
 cursor info contains only explicit appearance settings\&. \fBReset to defaults\fP
-and cursor reset restore inheritance for all six fields\&. They preserve the
+and cursor reset restore inheritance for all appearance fields\&. They preserve the
 measurement definition, pairs, rows and callbacks\&. Recordings replay the edits
 and resets, so inherited fields follow the receiving session's preferences\&.
 .PP
@@ -4863,6 +4912,15 @@ Recording stores data coordinates and waveform IDs\&. Intermediate preview posit
 leave the committed cursor, its sweep branch and pair results unchanged\&.
 .PP
 \fBVisibility and summon\fR
+.PP
+\fBCursors → Summon all cursors\fP on the plot and \fBSummon all cursors\fP in the table's
+context menu run cursor summon $p -all\&. The action distributes unlocked cursors in
+creation order across the visible width, including hidden cursors\&. Log axes use equal
+logarithmic spacing\&. Chart cursors seek the nearest visible point on each anchor to their
+assigned target\&. Snapping or overlapping traces can put multiple cursors at the same point\&.
+Locked cursors and those without a visible reading keep their previous state\&. The command
+returns a list of successful IDs under summoned and a dictionary of reasons under skipped\&.
+The whole action records one command\&.
 .PP
 Right-click the plot and open Cursors\&. Each cursor has a submenu even if hidden or
 outside the view\&. Hide and Show preserve position, attachment, locks and pairs\&.
@@ -4975,7 +5033,7 @@ dictionary for results matched by common waveform ID, including individual snapp
 \fBPolar and Smith measurement cursors\fR
 .PP
 On a polar or Smith chart the cross follows an anchor waveform\&. Its vertical and horizontal
-guides carry the same label at the top and right edges\&. The intersection is the plotted
+guides carry the same label at two edges, initially top and right\&. The intersection is the plotted
 complex value, which is the reflection coefficient Gamma on a Smith chart\&. The independent
 mouse crosshairs pause during a drag\&. This feature requires RBC with element evaluate\&.
 .PP
@@ -6750,7 +6808,10 @@ StyleOverrides
 Extract and validate visual changes before committing any cursor edits\&.
 .TP
 summon
-Reveal a guide at the X midpoint or the closest visible trajectory point to the chart centre\&.
+Bring a single cursor to the centre or distribute all movable guides across the view\&.
+.TP
+SummonAt
+Resolve a visible target using the cursor's own axis or attached trajectory\&.
 .TP
 Trajectory
 Sample the anchor and optionally every other element at the same sweep value\&.
@@ -7272,7 +7333,7 @@ Caller variable containing all changes\&.
 \fBsummon\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
-Reveal a guide at the X midpoint or the closest visible trajectory point to the chart centre\&.
+Bring a single cursor to the centre or distribute all movable guides across the view\&.
 .RS 4n
 \fBCURSORMANAGEROBJ summon\fP \fIid\fP
 .br
@@ -7282,7 +7343,27 @@ Reveal a guide at the X midpoint or the closest visible trajectory point to the 
 .RS 4n
 .TP
 id
+Cursor ID or -all\&. A group result separates successful IDs from skipped diagnostics\&.
+.RE
+.PP
+.RS -4n
+\fBSummonAt\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Resolve a visible target using the cursor's own axis or attached trajectory\&.
+.RS 4n
+\fBCURSORMANAGEROBJ SummonAt\fP \fIid fraction\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
 Cursor ID\&.
+.TP
+fraction
+Horizontal fraction of the visible range\&.
 .RE
 .PP
 .RS -4n
@@ -7773,6 +7854,9 @@ Give each plot independent column widths, scroll positions and row selection\&.
 displayOptions
 Apply table-only preferences to the current and future sheets\&.
 .TP
+Number
+Format one numeric component\&. Split its decimal exponent before scaling to handle subnormals\&.
+.TP
 Page
 Resolve literal titles, including glob and Tcl metacharacters\&.
 .TP
@@ -7919,7 +8003,7 @@ New splitlayout page\&.
 .PP
 Apply table-only preferences to the current and future sheets\&.
 .RS 4n
-\fBCURSORTABLEOBJ displayOptions\fP \fIdigits follow\fP
+\fBCURSORTABLEOBJ displayOptions\fP \fIdigits follow ?pattern?\fP
 .br
 .RE
 .PP
@@ -7931,6 +8015,26 @@ Significant digits for built-in numeric readings\&.
 .TP
 follow
 Select the dragged cursor's plot during preview\&.
+.TP
+pattern
+Tcl numeric format, engineering or eng: followed by a fixed-point conversion\&. Optional, default %\&.*g\&.
+.RE
+.PP
+.RS -4n
+\fBNumber\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Format one numeric component\&. Split its decimal exponent before scaling to handle subnormals\&.
+.RS 4n
+\fBCURSORTABLEOBJ Number\fP \fIvalue\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+A built-in numeric reading, never a script result\&.
 .RE
 .PP
 .RS -4n
@@ -9885,6 +9989,9 @@ Filter the RGB sampling grid for background contrast and chroma\&.
 Color
 Extend the palette lazily by maximising distance from earlier colours\&.
 .TP
+cursorColor
+Return a stable guide colour without consuming or changing waveform colours\&.
+.TP
 generate
 Build an RBC line style for a nonnegative integer index\&.
 .TP
@@ -9925,7 +10032,7 @@ Flat groups of three OKLab coordinates and a Tk colour\&.
 .PP
 Extend the palette lazily by maximising distance from earlier colours\&.
 .RS 4n
-\fBLINESTYLEOBJ Color\fP \fIindex background\fP
+\fBLINESTYLEOBJ Color\fP \fIindex background ?palette?\fP
 .br
 .RE
 .PP
@@ -9937,11 +10044,34 @@ Zero-based style index\&.
 .TP
 background
 Palette background, either light or dark\&.
+.TP
+palette
+Independent line or cursor seed and distance cache\&. Optional, default line\&.
 .RE
 .PP
 \fBReturn value\fR
 .PP
 A Tk colour from the repeating 256-entry palette\&.
+.PP
+.RS -4n
+\fBcursorColor\fR (::spicetracesurfer::gui::LineStyle)
+.RE
+.PP
+Return a stable guide colour without consuming or changing waveform colours\&.
+.RS 4n
+\fBLINESTYLEOBJ cursorColor\fP \fIindex background\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Zero-based creation number within the plot\&.
+.TP
+background
+Light or dark palette\&.
+.RE
 .PP
 .RS -4n
 \fBgenerate\fR (::spicetracesurfer::gui::LineStyle)
@@ -12176,6 +12306,9 @@ Send a virtual event on this widget after a successful operation\&.
 PaintCursors
 Draw the final readings after all vector and track edits have settled\&.
 .TP
+PaletteBackground
+Match the cursor and waveform palettes to the active application theme\&.
+.TP
 PlaceLegend
 Position only the global legend\&. Keep the requested rows for later margin changes\&.
 .TP
@@ -14268,6 +14401,16 @@ Draw the final readings after all vector and track edits have settled\&.
 .RE
 .PP
 .RS -4n
+\fBPaletteBackground\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Match the cursor and waveform palettes to the active application theme\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PaletteBackground\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBPlaceLegend\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -15480,6 +15623,9 @@ Populate draft values, using field defaults for missing keys\&.
 Page
 Select a validated page or read the live notebook selection\&.
 .TP
+pickColor
+Edit the draft with the same themed picker as the Inspector\&.
+.TP
 PostFileMenu
 Use the shared themed presenter and let it restore the Preferences grab on dismissal\&.
 .TP
@@ -15491,6 +15637,9 @@ Query or select a top tab on the current page\&.
 .TP
 show
 Raise the window and take a local grab when opening it\&.
+.TP
+Swatch
+Refresh a colour sample on edits, loads, defaults and picker acceptance\&.
 .TP
 WindowDestroyed
 Destroy the object when the toplevel itself receives a destruction event\&.
@@ -15743,6 +15892,23 @@ Page name or empty for a query\&.
 .RE
 .PP
 .RS -4n
+\fBpickColor\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Edit the draft with the same themed picker as the Inspector\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ pickColor\fP \fIkey\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Colour preference name without a leading dash\&.
+.RE
+.PP
+.RS -4n
 \fBPostFileMenu\fR (::spicetracesurfer::gui::PreferencesWindow)
 .RE
 .PP
@@ -15800,6 +15966,26 @@ Dictionary of preference keys and values\&.
 .PP
 Opening a withdrawn window refreshes dynamic choices and reloads the draft\&. Raising an already visible
 window preserves pending edits\&.
+.PP
+.RS -4n
+\fBSwatch\fR (::spicetracesurfer::gui::PreferencesWindow)
+.RE
+.PP
+Refresh a colour sample on edits, loads, defaults and picker acceptance\&.
+.RS 4n
+\fBPREFERENCESWINDOWOBJ Swatch\fP \fIkey ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Draft colour preference\&.
+.TP
+args
+Variable trace arguments\&.
+.RE
 .PP
 .RS -4n
 \fBWindowDestroyed\fR (::spicetracesurfer::gui::PreferencesWindow)

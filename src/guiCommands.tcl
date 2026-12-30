@@ -1284,6 +1284,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         sections      Sections      query
         section       Section       interface
         draft         Draft         interface
+        pickcolor     PickColor     interface
         filter        Filter        interface
         choices       Choices       query
         defaults      Defaults      interface
@@ -1371,6 +1372,12 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -followTrace boolean - Reveal the destination and focus it unless the console has focus.
         #  -plotTooltips boolean - Show plot pane tooltips.
         #  -plotShowStructure boolean - Outline plot split regions.
+        #  -cursorFormat pattern - Numeric table format such as %.*g, %.3f, %.3e, engineering or eng:%.3f.
+        #  -cursorDigits digits - Precision from 1 to 17 for dynamic precision and engineering.
+        #  -cursorLabelPosition side - Cartesian label end, top or bottom.
+        #  -cursorChartLabelPosition ends - Polar and Smith label ends, topleft, topright, bottomleft or bottomright.
+        #  -cursorColorMode mode - Fixed colour (fixed) or a stable per-plot palette (sequence).
+        #  -cursorColor colour - Fixed Tk colour or auto to use the foreground.
         #
         # Supply at least one option and value. Omitted keys retain their values. Plot settings propagate to plots
         # that follow session preferences. The startup geometry options take effect when a window is created.
@@ -1473,6 +1480,15 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         Parse {prefs show} {Open the preferences window} {} $args
         $session showPreferences
         return
+    }
+    proc PickColor {session args} {
+        # Open the themed colour picker in Preferences. Acceptance edits only the draft.
+        #  option - Colour option such as -cursorColor.
+        set opts [Parse {prefs pickcolor} {Choose a draft preference colour} {
+            {option -help {Colour preference switch}}
+        } $args]
+        set key [string trimleft [dict get $opts option] -]
+        [Window $session] pickColor $key
     }
     proc Visible {session args} {
         # Check whether the preferences window is open without creating it.
@@ -6173,7 +6189,9 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
             {-visible= -type boolean -help {Draw measurement markers}}
             {-locked= -type boolean -help {Prevent movement}}
             {-name= -help {Unique display name}}
-            {-color= -help {Guide colour, auto or inherit}}
+            {-labelposition= -help {top or bottom for Cartesian, topleft, topright, bottomleft or bottomright for charts, or inherit}}
+            {-colormode= -help {fixed, sequence or inherit}}
+            {-color= -help {Fixed guide colour, auto or inherit}}
             {-linewidth= -help {Guide width in pixels, 1 to 10 or inherit}}
             {-dashes= -help {auto, solid, dashed, dotted, dashdot or inherit}}
             {-showlabel= -help {Show guide label, boolean or inherit}}
@@ -6197,10 +6215,12 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -visible boolean - Initially draw markers, default true.
         #  -locked boolean - Prevent movement.
         #  -name name - Display name.
-        #  -color colour - Guide and label colour or auto for the graph foreground.
+        #  -labelposition ends - Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.
+        #  -colormode mode - Use fixed or sequence for this cursor.
+        #  -color colour - Fixed guide and label colour or auto for the graph foreground.
         #  -linewidth pixels - Guide width from 1 to 10 pixels.
         #  -dashes pattern - auto, solid, dashed, dotted or dashdot.
-        #  -showlabel boolean - Draw the name above each guide.
+        #  -showlabel boolean - Draw the name at the selected guide ends.
         #  -showpoints boolean - Draw dots at waveform readings.
         #  -pointsize points - Font size of the dots from 1 to 48 points.
         #
@@ -6208,7 +6228,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #
         # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean?
         #           ?-visible boolean? ?-locked boolean? ?-name name?
-        #           ?-color colour? ?-linewidth pixels? ?-dashes pattern?
+        #           ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
         # Synopsis: plot -waveform id -param value ?-hint index? ?-all? ?options ...?
         # Synopsis: plot -waveform id -index index ?-fraction value? ?-all? ?options ...?
@@ -6274,10 +6294,12 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -name name - Unique display name.
         #  -visible boolean - Show the cursor.
         #  -locked boolean - Prevent movement.
-        #  -color colour - Guide and label colour or auto for the graph foreground.
+        #  -labelposition ends - Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.
+        #  -colormode mode - Use fixed or sequence for this cursor.
+        #  -color colour - Fixed guide and label colour or auto for the graph foreground.
         #  -linewidth pixels - Guide width from 1 to 10 pixels.
         #  -dashes pattern - auto, solid, dashed, dotted or dashdot.
-        #  -showlabel boolean - Draw the name above each guide.
+        #  -showlabel boolean - Draw the name at the selected guide ends.
         #  -showpoints boolean - Draw dots at waveform readings.
         #  -pointsize points - Font size of the dots from 1 to 48 points.
         #
@@ -6285,7 +6307,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #
         # Synopsis: plot id ?option?
         # Synopsis: plot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean?
-        #           ?-color colour? ?-linewidth pixels? ?-dashes pattern?
+        #           ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
         # Returns: Effective settings or the requested option value.
         set query [ConfigurationQuery {cursor configure} $args]
@@ -6363,10 +6385,14 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         return [[Manager $session $opts] configure [dict get $opts id] {visible true}]
     }
     proc Summon {session args} {
-        # Reveal an unlocked cursor near the viewport centre.
+        # Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view.
         #  plot - Plot title.
-        #  id - Cursor ID.
-        set opts [Parse {cursor summon} {Reveal an unlocked cursor near the viewport centre} [Address] $args]
+        #  id - Cursor ID or -all for every unlocked cursor, including hidden cursors.
+        # Returns: One reading, or a dictionary with summoned IDs and skipped reasons.
+        set opts [Parse {cursor summon} {Reveal a cursor or distribute all unlocked cursors} {
+            {plot -help {Plot title}}
+            {id -help {Cursor ID or -all}}
+        } $args]
         return [[Manager $session $opts] summon [dict get $opts id]]
     }
     proc Step {session args} {

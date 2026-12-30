@@ -986,7 +986,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }]
         bind $tag <Unmap> [namespace code {my CancelMove}]
         bindtags $Graph [linsert [bindtags $Graph] 0 traceDropTarget $tag]
-        set CursorStyle {color auto linewidth 1 dashes auto showlabel true showpoints true pointsize 10}
+        set CursorStyle {color auto colormode fixed linewidth 1 dashes auto showlabel true showpoints true pointsize 10}
+        dict set CursorStyle labelposition [expr {$type eq {graph} ? {top} : {topright}}]
         set CursorGrabRadius 5
         set CursorTimer {}
         set CursorDirty {}
@@ -1022,7 +1023,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  preferences - Validated application preferences.
         set style [dict create]
         set CursorGrabRadius [dict get $preferences cursorGrabRadius]
-        dict for {key preference} [::spicetracesurfer::gui::CursorManager styleMap] {
+        dict for {key preference} [::spicetracesurfer::gui::CursorManager styleMap [my configure -type]] {
             dict set style $key [dict get $preferences $preference]
         }
         if {$style ne $CursorStyle} {
@@ -1034,7 +1035,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Resolve inherited and automatic settings for committed values and previews.
         #  item - Cursor definition or sampled reading.
         set style [dict merge $CursorStyle [dict get $item overrides]]
-        if {[dict get $style color] eq {auto}} {
+        if {[dict get $style colormode] eq {sequence}} {
+            scan [dict get $item id] cursor%d number
+            dict set style color [LineStyle cursorColor [expr {$number - 1}] [my PaletteBackground]]
+        } elseif {[dict get $style color] eq {auto}} {
             dict set style color [$Graph cget -foreground]
         }
         if {[dict get $style dashes] eq {auto}} {
@@ -1160,13 +1164,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$locked} {
             append label { [L]}
         }
+        set position [dict get $style labelposition]
+        set bottom [string match bottom* $position]
+        set vertical [expr {$bottom ? {-Inf} : {Inf}}]
+        set anchorY [expr {$bottom ? {s} : {n}}]
         if {[my configure -type] ne {graph}} {
             if {[dict get $item status] ne {valid}} {
                 return
             }
             set y [dict get $item y]
+            set left [string match *left $position]
+            set horizontal [expr {$left ? {-Inf} : {Inf}}]
+            set anchorX [expr {$left ? {w} : {e}}]
             foreach n {0 1} coords [list [list $x -Inf $x Inf] [list -Inf $y Inf $y]] \
-                    end [list [list $x Inf] [list Inf $y]] anchor {n e} {
+                    end [list [list $x $vertical] [list $horizontal $y]] anchor [list $anchorY $anchorX] {
                 my CursorMarker line ${prefix}line$n {} {} {} $coords -outline $colour \
                         -linewidth [dict get $style linewidth] -dashes $dashes
                 if {[dict get $style showlabel]} {
@@ -1181,8 +1192,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 my CursorMarker line ${prefix}line$index $track $axis $yaxis [list $x -Inf $x Inf]\
                         -outline $colour -linewidth [dict get $style linewidth] -dashes $dashes
                 if {[dict get $style showlabel]} {
-                    my CursorMarker text ${prefix}tag$index $track $axis $yaxis [list $x Inf]\
-                            -anchor n -text $label -foreground $bg -background $colour -shadow {}
+                    my CursorMarker text ${prefix}tag$index $track $axis $yaxis [list $x $vertical]\
+                            -anchor $anchorY -text $label -foreground $bg -background $colour -shadow {}
                 }
                 incr index
             }
@@ -1376,9 +1387,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             return
         }
-        if {[$menu index end] ne {none}} {
-            $menu add separator
-        }
+        $menu add command -label {Summon all cursors} -command [namespace code {my Action CursorAction summon -all}]
+        $menu add separator
         if {[my configure -type] eq {graph}} {
             set axes [my axisReferences {} x]
         }
@@ -1859,23 +1869,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my Action configure $option $value
     }
     ### Graph appearance
+    method PaletteBackground {} {
+        # Match the cursor and waveform palettes to the active application theme.
+        return [expr {[ttk::style theme use] eq {equilux} ? {dark} : {light}}]
+    }
     method GenerateLineStyle {index} {
         # Select a palette for the active ttk theme.
         #  index - Zero-based style index.
         #
         # Returns: The RBC pen options for this style index.
-        switch [ttk::style theme use] {
-            arc {
-                set background light
-            }
-            equilux {
-                set background dark
-            }
-            default {
-                set background light
-            }
-        }
-        return [LineStyle generate $index -background $background]
+        return [LineStyle generate $index -background [my PaletteBackground]]
     }
     method AutoPenStyle {pen} {
         # Translate an automatic pen name into a zero-based style index.

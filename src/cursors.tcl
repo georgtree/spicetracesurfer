@@ -393,12 +393,15 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         return {preamble {One plot owns this collection of measurement cursors and ordered pairs.
             Cursor identities are independent of display names. Measurements use live axis mappings.}}
     }
-    self method styleMap {} {
+    self method styleMap {{type graph}} {
         # Map appearance switches to their shared preference names.
-        return {
-            color cursorColor linewidth cursorLineWidth dashes cursorDashes
+        #  type - Plot type controlling the available label locations.
+        set fields {
+            color cursorColor colormode cursorColorMode linewidth cursorLineWidth dashes cursorDashes
             showlabel cursorShowLabels showpoints cursorShowPoints pointsize cursorPointSize
         }
+        dict set fields labelposition [expr {$type eq {graph} ? {cursorLabelPosition} : {cursorChartLabelPosition}}]
+        return $fields
     }
     self method validColor {value} {
         # Check a guide colour before committing preferences or a local override.
@@ -496,6 +499,17 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 continue
             }
             switch -- $key {
+                colormode {
+                    if {$value ni {fixed sequence}} {
+                        return -code error {Expected fixed, sequence or inherit}
+                    }
+                }
+                labelposition {
+                    set choices [expr {$Chart ? {topleft topright bottomleft bottomright} : {top bottom}}]
+                    if {$value ni $choices} {
+                        return -code error "Expected one of $choices or inherit"
+                    }
+                }
                 color {
                     if {![[self class] validColor $value]} {
                         return -code error {Expected a Tk colour, auto or inherit}
@@ -895,12 +909,40 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         return [my Measure $item false]
     }
     method summon {id} {
-        # Reveal a guide at the X midpoint or the closest visible trajectory point to the chart centre.
+        # Bring a single cursor to the centre or distribute all movable guides across the view.
+        #  id - Cursor ID or -all. A group result separates successful IDs from skipped diagnostics.
+        if {$id ne {-all}} {
+            return [my SummonAt $id 0.5]
+        }
+        set result [dict create summoned {} skipped {}]
+        set movable {}
+        dict for {key item} $Cursors {
+            if {[dict get $item locked]} {
+                dict set result skipped $key locked
+            } else {
+                lappend movable $key
+            }
+        }
+        set i 0
+        foreach key $movable {
+            set fraction [expr {double([incr i]) / (1 + [llength $movable])}]
+            if {[catch {my SummonAt $key $fraction} reason]} {
+                dict set result skipped $key $reason
+            } else {
+                dict lappend result summoned $key
+            }
+        }
+        return $result
+    }
+    method SummonAt {id fraction} {
+        # Resolve a visible target using the cursor's own axis or attached trajectory.
         #  id - Cursor ID.
+        #  fraction - Horizontal fraction of the visible range.
         if {$Chart} {
             set item [my Current $id]
             lassign [$Graph extents plotarea] left top width height
-            set hit [my pick [dict get $item waveform] [expr {$left + $width / 2}] [expr {$top + $height / 2}] \
+            set hit [my pick [dict get $item waveform] [expr {$left + round($width * $fraction)}] \
+                    [expr {$top + $height / 2}] \
                     [dict get $item mode] [expr {max($width, $height)}]]
             if {$hit eq {}} {
                 return -code error {No visible trajectory point}
@@ -918,9 +960,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         set axis [dict get [my Current $id] axis]
         lassign [$Graph axis limits $axis] low high
         if {[$Graph axis cget $axis -logscale]} {
-            set x [expr {exp((log($low) + log($high)) / 2.0)}]
+            set x [expr {exp((1.0 - $fraction) * log($low) + $fraction * log($high))}]
         } else {
-            set x [expr {$low / 2.0 + $high / 2.0}]
+            set x [expr {(1.0 - $fraction) * $low + $fraction * $high}]
         }
         set snapped [dict get [my preview $id $x] x]
         if {($snapped < $low) || ($snapped > $high)} {
@@ -1164,7 +1206,39 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         }
         next $w {*}$args
     }
-    variable Digits FollowDrag Path Provider Host Layout Pages Trees Preview Pending SyncNeeded
+    self method validFormat {pattern} {
+        # Accept one bounded Tcl floating-point conversion or engineering notation.
+        #  pattern - User-supplied display format. No substitution or evaluation is performed.
+        if {$pattern eq {engineering}} {
+            return true
+        }
+        if {![regexp {^(eng:)?%[-+ #0]{0,5}[0-9]{0,2}(?:\.(?:[0-9]{1,2}|\*))?([efgEG])$} $pattern -> prefix type]} {
+            return false
+        }
+        if {($prefix ne {}) && ($type ne {f})} {
+            return false
+        }
+        return true
+    }
+    method Number {value} {
+        # Format one numeric component. Split its decimal exponent before scaling to handle subnormals.
+        #  value - A built-in numeric reading, never a script result.
+        if {(!$Engineering) || (abs($value) == Inf)} {
+            return [format {*}$Conversion $value]
+        }
+        lassign [split [format %.16e $value] e] mantissa power
+        scan $power %d exponent
+        set shift [expr {$exponent % 3}]
+        set exponent [expr {$exponent - $shift}]
+        set scaled [expr {$mantissa * (10 ** $shift)}]
+        set text [format {*}$Conversion $scaled]
+        if {abs($text) >= 1000} {
+            incr exponent 3
+            set text [format {*}$Conversion [expr {$scaled / 1000.0}]]
+        }
+        return [format {%se%+03d} $text $exponent]
+    }
+    variable Conversion Engineering FollowDrag Path Provider Host Layout Pages Trees Preview Pending SyncNeeded
     constructor {path provider {host {}}} {
         # Create a tab strip without independent add, close or rename controls.
         #  path - New frame.
@@ -1172,7 +1246,8 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         #  host - Optional prefix handling cursor actions.
         package require splitlayout
         set Path [ttk::frame $path]
-        set Digits 9
+        set Conversion {%.*g 9}
+        set Engineering false
         set FollowDrag true
         set Provider $provider
         set Host $host
@@ -1199,11 +1274,24 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             destroy $Path
         }
     }
-    method displayOptions {digits follow} {
+    method displayOptions {digits follow {pattern %.*g}} {
         # Apply table-only preferences to the current and future sheets.
         #  digits - Significant digits for built-in numeric readings.
         #  follow - Select the dragged cursor's plot during preview.
-        set Digits $digits
+        #  pattern - Tcl numeric format, engineering or eng: followed by a fixed-point conversion.
+        if {![[self class] validFormat $pattern]} {
+            return -code error {Invalid cursor number format}
+        }
+        set Engineering [expr {($pattern eq {engineering}) || ([string match eng:* $pattern])}]
+        if {$pattern eq {engineering}} {
+            set pattern %.*f
+        } elseif {$Engineering} {
+            set pattern [string range $pattern 4 end]
+        }
+        set Conversion [list $pattern]
+        if {[string first * $pattern] >= 0} {
+            lappend Conversion $digits
+        }
         set FollowDrag $follow
         my Queue
     }
@@ -1465,9 +1553,11 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                         admittance gamma normalizedImpedance normalizedAdmittance dimpedance dadmittance})} {
                     lassign $value real imag
                     set sign [expr {$imag < 0 ? {-} : {+}}]
-                    set value [format {%.*g%si%.*g} $Digits $real $sign $Digits [expr {abs($imag)}]]
-                } elseif {(![string match row* $key]) && ([string is double -strict $value])} {
-                    set value [format %.*g $Digits $value]
+                    set magnitude [string trimleft [my Number [expr {abs($imag)}]] { +}]
+                    set value [format {%s%si%s} [my Number $real] $sign $magnitude]
+                } elseif {(![string match row* $key]) && ($key ni {index visible locked all}) &&
+                        ([string is double -strict $value])} {
+                    set value [my Number $value]
                 }
                 lappend values $value
             }
@@ -1499,6 +1589,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         menu $menu -tearoff false
         $menu add command -label {Copy table} -command [namespace code [list my Copy $page]]
         if {$Host ne {}} {
+            $menu add command -label {Summon all cursors} -command [list {*}$Host summon $title -all]
             my ScriptMenus $menu $title [[my Window $page] cursors]
         }
         if {($Host ne {}) && ($column ni {{} #0})} {

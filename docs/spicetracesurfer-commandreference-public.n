@@ -95,7 +95,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor -help\fP
 .br
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 \fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
 .br
@@ -107,7 +107,7 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor configure\fP \fIplot id ?option?\fP
 .br
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 \fBcursor detach\fP \fIplot id\fP
 .br
@@ -552,6 +552,8 @@ commandReference::public - Commands in namespace commandReference::public
 \fBprefs pages\fP
 .br
 \fBprefs path\fP
+.br
+\fBprefs pickcolor\fP \fIoption\fP
 .br
 \fBprefs reset\fP
 .br
@@ -1843,7 +1845,7 @@ Reveal markers at the stored position\&.
 Step along the attached vector in acquisition order\&.
 .TP
 \fIsummon\fP
-Reveal an unlocked cursor near the viewport centre\&.
+Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view\&.
 .TP
 \fItable\fP
 Inspect or control the measurement sheets\&. Use panel show {Cursor measurements} to reveal them\&.
@@ -1882,7 +1884,7 @@ An empty string\&.
 .PP
 Create a measurement cursor using explicit settings or the global creation defaults\&.
 .RS 4n
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 \fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
 .br
@@ -1906,7 +1908,10 @@ Automatically pair the first two cursors when adding the second\&.
 Shared X axis, default x for unattached cursors\&.
 .TP
 -color colour
-Guide and label colour or auto for the graph foreground\&.
+Fixed guide and label colour or auto for the graph foreground\&.
+.TP
+-colormode mode
+Use fixed or sequence for this cursor\&.
 .TP
 -dashes pattern
 Auto, solid, dashed, dotted or dashdot\&.
@@ -1919,6 +1924,9 @@ Preferred source index when a sweep repeats\&.
 .TP
 -index index
 Zero-based trajectory sample\&.
+.TP
+-labelposition ends
+Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright\&.
 .TP
 -linewidth pixels
 Guide width from 1 to 10 pixels\&.
@@ -1939,7 +1947,7 @@ Sweep value on a polar or Smith waveform\&.
 Font size of the dots from 1 to 48 points\&.
 .TP
 -showlabel boolean
-Draw the name above each guide\&.
+Draw the name at the selected guide ends\&.
 .TP
 -showpoints boolean
 Draw dots at waveform readings\&.
@@ -2034,7 +2042,7 @@ Read all settings, query one switch or change settings together\&.
 .RS 4n
 \fBcursor configure\fP \fIplot id ?option?\fP
 .br
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 .RE
 .PP
@@ -2051,10 +2059,16 @@ Cursor ID\&.
 Shared X axis for a free or all-waveform cursor\&.
 .TP
 -color colour
-Guide and label colour or auto for the graph foreground\&.
+Fixed guide and label colour or auto for the graph foreground\&.
+.TP
+-colormode mode
+Use fixed or sequence for this cursor\&.
 .TP
 -dashes pattern
 Auto, solid, dashed, dotted or dashdot\&.
+.TP
+-labelposition ends
+Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright\&.
 .TP
 -linewidth pixels
 Guide width from 1 to 10 pixels\&.
@@ -2072,7 +2086,7 @@ Unique display name\&.
 Font size of the dots from 1 to 48 points\&.
 .TP
 -showlabel boolean
-Draw the name above each guide\&.
+Draw the name at the selected guide ends\&.
 .TP
 -showpoints boolean
 Draw dots at waveform readings\&.
@@ -2376,7 +2390,7 @@ Signed sample count\&.
 \fBcursor summon\fR (::commandReference::public)
 .RE
 .PP
-Reveal an unlocked cursor near the viewport centre\&.
+Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view\&.
 .RS 4n
 \fBcursor summon\fP \fIplot id\fP
 .br
@@ -2389,8 +2403,12 @@ plot
 Plot title\&.
 .TP
 id
-Cursor ID\&.
+Cursor ID or -all for every unlocked cursor, including hidden cursors\&.
 .RE
+.PP
+\fBReturn value\fR
+.PP
+One reading, or a dictionary with summoned IDs and skipped reasons\&.
 .PP
 .RS -4n
 \fBcursor table\fR (::commandReference::public)
@@ -6528,6 +6546,9 @@ List available preference pages without opening the window\&.
 \fIpath\fP
 Return the default preferences filename without creating it\&.
 .TP
+\fIpickcolor\fP
+Open the themed colour picker in Preferences\&. Acceptance edits only the draft\&.
+.TP
 \fIreset\fP
 Restore the application defaults\&.
 .TP
@@ -6815,6 +6836,23 @@ Return the default preferences filename without creating it\&.
 Absolute filename or an empty string when global settings are disabled\&.
 .PP
 .RS -4n
+\fBprefs pickcolor\fR (::commandReference::public)
+.RE
+.PP
+Open the themed colour picker in Preferences\&. Acceptance edits only the draft\&.
+.RS 4n
+\fBprefs pickcolor\fP \fIoption\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+option
+Colour option such as -cursorColor\&.
+.RE
+.PP
+.RS -4n
 \fBprefs reset\fR (::commandReference::public)
 .RE
 .PP
@@ -6911,6 +6949,24 @@ Apply one or more session preferences\&.
 .PP
 \fBParameters\fR
 .RS 4n
+.TP
+-cursorChartLabelPosition ends
+Polar and Smith label ends, topleft, topright, bottomleft or bottomright\&.
+.TP
+-cursorColor colour
+Fixed Tk colour or auto to use the foreground\&.
+.TP
+-cursorColorMode mode
+Fixed colour (fixed) or a stable per-plot palette (sequence)\&.
+.TP
+-cursorDigits digits
+Precision from 1 to 17 for dynamic precision and engineering\&.
+.TP
+-cursorFormat pattern
+Numeric table format such as %\&.*g, %\&.3f, %\&.3e, engineering or eng:%\&.3f\&.
+.TP
+-cursorLabelPosition side
+Cartesian label end, top or bottom\&.
 .TP
 -dataGroupByType boolean
 Group traces by physical type within each owner\&.

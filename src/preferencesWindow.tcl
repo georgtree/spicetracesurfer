@@ -86,6 +86,9 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
     method hide {} {
         # Release the dialog grab, withdraw the window and restore focus if possible.
         set w $Subwidgets(window)
+        if {[winfo exists $w.color]} {
+            $w.color destroy
+        }
         if {[info exists Subwidgets(file)] && [::ttkmenu::posted] eq "$Subwidgets(file).menu"} {
             ::ttkmenu::unpost
         }
@@ -282,6 +285,8 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
                 if {[dict exists $field valuescommand]} {
                     set Subwidgets(choice,$key) [FilterCombobox $w -textvariable $var]
                     dict lappend Providers [dict get $field valuescommand] $w
+                } elseif {[dict exists $field examples]} {
+                    ttk::combobox $w -textvariable $var -values [dict get $field examples]
                 } else {
                     ttk::entry $w -textvariable $var
                 }
@@ -293,6 +298,45 @@ oo::configurable create ::spicetracesurfer::gui::PreferencesWindow {
         ttk::label $frame.${key}Label -text $label
         grid $frame.${key}Label -row $row -column 0 -sticky w -pady 5 -padx {0 15}
         grid $w -row $row -column 1 -sticky ew -pady 5
+        if {[dict exists $field colors]} {
+            set Subwidgets(swatch,$key) [canvas $frame.${key}Swatch -width 20 -height 14 -highlightthickness 1]
+            ttk::button $frame.${key}Pick -text {Choose…} -command [namespace code [list my pickColor $key]]
+            grid $frame.${key}Pick -row $row -column 3 -padx {5 0}
+            grid $frame.${key}Swatch -row $row -column 2 -padx {5 0}
+            ::trace add variable $var write [namespace code [list my Swatch $key]]
+        }
+    }
+    method Swatch {key args} {
+        # Refresh a colour sample on edits, loads, defaults and picker acceptance.
+        #  key - Draft colour preference.
+        #  args - Variable trace arguments.
+        set chip $Subwidgets(swatch,$key)
+        if {![winfo exists $chip]} {
+            return
+        }
+        set value $Draft($key)
+        if {[dict exists $Fields $key colors $value]} {
+            set value [ttk::style lookup TLabel -foreground]
+        }
+        if {[catch {winfo rgb $chip $value}]} {
+            set value [ttk::style lookup TFrame -background]
+        }
+        $chip configure -background $value
+    }
+    method pickColor {key} {
+        # Edit the draft with the same themed picker as the Inspector.
+        #  key - Colour preference name without a leading dash.
+        set w $Subwidgets(window)
+        if {![dict exists $Fields $key colors]} {
+            return -code error "Not a colour preference: $key"
+        }
+        if {[grab current $w] ne $w} {
+            return -code error {Close the active dialog before choosing a colour}
+        }
+        set spec [dict create type color title [dict get $Fields $key label] initial $Draft($key) \
+                policies [dict get $Fields $key colors]]
+        set form [ModalDialog $w.color -spec $spec -applycommand [list set [my varname Draft]($key)]]
+        $form show
     }
     method RefreshChoices {} {
         # Call each distinct provider once and share its choices among the associated controls.
