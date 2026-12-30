@@ -1,0 +1,70 @@
+package require tcltest 2
+namespace import ::tcltest::*
+configure {*}$argv
+package require argparse
+source [file join [file dirname [info script]] .. src guiClasses.tcl]
+
+testConstraint displayAvailable [expr {![catch {package require Tk}]}]
+if {[testConstraint displayAvailable]} {
+    package require rbc::graphtoolbar
+    package require ttkmenu
+}
+
+test cursorSheet-1.1 {standalone sheet handles the last page disappearing and a replacement plot} \
+        -constraints displayAvailable -setup {
+    set ::sheets {}
+    ::spicetracesurfer::gui::CursorTable .sheet {set ::sheets}
+    pack .sheet -fill both -expand true
+    update
+} -body {
+    set result [list [.sheet perform tabs] [.sheet perform current] [.sheet subwidget tree]]
+    foreach name {First Second} {
+        ::spicetracesurfer::gui::PlotWindow .graph
+        set ::sheets [dict create .graph $name]
+        .sheet reconcile
+        [.graph cursors] add {x 1.5}
+        update
+        set tree [.sheet subwidget tree]
+        lappend result [.sheet perform current] [$tree set x cursor1]
+        destroy .graph
+        set ::sheets {}
+        .sheet reconcile
+        update
+        lappend result [winfo exists $tree] [.sheet perform tabs]
+    }
+    .sheet reconcile
+    destroy .sheet
+    update
+    set result
+} -cleanup {
+    destroy .sheet .graph
+    unset -nocomplain ::sheets
+} -result {{} {} {} First 1.5 0 {} Second 1.5 0 {}}
+
+test cursorSheet-1.2 {column widths and independent pages survive reordering and literal titles} \
+        -constraints displayAvailable -setup {
+    ::spicetracesurfer::gui::PlotWindow .first
+    ::spicetracesurfer::gui::PlotWindow .second
+    set ::sheets [dict create .first {A [1]} .second {B *}]
+    ::spicetracesurfer::gui::CursorTable .sheet {set ::sheets}
+    pack .sheet -fill both -expand true
+    [.first cursors] add {x 1.234567891234}
+    [.second cursors] add {x 2}
+    update
+} -body {
+    set original [.sheet subwidget tree]
+    $original column cursor1 -width 191
+    .sheet perform select {B *}
+    update
+    set result [list [[.sheet subwidget tree] set x cursor1]]
+    .sheet perform move {B *} before {A [1]}
+    .sheet perform select {A [1]}
+    update
+    lappend result [.sheet perform tabs] [expr {$original eq [.sheet subwidget tree]}] \
+            [$original column cursor1 -width] [.sheet perform cell {A [1]} cursor1 x]
+} -cleanup {
+    destroy .sheet .first .second
+    unset -nocomplain ::sheets
+} -result {2 {{B *} {A [1]}} 1 191 1.234567891234}
+
+cleanupTests

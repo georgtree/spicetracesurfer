@@ -35,7 +35,8 @@ namespace eval ::spicetracesurfer::gui {
 
         ### Ownership and identity
 
-        [Session] coordinates the Inspector, Plots panel, Console, Script editor and Activity log in the outer splitlayout.
+        [Session] coordinates the Inspector, Plots panel, Console, Script editor, Cursor measurements
+        and Activity log in the outer splitlayout.
         [PlotsPanel] owns a second splitlayout for plot tabs and panes. Keep cross-panel decisions in the
         session. For example, [DataPanel] reports a context request and the session asks the plots panel
         for destinations when it builds the menu.
@@ -2014,6 +2015,7 @@ namespace eval ::spicetracesurfer::gui {
         | Track separator drag            | SampleWindow compares native sizes     | track configure                          |
         | Track scrollbar                 | PlotAction submits track view          | None, viewport only                      |
         | Track and manual axis menus     | PlotAction with live names             | track add/remove, axis add/remove/rename |
+        | Measurement sheet column menu   | CursorTable through GuiAction          | cursor edits and directed pair commands  |
         | Cursor drag and cursor menus    | PlotAction with coordinates or IDs     | cursor move or selected cursor command   |
         | Click selection and clearing    | PlotAction with hit test result        | waveform select or clear                 |
         | Ctrl+drag or Move to track      | PlotAction with resolved targets       | waveform move                            |
@@ -2906,6 +2908,76 @@ namespace eval ::spicetracesurfer::gui {
         Axes compare when their IDs match or both share a known automatic quantity and component.
         X and Y compatibility are independent. For all-waveform comparisons, use the `readings`
         dictionary for results matched by common waveform ID, including individual snapped X values.
+
+        #### Cursor measurement table
+
+        Choose **View → Cursor measurements** to show the pane below the plots. To jump directly
+        to a plot's sheet, right-click the graph and choose **Cursors → Show measurements**.
+        The pane starts hidden. Use its header to move, float, dock or hide it. Closing the pane
+        preserves the measurements. The same layout actions are available from the console.
+
+        ```tcl
+        panel show {Cursor measurements}
+        cursor table select $p
+        panel undock {Cursor measurements}
+        panel dock {Cursor measurements}
+        panel hide {Cursor measurements}
+        ```
+
+        Each Cartesian plot has its own tab, including hidden and floating plots. Tabs follow
+        plot renames. Removing a plot removes its sheet. Polar and Smith charts have no cursor
+        sheets. Drag tabs to reorder them independently of the plots. Switching sheets leaves
+        the plot layout unchanged. Each page retains its own column widths and scroll position.
+
+        Each cursor has one column. Directed pairs follow the cursors, with both endpoint names
+        in the heading. Delta X and Delta Y are destination minus origin. The remaining pair
+        rows show absolute differences, reciprocal time or frequency, slope, ratios and gain.
+        The waveform, axis, track, sample and status rows describe the cursor attachment.
+        A dash marks an undefined or inapplicable value. Hidden cursors remain in the table.
+        All-waveform cursors add rows per waveform, including individual snapped positions.
+        For a pair involving an all-waveform cursor, per-waveform results use matching element IDs.
+
+        Dragging a cursor selects its live sheet while the pane is visible. The sheet previews
+        the cursor and dependent pairs together. Escape restores the original measurements.
+        Commands and clipboard copies always use committed data. Displayed numbers use up to
+        nine significant digits. Queries and tab-separated clipboard text retain full precision.
+
+        Right-click a cursor column to show, hide, summon, lock, unlock or remove that cursor.
+        Choose **Pair with** to create a directed pair starting at the clicked cursor. Right-click
+        a pair column to reverse or remove the pair. These actions use the same cursor commands
+        and recording rules as graph edits. Use **Copy table** or the Copy shortcut to copy the
+        whole sheet, including headings. Copying, selecting, scrolling and rearranging sheets
+        do not add cursor edits to the recording.
+
+        | Command | Result |
+        | --- | --- |
+        | `cursor table tabs` | Plot titles in sheet order |
+        | `cursor table current` | Selected title or empty when no Cartesian plots exist |
+        | `cursor table select $p` | Select the plot's sheet without showing the pane |
+        | `cursor table move $p before $other` | Reorder sheets using before or after |
+        | `cursor table tabscroll right` | Scroll the tab strip left or right |
+        | `cursor table view $p y scroll 1 pages` | Move the X or Y viewport. Omit the scroll arguments to read fractions |
+        | `cursor table values $p` | Ordered column headings, row labels and sparse cells |
+        | `cursor table cell $p $a y` | One value by cursor or pair ID and row key |
+        | `cursor table copy $p` | Copy and return tab-separated text |
+
+        Read a sheet even when its plot or the pane is hidden. Column IDs stay stable across
+        renames. Ordinary row keys match cursor and pair fields. A waveform-specific key is
+        a two-element list of waveform ID and field. A valid empty cell returns an empty
+        string. Unknown plots, columns and row keys raise errors.
+
+        ```tcl
+        set sheet [cursor table values $p]
+        set headings [dict get $sheet columns]
+        set labels [dict get $sheet rows]
+        set dx [dict get $sheet cells $pair dx]
+        set y [cursor table cell $p $c [list $w y]]
+        ```
+
+        [CursorTable] uses independent splitlayout pages and a scrollable treeview with a
+        fixed measurement column. [CursorManager] computes each snapshot once per cursor,
+        then derives the pair cells from those same readings. The view coalesces changes
+        at idle and redraws only the visible sheet. Scripts can query any sheet synchronously.
 
         ### Cartesian plots and tracks
 
@@ -4079,4 +4151,5 @@ source [file join [file dirname [info script]] propertyEditor.tcl]
 source [file join [file dirname [info script]] dataPanel.tcl]
 source [file join [file dirname [info script]] plotsPanel.tcl]
 source [file join [file dirname [info script]] cursorManager.tcl]
+source [file join [file dirname [info script]] cursorTable.tcl]
 source [file join [file dirname [info script]] plotWindow.tcl]

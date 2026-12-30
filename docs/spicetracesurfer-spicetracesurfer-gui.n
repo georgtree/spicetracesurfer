@@ -83,7 +83,7 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ add\fP \fIoptions\fP
 .br
-\fBCURSORMANAGEROBJ Compare\fP \fIpair\fP
+\fBCURSORMANAGEROBJ Compare\fP \fIpair ?measurements?\fP
 .br
 \fBCURSORMANAGEROBJ Compatible\fP \fIa b\fP
 .br
@@ -113,6 +113,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ removing\fP \fIwaves\fP
 .br
+\fBCURSORMANAGEROBJ snapshot\fP \fI?preview?\fP
+.br
 \fBCURSORMANAGEROBJ step\fP \fIid count\fP
 .br
 \fBCURSORMANAGEROBJ summon\fP \fIid\fP
@@ -130,6 +132,42 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBCURSORSAMPLEROBJ Index\fP \fIvector length\fP
 .br
 \fBCURSORSAMPLEROBJ sample\fP \fIxv yv position mode ?hint?\fP
+.br
+\fBCursorTable create OBJNAME\fP \fIpath provider ?host?\fP
+.br
+\fBCursorTable new\fP \fIpath provider ?host?\fP
+.br
+\fBCURSORTABLEOBJ destroy\fP
+.br
+\fBCURSORTABLEOBJ changed\fP \fIchange\fP
+.br
+\fBCURSORTABLEOBJ Clipboard\fP \fIdata\fP
+.br
+\fBCURSORTABLEOBJ Copy\fP \fIpage\fP
+.br
+\fBCURSORTABLEOBJ CreateSheet\fP \fIpage\fP
+.br
+\fBCURSORTABLEOBJ Page\fP \fItitle\fP
+.br
+\fBCURSORTABLEOBJ Paint\fP
+.br
+\fBCURSORTABLEOBJ perform\fP \fIoperation ?args?\fP
+.br
+\fBCURSORTABLEOBJ Popup\fP \fIpage x X Y\fP
+.br
+\fBCURSORTABLEOBJ Queue\fP
+.br
+\fBCURSORTABLEOBJ reconcile\fP
+.br
+\fBCURSORTABLEOBJ Render\fP \fIpage\fP
+.br
+\fBCURSORTABLEOBJ Sheet\fP \fIpage ?live?\fP
+.br
+\fBCURSORTABLEOBJ subwidget\fP \fIname\fP
+.br
+\fBCURSORTABLEOBJ Sync\fP
+.br
+\fBCURSORTABLEOBJ Window\fP \fIpage\fP
 .br
 \fBDataPanel create OBJNAME\fP \fIframeName ?args?\fP
 .br
@@ -638,6 +676,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ LegendType\fP
 .br
 \fBPLOTWINDOWOBJ MarginAxes\fP \fItrack side ?args?\fP
+.br
+\fBPLOTWINDOWOBJ measurementsChanged\fP \fI?preview?\fP
 .br
 \fBPLOTWINDOWOBJ MoveInfo\fP
 .br
@@ -1163,6 +1203,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBSESSIONOBJ Log\fP \fIlevel category message ?details?\fP
 .br
+\fBSESSIONOBJ MeasurementPlots\fP
+.br
 \fBSESSIONOBJ NameDraft\fP \fIopts ?submit?\fP
 .br
 \fBSESSIONOBJ NameEdit\fP
@@ -1449,7 +1491,8 @@ here in guiClasses\&.tcl before either plot widget is loaded\&.
 All application ensembles, including editor, are registered in guiCommands\&.tcl\&.
 .SS "OWNERSHIP AND IDENTITY"
 .PP
-\fISession\fP coordinates the Inspector, Plots panel, Console, Script editor and Activity log in the outer splitlayout\&.
+\fISession\fP coordinates the Inspector, Plots panel, Console, Script editor, Cursor measurements
+and Activity log in the outer splitlayout\&.
 \fIPlotsPanel\fP owns a second splitlayout for plot tabs and panes\&. Keep cross-panel decisions in the
 session\&. For example, \fIDataPanel\fP reports a context request and the session asks the plots panel
 for destinations when it builds the menu\&.
@@ -3680,6 +3723,7 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 │ Track separator drag            │ SampleWindow compares native sizes    │ track configure                          │
 │ Track scrollbar                 │ PlotAction submits track view         │ None, viewport only                      │
 │ Track and manual axis menus     │ PlotAction with live names            │ track add/remove, axis add/remove/rename │
+│ Measurement sheet column menu   │ CursorTable through GuiAction         │ cursor edits and directed pair commands  │
 │ Cursor drag and cursor menus    │ PlotAction with coordinates or IDs    │ cursor move or selected cursor command   │
 │ Click selection and clearing    │ PlotAction with hit test result       │ waveform select or clear                 │
 │ Ctrl+drag or Move to track      │ PlotAction with resolved targets      │ waveform move                            │
@@ -4662,6 +4706,86 @@ logarithm of the absolute Y ratio)\&. Undefined results such as division by zero
 Axes compare when their IDs match or both share a known automatic quantity and component\&.
 X and Y compatibility are independent\&. For all-waveform comparisons, use the readings
 dictionary for results matched by common waveform ID, including individual snapped X values\&.
+.PP
+\fBCursor measurement table\fR
+.PP
+Choose \fBView → Cursor measurements\fP to show the pane below the plots\&. To jump directly
+to a plot's sheet, right-click the graph and choose \fBCursors → Show measurements\fP\&.
+The pane starts hidden\&. Use its header to move, float, dock or hide it\&. Closing the pane
+preserves the measurements\&. The same layout actions are available from the console\&.
+.PP
+.RS 4n
+.nf
+panel show {Cursor measurements}
+cursor table select $p
+panel undock {Cursor measurements}
+panel dock {Cursor measurements}
+panel hide {Cursor measurements}
+.fi
+.RE
+.PP
+Each Cartesian plot has its own tab, including hidden and floating plots\&. Tabs follow
+plot renames\&. Removing a plot removes its sheet\&. Polar and Smith charts have no cursor
+sheets\&. Drag tabs to reorder them independently of the plots\&. Switching sheets leaves
+the plot layout unchanged\&. Each page retains its own column widths and scroll position\&.
+.PP
+Each cursor has one column\&. Directed pairs follow the cursors, with both endpoint names
+in the heading\&. Delta X and Delta Y are destination minus origin\&. The remaining pair
+rows show absolute differences, reciprocal time or frequency, slope, ratios and gain\&.
+The waveform, axis, track, sample and status rows describe the cursor attachment\&.
+A dash marks an undefined or inapplicable value\&. Hidden cursors remain in the table\&.
+All-waveform cursors add rows per waveform, including individual snapped positions\&.
+For a pair involving an all-waveform cursor, per-waveform results use matching element IDs\&.
+.PP
+Dragging a cursor selects its live sheet while the pane is visible\&. The sheet previews
+the cursor and dependent pairs together\&. Escape restores the original measurements\&.
+Commands and clipboard copies always use committed data\&. Displayed numbers use up to
+nine significant digits\&. Queries and tab-separated clipboard text retain full precision\&.
+.PP
+Right-click a cursor column to show, hide, summon, lock, unlock or remove that cursor\&.
+Choose \fBPair with\fP to create a directed pair starting at the clicked cursor\&. Right-click
+a pair column to reverse or remove the pair\&. These actions use the same cursor commands
+and recording rules as graph edits\&. Use \fBCopy table\fP or the Copy shortcut to copy the
+whole sheet, including headings\&. Copying, selecting, scrolling and rearranging sheets
+do not add cursor edits to the recording\&.
+.PP
+.RS 4n
+.nf
+┌───────────────────────────────────────┬───────────────────────────────────────────────────────────────────────┐
+│ Command                               │ Result                                                                │
+├───────────────────────────────────────┼───────────────────────────────────────────────────────────────────────┤
+│ cursor table tabs                     │ Plot titles in sheet order                                            │
+│ cursor table current                  │ Selected title or empty when no Cartesian plots exist                 │
+│ cursor table select $p                │ Select the plot's sheet without showing the pane                      │
+│ cursor table move $p before $other    │ Reorder sheets using before or after                                  │
+│ cursor table tabscroll right          │ Scroll the tab strip left or right                                    │
+│ cursor table view $p y scroll 1 pages │ Move the X or Y viewport\&. Omit the scroll arguments to read fractions │
+│ cursor table values $p                │ Ordered column headings, row labels and sparse cells                  │
+│ cursor table cell $p $a y             │ One value by cursor or pair ID and row key                            │
+│ cursor table copy $p                  │ Copy and return tab-separated text                                    │
+└───────────────────────────────────────┴───────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Read a sheet even when its plot or the pane is hidden\&. Column IDs stay stable across
+renames\&. Ordinary row keys match cursor and pair fields\&. A waveform-specific key is
+a two-element list of waveform ID and field\&. A valid empty cell returns an empty
+string\&. Unknown plots, columns and row keys raise errors\&.
+.PP
+.RS 4n
+.nf
+set sheet [cursor table values $p]
+set headings [dict get $sheet columns]
+set labels [dict get $sheet rows]
+set dx [dict get $sheet cells $pair dx]
+set y [cursor table cell $p $c [list $w y]]
+.fi
+.RE
+.PP
+\fICursorTable\fP uses independent splitlayout pages and a scrollable treeview with a
+fixed measurement column\&. \fICursorManager\fP computes each snapshot once per cursor,
+then derives the pair cells from those same readings\&. The view coalesces changes
+at idle and redraws only the visible sheet\&. Scripts can query any sheet synchronously\&.
 .SS "CARTESIAN PLOTS AND TRACKS"
 .PP
 A new Cartesian plot starts with track1\&. Adding a second track keeps the same widget,
@@ -5792,6 +5916,9 @@ Delete only pairs touching the removed cursor\&.
 removing
 Detach before an element name can be reused\&.
 .TP
+snapshot
+Sample each cursor once and compute every directed pair from the same readings\&.
+.TP
 step
 Move by recorded samples, preserving duplicate X positions and branch identity\&.
 .TP
@@ -5857,7 +5984,7 @@ Parsed initial settings\&.
 .PP
 Match multi-waveform readings by element identity\&.
 .RS 4n
-\fBCURSORMANAGEROBJ Compare\fP \fIpair\fP
+\fBCURSORMANAGEROBJ Compare\fP \fIpair ?measurements?\fP
 .br
 .RE
 .PP
@@ -5866,6 +5993,9 @@ Match multi-waveform readings by element identity\&.
 .TP
 pair
 Directed pair record\&.
+.TP
+measurements
+Optional complete snapshot keyed by cursor ID\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -6123,6 +6253,23 @@ Element names about to be removed\&.
 .RE
 .PP
 .RS -4n
+\fBsnapshot\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Sample each cursor once and compute every directed pair from the same readings\&.
+.RS 4n
+\fBCURSORMANAGEROBJ snapshot\fP \fI?preview?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+preview
+Optional transient reading for the cursor being dragged\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
 \fBstep\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -6295,6 +6442,347 @@ Previous sample index, or empty for the first crossing\&. Optional, default ""\&
 \fBReturn value\fR
 .PP
 Status, coordinates, zero-based index and fraction towards the next sample\&.
+.PP
+.RS -4n
+\fBCursorTable\fR (::spicetracesurfer::gui)
+.RE
+.PP
+A read-only measurement sheet with independent splitlayout pages\&. Each Cartesian
+PlotWindow owns its measurements\&. The provider returns a dictionary of windows
+and titles\&. The optional action prefix receives public cursor subcommands\&.
+Call reconcile after plot changes and changed on measurement notifications\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+constructor
+Constructor for the class\&.
+.TP
+destructor
+Destructor for the class\&.
+.TP
+changed
+Retain only the latest drag preview\&. A committed change clears it\&.
+.TP
+Clipboard
+Copy tab-separated full precision readings with a single line per row\&.
+.TP
+Copy
+Dispatch the copy gesture through the host or handle it locally\&.
+.TP
+CreateSheet
+Give each plot independent column widths, scroll positions and row selection\&.
+.TP
+Page
+Resolve literal titles, including glob and Tcl metacharacters\&.
+.TP
+Paint
+Refresh the selected view in place without replacing the tree on every motion\&.
+.TP
+perform
+Query or control pages using the same operations as the cursor table command\&.
+.TP
+Popup
+Resolve the clicked column by ID and route edits to the cursor commands\&.
+.TP
+Queue
+Coalesce mouse motion and batch operations while the sheet is visible\&.
+.TP
+reconcile
+Defer layout discovery until splitlayout has completed its edit\&.
+.TP
+Render
+Populate an individual sheet before display or a scripted viewport operation\&.
+.TP
+Sheet
+Build the full-precision matrix shared by display, clipboard and commands\&.
+.TP
+subwidget
+Resolve a child for integration and tests\&.
+.TP
+Sync
+Keep stable pages across plot renames, floating and tab reordering\&.
+.TP
+Window
+Find the plot owning a sheet\&.
+.RE
+.PP
+.RS -4n
+\fBconstructor\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Create a tab strip without independent add, close or rename controls\&.
+.RS 4n
+\fBCursorTable create OBJNAME\fP \fIpath provider ?host?\fP
+.br
+\fBCursorTable new\fP \fIpath provider ?host?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+path
+New frame\&.
+.TP
+provider
+Command returning plot paths and titles\&.
+.TP
+host
+Optional prefix handling cursor actions\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBdestructor\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Cancel pending draws before destroying any child frames\&.
+.RS 4n
+\fBCURSORTABLEOBJ destroy\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBchanged\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Retain only the latest drag preview\&. A committed change clears it\&.
+.RS 4n
+\fBCURSORTABLEOBJ changed\fP \fIchange\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+change
+PlotWindowMeasurementsChanged payload\&.
+.RE
+.PP
+.RS -4n
+\fBClipboard\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Copy tab-separated full precision readings with a single line per row\&.
+.RS 4n
+\fBCURSORTABLEOBJ Clipboard\fP \fIdata\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+data
+Committed matrix\&.
+.RE
+.PP
+.RS -4n
+\fBCopy\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Dispatch the copy gesture through the host or handle it locally\&.
+.RS 4n
+\fBCURSORTABLEOBJ Copy\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Source page\&.
+.RE
+.PP
+.RS -4n
+\fBCreateSheet\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Give each plot independent column widths, scroll positions and row selection\&.
+.RS 4n
+\fBCURSORTABLEOBJ CreateSheet\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+New splitlayout page\&.
+.RE
+.PP
+.RS -4n
+\fBPage\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Resolve literal titles, including glob and Tcl metacharacters\&.
+.RS 4n
+\fBCURSORTABLEOBJ Page\fP \fItitle\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+title
+Plot title\&.
+.RE
+.PP
+.RS -4n
+\fBPaint\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Refresh the selected view in place without replacing the tree on every motion\&.
+.RS 4n
+\fBCURSORTABLEOBJ Paint\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBperform\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Query or control pages using the same operations as the cursor table command\&.
+.RS 4n
+\fBCURSORTABLEOBJ perform\fP \fIoperation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Public table action\&.
+.TP
+args
+Validated operation arguments\&.
+.RE
+.PP
+.RS -4n
+\fBPopup\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Resolve the clicked column by ID and route edits to the cursor commands\&.
+.RS 4n
+\fBCURSORTABLEOBJ Popup\fP \fIpage x X Y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Source page\&.
+.TP
+x
+Local horizontal coordinate\&.
+.TP
+X
+Screen X\&.
+.TP
+Y
+Screen Y\&.
+.RE
+.PP
+.RS -4n
+\fBQueue\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Coalesce mouse motion and batch operations while the sheet is visible\&.
+.RS 4n
+\fBCURSORTABLEOBJ Queue\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBreconcile\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Defer layout discovery until splitlayout has completed its edit\&.
+.RS 4n
+\fBCURSORTABLEOBJ reconcile\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBRender\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Populate an individual sheet before display or a scripted viewport operation\&.
+.RS 4n
+\fBCURSORTABLEOBJ Render\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Existing page\&.
+.RE
+.PP
+.RS -4n
+\fBSheet\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Build the full-precision matrix shared by display, clipboard and commands\&.
+.RS 4n
+\fBCURSORTABLEOBJ Sheet\fP \fIpage ?live?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Plot page\&.
+.TP
+live
+Include uncommitted pointer feedback for display only\&. Optional, default false\&.
+.RE
+.PP
+.RS -4n
+\fBsubwidget\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Resolve a child for integration and tests\&.
+.RS 4n
+\fBCURSORTABLEOBJ subwidget\fP \fIname\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Layout or tree for the selected sheet\&.
+.RE
+.PP
+.RS -4n
+\fBSync\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Keep stable pages across plot renames, floating and tab reordering\&.
+.RS 4n
+\fBCURSORTABLEOBJ Sync\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBWindow\fR (::spicetracesurfer::gui::CursorTable)
+.RE
+.PP
+Find the plot owning a sheet\&.
+.RS 4n
+\fBCURSORTABLEOBJ Window\fP \fIpage\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+page
+Existing page\&.
+.RE
 .PP
 .RS -4n
 \fBDataPanel\fR (::spicetracesurfer::gui)
@@ -9934,6 +10422,9 @@ Bind to the plot window itself\&. Each event carries a dictionary in %d with win
 pathnames\&. Use a list-safe binding such as bind \&.plot <<PlotWindowTraceAdded>> {report %d}\&.
 .TP
 \(bu
+<<PlotWindowMeasurementsChanged>> invalidates measurement views\&. Its preview field contains a provisional reading during a drag or an empty dictionary after a committed edit, cancellation or structural refresh\&.
+.TP
+\(bu
 <<PlotWindowProperties>> requests graph inspection by default\&. A track or waveform field identifies the requested member by name\&. An axis field selects an RBC axis ID\&. The session resolves that ID to a name and track when editing\&.
 .TP
 \(bu
@@ -10229,6 +10720,9 @@ Local legend placement follows the current window type\&.
 .TP
 MarginAxes
 Read or replace one ordered margin without disturbing its opposite\&.
+.TP
+measurementsChanged
+Notify measurement views without forcing a resample of inactive plots\&.
 .TP
 MoveInfo
 Expose semantic drag state without widget coordinates\&.
@@ -12123,6 +12617,23 @@ Bottom, top, left or right margin\&.
 .TP
 args
 Optional replacement list of axis IDs\&.
+.RE
+.PP
+.RS -4n
+\fBmeasurementsChanged\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Notify measurement views without forcing a resample of inactive plots\&.
+.RS 4n
+\fBPLOTWINDOWOBJ measurementsChanged\fP \fI?preview?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+preview
+Optional provisional cursor reading for a pointer drag\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -15880,6 +16391,9 @@ Resolve missing values against factory defaults and validate the entire update b
 Log
 Record an outcome without changing the return value of its caller\&.
 .TP
+MeasurementPlots
+Return Cartesian windows keyed by stable widget path, including hidden and floating plots\&.
+.TP
 NameDraft
 Operate on the same live entry for draft changes and direct submissions\&.
 .TP
@@ -17703,6 +18217,16 @@ Short result summary\&.
 .TP
 details
 Structured fields for inspection and export\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBMeasurementPlots\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Return Cartesian windows keyed by stable widget path, including hidden and floating plots\&.
+.RS 4n
+\fBSESSIONOBJ MeasurementPlots\fP
+.br
 .RE
 .PP
 .RS -4n

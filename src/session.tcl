@@ -1081,6 +1081,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $WidgetsPaths(plotsPanel) <<ValidationFailed>> [namespace code {my Log warn plot %d}]
         pack $WidgetsPaths(plotsPanel) -expand 1 -fill both
         dict append ToggleablePanes plotsPanel [dict create name {Plots panel} frame $topRightNodeFrame]
+        # Keep the measurement sheet directly below the plots when first shown.
+        lassign [$manager split $topRightNode -orient vertical -ratio 0.65] plotNode tableNode
+        set frame [$manager frame $tableNode]
+        $manager header $tableNode -title {Cursor measurements} -closeaction hide
+        $manager minsize $tableNode 300 150
+        set WidgetsPaths(cursorTable) [CursorTable $frame.table [namespace code {my MeasurementPlots}]\
+                [namespace code {my GuiAction cursor}]]
+        pack $WidgetsPaths(cursorTable) -fill both -expand 1
+        dict set ToggleablePanes cursorTable [dict create name {Cursor measurements} frame $frame]
+        $manager hide $tableNode
         # Establish the editor's return slot before hiding it.
         lassign [$manager split $bottomRightNode -orient horizontal -ratio 0.5] bottomRightNode editorNode
         # create console
@@ -4007,6 +4017,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         }
         if {$kind eq {plot}} {
+            $WidgetsPaths(cursorTable) reconcile
             switch -- [dict get $change operation] {
                 addtab {
                     my Log info session "Created tab [dict get $change title]"
@@ -4161,6 +4172,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set path [list -- $title]
             }
             switch -- $method {
+                ShowMeasurements {
+                    set frame [dict get $ToggleablePanes cursorTable frame]
+                    if {[$WidgetsPaths(topLayout) state $frame] eq {hidden}} {
+                        my Execute panel show {Cursor measurements}
+                    }
+                    raise [winfo toplevel $frame]
+                    return [my Execute cursor table select $title]
+                }
                 CursorAction {
                     return [my Execute cursor [lindex $args 0] {*}$path {*}[lrange $args 1 end]]
                 }
@@ -4325,6 +4344,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             my Log notice export "Exported $title to $file" [dict create plot $title file $file]
         }
     }
+    method MeasurementPlots {} {
+        # Return Cartesian windows keyed by stable widget path, including hidden and floating plots.
+        set plots {}
+        dict for {title record} [::spicetracesurfer::gui::commands::Graphs $WidgetsPaths(plotsPanel)] {
+            if {[dict get $record type] eq {graph}} {
+                dict set plots [dict get $record window] $title
+            }
+        }
+        return $plots
+    }
     method WatchGraph {w} {
         # Connect property requests, committed edits and graphtoolbar notifications to the session.
         #  w - PlotWindow widget to observe for the rest of its lifetime.
@@ -4334,6 +4363,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement waveform %d}]
         if {[$w configure -type] eq {graph}} {
+            bind $w <<PlotWindowMeasurementsChanged>> +[list $WidgetsPaths(cursorTable) changed %d]
+            $WidgetsPaths(cursorTable) reconcile
             bind $w <<PlotWindowTrackRemoved>> +[namespace code {my CheckReplacement track %d}]
             bind $w <<PlotWindowHeightsInitialized>> +[namespace code [list my RefreshTrackSize $w]]
             bind [$w subwidget graph] <ButtonRelease-1> +[namespace code [list my RefreshTrackSize $w]]

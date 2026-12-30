@@ -471,11 +471,34 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return $data
     }
-    method Compare {pair} {
+    method snapshot {{preview {}}} {
+        # Sample each cursor once and compute every directed pair from the same readings.
+        #  preview - Optional transient reading for the cursor being dragged.
+        set measurements {}
+        foreach id [my ids] {
+            if {$id eq [dict getdef $preview id {}]} {
+                dict set measurements $id $preview
+            } else {
+                dict set measurements $id [my values $id]
+            }
+        }
+        set pairs {}
+        dict for {id pair} $Pairs {
+            dict set pairs $id [my Compare $pair $measurements]
+        }
+        return [dict create cursors $measurements pairs $pairs]
+    }
+    method Compare {pair {measurements {}}} {
         # Match multi-waveform readings by element identity.
         #  pair - Directed pair record.
-        set a [my values [dict get $pair from]]
-        set b [my values [dict get $pair to]]
+        #  measurements - Optional complete snapshot keyed by cursor ID.
+        if {[dict size $measurements]} {
+            set a [dict get $measurements [dict get $pair from]]
+            set b [dict get $measurements [dict get $pair to]]
+        } else {
+            set a [my values [dict get $pair from]]
+            set b [my values [dict get $pair to]]
+        }
         set compatible [my Compatible [dict get $a axis] [dict get $b axis]]
         set result [dict merge $pair [my Differences $a $b $compatible]]
         if {([dict get $a all]) || ([dict get $b all])} {
@@ -512,6 +535,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 }
                 set id pair[incr PairSerial]
                 dict set Pairs $id [dict create id $id name P$PairSerial from $key to $value]
+                $Window measurementsChanged
                 return $id
             }
         }
@@ -548,12 +572,14 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             }
             remove {
                 dict unset Pairs $key
+                $Window measurementsChanged
                 return
             }
             default {
                 error "Unknown pair operation '$operation'"
             }
         }
+        $Window measurementsChanged
         return $key
     }
 }

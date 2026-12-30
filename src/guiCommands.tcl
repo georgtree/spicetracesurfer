@@ -57,6 +57,9 @@ namespace eval ::spicetracesurfer::gui::commands {
             return query
         }
         set kind [dict getdef $Metadata $group $operation kind {}]
+        if {($group eq {cursor}) && ($operation eq {table}) && ([lindex $argv 0] in {tabs current values cell})} {
+            return query
+        }
         if {($group eq {cursor}) && ($operation eq {pair}) && ([lindex $argv 0] in {list info value values})} {
             return query
         }
@@ -6109,6 +6112,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         value      Value      query
         remove     Remove     mutation
         pair       Pair       configuration
+        table      Table      interface
     }
     proc Manager {session opts} {
         # Resolve the live plot instead of retaining a title across renames.
@@ -6291,6 +6295,47 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  id - Cursor ID.
         set opts [Parse {cursor remove} {Remove a cursor} [Address] $args]
         return [[Manager $session $opts] remove [dict get $opts id]]
+    }
+    proc Table {session args} {
+        # Inspect or control the measurement sheets. Use panel show {Cursor measurements} to reveal them.
+        #  operation - Page, measurement or viewport operation.
+        #  plot - Cartesian plot title for operations addressing a page.
+        # Synopsis: tabs|current
+        #           select|values|copy plot
+        #           cell plot column row
+        #           move plot before|after other
+        #           tabscroll left|right
+        #           view plot x|y ?moveto fraction|scroll count units|pages?
+        set spec {
+            {action -enum {tabs current select values cell copy move tabscroll view} -help {Table operation}}
+        }
+        set op [lindex $args 0]
+        if {$op ni {tabs current tabscroll -help}} {
+            lappend spec {plot -help {Cartesian plot title}}
+        }
+        switch -- $op {
+            cell {
+                lappend spec {column -help {Cursor or pair ID}} {row -help {Measurement key}}
+            }
+            move {
+                lappend spec {where -enum {before after} -help {Placement}} {other -help {Reference plot}}
+            }
+            tabscroll {
+                lappend spec {direction -enum {left right} -help {Tab scroll direction}}
+            }
+            view {
+                lappend spec {axis -enum {x y} -help {Scroll direction}}\
+                        {operation -optional -enum {moveto scroll} -help {Viewport operation}}\
+                        {amount -optional -type double -help {Fraction or signed count}}\
+                        {units -optional -enum {units pages} -help {Distance unit}}
+            }
+        }
+        set opts [Parse {cursor table} {Manage plot measurement tabs and read full precision values} $spec $args]
+        set table [Widget $session cursorTable]
+        if {$op eq {view}} {
+            return [$table perform view [dict get $opts plot] [dict get $opts axis] {*}[ScrollArguments $opts]]
+        }
+        return [$table perform {*}$args]
     }
     proc Pair {session args} {
         # Manage directed pairs and query their measurements. Deltas are destination minus origin.

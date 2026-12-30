@@ -123,6 +123,8 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor summon\fP \fIplot id\fP
 .br
+\fBcursor table\fP \fItabs|current select|values|copy plot cell plot column row move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?\fP
+.br
 \fBcursor value\fP \fIplot id field\fP
 .br
 \fBcursor values\fP \fIplot ?id?\fP
@@ -1818,6 +1820,9 @@ Step along the attached vector in acquisition order\&.
 \fIsummon\fP
 Reveal and centre an unlocked cursor in its X viewport\&.
 .TP
+\fItable\fP
+Inspect or control the measurement sheets\&. Use panel show {Cursor measurements} to reveal them\&.
+.TP
 \fIvalue\fP
 Return one field from a cursor reading\&.
 .TP
@@ -2158,6 +2163,26 @@ Cartesian plot title\&.
 .TP
 id
 Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBcursor table\fR (::commandReference::public)
+.RE
+.PP
+Inspect or control the measurement sheets\&. Use panel show {Cursor measurements} to reveal them\&.
+.RS 4n
+\fBcursor table\fP \fItabs|current select|values|copy plot cell plot column row move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Page, measurement or viewport operation\&.
+.TP
+plot
+Cartesian plot title for operations addressing a page\&.
 .RE
 .PP
 .RS -4n

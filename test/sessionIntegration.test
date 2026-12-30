@@ -4505,7 +4505,7 @@ test commands-kind-1.1 {TkCon filters declared kinds globally or within one grou
                 [session commands -group record -kind control] [session commands -group data -kind interface] \
                 [catch {session commands -kind unknown}] [catch {session commands -kind query -group pane}]
     }
-} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy}} \
+} -cleanup ::app::cleanup -result [list {{session context} {session inspector} {session properties} {session editproperty} {session propertydraft} {session propertyfilter} {session commitproperty} {session cancelproperty} {session resetproperties} {session namedraft} {session commitname} {session cancelname} {session propertyactivate} {session propertysee} {session propertycolumn} {session propertyautofit} {session propertyview} {dialog filter} {dialog representation} {dialog representationfilter} {dialog remember} {dialog draft} {dialog select} {dialog toggle} {dialog selectall} {dialog clear} {dialog accept} {dialog answer} {dialog cancel} {dialog activate} {dialog see} {dialog view} {prefs show} {prefs page} {prefs section} {prefs draft} {prefs filter} {prefs defaults} {prefs apply} {prefs accept} {prefs hide} {console clear} {console draft} {console cancel} {console recall} {console previous} {console next} {console searchhistory} {console namespace} {console saveas} {console select} {console copy} {console cut} {console paste} {console find} {console error} {console packages} {console about} {console inspect} {console yview} {console see} {console cursor} {console complete} {data browse} {data editname} {data select} {data clear} {data focus} {data activate} {data see} {data xview} {data yview} {data selectall} {data invert} {data copy} {data dragcancel} {data inserttrace} {trace editaxis} {trace editname} {tab editname} {plot editname} {plot exportdialog} {plot exportdraft} {plot exportreset} {plot exportcancel} {track sashpos} {track view} {waveform adddialog} {waveform dragstart} {waveform dragto} {waveform dragcancel} {waveform drop} {axis editname} {view cancel} {view cursor} {view clearcursor} {record saveas} {dropdown post} {dropdown step} {dropdown accept} {dropdown close} {menu post} {menu invoke} {menu close} {editor new} {editor open} {editor save} {editor saveas} {editor set} {editor insert} {editor delete} {editor undo} {editor redo} {editor cut} {editor copy} {editor paste} {editor select} {editor selectall} {editor cursor} {editor see} {editor goto} {editor indent} {editor unindent} {editor newline} {editor search} {editor findnext} {editor findprevious} {editor find} {editor replace} {editor replaceall} {editor selecttab} {editor movetab} {editor rename} {editor editname} {editor close} {editor tabscroll} {editor gesture} {log sashpos} {log filter} {log selection} {log show} {log copy} {cursor table}} \
         {add rename reset remove} {info focused list exportinfo} {{session geometry} {session state} {session clickselect} {console configure} {console zoom} {data columns} {data column} {data sort} {data filter} {panel geometry} {panel state} {panel proportions} {plot geometry} {plot state} {plot proportions} {plot configure} {track configure} {waveform configure} {axis configure} {view crosshairs} {cursor configure} {cursor pair}} \
         {start stop clear save} {browse editname select clear focus activate see xview yview selectall invert copy dragcancel inserttrace} 1 1]
 
@@ -4828,7 +4828,7 @@ test commands-2.1 {panel placement, focus and locking preserve the original cont
     set frame [winfo parent [::app::widget plotsPanel]]
     lappend result [expr {[focus -lastfor .app] eq $frame}] \
             [expr {$original eq [list [::app::tree] [::app::graph] [::app::widget console]]}]
-} -cleanup ::app::cleanup -result {{{Activity log} Console Inspector {Plots panel} {Script editor}} horizontal Inspector Console vertical Console 1 1 1 hidden 1 floating 1 docked 1 1}
+} -cleanup ::app::cleanup -result {{{Activity log} Console {Cursor measurements} Inspector {Plots panel} {Script editor}} horizontal Inspector Console vertical Console 1 1 1 hidden 1 floating 1 docked 1 1}
 
 test commands-2.2 {preference dialog reuse, atomic validation, global reset and local reset} \
         -constraints displayAvailable -setup {
@@ -10443,6 +10443,157 @@ test activity-1.8 {script failures preserve completed results and report a singl
     list [lmap row $rows {dict get $row level}] [dict get [lindex $rows 0] details trace]\
             [dict get [lindex $rows 1] message]
 } -cleanup ::app::cleanup -result {{info error} keep {evaluation failed}}
+
+test cursorTable-1.1 {hidden sheet exposes full precision, named pair headers and per-waveform rows} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set a [::app::cursor add $p -x 1.125 -waveform $line -visible false]
+    set b [::app::cursor add $p -x 2.625 -all]
+} -body {
+    set result [list [dict get [::app::panel info {Cursor measurements}] state] [::app::cursor table tabs]]
+    ::app::record start
+    set data [::app::cursor table values $p]
+    lappend result [dict keys [dict get $data columns]] [dict get $data cells pair1 dx] \
+            [::app::cursor table cell $p $b [list $line y]] [::app::cursor table cell $p pair1 [list $line dy]] \
+            [::app::cursor table cell $p pair1 y] [catch {::app::cursor table cell $p bad x}]
+    set text [::app::cursor table copy $p]
+    lappend result [expr {[clipboard get] eq $text}] [::app::record stop]
+} -cleanup ::app::cleanup -result {hidden {{Plot 1}} {cursor1 cursor2 pair1} 1.5 2.625 1.5 {} 1 1 {}}
+
+test cursorTable-1.2 {tabs retain identity through rename, move, hide, float and destruction} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set q [::app::plot add]
+    ::app::plot add -type smith
+    ::app::plot add -type polar
+    set panel {Cursor measurements}
+    ::app::panel show $panel
+    update
+} -body {
+    set table [::app::widget cursorTable]
+    set result [list [::app::cursor table tabs]]
+    ::app::cursor table select $q
+    set tree [$table subwidget tree]
+    ::app::cursor table move $q before $p
+    ::app::plot rename $q {Scope [A]}
+    ::app::plot hide {Scope [A]}
+    update
+    lappend result [::app::cursor table current] [::app::cursor table tabs] [expr {$tree eq [$table subwidget tree]}]
+    ::app::panel undock $panel
+    update
+    lappend result [dict get [::app::panel info $panel] state]
+    ::app::panel dock $panel
+    ::app::plot remove {Scope [A]} -force
+    update
+    lappend result [::app::cursor table tabs] [::app::cursor table current] [winfo exists $tree]
+} -cleanup ::app::cleanup -result {{{Plot 1} {Plot 2}} {Scope [A]} {{Scope [A]} {Plot 1}} 1 floating {{Plot 1}} {Plot 1} 0}
+
+test cursorTable-1.3 {live display follows cursor and pair edits without losing column widths} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::panel show {Cursor measurements}
+    set a [::app::cursor add $p -x 1]
+    set b [::app::cursor add $p -x 3]
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+} -body {
+    set result [list [winfo ismapped $tree] [$tree cget -columns] [$tree set dx pair1]]
+    $tree column $a -width 172
+    ::app::cursor move $p $b 5
+    ::app::cursor pair rename $p pair1 Delay
+    ::app::cursor pair reverse $p pair1
+    ::app::cursor rename $p $b End
+    update
+    lappend result [$tree set dx pair1] [$tree heading pair1 -text] [$tree column $a -width]
+    ::app::cursor pair remove $p pair1
+    update
+    lappend result [$tree cget -columns] [$tree exists dx]
+    ::app::cursor remove $p $b
+    ::app::cursor remove $p $a
+    update
+    lappend result [$tree children {}]
+} -cleanup ::app::cleanup -result {1 {cursor1 cursor2 pair1} 2 -4 {Delay  End -> C1} 172 {cursor1 cursor2} 0 empty}
+
+test cursorTable-1.4 {drag previews update pair cells without changing script queries or recording} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set a [::app::cursor add $p -x 1.25 -waveform $line]
+    set b [::app::cursor add $p -x 2 -waveform $line]
+    ::app::panel show {Cursor measurements}
+    set g [[::app::plotWindow] subwidget graph]
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+    focus -force $g
+    set x [$g axis transform x 2]
+    set y [$g axis transform [$g element cget $line -mapy] 2]
+    set to [$g axis transform x 2.5]
+} -body {
+    ::app::record start
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x $to -y $y
+    update
+    set result [list [expr {[$tree set y $b] > 2.4}] [expr {[$tree set dy pair1] > 1.15}] \
+            [::app::cursor table cell $p pair1 dy]]
+    event generate $g <Escape>
+    event generate $g <ButtonRelease-1> -x $to -y $y
+    update
+    lappend result [$tree set dy pair1] [::app::record stop]
+} -cleanup ::app::cleanup -result {1 1 0.75 0.75 {}}
+
+test cursorTable-1.5 {column menu uses cursor commands, copies data and records only edits} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -x 1]
+    set b [::app::cursor add $p -x 2]
+    ::app::cursor add $p -x 3
+    ::app::panel show {Cursor measurements}
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+} -body {
+    ::app::record start
+    lassign [$tree bbox x $a] x y width height
+    ::testPopup $tree <ButtonPress-3> -x [expr {$x + 15}] -y $y
+    $tree.popup invoke Hide
+    [$tree.popup entrycget {Pair with} -menu] invoke C3
+    update
+    set result [list [::app::cursor pair list $p] [::app::cursor value $p $a visible]]
+    ::app::cursor table view $p x moveto 1
+    update
+    lassign [$tree bbox x pair2] x y width height
+    ::testPopup $tree <ButtonPress-3> -x [expr {$x + $width - 10}] -y $y
+    $tree.popup invoke {Reverse pair}
+    $tree.popup invoke {Copy table}
+    lappend result [::app::cursor table cell $p pair2 dx] [string match Measurement* [clipboard get]] \
+            [lmap command [::app::record stop] {lrange $command 0 1}]
+} -cleanup ::app::cleanup -result {{pair1 pair2} false -2.0 1 {{cursor hide} {cursor pair} {cursor pair}}}
+
+test cursorTable-1.6 {graph shortcut reveals the matching sheet and keeps its cursor IDs local} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::cursor add {Plot 1} -x 1
+    set p [::app::plot add]
+    ::app::cursor add $p -x 2
+    set w [::app::plotWindow $p]
+    set g [$w subwidget graph]
+    update
+} -body {
+    lassign [::app::center $g track1] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    [[$w subwidget contextMenu] entrycget Cursors -menu] invoke {Show measurements}
+    update
+    set table [::app::widget cursorTable]
+    list [winfo ismapped $table] [::app::cursor table current] [[$table subwidget tree] set x cursor1] \
+            [::app::cursor table cell {Plot 1} cursor1 x]
+} -cleanup ::app::cleanup -result {1 {Plot 2} 2 1.0}
 
 test cursor-2.1 {native overlays follow tracks, visibility, snapping and deletion} -constraints displayAvailable -setup {
     ::app::setup

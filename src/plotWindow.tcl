@@ -41,6 +41,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 Bind to the plot window itself. Each event carries a dictionary in `%d` with `window` and `graph`
                 pathnames. Use a list-safe binding such as `bind .plot <<PlotWindowTraceAdded>> {report %d}`.
 
+                * `<<PlotWindowMeasurementsChanged>>` invalidates measurement views. Its `preview` field
+                  contains a provisional reading during a drag or an empty dictionary after a committed
+                  edit, cancellation or structural refresh.
                 * `<<PlotWindowProperties>>` requests graph inspection by default. A `track` or
                   `waveform` field identifies the requested member by name. An `axis` field selects
                   an RBC axis ID. The session resolves that ID to a name and track when editing.
@@ -333,6 +336,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }]
         bind $tag <Unmap> [namespace code {my CancelCursor}]
     }
+    method measurementsChanged {{preview {}}} {
+        # Notify measurement views without forcing a resample of inactive plots.
+        #  preview - Optional provisional cursor reading for a pointer drag.
+        my Notify <<PlotWindowMeasurementsChanged>> [dict create preview $preview]
+    }
     method refreshCursors {{id {}}} {
         # Retire outdated markers before RBC releases their axes. Coalesce redraws at idle.
         #  id - Changed cursor or empty for a structural change.
@@ -358,6 +366,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {($CursorTimer eq {}) && ([dict size $CursorDirty])} {
             set CursorTimer [after idle [namespace code {my PaintCursors}]]
         }
+        my measurementsChanged
     }
     method PaintCursors {} {
         # Draw the final readings after all vector and track edits have settled.
@@ -493,7 +502,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 my Action CursorAction move $id $value
             }
         } else {
-            my DrawCursor [$Cursors preview $id $value]
+            set reading [$Cursors preview $id $value]
+            my DrawCursor $reading
+            my measurementsChanged $reading
         }
     }
     method CancelCursor {} {
@@ -519,6 +530,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             $menu add command -label {Add free cursor} -command [namespace code [list my AddCursor $x {}]]
             $menu add command -label {Add on all waveforms} -command [namespace code [list my AddCursor $x -all]]
+        }
+        if {$ActionCommand ne {}} {
+            $menu add command -label {Show measurements} -command [namespace code {my Action ShowMeasurements}]
         }
         if {(![info exists Cursors]) || (![llength [$Cursors ids]])} {
             if {[$menu index end] eq {none}} {
