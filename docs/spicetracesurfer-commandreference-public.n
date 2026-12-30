@@ -95,13 +95,15 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor -help\fP
 .br
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-locked boolean? ?-name name?\fP
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-visible boolean? ?-locked boolean? ?-name name?\fP
 .br
 \fBcursor attach\fP \fIplot id waveform\fP
 .br
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-locked boolean?\fP
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean?\fP
 .br
 \fBcursor detach\fP \fIplot id\fP
+.br
+\fBcursor hide\fP \fIplot id\fP
 .br
 \fBcursor info\fP \fIplot id\fP
 .br
@@ -115,7 +117,11 @@ commandReference::public - Commands in namespace commandReference::public
 .br
 \fBcursor rename\fP \fIplot id name\fP
 .br
+\fBcursor show\fP \fIplot id\fP
+.br
 \fBcursor step\fP \fIplot id count\fP
+.br
+\fBcursor summon\fP \fIplot id\fP
 .br
 \fBcursor value\fP \fIplot id field\fP
 .br
@@ -1782,6 +1788,9 @@ Read all settings, query one switch or change settings together\&.
 \fIdetach\fP
 Release the attachment while retaining the measured X\&.
 .TP
+\fIhide\fP
+Hide markers without changing measurements\&.
+.TP
 \fIinfo\fP
 Read the definition, including the requested position and resolved axis\&.
 .TP
@@ -1800,8 +1809,14 @@ Remove one cursor and its incident pairs\&.
 \fIrename\fP
 Change a display name without changing the cursor ID\&.
 .TP
+\fIshow\fP
+Reveal markers at the stored position\&.
+.TP
 \fIstep\fP
 Step along the attached vector in acquisition order\&.
+.TP
+\fIsummon\fP
+Reveal and centre an unlocked cursor in its X viewport\&.
 .TP
 \fIvalue\fP
 Return one field from a cursor reading\&.
@@ -1837,7 +1852,7 @@ An empty string\&.
 .PP
 Create a vertical cursor\&. The second cursor creates a directed pair\&.
 .RS 4n
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-locked boolean? ?-name name?\fP
+\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-visible boolean? ?-locked boolean? ?-name name?\fP
 .br
 .RE
 .PP
@@ -1861,6 +1876,9 @@ Linear or nearest\&.
 .TP
 -name name
 Display name\&.
+.TP
+-visible boolean
+Initially draw markers, default true\&.
 .TP
 -waveform id
 Attach to one waveform\&.
@@ -1902,7 +1920,7 @@ Waveform ID or -all\&.
 .PP
 Read all settings, query one switch or change settings together\&.
 .RS 4n
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-locked boolean?\fP
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean?\fP
 .br
 .RE
 .PP
@@ -1931,6 +1949,26 @@ Release the attachment while retaining the measured X\&.
 .TP
 plot
 Plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBcursor hide\fR (::commandReference::public)
+.RE
+.PP
+Hide markers without changing measurements\&.
+.RS 4n
+\fBcursor hide\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
 .TP
 id
 Cursor ID\&.
@@ -2060,6 +2098,26 @@ New name\&.
 .RE
 .PP
 .RS -4n
+\fBcursor show\fR (::commandReference::public)
+.RE
+.PP
+Reveal markers at the stored position\&.
+.RS 4n
+\fBcursor show\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+id
+Cursor ID\&.
+.RE
+.PP
+.RS -4n
 \fBcursor step\fR (::commandReference::public)
 .RE
 .PP
@@ -2080,6 +2138,26 @@ Cursor ID\&.
 .TP
 count
 Signed sample count\&.
+.RE
+.PP
+.RS -4n
+\fBcursor summon\fR (::commandReference::public)
+.RE
+.PP
+Reveal and centre an unlocked cursor in its X viewport\&.
+.RS 4n
+\fBcursor summon\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Cartesian plot title\&.
+.TP
+id
+Cursor ID\&.
 .RE
 .PP
 .RS -4n

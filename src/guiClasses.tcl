@@ -2014,6 +2014,7 @@ namespace eval ::spicetracesurfer::gui {
         | Track separator drag            | SampleWindow compares native sizes     | track configure                          |
         | Track scrollbar                 | PlotAction submits track view          | None, viewport only                      |
         | Track and manual axis menus     | PlotAction with live names             | track add/remove, axis add/remove/rename |
+        | Cursor drag and cursor menus    | PlotAction with coordinates or IDs     | cursor move or selected cursor command   |
         | Click selection and clearing    | PlotAction with hit test result        | waveform select or clear                 |
         | Ctrl+drag or Move to track      | PlotAction with resolved targets       | waveform move                            |
         | Selected waveforms menu         | PlotAction with explicit waveforms     | waveform axis, reset, hide, show, remove |
@@ -2761,7 +2762,7 @@ namespace eval ::spicetracesurfer::gui {
         A vertical measurement cursor stores a data coordinate in one Cartesian plot. Its ID
         survives renaming the cursor, renaming the plot, docking and changing tabs. Each plot has
         its own ID sequence, with no fixed cursor limit. Destroying the plot releases its cursors.
-        These commands work without drawing markers or opening a table. The mouse crosshairs and
+        New cursors are visible by default. The mouse crosshairs and
         `view cursor` remain independent.
 
         In the application console, open the example transient data and measure two positions
@@ -2778,6 +2779,59 @@ namespace eval ::spicetracesurfer::gui {
         cursor move $p $a 1.5e-9
         cursor value $p $a y
         ```
+
+        #### Cursor overlays and gestures
+
+        Visible cursors draw a guide and name on each Cartesian track. A coloured dot marks
+        each valid reading on its own waveform. Hiding a waveform suppresses its dot while
+        keeping its readings available to scripts. In all-waveforms mode the guide stays at
+        the requested X, so snapped dots can lie on either side of it.
+
+        | Gesture | Effect | Command |
+        | --- | --- | --- |
+        | Ctrl+Shift+click a waveform | Add a cursor attached to that waveform | `cursor add $p -x $x -waveform $w` |
+        | Ctrl+Shift+click empty plot space | Add a free cursor on the primary X axis | `cursor add $p -x $x` |
+        | Drag a guide with button 1 | Preview the reading and commit at release | `cursor move $p $a $x` |
+        | Escape during a drag | Restore the original reading | No command recorded |
+        | Right-click a different waveform, choose Cursors, the cursor name and Attach to | Follow the new waveform and its X axis | `cursor attach $p $a $w` |
+        | Cursors, Add on all waveforms | Read the primary X group at the pointer | `cursor add $p -x $x -all` |
+        | Cursor submenu, All waveforms or Detach | Change the attachment on the current axis | `cursor attach $p $a -all` or `cursor detach $p $a` |
+        | Cursor submenu, X axis | Change a free or all-waveforms cursor's axis | `cursor configure $p $a -axis $axis` |
+        | Cursor submenu, Previous or Next sample | Step along a single waveform | `cursor step $p $a -1` or `cursor step $p $a 1` |
+        | Cursor submenu, Lock or Unlock | Toggle movement protection | `cursor configure $p $a -locked true` or `false` |
+        | Cursor submenu, Snap to samples or Interpolate | Change the sampling mode | `cursor configure $p $a -mode nearest` or `linear` |
+        | Cursor submenu, Remove | Delete the cursor and dependent pairs | `cursor remove $p $a` |
+
+        Drag within five pixels of the guide. At an overlap the newest visible guide wins.
+        Use the Cursors submenu to hide one temporarily. Locked guides are solid and carry
+        an L in brackets. Unlocked guides are dashed. Shift+drag still pans and Ctrl+drag
+        retains waveform handling. Axes, legends and track separators keep their own gestures.
+        Recording stores data coordinates and waveform IDs. Intermediate preview positions
+        leave the committed cursor, its sweep branch and pair results unchanged.
+
+        #### Visibility and summon
+
+        Right-click the plot and open Cursors. Each cursor has a submenu even if hidden or
+        outside the view. Hide and Show preserve position, attachment, locks and pairs.
+        Show leaves an off-screen cursor at its original X. Summon reveals an unlocked cursor
+        at the centre of its own visible X range without zooming or panning. Logarithmic axes
+        use the geometric mean. Nearest mode still applies. If snapping would move the guide
+        outside the viewport, the command fails without changing visibility or position.
+
+        ```tcl
+        cursor hide $p $a
+        cursor value $p $a y
+        cursor show $p $a
+        cursor summon $p $a
+        set visible [cursor configure $p $a -visible]
+        set hidden [cursor add $p -x 4e-9 -visible false]
+        cursor configure $p $hidden -visible true
+        ```
+
+        The plot reserves RBC marker names beginning with `stsMeasure_`. It refreshes the
+        overlays at idle after edits and releases them before deleting tracks or unused axes.
+        Scripts inspecting native markers immediately after an edit can run `update idletasks`
+        first. The measurement commands return current values synchronously.
 
         #### Attachments and measurements
 

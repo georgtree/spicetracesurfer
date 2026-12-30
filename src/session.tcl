@@ -4161,6 +4161,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set path [list -- $title]
             }
             switch -- $method {
+                CursorAction {
+                    return [my Execute cursor [lindex $args 0] {*}$path {*}[lrange $args 1 end]]
+                }
                 configure {
                     lassign $args option value
                     if {$option eq {-inheritpreferences}} {

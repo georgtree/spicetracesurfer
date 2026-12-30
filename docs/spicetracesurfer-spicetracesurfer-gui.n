@@ -99,17 +99,23 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBCURSORMANAGEROBJ invalidate\fP
 .br
+\fBCURSORMANAGEROBJ Measure\fP \fIitem remember\fP
+.br
 \fBCURSORMANAGEROBJ Options\fP \fIitem options\fP
 .br
 \fBCURSORMANAGEROBJ pair\fP \fIoperation ?args?\fP
 .br
-\fBCURSORMANAGEROBJ Reading\fP \fIitem wave\fP
+\fBCURSORMANAGEROBJ preview\fP \fIid x\fP
+.br
+\fBCURSORMANAGEROBJ Reading\fP \fIitem wave remember\fP
 .br
 \fBCURSORMANAGEROBJ remove\fP \fIid\fP
 .br
 \fBCURSORMANAGEROBJ removing\fP \fIwaves\fP
 .br
 \fBCURSORMANAGEROBJ step\fP \fIid count\fP
+.br
+\fBCURSORMANAGEROBJ summon\fP \fIid\fP
 .br
 \fBCURSORMANAGEROBJ uses\fP \fIaxis\fP
 .br
@@ -477,6 +483,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?args?\fP
 .br
+\fBPLOTWINDOWOBJ AddCursor\fP \fIx wave\fP
+.br
 \fBPLOTWINDOWOBJ addTrace\fP \fItrace ?track?\fP
 .br
 \fBPLOTWINDOWOBJ addTrack\fP \fI?anchor? ?side?\fP
@@ -533,7 +541,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ AxisVacant\fP \fIaxis\fP
 .br
+\fBPLOTWINDOWOBJ BeginCursor\fP \fIx y\fP
+.br
 \fBPLOTWINDOWOBJ BeginMove\fP \fIwaveform ?origin?\fP
+.br
+\fBPLOTWINDOWOBJ BindCursors\fP
+.br
+\fBPLOTWINDOWOBJ CancelCursor\fP
 .br
 \fBPLOTWINDOWOBJ CancelMove\fP
 .br
@@ -567,7 +581,13 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ CreateWaveformMenu\fP
 .br
+\fBPLOTWINDOWOBJ CursorAction\fP \fIoperation ?args?\fP
+.br
+\fBPLOTWINDOWOBJ CursorMarker\fP \fItype name track axis yaxis coords ?args?\fP
+.br
 \fBPLOTWINDOWOBJ cursors\fP
+.br
+\fBPLOTWINDOWOBJ CursorWave\fP \fIx y\fP
 .br
 \fBPLOTWINDOWOBJ Defaults\fP
 .br
@@ -578,6 +598,10 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ destinations\fP
 .br
 \fBPLOTWINDOWOBJ DetachAxis\fP \fIaxis track side\fP
+.br
+\fBPLOTWINDOWOBJ DragCursor\fP \fIx release\fP
+.br
+\fBPLOTWINDOWOBJ DrawCursor\fP \fIitem\fP
 .br
 \fBPLOTWINDOWOBJ dropTarget\fP \fIX Y\fP
 .br
@@ -631,6 +655,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 .br
 \fBPLOTWINDOWOBJ Notify\fP \fIevent data\fP
 .br
+\fBPLOTWINDOWOBJ PaintCursors\fP
+.br
 \fBPLOTWINDOWOBJ PlaceLegend\fP \fIposition rows\fP
 .br
 \fBPLOTWINDOWOBJ PopulateAxes\fP \fImenu track dimension\fP
@@ -638,6 +664,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ PopulateAxesMenu\fP \fImenu track axis\fP
 .br
 \fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu waveforms dimension\fP
+.br
+\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y\fP
 .br
 \fBPLOTWINDOWOBJ PopulateHiddenMenu\fP \fImenu hidden\fP
 .br
@@ -656,6 +684,8 @@ spicetracesurfer::gui - Commands in namespace spicetracesurfer::gui
 \fBPLOTWINDOWOBJ PreviewMove\fP \fItrack ?x? ?y?\fP
 .br
 \fBPLOTWINDOWOBJ PropertyAxes\fP \fIdimension track\fP
+.br
+\fBPLOTWINDOWOBJ refreshCursors\fP \fI?id?\fP
 .br
 \fBPLOTWINDOWOBJ refreshSourceWaveforms\fP \fIwaveforms\fP
 .br
@@ -3650,6 +3680,7 @@ ensembles\&. Direct widget setters can emit notifications without producing a re
 │ Track separator drag            │ SampleWindow compares native sizes    │ track configure                          │
 │ Track scrollbar                 │ PlotAction submits track view         │ None, viewport only                      │
 │ Track and manual axis menus     │ PlotAction with live names            │ track add/remove, axis add/remove/rename │
+│ Cursor drag and cursor menus    │ PlotAction with coordinates or IDs    │ cursor move or selected cursor command   │
 │ Click selection and clearing    │ PlotAction with hit test result       │ waveform select or clear                 │
 │ Ctrl+drag or Move to track      │ PlotAction with resolved targets      │ waveform move                            │
 │ Selected waveforms menu         │ PlotAction with explicit waveforms    │ waveform axis, reset, hide, show, remove │
@@ -4454,7 +4485,7 @@ command using the current name\&. Replay performs the same cleanup\&.
 A vertical measurement cursor stores a data coordinate in one Cartesian plot\&. Its ID
 survives renaming the cursor, renaming the plot, docking and changing tabs\&. Each plot has
 its own ID sequence, with no fixed cursor limit\&. Destroying the plot releases its cursors\&.
-These commands work without drawing markers or opening a table\&. The mouse crosshairs and
+New cursors are visible by default\&. The mouse crosshairs and
 view cursor remain independent\&.
 .PP
 In the application console, open the example transient data and measure two positions
@@ -4473,6 +4504,80 @@ cursor move $p $a 1\&.5e-9
 cursor value $p $a y
 .fi
 .RE
+.PP
+\fBCursor overlays and gestures\fR
+.PP
+Visible cursors draw a guide and name on each Cartesian track\&. A coloured dot marks
+each valid reading on its own waveform\&. Hiding a waveform suppresses its dot while
+keeping its readings available to scripts\&. In all-waveforms mode the guide stays at
+the requested X, so snapped dots can lie on either side of it\&.
+.PP
+.RS 4n
+.nf
+┌─────────────────────────────────────────────────────────────┬──────────────────────────┬─────────────────────────────┐
+│ Gesture                                                     │ Effect                   │ Command                     │
+├─────────────────────────────────────────────────────────────┼──────────────────────────┼─────────────────────────────┤
+│ Ctrl+Shift+click a waveform                                 │ Add a cursor attached to │ cursor add $p -x $x         │
+│                                                             │ that waveform            │ -waveform $w                │
+│ Ctrl+Shift+click empty plot space                           │ Add a free cursor on the │ cursor add $p -x $x         │
+│                                                             │ primary X axis           │                             │
+│ Drag a guide with button 1                                  │ Preview the reading and  │ cursor move $p $a $x        │
+│                                                             │ commit at release        │                             │
+│ Escape during a drag                                        │ Restore the original     │ No command recorded         │
+│                                                             │ reading                  │                             │
+│ Right-click a different waveform, choose Cursors, the       │ Follow the new waveform  │ cursor attach $p $a $w      │
+│ cursor name and Attach to                                   │ and its X axis           │                             │
+│ Cursors, Add on all waveforms                               │ Read the primary X group │ cursor add $p -x $x -all    │
+│                                                             │ at the pointer           │                             │
+│ Cursor submenu, All waveforms or Detach                     │ Change the attachment on │ cursor attach $p $a -all or │
+│                                                             │ the current axis         │ cursor detach $p $a         │
+│ Cursor submenu, X axis                                      │ Change a free or         │ cursor configure $p $a      │
+│                                                             │ all-waveforms cursor's   │ -axis $axis                 │
+│                                                             │ axis                     │                             │
+│ Cursor submenu, Previous or Next sample                     │ Step along a single      │ cursor step $p $a -1 or     │
+│                                                             │ waveform                 │ cursor step $p $a 1         │
+│ Cursor submenu, Lock or Unlock                              │ Toggle movement          │ cursor configure $p $a      │
+│                                                             │ protection               │ -locked true or false       │
+│ Cursor submenu, Snap to samples or Interpolate              │ Change the sampling mode │ cursor configure $p $a      │
+│                                                             │                          │ -mode nearest or linear     │
+│ Cursor submenu, Remove                                      │ Delete the cursor and    │ cursor remove $p $a         │
+│                                                             │ dependent pairs          │                             │
+└─────────────────────────────────────────────────────────────┴──────────────────────────┴─────────────────────────────┘
+.fi
+.RE
+.PP
+Drag within five pixels of the guide\&. At an overlap the newest visible guide wins\&.
+Use the Cursors submenu to hide one temporarily\&. Locked guides are solid and carry
+an L in brackets\&. Unlocked guides are dashed\&. Shift+drag still pans and Ctrl+drag
+retains waveform handling\&. Axes, legends and track separators keep their own gestures\&.
+Recording stores data coordinates and waveform IDs\&. Intermediate preview positions
+leave the committed cursor, its sweep branch and pair results unchanged\&.
+.PP
+\fBVisibility and summon\fR
+.PP
+Right-click the plot and open Cursors\&. Each cursor has a submenu even if hidden or
+outside the view\&. Hide and Show preserve position, attachment, locks and pairs\&.
+Show leaves an off-screen cursor at its original X\&. Summon reveals an unlocked cursor
+at the centre of its own visible X range without zooming or panning\&. Logarithmic axes
+use the geometric mean\&. Nearest mode still applies\&. If snapping would move the guide
+outside the viewport, the command fails without changing visibility or position\&.
+.PP
+.RS 4n
+.nf
+cursor hide $p $a
+cursor value $p $a y
+cursor show $p $a
+cursor summon $p $a
+set visible [cursor configure $p $a -visible]
+set hidden [cursor add $p -x 4e-9 -visible false]
+cursor configure $p $hidden -visible true
+.fi
+.RE
+.PP
+The plot reserves RBC marker names beginning with stsMeasure_\&. It refreshes the
+overlays at idle after edits and releases them before deleting tracks or unused axes\&.
+Scripts inspecting native markers immediately after an edit can run update idletasks
+first\&. The measurement commands return current values synchronously\&.
 .PP
 \fBAttachments and measurements\fR
 .TP
@@ -5666,11 +5771,17 @@ Return cursor IDs in creation order\&.
 invalidate
 Forget vector topology and sweep hints after a source refresh\&.
 .TP
+Measure
+Resolve a stored or provisional cursor against live waveforms\&.
+.TP
 Options
 Validate a complete proposed edit before committing any fields\&.
 .TP
 pair
 Manage ordered pairs without changing either endpoint\&.
+.TP
+preview
+Sample a proposed drag without changing stored coordinates or branch hints\&.
 .TP
 Reading
 Sample a single waveform at the requested position\&.
@@ -5683,6 +5794,9 @@ Detach before an element name can be reused\&.
 .TP
 step
 Move by recorded samples, preserving duplicate X positions and branch identity\&.
+.TP
+summon
+Reveal a cursor at the centre of its current X viewport without changing the view\&.
 .TP
 uses
 Protect free and all-waveform X axes from automatic deletion\&.
@@ -5872,6 +5986,26 @@ Forget vector topology and sweep hints after a source refresh\&.
 .RE
 .PP
 .RS -4n
+\fBMeasure\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Resolve a stored or provisional cursor against live waveforms\&.
+.RS 4n
+\fBCURSORMANAGEROBJ Measure\fP \fIitem remember\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Cursor definition\&.
+.TP
+remember
+Preserve the chosen branch for subsequent movement\&.
+.RE
+.PP
+.RS -4n
 \fBOptions\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -5912,12 +6046,32 @@ Validated arguments for this operation\&.
 .RE
 .PP
 .RS -4n
+\fBpreview\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Sample a proposed drag without changing stored coordinates or branch hints\&.
+.RS 4n
+\fBCURSORMANAGEROBJ preview\fP \fIid x\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor being dragged\&.
+.TP
+x
+Proposed X coordinate\&.
+.RE
+.PP
+.RS -4n
 \fBReading\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
 Sample a single waveform at the requested position\&.
 .RS 4n
-\fBCURSORMANAGEROBJ Reading\fP \fIitem wave\fP
+\fBCURSORMANAGEROBJ Reading\fP \fIitem wave remember\fP
 .br
 .RE
 .PP
@@ -5929,6 +6083,9 @@ Resolved cursor definition\&.
 .TP
 wave
 Element name\&.
+.TP
+remember
+Update the branch hint only for committed readings\&.
 .RE
 .PP
 .RS -4n
@@ -5983,6 +6140,23 @@ Single-waveform cursor\&.
 .TP
 count
 Signed number of samples\&.
+.RE
+.PP
+.RS -4n
+\fBsummon\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Reveal a cursor at the centre of its current X viewport without changing the view\&.
+.RS 4n
+\fBCURSORMANAGEROBJ summon\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID\&.
 .RE
 .PP
 .RS -4n
@@ -9822,6 +9996,9 @@ Submit a gesture to the host, or perform it locally in a standalone plot\&.
 addAxis
 Append an axis reserved for explicit waveform assignments\&.
 .TP
+AddCursor
+Translate a graph pixel through the target waveform's own X axis\&.
+.TP
 addTrace
 Insert a trace using its associated axis and the window's current label format\&.
 .TP
@@ -9906,8 +10083,17 @@ Protect appearance edits, a customized title, fixed bounds or log scale from aut
 AxisVacant
 An unassigned default slot may already contain manually mapped waveforms\&.
 .TP
+BeginCursor
+Prefer the newest visible guide when several guides coincide\&.
+.TP
 BeginMove
 Capture the selection once, without changing it\&.
+.TP
+BindCursors
+Intercept only cursor gestures before selection and rectangle zoom\&.
+.TP
+CancelCursor
+Discard a preview on Escape, unmap or release\&.
 .TP
 CancelMove
 Abandon any pending click or active move without altering selection\&.
@@ -9957,8 +10143,17 @@ Create this window's checkbuttons and radio groups\&.
 CreateWaveformMenu
 Build the waveform context menu and record the requirements for each action\&.
 .TP
+CursorAction
+Apply the same menu actions to an independent PlotWindow without a session\&.
+.TP
+CursorMarker
+Update a native marker in place during a drag\&.
+.TP
 cursors
 Return this plot's measurement manager, creating it on first use\&.
+.TP
+CursorWave
+Find the nearest plotted waveform within the normal selection halo\&.
 .TP
 Defaults
 Resolve live host settings or the defaults of an independent plot\&.
@@ -9974,6 +10169,12 @@ Ask the host for current cross-plot destinations\&.
 .TP
 DetachAxis
 Detach an unused axis before asking RBC to delete it\&. Restore margin order on failure\&.
+.TP
+DragCursor
+Preview without recording motion\&. Commit one data-space move on release\&.
+.TP
+DrawCursor
+Draw a shared guide, a name tag and a point at each visible valid reading\&.
 .TP
 dropTarget
 Resolve a graph destination for waveform insertion\&.
@@ -10052,6 +10253,9 @@ Create a themed axis before attaching it to a margin or track\&.
 .TP
 Notify
 Send a virtual event on this widget after a successful operation\&.
+.TP
+PaintCursors
+Draw the final readings after all vector and track edits have settled\&.
 .TP
 PlaceLegend
 Position only the global legend\&. Keep the requested rows for later margin changes\&.
@@ -10167,6 +10371,9 @@ Rebuild the Axes cascade for this popup, retaining the normal X and Y submenus\&
 PopulateAxisMenu
 Offer an automatic policy and the axes common to the selected waveforms\&.
 .TP
+PopulateCursors
+Include hidden and off-screen cursors so every guide remains reachable\&.
+.TP
 PopulateHiddenMenu
 List hidden waveforms even when there is no selection\&. IDs distinguish duplicate labels\&.
 .TP
@@ -10193,6 +10400,9 @@ Draw four thin edges so traces beneath the preview remain visible\&.
 .TP
 PropertyAxes
 List editable axes in menu order, including hidden slots\&.
+.TP
+refreshCursors
+Retire outdated markers before RBC releases their axes\&. Coalesce redraws at idle\&.
 .TP
 refreshSourceWaveforms
 Keep compatible waveforms in place and release unusable ones through the normal pen cleanup\&.
@@ -10483,6 +10693,26 @@ Optional display title and public name, in that order\&.
 \fBReturn value\fR
 .PP
 The graph-local RBC axis ID\&.
+.PP
+.RS -4n
+\fBAddCursor\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Translate a graph pixel through the target waveform's own X axis\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AddCursor\fP \fIx wave\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal graph pixel\&.
+.TP
+wave
+Local element, empty for free or -all for all waveforms\&.
+.RE
 .PP
 .RS -4n
 \fBaddTrace\fR (::spicetracesurfer::gui::PlotWindow)
@@ -11085,6 +11315,26 @@ Candidate automatic axis\&.
 .RE
 .PP
 .RS -4n
+\fBBeginCursor\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Prefer the newest visible guide when several guides coincide\&.
+.RS 4n
+\fBPLOTWINDOWOBJ BeginCursor\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal graph pixel\&.
+.TP
+y
+Vertical graph pixel\&.
+.RE
+.PP
+.RS -4n
 \fBBeginMove\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -11102,6 +11352,26 @@ Grabbed visible waveform\&.
 .TP
 origin
 Optional press coordinates for mouse threshold detection\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBBindCursors\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Intercept only cursor gestures before selection and rectangle zoom\&.
+.RS 4n
+\fBPLOTWINDOWOBJ BindCursors\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBCancelCursor\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Discard a preview on Escape, unmap or release\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CancelCursor\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -11370,6 +11640,61 @@ Build the waveform context menu and record the requirements for each action\&.
 .RE
 .PP
 .RS -4n
+\fBCursorAction\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Apply the same menu actions to an independent PlotWindow without a session\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorAction\fP \fIoperation ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+operation
+Cursor subcommand\&.
+.TP
+args
+Resolved local arguments\&.
+.RE
+.PP
+.RS -4n
+\fBCursorMarker\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Update a native marker in place during a drag\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorMarker\fP \fItype name track axis yaxis coords ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+type
+RBC marker type\&.
+.TP
+name
+Private marker ID\&.
+.TP
+track
+Owning track\&.
+.TP
+axis
+Shared X axis\&.
+.TP
+yaxis
+Track Y axis\&.
+.TP
+coords
+Marker coordinates\&.
+.TP
+args
+Style options\&.
+.RE
+.PP
+.RS -4n
 \fBcursors\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -11377,6 +11702,26 @@ Return this plot's measurement manager, creating it on first use\&.
 .RS 4n
 \fBPLOTWINDOWOBJ cursors\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBCursorWave\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Find the nearest plotted waveform within the normal selection halo\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorWave\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal graph pixel\&.
+.TP
+y
+Vertical graph pixel\&.
 .RE
 .PP
 .RS -4n
@@ -11462,6 +11807,43 @@ Current track or empty for shared X axes\&.
 .TP
 side
 Current margin\&.
+.RE
+.PP
+.RS -4n
+\fBDragCursor\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Preview without recording motion\&. Commit one data-space move on release\&.
+.RS 4n
+\fBPLOTWINDOWOBJ DragCursor\fP \fIx release\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal graph pixel\&.
+.TP
+release
+True for the final mouse event\&.
+.RE
+.PP
+.RS -4n
+\fBDrawCursor\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Draw a shared guide, a name tag and a point at each visible valid reading\&.
+.RS 4n
+\fBPLOTWINDOWOBJ DrawCursor\fP \fIitem\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Committed reading or temporary preview\&.
 .RE
 .PP
 .RS -4n
@@ -11887,6 +12269,16 @@ Event-specific dictionary\&.
 .RE
 .PP
 .RS -4n
+\fBPaintCursors\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Draw the final readings after all vector and track edits have settled\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PaintCursors\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBPlaceLegend\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -11973,6 +12365,26 @@ Selected waveform names\&.
 .TP
 dimension
 X or y\&.
+.RE
+.PP
+.RS -4n
+\fBPopulateCursors\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Include hidden and off-screen cursors so every guide remains reachable\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal graph pixel\&.
+.TP
+y
+Vertical graph pixel\&.
 .RE
 .PP
 .RS -4n
@@ -12177,6 +12589,23 @@ Y track on a Cartesian graph, otherwise empty\&.
 \fBReturn value\fR
 .PP
 A dictionary mapping RBC IDs to margins\&.
+.PP
+.RS -4n
+\fBrefreshCursors\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Retire outdated markers before RBC releases their axes\&. Coalesce redraws at idle\&.
+.RS 4n
+\fBPLOTWINDOWOBJ refreshCursors\fP \fI?id?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Changed cursor or empty for a structural change\&. Optional, default ""\&.
+.RE
 .PP
 .RS -4n
 \fBrefreshSourceWaveforms\fR (::spicetracesurfer::gui::PlotWindow)

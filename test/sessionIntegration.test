@@ -10444,6 +10444,159 @@ test activity-1.8 {script failures preserve completed results and report a singl
             [dict get [lindex $rows 1] message]
 } -cleanup ::app::cleanup -result {{info error} keep {evaluation failed}}
 
+test cursor-2.1 {native overlays follow tracks, visibility, snapping and deletion} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -x 1.8 -waveform $line -mode nearest]
+    update
+} -body {
+    set result [list [llength [$g marker names stsMeasure_*]] [lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0]]
+    set t [::app::track add $p]
+    update
+    lappend result [llength [$g marker names stsMeasure_*]]
+    ::app::track remove $p $t
+    update
+    lappend result [::app::track list $p]
+    ::app::cursor hide $p $a
+    update
+    lappend result [$g marker names stsMeasure_*] [::app::cursor value $p $a y]
+    ::app::cursor show $p $a
+    update
+    lappend result [llength [$g marker names stsMeasure_*]]
+    ::app::cursor remove $p $a
+    update
+    lappend result [$g marker names stsMeasure_*]
+} -cleanup ::app::cleanup -result {3 2.0 5 track1 {} 2.0 3 {}}
+
+test cursor-2.2 {summon respects logarithmic axis, hidden state, locks and pairs} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -x 1000 -visible false]
+    set b [::app::cursor add $p -x 2 -locked true]
+    $g axis configure x -min 1 -max 100 -logscale yes -loose no
+    update
+} -body {
+    set before [$g axis limits x]
+    ::app::cursor summon $p $a
+    set result [list [expr {abs([::app::cursor value $p $a x] - 10) < 1e-8}] \
+            [::app::cursor configure $p $a -visible] [catch {::app::cursor summon $p $b}] \
+            [::app::cursor value $p $b x] [::app::cursor pair list $p] [expr {$before eq [$g axis limits x]}]]
+} -cleanup ::app::cleanup -result {1 true 1 2.0 pair1 1}
+
+test cursor-2.3 {pointer add, provisional drag, cancellation and one recorded move} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set g [[::app::plotWindow] subwidget graph]
+    update
+    focus -force $g
+    set x [$g axis transform x 2]
+    set y [$g axis transform [$g element cget $line -mapy] 2]
+    set to [$g axis transform x 2.5]
+} -body {
+    ::app::record start
+    event generate $g <Control-Shift-ButtonPress-1> -x $x -y $y
+    event generate $g <ButtonRelease-1> -x $x -y $y
+    update
+    set a [lindex [::app::cursor list $p] 0]
+    set result [list [::app::cursor value $p $a waveform]]
+    set start [::app::cursor value $p $a x]
+    foreach cancel {true false} {
+        event generate $g <ButtonPress-1> -x $x -y $y
+        event generate $g <B1-Motion> -x $to -y $y
+        update
+        lappend result [expr {[::app::cursor value $p $a x] == $start}] \
+                [expr {[lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0] > 2.4}]
+        if {$cancel} {
+            event generate $g <Escape>
+        }
+        event generate $g <ButtonRelease-1> -x $to -y $y
+        update
+    }
+    lappend result [expr {[::app::cursor value $p $a x] > 2.4}] [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
+} -cleanup ::app::cleanup -result {line1 1 1 1 1 1 {{cursor add} {cursor move}}}
+
+test cursor-2.4 {cursor context menu uses the command and recording path} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    set w [::app::plotWindow]
+    set g [$w subwidget graph]
+    set menu [[$w subwidget contextMenu] entrycget Cursors -menu]
+    update
+    set x [$g axis transform x 2]
+    set y [$g axis transform [$g element cget $line -mapy] 2]
+} -body {
+    ::app::record start
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    $menu invoke {Add free cursor}
+    foreach label {{Attach to line1} Hide Show Summon Lock Unlock {All waveforms} Detach Remove} {
+        ::testPopup $g <ButtonPress-3> -x $x -y $y
+        [$menu entrycget C1 -menu] invoke $label
+        update
+    }
+    list [::app::cursor list $p] [lmap cmd [::app::record stop] {lindex $cmd 1}]
+} -cleanup ::app::cleanup -result {{} {add attach hide show summon configure configure attach detach remove}}
+
+test cursor-2.5 {all-waveform points respect visibility, X groups and track removal} -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set t [::app::track add $p]
+    ::app::waveform add $p {sample.csv signal} -track track1
+    ::app::waveform add $p {sample.csv signal} -track $t
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -all -x 2]
+    set b [::app::cursor add $p -waveform line2 -x 2.5]
+    update
+} -body {
+    set result [list [llength [$g marker names stsMeasure_*_point*]]]
+    ::app::waveform hide $p -waveforms line2
+    update
+    lappend result [llength [$g marker names stsMeasure_*_point*]] [dict size [::app::cursor value $p $a readings]]
+    ::app::waveform show $p -waveforms line2
+    ::app::axis add $p -side top -name Sweep
+    ::app::waveform axis $p -x Sweep -waveforms line2
+    update
+    lappend result [llength [$g marker names stsMeasure_*_point*]] \
+            [expr {[$g marker cget stsMeasure_cursor2_line0 -mapx] eq [dict get [::app::axis info $p Sweep] id]}]
+    ::app::track remove $p $t
+    update
+    lappend result [::app::cursor value $p $b status] [llength [$g marker names stsMeasure_*]]
+} -cleanup ::app::cleanup -result {3 1 2 2 1 free 5}
+
+test cursor-2.6 {locked guides consume drags and external track markers still prevent deletion} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    ::app::waveform add $p {sample.csv signal}
+    set t [::app::track add $p]
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -x 2 -locked true]
+    update
+} -body {
+    set x [$g axis transform x 2]
+    lassign [::app::center $g track1] unused y
+    set before [$g axis limits x]
+    ::app::record start
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x [expr {$x+30}] -y [expr {$y+20}]
+    event generate $g <ButtonRelease-1> -x [expr {$x+30}] -y [expr {$y+20}]
+    update
+    set result [list [::app::record stop] [::app::cursor value $p $a x] [expr {$before eq [$g axis limits x]}]]
+    $g marker create text -name note -track $t -mapy [lindex [dict get [::app::track info $p $t] yaxes] 0] \
+            -text note -coords {2 1}
+    catch {::app::track remove $p $t}
+    lappend result [::app::track list $p] [$g marker exists note]
+} -cleanup ::app::cleanup -result {{} 2.0 1 {track1 track2} 1}
+
 test cursor-1.1 {interpolation, nearest, stepping and identity independent of name} -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}

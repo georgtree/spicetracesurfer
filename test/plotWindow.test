@@ -147,6 +147,35 @@ test plotWindow-1.3 {legend changes, clearing and removal notify only on a chang
     }]
 } -cleanup ::pwtest::cleanup -result {{line1 line2} {{line1 line2} {} line1 {}}}
 
+test plotWindow-cursors-1.1 {standalone cursor actions, axis choice and pending paint cleanup} \
+        -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    set axis [.plot addAxis top {} -name Sweep]
+    set tag [lsearch -inline [bindtags $g] *::measure]
+    set menu [[.plot subwidget contextMenu] entrycget Cursors -menu]
+    update
+    lassign [$g extents plotarea] left top width height
+    set x [expr {$left + $width / 2}]
+    set y [expr {$top + $height / 2}]
+} -body {
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set id [$menu invoke {Add free cursor}]
+    update
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set child [$menu entrycget C1 -menu]
+    [$child entrycget {X axis} -menu] invoke Sweep
+    update
+    set result [list $id [expr {[$g marker cget stsMeasure_cursor1_line0 -mapx] eq $axis}]]
+    $child invoke Hide
+    lappend result [$g marker names stsMeasure_*]
+    $child invoke Summon
+    set manager [.plot cursors]
+    lappend result [dict get [$manager values $id] visible]
+    destroy .plot
+    update
+    lappend result [bind $tag] [info object isa object $manager]
+} -cleanup ::pwtest::cleanup -result {cursor1 1 {} true {} 0}
+
 test plotWindow-visibility-1.1 {standalone menu restores the original track, axes and normal pen} \
         -constraints displayAvailable -setup {
     set g [::pwtest::make -type graph]

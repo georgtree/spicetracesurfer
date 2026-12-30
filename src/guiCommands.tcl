@@ -6099,6 +6099,9 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         configure  Configure  configuration
         rename     Rename     mutation
         move       Move       mutation
+        hide       Hide       mutation
+        show       Show       mutation
+        summon     Summon     mutation
         step       Step       mutation
         attach     Attach     mutation
         detach     Detach     mutation
@@ -6125,6 +6128,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         return {
             {-axis= -help {Shared X axis ID or name}}
             {-mode= -enum {linear nearest} -help {Sampling policy}}
+            {-visible= -type boolean -help {Draw measurement markers}}
             {-locked= -type boolean -help {Prevent movement}}
             {-name= -help {Unique display name}}
         }
@@ -6137,9 +6141,10 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -all - Sample all waveforms on the selected X axis.
         #  -axis axis - Shared X axis, default x for unattached cursors.
         #  -mode mode - linear or nearest.
+        #  -visible boolean - Initially draw markers, default true.
         #  -locked boolean - Prevent movement.
         #  -name name - Display name.
-        # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-locked boolean? ?-name name?
+        # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-visible boolean? ?-locked boolean? ?-name name?
         # Returns: Stable plot-local cursor ID.
         set opts [Parse {cursor add} {Add a vertical measurement cursor} [concat {
             {plot -help {Cartesian plot title}}
@@ -6167,12 +6172,12 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Read all settings, query one switch or change settings together.
         #  plot - Plot title.
         #  id - Cursor ID.
-        # Synopsis: plot id ?-axis axis? ?-mode mode? ?-name name? ?-locked boolean?
+        # Synopsis: plot id ?-axis axis? ?-mode mode? ?-name name? ?-visible boolean? ?-locked boolean?
         set query [ConfigurationQuery {cursor configure} $args]
         set option {}
         if {[llength $query] == 2} {
             lassign $query args option
-            if {$option ni {-axis -mode -name -locked}} {
+            if {$option ni {-axis -mode -name -locked -visible}} {
                 error "Unknown cursor option '$option'"
             }
         }
@@ -6182,7 +6187,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         if {$option ne {}} {
             return [dict get $state [string range $option 1 end]]
         }
-        return [dict remove $state position waveform all id visible]
+        return [dict remove $state position waveform all id]
     }
     proc Rename {session args} {
         # Change a display name without changing the cursor ID.
@@ -6205,6 +6210,27 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         set id [dict get $opts id]
         $manager configure $id [dict create x [dict get $opts x]]
         return [$manager values $id]
+    }
+    proc Hide {session args} {
+        # Hide markers without changing measurements.
+        #  plot - Cartesian plot title.
+        #  id - Cursor ID.
+        set opts [Parse {cursor hide} {Hide markers without changing measurements} [Address] $args]
+        return [[Manager $session $opts] configure [dict get $opts id] {visible false}]
+    }
+    proc Show {session args} {
+        # Reveal markers at the stored position.
+        #  plot - Cartesian plot title.
+        #  id - Cursor ID.
+        set opts [Parse {cursor show} {Reveal markers at the stored position} [Address] $args]
+        return [[Manager $session $opts] configure [dict get $opts id] {visible true}]
+    }
+    proc Summon {session args} {
+        # Reveal and centre an unlocked cursor in its X viewport.
+        #  plot - Cartesian plot title.
+        #  id - Cursor ID.
+        set opts [Parse {cursor summon} {Reveal and centre an unlocked cursor in its X viewport} [Address] $args]
+        return [[Manager $session $opts] summon [dict get $opts id]]
     }
     proc Step {session args} {
         # Step along the attached vector in acquisition order.

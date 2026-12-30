@@ -170,6 +170,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
     }
     method invalidate {} {
         # Forget vector topology and sweep hints after a source refresh.
+        $Window refreshCursors
         $Sampler clear
         set Hints {}
     }
@@ -264,10 +265,11 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         while {"C$label" in $names} {
             incr label
         }
-        set defaults [dict create id $id name C$label waveform {} all false axis x mode linear locked false]
+        set defaults [dict create id $id name C$label waveform {} all false axis x mode linear locked false visible true]
         set item [my Options $defaults $options]
         set Serial $number
         dict set Cursors $id $item
+        $Window refreshCursors $id
         if {[dict size $Cursors] == 2} {
             my pair add {*}[dict keys $Cursors]
         }
@@ -290,6 +292,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             dict unset Hints $id
         }
         dict set Cursors $id $item
+        $Window refreshCursors $id
         if {[dict get $current axis] ne [dict get $item axis]} {
             $Window releaseCursorAxis [dict get $current axis]
         }
@@ -303,6 +306,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         dict set item waveform {}
         dict set item all false
         dict set Cursors $id $item
+        $Window refreshCursors $id
         dict unset Hints $id
         return $id
     }
@@ -311,6 +315,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  id - Cursor ID.
         set current [my Current $id]
         dict unset Cursors $id
+        $Window refreshCursors $id
         $Window releaseCursorAxis [dict get $current axis]
         dict unset Hints $id
         dict for {key pair} $Pairs {
@@ -320,14 +325,15 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return
     }
-    method Reading {item wave} {
+    method Reading {item wave remember} {
         # Sample a single waveform at the requested position.
         #  item - Resolved cursor definition.
         #  wave - Element name.
+        #  remember - Update the branch hint only for committed readings.
         set id [dict get $item id]
         set hint [dict getdef $Hints $id $wave {}]
         set data [$Sampler sample {*}[$Window waveformVectors $wave] [dict get $item position] [dict get $item mode] $hint]
-        if {[dict get $data status] eq {valid}} {
+        if {($remember) && ([dict get $data status] eq {valid})} {
             dict set Hints $id $wave [dict get $data index]
         }
         dict set data waveform $wave
@@ -345,10 +351,43 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             }
             return $result
         }
+        return [my Measure [my Current $id] true]
+    }
+    method preview {id x} {
+        # Sample a proposed drag without changing stored coordinates or branch hints.
+        #  id - Cursor being dragged.
+        #  x - Proposed X coordinate.
         set item [my Current $id]
+        if {[dict get $item locked]} {
+            error {Unlock the cursor before moving it}
+        }
+        dict set item position $x
+        return [my Measure $item false]
+    }
+    method summon {id} {
+        # Reveal a cursor at the centre of its current X viewport without changing the view.
+        #  id - Cursor ID.
+        set axis [dict get [my Current $id] axis]
+        lassign [$Graph axis limits $axis] low high
+        if {[$Graph axis cget $axis -logscale]} {
+            set x [expr {exp((log($low) + log($high)) / 2.0)}]
+        } else {
+            set x [expr {$low / 2.0 + $high / 2.0}]
+        }
+        set snapped [dict get [my preview $id $x] x]
+        if {($snapped < $low) || ($snapped > $high)} {
+            error {No visible sample. Switch to linear mode or adjust the view}
+        }
+        my configure $id [dict create x $x visible true]
+        return [my values $id]
+    }
+    method Measure {item remember} {
+        # Resolve a stored or provisional cursor against live waveforms.
+        #  item - Cursor definition.
+        #  remember - Preserve the chosen branch for subsequent movement.
         set wave [dict get $item waveform]
         if {$wave ne {}} {
-            return [dict merge $item [my Reading $item $wave]]
+            return [dict merge $item [my Reading $item $wave $remember]]
         }
         dict set item x [dict get $item position]
         dict set item y {}
@@ -358,7 +397,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             dict set item readings {}
             foreach line [$Graph element names] {
                 if {[$Graph element cget $line -mapx] eq [dict get $item axis]} {
-                    dict set item readings $line [my Reading $item $line]
+                    dict set item readings $line [my Reading $item $line $remember]
                 }
             }
         }
