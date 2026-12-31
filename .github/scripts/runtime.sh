@@ -55,6 +55,8 @@ for name in TkTable tcl-csv ttkmenu; do
     make install-libraries
 done
 cp -R "$work/tklib/modules/tooltip" "$work/tcllib/modules/textutil" "$work/tcllib/modules/log" "$prefix/lib/"
+# The manual checks use htmlparse (cmdline and struct::stack) and uri::urn.
+cp -R "$work/tcllib/modules"/{htmlparse,cmdline,struct,uri} "$prefix/lib/"
 
 # Check the installed index and native library with the same shell used by tcltest.
 shell=$prefix/bin/tclsh9.1

@@ -6,10 +6,10 @@ SpiceTraceSurfer is a Tcl/Tk waveform viewer for SPICE simulation results and CS
 measure it with cursors, then record the operations as a Tcl script for the next simulation. The console and the
 graphical interface operate on the same sources, plots and measurements.
 
-- [Downloads](https://github.com/georgtree/SpiceTraceSurfer/releases/tag/latest) ·
-- [User manual](https://georgtree.github.io/SpiceTraceSurfer/) ·
-- [Developer manual](https://georgtree.github.io/SpiceTraceSurfer/developer/html/) ·
-- [Source](https://github.com/georgtree/SpiceTraceSurfer) ·
+- [Downloads](https://github.com/georgtree/SpiceTraceSurfer/releases/tag/latest)
+- [User manual](https://georgtree.github.io/spicetracesurfer/)
+- [Developer manual](https://georgtree.github.io/spicetracesurfer/developer/html/)
+- [Source](https://github.com/georgtree/SpiceTraceSurfer)
 - [Issues](https://github.com/georgtree/SpiceTraceSurfer/issues)
 
 ## Features
