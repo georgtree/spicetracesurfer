@@ -16,6 +16,16 @@ previous sample index\&. Use cursor step to select another occurrence of a repea
 fixed measurement column\&. CursorManager computes each snapshot once per cursor, then derives the pair cells from those
 same readings\&. The view coalesces changes at idle and redraws only the visible sheet\&. Scripts can query any sheet
 synchronously\&.
+.SH "VERTICAL TRACK SCOPE"
+.PP
+CursorManager stores tracks only on vertical definitions\&. Keep the dynamic all sentinel distinct from a
+list containing every current track\&. Use covers for guide placement, pointer hits, attachment checks, branch
+validation and all-waveform sampling\&. Resolve cursorTrackScope in PlotWindow before dispatching an interactive
+add\&. Recording then captures a concrete selection\&. Keep the shared X coordinate and axis independent of scope\&.
+.PP
+Extend attached scopes only after a successful waveform mapping transaction\&. Prune explicit selections before
+deleting a track and use normal cursor removal when the last track disappears\&. Pair boxes use the intersection
+in graph order\&. Scope has no effect on directed pair arithmetic or script access to other cursors\&.
 .SH "PAIR LABELS"
 .PP
 PlotWindow uses the same CursorManager snapshot as the table, including provisional drag readings\&.

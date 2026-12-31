@@ -292,6 +292,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 cursorMode {label {Sampling for new cursors} type enum default linear values {linear nearest}}
                 cursorCrossing {label {Crossing for new Cartesian cursors} type enum default nearest
                                 values {continuous first last nearest all}}
+                cursorTrackScope {label {Vertical cursor track scope on click} type enum default all
+                                  values {all current} actions {StyleCursors}}
                 cursorAutoPair {label {Pair the first two cursors per orientation} type boolean default true}
                 cursorPairLabelPosition {label {Vertical and chart pair labels} type enum default top
                         values {top bottom hidden} actions {StyleCursors}}
@@ -439,6 +441,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 id          {label {Cursor ID}}
                 name        {editor text}
                 orientation {label Orientation}
+                tracks      {label {Tracks (all or list)} editor text}
                 position    {label {Requested X} editor text action cursorMove}
                 param       {label {Sweep parameter} editor text action cursorParameter}
                 waveform    {label {Attachment} action cursorAttach}
@@ -1930,15 +1933,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 [dict get $values axis] $override]
         return [list $values $fields]
     }
-    method CursorWaveformChoices {window} {
+    method CursorWaveformChoices {window tracks} {
         # Map attachment keys to the labels shown in this plot's menus.
         #  window - PlotWindow that owns the cursor.
+        #  tracks - Allowed track IDs or all for unrestricted attachments.
         set choices {}
         if {[$window configure -type] eq {graph}} {
             dict set choices free free
         }
         dict set choices -all -all
         foreach wave [$window graph element names] {
+            if {($tracks ne {all}) && ([$window graph element cget $wave -track] ni $tracks)} {
+                continue
+            }
             dict set choices $wave [$window waveformMenuLabel $wave]
         }
         return $choices
@@ -1985,8 +1992,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             dict set values axis [dict get $axes [dict get $values axis]]
         }
+        if {![dict exists $values tracks]} {
+            dict unset fields tracks
+        }
+        set tracks [dict getdef $values tracks all]
         set attachment [dict get $values waveform]
-        dict set fields waveform editor [list mapped [namespace code [list my CursorWaveformChoices $object]]\
+        dict set fields waveform editor [list mapped [namespace code [list my CursorWaveformChoices $object $tracks]]\
                 $attachment $attachment]
         if {[dict get $values locked]} {
             dict unset fields position editor

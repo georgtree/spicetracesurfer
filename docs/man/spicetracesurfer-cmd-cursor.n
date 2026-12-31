@@ -9,7 +9,7 @@ spicetracesurfer-cmd-cursor \- Cursor commands
 .br
 \fBcursor -help\fP
 .br
-\fBcursor add\fP \fIplot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?\fP
+\fBcursor add\fP \fIplot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-tracks tracks? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?\fP
 .br
 \fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
 .br
@@ -21,7 +21,7 @@ spicetracesurfer-cmd-cursor \- Cursor commands
 .br
 \fBcursor configure\fP \fIplot id ?option?\fP
 .br
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?\fP
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-tracks tracks? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?\fP
 .br
 \fBcursor crossing\fP \fIplot id direction\fP
 .br
@@ -195,7 +195,7 @@ An empty string\&.
 .PP
 Create a measurement cursor using explicit settings or the global creation defaults\&.
 .RS 4n
-\fBcursor add\fP \fIplot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?\fP
+\fBcursor add\fP \fIplot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-tracks tracks? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?\fP
 .br
 \fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
 .br
@@ -271,6 +271,9 @@ Draw the name at the selected guide ends\&.
 .TP
 -showpoints boolean
 Draw dots at waveform readings\&.
+.TP
+-tracks tracks
+Vertical Cartesian only\&. Use all or a nonempty Tcl list of track IDs\&.
 .TP
 -visible boolean
 Initially draw markers, default true\&.
@@ -375,7 +378,7 @@ Read all settings, query one switch or change settings together\&.
 .RS 4n
 \fBcursor configure\fP \fIplot id ?option?\fP
 .br
-\fBcursor configure\fP \fIplot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?\fP
+\fBcursor configure\fP \fIplot id ?-axis axis? ?-tracks tracks? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?\fP
 .br
 .RE
 .PP
@@ -435,6 +438,9 @@ Draw the name at the selected guide ends\&.
 .TP
 -showpoints boolean
 Draw dots at waveform readings\&.
+.TP
+-tracks tracks
+Vertical Cartesian only\&. Use all or a nonempty Tcl list of track IDs\&.
 .TP
 -visible boolean
 Show the cursor\&.

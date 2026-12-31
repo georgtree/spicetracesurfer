@@ -58,6 +58,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Cursor engine</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#sampling-the-source-vectors">Sampling the source vectors</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#measurement-snapshots">Measurement snapshots</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#vertical-track-scope">Vertical track scope</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#pair-labels">Pair labels</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#position-and-branch-identity">Position and branch identity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#live-guide-labels">Live guide labels</a></li>
@@ -127,6 +128,16 @@ previous sample index. Use <code class="docutils literal notranslate"><span clas
 fixed measurement column. <code class="docutils literal notranslate"><span class="pre">CursorManager</span></code> computes each snapshot once per cursor, then derives the pair cells from those
 same readings. The view coalesces changes at idle and redraws only the visible sheet. Scripts can query any sheet
 synchronously.</p>
+</section>
+<section id="vertical-track-scope">
+<span id="r-guide-cursors-vertical-track-scope"></span><span id="r-3a3aguide3a3acursorsqzvertical20track20scope"></span><h2>Vertical track scope<a class="headerlink" href="#vertical-track-scope" title="Link to this heading"></a></h2>
+<p>CursorManager stores <code class="docutils literal notranslate"><span class="pre">tracks</span></code> only on vertical definitions. Keep the dynamic <code class="docutils literal notranslate"><span class="pre">all</span></code> sentinel distinct from a
+list containing every current track. Use <code class="docutils literal notranslate"><span class="pre">covers</span></code> for guide placement, pointer hits, attachment checks, branch
+validation and all-waveform sampling. Resolve <code class="docutils literal notranslate"><span class="pre">cursorTrackScope</span></code> in PlotWindow before dispatching an interactive
+add. Recording then captures a concrete selection. Keep the shared X coordinate and axis independent of scope.</p>
+<p>Extend attached scopes only after a successful waveform mapping transaction. Prune explicit selections before
+deleting a track and use normal cursor removal when the last track disappears. Pair boxes use the intersection
+in graph order. Scope has no effect on directed pair arithmetic or script access to other cursors.</p>
 </section>
 <section id="pair-labels">
 <span id="r-guide-cursors-pair-labels"></span><span id="r-3a3aguide3a3acursorsqzpair20labels"></span><h2>Pair labels<a class="headerlink" href="#pair-labels" title="Link to this heading"></a></h2>

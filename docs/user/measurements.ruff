@@ -20,6 +20,39 @@ cursor move $p $a 1.5e-9
 cursor value $p $a y
 ```
 
+### Vertical cursor tracks
+
+A vertical cursor has one X position and can span any selection of tracks in its plot. In a three-track plot,
+try a local guide, a guide shared by two non-adjacent tracks, and a plot-wide guide.
+
+```tcl
+set local [cursor add $p -x 1e-9 -tracks track1]
+set shared [cursor add $p -x 2e-9 -tracks {track1 track3} -all]
+set globalGuide [cursor add $p -x 3e-9 -tracks all]
+cursor configure $p $shared -tracks {track2 track3}
+cursor configure $p $shared -tracks
+cursor value $p $shared tracks
+```
+
+Use `track list $p` for track IDs. A list must contain at least one existing ID and no duplicates.
+The default `all` includes tracks added later. An explicit list stays fixed even if it names every existing track.
+The `-all` flag selects **waveforms** on the chosen tracks and X axis. It does not change the track selection.
+
+Right-click a track and choose **Cursors → Add local vertical cursor**. Near a waveform this attaches the
+cursor to it. Elsewhere it creates a free guide. Use `prefs set -cursorTrackScope current` to make ordinary
+vertical cursor clicks local too. The menu then offers **Add vertical cursor on all tracks**. Restore the
+default with `prefs set -cursorTrackScope all`. Direct commands without `-tracks` always use all tracks.
+Recorded clicks include the resolved local track ID so replay needs no pointer position.
+
+Open **Tracks** in a cursor's plot or measurement-column menu. Select an individual track to leave **All tracks**
+mode, then toggle additional tracks. In the Inspector, enter `all` or a space-separated list such as
+`track1 track3` in **Tracks (all or list)**. Drag any visible segment to move the whole guide. The table's
+**Tracks** row and the `tracks` field in script readings report the selection.
+
+An attachment must be inside the selection. Moving its waveform to another track adds that destination to
+the selection. Removing a track drops it from explicit lists. Losing the last selected track removes the
+cursor and its pairs. A surviving cursor whose waveform was deleted becomes free.
+
 ### Horizontal cursors
 
 Use a horizontal cursor to find **when** a waveform reaches a given level. On a Cartesian plot, right-click and open
@@ -78,6 +111,7 @@ individual cursors, pairs and scripts.
 | `cursorMode`                        | `linear`   | Interpolate or use `nearest` to snap new cursors to samples.                           |
 | `cursorCrossing`                    | `nearest`  | Select a crossing for new Cartesian cursors.                                           |
 | `cursorAutoPair`                    | true       | Pair the first two cursors of each orientation.                                        |
+| `cursorTrackScope`                  | `all`      | Vertical cursor clicks use `all` tracks or the `current` track.                        |
 | `cursorPairLabelPosition`           | `top`      | Pair boxes for vertical, polar and Smith cursors. Choose `top`, `bottom` or `hidden`.  |
 | `cursorHorizontalPairLabelPosition` | `left`     | Pair boxes for horizontal cursors. Choose `left`, `right` or `hidden`.                 |
 | `cursorShowLabels`                  | true       | Show cursor names at the selected guide ends.                                          |
@@ -139,7 +173,7 @@ sits opposite the cursor name, even when the name is hidden. Changing the name p
 
 | Guide          | Opposite the name                                                              | At each crossing                                               |
 |----------------|--------------------------------------------------------------------------------|----------------------------------------------------------------|
-| Vertical       | X on each track                                                                | Y with its mapped axis name                                    |
+| Vertical       | X on each selected track                                                       | Y with its mapped axis name                                    |
 | Horizontal     | Y on its own track                                                             | X with its mapped axis name                                    |
 | Polar or Smith | Real on the vertical arm and imaginary on the horizontal arm, such as `-j0.25` | The same representation as the plot's closest crosshair marker |
 
@@ -219,7 +253,7 @@ fields follow the receiving session's preferences.
 
 ### Cartesian cursor overlays and gestures
 
-Vertical cursors draw a guide and name on each Cartesian track. A coloured dot marks each valid reading on its own
+Vertical cursors draw a guide and name on each selected Cartesian track. A coloured dot marks each valid reading on its own
 waveform. Hiding a waveform suppresses its dot while keeping its readings available to scripts. In all-waveforms mode
 the guide stays at the requested X, so snapped dots can lie on either side of it.
 
@@ -241,7 +275,7 @@ the guide stays at the requested X, so snapped dots can lie on either side of it
 Dragging a guide or label temporarily clears the mouse crosshairs and current or closest annotation. The next ordinary
 pointer motion resumes the configured mode after release or Escape. This leaves plot settings and recordings unchanged.
 
-Start a drag inside a name, coordinate or crossing label on any track. The guide keeps its horizontal offset from the
+Start a drag inside a name, coordinate or crossing label on any selected track. The guide keeps its horizontal offset from the
 pointer, even when grabbed near the end of a long name. Hiding the label removes its hit area. You can still drag
 within five pixels of the vertical guide by default. When guides overlap, the newest visible guide wins. Use the
 Cursors submenu to hide one temporarily. Locked guides are solid and carry an L in brackets. Unlocked guides are
@@ -317,7 +351,7 @@ run `update idletasks` first. The measurement commands return current values syn
   conflicting explicit X axis is rejected. `cursor detach $p $a` retains the measured X. Removing a waveform does the
   same before its ID can be reused.
 * `cursor add $p -x 1 -all` or `cursor attach $p $a -all` samples every waveform mapped to the cursor's X axis across
-  all tracks, including hidden waveforms. Set `-axis` to change the group. Each waveform uses its own sample grid. No
+  the selected tracks, including hidden waveforms. Set `-axis` to change the group. Each waveform uses its own sample grid. No
   single Y is implied.
 
 ```tcl
@@ -341,6 +375,7 @@ configure` with `-locked true` to prevent moving or stepping the cursor.
 | `x`, `y`                  | Measured coordinates in original data units. An absent coordinate is empty. |
 | `orientation`             | Cartesian guide direction, `vertical` or `horizontal`.                      |
 | `axis`                    | Native axis ID controlling the guide position.                              |
+| `tracks`                  | Vertical scope, `all` or the list of selected track IDs.                    |
 | `xaxis`, `yaxis`, `track` | Physical mappings and track where applicable.                               |
 | `index`, `fraction`       | Zero-based storage index and fraction towards the following sample.         |
 | `status`                  | `free`, `all`, `valid`, `outside` or `unavailable`.                         |
@@ -420,6 +455,8 @@ new values. Hiding either cursor hides the box. If no scalar difference is defin
 Per-waveform results remain available in the table.
 
 The box sits halfway between the guides on screen. Vertical and chart pairs use the top or bottom edge.
+A vertical pair uses the first or last track shared by both cursors in display order. If their tracks do not
+overlap, the pair remains available to scripts and the table without a box.
 Horizontal pairs use the left or right edge. A guide outside the view moves the box to the corresponding
 corner. If the guides straddle the entire view the box stays centered. Overlapping boxes stack inward.
 

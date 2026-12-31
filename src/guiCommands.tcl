@@ -1372,6 +1372,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -followTrace boolean - Reveal the destination and focus it unless the console has focus.
         #  -plotTooltips boolean - Show plot pane tooltips.
         #  -plotShowStructure boolean - Outline plot split regions.
+        #  -cursorTrackScope scope - New vertical cursor gestures use all tracks or the current track.
         #  -cursorCrossing policy - Crossing for new Cartesian cursors, continuous, first, last, nearest (default) or all.
         #  -cursorShowCoordinate boolean - Show the fixed X or Y on Cartesian guides.
         #  -cursorShowCrossings boolean - Label Cartesian intersections.
@@ -6195,6 +6196,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Shared switch definitions for creation and configuration.
         return {
             {-axis= -help {Shared X or track Y axis ID or name}}
+            {-tracks= -help {Vertical cursor scope, all or a nonempty list of track IDs}}
             {-crossing= -enum {continuous first last nearest all} -help {Cartesian crossing selection}}
             {-mode= -enum {linear nearest} -help {Sampling policy}}
             {-visible= -type boolean -help {Draw measurement markers}}
@@ -6223,6 +6225,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -fraction value - Fraction toward the next sample.
         #  -waveform id - Attach to one waveform, also used as the chart anchor.
         #  -all - Sample all waveforms on the selected axis or at the chart anchor parameter.
+        #  -tracks tracks - Vertical Cartesian only. Use all or a nonempty Tcl list of track IDs.
         #  -axis axis - Shared X axis or track Y axis. Defaults to x or the first Y axis.
         #  -mode mode - linear or nearest.
         #  -autopair boolean - Automatically pair the first two cursors of each orientation.
@@ -6243,7 +6246,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #
         # Each visual option accepts inherit to follow the global preference.
         #
-        # Synopsis: plot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean?
+        # Synopsis: plot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-tracks tracks? ?-mode mode? ?-crossing policy? ?-autopair boolean?
         #           ?-visible boolean? ?-locked boolean? ?-name name?
         #           ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
@@ -6314,6 +6317,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  plot - Plot title.
         #  id - Cursor ID.
         #  -orientation - Query the Cartesian orientation, vertical or horizontal. Read-only.
+        #  -tracks tracks - Vertical Cartesian only. Use all or a nonempty Tcl list of track IDs.
         #  -axis axis - X or Y axis matching the orientation of a free or all-waveform cursor.
         #  -mode mode - Sampling policy, linear or nearest.
         #  -name name - Unique display name.
@@ -6334,7 +6338,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Each visual option accepts inherit to follow the global preference.
         #
         # Synopsis: plot id ?option?
-        # Synopsis: plot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean?
+        # Synopsis: plot id ?-axis axis? ?-tracks tracks? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean?
         #           ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
         #           ?-showcoordinate boolean? ?-showcrossings boolean?
@@ -6355,6 +6359,9 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
             $manager configure $id [dict remove $opts plot id]
         }
         set state [$manager definition $id]
+        if {($option eq {-tracks}) && (![dict exists $state tracks])} {
+            return -code error {Track scope requires a vertical Cartesian cursor}
+        }
         if {[dict exists $state location]} {
             if {$option in {-crossing -orientation}} {
                 return -code error "Option '$option' requires a Cartesian plot"

@@ -252,7 +252,7 @@ defaults.</p>
 <section id="cursor-add">
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20add"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code><a class="headerlink" href="#cursor-add" title="Link to this heading"></a></h3>
 <p>Create a measurement cursor using explicit settings or the global creation defaults.</p>
-<pre class="literal-block"><strong>cursor add</strong> <em>plot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?</em>
+<pre class="literal-block"><strong>cursor add</strong> <em>plot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-tracks tracks? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?</em>
 <strong>cursor add</strong> <em>plot -waveform id -param value ?-hint index? ?-all? ?options ...?</em>
 <strong>cursor add</strong> <em>plot -waveform id -index index ?-fraction value? ?-all? ?options ...?</em></pre>
 <p class="rubric">Parameters</p>
@@ -300,6 +300,8 @@ defaults.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">-showlabel</span> <span class="pre">boolean</span></code></dt><dd><p>Draw the name at the selected guide ends.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-showpoints</span> <span class="pre">boolean</span></code></dt><dd><p>Draw dots at waveform readings.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracks</span> <span class="pre">tracks</span></code></dt><dd><p>Vertical Cartesian only. Use all or a nonempty Tcl list of track IDs.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-visible</span> <span class="pre">boolean</span></code></dt><dd><p>Initially draw markers, default true.</p>
 </dd>
@@ -364,7 +366,7 @@ defaults.</p>
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20configure"></span><span id="index-5"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code><a class="headerlink" href="#cursor-configure" title="Link to this heading"></a></h3>
 <p>Read all settings, query one switch or change settings together.</p>
 <pre class="literal-block"><strong>cursor configure</strong> <em>plot id ?option?</em>
-<strong>cursor configure</strong> <em>plot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?</em></pre>
+<strong>cursor configure</strong> <em>plot id ?-axis axis? ?-tracks tracks? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points? ?-showcoordinate boolean? ?-showcrossings boolean?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
@@ -402,6 +404,8 @@ defaults.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">-showlabel</span> <span class="pre">boolean</span></code></dt><dd><p>Draw the name at the selected guide ends.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-showpoints</span> <span class="pre">boolean</span></code></dt><dd><p>Draw dots at waveform readings.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-tracks</span> <span class="pre">tracks</span></code></dt><dd><p>Vertical Cartesian only. Use all or a nonempty Tcl list of track IDs.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-visible</span> <span class="pre">boolean</span></code></dt><dd><p>Show the cursor.</p>
 </dd>

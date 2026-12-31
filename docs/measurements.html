@@ -60,6 +60,7 @@
 <li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Measurement cursors</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#r-guide-measurements-measurement-cursors">Measurement cursors</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#vertical-cursor-tracks">Vertical cursor tracks</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#horizontal-cursors">Horizontal cursors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-preferences">Cursor preferences</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#live-values-on-the-plot">Live values on the plot</a></li>
@@ -180,6 +181,34 @@ sweep. In an evaluator script use <code class="docutils literal notranslate"><sp
 <span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>y
 </pre></div>
 </div>
+<section id="vertical-cursor-tracks">
+<span id="r-guide-measurements-vertical-cursor-tracks"></span><span id="r-3a3aguide3a3ameasurementsqzvertical20cursor20tracks"></span><h3>Vertical cursor tracks<a class="headerlink" href="#vertical-cursor-tracks" title="Link to this heading"></a></h3>
+<p>A vertical cursor has one X position and can span any selection of tracks in its plot. In a three-track plot,
+try a local guide, a guide shared by two non-adjacent tracks, and a plot-wide guide.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>local<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">1</span>e-9<span class="w"> </span><span class="o">-</span>tracks<span class="w"> </span>track1<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>shared<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">2</span>e-9<span class="w"> </span><span class="o">-</span>tracks<span class="w"> </span><span class="o">{</span><span class="nv">track1</span><span class="w"> </span>track3<span class="o">}</span><span class="w"> </span><span class="o">-</span>all<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>globalGuide<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">3</span>e-9<span class="w"> </span><span class="o">-</span>tracks<span class="w"> </span>all<span class="k">]</span>
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$shared</span><span class="w"> </span><span class="o">-</span>tracks<span class="w"> </span><span class="o">{</span><span class="nv">track2</span><span class="w"> </span>track3<span class="o">}</span>
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$shared</span><span class="w"> </span><span class="o">-</span>tracks
+<span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$shared</span><span class="w"> </span>tracks
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">list</span> <span class="pre">$p</span></code> for track IDs. A list must contain at least one existing ID and no duplicates.
+The default <code class="docutils literal notranslate"><span class="pre">all</span></code> includes tracks added later. An explicit list stays fixed even if it names every existing track.
+The <code class="docutils literal notranslate"><span class="pre">-all</span></code> flag selects <strong>waveforms</strong> on the chosen tracks and X axis. It does not change the track selection.</p>
+<p>Right-click a track and choose <strong>Cursors → Add local vertical cursor</strong>. Near a waveform this attaches the
+cursor to it. Elsewhere it creates a free guide. Use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-cursorTrackScope</span> <span class="pre">current</span></code> to make ordinary
+vertical cursor clicks local too. The menu then offers <strong>Add vertical cursor on all tracks</strong>. Restore the
+default with <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-cursorTrackScope</span> <span class="pre">all</span></code>. Direct commands without <code class="docutils literal notranslate"><span class="pre">-tracks</span></code> always use all tracks.
+Recorded clicks include the resolved local track ID so replay needs no pointer position.</p>
+<p>Open <strong>Tracks</strong> in a cursor’s plot or measurement-column menu. Select an individual track to leave <strong>All tracks</strong>
+mode, then toggle additional tracks. In the Inspector, enter <code class="docutils literal notranslate"><span class="pre">all</span></code> or a space-separated list such as
+<code class="docutils literal notranslate"><span class="pre">track1</span> <span class="pre">track3</span></code> in <strong>Tracks (all or list)</strong>. Drag any visible segment to move the whole guide. The table’s
+<strong>Tracks</strong> row and the <code class="docutils literal notranslate"><span class="pre">tracks</span></code> field in script readings report the selection.</p>
+<p>An attachment must be inside the selection. Moving its waveform to another track adds that destination to
+the selection. Removing a track drops it from explicit lists. Losing the last selected track removes the
+cursor and its pairs. A surviving cursor whose waveform was deleted becomes free.</p>
+</section>
 <section id="horizontal-cursors">
 <span id="r-guide-measurements-horizontal-cursors"></span><span id="r-3a3aguide3a3ameasurementsqzhorizontal20cursors"></span><h3>Horizontal cursors<a class="headerlink" href="#horizontal-cursors" title="Link to this heading"></a></h3>
 <p>Use a horizontal cursor to find <strong>when</strong> a waveform reaches a given level. On a Cartesian plot, right-click and open
@@ -251,83 +280,87 @@ individual cursors, pairs and scripts.</p>
 <td><p>true</p></td>
 <td><p>Pair the first two cursors of each orientation.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorPairLabelPosition</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorTrackScope</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">all</span></code></p></td>
+<td><p>Vertical cursor clicks use <code class="docutils literal notranslate"><span class="pre">all</span></code> tracks or the <code class="docutils literal notranslate"><span class="pre">current</span></code> track.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorPairLabelPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">top</span></code></p></td>
 <td><p>Pair boxes for vertical, polar and Smith cursors. Choose <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code> or <code class="docutils literal notranslate"><span class="pre">hidden</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorHorizontalPairLabelPosition</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorHorizontalPairLabelPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">left</span></code></p></td>
 <td><p>Pair boxes for horizontal cursors. Choose <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code> or <code class="docutils literal notranslate"><span class="pre">hidden</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowLabels</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowLabels</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Show cursor names at the selected guide ends.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCoordinate</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCoordinate</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Show X on vertical guides and Y on horizontal guides.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCrossings</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCrossings</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Label the other coordinate at Cartesian intersections.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCoordinate</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCoordinate</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Show the real and imaginary coordinates on polar and Smith guides.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCrossings</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCrossings</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Use the plot’s crosshair format at polar and Smith intersections.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Mark waveform readings with dots.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">top</span></code></p></td>
 <td><p>Vertical guide labels at the <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code> of each track.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorHorizontalLabelPosition</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorHorizontalLabelPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">left</span></code></p></td>
 <td><p>Horizontal guide labels at the <code class="docutils literal notranslate"><span class="pre">left</span></code> or <code class="docutils literal notranslate"><span class="pre">right</span></code> edge.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartLabelPosition</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartLabelPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">topright</span></code></p></td>
 <td><p>Polar and Smith guide ends, one of <code class="docutils literal notranslate"><span class="pre">topleft</span></code>, <code class="docutils literal notranslate"><span class="pre">topright</span></code>, <code class="docutils literal notranslate"><span class="pre">bottomleft</span></code>, <code class="docutils literal notranslate"><span class="pre">bottomright</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColorMode</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColorMode</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">fixed</span></code></p></td>
 <td><p>Use the fixed colour or assign a <code class="docutils literal notranslate"><span class="pre">sequence</span></code> by creation order.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColor</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColor</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
 <td><p>Fixed guide and tag colour. Automatic colour follows the graph foreground.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDashes</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDashes</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
 <td><p>Automatic pattern is solid when locked and dashed otherwise.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorPointSize</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorPointSize</span></code></p></td>
 <td><p>10</p></td>
 <td><p>Font size of waveform dots in points, from 1 to 48.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLineWidth</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLineWidth</span></code></p></td>
 <td><p>1</p></td>
 <td><p>Guide width in pixels, from 1 to 10.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorGrabRadius</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorGrabRadius</span></code></p></td>
 <td><p>5</p></td>
 <td><p>Grab radius for each guide, from 0 to 30 pixels.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFormat</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFormat</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">%.*g</span></code></p></td>
 <td><p>Numeric format for built-in table measurements and plot labels.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDigits</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDigits</span></code></p></td>
 <td><p>9</p></td>
 <td><p>Precision from 1 to 17 for <code class="docutils literal notranslate"><span class="pre">.*</span></code> formats and <code class="docutils literal notranslate"><span class="pre">engineering</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFollowDrag</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFollowDrag</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Select the dragged cursor’s plot in the visible table.</p></td>
 </tr>
@@ -396,7 +429,7 @@ sits opposite the cursor name, even when the name is hidden. Changing the name p
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Vertical</p></td>
-<td><p>X on each track</p></td>
+<td><p>X on each selected track</p></td>
 <td><p>Y with its mapped axis name</p></td>
 </tr>
 <tr class="row-odd"><td><p>Horizontal</p></td>
@@ -520,7 +553,7 @@ fields follow the receiving session’s preferences.</p>
 </section>
 <section id="cartesian-cursor-overlays-and-gestures">
 <span id="r-guide-measurements-cartesian-cursor-overlays-and-gestures"></span><span id="r-3a3aguide3a3ameasurementsqzcartesian20cursor20overlays20and20gestures"></span><h3>Cartesian cursor overlays and gestures<a class="headerlink" href="#cartesian-cursor-overlays-and-gestures" title="Link to this heading"></a></h3>
-<p>Vertical cursors draw a guide and name on each Cartesian track. A coloured dot marks each valid reading on its own
+<p>Vertical cursors draw a guide and name on each selected Cartesian track. A coloured dot marks each valid reading on its own
 waveform. Hiding a waveform suppresses its dot while keeping its readings available to scripts. In all-waveforms mode
 the guide stays at the requested X, so snapped dots can lie on either side of it.</p>
 <table class="docutils align-default">
@@ -588,7 +621,7 @@ the guide stays at the requested X, so snapped dots can lie on either side of it
 </table>
 <p>Dragging a guide or label temporarily clears the mouse crosshairs and current or closest annotation. The next ordinary
 pointer motion resumes the configured mode after release or Escape. This leaves plot settings and recordings unchanged.</p>
-<p>Start a drag inside a name, coordinate or crossing label on any track. The guide keeps its horizontal offset from the
+<p>Start a drag inside a name, coordinate or crossing label on any selected track. The guide keeps its horizontal offset from the
 pointer, even when grabbed near the end of a long name. Hiding the label removes its hit area. You can still drag
 within five pixels of the vertical guide by default. When guides overlap, the newest visible guide wins. Use the
 Cursors submenu to hide one temporarily. Locked guides are solid and carry an L in brackets. Unlocked guides are
@@ -654,7 +687,7 @@ run <code class="docutils literal notranslate"><span class="pre">update</span> <
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">$p</span> <span class="pre">-x</span> <span class="pre">1</span></code> creates a free cursor on the primary X axis. Supply <code class="docutils literal notranslate"><span class="pre">-axis</span></code> with a shared X axis name or ID to use a different axis. A free cursor supplies X only.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">$w</span></code> follows that waveform’s X axis, track and Y axis, including subsequent remapping. A conflicting explicit X axis is rejected. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">detach</span> <span class="pre">$p</span> <span class="pre">$a</span></code> retains the measured X. Removing a waveform does the same before its ID can be reused.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">$p</span> <span class="pre">-x</span> <span class="pre">1</span> <span class="pre">-all</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-all</span></code> samples every waveform mapped to the cursor’s X axis across all tracks, including hidden waveforms. Set <code class="docutils literal notranslate"><span class="pre">-axis</span></code> to change the group. Each waveform uses its own sample grid. No single Y is implied.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">$p</span> <span class="pre">-x</span> <span class="pre">1</span> <span class="pre">-all</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-all</span></code> samples every waveform mapped to the cursor’s X axis across the selected tracks, including hidden waveforms. Set <code class="docutils literal notranslate"><span class="pre">-axis</span></code> to change the group. Each waveform uses its own sample grid. No single Y is implied.</p></li>
 </ul>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>c<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mi">3</span>e-9<span class="w"> </span><span class="o">-</span>all<span class="k">]</span>
 <span class="nb">dict</span><span class="w"> </span>for<span class="w"> </span><span class="o">{</span><span class="nv">wave</span><span class="w"> </span>reading<span class="o">}</span><span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$c</span><span class="w"> </span>readings<span class="k">]</span><span class="w"> </span><span class="o">{</span>
@@ -690,16 +723,19 @@ label. <code class="docutils literal notranslate"><span class="pre">cursor</span
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">axis</span></code></p></td>
 <td><p>Native axis ID controlling the guide position.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">xaxis</span></code>, <code class="docutils literal notranslate"><span class="pre">yaxis</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">tracks</span></code></p></td>
+<td><p>Vertical scope, <code class="docutils literal notranslate"><span class="pre">all</span></code> or the list of selected track IDs.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">xaxis</span></code>, <code class="docutils literal notranslate"><span class="pre">yaxis</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span></code></p></td>
 <td><p>Physical mappings and track where applicable.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">fraction</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">fraction</span></code></p></td>
 <td><p>Zero-based storage index and fraction towards the following sample.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">status</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">status</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">free</span></code>, <code class="docutils literal notranslate"><span class="pre">all</span></code>, <code class="docutils literal notranslate"><span class="pre">valid</span></code>, <code class="docutils literal notranslate"><span class="pre">outside</span></code> or <code class="docutils literal notranslate"><span class="pre">unavailable</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">readings</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">readings</span></code></p></td>
 <td><p>Per-waveform dictionaries for all-waveform cursors.</p></td>
 </tr>
 </tbody>
@@ -791,6 +827,8 @@ and imaginary differences, with Δparameter for the sweep when available. Drag e
 new values. Hiding either cursor hides the box. If no scalar difference is defined the box disappears.
 Per-waveform results remain available in the table.</p>
 <p>The box sits halfway between the guides on screen. Vertical and chart pairs use the top or bottom edge.
+A vertical pair uses the first or last track shared by both cursors in display order. If their tracks do not
+overlap, the pair remains available to scripts and the table without a box.
 Horizontal pairs use the left or right edge. A guide outside the view moves the box to the corresponding
 corner. If the guides straddle the entire view the box stays centered. Overlapping boxes stack inward.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>cursorPairLabelPosition<span class="w"> </span>bottom<span class="w"> </span><span class="o">-</span>cursorHorizontalPairLabelPosition<span class="w"> </span>right

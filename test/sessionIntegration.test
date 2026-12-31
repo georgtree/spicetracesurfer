@@ -12515,6 +12515,165 @@ test cursorLabel-1.2 {hidden labels have no hit area and locked labels cannot mo
     lappend result [::app::cursor value $p $a x]
 } -cleanup ::app::cleanup -result {2.0 1 2.0}
 
+test cursorScope-1.1 {noncontiguous guides, matching waveforms, live all and common pair tracks} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    ::app::track add $p
+    ::app::track add $p
+    foreach track [::app::track list $p] {
+        ::app::waveform add $p {sample.csv signal} -track $track
+    }
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -x 1.5 -tracks {track3 track1} -all]
+    set b [::app::cursor add $p -x 2 -tracks track2]
+    set c [::app::cursor add $p -x 2.5]
+    update
+} -body {
+    set result [list [dict keys [::app::cursor value $p $a readings]] [::app::cursor table cell $p $a tracks] \
+            [$g marker cget stsMeasure_cursor1_line0 -track] [$g marker cget stsMeasure_cursor1_line1 -track] \
+            [$g marker exists stsMeasure_cursor1_line2] [$g marker exists stsMeasure_pair1_box] \
+            [::app::cursor pair value $p pair1 dx]]
+    ::app::cursor configure $p $b -tracks {track3 track1}
+    update
+    lappend result [$g marker cget stsMeasure_pair1_box -track]
+    ::app::prefs set -cursorPairLabelPosition bottom
+    ::app::track add $p
+    update
+    lappend result [$g marker cget stsMeasure_pair1_box -track] [$g marker cget stsMeasure_cursor3_line3 -track] \
+            [::app::cursor configure $p $c -tracks] [::app::cursor value $p $a tracks]
+} -cleanup ::app::cleanup -result {{line1 line3} {track3 track1} track1 track3 0 0 0.5 track1 track3 track4 all {track3 track1}}
+
+test cursorScope-1.2 {waveform moves extend explicit selections and track removal prunes pairs} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set w [::app::waveform add $p {sample.csv signal}]
+    ::app::track add $p
+    set a [::app::cursor add $p -x 2 -tracks track1 -waveform $w]
+    set b [::app::cursor add $p -x 1 -tracks track2]
+} -body {
+    set result [list [catch {::app::cursor attach $p $b $w}] [catch {::app::cursor configure $p $a -tracks track2}]]
+    ::app::waveform move $p -track track2 -waveforms $w
+    lappend result [::app::cursor configure $p $a -tracks]
+    ::app::track remove $p track2
+    update
+    lappend result [::app::cursor list $p] [::app::cursor pair list $p] [::app::cursor value $p $a tracks] \
+            [::app::cursor value $p $a status]
+} -cleanup ::app::cleanup -result {1 1 {track1 track2} cursor1 {} track1 free}
+
+test cursorScope-1.3 {scope preference, resolved recording, both menus and Inspector share configuration} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set t [::app::track add $p]
+    set w [::app::plotWindow]
+    set g [$w subwidget graph]
+    set menu [[$w subwidget contextMenu] entrycget Cursors -menu]
+    ::app::prefs set -cursorTrackScope current
+    update
+    lassign [$g track bbox $t] l top r bottom
+    set x [expr {($l + $r) / 2}]
+    set y [expr {($top + $bottom) / 2}]
+} -body {
+    ::app::record start
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    $menu invoke {Add free cursor}
+    update
+    set a [lindex [::app::cursor list $p] 0]
+    set result [list [::app::cursor configure $p $a -tracks]]
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    [[$menu entrycget C1 -menu] entrycget Tracks -menu] invoke track1
+    set commands [::app::record stop]
+    lappend result [dict get [lrange [lindex $commands 0] 3 end] -tracks] [lindex $commands end] \
+            [::app::cursor configure $p $a -tracks]
+    ::app::session properties cursor $p $a
+    ::app::session editproperty tracks
+    ::app::session commitproperty track1
+    lappend result [::app::cursor value $p $a tracks]
+    ::app::panel show {Cursor measurements}
+    ::app::cursor table select $p
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+    lassign [$tree bbox x $a] x y width height
+    ::testPopup $tree <ButtonPress-3> -x [expr {$x + 10}] -y [expr {$y + 5}]
+    [$tree.popup entrycget Tracks -menu] invoke {All tracks}
+    lappend result [::app::cursor value $p $a tracks]
+} -cleanup ::app::cleanup -result {track2 track2 {cursor configure {Plot 1} cursor1 -tracks {track2 track1}} {track2 track1} track1 all}
+
+test cursorScope-1.4 {same X guides on different tracks drag independently and local add overrides all} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set t [::app::track add $p]
+    set w [::app::plotWindow]
+    set g [$w subwidget graph]
+    set menu [[$w subwidget contextMenu] entrycget Cursors -menu]
+    set a [::app::cursor add $p -x 0.5 -tracks track1]
+    update
+    set x [$g axis transform x 0.5]
+    lassign [$g track bbox $t] l top r bottom
+    set y [expr {($top + $bottom) / 2}]
+} -body {
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    $menu invoke {Add local vertical cursor}
+    update
+    set b [lindex [::app::cursor list $p] 1]
+    set old [::app::cursor value $p $b x]
+    set y [expr {([lindex [$g track bbox track1] 1] + [lindex [$g track bbox track1] 3]) / 2}]
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x [expr {$x + 30}] -y $y
+    event generate $g <ButtonRelease-1> -x [expr {$x + 30}] -y $y
+    update
+    list [::app::cursor value $p $b tracks] [expr {[::app::cursor value $p $a x] > 0.5}] \
+            [expr {[::app::cursor value $p $b x] == $old}]
+} -cleanup ::app::cleanup -result {track2 1 1}
+
+test cursorScope-1.5 {direct creation is pointer independent and other orientations reject scopes} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::track add $p
+    ::app::prefs set -cursorTrackScope current
+} -body {
+    set a [::app::cursor add $p -x 1]
+    set h [::app::cursor add $p -y 1]
+    set result [list [::app::cursor configure $p $a -tracks] [catch {::app::cursor configure $p $h -tracks}] \
+            [catch {::app::cursor configure $p $h -tracks all}] [catch {::app::prefs set -cursorTrackScope other}]]
+    ::app::data open [makeFile "freq,a\n1,-0.5 -0.5\n3,0.5 0.5" scope.csv]
+    foreach type {polar smith} {
+        set chart [::app::plot add -type $type]
+        set wave [::app::waveform add $chart {scope.csv a}]
+        set id [::app::cursor add $chart -waveform $wave -index 0]
+        lappend result [catch {::app::cursor configure $chart $id -tracks all}] \
+                [catch {::app::cursor add $chart -waveform $wave -index 1 -tracks track1}]
+    }
+    set result
+} -cleanup ::app::cleanup -result {all 1 1 1 1 1 1 1}
+
+test cursorScope-1.6 {pair boxes on different tracks use independent edge spacing} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::track add $p
+    set g [[::app::plotWindow] subwidget graph]
+    foreach track {track1 track2} {
+        set a [::app::cursor add $p -x 0.25 -tracks $track -autopair false]
+        set b [::app::cursor add $p -x 0.75 -tracks $track -autopair false]
+        ::app::cursor pair add $p $a $b
+    }
+    update
+} -body {
+    set result {}
+    foreach id [::app::cursor pair list $p] {
+        set box stsMeasure_${id}_box
+        lappend result [$g marker cget $box -track] [$g marker cget $box -yoffset]
+    }
+    set result
+} -cleanup ::app::cleanup -result {track1 1 track2 1}
+
 test cursorPairLabel-1.1 {table captions, live drag, cancellation, reversal and marker lifetime} \
         -constraints displayAvailable -setup {
     ::app::setup

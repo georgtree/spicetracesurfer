@@ -125,6 +125,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ Coordinate\fP \fIitem\fP
 .br
+\fBCURSORMANAGEROBJ covers\fP \fIitem track\fP
+.br
 \fBCURSORMANAGEROBJ crossing\fP \fIid direction\fP
 .br
 \fBCURSORMANAGEROBJ crossings\fP \fIid\fP
@@ -152,6 +154,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBCURSORMANAGEROBJ Measure\fP \fIitem remember\fP
 .br
 \fBCURSORMANAGEROBJ move\fP \fIid value ?branches?\fP
+.br
+\fBCURSORMANAGEROBJ movedToTrack\fP \fIwaves track\fP
 .br
 \fBCURSORMANAGEROBJ Options\fP \fIitem options\fP
 .br
@@ -190,6 +194,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBCURSORMANAGEROBJ SummonAt\fP \fIid fraction\fP
 .br
 \fBCURSORMANAGEROBJ SwapCoordinates\fP \fIreading\fP
+.br
+\fBCURSORMANAGEROBJ TrackSelection\fP \fItracks\fP
 .br
 \fBCURSORMANAGEROBJ Trajectory\fP \fIitem\fP
 .br
@@ -653,7 +659,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?args?\fP
 .br
-\fBPLOTWINDOWOBJ AddCursor\fP \fIx y wave\fP
+\fBPLOTWINDOWOBJ AddCursor\fP \fIx y wave ?scope?\fP
 .br
 \fBPLOTWINDOWOBJ AddHorizontalCursor\fP \fIx y wave\fP
 .br
@@ -774,6 +780,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ CursorTag\fP \fIname track mapx mapy coords anchor text options ?dx? ?dy?\fP
 .br
 \fBPLOTWINDOWOBJ CursorTagOptions\fP \fIstyle options\fP
+.br
+\fBPLOTWINDOWOBJ cursorTracksMenu\fP \fIparent item\fP
 .br
 \fBPLOTWINDOWOBJ CursorWave\fP \fIx y\fP
 .br
@@ -1303,7 +1311,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ CursorTableAction\fP \fIoperation ?args?\fP
 .br
-\fBSESSIONOBJ CursorWaveformChoices\fP \fIwindow\fP
+\fBSESSIONOBJ CursorWaveformChoices\fP \fIwindow tracks\fP
 .br
 \fBSESSIONOBJ DataContextMenu\fP \fIdata\fP
 .br
@@ -2616,6 +2624,9 @@ Apply settings atomically and return the current definition\&.
 Coordinate
 Return the independent Cartesian coordinate for a guide\&.
 .TP
+covers
+Test track membership without expanding the dynamic all-tracks selection\&.
+.TP
 crossing
 Cycle through the acquisition order at the requested coordinate and resume continuous tracking\&.
 .TP
@@ -2657,6 +2668,9 @@ Resolve a stored or provisional cursor against live waveforms\&.
 .TP
 move
 Move along the guide's axis without changing orientation\&.
+.TP
+movedToTrack
+Extend explicit scopes after a successful waveform move, preserving existing tracks\&.
 .TP
 Options
 Validate a complete proposed edit before committing any fields\&.
@@ -2714,6 +2728,9 @@ Resolve a visible target using the cursor's own axis or attached trajectory\&.
 .TP
 SwapCoordinates
 Restore physical coordinates after sampling against the Y vector\&.
+.TP
+TrackSelection
+Validate and canonicalize a nonempty list of plot-local track IDs\&.
 .TP
 Trajectory
 Sample the anchor and optionally every other element at the same sweep value\&.
@@ -2898,6 +2915,26 @@ Return the independent Cartesian coordinate for a guide\&.
 .TP
 item
 Cursor definition or reading\&.
+.RE
+.PP
+.RS -4n
+\fBcovers\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Test track membership without expanding the dynamic all-tracks selection\&.
+.RS 4n
+\fBCURSORMANAGEROBJ covers\fP \fIitem track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Cursor definition or reading\&. A horizontal guide is constrained by its Y axis\&.
+.TP
+track
+Plot-local track ID\&.
 .RE
 .PP
 .RS -4n
@@ -3137,6 +3174,26 @@ Requested X or Y coordinate\&.
 .TP
 branches
 Optional source indices from nearest crossing selection\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBmovedToTrack\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Extend explicit scopes after a successful waveform move, preserving existing tracks\&.
+.RS 4n
+\fBCURSORMANAGEROBJ movedToTrack\fP \fIwaves track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waves
+Waveforms moved within this plot\&.
+.TP
+track
+Destination track\&.
 .RE
 .PP
 .RS -4n
@@ -3501,6 +3558,23 @@ Restore physical coordinates after sampling against the Y vector\&.
 .TP
 reading
 Summary or individual crossing\&.
+.RE
+.PP
+.RS -4n
+\fBTrackSelection\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Validate and canonicalize a nonempty list of plot-local track IDs\&.
+.RS 4n
+\fBCURSORMANAGEROBJ TrackSelection\fP \fItracks\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+tracks
+Explicit list or the dynamic all sentinel\&.
 .RE
 .PP
 .RS -4n
@@ -8575,6 +8649,9 @@ Use the same text metrics for the coloured frame and its opaque inset\&.
 CursorTagOptions
 Share the opaque label palette and fixed font with pair boxes\&.
 .TP
+cursorTracksMenu
+Share track choices between the plot and measurement table context menus\&.
+.TP
 CursorWave
 Find the nearest plotted waveform within the normal selection halo\&.
 .TP
@@ -9147,7 +9224,7 @@ The graph-local RBC axis ID\&.
 .PP
 Resolve a click to a Cartesian X coordinate or trajectory sample and fraction\&.
 .RS 4n
-\fBPLOTWINDOWOBJ AddCursor\fP \fIx y wave\fP
+\fBPLOTWINDOWOBJ AddCursor\fP \fIx y wave ?scope?\fP
 .br
 .RE
 .PP
@@ -9162,6 +9239,9 @@ Vertical graph pixel\&.
 .TP
 wave
 Local element, empty for free or -all for all waveforms\&.
+.TP
+scope
+Explicit all or current, otherwise use the gesture preference\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -10404,6 +10484,26 @@ Resolved appearance of the cursor or pair origin\&.
 .TP
 options
 Crosshair marker settings\&.
+.RE
+.PP
+.RS -4n
+\fBcursorTracksMenu\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Share track choices between the plot and measurement table context menus\&.
+.RS 4n
+\fBPLOTWINDOWOBJ cursorTracksMenu\fP \fIparent item\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+parent
+Menu for this cursor\&.
+.TP
+item
+Current cursor definition\&.
 .RE
 .PP
 .RS -4n
@@ -16011,7 +16111,7 @@ Plot title and operation arguments\&.
 .PP
 Map attachment keys to the labels shown in this plot's menus\&.
 .RS 4n
-\fBSESSIONOBJ CursorWaveformChoices\fP \fIwindow\fP
+\fBSESSIONOBJ CursorWaveformChoices\fP \fIwindow tracks\fP
 .br
 .RE
 .PP
@@ -16020,6 +16120,9 @@ Map attachment keys to the labels shown in this plot's menus\&.
 .TP
 window
 PlotWindow that owns the cursor\&.
+.TP
+tracks
+Allowed track IDs or all for unrestricted attachments\&.
 .RE
 .PP
 .RS -4n

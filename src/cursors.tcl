@@ -522,12 +522,62 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return false
     }
+    method covers {item track} {
+        # Test track membership without expanding the dynamic all-tracks selection.
+        #  item - Cursor definition or reading. A horizontal guide is constrained by its Y axis.
+        #  track - Plot-local track ID.
+        set tracks [dict getdef $item tracks all]
+        return [expr {($tracks eq {all}) || ($track in $tracks)}]
+    }
+    method movedToTrack {waves track} {
+        # Extend explicit scopes after a successful waveform move, preserving existing tracks.
+        #  waves - Waveforms moved within this plot.
+        #  track - Destination track.
+        dict for {id item} $Cursors {
+            if {([dict get $item waveform] in $waves) && (![my covers $item $track])} {
+                dict lappend item tracks $track
+                dict set Cursors $id $item
+            }
+        }
+    }
+    method TrackSelection {tracks} {
+        # Validate and canonicalize a nonempty list of plot-local track IDs.
+        #  tracks - Explicit list or the dynamic all sentinel.
+        if {$tracks eq {all}} {
+            return all
+        }
+        if {![llength $tracks]} {
+            return -code error {Select at least one track or use all}
+        }
+        set order [$Graph track order]
+        set result {}
+        foreach track $tracks {
+            if {$track ni $order} {
+                return -code error "Unknown cursor track '$track'"
+            }
+            if {$track in $result} {
+                return -code error "Duplicate cursor track '$track'"
+            }
+            lappend result $track
+        }
+        return $result
+    }
     method removingTrack {track} {
         # Retire guides before their track-local Y axes disappear.
         #  track - Track being deleted.
         foreach id [my ids] {
             set item [my Current $id]
-            if {([my Coordinate $item] eq {y}) &&
+            if {[dict exists $item tracks]} {
+                set tracks [dict get $item tracks]
+                if {($tracks eq {all}) || ($track ni $tracks)} {
+                    continue
+                }
+                if {[llength $tracks] == 1} {
+                    my remove $id
+                } else {
+                    dict set Cursors $id tracks [lsearch -all -inline -not -exact $tracks $track]
+                }
+            } elseif {([my Coordinate $item] eq {y}) &&
                     ([dict get [$Window axisOwnership [dict get $item axis]] track] eq $track)} {
                 my remove $id
             }
@@ -778,6 +828,12 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         #  item - Existing or initial cursor.
         #  options - Parsed changes.
         set key [my Coordinate $item]
+        if {[dict exists $options tracks]} {
+            if {($Chart) || ($key ne {x})} {
+                return -code error {Track scope requires a vertical Cartesian cursor}
+            }
+            dict set options tracks [my TrackSelection [dict get $options tracks]]
+        }
         dict set item overrides [my StyleOverrides [dict get $item overrides] options $key]
         if {$Chart} {
             if {[dict exists $options crossing]} {
@@ -819,6 +875,9 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             if {$wave ni [$Graph element names]} {
                 return -code error "Unknown waveform '$wave'"
             }
+            if {![my covers $item [$Graph element cget $wave -track]]} {
+                return -code error "Waveform '$wave' is outside the selected cursor tracks"
+            }
             set axis [$Graph element cget $wave -map$key]
             if {([dict exists $options axis]) && ($axis ne [dict get $options axis])} {
                 return -code error {A waveform cursor must use the waveform's mapped axis}
@@ -854,6 +913,8 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             if {[dict exists $options y]} {
                 dict set defaults orientation horizontal
                 dict set defaults axis [lindex [dict keys [$Window axisReferences {} y]] 0]
+            } else {
+                dict set defaults tracks all
             }
         }
         set autopair [dict getdef $options autopair true]
@@ -917,6 +978,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 if {(![string is integer -strict $index]) || ($index < 0) ||
                         (($wave ne [dict get $item waveform]) && (![dict get $item all])) ||
                         ($wave ni [$Graph element names]) ||
+                        (![my covers $item [$Graph element cget $wave -track]]) ||
                         ([$Graph element cget $wave -map$key] ne [dict get $item axis])} {
                     return -code error {Expected a waveform and a nonnegative sample index for each branch}
                 }
@@ -1296,7 +1358,8 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             dict set item status all
             dict set item readings {}
             foreach line [$Graph element names] {
-                if {[$Graph element cget $line -map$key] eq [dict get $item axis]} {
+                if {([$Graph element cget $line -map$key] eq [dict get $item axis]) &&
+                        ([my covers $item [$Graph element cget $line -track]])} {
                     dict set item readings $line [my Reading $item $line $remember]
                 }
             }
@@ -1825,6 +1888,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set singles $rows
         if {!$chart} {
             dict set rows orientation Orientation
+            dict set rows tracks Tracks
         }
         if {[dict size $pairs]} {
             set rows [dict merge $rows $differences]
@@ -1988,6 +2052,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             $menu add separator
             if {$id in [$manager ids]} {
                 set state [$manager configure $id {}]
+                [my Window $page] cursorTracksMenu $menu $state
                 set op [expr {[dict get $state visible] ? {hide} : {show}}]
                 $menu add command -label [string totitle $op] -command [list {*}$Host $op $title $id]
                 set locked [dict get $state locked]
