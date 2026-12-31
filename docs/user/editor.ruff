@@ -85,5 +85,7 @@ in application}}`. The pane must be visible for menu posting.
 **Preferences → Script editor** controls `editorFontFamily`, `editorFontSize` (0 follows the fixed-width font),
 `editorTabWidth`, `editorIndent`, `editorHighlight`, `editorNumbers`, `editorCurrent`, `editorWrap` and
 `editorFullTrace`. For example, `prefs set -editorTabWidth 2 -editorWrap true`. The bundled hl_tcl lexer uses the
-command registry and TkCon palette. Theme and font changes preserve edits. Global preferences contain no script text or
-document history.
+command registry and TkCon palette. In Plan 9, commands and strings use black ink, variables have no
+background tint, and the editor uses muted line numbers and ordinary comments. Error lines and TODO comments
+stay red. Matching brackets and selection remain visible. The current line stays shaded when enabled.
+Theme and font changes preserve edits. Global preferences contain no script text or document history.

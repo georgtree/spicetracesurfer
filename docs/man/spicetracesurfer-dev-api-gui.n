@@ -1691,6 +1691,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSTATUSBAROBJ acknowledge\fP
 .br
+\fBSTATUSBAROBJ ApplyTheme\fP
+.br
 \fBSTATUSBAROBJ Display\fP
 .br
 \fBSTATUSBAROBJ Expire\fP
@@ -6810,7 +6812,7 @@ Filter the RGB sampling grid for background contrast and chroma\&.
 .RS 4n
 .TP
 background
-Palette background, either light or dark\&.
+Palette background, light, dark or plan9\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -6834,7 +6836,7 @@ index
 Zero-based style index\&.
 .TP
 background
-Palette background, either light or dark\&.
+Palette background, light, dark or plan9\&.
 .TP
 palette
 Independent line or cursor seed and distance cache\&. Optional, default line\&.
@@ -6861,7 +6863,7 @@ index
 Zero-based creation number within the plot\&.
 .TP
 background
-Light or dark palette\&.
+Light, dark or Plan 9 palette\&.
 .RE
 .PP
 .RS -4n
@@ -6884,7 +6886,7 @@ Index followed by optional -mode, -background, -color, -linewidth, -symbol, -fil
 \fBDescription\fR
 .PP
 Choose -mode from color, greyscale, grayscale or dash\&. The dash cycle accepts a fixed
--color\&. Use -background light or -background dark to select the palette\&. The defaults are colour
+-color\&. Choose light, dark or plan9 for -background\&. The defaults are colour
 mode, a light background and a line width of two\&. Symbols are disabled by default\&.
 .PP
 \fBReturn value\fR
@@ -6908,7 +6910,7 @@ index
 Zero-based style index\&.
 .TP
 background
-Palette background, either light or dark\&.
+Palette background, light, dark or plan9\&.
 .RE
 .PP
 \fBReturn value\fR
@@ -14183,7 +14185,7 @@ Property key\&.
 .RE
 .PP
 A single script buffer with its own file format, search controls, undo stack and lexer\&.
-The bundled hl_tcl lexer colours the document using the current TkCon palette\&.
+The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in Plan 9\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -14710,7 +14712,7 @@ Create the widget with ScriptEditor \&.editor and pack its frame\&. Supply a hos
 as the second argument to route gestures through the application's command interface\&. Without
 a host, editing remains local and the Evaluate menu is disabled\&. The host selects the execution
 context and handles recording\&. Hiding the frame retains its buffer, undo history and selection\&.
-The bundled hl_tcl lexer colours the document using the current TkCon palette\&.
+The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in Plan 9\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -14777,7 +14779,7 @@ Page
 Resolve an exact public title to a stable page\&.
 .TP
 palette
-Keep all documents consistent with TkCon\&.
+Apply the same palette to open and future documents\&.
 .TP
 perform
 Manage tabs or dispatch an editing action to the selected document\&.
@@ -15142,7 +15144,7 @@ Current label\&.
 \fBpalette\fR (::spicetracesurfer::gui::ScriptEditor)
 .RE
 .PP
-Keep all documents consistent with TkCon\&.
+Apply the same palette to open and future documents\&.
 .RS 4n
 \fBSCRIPTEDITOROBJ palette\fP \fIvalues selection ?selectionFg?\fP
 .br
@@ -19830,6 +19832,9 @@ Destructor for the class\&.
 acknowledge
 Dismiss the current notification and reset both counters\&.
 .TP
+ApplyTheme
+Leave both existing labels in place to retain clicks, tooltips and pending notifications\&.
+.TP
 Display
 Keep counts visible even when a long message needs truncation\&.
 .TP
@@ -19847,7 +19852,7 @@ Return the same information exposed in the status bar\&.
 \fBconstructor\fR (::spicetracesurfer::gui::StatusBar)
 .RE
 .PP
-Build the two recessed fields independently of the console and log pane\&.
+Build the two activity fields independently of the console and log pane\&.
 .RS 4n
 \fBStatusBar create OBJNAME\fP \fIpath history command\fP
 .br
@@ -19885,6 +19890,16 @@ Cancel any pending message expiry\&.
 Dismiss the current notification and reset both counters\&.
 .RS 4n
 \fBSTATUSBAROBJ acknowledge\fP
+.br
+.RE
+.PP
+.RS -4n
+\fBApplyTheme\fR (::spicetracesurfer::gui::StatusBar)
+.RE
+.PP
+Leave both existing labels in place to retain clicks, tooltips and pending notifications\&.
+.RS 4n
+\fBSTATUSBAROBJ ApplyTheme\fP
 .br
 .RE
 .PP

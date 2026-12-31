@@ -17,7 +17,7 @@ oo::class create ::spicetracesurfer::gui::StatusBar {
         next $w {*}$args
     }
     constructor {path history command} {
-        # Build the two recessed fields independently of the console and log pane.
+        # Build the two activity fields independently of the console and log pane.
         #  path - Frame pathname.
         #  history - Activity history providing severity comparisons.
         #  command - Command to reveal the activity log.
@@ -28,14 +28,17 @@ oo::class create ::spicetracesurfer::gui::StatusBar {
         set Severity {}
         set Warnings 0
         set Errors 0
-        set Status [ttk::label $Path.activity -anchor w -width 1 -relief sunken -padding {6 2}]
-        set Counts [ttk::label $Path.counts -anchor e -relief sunken -padding {6 2}]
+        set Status [ttk::label $Path.activity -anchor w -width 1]
+        set Counts [ttk::label $Path.counts -anchor e]
+        ttk::frame $Path.divider -width 1 -style StatusDivider.TFrame
         pack $Counts -side right -fill y
         pack $Status -side left -fill both -expand true
         foreach field [list $Status $Counts] {
             $field configure -cursor hand2
             bind $field <ButtonRelease-1> $command
         }
+        bind $Path <<ThemeChanged>> [namespace code {my ApplyTheme}]
+        my ApplyTheme
         bind $Status <Configure> [namespace code {my Display}]
         ::tooltip::tooltip $Counts {Unacknowledged warnings and errors. Click to open the activity log.}
         my Display
@@ -49,6 +52,20 @@ oo::class create ::spicetracesurfer::gui::StatusBar {
         if {[winfo exists $Path]} {
             bind $Path <Destroy> {}
             destroy $Path
+        }
+    }
+    method ApplyTheme {} {
+        # Leave both existing labels in place to retain clicks, tooltips and pending notifications.
+        if {[ttk::style theme use] eq {plan9}} {
+            foreach field [list $Status $Counts] {
+                $field configure -relief flat -padding {4 1}
+            }
+            pack $Path.divider -before $Status -side right -fill y -pady 2
+        } else {
+            pack forget $Path.divider
+            foreach field [list $Status $Counts] {
+                $field configure -relief sunken -padding {6 2}
+            }
         }
     }
     method notify {entry threshold} {

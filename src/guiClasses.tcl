@@ -197,6 +197,8 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         # Only the seeds are fixed. Each background has its own lazy 256-colour cycle.
         variable colors
         set colors(light) {#0068c8 #d84000 #008850 #9828b8}
+        set colors(plan9) {#000000 #0000aa #aa0000 #006600 #880088 #008888 #995500 #444488}
+        set colors(cursor,plan9) {#883355 #005566 #553388 #885500}
         set colors(dark) {#50c8f8 #f8b048 #68e880 #f088e8}
         set colors(cursor,light) {#ab244e #006f73 #7146bb #996100}
         set colors(cursor,dark) {#ff8998 #65e4cf #c7a2ff #f3d66b}
@@ -226,7 +228,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
 
     classmethod Candidates {background} {
         # Filter the RGB sampling grid for background contrast and chroma.
-        #  background - Palette background, either `light` or `dark`.
+        #  background - Palette background, `light`, `dark` or `plan9`.
         #
         # Returns: Flat groups of three OKLab coordinates and a Tk colour.
         set grid [list]
@@ -256,13 +258,13 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
     classmethod cursorColor {index background} {
         # Return a stable guide colour without consuming or changing waveform colours.
         #  index - Zero-based creation number within the plot.
-        #  background - Light or dark palette.
+        #  background - Light, dark or Plan 9 palette.
         return [my Color $index $background cursor]
     }
     classmethod Color {index background {palette line}} {
         # Extend the palette lazily by maximising distance from earlier colours.
         #  index - Zero-based style index.
-        #  background - Palette background, either `light` or `dark`.
+        #  background - Palette background, `light`, `dark` or `plan9`.
         #  palette - Independent line or cursor seed and distance cache.
         #
         # Returns: A Tk colour from the repeating 256-entry palette.
@@ -272,7 +274,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         if {$index < [llength $colors($key)]} {
             return [lindex $colors($key) $index]
         }
-        # The first extension processes all four seeds. Later calls resume with
+        # The first extension processes all seeds. Later calls resume with
         # the last colour selected, which has yet to update the distances.
         if {![info exists points($key)]} {
             set points($key) [my Candidates $background]
@@ -309,7 +311,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
     classmethod Grey {index background} {
         # Alternate intensity extremes and fill the intervening gaps by bisection.
         #  index - Zero-based style index.
-        #  background - Palette background, either `light` or `dark`.
+        #  background - Palette background, `light`, `dark` or `plan9`.
         #
         # Returns: A grey Tk colour from a 129-entry cycle.
         set i [expr {$index % 129}]
@@ -335,7 +337,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
         #      and `-size` pairs.
         #
         # Choose `-mode` from `color`, `greyscale`, `grayscale` or `dash`. The dash cycle accepts a fixed
-        # `-color`. Use `-background light` or `-background dark` to select the palette. The defaults are colour
+        # `-color`. Choose `light`, `dark` or `plan9` for `-background`. The defaults are colour
         # mode, a light background and a line width of two. Symbols are disabled by default.
         #
         # Returns: A dictionary of pen options suitable for argument expansion.
@@ -344,7 +346,7 @@ oo::abstract create ::spicetracesurfer::gui::LineStyle {
             {index -validate {[string is entier -strict $arg] && $arg >= 0}\
                      -errormsg {index must be a non-negative integer}}
             {-mode= -enum {color greyscale grayscale dash} -default color}
-            {-background= -enum {light dark} -default light}
+            {-background= -enum {light dark plan9} -default light}
             {-color=}
             {-linewidth= -type integer -validate {$arg >= 0 && $arg <= 2147483647} -default 2}
             {-symbol= -type boolean -default false}

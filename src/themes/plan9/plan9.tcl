@@ -202,8 +202,12 @@ namespace eval ::ttk::theme::plan9 {
         ttk::style configure Treeview -background $colors(-window) -fieldbackground $colors(-window)
         ttk::style map Treeview -background [list selected $colors(-selectbg)] \
                 -foreground [list selected $colors(-selectfg)]
-        ttk::style configure Treeview.Heading -font TkHeadingFont
+        ttk::style configure Treeview.Heading -font TkHeadingFont -padding {4 1}
+        ttk::style configure Treeview -indent [expr {max(14, [winfo pixels . 10p])}]
+        ttk::style configure TMenubar -xpadding 4p -ypadding 1p
+        ttk::style configure TPopupMenu -xpadding 4p -ypadding 1p -secondaryforeground #555533
         ttk::style configure TSeparator -background black
+        ttk::style configure StatusDivider.TFrame -background black
         ttk::style configure TLabelframe -relief solid
         controls
         set size [expr {max(13, [winfo pixels . 10p]) | 1}]

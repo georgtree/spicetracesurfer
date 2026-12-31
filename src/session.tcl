@@ -876,7 +876,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $::ttk::theme::plan9::colors(-bg) -focuscolor $focus
             ttk::style configure SplitlayoutPreview.TFrame -background $focus
             ttk::style configure SplitlayoutStructure.TFrame -activecolor $focus
-            ttk::style configure TMenubar -activebackground $::ttk::theme::plan9::colors(-active)
+            foreach style {TMenubar TPopupMenu} {
+                ttk::style configure $style -activebackground $::ttk::theme::plan9::colors(-active) \
+                        -activeforeground black -bordercolor black -separatorcolor black
+            }
             ttk::style configure DialogError.TLabel -foreground #990000
         }
         # Native menus still used by other packages.
@@ -1024,13 +1027,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # drop-down menu options
         set selectionFg [expr {$theme eq {plan9} ? {black} : {white}}]
         option add *Menu.activeForeground $selectionFg
-        option add *Menu.background [ttk::style lookup TFrame -background]
         option add *Menu.foreground [ttk::style lookup TLabel -foreground]
-        option add *Menu.activeBackground [ttk::style lookup SplitlayoutLeaf.TFrame -focuscolor]
+        if {$theme eq {plan9}} {
+            option add *Menu.background [ttk::style lookup TPopupMenu -background]
+            option add *Menu.activeBackground [ttk::style lookup TPopupMenu -activebackground]
+        } else {
+            option add *Menu.background [ttk::style lookup TFrame -background]
+            option add *Menu.activeBackground [ttk::style lookup SplitlayoutLeaf.TFrame -focuscolor]
+        }
         option add *Menu.disabledForeground [ttk::style lookup TLabel -foreground disabled]
         option add *Menu.selectColor [ttk::style lookup TLabel -foreground]
         my SetMenusTheme .
         my ApplyConsoleFont $theme
+        set relief [expr {$theme eq {plan9} ? {flat} : {sunken}}]
+        $::tkcon::PRIV(tabframe) configure -relief $relief
+        $::tkcon::PRIV(statusbar).cursor configure -relief $relief
         # console theme options
         upvar #0 ::ttk::theme::${theme}::colors palette
         upvar #0 ::tkcon::COLOR colors

@@ -19,7 +19,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
                 as the second argument to route gestures through the application's command interface. Without
                 a host, editing remains local and the Evaluate menu is disabled. The host selects the execution
                 context and handles recording. Hiding the frame retains its buffer, undo history and selection.
-                The bundled hl_tcl lexer colours the document using the current TkCon palette.
+                The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in Plan 9.
             }
         }
     }
@@ -457,7 +457,7 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         $Path.bar refresh
     }
     method palette {values selection {selectionFg white}} {
-        # Keep all documents consistent with TkCon.
+        # Apply the same palette to open and future documents.
         #  values - TkCon colour pairs.
         #  selection - Selection background.
         #  selectionFg - Text colour on the selection background.
@@ -638,12 +638,12 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         return {
             preamble {
                 A single script buffer with its own file format, search controls, undo stack and lexer.
-                The bundled hl_tcl lexer colours the document using the current TkCon palette.
+                The bundled hl_tcl lexer uses the theme palette and a minimal colour scheme in Plan 9.
             }
         }
     }
     variable Path T Host Title File Saved Eol Bom Font Options Status Pending LineJob Pattern Replacement MatchCase\
-            Regexp Wrap Message SearchMode Busy LastMatch GoLine
+            Regexp Wrap Message SearchMode Busy LastMatch GoLine GutterInk
     self method unknown {w args} {
         # Construct the editor at a Tk pathname or forward an unrecognised class operation.
         #  w - Widget pathname or class operation.
@@ -684,6 +684,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         set T [text $path.text -width 1 -height 1 -font $Font -wrap none -undo 1 -maxundo 500 -exportselection 0\
                        -borderwidth 0 -highlightthickness 0 -padx 4 -yscrollcommand [namespace code {my Scroll}]\
                        -xscrollcommand [list $path.x set]]
+        set GutterInk [$T cget -foreground]
         ttk::scrollbar $path.y -command [list $T yview]
         ttk::scrollbar $path.x -orient horizontal -command [list $T xview]
         canvas $path.lines -width 32 -height 1 -highlightthickness 0 -borderwidth 0
@@ -779,7 +780,17 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         array set c $values
         $T configure -background $c(bg) -foreground $c(stdin) -insertbackground $c(cursor)\
                 -selectbackground $selection -inactiveselectbackground $selection -selectforeground $selectionFg
+        set minimal [expr {[ttk::style theme use] eq {plan9}}]
+        # Restrict syntax colours locally. Keep TkCon roles, lexer tags and preferences intact.
+        if {$minimal} {
+            foreach role {proc prompt stdout} {
+                set c($role) $c(stdin)
+            }
+            set c(var) {}
+        }
+        $T configure -padx [expr {$minimal ? 2 : 4}]
         $Path.lines configure -background $c(bg)
+        set GutterInk [expr {$minimal ? $c(disabled) : $c(stdin)}]
         foreach {tag role} {tagCOM proc tagCOMTK proc tagPROC proc tagSTR prompt tagOPT stdout tagCMN disabled\
                                     tagCMN2 stderr errorLine stderr} {
             $T tag configure $tag -foreground $c($role)
@@ -879,7 +890,7 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
             set box [$T dlineinfo $n.0]
             if {$box ne {}} {
                 $gutter create text [expr {$width-6}] [lindex $box 1] -anchor ne -font $Font -text $n\
-                        -fill [$T cget -foreground]
+                        -fill $GutterInk
             }
         }
     }

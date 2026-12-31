@@ -2694,7 +2694,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     ### Graph appearance
     method PaletteBackground {} {
         # Match the cursor and waveform palettes to the active application theme.
-        return [expr {[ttk::style theme use] eq {equilux} ? {dark} : {light}}]
+        return [dict getdef {equilux dark plan9 plan9} [ttk::style theme use] light]
     }
     method GenerateLineStyle {index} {
         # Select a palette for the active ttk theme.

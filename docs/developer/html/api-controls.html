@@ -87,6 +87,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adestructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#acknowledge"><code class="docutils literal notranslate"><span class="pre">acknowledge</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#applytheme"><code class="docutils literal notranslate"><span class="pre">ApplyTheme</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#display"><code class="docutils literal notranslate"><span class="pre">Display</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#expire"><code class="docutils literal notranslate"><span class="pre">Expire</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#notify"><code class="docutils literal notranslate"><span class="pre">notify</span></code></a></li>
@@ -214,6 +215,8 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aacknowledge"><span class="std std-ref">acknowledge</span></a></dt><dd><p>Dismiss the current notification and reset both counters.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aapplytheme"><span class="std std-ref">ApplyTheme</span></a></dt><dd><p>Leave both existing labels in place to retain clicks, tooltips and pending notifications.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adisplay"><span class="std std-ref">Display</span></a></dt><dd><p>Keep counts visible even when a long message needs truncation.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aexpire"><span class="std std-ref">Expire</span></a></dt><dd><p>Remove temporary feedback without resetting counters.</p>
@@ -225,7 +228,7 @@
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor">
 <span id="index-12"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor" title="Link to this heading"></a></h3>
-<p>Build the two recessed fields independently of the console and log pane.</p>
+<p>Build the two activity fields independently of the console and log pane.</p>
 <pre class="literal-block"><strong>StatusBar create OBJNAME</strong> <em>path history command</em>
 <strong>StatusBar new</strong> <em>path history command</em></pre>
 <p class="rubric">Parameters</p>
@@ -248,18 +251,23 @@
 <p>Dismiss the current notification and reset both counters.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ acknowledge</strong></pre>
 </section>
+<section id="applytheme">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aapplytheme"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">ApplyTheme</span></code><a class="headerlink" href="#applytheme" title="Link to this heading"></a></h3>
+<p>Leave both existing labels in place to retain clicks, tooltips and pending notifications.</p>
+<pre class="literal-block"><strong>STATUSBAROBJ ApplyTheme</strong></pre>
+</section>
 <section id="display">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adisplay"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">Display</span></code><a class="headerlink" href="#display" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adisplay"></span><span id="index-19"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">Display</span></code><a class="headerlink" href="#display" title="Link to this heading"></a></h3>
 <p>Keep counts visible even when a long message needs truncation.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ Display</strong></pre>
 </section>
 <section id="expire">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aexpire"></span><span id="index-19"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">Expire</span></code><a class="headerlink" href="#expire" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aexpire"></span><span id="index-21"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">Expire</span></code><a class="headerlink" href="#expire" title="Link to this heading"></a></h3>
 <p>Remove temporary feedback without resetting counters.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ Expire</strong></pre>
 </section>
 <section id="notify">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3anotify"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">notify</span></code><a class="headerlink" href="#notify" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3anotify"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">notify</span></code><a class="headerlink" href="#notify" title="Link to this heading"></a></h3>
 <p>Count unseen issues independently of temporary messages.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ notify</strong> <em>entry threshold</em></pre>
 <p class="rubric">Parameters</p>
@@ -271,7 +279,7 @@
 </dl>
 </section>
 <section id="status">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"></span><span id="index-22"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">status</span></code><a class="headerlink" href="#status" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"></span><span id="index-24"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">status</span></code><a class="headerlink" href="#status" title="Link to this heading"></a></h3>
 <p>Return the same information exposed in the status bar.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ status</strong></pre>
 </section>

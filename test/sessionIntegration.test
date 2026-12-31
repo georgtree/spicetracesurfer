@@ -751,9 +751,11 @@ set name $value}
     foreach theme {light plan9 dark} {
         ::app::prefs set -theme $theme -editorTabWidth 2 -editorWrap true
         update
+        set commandInk [expr {$theme eq {plan9} ? $::tkcon::COLOR(stdin) : $::tkcon::COLOR(proc)}]
+        set variableBg [expr {$theme eq {plan9} ? {} : $::tkcon::COLOR(var)}]
         lappend result [expr {[$w cget -background] eq $::tkcon::COLOR(bg)}] \
-                [expr {[$w tag cget tagCOMTK -foreground] eq $::tkcon::COLOR(proc)}] \
-                [expr {[$w tag cget tagVAR -background] eq $::tkcon::COLOR(var)}] \
+                [expr {[$w tag cget tagCOMTK -foreground] eq $commandInk}] \
+                [expr {[$w tag cget tagVAR -background] eq $variableBg}] \
                 [expr {{tagCOMTK} in [$w tag names 1.5]}] [expr {{tagVAR} in [$w tag names 2.10]}]
     }
     ::app::prefs set -editorHighlight false -editorNumbers false
@@ -1731,6 +1733,23 @@ test session-1.3b {Plan 9 limits panel and plot drags to grips and switches vert
     ::app::console configure -scrollbar $saved
     ::app::cleanup
 } -result {1 1 1 1 left left left 0 0 0 0 0 right right right 2 {} bottom bottom left}
+
+test session-1.3c {Plan 9 popup and console styles stay local to the theme} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set cursor $::tkcon::PRIV(statusbar).cursor
+    set original [ttk::style lookup TPopupMenu -activebackground]
+} -body {
+    ::app::prefs set -theme plan9
+    update
+    set result [list [$cursor cget -relief]]
+    foreach key {-background -activebackground -activeforeground -bordercolor -separatorcolor -secondaryforeground} {
+        lappend result [ttk::style lookup TPopupMenu $key]
+    }
+    ::app::prefs set -theme dark
+    update
+    lappend result [$cursor cget -relief] [expr {[ttk::style lookup TPopupMenu -activebackground] eq $original}]
+} -cleanup ::app::cleanup -result {flat #ffffea #aaffff black black black #555533 sunken 1}
 
 ### Plot creation, graph preferences and trace destinations
 
@@ -5203,9 +5222,9 @@ test commands-2.5 {theme updates an existing automatic pen and preserves selecti
     }
     list [expr {[lindex $themeColors(light) 0] ne [lindex $themeColors(dark) 0]}] \
             [expr {[lindex $themeColors(light) 1] ne [lindex $themeColors(dark) 1]}] \
-            [lindex $themeColors(plan9) 0] [expr {[lindex $themeColors(plan9) 1] eq [lindex $themeColors(light) 1]}] \
+            [lindex $themeColors(plan9) 0] [winfo rgb . [lindex $themeColors(plan9) 1]] \
             [$g pen cget manual -color] [::app::waveform selected $p]
-} -cleanup ::app::cleanup -result {1 1 #ffffea 1 #123456 line1}
+} -cleanup ::app::cleanup -result {1 1 #ffffea {0 0 0} #123456 line1}
 
 test commands-2.6 {identical trace names resolve by both source and RAW plot} \
         -constraints displayAvailable -setup {

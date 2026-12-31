@@ -106,4 +106,73 @@ test plan9Layout-1.3 {existing and new panes inherit grip-only dragging and rest
     ttk::style theme use $original
 } -result {1 1 1 1 0 0 0}
 
+test plan9Layout-1.4 {independent automatic pens and guides extend and repeat without changing light colours} -body {
+    set style ::spicetracesurfer::gui::LineStyle
+    set pens {}
+    set guides {}
+    for {set i 0} {$i < 256} {incr i} {
+        lappend pens [dict get [$style generate $i -background plan9] -color]
+        lappend guides [$style cursorColor $i plan9]
+    }
+    list [lrange $pens 0 7] [llength [lsort -unique $pens]] [llength [lsort -unique $guides]] \
+            [dict get [$style generate 256 -background plan9] -color] [$style cursorColor 256 plan9] \
+            [dict get [$style generate 0 -background light] -color] [$style cursorColor 0 light]
+} -result [list [list #000000 #0000aa #aa0000 #006600 #880088 #008888 #995500 #444488] \
+                256 256 #000000 #883355 #0068c8 #ab244e]
+
+test plan9Layout-1.5 {minimal editor keeps diagnostic and selection colours and restores all tabs} \
+        -constraints displayAvailable -setup {
+    ttk::style theme use plan9
+    ::spicetracesurfer::gui::ScriptEditor .editor
+    pack .editor -expand true -fill both
+    set first [.editor subwidget text]
+    set colors {bg #ffffea stdin black cursor black proc green prompt brown stdout blue disabled grey
+                stderr red var cyan blink yellow}
+} -body {
+    .editor palette $colors #eeee9e black
+    .editor perform new
+    set second [.editor subwidget text]
+    update
+    set result {}
+    foreach w [list $first $second] {
+        lappend result [$w tag cget tagCOMTK -foreground] [$w tag cget tagVAR -background] \
+                [$w tag cget tagCMN -foreground] [$w tag cget errorLine -foreground] [$w cget -selectbackground]
+    }
+    ttk::style theme use default
+    .editor palette $colors #315b80
+    foreach w [list $first $second] {
+        lappend result [$w tag cget tagCOMTK -foreground] [$w tag cget tagVAR -background]
+    }
+    set result
+} -cleanup {
+    destroy .editor
+    ttk::style theme use $original
+} -result {black {} grey red #eeee9e black {} grey red #eeee9e green cyan green cyan}
+
+test plan9Layout-1.6 {status bar changes relief while keeping counts and click targets} \
+        -constraints displayAvailable -setup {
+    package require tooltip
+    set history [::spicetracesurfer::gui::ActivityHistory new {}]
+    set ::statusClicks 0
+    ::spicetracesurfer::gui::StatusBar .status $history {incr ::statusClicks}
+    pack .status -fill x
+    .status notify {level error message Failed} info
+} -body {
+    set result {}
+    foreach theme {plan9 default} {
+        ttk::style theme use $theme
+        update
+        lappend result [.status.activity cget -relief] [.status.counts cget -relief] [winfo manager .status.divider]
+        foreach field {.status.activity .status.counts} {
+            event generate $field <ButtonRelease-1>
+        }
+    }
+    lappend result $::statusClicks [.status.counts cget -text]
+} -cleanup {
+    destroy .status
+    $history destroy
+    unset ::statusClicks
+    ttk::style theme use $original
+} -result {flat flat pack sunken sunken {} 4 {Warnings 0    Errors 1}}
+
 cleanupTests
