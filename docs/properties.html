@@ -260,23 +260,27 @@ separators.</p>
 <td><p>Crosshair mode, closest format and search options</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Cursor</p></td>
+<tr class="row-odd"><td><p>Pair</p></td>
+<td><p>Pair name and label position</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span> <span class="pre">rename</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span> <span class="pre">configure</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Cursor</p></td>
 <td><p>Position, attachment, name, mode, lock and appearance</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Track</p></td>
+<tr class="row-odd"><td><p>Track</p></td>
 <td><p>Grid visibility and axes, local legend and sizing</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">track</span> <span class="pre">configure</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Waveform</p></td>
+<tr class="row-even"><td><p>Waveform</p></td>
 <td><p>Legend label, visibility, line and symbol style</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">configure</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Waveform</p></td>
+<tr class="row-odd"><td><p>Waveform</p></td>
 <td><p>Selection, shared X axis and track Y axis</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">select</span></code>, <code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">axis</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Axis</p></td>
+<tr class="row-even"><td><p>Axis</p></td>
 <td><p>Name, title, scale, limits, visibility and ticks</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">rename</span></code>, <code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">configure</span></code></p></td>
 </tr>
@@ -396,7 +400,7 @@ row shows <code class="docutils literal notranslate"><span class="pre">gridpolic
 <section id="resetting-properties">
 <span id="r-guide-properties-resetting-properties"></span><span id="r-3a3aguide3a3apropertiesqzresetting20properties"></span><h3>Resetting properties<a class="headerlink" href="#resetting-properties" title="Link to this heading"></a></h3>
 <p><strong>Reset to defaults</strong> below the table discards any uncommitted edit and resets the inspected target. The button appears
-for plots, editable axes and waveforms on all three plot types and for measurement cursors. The inspector stays on the
+for plots, editable axes and waveforms on all three plot types and for measurement cursors and pairs. The inspector stays on the
 same target even if the selection changes.</p>
 <table class="docutils align-default">
 <colgroup>
@@ -418,17 +422,22 @@ same target even if the selection changes.</p>
 <td><p>Session plot preferences and crosshair defaults</p></td>
 <td><p>Name, inheritance flag, axes and waveforms</p></td>
 </tr>
-<tr class="row-odd"><td><p>Cursor</p></td>
+<tr class="row-odd"><td><p>Pair</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span> <span class="pre">reset</span></code></p></td>
+<td><p>Inherited pair label position</p></td>
+<td><p>Name, endpoints and direction</p></td>
+</tr>
+<tr class="row-even"><td><p>Cursor</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">reset</span></code></p></td>
 <td><p>Inheritance of all visual settings</p></td>
 <td><p>Position, attachment, name, mode and pairs</p></td>
 </tr>
-<tr class="row-even"><td><p>Waveform</p></td>
+<tr class="row-odd"><td><p>Waveform</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">waveform</span> <span class="pre">reset</span></code></p></td>
 <td><p>Label, pen, visibility and coordinate policy</p></td>
 <td><p>Selection, vectors, axes and track</p></td>
 </tr>
-<tr class="row-odd"><td><p>Axis</p></td>
+<tr class="row-even"><td><p>Axis</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">axis</span> <span class="pre">reset</span></code></p></td>
 <td><p>Title, tick appearance, direction, linear range</p></td>
 <td><p>Name, placement, kind and quantity key</p></td>

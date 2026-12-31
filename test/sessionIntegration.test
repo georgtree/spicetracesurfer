@@ -12705,6 +12705,155 @@ test cursorScope-1.6 {pair boxes on different tracks use independent edge spacin
     set result
 } -cleanup ::app::cleanup -result {track1 1 track2 1}
 
+test pairProperties-1.1 {vertical overrides, live inheritance, independent boxes and directed readings} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -x 0.25]
+    set b [::app::cursor add $p -x 0.75]
+    set c [::app::cursor add $p -x 0.5]
+    set pair [::app::cursor pair add $p $a $c -labelposition bottom]
+    update
+} -body {
+    set result [list [::app::cursor pair configure $p pair1] [$g marker cget stsMeasure_pair1_box -anchor] \
+            [$g marker cget stsMeasure_pair2_box -anchor]]
+    ::app::prefs set -cursorPairLabelPosition hidden
+    update
+    lappend result [$g marker exists stsMeasure_pair1_box] [$g marker exists stsMeasure_pair2_box]
+    ::app::cursor pair configure $p $pair -labelposition hidden
+    ::app::cursor pair reverse $p $pair
+    ::app::prefs set -cursorPairLabelPosition top
+    update
+    lappend result [$g marker exists stsMeasure_pair1_box] [$g marker exists stsMeasure_pair2_box] \
+            [::app::cursor table cell $p $pair dx] [dict get [::app::cursor pair info $p $pair] overrides] \
+            [catch {::app::cursor pair configure $p $pair -labelposition left}] \
+            [::app::cursor pair configure $p $pair -labelposition]
+    ::app::cursor pair configure $p $pair -labelposition inherit
+    update
+    lappend result [$g marker cget stsMeasure_pair2_box -anchor] [dict get [::app::cursor pair info $p $pair] overrides]
+} -cleanup ::app::cleanup -result {{labelposition top} n s 0 1 1 0 -0.25 {labelposition hidden} 1 hidden n {}}
+
+test pairProperties-1.2 {pair Inspector, read-only endpoints, rename, recording, reset and lifetime} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set a [::app::cursor add $p -y 0.25]
+    ::app::cursor add $p -y 0.75
+    set g [[::app::plotWindow] subwidget graph]
+    update
+} -body {
+    ::app::record start
+    ::app::session properties pair $p pair1
+    set result [list [::app::session propertytarget] [dict get [::app::session propertyinfo labelposition] choices] \
+            [::app::readOnly from] [::app::readOnly to] [::app::propertyValue from]]
+    foreach {key value} {name Delay labelposition right} {
+        ::app::session editproperty $key
+        ::app::session commitproperty $value
+        update
+    }
+    lappend result [::app::propertyValue overrides] [$g marker cget stsMeasure_pair1_box -anchor] \
+            [::app::cursor pair configure $p pair1 -labelposition] [::app::cursor pair configure $p pair1]
+    ::app::session resetproperties
+    update
+    lappend result [::app::propertyValue overrides] [::app::propertyValue labelposition] [::app::propertyValue name] \
+            [lmap cmd [::app::record stop] {lindex $cmd 2}]
+    ::app::prefs set -cursorHorizontalPairLabelPosition hidden
+    update
+    lappend result [::app::propertyValue labelposition] [$g marker exists stsMeasure_pair1_box]
+    ::app::plot rename $p Scope
+    lappend result [::app::session propertytarget]
+    ::app::cursor remove Scope $a
+    lappend result [::app::session propertytarget] [catch {::app::session properties pair Scope pair1}]
+} -cleanup ::app::cleanup -result {{pair {Plot 1} pair1} {left right hidden inherit} 1 1 {C1 (cursor1)} labelposition e\
+        right {labelposition right} {} left Delay {rename configure reset} hidden 0 {pair Scope pair1} {} 1}
+
+test pairProperties-1.3 {both menus reach the same hidden pair without recording navigation} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set w [::app::plotWindow]
+    set g [$w subwidget graph]
+    set menu [[$w subwidget contextMenu] entrycget Cursors -menu]
+    ::app::cursor add $p -x 0.25
+    ::app::cursor add $p -x 0.75
+    ::app::panel show {Cursor measurements}
+    ::app::cursor pair configure $p pair1 -labelposition hidden
+    update
+} -body {
+    ::app::record start
+    ::testPopup $g <ButtonPress-3> -x 100 -y 100
+    [$menu entrycget {Pair properties} -menu] invoke 0
+    update
+    set result [list [::app::session propertytarget] [dict get [::app::session propertyinfo labelposition] choices]]
+    ::app::session properties plot $p
+    update
+    ::app::cursor table view $p x moveto 1
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+    lassign [$tree bbox x pair1] x y width height
+    ::testPopup $tree <ButtonPress-3> -x [expr {$x + $width - 10}] -y $y
+    $tree.popup invoke Properties...
+    update
+    lappend result [::app::session propertytarget] [::app::record stop]
+} -cleanup ::app::cleanup -result {{pair {Plot 1} pair1} {top bottom hidden inherit} {pair {Plot 1} pair1} {}}
+
+test pairProperties-1.4 {polar and Smith pairs inherit the chart edge and reject horizontal edges} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,a\n1,-0.5 -0.5\n3,0.5 0.5" pairs.csv]
+    ::app::prefs set -cursorPairLabelPosition bottom
+} -body {
+    set result {}
+    foreach type {polar smith} {
+        set p [::app::plot add -type $type]
+        set w [::app::waveform add $p {pairs.csv a}]
+        set g [[::app::plotWindow $p] subwidget graph]
+        ::app::cursor add $p -waveform $w -index 0
+        ::app::cursor add $p -waveform $w -index 1
+        ::app::cursor pair configure $p pair1 -labelposition top
+        update
+        lappend result [$g marker cget stsMeasure_pair1_box -anchor] \
+                [catch {::app::cursor pair configure $p pair1 -labelposition right}]
+        ::app::cursor pair reset $p pair1
+        update
+        lappend result [$g marker cget stsMeasure_pair1_box -anchor]
+    }
+    set result
+} -cleanup ::app::cleanup -result {n 1 s n 1 s}
+
+test pairProperties-1.5 {recordings preserve overrides and callbacks read effective settings after replay} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set dir [makeDirectory pairStyleReplay]
+    set path [file join $dir replay.tcl]
+    set p {Plot 1}
+} -body {
+    ::app::record start
+    set a [::app::cursor add $p -x 1]
+    set b [::app::cursor add $p -x 2]
+    ::app::cursor pair configure $p pair1 -labelposition hidden
+    ::app::cursor pair add $p $b $a -labelposition bottom
+    ::app::cursor pair reset $p pair1
+    ::app::record stop
+    ::app::record save $path
+    ::app::cleanup
+    ::app::setup
+    ::app::prefs set -cursorPairLabelPosition hidden
+    source -encoding utf-8 $path
+    ::app::cursor callback add $p Inspect {
+        set ::pairStyle [list [cursor pair configure $plot pair1 -labelposition] \
+                [dict get $pairs pair2 labelposition] [dict get $pairs pair1 overrides] \
+                [catch {cursor pair configure $plot pair1 -labelposition top}]]
+    } -target $a
+    ::app::cursor move $p $a 0.5
+    set ::pairStyle
+} -cleanup {
+    unset -nocomplain ::pairStyle
+    ::app::cleanup
+    removeDirectory $dir
+} -result {hidden bottom {} 1}
+
 test cursorPairLabel-1.1 {table captions, live drag, cancellation, reversal and marker lifetime} \
         -constraints displayAvailable -setup {
     ::app::setup

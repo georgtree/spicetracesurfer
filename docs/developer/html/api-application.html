@@ -527,7 +527,7 @@ callbacks and supplies their initial options.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotaction"><span class="std std-ref">PlotAction</span></a></dt><dd><p>Translate a plot gesture before the widget changes state.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotproperties"><span class="std std-ref">PlotProperties</span></a></dt><dd><p>Inspect the graph, track, axis, cursor or waveform identified by its menu.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotproperties"><span class="std std-ref">PlotProperties</span></a></dt><dd><p>Inspect the graph, track, axis, cursor, pair or waveform identified by its menu.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplottrace"><span class="std std-ref">PlotTrace</span></a></dt><dd><p>Translate a drop or menu choice using the live graph address.</p>
 </dd>
@@ -1818,7 +1818,7 @@ The rename dialog handles validation errors itself and stays open for correction
 </section>
 <section id="plotproperties">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asession3a3aplotproperties"></span><span id="index-198"></span><span id="index-197"></span><h3><code class="docutils literal notranslate"><span class="pre">PlotProperties</span></code><a class="headerlink" href="#plotproperties" title="Link to this heading"></a></h3>
-<p>Inspect the graph, track, axis, cursor or waveform identified by its menu.</p>
+<p>Inspect the graph, track, axis, cursor, pair or waveform identified by its menu.</p>
 <pre class="literal-block"><strong>SESSIONOBJ PlotProperties</strong> <em>data</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -2009,11 +2009,11 @@ update.</p>
 <pre class="literal-block"><strong>SESSIONOBJ PropertyPath</strong> <em>kind object member</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">kind</span></code></dt><dd><p>Source, RAW plot, trace, plot, track, waveform or axis identifier.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">kind</span></code></dt><dd><p>Source, RAW plot, trace, plot, track, waveform, cursor, pair or axis identifier.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">object</span></code></dt><dd><p>Model object or PlotWindow.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">member</span></code></dt><dd><p>Track name, waveform name, cursor ID, RBC axis ID or empty.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">member</span></code></dt><dd><p>Track name, waveform name, cursor ID, pair ID, RBC axis ID or empty.</p>
 </dd>
 </dl>
 </section>
@@ -2337,7 +2337,7 @@ number of levels to climb from that leaf.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">object</span></code></dt><dd><p>Clicked model object or plot window.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">member</span></code></dt><dd><p>Optional track name, waveform name, cursor ID or RBC axis ID. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">member</span></code></dt><dd><p>Optional track name, waveform name, cursor ID, pair ID or RBC axis ID. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -2602,7 +2602,7 @@ produce no additional commands.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">object</span></code></dt><dd><p>Object resolved by the public command.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">member</span></code></dt><dd><p>Track name, waveform name, cursor ID, RBC axis ID or empty.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">member</span></code></dt><dd><p>Track name, waveform name, cursor ID, pair ID, RBC axis ID or empty.</p>
 </dd>
 </dl>
 </section>

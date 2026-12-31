@@ -28,6 +28,12 @@ deleting a track and use normal cursor removal when the last track disappears\&.
 in graph order\&. Scope has no effect on directed pair arithmetic or script access to other cursors\&.
 .SH "PAIR LABELS"
 .PP
+Store explicit label settings in the pair's overrides dictionary\&. PairDefinition resolves the current
+PlotWindow default for both queries and measurement snapshots\&. Horizontal pairs follow the horizontal
+preference\&. Trajectory pairs use the vertical default\&. Keep the effective position out of stored overrides
+so a preference edit immediately affects inherited boxes\&. Pin the Inspector by plot and stable pair ID\&.
+Pair configuration reads must remain queries for recording and measurement callbacks\&.
+.PP
 PlotWindow uses the same CursorManager snapshot as the table, including provisional drag readings\&.
 CursorPairText formats only nonempty scalar dx, dy and dparam fields\&. Keep the script keys and full precision
 independent of the Unicode Δ captions\&. Drawing a box must never evaluate scripted measurement rows\&.

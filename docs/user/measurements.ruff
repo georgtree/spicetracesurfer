@@ -482,7 +482,36 @@ corner. If the guides straddle the entire view the box stays centered. Overlappi
 prefs set -cursorPairLabelPosition bottom -cursorHorizontalPairLabelPosition right
 ```
 
-Choose `hidden` for either preference to hide those boxes without changing the measurements or cursor names.
+Choose `hidden` for either preference to hide inherited boxes without changing the measurements or cursor names.
+
+**Individual pair properties**
+
+Right-click the plot and choose **Cursors → Pair properties**, then select the pair by name, endpoints and ID.
+You can also right-click the pair column in the measurement table and choose **Properties...**. Both routes
+work for hidden boxes. The Inspector lets you rename the pair and change **Label position**. The endpoint
+rows identify the origin and destination. Use **Reverse pair** in the table to swap them.
+
+Vertical, polar and Smith pairs accept `top` or `bottom`. Horizontal pairs accept `left` or `right`.
+Select `hidden` to suppress just this box, or `inherit` to follow **Preferences → Cursors → Labels** again.
+An explicit edge can show a box even when the global preference is `hidden`. Both cursors must still be
+visible and vertical cursors must share a track.
+
+```tcl
+session properties pair $p pair1
+cursor pair configure $p pair1 -labelposition bottom
+cursor pair configure $p pair1 -labelposition
+cursor pair configure $p pair1 -labelposition hidden
+cursor pair configure $p pair1 -labelposition inherit
+cursor pair reset $p pair1
+```
+
+`cursor pair configure` returns the effective settings. `cursor pair info` includes the effective
+`labelposition` and an `overrides` dictionary containing only explicit settings. Pair readings in scripts
+carry the same fields. Reversing or renaming a pair preserves its override. **Reset to defaults** restores
+inheritance while preserving its name, endpoints and direction.
+
+Pass `-labelposition` to `cursor pair add` to choose the initial position. Adding an existing directed pair
+leaves its settings unchanged. Use `cursor pair configure` to edit it.
 
 ```tcl
 set ac [cursor pair add $p $a $c]

@@ -252,7 +252,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20propertyview"><span class="std std-ref">propertyview</span></a></dt><dd><p>Read or move the property sheet viewport.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20resetproperties"><span class="std std-ref">resetproperties</span></a></dt><dd><p>Discard any draft and reset the pinned plot, cursor, axis or supported waveform.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20resetproperties"><span class="std std-ref">resetproperties</span></a></dt><dd><p>Discard any draft and reset the pinned plot, cursor, pair, axis or supported waveform.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3asession3a3asession20state"><span class="std std-ref">state</span></a></dt><dd><p>Read or request the main window state without changing startup preferences.</p>
 </dd>
@@ -494,11 +494,11 @@ The target is a source name, calculated trace path, script tab, plot tab or plot
 <pre class="literal-block"><strong>session properties</strong> <em>kind target ?member? ?-track track?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">kind</span></code></dt><dd><p>One of source, rawplot, trace, plot, track, waveform, cursor or axis.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">kind</span></code></dt><dd><p>One of source, rawplot, trace, plot, track, waveform, cursor, pair or axis.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">target</span></code></dt><dd><p>Source name, trace path or plot title.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">member</span></code></dt><dd><p>RAW plot, track, waveform, cursor ID or axis name.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">member</span></code></dt><dd><p>RAW plot, track, waveform, cursor ID, pair ID or axis name.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-track</span> <span class="pre">track</span></code></dt><dd><p>Track scope for a local Y axis name.</p>
 </dd>
@@ -658,7 +658,7 @@ For a colour field, colors maps supported special values to picker captions.</p>
 </section>
 <section id="session-resetproperties">
 <span id="r-symbolqz3a3acmd3a3asession3a3asession20resetproperties"></span><span id="index-31"></span><h3><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">resetproperties</span></code><a class="headerlink" href="#session-resetproperties" title="Link to this heading"></a></h3>
-<p>Discard any draft and reset the pinned plot, cursor, axis or supported waveform.</p>
+<p>Discard any draft and reset the pinned plot, cursor, pair, axis or supported waveform.</p>
 <pre class="literal-block"><strong>session resetproperties</strong></pre>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>

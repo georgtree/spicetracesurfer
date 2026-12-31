@@ -211,6 +211,12 @@ namespace eval ::spicetracesurfer::gui::commands {
             {view crosshairs} {
                 set count 1
             }
+            {cursor pair} {
+                if {[lindex $argv 0] ne {configure}} {
+                    return
+                }
+                set count 3
+            }
             {cursor configure} -
             {waveform configure} -
             {axis configure} -
@@ -755,9 +761,9 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     }
     proc Inspect {session args} {
         # Show an object in the fixed Properties page without changing the tree or waveform selection.
-        #  kind - One of source, rawplot, trace, plot, track, waveform, cursor or axis.
+        #  kind - One of source, rawplot, trace, plot, track, waveform, cursor, pair or axis.
         #  target - Source name, trace path or plot title.
-        #  member - RAW plot, track, waveform, cursor ID or axis name.
+        #  member - RAW plot, track, waveform, cursor ID, pair ID or axis name.
         #  -track track - Track scope for a local Y axis name.
         #
         # `session properties track {Plot 1} track1` opens the track sheet.
@@ -766,14 +772,14 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         # Synopsis: kind target ?member? ?-track track?
         # Returns: An empty string.
         set opts [Parse {session properties} {Open the property editor} {
-            {kind -enum {source rawplot trace plot track waveform axis cursor} -help {Object kind}}
+            {kind -enum {source rawplot trace plot track waveform axis cursor pair} -help {Object kind}}
             {target -help {Source name, trace path or plot title}}
-            {member -optional -help {RAW plot, track, waveform, cursor ID or axis name}}
+            {member -optional -help {RAW plot, track, waveform, cursor ID, pair ID or axis name}}
             {-track= -help {Track scope for an axis}}
         } $args]
         dict with opts {}
-        if {($kind in {rawplot track waveform axis cursor}) != [dict exists $opts member]} {
-            return -code error {Supply a member name only for rawplot, track, waveform, cursor and axis}
+        if {($kind in {rawplot track waveform axis cursor pair}) != [dict exists $opts member]} {
+            return -code error {Supply a member name only for rawplot, track, waveform, cursor, pair and axis}
         }
         if {($kind ne {axis}) && [dict exists $opts track]} {
             return -code error {-track requires an axis target}
@@ -795,6 +801,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
             track -
             waveform -
             cursor -
+            pair -
             axis {
                 set object [dict get [Graph $session [dict create plot $target]] window]
                 if {$kind eq {axis}} {
@@ -804,6 +811,9 @@ namespace eval ::spicetracesurfer::gui::commands::session {
                     if {$member ni [::spicetracesurfer::gui::commands::track::Order $object]} {
                         return -code error "Unknown track '$member'"
                     }
+                    set reference $member
+                } elseif {$kind eq {pair}} {
+                    [$object cursors] pair info $member
                     set reference $member
                 } elseif {$kind eq {cursor}} {
                     [$object cursors] configure $member {}
@@ -927,7 +937,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         return
     }
     proc ResetProperties {session args} {
-        # Discard any draft and reset the pinned plot, cursor, axis or supported waveform.
+        # Discard any draft and reset the pinned plot, cursor, pair, axis or supported waveform.
         #
         # Returns: An empty string.
         Parse {session resetproperties} {Reset the inspected object's properties} {} $args
@@ -6732,21 +6742,38 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     }
     proc Pair {session args} {
         # Manage directed pairs and query their measurements. Deltas are destination minus origin.
-        #  operation - add, list, info, values, value, rename, reverse or remove.
+        #  operation - add, list, info, configure, reset, values, value, rename, reverse or remove.
         #  plot - Plot title.
-        # Synopsis: add plot from to
+        #  -labelposition side - Use top or bottom for vertical and chart pairs, left or right for horizontal
+        #    pairs, hidden for no box or inherit for the global preference.
+        #
+        # Synopsis: add plot from to ?-labelposition side?
+        #           configure plot pair ?-labelposition ?side??
+        #           reset plot pair
         #           list plot
         #           info|values|reverse|remove plot pair
         #           value plot pair field
         #           rename plot pair name
         set spec {
-            {operation -enum {add list info values value rename reverse remove} -help {Pair operation}}
+            {operation -enum {add list info configure reset values value rename reverse remove} -help {Pair operation}}
             {plot -help {Plot title}}
         }
+        set position {-labelposition= -enum {inherit hidden top bottom left right} -help {Pair label edge, hidden or inherit}}
+        set query {}
         switch -- [lindex $args 0] {
             list {}
             add {
-                lappend spec {from -help {Origin cursor}} {to -help {Destination cursor}}
+                lappend spec {from -help {Origin cursor}} {to -help {Destination cursor}} $position
+            }
+            configure {
+                lappend spec {id -help {Pair ID}} $position
+                set query [ConfigurationQuery {cursor pair} $args]
+                if {[llength $query] == 2} {
+                    if {[lindex $query 1] ne {-labelposition}} {
+                        return -code error "Unknown pair option '[lindex $query 1]'"
+                    }
+                    set args [lindex $query 0]
+                }
             }
             default {
                 lappend spec {id -help {Pair ID}}
@@ -6761,6 +6788,27 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
             }
         }
         set opts [Parse {cursor pair} {Manage directed pairs. Use add plot from to or list plot} $spec $args]
-        return [[Manager $session $opts] pair [dict get $opts operation] {*}[lrange $args 2 end]]
+        set manager [Manager $session $opts]
+        set operation [dict get $opts operation]
+        switch -- $operation {
+            add {
+                return [$manager pair add [dict get $opts from] [dict get $opts to] [dict getdef $opts labelposition inherit]]
+            }
+            configure - reset {
+                set id [dict get $opts id]
+                if {[llength $query]} {
+                    set state [$manager pair info $id]
+                    if {[llength $query] == 2} {
+                        return [dict get $state labelposition]
+                    }
+                } else {
+                    set state [$manager pair $operation $id [dict getdef $opts labelposition inherit]]
+                }
+                return [dict create labelposition [dict get $state labelposition]]
+            }
+            default {
+                return [$manager pair $operation {*}[lrange $args 2 end]]
+            }
+        }
     }
 }

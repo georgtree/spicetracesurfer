@@ -551,12 +551,14 @@ defaults.</p>
 <section id="cursor-pair">
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20pair"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span></code><a class="headerlink" href="#cursor-pair" title="Link to this heading"></a></h3>
 <p>Manage directed pairs and query their measurements. Deltas are destination minus origin.</p>
-<pre class="literal-block"><strong>cursor pair</strong> <em>add plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name</em></pre>
+<pre class="literal-block"><strong>cursor pair</strong> <em>add plot from to ?-labelposition side? configure plot pair ?-labelposition ?side?? reset plot pair list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Add, list, info, values, value, rename, reverse or remove.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">operation</span></code></dt><dd><p>Add, list, info, configure, reset, values, value, rename, reverse or remove.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-labelposition</span> <span class="pre">side</span></code></dt><dd><p>Use top or bottom for vertical and chart pairs, left or right for horizontal pairs, hidden for no box or inherit for the global preference.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>

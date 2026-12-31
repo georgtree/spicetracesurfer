@@ -43,7 +43,7 @@ spicetracesurfer-cmd-cursor \- Cursor commands
 .br
 \fBcursor move\fP \fIplot id -index index ?-fraction value?\fP
 .br
-\fBcursor pair\fP \fIadd plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name\fP
+\fBcursor pair\fP \fIadd plot from to ?-labelposition side? configure plot pair ?-labelposition ?side?? reset plot pair list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name\fP
 .br
 \fBcursor remove\fP \fIplot id\fP
 .br
@@ -688,7 +688,7 @@ Command kind: mutation\&.
 .PP
 Manage directed pairs and query their measurements\&. Deltas are destination minus origin\&.
 .RS 4n
-\fBcursor pair\fP \fIadd plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name\fP
+\fBcursor pair\fP \fIadd plot from to ?-labelposition side? configure plot pair ?-labelposition ?side?? reset plot pair list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name\fP
 .br
 .RE
 .PP
@@ -696,10 +696,13 @@ Manage directed pairs and query their measurements\&. Deltas are destination min
 .RS 4n
 .TP
 operation
-Add, list, info, values, value, rename, reverse or remove\&.
+Add, list, info, configure, reset, values, value, rename, reverse or remove\&.
 .TP
 plot
 Plot title\&.
+.TP
+-labelposition side
+Use top or bottom for vertical and chart pairs, left or right for horizontal pairs, hidden for no box or inherit for the global preference\&.
 .RE
 .PP
 \fBDescription\fR

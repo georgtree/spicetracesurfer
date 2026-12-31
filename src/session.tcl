@@ -445,6 +445,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 linewidth      {label {Line width} editor text}
                 titlealternate {label {Alternate title} editor boolean}
             }
+            pair {
+                id            {label {Pair ID}}
+                name          {editor text action pairRename}
+                from          {label From}
+                to            {label To}
+                labelposition {label {Label position} preference cursorPairLabelPosition action pairPosition}
+                overrides     {label Overrides}
+            }
             cursor {
                 id          {label {Cursor ID}}
                 name        {editor text}
@@ -1716,9 +1724,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     ### Fixed data pane and property inspection
     method PropertyPath {kind object member} {
         # Resolve the current public address without retaining mutable display names.
-        #  kind - Source, RAW plot, trace, plot, track, waveform or axis identifier.
+        #  kind - Source, RAW plot, trace, plot, track, waveform, cursor, pair or axis identifier.
         #  object - Model object or PlotWindow.
-        #  member - Track name, waveform name, cursor ID, RBC axis ID or empty.
+        #  member - Track name, waveform name, cursor ID, pair ID, RBC axis ID or empty.
         switch -- $kind {
             source {
                 return [list [$object configure -name]]
@@ -1729,11 +1737,17 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             trace {
                 return [list [::spicetracesurfer::gui::commands::TracePath $object]]
             }
-            plot - track - waveform - axis - cursor {
+            plot - track - waveform - axis - cursor - pair {
                 dict for {title record} [::spicetracesurfer::gui::commands::Graphs $WidgetsPaths(plotsPanel)] {
                     if {[dict get $record window] eq $object} {
                         if {$kind eq {plot}} {
                             return [list $title]
+                        }
+                        if {$kind eq {pair}} {
+                            if {$member ni [[$object cursors] pair list]} {
+                                return
+                            }
+                            return [list $title $member]
                         }
                         if {$kind eq {cursor}} {
                             if {$member ni [[$object cursors] ids]} {
@@ -1771,7 +1785,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Convert an explicit GUI request into a public session command.
         #  kind - Target kind.
         #  object - Clicked model object or plot window.
-        #  member - Optional track name, waveform name, cursor ID or RBC axis ID.
+        #  member - Optional track name, waveform name, cursor ID, pair ID or RBC axis ID.
         set path [my PropertyPath $kind $object $member]
         if {[llength $path]} {
             my GuiAction session properties $kind {*}$path
@@ -1781,7 +1795,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Pin the requested object and reveal the shared page, even in a hidden data pane.
         #  kind - Target kind.
         #  object - Object resolved by the public command.
-        #  member - Track name, waveform name, cursor ID, RBC axis ID or empty.
+        #  member - Track name, waveform name, cursor ID, pair ID, RBC axis ID or empty.
         set PropertyTarget [list $kind $object $member [info object creationid $object]]
         if {$kind eq {axis}} {
             lappend PropertyTarget [::spicetracesurfer::gui::commands::Call $object AxisSerial $member]
@@ -1912,6 +1926,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Read metadata through the public command without loading samples.
         #  kind - Inspector target kind.
         #  path - Current public address.
+        if {$kind eq {pair}} {
+            return [my Execute cursor pair info {*}$path]
+        }
         set group [expr {$kind eq {source} ? {data} : $kind}]
         if {$path eq {-help}} {
             set path [list -- -help]
@@ -2097,6 +2114,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                     dict set values loose [expr {$loose ? {true} : {false}}]
                 }
             }
+            pair {
+                set manager [$object cursors]
+                foreach key {from to} {
+                    set id [dict get $values $key]
+                    set endpoint($key) [$manager configure $id {}]
+                    dict set values $key "[dict get $endpoint($key) name] ($id)"
+                }
+                if {[dict getdef $endpoint(from) orientation vertical] eq {horizontal}} {
+                    dict set fields labelposition preference cursorHorizontalPairLabelPosition
+                }
+                dict set fields labelposition inherited [expr {![dict exists $values overrides labelposition]}]
+                dict set values overrides [dict keys [dict get $values overrides]]
+            }
             cursor {
                 return [my PrepareCursorProperties $object $values $fields]
             }
@@ -2178,7 +2208,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  values - Visible metadata.
         switch -- $kind {
             trace {set path [lindex $path 0]}
-            cursor - track {set path [join $path { · }]}
+            pair - cursor - track {set path [join $path { · }]}
             axis {
                 set parts [list [lindex $path 0]]
                 if {[dict get $values track] ne {}} {
@@ -2212,7 +2242,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set rows [my PropertyRows $values $fields $type]
         set title [my PropertyTitle $kind $path $values]
         set reset {}
-        if {($kind in {plot axis cursor}) || (($kind eq {waveform}) && [dict exists $values followlabel])} {
+        if {($kind in {plot axis cursor pair}) || (($kind eq {waveform}) && [dict exists $values followlabel])} {
             set reset [namespace code {my GuiAction session resetproperties}]
         }
         $WidgetsPaths(properties) display $title $rows [namespace code {my ApplyProperty true}] $force $reset
@@ -2231,6 +2261,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set path [list $title -waveforms [list $waveform]]
         } elseif {$path eq {-help}} {
             set path [list -- -help]
+        }
+        if {$kind eq {pair}} {
+            return [my Execute cursor pair reset {*}$path]
         }
         my Execute $kind reset {*}$path
     }
@@ -2282,6 +2315,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
                 axisRename {
                     my Execute axis rename {*}[lrange $path 0 1] $value {*}[lrange $path 2 end]
+                }
+                pairRename {
+                    my Execute cursor pair rename {*}$path $value
+                }
+                pairPosition {
+                    my Execute cursor pair configure {*}$path -labelposition $value
                 }
                 cursorParameter {
                     set reading [[$object cursors] values $waveform]
@@ -4552,13 +4591,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
 
     method PlotProperties {data} {
-        # Inspect the graph, track, axis, cursor or waveform identified by its menu.
+        # Inspect the graph, track, axis, cursor, pair or waveform identified by its menu.
         #  data - PlotWindowProperties dictionary.
         set window [dict get $data window]
         if {[dict exists $data track]} {
             my RequestProperties track $window [dict get $data track]
         } elseif {[dict exists $data axis]} {
             my RequestProperties axis $window [dict get $data axis]
+        } elseif {[dict exists $data pair]} {
+            my RequestProperties pair $window [dict get $data pair]
         } elseif {[dict exists $data cursor]} {
             my RequestProperties cursor $window [dict get $data cursor]
         } elseif {[dict exists $data waveform]} {
@@ -4694,6 +4735,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # Route a column menu request through the same public command as the plot menu.
         #  operation - Properties request or cursor operation.
         #  args - Plot title and operation arguments.
+        if {$operation eq {pairProperties}} {
+            return [my GuiAction session properties pair {*}$args]
+        }
         if {$operation eq {properties}} {
             return [my GuiAction session properties cursor {*}$args]
         }

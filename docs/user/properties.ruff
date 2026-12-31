@@ -91,6 +91,7 @@ separators.
 | Trace    | Calculation name, axis and complex X representation   | `trace rename`, `trace axis`                       |
 | Plot     | Title, inheritance, legend, grid and label settings   | `plot rename`, `plot inherit`, `plot configure`    |
 | Plot     | Crosshair mode, closest format and search options     | `view crosshairs`                                  |
+| Pair     | Pair name and label position                          | `cursor pair rename`, `cursor pair configure`      |
 | Cursor   | Position, attachment, name, mode, lock and appearance | `cursor move`, `cursor attach`, `cursor configure` |
 | Track    | Grid visibility and axes, local legend and sizing     | `track configure`                                  |
 | Waveform | Legend label, visibility, line and symbol style       | `waveform configure`                               |
@@ -189,15 +190,16 @@ row shows `gridpolicy`. Plot settings share choices with Preferences. Editing a 
 ### Resetting properties
 
 **Reset to defaults** below the table discards any uncommitted edit and resets the inspected target. The button appears
-for plots, editable axes and waveforms on all three plot types and for measurement cursors. The inspector stays on the
+for plots, editable axes and waveforms on all three plot types and for measurement cursors and pairs. The inspector stays on the
 same target even if the selection changes.
 
-| Target   | Command          | Restored settings                               | Preserved state                            |
-|----------|------------------|-------------------------------------------------|--------------------------------------------|
-| Plot     | `plot reset`     | Session plot preferences and crosshair defaults | Name, inheritance flag, axes and waveforms |
-| Cursor   | `cursor reset`   | Inheritance of all visual settings              | Position, attachment, name, mode and pairs |
-| Waveform | `waveform reset` | Label, pen, visibility and coordinate policy    | Selection, vectors, axes and track         |
-| Axis     | `axis reset`     | Title, tick appearance, direction, linear range | Name, placement, kind and quantity key     |
+| Target   | Command             | Restored settings                               | Preserved state                            |
+|----------|---------------------|-------------------------------------------------|--------------------------------------------|
+| Plot     | `plot reset`        | Session plot preferences and crosshair defaults | Name, inheritance flag, axes and waveforms |
+| Pair     | `cursor pair reset` | Inherited pair label position                   | Name, endpoints and direction              |
+| Cursor   | `cursor reset`      | Inheritance of all visual settings              | Position, attachment, name, mode and pairs |
+| Waveform | `waveform reset`    | Label, pen, visibility and coordinate policy    | Selection, vectors, axes and track         |
+| Axis     | `axis reset`        | Title, tick appearance, direction, linear range | Name, placement, kind and quantity key     |
 
 **Graph preferences · Reset to global preferences** still applies the current defaults once. Use **Follow global
 preferences** to resume inheritance. Plot reset leaves explicit waveform styles, custom labels and coordinate overrides

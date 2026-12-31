@@ -887,7 +887,30 @@ corner. If the guides straddle the entire view the box stays centered. Overlappi
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>cursorPairLabelPosition<span class="w"> </span>bottom<span class="w"> </span><span class="o">-</span>cursorHorizontalPairLabelPosition<span class="w"> </span>right
 </pre></div>
 </div>
-<p>Choose <code class="docutils literal notranslate"><span class="pre">hidden</span></code> for either preference to hide those boxes without changing the measurements or cursor names.</p>
+<p>Choose <code class="docutils literal notranslate"><span class="pre">hidden</span></code> for either preference to hide inherited boxes without changing the measurements or cursor names.</p>
+<p><strong>Individual pair properties</strong></p>
+<p>Right-click the plot and choose <strong>Cursors → Pair properties</strong>, then select the pair by name, endpoints and ID.
+You can also right-click the pair column in the measurement table and choose <strong>Properties…</strong>. Both routes
+work for hidden boxes. The Inspector lets you rename the pair and change <strong>Label position</strong>. The endpoint
+rows identify the origin and destination. Use <strong>Reverse pair</strong> in the table to swap them.</p>
+<p>Vertical, polar and Smith pairs accept <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code>. Horizontal pairs accept <code class="docutils literal notranslate"><span class="pre">left</span></code> or <code class="docutils literal notranslate"><span class="pre">right</span></code>.
+Select <code class="docutils literal notranslate"><span class="pre">hidden</span></code> to suppress just this box, or <code class="docutils literal notranslate"><span class="pre">inherit</span></code> to follow <strong>Preferences → Cursors → Labels</strong> again.
+An explicit edge can show a box even when the global preference is <code class="docutils literal notranslate"><span class="pre">hidden</span></code>. Both cursors must still be
+visible and vertical cursors must share a track.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>pair<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>pair1
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>pair1<span class="w"> </span><span class="o">-</span>labelposition<span class="w"> </span>bottom
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>pair1<span class="w"> </span><span class="o">-</span>labelposition
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>pair1<span class="w"> </span><span class="o">-</span>labelposition<span class="w"> </span>hidden
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>pair1<span class="w"> </span><span class="o">-</span>labelposition<span class="w"> </span>inherit
+<span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>reset<span class="w"> </span><span class="nv">$p</span><span class="w"> </span>pair1
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span> <span class="pre">configure</span></code> returns the effective settings. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span> <span class="pre">info</span></code> includes the effective
+<code class="docutils literal notranslate"><span class="pre">labelposition</span></code> and an <code class="docutils literal notranslate"><span class="pre">overrides</span></code> dictionary containing only explicit settings. Pair readings in scripts
+carry the same fields. Reversing or renaming a pair preserves its override. <strong>Reset to defaults</strong> restores
+inheritance while preserving its name, endpoints and direction.</p>
+<p>Pass <code class="docutils literal notranslate"><span class="pre">-labelposition</span></code> to <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span> <span class="pre">add</span></code> to choose the initial position. Adding an existing directed pair
+leaves its settings unchanged. Use <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span> <span class="pre">configure</span></code> to edit it.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>ac<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="nv">$c</span><span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>ca<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$c</span><span class="w"> </span><span class="nv">$a</span><span class="k">]</span>
 <span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>rename<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$ac</span><span class="w"> </span>Delay

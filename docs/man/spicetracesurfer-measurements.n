@@ -579,7 +579,38 @@ prefs set -cursorPairLabelPosition bottom -cursorHorizontalPairLabelPosition rig
 .fi
 .RE
 .PP
-Choose hidden for either preference to hide those boxes without changing the measurements or cursor names\&.
+Choose hidden for either preference to hide inherited boxes without changing the measurements or cursor names\&.
+.PP
+\fBIndividual pair properties\fP
+.PP
+Right-click the plot and choose \fBCursors → Pair properties\fP, then select the pair by name, endpoints and ID\&.
+You can also right-click the pair column in the measurement table and choose \fBProperties\&.\&.\&.\fP\&. Both routes
+work for hidden boxes\&. The Inspector lets you rename the pair and change \fBLabel position\fP\&. The endpoint
+rows identify the origin and destination\&. Use \fBReverse pair\fP in the table to swap them\&.
+.PP
+Vertical, polar and Smith pairs accept top or bottom\&. Horizontal pairs accept left or right\&.
+Select hidden to suppress just this box, or inherit to follow \fBPreferences → Cursors → Labels\fP again\&.
+An explicit edge can show a box even when the global preference is hidden\&. Both cursors must still be
+visible and vertical cursors must share a track\&.
+.PP
+.RS 4n
+.nf
+session properties pair $p pair1
+cursor pair configure $p pair1 -labelposition bottom
+cursor pair configure $p pair1 -labelposition
+cursor pair configure $p pair1 -labelposition hidden
+cursor pair configure $p pair1 -labelposition inherit
+cursor pair reset $p pair1
+.fi
+.RE
+.PP
+cursor pair configure returns the effective settings\&. cursor pair info includes the effective
+labelposition and an overrides dictionary containing only explicit settings\&. Pair readings in scripts
+carry the same fields\&. Reversing or renaming a pair preserves its override\&. \fBReset to defaults\fP restores
+inheritance while preserving its name, endpoints and direction\&.
+.PP
+Pass -labelposition to cursor pair add to choose the initial position\&. Adding an existing directed pair
+leaves its settings unchanged\&. Use cursor pair configure to edit it\&.
 .PP
 .RS 4n
 .nf

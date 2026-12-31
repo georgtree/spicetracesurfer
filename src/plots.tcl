@@ -1189,6 +1189,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return [dict create foreground [$Graph cget -foreground] background [$Graph cget -plotbackground] \
                 border [dict get $style color] font [dict get $options -font]]
     }
+    method pairLabelPosition {orientation} {
+        # Return the inherited edge for a pair without inspecting its local overrides.
+        #  orientation - Vertical for vertical and trajectory pairs, horizontal for Y guides.
+        return [dict get $PairSides $orientation]
+    }
     method DrawPairs {snapshot} {
         # Lay out compatible signed readings, stacking overlapping boxes inward from each edge.
         #  snapshot - Committed or provisional cursor and pair readings.
@@ -1200,7 +1205,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         dict for {id pair} [dict get $snapshot pairs] {
             set a [dict get $snapshot cursors [dict get $pair from]]
             set b [dict get $snapshot cursors [dict get $pair to]]
-            set side [dict get $PairSides [dict getdef $a orientation vertical]]
+            set side [dict get $pair labelposition]
             if {($side eq {hidden}) || (![dict get $a visible]) || (![dict get $b visible])} {
                 continue
             }
@@ -1857,6 +1862,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu add command -label {Summon all cursors} -command [namespace code {my Action CursorAction summon -all}]
         $menu add command -label {Remove all cursors} -command [namespace code {my Action CursorAction remove -all}]
         $menu add separator
+        if {[llength [$Cursors pair list]]} {
+            set pairs [menu $menu.pairs -tearoff false]
+            $menu add cascade -label {Pair properties} -menu $pairs
+            foreach id [$Cursors pair list] {
+                set pair [$Cursors pair info $id]
+                set from [dict get [$Cursors configure [dict get $pair from] {}] name]
+                set to [dict get [$Cursors configure [dict get $pair to] {}] name]
+                $pairs add command -label "[dict get $pair name]  $from -> $to ($id)..." \
+                        -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create pair $id]]]
+            }
+        }
         set references {}
         foreach id [$Cursors ids] {
             set item [$Cursors configure $id {}]

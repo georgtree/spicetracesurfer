@@ -1474,7 +1474,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             set a [my values [dict get $pair from]]
             set b [my values [dict get $pair to]]
         }
-        set result [dict merge $pair [my Differences $a $b]]
+        set result [dict merge [my PairDefinition $pair] [my Differences $a $b]]
         if {([dict get $a all]) || ([dict get $b all])} {
             dict set result readings {}
             set first [dict getdef $a readings [dict create [dict get $a waveform] $a]]
@@ -1487,9 +1487,34 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return $result
     }
+    method PairDefinition {pair} {
+        # Resolve the live default without storing it in the directed pair.
+        #  pair - Stored pair record.
+        set origin [dict get $Cursors [dict get $pair from]]
+        set orientation [dict getdef $origin orientation vertical]
+        set side [$Window pairLabelPosition $orientation]
+        dict set pair labelposition [dict getdef $pair overrides labelposition $side]
+        return $pair
+    }
+    method PairOverrides {from position} {
+        # Validate a pair box edge before changing the pair or allocating its ID.
+        #  from - Origin cursor ID. Both endpoints share an orientation.
+        #  position - Explicit edge, hidden or inherit.
+        if {$position eq {inherit}} {
+            return {}
+        }
+        set sides {top bottom hidden}
+        if {[dict getdef $Cursors $from orientation vertical] eq {horizontal}} {
+            set sides {left right hidden}
+        }
+        if {$position ni $sides} {
+            return -code error "Expected [join $sides {, }] or inherit for the pair label position"
+        }
+        return [dict create labelposition $position]
+    }
     method pair {operation args} {
         # Manage ordered pairs without changing either endpoint.
-        #  operation - add, list, info, values, value, rename, reverse or remove.
+        #  operation - add, list, info, configure, reset, values, value, rename, reverse or remove.
         #  args - Validated arguments for this operation.
         lassign $args key value
         switch -- $operation {
@@ -1505,13 +1530,17 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 if {$value ni [my partners $key]} {
                     return -code error {Cannot pair horizontal and vertical cursors}
                 }
+                set overrides {}
+                if {[llength $args] > 2} {
+                    set overrides [my PairOverrides $key [lindex $args 2]]
+                }
                 dict for {id record} $Pairs {
                     if {([dict get $record from] eq $key) && ([dict get $record to] eq $value)} {
                         return $id
                     }
                 }
                 set id pair[incr PairSerial]
-                dict set Pairs $id [dict create id $id name P$PairSerial from $key to $value]
+                dict set Pairs $id [dict create id $id name P$PairSerial from $key to $value overrides $overrides]
                 $Window refreshCursors
                 return $id
             }
@@ -1522,7 +1551,16 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         set pair [dict get $Pairs $key]
         switch -- $operation {
             info {
-                return $pair
+                return [my PairDefinition $pair]
+            }
+            configure - reset {
+                set overrides {}
+                if {$operation eq {configure}} {
+                    set overrides [my PairOverrides [dict get $pair from] $value]
+                }
+                dict set Pairs $key overrides $overrides
+                $Window refreshCursors
+                return [my PairDefinition [dict get $Pairs $key]]
             }
             values {
                 return [my Compare $pair]
@@ -2079,6 +2117,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                 $menu add command -label Properties... -command [list {*}$Host properties $title $id]
                 $menu add command -label {Remove cursor} -command [list {*}$Host remove $title $id]
             } elseif {$id in [$manager pair list]} {
+                $menu add command -label Properties... -command [list {*}$Host pairProperties $title $id]
                 $menu add command -label {Reverse pair} -command [list {*}$Host pair reverse $title $id]
                 $menu add command -label {Remove pair} -command [list {*}$Host pair remove $title $id]
             }

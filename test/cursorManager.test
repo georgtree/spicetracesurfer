@@ -90,6 +90,7 @@ namespace eval ::sampling {
         switch -- $operation {
             subwidget {return ::sampling::graph}
             configure {return graph}
+            pairLabelPosition {return [dict get {horizontal left vertical top} [lindex $args 0]]}
             axisReferences {
                 if {[lindex $args end] eq {y}} {
                     return {ya A yb B}
@@ -138,6 +139,26 @@ namespace eval ::sampling {
         return $result
     }
 }
+
+test pairStyle-1.1 {pair overrides survive reversal, reject invalid edits and reset without changing endpoints} -setup {
+    set m [::sampling::manager]
+    set a [$m add {y 1 autopair false}]
+    set b [$m add {y 2 autopair false}]
+} -body {
+    set result [list [catch {$m pair add $a $b bottom}] [$m pair list]]
+    set pair [$m pair add $a $b right]
+    $m pair add $a $b
+    lappend result $pair [dict get [$m snapshot] pairs $pair labelposition] [catch {$m pair configure $pair top}]
+    $m pair reverse $pair
+    lappend result [dict get [$m pair info $pair] overrides] [$m pair value $pair dy]
+    $m pair configure $pair hidden
+    lappend result [dict get [$m snapshot [$m preview $a 0.5]] pairs $pair labelposition]
+    set state [$m pair reset $pair]
+    lappend result [dict get $state labelposition] [dict get $state overrides] [dict get $state from] [dict get $state to]
+} -cleanup {
+    $m destroy
+    ::sampling::finish
+} -result {1 {} pair1 right 1 {labelposition right} -1.0 hidden left {} cursor2 cursor1}
 
 test scope-1.1 {invalid scopes and out-of-scope branches leave the cursor unchanged} -setup {
     set m [::sampling::manager]
