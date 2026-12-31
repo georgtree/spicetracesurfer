@@ -6,7 +6,7 @@
 spicetracesurfer-measurements \- Measurement cursors
 .SH "MEASUREMENT CURSORS"
 .PP
-A cursor stores a Cartesian X coordinate or a position on a polar or Smith trajectory\&. Its ID survives renaming the
+A cursor stores a Cartesian X or Y coordinate or a position on a polar or Smith trajectory\&. Its ID survives renaming the
 cursor, renaming the plot, docking and changing tabs\&. Each plot has its own ID sequence, with no fixed cursor
 limit\&. Destroying the plot releases its cursors\&. New cursors are visible by default\&. The mouse crosshairs and view
 crosshairs remain independent\&.
@@ -27,6 +27,57 @@ cursor move $p $a 1\&.5e-9
 cursor value $p $a y
 .fi
 .RE
+.SS "HORIZONTAL CURSORS"
+.PP
+Use a horizontal cursor to find \fBwhen\fP a waveform reaches a given level\&. On a Cartesian plot, right-click and open
+\fBCursors → Horizontal cursor\fP\&. Choose the waveform under the pointer, a free guide or all waveforms sharing the
+selected Y axis\&. Ctrl+Shift+Alt+click adds a horizontal cursor directly\&. Ctrl+Shift+click adds a vertical cursor\&.
+Drag the line or label up and down\&. With \fBCrossing → nearest\fP, move along the line to choose a branch by its
+horizontal distance from the pointer\&.
+.PP
+.RS 4n
+.nf
+set level [cursor add $p -y 0\&.8 -waveform $w -crossing all]
+set times [cursor value $p $level x]
+foreach hit [cursor crossings $p $level] {
+    puts [list [dict get $hit x] [dict get $hit y]]
+}
+cursor move $p $level 1\&.2
+.fi
+.RE
+.PP
+Supply exactly one of -x (vertical) and -y (horizontal)\&. The orientation is fixed at creation\&.
+Use cursor configure $p $level -orientation to read it\&. Moving a Cartesian cursor takes one positional coordinate\&.
+The Inspector shows \fBRequested Y\fP for a horizontal cursor\&. Free and all-waveform guides can change Y axes
+through the Inspector, the cursor submenu or cursor configure $p $level -axis $axis\&.
+.PP
+A horizontal guide belongs to one track\&. An attached guide follows the waveform's Y mapping\&. For free guides the
+menu uses the track's first left axis\&. \fBAdd on all waveforms\fP uses the pointed waveform's Y axis when available\&.
+A command without a waveform or axis uses the first track's primary Y axis\&. Use a native axis ID to distinguish
+repeated names\&. Removing a waveform leaves a free guide at the measured level\&. Removing its track deletes the guide\&.
+.PP
+All five crossing policies work in either direction\&. For a horizontal guide, exchange X and Y in the vertical
+examples below\&. With -crossing all, y stays at the requested level and x is a list in acquisition order\&.
+Each hit retains its own physical X and Y, including snapped samples\&. With -all, read the lists under
+readings by waveform ID\&. The table shows these X lists in the X row\&.
+.PP
+Horizontal and vertical cursors cannot form a pair\&. Both remain available together in every script's $cursors
+dictionary\&. For example, this row counts crossings after a vertical reference, assuming the vertical reference is cursor1\&.
+.PP
+.RS 4n
+.nf
+cursor row add $p {Later crossings} {
+    set start [dict get $cursors cursor1 x]
+    set count 0
+    foreach x [dict get $item x] {
+        if {$x > $start} {
+            incr count
+        }
+    }
+    return $count
+} -target $level
+.fi
+.RE
 .SS "CURSOR PREFERENCES"
 .PP
 Open \fBPreferences → Cursors\fP or use prefs set\&. These settings belong to the user profile\&. The plot still owns the
@@ -34,31 +85,35 @@ individual cursors, pairs and scripts\&.
 .PP
 .RS 4n
 .nf
-┌──────────────────────────┬──────────┬────────────────────────────────────────────────────────────────────────────────┐
-│ Preference               │ Default  │ Effect                                                                         │
-├──────────────────────────┼──────────┼────────────────────────────────────────────────────────────────────────────────┤
-│ cursorMode               │ linear   │ Interpolate or use nearest to snap new cursors to samples\&.                     │
-│ cursorAutoPair           │ true     │ Create a directed pair when the cursor count reaches two\&.                      │
-│ cursorShowLabels         │ true     │ Show cursor names at the selected guide ends\&.                                  │
-│ cursorShowPoints         │ true     │ Mark waveform readings with dots\&.                                              │
-│ cursorLabelPosition      │ top      │ Cartesian labels at the top or bottom of each track\&.                           │
-│ cursorChartLabelPosition │ topright │ Polar and Smith guide ends, one of topleft, topright, bottomleft, bottomright\&. │
-│ cursorColorMode          │ fixed    │ Use the fixed colour or assign a sequence by creation order\&.                   │
-│ cursorColor              │ auto     │ Fixed guide and tag colour\&. Automatic colour follows the graph foreground\&.     │
-│ cursorDashes             │ auto     │ Automatic pattern is solid when locked and dashed otherwise\&.                   │
-│ cursorPointSize          │ 10       │ Font size of waveform dots in points, from 1 to 48\&.                            │
-│ cursorLineWidth          │ 1        │ Guide width in pixels, from 1 to 10\&.                                           │
-│ cursorGrabRadius         │ 5        │ Grab radius for each guide, from 0 to 30 pixels\&.                               │
-│ cursorFormat             │ %\&.*g     │ Numeric display format for built-in table measurements\&.                        │
-│ cursorDigits             │ 9        │ Precision from 1 to 17 for \&.* formats and engineering\&.                         │
-│ cursorFollowDrag         │ true     │ Select the dragged cursor's plot in the visible table\&.                         │
-└──────────────────────────┴──────────┴────────────────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────┬──────────┬─────────────────────────────────────────────────────────────────────────────┐
+│ Preference                  │ Default  │ Effect                                                                      │
+├─────────────────────────────┼──────────┼─────────────────────────────────────────────────────────────────────────────┤
+│ cursorMode                  │ linear   │ Interpolate or use nearest to snap new cursors to samples\&.                  │
+│ cursorCrossing              │ nearest  │ Select a crossing for new Cartesian cursors\&.                                │
+│ cursorAutoPair              │ true     │ Pair the first two cursors of each orientation\&.                             │
+│ cursorShowLabels            │ true     │ Show cursor names at the selected guide ends\&.                               │
+│ cursorShowPoints            │ true     │ Mark waveform readings with dots\&.                                           │
+│ cursorLabelPosition         │ top      │ Vertical guide labels at the top or bottom of each track\&.                   │
+│ cursorHorizontalLabelPositi │ left     │ Horizontal guide labels at the left or right edge\&.                          │
+│ on                          │          │                                                                             │
+│ cursorChartLabelPosition    │ topright │ Polar and Smith guide ends, one of topleft, topright, bottomleft,           │
+│                             │          │ bottomright\&.                                                                │
+│ cursorColorMode             │ fixed    │ Use the fixed colour or assign a sequence by creation order\&.                │
+│ cursorColor                 │ auto     │ Fixed guide and tag colour\&. Automatic colour follows the graph foreground\&.  │
+│ cursorDashes                │ auto     │ Automatic pattern is solid when locked and dashed otherwise\&.                │
+│ cursorPointSize             │ 10       │ Font size of waveform dots in points, from 1 to 48\&.                         │
+│ cursorLineWidth             │ 1        │ Guide width in pixels, from 1 to 10\&.                                        │
+│ cursorGrabRadius            │ 5        │ Grab radius for each guide, from 0 to 30 pixels\&.                            │
+│ cursorFormat                │ %\&.*g     │ Numeric display format for built-in table measurements\&.                     │
+│ cursorDigits                │ 9        │ Precision from 1 to 17 for \&.* formats and engineering\&.                      │
+│ cursorFollowDrag            │ true     │ Select the dragged cursor's plot in the visible table\&.                      │
+└─────────────────────────────┴──────────┴─────────────────────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
-The first two settings apply when adding a cursor with the mouse or a command\&. They leave existing cursors and pairs
-unchanged\&. Use -mode and -autopair on cursor add to override them for one addition\&. Recordings include both
-effective options so replay uses the original sampling and pairing decisions\&. The other settings apply immediately
+The first three settings apply when adding a cursor with the mouse or a command\&. They leave existing cursors and
+pairs unchanged\&. Use -mode, -crossing and -autopair on cursor add to override them for one addition\&.
+Recordings preserve the effective settings for replay\&. The other settings apply immediately
 across all plots, respecting local overrides\&. Table formatting leaves script results, command queries, sample indices
 and clipboard data unchanged\&.
 .PP
@@ -109,20 +164,20 @@ lock and sampling mode\&.
 .PP
 .RS 4n
 .nf
-┌────────────────┬──────────────────────────────────────────────┬──────────────────────────────────────────────────────┐
-│ Local option   │ Global preference                            │ Accepted values                                      │
-├────────────────┼──────────────────────────────────────────────┼──────────────────────────────────────────────────────┤
-│ -labelposition │ cursorLabelPosition or                       │ The positions for this plot type                     │
-│                │ cursorChartLabelPosition                     │                                                      │
-│ -colormode     │ cursorColorMode                              │ fixed or sequence                                    │
-│ -color         │ cursorColor                                  │ Tk colour or auto for the graph foreground in fixed  │
-│                │                                              │ mode                                                 │
-│ -linewidth     │ cursorLineWidth                              │ 1 to 10 pixels                                       │
-│ -dashes        │ cursorDashes                                 │ auto, solid, dashed, dotted, dashdot                 │
-│ -showlabel     │ cursorShowLabels                             │ Boolean                                              │
-│ -showpoints    │ cursorShowPoints                             │ Boolean                                              │
-│ -pointsize     │ cursorPointSize                              │ 1 to 48 points for the dot font                      │
-└────────────────┴──────────────────────────────────────────────┴──────────────────────────────────────────────────────┘
+┌────────────────┬─────────────────────────────────────────────────────────────┬───────────────────────────────────────┐
+│ Local option   │ Global preference                                           │ Accepted values                       │
+├────────────────┼─────────────────────────────────────────────────────────────┼───────────────────────────────────────┤
+│ -labelposition │ cursorLabelPosition, cursorHorizontalLabelPosition or       │ The positions for this plot type      │
+│                │ cursorChartLabelPosition                                    │                                       │
+│ -colormode     │ cursorColorMode                                             │ fixed or sequence                     │
+│ -color         │ cursorColor                                                 │ Tk colour or auto for the graph       │
+│                │                                                             │ foreground in fixed mode              │
+│ -linewidth     │ cursorLineWidth                                             │ 1 to 10 pixels                        │
+│ -dashes        │ cursorDashes                                                │ auto, solid, dashed, dotted, dashdot  │
+│ -showlabel     │ cursorShowLabels                                            │ Boolean                               │
+│ -showpoints    │ cursorShowPoints                                            │ Boolean                               │
+│ -pointsize     │ cursorPointSize                                             │ 1 to 48 points for the dot font       │
+└────────────────┴─────────────────────────────────────────────────────────────┴───────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -153,7 +208,7 @@ preserve the measurement definition, pairs, rows and callbacks\&. Recordings rep
 fields follow the receiving session's preferences\&.
 .SS "CARTESIAN CURSOR OVERLAYS AND GESTURES"
 .PP
-Visible cursors draw a guide and name on each Cartesian track\&. A coloured dot marks each valid reading on its own
+Vertical cursors draw a guide and name on each Cartesian track\&. A coloured dot marks each valid reading on its own
 waveform\&. Hiding a waveform suppresses its dot while keeping its readings available to scripts\&. In all-waveforms mode
 the guide stays at the requested X, so snapped dots can lie on either side of it\&.
 .PP
@@ -171,12 +226,12 @@ the guide stays at the requested X, so snapped dots can lie on either side of it
 │ Escape during a drag                                        │ Restore the original     │ No command recorded         │
 │                                                             │ reading                  │                             │
 │ Right-click a different waveform, choose Cursors, the       │ Follow the new waveform  │ cursor attach $p $a $w      │
-│ cursor name and Attach to                                   │ and its X axis           │                             │
+│ cursor name and Attach to                                   │ and its guide axis       │                             │
 │ Cursors, Add on all waveforms                               │ Read the primary X group │ cursor add $p -x $x -all    │
 │                                                             │ at the pointer           │                             │
 │ Cursor submenu, All waveforms or Detach                     │ Change the attachment on │ cursor attach $p $a -all or │
 │                                                             │ the current axis         │ cursor detach $p $a         │
-│ Cursor submenu, X axis                                      │ Change a free or         │ cursor configure $p $a      │
+│ Cursor submenu, X or Y axis                                 │ Change a free or         │ cursor configure $p $a      │
 │                                                             │ all-waveforms cursor's   │ -axis $axis                 │
 │                                                             │ axis                     │                             │
 │ Cursor submenu, Previous or Next sample                     │ Step along a single      │ cursor step $p $a -1 or     │
@@ -204,15 +259,15 @@ cursor, its sweep branch and pair results unchanged\&.
 .SS "VISIBILITY AND SUMMON"
 .PP
 \fBCursors → Summon all cursors\fP on the plot and \fBSummon all cursors\fP in the table's context menu run
-cursor summon$p -all\&. The action distributes unlocked cursors in creation order across the visible width, including hidden
+cursor summon $p -all\&. The action distributes unlocked cursors by orientation across the visible range, including hidden
 cursors\&. Log axes use equal logarithmic spacing\&. Chart cursors seek the nearest visible point on each anchor to their
 assigned target\&. Snapping or overlapping traces can put multiple cursors at the same point\&. Locked cursors and those
 without a visible reading keep their previous state\&. The command returns a list of successful IDs under summoned and a
 dictionary of reasons under skipped\&. The whole action records one command\&.
 .PP
 Right-click the plot and open Cursors\&. Each cursor has a submenu even if hidden or outside the view\&. Hide and Show
-preserve position, attachment, locks and pairs\&. Show leaves an off-screen cursor at its original X\&. Summon reveals an
-unlocked cursor at the centre of its own visible X range without zooming or panning\&. Logarithmic axes use the geometric
+preserve position, attachment, locks and pairs\&. Show leaves an off-screen cursor at its original position\&. Summon reveals an
+unlocked cursor at the centre of its own visible axis range without zooming or panning\&. Logarithmic axes use the geometric
 mean\&. Nearest mode still applies\&. If snapping would move the guide outside the viewport, the command fails without
 changing visibility or position\&.
 .PP
@@ -256,21 +311,23 @@ cursor step $p $a 1
 .RE
 .PP
 cursor list returns IDs in creation order\&. Use IDs for all commands\&. cursor rename changes a unique display
-label\&. cursor info returns the definition, including the requested position and stable X axis ID\&. cursor values
+label\&. cursor info returns the definition, including the requested position and stable guide axis ID\&. cursor values
 plot id adds measurements\&. Without an ID, cursor values plot returns a dictionary keyed by cursor ID\&. Use cursor
 configure with -locked true to prevent moving or stepping the cursor\&.
 .PP
 .RS 4n
 .nf
-┌────────────────────┬─────────────────────────────────────────────────────────────────────┐
-│ Field              │ Meaning                                                             │
-├────────────────────┼─────────────────────────────────────────────────────────────────────┤
-│ x, y               │ Measured coordinates in original data units\&. An absent Y is empty\&.  │
-│ axis, yaxis, track │ Native X axis ID and, for an attached reading, Y axis and track\&.    │
-│ index, fraction    │ Zero-based storage index and fraction towards the following sample\&. │
-│ status             │ free, all, valid, outside or unavailable\&.                           │
-│ readings           │ Per-waveform dictionaries for all-waveform cursors\&.                 │
-└────────────────────┴─────────────────────────────────────────────────────────────────────┘
+┌─────────────────────┬─────────────────────────────────────────────────────────────────────────────┐
+│ Field               │ Meaning                                                                     │
+├─────────────────────┼─────────────────────────────────────────────────────────────────────────────┤
+│ x, y                │ Measured coordinates in original data units\&. An absent coordinate is empty\&. │
+│ orientation         │ Cartesian guide direction, vertical or horizontal\&.                          │
+│ axis                │ Native axis ID controlling the guide position\&.                              │
+│ xaxis, yaxis, track │ Physical mappings and track where applicable\&.                               │
+│ index, fraction     │ Zero-based storage index and fraction towards the following sample\&.         │
+│ status              │ free, all, valid, outside or unavailable\&.                                   │
+│ readings            │ Per-waveform dictionaries for all-waveform cursors\&.                         │
+└─────────────────────┴─────────────────────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
@@ -281,7 +338,9 @@ data raises an error\&. Out-of-range positions are never extrapolated\&. Nonfini
 are skipped\&. If no valid reading remains at that X, the status is unavailable\&.
 .SS "MULTIPLE CARTESIAN CROSSINGS"
 .PP
-Set \fBCrossing\fP in cursor properties, or pass -crossing to cursor add or cursor configure\&. This choice is
+Choose \fBPreferences → Cursors → Crossing for new Cartesian cursors\fP or use prefs set -cursorCrossing nearest\&.
+The default is nearest\&. Polar and Smith cursors ignore this preference\&. Override it with cursor add -crossing
+or change an existing cursor through \fBCrossing\fP in Properties or cursor configure\&. Crossing selection is
 independent of -mode linear|nearest, which controls interpolation or snapping inside each sweep\&.
 .PP
 .RS 4n
@@ -289,11 +348,11 @@ independent of -mode linear|nearest, which controls interpolation or snapping in
 ┌────────────┬─────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │ Crossing   │ Selection                                                                                               │
 ├────────────┼─────────────────────────────────────────────────────────────────────────────────────────────────────────┤
-│ continuous │ Start at the first valid intersection and follow the previous sample index\&. This is the default\&.        │
+│ continuous │ Start at the first valid intersection and follow the previous sample index\&.                             │
 │ first      │ Always take the earliest valid crossing in acquisition order\&.                                           │
 │ last       │ Always take the latest valid crossing\&.                                                                  │
-│ nearest    │ During a drag, choose the point closest to the mouse vertically on each mapped Y axis\&. Otherwise follow │
-│            │ the previous branch\&.                                                                                    │
+│ nearest    │ During a drag, use the nearest point along the guide on each mapped axis\&. Otherwise follow the previous │
+│            │ branch\&.                                                                                                 │
 │ all        │ Show a point at every valid intersection and return aligned lists\&.                                      │
 └────────────┴─────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 .fi
@@ -340,8 +399,10 @@ waveform\&. The table formats each Y and fraction individually\&. X differences 
 differences, slope, ratio and gain stay empty unless each side supplies one valid, compatible Y value\&.
 .SS "DIRECTED CURSOR PAIRS"
 .PP
-By default, adding a second cursor creates a pair in creation order\&. Additional cursors leave existing pairs
-alone\&. Adding an existing ordered pair returns its ID\&. The opposite direction can coexist\&. Reversing into an existing
+By default, adding the second cursor of an orientation creates a pair in creation order\&. A plot with two vertical
+and two horizontal cursors gets two independent pairs\&. The \fBPair with\fP menu lists only eligible partners\&.
+Both directions use physical coordinates\&. Several X crossings leave delta X and slope empty while delta Y remains
+available for comparable levels\&. Adding an existing ordered pair returns its ID\&. The opposite direction can coexist\&. Reversing into an existing
 pair is rejected\&. Removing a cursor deletes only pairs using it\&. Removing a pair preserves both cursors\&.
 .PP
 .RS 4n

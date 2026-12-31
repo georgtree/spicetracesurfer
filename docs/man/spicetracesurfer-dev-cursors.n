@@ -18,7 +18,16 @@ same readings\&. The view coalesces changes at idle and redraws only the visible
 synchronously\&.
 .SH "POSITION AND BRANCH IDENTITY"
 .PP
-A Cartesian measurement stores the requested X separately from the returned sample coordinate\&. In continuous mode the
+A Cartesian measurement stores the requested coordinate separately from the returned sample coordinate\&.
+The orientation selects the independent vector\&. Vertical guides index X, horizontal guides index Y\&.
+CursorManager reverses the vector arguments for horizontal sampling and swaps the returned coordinates in the
+summary and each hit\&. All other code works with physical coordinates\&. Keep the controlling axis in axis and
+the physical mappings in xaxis and yaxis\&. A horizontal marker must use its own track and each dot's mapped X axis\&.
+.PP
+Pair eligibility and automatic pairing use the same orientation filter\&. Keep both orientations in the snapshot
+passed to script rows and callbacks\&. Remove horizontal guides before their track axes are destroyed\&.
+.PP
+For a vertical guide in continuous mode the
 manager keeps a sample hint per cursor and waveform\&. Index the original acquisition order, including repeated X
 samples\&. A turn belongs to both runs, so discard a second hit on the same source index\&. Retain two different samples at
 the same X\&. Do not bridge gaps where an X is nonfinite\&.
@@ -34,9 +43,8 @@ repeats\&. In nearest mode re-evaluate the selected sample so complex values and
 .SH "PREVIEW, COMMIT AND CALLBACKS"
 .PP
 PlotWindow owns the RBC overlays\&. A drag computes a provisional reading and paints the active sheet without mutating the
-saved hints\&. When choosing a branch by pointer Y, transform each hit on its own Y scale\&. Record the resolved sample
-indices so replay survives a change in window geometry\&. A vertical movement must preserve the exact requested X at
-duplicate samples\&.
+saved hints\&. For nearest crossings, compare pointer pixels on each mapped Y axis for vertical guides and X axis for horizontal guides\&. Record the resolved sample
+indices so replay survives a change in window geometry\&. Moving along a guide must preserve its exact requested coordinate at duplicate samples\&.
 .PP
 Commit once on release\&. Retire markers before their axes disappear\&. Invalidate the run cache and hints after source
 changes\&. Prune pairs and script targets when their cursor is deleted\&. A movement callback sees the previous reading and

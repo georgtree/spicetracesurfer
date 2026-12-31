@@ -84,4 +84,133 @@ test sampling-2.2 {snapping merges shared endpoints and retains actual X per hit
     set result
 } -cleanup ::sampling::finish -result {1.75 {1 2} {2.0 1.0} 1.25 {1 2} {2.0 1.0}}
 
+# Use real RBC vectors and a minimal track model without requiring a display.
+namespace eval ::sampling {
+    proc window {operation args} {
+        switch -- $operation {
+            subwidget {return ::sampling::graph}
+            configure {return graph}
+            axisReferences {
+                if {[lindex $args end] eq {y}} {
+                    return {ya A yb B}
+                }
+                return {x x}
+            }
+            resolveAxis {return [lindex $args 0]}
+            axisOwnership {return [dict create track [dict get {ya t1 yb t2} [lindex $args 0]]]}
+            axisKey {return {}}
+            waveformVectors {return [list $::sampling::x $::sampling::y]}
+            releaseCursorAxis - refreshCursors - measurementsChanged {return}
+            default {error "Unexpected window operation $operation"}
+        }
+    }
+    proc graph {operation subcommand args} {
+        lassign $args key option
+        switch -- $subcommand {
+            names {return {line1 line2 line3}}
+            cget {
+                switch -- $option {
+                    -mapx {return x}
+                    -mapy {return [expr {$key eq {line3} ? {yb} : {ya}}]}
+                    -track {return [expr {$key eq {line3} ? {t2} : {t1}}]}
+                    -logscale {return false}
+                }
+            }
+            limits {return {0.0 2.0}}
+            transform {return [expr {100 * $option}]}
+        }
+        error "Unexpected graph operation $operation $subcommand $args"
+    }
+    proc manager {} {
+        start {0 1 2 3 4 5} {0 2 2 0 2 0}
+        return [::spicetracesurfer::gui::CursorManager new ::sampling::window]
+    }
+    proc run {operation spec context args} {
+        if {$operation eq {error}} {
+            error $args
+        }
+        set readings [dict get $context cursors]
+        set result [list [dict get $readings cursor1 x] [dict get $readings cursor2 y]]
+        if {[dict get $spec name] eq {Watch}} {
+            set ::sampling::seen [list [dict get $context previous y] $result]
+        }
+        return $result
+    }
+}
+
+test horizontal-1.1 {physical coordinates, repeated levels, ordered hits and scalar stepping} -setup {
+    set m [::sampling::manager]
+    set h [$m add {y 1 waveform line1 crossing all}]
+} -body {
+    set r [$m values $h]
+    set result [list [dict get $r orientation] [dict get $r x] [dict get $r y] [dict get $r axis] \
+            [lmap hit [$m crossings $h] {dict get $hit y}] [dict get [$m move $h 2] x]]
+    lappend result [dict get [$m crossing $h next] index] [dict get [$m step $h 1] index]
+    $m configure $h {crossing last}
+    lappend result [dict get [$m move $h 1] x]
+    $m configure $h {crossing first mode nearest}
+    lappend result [dict get [$m move $h 1.75] y]
+    $m detach $h
+    lappend result [dict get [$m values $h] position]
+} -cleanup {
+    $m destroy
+    ::sampling::finish
+} -result {horizontal {0.5 2.5 3.5 4.5} 1.0 ya {1.0 1.0 1.0 1.0} {1.0 2.0 4.0} 1 2 4.5 2.0 2.0}
+
+test horizontal-1.2 {orientation-local automatic and explicit pairs, mixed script snapshot} -setup {
+    set m [::sampling::manager]
+    set v [$m add {x 0.5 waveform line1}]
+    set h [$m add {y 1 waveform line1 crossing all}]
+} -body {
+    set result [list [$m pair list] [catch {$m pair add $v $h}] [catch {$m pair add $h $v}]]
+    set b [$m add {y 2 waveform line1}]
+    set a [$m add {x 1}]
+    lappend result [$m partners $h] [$m partners $v] [$m pair list] [$m pair value pair1 dy] \
+            [$m pair value pair1 dx] [$m pair value pair2 dx]
+    set scripts [$m scripts ::sampling::run]
+    $scripts put callback {} [dict create name Watch script watch target $h]
+    set row [$scripts put row {} [dict create name Mixed script measure target $v]]
+    $m move $h 1.5
+    lappend result $::sampling::seen [dict get [$scripts rows [$m snapshot] false] cells $v $row]
+    $m configure $h {crossing first}
+    lappend result [$m pair value pair1 dx] [$m pair value pair1 slope]
+} -cleanup {
+    unset -nocomplain ::sampling::seen
+    $m destroy
+    ::sampling::finish
+} -result {{} 1 1 cursor3 cursor4 {pair1 pair2} 1.0 {} 0.5 {1.0 {0.5 1.5}} {0.5 1.5} 0.25 2.0}
+
+test horizontal-1.3 {branch selection, all-waveform axis scope and track removal} -setup {
+    set m [::sampling::manager]
+    set h [$m add {y 1 all true crossing nearest}]
+} -body {
+    set branches [$m branches $h 1 349]
+    set result [list $branches [dict get [$m preview $h 1 $branches] readings line2 x]]
+    $m move $h 1 $branches
+    lappend result [dict get [$m values $h] readings line1 x] [dict keys [$m crossings $h]]
+    $m configure $h {axis yb crossing all}
+    lappend result [dict keys [$m crossings $h]] [dict get [$m summon $h] readings line3 x]
+    $m add {x 1}
+    $m removingTrack t2
+    lappend result [$m ids]
+} -cleanup {
+    $m destroy
+    ::sampling::finish
+} -result {{line1 3 line2 3} 3.5 3.5 {line1 line2} line3 {0.5 2.5 3.5 4.5} cursor2}
+
+test horizontal-1.4 {atomic coordinate, label and axis validation} -setup {
+    set m [::sampling::manager]
+} -body {
+    set result {}
+    foreach options {{x 1 y 1} {y Inf} {y 0 axis x} {y 0 waveform line1 axis yb} {y 1 labelposition top}
+                     {x 0 labelposition left} {y 0 param 1}} {
+        lappend result [catch {$m add $options}]
+    }
+    set h [$m add {y 1 labelposition right}]
+    lappend result $h [catch {$m configure $h {x 1}}] [dict get [$m values $h] y]
+} -cleanup {
+    $m destroy
+    ::sampling::finish
+} -result {1 1 1 1 1 1 1 cursor1 1 1.0}
+
 cleanupTests

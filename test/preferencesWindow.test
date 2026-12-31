@@ -26,6 +26,11 @@ namespace eval ::preftest {
         }
         return $committed
     }
+    proc session {operation switch} {
+        # Supply actual schema defaults to the display-independent command parser.
+        variable defaults
+        return [dict get $defaults [string range $switch 1 end]]
+    }
     proc choices {prefix} {
         variable calls
         incr calls
@@ -43,7 +48,17 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
             [dict get $parsed polarAngleUnits] [dict get $parsed theme] [dict get $parsed winWidth] \
             [dict get $parsed smithDataCoordinates] [dict get $parsed smithAngleUnits] \
             [::preftest::parse -fontFamily {Segoe UI}]
-} -result {72 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
+} -result {74 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
+
+test preferenceSpec-crossing-1.1 {Cartesian defaults, explicit choices and trajectory isolation} -body {
+    set parse ::spicetracesurfer::gui::commands::cursor::CreationOptions
+    set result {}
+    foreach args {{P -x 1} {P -y 2 -all} {P -x 1 -crossing first} {P -index 0} {P -param 2}} {
+        set opts [$parse ::preftest::session $args]
+        lappend result [dict getdef $opts crossing none]
+    }
+    lappend result [catch {::preftest::parse -cursorCrossing invalid}]
+} -result {nearest nearest first none none 1}
 
 test preferenceSpec-1.2 {the schema preserves bounds, enum, nonempty string and boolean validation} -body {
     lmap args {{-fontSize 5} {-fixedFontSize 41} {-winWidth 639} {-winHeight 479}
@@ -164,10 +179,11 @@ test preferenceSpec-2.1 {generate the pages, controls and limits from the applic
             [winfo class $nb.data.dataShowHeadings] [winfo class $nb.plots.sections.general.plotShowStructure] \
             [winfo class $nb.plots.sections.general.plotTooltips] [winfo class $nb.general.opaqueResize] \
             [winfo class $nb.plots.sections.general.followTrace] [winfo class $nb.editor.editorFullTrace] \
-            [$nb.cursors.cursorMode cget -values] [$nb.cursors.cursorDigits cget -to]
+            [$nb.cursors.cursorMode cget -values] [$nb.cursors.cursorCrossing cget -values]\
+            [$nb.cursors.cursorDigits cget -to]
 } -cleanup {
     destroy .prefs
-} -result {{General Appearance {Script editor} Data Plots Cursors {Activity log}} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton {linear nearest} 17}
+} -result {{General Appearance {Script editor} Data Plots Cursors {Activity log}} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton {linear nearest} {continuous first last nearest all} 17}
 
 test preferenceSpec-2.1a {the Plots page commits graph visibility and grid choices} \
         -constraints displayAvailable -setup {

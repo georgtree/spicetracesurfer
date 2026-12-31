@@ -187,17 +187,17 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20add"><span class="std std-ref">add</span></a></dt><dd><p>Create a measurement cursor using explicit settings or the global creation defaults.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20attach"><span class="std std-ref">attach</span></a></dt><dd><p>Attach to one waveform or read all at the shared X or chart parameter.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20attach"><span class="std std-ref">attach</span></a></dt><dd><p>Attach to one waveform or read all on the shared axis or at the chart parameter.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20callback"><span class="std std-ref">callback</span></a></dt><dd><p>Bind a named Tcl body or command prefix to committed cursor movement.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20configure"><span class="std std-ref">configure</span></a></dt><dd><p>Read all settings, query one switch or change settings together.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20crossing"><span class="std std-ref">crossing</span></a></dt><dd><p>Cycle at fixed X and resume continuous tracking.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20crossing"><span class="std std-ref">crossing</span></a></dt><dd><p>Cycle at fixed X or Y and resume continuous tracking.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20crossings"><span class="std std-ref">crossings</span></a></dt><dd><p>List valid Cartesian intersections in acquisition order without changing the selection.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20detach"><span class="std std-ref">detach</span></a></dt><dd><p>Release a Cartesian attachment while retaining the measured X.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20detach"><span class="std std-ref">detach</span></a></dt><dd><p>Release a Cartesian attachment while retaining the measured coordinate.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20hide"><span class="std std-ref">hide</span></a></dt><dd><p>Hide markers without changing measurements.</p>
 </dd>
@@ -246,24 +246,24 @@ defaults.</p>
 <section id="cursor-add">
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20add"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code><a class="headerlink" href="#cursor-add" title="Link to this heading"></a></h3>
 <p>Create a measurement cursor using explicit settings or the global creation defaults.</p>
-<pre class="literal-block"><strong>cursor add</strong> <em>plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?</em>
+<pre class="literal-block"><strong>cursor add</strong> <em>plot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?</em>
 <strong>cursor add</strong> <em>plot -waveform id -param value ?-hint index? ?-all? ?options ...?</em>
 <strong>cursor add</strong> <em>plot -waveform id -index index ?-fraction value? ?-all? ?options ...?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-all</span></code></dt><dd><p>Sample all waveforms on this X axis or at the chart anchor parameter.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-all</span></code></dt><dd><p>Sample all waveforms on the selected axis or at the chart anchor parameter.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-autopair</span> <span class="pre">boolean</span></code></dt><dd><p>Automatically pair the first two cursors when adding the second.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-autopair</span> <span class="pre">boolean</span></code></dt><dd><p>Automatically pair the first two cursors of each orientation.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-axis</span> <span class="pre">axis</span></code></dt><dd><p>Shared X axis, default x for unattached cursors.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-axis</span> <span class="pre">axis</span></code></dt><dd><p>Shared X axis or track Y axis. Defaults to x or the first Y axis.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-color</span> <span class="pre">colour</span></code></dt><dd><p>Fixed guide and label colour or auto for the graph foreground.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-colormode</span> <span class="pre">mode</span></code></dt><dd><p>Use fixed or sequence for this cursor.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-crossing</span> <span class="pre">policy</span></code></dt><dd><p>Cartesian only. continuous, first, last, nearest or all.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-crossing</span> <span class="pre">policy</span></code></dt><dd><p>Override cursorCrossing for this Cartesian cursor. Choose continuous, first, last, nearest or all.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-dashes</span> <span class="pre">pattern</span></code></dt><dd><p>Auto, solid, dashed, dotted or dashdot.</p>
 </dd>
@@ -273,7 +273,7 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-index</span> <span class="pre">index</span></code></dt><dd><p>Zero-based trajectory sample.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-labelposition</span> <span class="pre">ends</span></code></dt><dd><p>Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-labelposition</span> <span class="pre">ends</span></code></dt><dd><p>Vertical top or bottom, horizontal left or right, or chart topleft, topright, bottomleft or bottomright.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-linewidth</span> <span class="pre">pixels</span></code></dt><dd><p>Guide width from 1 to 10 pixels.</p>
 </dd>
@@ -295,7 +295,9 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-waveform</span> <span class="pre">id</span></code></dt><dd><p>Attach to one waveform, also used as the chart anchor.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-x</span> <span class="pre">value</span></code></dt><dd><p>Finite Cartesian X coordinate.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-x</span> <span class="pre">value</span></code></dt><dd><p>Finite X coordinate for a vertical guide.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-y</span> <span class="pre">value</span></code></dt><dd><p>Finite Y coordinate for a horizontal guide.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
@@ -306,7 +308,7 @@ defaults.</p>
 </section>
 <section id="cursor-attach">
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20attach"></span><span id="index-3"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span></code><a class="headerlink" href="#cursor-attach" title="Link to this heading"></a></h3>
-<p>Attach to one waveform or read all at the shared X or chart parameter.</p>
+<p>Attach to one waveform or read all on the shared axis or at the chart parameter.</p>
 <pre class="literal-block"><strong>cursor attach</strong> <em>plot id waveform</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -359,7 +361,7 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-axis</span> <span class="pre">axis</span></code></dt><dd><p>Shared X axis for a free or all-waveform cursor.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-axis</span> <span class="pre">axis</span></code></dt><dd><p>X or Y axis matching the orientation of a free or all-waveform cursor.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-color</span> <span class="pre">colour</span></code></dt><dd><p>Fixed guide and label colour or auto for the graph foreground.</p>
 </dd>
@@ -369,7 +371,7 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-dashes</span> <span class="pre">pattern</span></code></dt><dd><p>Auto, solid, dashed, dotted or dashdot.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">-labelposition</span> <span class="pre">ends</span></code></dt><dd><p>Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">-labelposition</span> <span class="pre">ends</span></code></dt><dd><p>Vertical top or bottom, horizontal left or right, or chart topleft, topright, bottomleft or bottomright.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-linewidth</span> <span class="pre">pixels</span></code></dt><dd><p>Guide width from 1 to 10 pixels.</p>
 </dd>
@@ -378,6 +380,8 @@ defaults.</p>
 <dt><code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">mode</span></code></dt><dd><p>Sampling policy, linear or nearest.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-name</span> <span class="pre">name</span></code></dt><dd><p>Unique display name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-orientation</span></code></dt><dd><p>Query the Cartesian orientation, vertical or horizontal. Read-only.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-pointsize</span> <span class="pre">points</span></code></dt><dd><p>Font size of the dots from 1 to 48 points.</p>
 </dd>
@@ -396,7 +400,7 @@ defaults.</p>
 </section>
 <section id="cursor-crossing">
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20crossing"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">crossing</span></code><a class="headerlink" href="#cursor-crossing" title="Link to this heading"></a></h3>
-<p>Cycle at fixed X and resume continuous tracking.</p>
+<p>Cycle at fixed X or Y and resume continuous tracking.</p>
 <pre class="literal-block"><strong>cursor crossing</strong> <em>plot id direction</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -428,7 +432,7 @@ defaults.</p>
 </section>
 <section id="cursor-detach">
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20detach"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">detach</span></code><a class="headerlink" href="#cursor-detach" title="Link to this heading"></a></h3>
-<p>Release a Cartesian attachment while retaining the measured X.</p>
+<p>Release a Cartesian attachment while retaining the measured coordinate.</p>
 <pre class="literal-block"><strong>cursor detach</strong> <em>plot id</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -483,7 +487,7 @@ defaults.</p>
 <section id="cursor-move">
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20move"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span></code><a class="headerlink" href="#cursor-move" title="Link to this heading"></a></h3>
 <p>Set a data coordinate and return the resulting reading.</p>
-<pre class="literal-block"><strong>cursor move</strong> <em>plot id x ?-branches dictionary?</em>
+<pre class="literal-block"><strong>cursor move</strong> <em>plot id position ?-branches dictionary?</em>
 <strong>cursor move</strong> <em>plot id -param value ?-hint index?</em>
 <strong>cursor move</strong> <em>plot id -index index ?-fraction value?</em></pre>
 <p class="rubric">Parameters</p>
@@ -492,7 +496,7 @@ defaults.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Requested Cartesian X coordinate.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">position</span></code></dt><dd><p>Requested X for a vertical cursor or Y for a horizontal cursor.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">-branches</span> <span class="pre">dictionary</span></code></dt><dd><p>Preferred sample index per waveform for nearest crossing selection.</p>
 </dd>

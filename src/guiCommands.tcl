@@ -1372,9 +1372,11 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -followTrace boolean - Reveal the destination and focus it unless the console has focus.
         #  -plotTooltips boolean - Show plot pane tooltips.
         #  -plotShowStructure boolean - Outline plot split regions.
+        #  -cursorCrossing policy - Crossing for new Cartesian cursors, continuous, first, last, nearest (default) or all.
         #  -cursorFormat pattern - Numeric table format such as %.*g, %.3f, %.3e, engineering or eng:%.3f.
         #  -cursorDigits digits - Precision from 1 to 17 for dynamic precision and engineering.
-        #  -cursorLabelPosition side - Cartesian label end, top or bottom.
+        #  -cursorLabelPosition side - Vertical guide label end, top or bottom.
+        #  -cursorHorizontalLabelPosition side - Horizontal guide label end, left or right.
         #  -cursorChartLabelPosition ends - Polar and Smith label ends, topleft, topright, bottomleft or bottomright.
         #  -cursorColorMode mode - Fixed colour (fixed) or a stable per-plot palette (sequence).
         #  -cursorColor colour - Fixed Tk colour or auto to use the foreground.
@@ -6186,13 +6188,13 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     proc Settings {} {
         # Shared switch definitions for creation and configuration.
         return {
-            {-axis= -help {Shared X axis ID or name}}
+            {-axis= -help {Shared X or track Y axis ID or name}}
             {-crossing= -enum {continuous first last nearest all} -help {Cartesian crossing selection}}
             {-mode= -enum {linear nearest} -help {Sampling policy}}
             {-visible= -type boolean -help {Draw measurement markers}}
             {-locked= -type boolean -help {Prevent movement}}
             {-name= -help {Unique display name}}
-            {-labelposition= -help {top or bottom for Cartesian, topleft, topright, bottomleft or bottomright for charts, or inherit}}
+            {-labelposition= -help {top or bottom for vertical, left or right for horizontal, topleft, topright, bottomleft or bottomright for charts, or inherit}}
             {-colormode= -help {fixed, sequence or inherit}}
             {-color= -help {Fixed guide colour, auto or inherit}}
             {-linewidth= -help {Guide width in pixels, 1 to 10 or inherit}}
@@ -6205,21 +6207,22 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     proc Add {session args} {
         # Create a measurement cursor using explicit settings or the global creation defaults.
         #  plot - Plot title.
-        #  -x value - Finite Cartesian X coordinate.
+        #  -x value - Finite X coordinate for a vertical guide.
+        #  -y value - Finite Y coordinate for a horizontal guide.
         #  -param value - Sweep value on a polar or Smith waveform.
         #  -hint index - Preferred source index when a sweep repeats.
         #  -index index - Zero-based trajectory sample.
         #  -fraction value - Fraction toward the next sample.
         #  -waveform id - Attach to one waveform, also used as the chart anchor.
-        #  -all - Sample all waveforms on this X axis or at the chart anchor parameter.
-        #  -axis axis - Shared X axis, default x for unattached cursors.
+        #  -all - Sample all waveforms on the selected axis or at the chart anchor parameter.
+        #  -axis axis - Shared X axis or track Y axis. Defaults to x or the first Y axis.
         #  -mode mode - linear or nearest.
-        #  -autopair boolean - Automatically pair the first two cursors when adding the second.
+        #  -autopair boolean - Automatically pair the first two cursors of each orientation.
         #  -visible boolean - Initially draw markers, default true.
         #  -locked boolean - Prevent movement.
         #  -name name - Display name.
-        #  -crossing policy - Cartesian only. continuous, first, last, nearest or all.
-        #  -labelposition ends - Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.
+        #  -crossing policy - Override cursorCrossing for this Cartesian cursor. Choose continuous, first, last, nearest or all.
+        #  -labelposition ends - Vertical top or bottom, horizontal left or right, or chart topleft, topright, bottomleft or bottomright.
         #  -colormode mode - Use fixed or sequence for this cursor.
         #  -color colour - Fixed guide and label colour or auto for the graph foreground.
         #  -linewidth pixels - Guide width from 1 to 10 pixels.
@@ -6230,7 +6233,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #
         # Each visual option accepts inherit to follow the global preference.
         #
-        # Synopsis: plot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean?
+        # Synopsis: plot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean?
         #           ?-visible boolean? ?-locked boolean? ?-name name?
         #           ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
@@ -6255,10 +6258,11 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  argv - Original cursor add arguments.
         set spec [concat {
             {plot -help {Plot title}}
-            {-x= -type double -help {Cartesian X coordinate}}
+            {-x= -type double -help {Vertical cursor X coordinate}}
+            {-y= -type double -help {Horizontal cursor Y coordinate}}
             {-waveform= -help {Waveform name}}
-            {-all -help {Read all waveforms at this X or sweep parameter}}
-            {-autopair= -type boolean -help {Automatically pair the first two cursors}}
+            {-all -help {Read all waveforms on this axis or at this sweep parameter}}
+            {-autopair= -type boolean -help {Automatically pair the first two cursors per orientation}}
         } [Location] [Settings]]
         set help {Add a measurement cursor}
         if {$argv eq {-help}} {
@@ -6266,8 +6270,13 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         }
         set opts [Parse {cursor add} $help $spec $argv]
         dict set opts all [dict exists $opts all]
-        return [dict merge [dict create mode [$session preferences -cursorMode]\
-                autopair [$session preferences -cursorAutoPair]] $opts]
+        set defaults [dict create mode [$session preferences -cursorMode]\
+                autopair [$session preferences -cursorAutoPair]]
+        # Trajectories use a parameter or sample index and reject crossing options.
+        if {([dict exists $opts x]) || ([dict exists $opts y])} {
+            dict set defaults crossing [$session preferences -cursorCrossing]
+        }
+        return [dict merge $defaults $opts]
     }
     proc List {session args} {
         # List cursor IDs in creation order.
@@ -6293,13 +6302,14 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Read all settings, query one switch or change settings together.
         #  plot - Plot title.
         #  id - Cursor ID.
-        #  -axis axis - Shared X axis for a free or all-waveform cursor.
+        #  -orientation - Query the Cartesian orientation, vertical or horizontal. Read-only.
+        #  -axis axis - X or Y axis matching the orientation of a free or all-waveform cursor.
         #  -mode mode - Sampling policy, linear or nearest.
         #  -name name - Unique display name.
         #  -visible boolean - Show the cursor.
         #  -locked boolean - Prevent movement.
         #  -crossing policy - Cartesian only. continuous, first, last, nearest or all.
-        #  -labelposition ends - Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright.
+        #  -labelposition ends - Vertical top or bottom, horizontal left or right, or chart topleft, topright, bottomleft or bottomright.
         #  -colormode mode - Use fixed or sequence for this cursor.
         #  -color colour - Fixed guide and label colour or auto for the graph foreground.
         #  -linewidth pixels - Guide width from 1 to 10 pixels.
@@ -6319,7 +6329,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         set option {}
         if {[llength $query] == 2} {
             lassign $query args option
-            if {$option ni [lmap spec [Settings] {string trimright [lindex $spec 0] =}]} {
+            if {($option ne {-orientation}) && ($option ni [lmap spec [Settings] {string trimright [lindex $spec 0] =}])} {
                 error "Unknown cursor option '$option'"
             }
         }
@@ -6332,8 +6342,8 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         }
         set state [$manager definition $id]
         if {[dict exists $state location]} {
-            if {$option eq {-crossing}} {
-                return -code error {Crossings require a Cartesian plot}
+            if {$option in {-crossing -orientation}} {
+                return -code error "Option '$option' requires a Cartesian plot"
             }
             if {$option eq {-axis}} {
                 return -code error {Trajectory cursors do not have a selectable X axis}
@@ -6358,22 +6368,28 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Set a data coordinate and return the resulting reading.
         #  plot - Plot title.
         #  id - Cursor ID.
-        #  x - Requested Cartesian X coordinate.
+        #  position - Requested X for a vertical cursor or Y for a horizontal cursor.
         #  -param value - Sweep parameter.
         #  -hint index - Preferred branch of a repeated sweep.
         #  -index index - Zero-based source sample.
         #  -fraction value - Position in the source interval, from 0 to 1.
         #  -branches dictionary - Preferred sample index per waveform for nearest crossing selection.
-        # Synopsis: plot id x ?-branches dictionary?
+        # Synopsis: plot id position ?-branches dictionary?
         # Synopsis: plot id -param value ?-hint index?
         # Synopsis: plot id -index index ?-fraction value?
         set opts [Parse {cursor move} {Move a measurement cursor} [concat [Address] {
-            {x -optional -type double -help {New Cartesian X coordinate}}
+            {position -optional -type double -help {New Cartesian X or Y coordinate}}
             {-branches= -help {Waveform to source sample index dictionary for nearest crossing selection}}
         } [Location]] $args]
         set manager [Manager $session $opts]
         set id [dict get $opts id]
         set location [dict remove $opts plot id]
+        if {[dict exists $location position]} {
+            if {[dict size [dict remove $location position branches]]} {
+                return -code error {Cannot combine Cartesian and trajectory positions}
+            }
+            return [$manager move $id [dict get $location position] [dict getdef $location branches {}]]
+        }
         if {![dict size $location]} {
             return -code error {Supply a coordinate, -param or -index}
         }
@@ -6414,7 +6430,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         return [[Manager $session $opts] crossings [dict get $opts id]]
     }
     proc Crossing {session args} {
-        # Cycle at fixed X and resume continuous tracking.
+        # Cycle at fixed X or Y and resume continuous tracking.
         #  plot - Plot title.
         #  id - Cursor attached to one Cartesian waveform.
         #  direction - previous or next.
@@ -6434,7 +6450,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         return [[Manager $session $opts] step [dict get $opts id] [dict get $opts count]]
     }
     proc Attach {session args} {
-        # Attach to one waveform or read all at the shared X or chart parameter.
+        # Attach to one waveform or read all on the shared axis or at the chart parameter.
         #  plot - Plot title.
         #  id - Cursor ID.
         #  waveform - Waveform ID or -all.
@@ -6449,7 +6465,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         return [[Manager $session $opts] configure [dict get $opts id] [dict create waveform $wave all $all]]
     }
     proc Detach {session args} {
-        # Release a Cartesian attachment while retaining the measured X.
+        # Release a Cartesian attachment while retaining the measured coordinate.
         #  plot - Plot title.
         #  id - Cursor ID.
         set opts [Parse {cursor detach} {Detach a cursor} [Address] $args]

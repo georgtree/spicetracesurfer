@@ -11546,6 +11546,79 @@ proc ::app::closeLoop {} {
     removeFile loop.csv
 }
 
+test horizontalCursor-1.1 {mixed snapshots, physical coordinates, properties and pair filtering} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::data open [makeFile "time,v\n0,0\n1,2\n2,0\n3,2\n" levels.csv]
+    set w [::app::waveform add $p {levels.csv v}]
+    set a [::app::cursor add $p -x 0.5 -waveform $w]
+    set h [::app::cursor add $p -y 1 -waveform $w -crossing all]
+    set b [::app::cursor add $p -y 1.5 -waveform $w]
+    set row [::app::cursor row add $p Mixed {
+        list [dict get $cursors cursor1 x] [dict get $item x]
+    } -target $h]
+    set ::levels {}
+    ::app::cursor callback add $p Watch {
+        set ::levels [list [dict get $previous y] [dict get $item y] [dict get $cursors cursor1 x]]
+    } -target $h
+} -body {
+    set result [list [::app::cursor configure $p $h -orientation] [::app::cursor pair list $p] \
+            [catch {::app::cursor pair add $p $h $a}] [::app::cursor pair value $p pair1 dy] \
+            [::app::cursor table cell $p $h $row] [::app::cursor table cell $p $h orientation]]
+    ::app::session properties cursor $p $h
+    lappend result [::app::readOnly orientation] [dict get [::app::session propertyinfo position] label]
+    ::app::record start
+    ::app::session editproperty position
+    ::app::session commitproperty 0.5
+    lappend result $::levels [::app::record stop] [::app::cursor value $p $h x]
+    set chart [::app::plot add -type polar]
+    lappend result [catch {::app::cursor add $chart -y 1}]
+} -cleanup {
+    unset -nocomplain ::levels
+    ::app::cleanup
+    removeFile levels.csv
+} -result {horizontal pair1 1 0.5 {0.5 {0.5 1.5 2.5}} horizontal 1 {Requested Y} {1.0 0.5 0.5} {{cursor move {Plot 1} cursor2 0.5}} {0.25 1.75 2.25} 1}
+
+test horizontalCursor-1.2 {context creation, mapped markers, drag replay and track lifetime} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set track [::app::track add $p]
+    set w [::app::waveform add $p {sample.csv signal} -track $track]
+    set window [::app::plotWindow]
+    set g [$window subwidget graph]
+    set axis [$g element cget $w -mapy]
+    set menu [[$window subwidget contextMenu] entrycget Cursors -menu]
+    ::app::prefs set -cursorHorizontalLabelPosition right
+    update
+    set x [$g axis transform x 2]
+    set y [$g axis transform $axis 2]
+    set target [$g axis transform $axis 2.5]
+} -body {
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    [$menu entrycget {Horizontal cursor} -menu] invoke "Add on [$g element cget $w -label] ($w)"
+    update
+    set id [lindex [::app::cursor list $p] 0]
+    set marker stsMeasure_${id}_line0
+    set result [list [expr {[$g marker cget $marker -track] eq $track}] \
+            [expr {[$g marker cget $marker -mapy] eq $axis}] [::app::cursor configure $p $id -labelposition]]
+    ::app::record start
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x $x -y $target
+    event generate $g <ButtonRelease-1> -x $x -y $target
+    update
+    set commands [::app::record stop]
+    set moved [::app::cursor value $p $id y]
+    ::app::cursor move $p $id 1.5
+    ::app::cursor {*}[lrange [lindex $commands 0] 1 end]
+    lappend result [llength $commands] [expr {($moved > 2.4) && ($moved == [::app::cursor value $p $id y])}]
+    ::app::track remove $p $track
+    update
+    lappend result [::app::cursor list $p] [$g marker exists $marker]
+} -cleanup ::app::cleanup -result {1 1 right 1 1 {} 0}
+
 test cursorCrossing-1.1 {all intersections, script rows, callbacks and ambiguous pairs} -constraints displayAvailable -setup {
     set p {Plot 1}
     set w [::app::openLoop]
@@ -11640,7 +11713,7 @@ test cursorCrossing-1.5 {nearest drag follows mouse Y and records sample hints i
         -constraints displayAvailable -setup {
     set p {Plot 1}
     set w [::app::openLoop]
-    set a [::app::cursor add $p -waveform $w -x 0.5 -crossing nearest]
+    set a [::app::cursor add $p -waveform $w -x 0.5]
     set g [[::app::plotWindow] subwidget graph]
     update
     set x [$g axis transform x 0.5]
@@ -11877,6 +11950,26 @@ test cursorPrefs-1.1 {creation defaults and explicit overrides survive replay un
     ::app::cleanup
     removeDirectory cursorDefaults
 } -result {nearest {} nearest linear {} pair1}
+
+test cursorPrefs-crossing-1.1 {recording freezes inherited and explicit modes across preference changes} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::prefs set -cursorCrossing last
+} -body {
+    ::app::record start
+    set a [::app::cursor add $p -x 1]
+    set b [::app::cursor add $p -y 2 -crossing first]
+    set commands [::app::record stop]
+    ::app::prefs set -cursorCrossing all
+    set result [list [::app::cursor configure $p $a -crossing] [::app::cursor configure $p $b -crossing]]
+    foreach command $commands {
+        set id [::app::cursor {*}[lrange $command 1 end]]
+        lappend result [::app::cursor configure $p $id -crossing]
+    }
+    set c [::app::cursor add $p -x 3]
+    lappend result [::app::cursor configure $p $c -crossing]
+} -cleanup ::app::cleanup -result {last first last first all}
 
 test cursorPrefs-1.2 {preference page applies live guide and table settings without changing readings} \
         -constraints displayAvailable -setup {

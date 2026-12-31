@@ -289,10 +289,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }}
             cursors Cursors {
                 cursorMode {label {Sampling for new cursors} type enum default linear values {linear nearest}}
-                cursorAutoPair {label {Pair the first two cursors automatically} type boolean default true}
+                cursorCrossing {label {Crossing for new Cartesian cursors} type enum default nearest
+                                values {continuous first last nearest all}}
+                cursorAutoPair {label {Pair the first two cursors per orientation} type boolean default true}
                 cursorShowLabels {label {Show cursor labels} type boolean default true actions {StyleCursors}}
                 cursorShowPoints {label {Mark waveform intersections} type boolean default true actions {StyleCursors}}
-                cursorLabelPosition {label {Cartesian label} type enum default top values {top bottom} actions {StyleCursors}}
+                cursorLabelPosition {label {Vertical cursor label} type enum default top values {top bottom} actions {StyleCursors}}
+                cursorHorizontalLabelPosition {label {Horizontal cursor label} type enum default left
+                                               values {left right} actions {StyleCursors}}
                 cursorChartLabelPosition {label {Polar and Smith labels} type enum default topright
                                           values {topleft topright bottomleft bottomright} actions {StyleCursors}}
                 cursorColorMode {label {Guide colour mode} type enum default fixed values {fixed sequence} actions {StyleCursors}}
@@ -424,12 +428,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             cursor {
                 id          {label {Cursor ID}}
                 name        {editor text}
+                orientation {label Orientation}
                 position    {label {Requested X} editor text action cursorMove}
                 param       {label {Sweep parameter} editor text action cursorParameter}
                 waveform    {label {Attachment} action cursorAttach}
                 axis        {label {X axis}}
                 mode        {label {Sampling mode} preference cursorMode}
-                crossing    {label {Crossing} editor {choice continuous first last nearest all}}
+                crossing    {label Crossing preference cursorCrossing}
                 visible     {editor boolean}
                 locked      {editor boolean}
                 labelposition {preference cursorLabelPosition}
@@ -1920,6 +1925,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {[$object configure -type] ne {graph}} {
             dict unset fields axis
             dict unset fields crossing
+            dict unset fields orientation
             dict set fields labelposition preference cursorChartLabelPosition
             dict set fields position label {Sample + fraction}
             set reading [[$object cursors] values [dict get $values id]]
@@ -1938,11 +1944,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
         } else {
             dict unset fields param
+            set dimension x
+            if {[dict get $values orientation] eq {horizontal}} {
+                set dimension y
+                dict set fields position label {Requested Y}
+                dict set fields axis label {Y axis}
+                dict set fields labelposition preference cursorHorizontalLabelPosition
+            }
+            set axes [$object axisReferences {} $dimension]
             if {$wave eq {}} {
                 dict set values waveform [expr {[dict get $values all] ? {-all} : {free}}]
-                dict set fields axis editor [list choice {*}[dict values [$object axisReferences {} x]]]
+                dict set fields axis editor [list choice {*}[dict values $axes]]
             }
-            dict set values axis [$object axisName [dict get $values axis]]
+            dict set values axis [dict get $axes [dict get $values axis]]
         }
         set attachment [dict get $values waveform]
         dict set fields waveform editor [list mapped [namespace code [list my CursorWaveformChoices $object]]\

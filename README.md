@@ -17,7 +17,7 @@ graphical interface operate on the same sources, plots and measurements.
 * Browse, group, sort and filter real and complex traces from multiple RAW or CSV files.
 * Arrange Cartesian tracks, polar plots and Smith charts in docked or floating panes.
 * Zoom, pan, autoscale individual axes and inspect the closest point with crosshairs.
-* Place multiple cursors, compare directed pairs and inspect every crossing of a sweep.
+* Place vertical and horizontal cursors, compare directed pairs and inspect every crossing of a sweep.
 * Calculate derived traces and add scripted measurements and movement callbacks.
 * Edit several Tcl scripts, evaluate them in either context and record actions for replay.
 * Save global preferences, override individual plot settings and inspect the activity log.

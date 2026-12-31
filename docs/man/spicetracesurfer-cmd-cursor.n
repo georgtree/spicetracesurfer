@@ -9,7 +9,7 @@ spicetracesurfer-cmd-cursor \- Cursor commands
 .br
 \fBcursor -help\fP
 .br
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor add\fP \fIplot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 \fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
 .br
@@ -35,7 +35,7 @@ spicetracesurfer-cmd-cursor \- Cursor commands
 .br
 \fBcursor list\fP \fIplot\fP
 .br
-\fBcursor move\fP \fIplot id x ?-branches dictionary?\fP
+\fBcursor move\fP \fIplot id position ?-branches dictionary?\fP
 .br
 \fBcursor move\fP \fIplot id -param value ?-hint index?\fP
 .br
@@ -91,7 +91,7 @@ List the operations available in this command group\&.
 Create a measurement cursor using explicit settings or the global creation defaults\&.
 .TP
 \fIattach\fP
-Attach to one waveform or read all at the shared X or chart parameter\&.
+Attach to one waveform or read all on the shared axis or at the chart parameter\&.
 .TP
 \fIcallback\fP
 Bind a named Tcl body or command prefix to committed cursor movement\&.
@@ -100,13 +100,13 @@ Bind a named Tcl body or command prefix to committed cursor movement\&.
 Read all settings, query one switch or change settings together\&.
 .TP
 \fIcrossing\fP
-Cycle at fixed X and resume continuous tracking\&.
+Cycle at fixed X or Y and resume continuous tracking\&.
 .TP
 \fIcrossings\fP
 List valid Cartesian intersections in acquisition order without changing the selection\&.
 .TP
 \fIdetach\fP
-Release a Cartesian attachment while retaining the measured X\&.
+Release a Cartesian attachment while retaining the measured coordinate\&.
 .TP
 \fIhide\fP
 Hide markers without changing measurements\&.
@@ -183,7 +183,7 @@ An empty string\&.
 .PP
 Create a measurement cursor using explicit settings or the global creation defaults\&.
 .RS 4n
-\fBcursor add\fP \fIplot -x value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
+\fBcursor add\fP \fIplot -x value|-y value ?-waveform id|-all? ?-axis axis? ?-mode mode? ?-crossing policy? ?-autopair boolean? ?-visible boolean? ?-locked boolean? ?-name name? ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern? ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?\fP
 .br
 \fBcursor add\fP \fIplot -waveform id -param value ?-hint index? ?-all? ?options \&.\&.\&.?\fP
 .br
@@ -198,13 +198,13 @@ plot
 Plot title\&.
 .TP
 -all
-Sample all waveforms on this X axis or at the chart anchor parameter\&.
+Sample all waveforms on the selected axis or at the chart anchor parameter\&.
 .TP
 -autopair boolean
-Automatically pair the first two cursors when adding the second\&.
+Automatically pair the first two cursors of each orientation\&.
 .TP
 -axis axis
-Shared X axis, default x for unattached cursors\&.
+Shared X axis or track Y axis\&. Defaults to x or the first Y axis\&.
 .TP
 -color colour
 Fixed guide and label colour or auto for the graph foreground\&.
@@ -213,7 +213,7 @@ Fixed guide and label colour or auto for the graph foreground\&.
 Use fixed or sequence for this cursor\&.
 .TP
 -crossing policy
-Cartesian only\&. continuous, first, last, nearest or all\&.
+Override cursorCrossing for this Cartesian cursor\&. Choose continuous, first, last, nearest or all\&.
 .TP
 -dashes pattern
 Auto, solid, dashed, dotted or dashdot\&.
@@ -228,7 +228,7 @@ Preferred source index when a sweep repeats\&.
 Zero-based trajectory sample\&.
 .TP
 -labelposition ends
-Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright\&.
+Vertical top or bottom, horizontal left or right, or chart topleft, topright, bottomleft or bottomright\&.
 .TP
 -linewidth pixels
 Guide width from 1 to 10 pixels\&.
@@ -261,7 +261,10 @@ Initially draw markers, default true\&.
 Attach to one waveform, also used as the chart anchor\&.
 .TP
 -x value
-Finite Cartesian X coordinate\&.
+Finite X coordinate for a vertical guide\&.
+.TP
+-y value
+Finite Y coordinate for a horizontal guide\&.
 .RE
 .PP
 \fBDescription\fR
@@ -278,7 +281,7 @@ Stable plot-local cursor ID\&.
 \fBcursor attach\fR
 .RE
 .PP
-Attach to one waveform or read all at the shared X or chart parameter\&.
+Attach to one waveform or read all on the shared axis or at the chart parameter\&.
 .RS 4n
 \fBcursor attach\fP \fIplot id waveform\fP
 .br
@@ -368,7 +371,7 @@ id
 Cursor ID\&.
 .TP
 -axis axis
-Shared X axis for a free or all-waveform cursor\&.
+X or Y axis matching the orientation of a free or all-waveform cursor\&.
 .TP
 -color colour
 Fixed guide and label colour or auto for the graph foreground\&.
@@ -383,7 +386,7 @@ Cartesian only\&. continuous, first, last, nearest or all\&.
 Auto, solid, dashed, dotted or dashdot\&.
 .TP
 -labelposition ends
-Cartesian top or bottom, or chart topleft, topright, bottomleft or bottomright\&.
+Vertical top or bottom, horizontal left or right, or chart topleft, topright, bottomleft or bottomright\&.
 .TP
 -linewidth pixels
 Guide width from 1 to 10 pixels\&.
@@ -396,6 +399,9 @@ Sampling policy, linear or nearest\&.
 .TP
 -name name
 Unique display name\&.
+.TP
+-orientation
+Query the Cartesian orientation, vertical or horizontal\&. Read-only\&.
 .TP
 -pointsize points
 Font size of the dots from 1 to 48 points\&.
@@ -424,7 +430,7 @@ Effective settings or the requested option value\&.
 \fBcursor crossing\fR
 .RE
 .PP
-Cycle at fixed X and resume continuous tracking\&.
+Cycle at fixed X or Y and resume continuous tracking\&.
 .RS 4n
 \fBcursor crossing\fP \fIplot id direction\fP
 .br
@@ -479,7 +485,7 @@ A list of x, y, index and fraction dictionaries, keyed by waveform for -all\&.
 \fBcursor detach\fR
 .RE
 .PP
-Release a Cartesian attachment while retaining the measured X\&.
+Release a Cartesian attachment while retaining the measured coordinate\&.
 .RS 4n
 \fBcursor detach\fP \fIplot id\fP
 .br
@@ -574,7 +580,7 @@ Command kind: query\&.
 .PP
 Set a data coordinate and return the resulting reading\&.
 .RS 4n
-\fBcursor move\fP \fIplot id x ?-branches dictionary?\fP
+\fBcursor move\fP \fIplot id position ?-branches dictionary?\fP
 .br
 \fBcursor move\fP \fIplot id -param value ?-hint index?\fP
 .br
@@ -591,8 +597,8 @@ Plot title\&.
 id
 Cursor ID\&.
 .TP
-x
-Requested Cartesian X coordinate\&.
+position
+Requested X for a vertical cursor or Y for a horizontal cursor\&.
 .TP
 -branches dictionary
 Preferred sample index per waveform for nearest crossing selection\&.

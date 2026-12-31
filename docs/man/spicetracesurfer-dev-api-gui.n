@@ -113,7 +113,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ add\fP \fIoptions\fP
 .br
-\fBCURSORMANAGEROBJ branches\fP \fIid x pixel\fP
+\fBCURSORMANAGEROBJ branches\fP \fIid position pixel\fP
 .br
 \fBCURSORMANAGEROBJ ChartDifferences\fP \fIa b\fP
 .br
@@ -122,6 +122,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBCURSORMANAGEROBJ Compatible\fP \fIa b\fP
 .br
 \fBCURSORMANAGEROBJ configure\fP \fIid options ?sample?\fP
+.br
+\fBCURSORMANAGEROBJ Coordinate\fP \fIitem\fP
 .br
 \fBCURSORMANAGEROBJ crossing\fP \fIid direction\fP
 .br
@@ -133,7 +135,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ detach\fP \fIid\fP
 .br
-\fBCURSORMANAGEROBJ Differences\fP \fIa b compatible\fP
+\fBCURSORMANAGEROBJ Differences\fP \fIa b\fP
 .br
 \fBCURSORMANAGEROBJ Evaluate\fP \fIwave location mode\fP
 .br
@@ -143,19 +145,25 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ Measure\fP \fIitem remember\fP
 .br
+\fBCURSORMANAGEROBJ move\fP \fIid value ?branches?\fP
+.br
 \fBCURSORMANAGEROBJ Options\fP \fIitem options\fP
 .br
 \fBCURSORMANAGEROBJ pair\fP \fIoperation ?args?\fP
 .br
+\fBCURSORMANAGEROBJ partners\fP \fIid\fP
+.br
 \fBCURSORMANAGEROBJ pick\fP \fIwave x y mode ?halo?\fP
 .br
-\fBCURSORMANAGEROBJ preview\fP \fIid x ?branches?\fP
+\fBCURSORMANAGEROBJ preview\fP \fIid position ?branches?\fP
 .br
 \fBCURSORMANAGEROBJ Reading\fP \fIitem wave remember\fP
 .br
 \fBCURSORMANAGEROBJ remove\fP \fIid\fP
 .br
 \fBCURSORMANAGEROBJ removing\fP \fIwaves\fP
+.br
+\fBCURSORMANAGEROBJ removingTrack\fP \fItrack\fP
 .br
 \fBCURSORMANAGEROBJ reset\fP \fIid\fP
 .br
@@ -165,11 +173,13 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ step\fP \fIid count\fP
 .br
-\fBCURSORMANAGEROBJ StyleOverrides\fP \fIoverrides optionsVar\fP
+\fBCURSORMANAGEROBJ StyleOverrides\fP \fIoverrides optionsVar coordinate\fP
 .br
 \fBCURSORMANAGEROBJ summon\fP \fIid\fP
 .br
 \fBCURSORMANAGEROBJ SummonAt\fP \fIid fraction\fP
+.br
+\fBCURSORMANAGEROBJ SwapCoordinates\fP \fIreading\fP
 .br
 \fBCURSORMANAGEROBJ Trajectory\fP \fIitem\fP
 .br
@@ -620,6 +630,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ addAxis\fP \fIside ?track? ?args?\fP
 .br
 \fBPLOTWINDOWOBJ AddCursor\fP \fIx y wave\fP
+.br
+\fBPLOTWINDOWOBJ AddHorizontalCursor\fP \fIx y wave\fP
 .br
 \fBPLOTWINDOWOBJ addTrace\fP \fItrace ?track?\fP
 .br
@@ -2541,7 +2553,7 @@ add
 Create a cursor and form the classic pair when the second cursor arrives\&.
 .TP
 branches
-Pick the nearest crossing on each Y axis and record data indices for replay\&.
+Pick the nearest crossing along the other axis and record data indices for replay\&.
 .TP
 ChartDifferences
 Compute directed differences using the plotted complex plane and the source sweep\&.
@@ -2555,8 +2567,11 @@ Compare stable axis identities or matching known automatic quantity keys\&.
 configure
 Apply settings atomically and return the current definition\&.
 .TP
+Coordinate
+Return the independent Cartesian coordinate for a guide\&.
+.TP
 crossing
-Cycle through the acquisition order at the requested X and resume continuous tracking\&.
+Cycle through the acquisition order at the requested coordinate and resume continuous tracking\&.
 .TP
 crossings
 Return an ordered list per attached waveform without changing the branch\&.
@@ -2568,7 +2583,7 @@ definition
 Return the effective appearance and explicit overrides alongside the definition\&.
 .TP
 detach
-Retain the measured X when releasing an attached Cartesian waveform\&.
+Retain the measured coordinate when releasing an attached Cartesian waveform\&.
 .TP
 Differences
 Calculate directed differences, leaving undefined results empty\&.
@@ -2585,11 +2600,17 @@ Forget vector topology and sweep hints after a source refresh\&.
 Measure
 Resolve a stored or provisional cursor against live waveforms\&.
 .TP
+move
+Move along the guide's axis without changing orientation\&.
+.TP
 Options
 Validate a complete proposed edit before committing any fields\&.
 .TP
 pair
 Manage ordered pairs without changing either endpoint\&.
+.TP
+partners
+List the other cursors eligible for a directed pair in creation order\&.
 .TP
 pick
 Resolve a graph pixel to a reproducible source position\&.
@@ -2606,6 +2627,9 @@ Delete only pairs touching the removed cursor\&.
 removing
 Detach before an element name can be reused\&.
 .TP
+removingTrack
+Retire guides before their track-local Y axes disappear\&.
+.TP
 reset
 Remove visual overrides while preserving measurement state and attachments\&.
 .TP
@@ -2616,7 +2640,7 @@ snapshot
 Sample each cursor once and compute every directed pair from the same readings\&.
 .TP
 step
-Move by recorded samples, preserving duplicate X positions and branch identity\&.
+Move by recorded samples, preserving duplicate positions and branch identity\&.
 .TP
 StyleOverrides
 Extract and validate visual changes before committing any cursor edits\&.
@@ -2627,6 +2651,9 @@ Bring a single cursor to the centre or distribute all movable guides across the 
 SummonAt
 Resolve a visible target using the cursor's own axis or attached trajectory\&.
 .TP
+SwapCoordinates
+Restore physical coordinates after sampling against the Y vector\&.
+.TP
 Trajectory
 Sample the anchor and optionally every other element at the same sweep value\&.
 .TP
@@ -2634,7 +2661,7 @@ TrajectoryOptions
 Validate a source location before committing any part of a chart edit\&.
 .TP
 uses
-Protect free and all-waveform X axes from automatic deletion\&.
+Protect free and all-waveform axes from automatic deletion\&.
 .TP
 values
 Read one cursor or an ordered dictionary of all cursor measurements\&.
@@ -2690,9 +2717,9 @@ Parsed initial settings\&.
 \fBbranches\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
-Pick the nearest crossing on each Y axis and record data indices for replay\&.
+Pick the nearest crossing along the other axis and record data indices for replay\&.
 .RS 4n
-\fBCURSORMANAGEROBJ branches\fP \fIid x pixel\fP
+\fBCURSORMANAGEROBJ branches\fP \fIid position pixel\fP
 .br
 .RE
 .PP
@@ -2702,11 +2729,11 @@ Pick the nearest crossing on each Y axis and record data indices for replay\&.
 id
 Cartesian cursor\&.
 .TP
-x
-Proposed X\&.
+position
+Proposed axis\&.
 .TP
 pixel
-Graph-relative mouse Y\&.
+Graph-relative pointer on the other axis\&.
 .RE
 .PP
 .RS -4n
@@ -2789,14 +2816,31 @@ options
 Parsed changes\&.
 .TP
 sample
-Exact acquisition index when stepping through duplicate X values\&. Optional, default ""\&.
+Exact acquisition index when stepping through duplicate coordinates\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBCoordinate\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Return the independent Cartesian coordinate for a guide\&.
+.RS 4n
+\fBCURSORMANAGEROBJ Coordinate\fP \fIitem\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+item
+Cursor definition or reading\&.
 .RE
 .PP
 .RS -4n
 \fBcrossing\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
-Cycle through the acquisition order at the requested X and resume continuous tracking\&.
+Cycle through the acquisition order at the requested coordinate and resume continuous tracking\&.
 .RS 4n
 \fBCURSORMANAGEROBJ crossing\fP \fIid direction\fP
 .br
@@ -2867,7 +2911,7 @@ Cursor ID\&.
 \fBdetach\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
-Retain the measured X when releasing an attached Cartesian waveform\&.
+Retain the measured coordinate when releasing an attached Cartesian waveform\&.
 .RS 4n
 \fBCURSORMANAGEROBJ detach\fP \fIid\fP
 .br
@@ -2886,7 +2930,7 @@ Cursor ID\&.
 .PP
 Calculate directed differences, leaving undefined results empty\&.
 .RS 4n
-\fBCURSORMANAGEROBJ Differences\fP \fIa b compatible\fP
+\fBCURSORMANAGEROBJ Differences\fP \fIa b\fP
 .br
 .RE
 .PP
@@ -2898,9 +2942,6 @@ First reading\&.
 .TP
 b
 Second reading\&.
-.TP
-compatible
-Whether the X axes are comparable\&.
 .RE
 .PP
 .RS -4n
@@ -2967,6 +3008,29 @@ Preserve the chosen branch for subsequent movement\&.
 .RE
 .PP
 .RS -4n
+\fBmove\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Move along the guide's axis without changing orientation\&.
+.RS 4n
+\fBCURSORMANAGEROBJ move\fP \fIid value ?branches?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cartesian cursor\&.
+.TP
+value
+Requested X or Y coordinate\&.
+.TP
+branches
+Optional source indices from nearest crossing selection\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
 \fBOptions\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -3007,6 +3071,23 @@ Validated arguments for this operation\&.
 .RE
 .PP
 .RS -4n
+\fBpartners\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+List the other cursors eligible for a directed pair in creation order\&.
+.RS 4n
+\fBCURSORMANAGEROBJ partners\fP \fIid\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Source cursor\&.
+.RE
+.PP
+.RS -4n
 \fBpick\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -3041,7 +3122,7 @@ Search radius in pixels\&. Optional, default 10\&.
 .PP
 Sample a proposed drag without changing stored coordinates or branch hints\&.
 .RS 4n
-\fBCURSORMANAGEROBJ preview\fP \fIid x ?branches?\fP
+\fBCURSORMANAGEROBJ preview\fP \fIid position ?branches?\fP
 .br
 .RE
 .PP
@@ -3051,8 +3132,8 @@ Sample a proposed drag without changing stored coordinates or branch hints\&.
 id
 Cursor being dragged\&.
 .TP
-x
-Proposed X coordinate or trajectory location dictionary\&.
+position
+Proposed axis coordinate or trajectory location dictionary\&.
 .TP
 branches
 Optional waveform to sample index mapping for pointer selection\&. Optional, default ""\&.
@@ -3116,6 +3197,23 @@ Element names about to be removed\&.
 .RE
 .PP
 .RS -4n
+\fBremovingTrack\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Retire guides before their track-local Y axes disappear\&.
+.RS 4n
+\fBCURSORMANAGEROBJ removingTrack\fP \fItrack\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+track
+Track being deleted\&.
+.RE
+.PP
+.RS -4n
 \fBreset\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -3170,7 +3268,7 @@ Optional transient reading for the cursor being dragged\&. Optional, default ""\
 \fBstep\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
-Move by recorded samples, preserving duplicate X positions and branch identity\&.
+Move by recorded samples, preserving duplicate positions and branch identity\&.
 .RS 4n
 \fBCURSORMANAGEROBJ step\fP \fIid count\fP
 .br
@@ -3192,7 +3290,7 @@ Signed number of samples\&.
 .PP
 Extract and validate visual changes before committing any cursor edits\&.
 .RS 4n
-\fBCURSORMANAGEROBJ StyleOverrides\fP \fIoverrides optionsVar\fP
+\fBCURSORMANAGEROBJ StyleOverrides\fP \fIoverrides optionsVar coordinate\fP
 .br
 .RE
 .PP
@@ -3204,6 +3302,9 @@ Current explicit settings\&.
 .TP
 optionsVar
 Caller variable containing all changes\&.
+.TP
+coordinate
+Independent coordinate for Cartesian label placement\&.
 .RE
 .PP
 .RS -4n
@@ -3240,7 +3341,24 @@ id
 Cursor ID\&.
 .TP
 fraction
-Horizontal fraction of the visible range\&.
+Fraction of the visible axis range\&.
+.RE
+.PP
+.RS -4n
+\fBSwapCoordinates\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Restore physical coordinates after sampling against the Y vector\&.
+.RS 4n
+\fBCURSORMANAGEROBJ SwapCoordinates\fP \fIreading\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+reading
+Summary or individual crossing\&.
 .RE
 .PP
 .RS -4n
@@ -3284,7 +3402,7 @@ Parsed add, attach or movement arguments\&.
 \fBuses\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
-Protect free and all-waveform X axes from automatic deletion\&.
+Protect free and all-waveform axes from automatic deletion\&.
 .RS 4n
 \fBCURSORMANAGEROBJ uses\fP \fIaxis\fP
 .br
@@ -7966,6 +8084,9 @@ Append an axis reserved for explicit waveform assignments\&.
 AddCursor
 Resolve a click to a Cartesian X coordinate or trajectory sample and fraction\&.
 .TP
+AddHorizontalCursor
+Resolve a click relative to the waveform or the track's primary Y axis\&.
+.TP
 addTrace
 Insert a trace using its associated axis and the window's current label format\&.
 .TP
@@ -8147,7 +8268,7 @@ DragCursor
 Preview without recording motion\&. Commit one data-space move on release\&.
 .TP
 DrawCursor
-Draw a vertical guide or chart cross, labels and visible waveform intersections\&.
+Draw a Cartesian guide or chart cross, labels and visible waveform intersections\&.
 .TP
 dropTarget
 Resolve a graph destination for waveform insertion\&.
@@ -8703,6 +8824,29 @@ Vertical graph pixel\&.
 .TP
 wave
 Local element, empty for free or -all for all waveforms\&.
+.RE
+.PP
+.RS -4n
+\fBAddHorizontalCursor\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Resolve a click relative to the waveform or the track's primary Y axis\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AddHorizontalCursor\fP \fIx y wave\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+x
+Horizontal graph pixel\&.
+.TP
+y
+Vertical graph pixel\&.
+.TP
+wave
+Waveform name, -all or empty for a free guide\&.
 .RE
 .PP
 .RS -4n
@@ -9861,7 +10005,7 @@ True for the final mouse event\&.
 \fBDrawCursor\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
-Draw a vertical guide or chart cross, labels and visible waveform intersections\&.
+Draw a Cartesian guide or chart cross, labels and visible waveform intersections\&.
 .RS 4n
 \fBPLOTWINDOWOBJ DrawCursor\fP \fIitem\fP
 .br
@@ -10821,7 +10965,7 @@ Reconsider an automatic axis after a cursor leaves it\&.
 .RS 4n
 .TP
 axis
-Previously referenced X axis ID\&.
+Previously referenced axis ID\&.
 .RE
 .PP
 .RS -4n

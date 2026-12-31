@@ -80,6 +80,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#compare"><code class="docutils literal notranslate"><span class="pre">Compare</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#compatible"><code class="docutils literal notranslate"><span class="pre">Compatible</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#configure"><code class="docutils literal notranslate"><span class="pre">configure</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#coordinate"><code class="docutils literal notranslate"><span class="pre">Coordinate</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#crossing"><code class="docutils literal notranslate"><span class="pre">crossing</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#crossings"><code class="docutils literal notranslate"><span class="pre">crossings</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#current"><code class="docutils literal notranslate"><span class="pre">Current</span></code></a></li>
@@ -90,13 +91,16 @@
 <li class="toctree-l3"><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aids"><code class="docutils literal notranslate"><span class="pre">ids</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#invalidate"><code class="docutils literal notranslate"><span class="pre">invalidate</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#measure"><code class="docutils literal notranslate"><span class="pre">Measure</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#move"><code class="docutils literal notranslate"><span class="pre">move</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#options"><code class="docutils literal notranslate"><span class="pre">Options</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#pair"><code class="docutils literal notranslate"><span class="pre">pair</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#partners"><code class="docutils literal notranslate"><span class="pre">partners</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#pick"><code class="docutils literal notranslate"><span class="pre">pick</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#preview"><code class="docutils literal notranslate"><span class="pre">preview</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#reading"><code class="docutils literal notranslate"><span class="pre">Reading</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#remove"><code class="docutils literal notranslate"><span class="pre">remove</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#removing"><code class="docutils literal notranslate"><span class="pre">removing</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#removingtrack"><code class="docutils literal notranslate"><span class="pre">removingTrack</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#reset"><code class="docutils literal notranslate"><span class="pre">reset</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#scripts"><code class="docutils literal notranslate"><span class="pre">scripts</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#snapshot"><code class="docutils literal notranslate"><span class="pre">snapshot</span></code></a></li>
@@ -104,6 +108,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#styleoverrides"><code class="docutils literal notranslate"><span class="pre">StyleOverrides</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#summon"><code class="docutils literal notranslate"><span class="pre">summon</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#summonat"><code class="docutils literal notranslate"><span class="pre">SummonAt</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#swapcoordinates"><code class="docutils literal notranslate"><span class="pre">SwapCoordinates</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trajectory"><code class="docutils literal notranslate"><span class="pre">Trajectory</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trajectoryoptions"><code class="docutils literal notranslate"><span class="pre">TrajectoryOptions</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#uses"><code class="docutils literal notranslate"><span class="pre">uses</span></code></a></li>
@@ -207,7 +212,7 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aadd"><span class="std std-ref">add</span></a></dt><dd><p>Create a cursor and form the classic pair when the second cursor arrives.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3abranches"><span class="std std-ref">branches</span></a></dt><dd><p>Pick the nearest crossing on each Y axis and record data indices for replay.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3abranches"><span class="std std-ref">branches</span></a></dt><dd><p>Pick the nearest crossing along the other axis and record data indices for replay.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3achartdifferences"><span class="std std-ref">ChartDifferences</span></a></dt><dd><p>Compute directed differences using the plotted complex plane and the source sweep.</p>
 </dd>
@@ -217,7 +222,9 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aconfigure"><span class="std std-ref">configure</span></a></dt><dd><p>Apply settings atomically and return the current definition.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acrossing"><span class="std std-ref">crossing</span></a></dt><dd><p>Cycle through the acquisition order at the requested X and resume continuous tracking.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acoordinate"><span class="std std-ref">Coordinate</span></a></dt><dd><p>Return the independent Cartesian coordinate for a guide.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acrossing"><span class="std std-ref">crossing</span></a></dt><dd><p>Cycle through the acquisition order at the requested coordinate and resume continuous tracking.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acrossings"><span class="std std-ref">crossings</span></a></dt><dd><p>Return an ordered list per attached waveform without changing the branch.</p>
 </dd>
@@ -225,7 +232,7 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adefinition"><span class="std std-ref">definition</span></a></dt><dd><p>Return the effective appearance and explicit overrides alongside the definition.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adetach"><span class="std std-ref">detach</span></a></dt><dd><p>Retain the measured X when releasing an attached Cartesian waveform.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adetach"><span class="std std-ref">detach</span></a></dt><dd><p>Retain the measured coordinate when releasing an attached Cartesian waveform.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adifferences"><span class="std std-ref">Differences</span></a></dt><dd><p>Calculate directed differences, leaving undefined results empty.</p>
 </dd>
@@ -237,9 +244,13 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3ameasure"><span class="std std-ref">Measure</span></a></dt><dd><p>Resolve a stored or provisional cursor against live waveforms.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3amove"><span class="std std-ref">move</span></a></dt><dd><p>Move along the guide’s axis without changing orientation.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aoptions"><span class="std std-ref">Options</span></a></dt><dd><p>Validate a complete proposed edit before committing any fields.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apair"><span class="std std-ref">pair</span></a></dt><dd><p>Manage ordered pairs without changing either endpoint.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apartners"><span class="std std-ref">partners</span></a></dt><dd><p>List the other cursors eligible for a directed pair in creation order.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apick"><span class="std std-ref">pick</span></a></dt><dd><p>Resolve a graph pixel to a reproducible source position.</p>
 </dd>
@@ -251,13 +262,15 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aremoving"><span class="std std-ref">removing</span></a></dt><dd><p>Detach before an element name can be reused.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aremovingtrack"><span class="std std-ref">removingTrack</span></a></dt><dd><p>Retire guides before their track-local Y axes disappear.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3areset"><span class="std std-ref">reset</span></a></dt><dd><p>Remove visual overrides while preserving measurement state and attachments.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3ascripts"><span class="std std-ref">scripts</span></a></dt><dd><p>Resolve the optional script registry without allocating it during ordinary redraws.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3asnapshot"><span class="std std-ref">snapshot</span></a></dt><dd><p>Sample each cursor once and compute every directed pair from the same readings.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3astep"><span class="std std-ref">step</span></a></dt><dd><p>Move by recorded samples, preserving duplicate X positions and branch identity.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3astep"><span class="std std-ref">step</span></a></dt><dd><p>Move by recorded samples, preserving duplicate positions and branch identity.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3astyleoverrides"><span class="std std-ref">StyleOverrides</span></a></dt><dd><p>Extract and validate visual changes before committing any cursor edits.</p>
 </dd>
@@ -265,11 +278,13 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3asummonat"><span class="std std-ref">SummonAt</span></a></dt><dd><p>Resolve a visible target using the cursor’s own axis or attached trajectory.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aswapcoordinates"><span class="std std-ref">SwapCoordinates</span></a></dt><dd><p>Restore physical coordinates after sampling against the Y vector.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3atrajectory"><span class="std std-ref">Trajectory</span></a></dt><dd><p>Sample the anchor and optionally every other element at the same sweep value.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3atrajectoryoptions"><span class="std std-ref">TrajectoryOptions</span></a></dt><dd><p>Validate a source location before committing any part of a chart edit.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3auses"><span class="std std-ref">uses</span></a></dt><dd><p>Protect free and all-waveform X axes from automatic deletion.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3auses"><span class="std std-ref">uses</span></a></dt><dd><p>Protect free and all-waveform axes from automatic deletion.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3avalues"><span class="std std-ref">values</span></a></dt><dd><p>Read one cursor or an ordered dictionary of all cursor measurements.</p>
 </dd>
@@ -302,15 +317,15 @@
 </section>
 <section id="branches">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3abranches"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">branches</span></code><a class="headerlink" href="#branches" title="Link to this heading"></a></h3>
-<p>Pick the nearest crossing on each Y axis and record data indices for replay.</p>
-<pre class="literal-block"><strong>CURSORMANAGEROBJ branches</strong> <em>id x pixel</em></pre>
+<p>Pick the nearest crossing along the other axis and record data indices for replay.</p>
+<pre class="literal-block"><strong>CURSORMANAGEROBJ branches</strong> <em>id position pixel</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cartesian cursor.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Proposed X.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">position</span></code></dt><dd><p>Proposed axis.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">pixel</span></code></dt><dd><p>Graph-relative mouse Y.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">pixel</span></code></dt><dd><p>Graph-relative pointer on the other axis.</p>
 </dd>
 </dl>
 </section>
@@ -360,13 +375,23 @@
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">options</span></code></dt><dd><p>Parsed changes.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">sample</span></code></dt><dd><p>Exact acquisition index when stepping through duplicate X values. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">sample</span></code></dt><dd><p>Exact acquisition index when stepping through duplicate coordinates. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="coordinate">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acoordinate"></span><span id="index-16"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">Coordinate</span></code><a class="headerlink" href="#coordinate" title="Link to this heading"></a></h3>
+<p>Return the independent Cartesian coordinate for a guide.</p>
+<pre class="literal-block"><strong>CURSORMANAGEROBJ Coordinate</strong> <em>item</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">item</span></code></dt><dd><p>Cursor definition or reading.</p>
 </dd>
 </dl>
 </section>
 <section id="crossing">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acrossing"></span><span id="index-16"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">crossing</span></code><a class="headerlink" href="#crossing" title="Link to this heading"></a></h3>
-<p>Cycle through the acquisition order at the requested X and resume continuous tracking.</p>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acrossing"></span><span id="index-18"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">crossing</span></code><a class="headerlink" href="#crossing" title="Link to this heading"></a></h3>
+<p>Cycle through the acquisition order at the requested coordinate and resume continuous tracking.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ crossing</strong> <em>id direction</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -377,7 +402,7 @@
 </dl>
 </section>
 <section id="crossings">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acrossings"></span><span id="index-18"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">crossings</span></code><a class="headerlink" href="#crossings" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acrossings"></span><span id="index-20"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">crossings</span></code><a class="headerlink" href="#crossings" title="Link to this heading"></a></h3>
 <p>Return an ordered list per attached waveform without changing the branch.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ crossings</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -387,7 +412,7 @@
 </dl>
 </section>
 <section id="current">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acurrent"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">Current</span></code><a class="headerlink" href="#current" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3acurrent"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">Current</span></code><a class="headerlink" href="#current" title="Link to this heading"></a></h3>
 <p>Resolve a cursor and follow any live remapping of its waveform.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ Current</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -397,7 +422,7 @@
 </dl>
 </section>
 <section id="definition">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adefinition"></span><span id="index-21"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">definition</span></code><a class="headerlink" href="#definition" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adefinition"></span><span id="index-23"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">definition</span></code><a class="headerlink" href="#definition" title="Link to this heading"></a></h3>
 <p>Return the effective appearance and explicit overrides alongside the definition.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ definition</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -407,8 +432,8 @@
 </dl>
 </section>
 <section id="detach">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adetach"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">detach</span></code><a class="headerlink" href="#detach" title="Link to this heading"></a></h3>
-<p>Retain the measured X when releasing an attached Cartesian waveform.</p>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adetach"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">detach</span></code><a class="headerlink" href="#detach" title="Link to this heading"></a></h3>
+<p>Retain the measured coordinate when releasing an attached Cartesian waveform.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ detach</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -417,21 +442,19 @@
 </dl>
 </section>
 <section id="differences">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adifferences"></span><span id="index-24"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">Differences</span></code><a class="headerlink" href="#differences" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3adifferences"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">Differences</span></code><a class="headerlink" href="#differences" title="Link to this heading"></a></h3>
 <p>Calculate directed differences, leaving undefined results empty.</p>
-<pre class="literal-block"><strong>CURSORMANAGEROBJ Differences</strong> <em>a b compatible</em></pre>
+<pre class="literal-block"><strong>CURSORMANAGEROBJ Differences</strong> <em>a b</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">a</span></code></dt><dd><p>First reading.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">b</span></code></dt><dd><p>Second reading.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">compatible</span></code></dt><dd><p>Whether the X axes are comparable.</p>
-</dd>
 </dl>
 </section>
 <section id="evaluate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aevaluate"></span><span id="index-26"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">Evaluate</span></code><a class="headerlink" href="#evaluate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aevaluate"></span><span id="index-28"></span><span id="index-27"></span><h3><code class="docutils literal notranslate"><span class="pre">Evaluate</span></code><a class="headerlink" href="#evaluate" title="Link to this heading"></a></h3>
 <p>Evaluate the plotted trajectory in RBC, including its Smith conversions.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ Evaluate</strong> <em>wave location mode</em></pre>
 <p class="rubric">Parameters</p>
@@ -445,17 +468,17 @@
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aids">
-<span id="index-27"></span><span id="ids"></span><h3><code class="docutils literal notranslate"><span class="pre">ids</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aids" title="Link to this heading"></a></h3>
+<span id="index-29"></span><span id="ids"></span><h3><code class="docutils literal notranslate"><span class="pre">ids</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aids" title="Link to this heading"></a></h3>
 <p>Return cursor IDs in creation order.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ ids</strong></pre>
 </section>
 <section id="invalidate">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3ainvalidate"></span><span id="index-29"></span><span id="index-28"></span><h3><code class="docutils literal notranslate"><span class="pre">invalidate</span></code><a class="headerlink" href="#invalidate" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3ainvalidate"></span><span id="index-31"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">invalidate</span></code><a class="headerlink" href="#invalidate" title="Link to this heading"></a></h3>
 <p>Forget vector topology and sweep hints after a source refresh.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ invalidate</strong></pre>
 </section>
 <section id="measure">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3ameasure"></span><span id="index-31"></span><span id="index-30"></span><h3><code class="docutils literal notranslate"><span class="pre">Measure</span></code><a class="headerlink" href="#measure" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3ameasure"></span><span id="index-33"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">Measure</span></code><a class="headerlink" href="#measure" title="Link to this heading"></a></h3>
 <p>Resolve a stored or provisional cursor against live waveforms.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ Measure</strong> <em>item remember</em></pre>
 <p class="rubric">Parameters</p>
@@ -466,8 +489,22 @@
 </dd>
 </dl>
 </section>
+<section id="move">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3amove"></span><span id="index-35"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">move</span></code><a class="headerlink" href="#move" title="Link to this heading"></a></h3>
+<p>Move along the guide’s axis without changing orientation.</p>
+<pre class="literal-block"><strong>CURSORMANAGEROBJ move</strong> <em>id value ?branches?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cartesian cursor.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Requested X or Y coordinate.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">branches</span></code></dt><dd><p>Optional source indices from nearest crossing selection. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
 <section id="options">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aoptions"></span><span id="index-33"></span><span id="index-32"></span><h3><code class="docutils literal notranslate"><span class="pre">Options</span></code><a class="headerlink" href="#options" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aoptions"></span><span id="index-37"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">Options</span></code><a class="headerlink" href="#options" title="Link to this heading"></a></h3>
 <p>Validate a complete proposed edit before committing any fields.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ Options</strong> <em>item options</em></pre>
 <p class="rubric">Parameters</p>
@@ -479,7 +516,7 @@
 </dl>
 </section>
 <section id="pair">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apair"></span><span id="index-35"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">pair</span></code><a class="headerlink" href="#pair" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apair"></span><span id="index-39"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">pair</span></code><a class="headerlink" href="#pair" title="Link to this heading"></a></h3>
 <p>Manage ordered pairs without changing either endpoint.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ pair</strong> <em>operation ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -490,8 +527,18 @@
 </dd>
 </dl>
 </section>
+<section id="partners">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apartners"></span><span id="index-41"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">partners</span></code><a class="headerlink" href="#partners" title="Link to this heading"></a></h3>
+<p>List the other cursors eligible for a directed pair in creation order.</p>
+<pre class="literal-block"><strong>CURSORMANAGEROBJ partners</strong> <em>id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Source cursor.</p>
+</dd>
+</dl>
+</section>
 <section id="pick">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apick"></span><span id="index-37"></span><span id="index-36"></span><h3><code class="docutils literal notranslate"><span class="pre">pick</span></code><a class="headerlink" href="#pick" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apick"></span><span id="index-43"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">pick</span></code><a class="headerlink" href="#pick" title="Link to this heading"></a></h3>
 <p>Resolve a graph pixel to a reproducible source position.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ pick</strong> <em>wave x y mode ?halo?</em></pre>
 <p class="rubric">Parameters</p>
@@ -509,21 +556,21 @@
 </dl>
 </section>
 <section id="preview">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apreview"></span><span id="index-39"></span><span id="index-38"></span><h3><code class="docutils literal notranslate"><span class="pre">preview</span></code><a class="headerlink" href="#preview" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3apreview"></span><span id="index-45"></span><span id="index-44"></span><h3><code class="docutils literal notranslate"><span class="pre">preview</span></code><a class="headerlink" href="#preview" title="Link to this heading"></a></h3>
 <p>Sample a proposed drag without changing stored coordinates or branch hints.</p>
-<pre class="literal-block"><strong>CURSORMANAGEROBJ preview</strong> <em>id x ?branches?</em></pre>
+<pre class="literal-block"><strong>CURSORMANAGEROBJ preview</strong> <em>id position ?branches?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor being dragged.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Proposed X coordinate or trajectory location dictionary.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">position</span></code></dt><dd><p>Proposed axis coordinate or trajectory location dictionary.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">branches</span></code></dt><dd><p>Optional waveform to sample index mapping for pointer selection. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
 <section id="reading">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3areading"></span><span id="index-41"></span><span id="index-40"></span><h3><code class="docutils literal notranslate"><span class="pre">Reading</span></code><a class="headerlink" href="#reading" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3areading"></span><span id="index-47"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">Reading</span></code><a class="headerlink" href="#reading" title="Link to this heading"></a></h3>
 <p>Sample a single waveform at the requested position.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ Reading</strong> <em>item wave remember</em></pre>
 <p class="rubric">Parameters</p>
@@ -537,7 +584,7 @@
 </dl>
 </section>
 <section id="remove">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aremove"></span><span id="index-42"></span><h3><code class="docutils literal notranslate"><span class="pre">remove</span></code><a class="headerlink" href="#remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aremove"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">remove</span></code><a class="headerlink" href="#remove" title="Link to this heading"></a></h3>
 <p>Delete only pairs touching the removed cursor.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ remove</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -547,7 +594,7 @@
 </dl>
 </section>
 <section id="removing">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aremoving"></span><span id="index-44"></span><span id="index-43"></span><h3><code class="docutils literal notranslate"><span class="pre">removing</span></code><a class="headerlink" href="#removing" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aremoving"></span><span id="index-50"></span><span id="index-49"></span><h3><code class="docutils literal notranslate"><span class="pre">removing</span></code><a class="headerlink" href="#removing" title="Link to this heading"></a></h3>
 <p>Detach before an element name can be reused.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ removing</strong> <em>waves</em></pre>
 <p class="rubric">Parameters</p>
@@ -556,8 +603,18 @@
 </dd>
 </dl>
 </section>
+<section id="removingtrack">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aremovingtrack"></span><span id="index-52"></span><span id="index-51"></span><h3><code class="docutils literal notranslate"><span class="pre">removingTrack</span></code><a class="headerlink" href="#removingtrack" title="Link to this heading"></a></h3>
+<p>Retire guides before their track-local Y axes disappear.</p>
+<pre class="literal-block"><strong>CURSORMANAGEROBJ removingTrack</strong> <em>track</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">track</span></code></dt><dd><p>Track being deleted.</p>
+</dd>
+</dl>
+</section>
 <section id="reset">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3areset"></span><span id="index-45"></span><h3><code class="docutils literal notranslate"><span class="pre">reset</span></code><a class="headerlink" href="#reset" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3areset"></span><span id="index-53"></span><h3><code class="docutils literal notranslate"><span class="pre">reset</span></code><a class="headerlink" href="#reset" title="Link to this heading"></a></h3>
 <p>Remove visual overrides while preserving measurement state and attachments.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ reset</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -567,7 +624,7 @@
 </dl>
 </section>
 <section id="scripts">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3ascripts"></span><span id="index-47"></span><span id="index-46"></span><h3><code class="docutils literal notranslate"><span class="pre">scripts</span></code><a class="headerlink" href="#scripts" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3ascripts"></span><span id="index-55"></span><span id="index-54"></span><h3><code class="docutils literal notranslate"><span class="pre">scripts</span></code><a class="headerlink" href="#scripts" title="Link to this heading"></a></h3>
 <p>Resolve the optional script registry without allocating it during ordinary redraws.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ scripts</strong> <em>?runner?</em></pre>
 <p class="rubric">Parameters</p>
@@ -577,7 +634,7 @@
 </dl>
 </section>
 <section id="snapshot">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3asnapshot"></span><span id="index-49"></span><span id="index-48"></span><h3><code class="docutils literal notranslate"><span class="pre">snapshot</span></code><a class="headerlink" href="#snapshot" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3asnapshot"></span><span id="index-57"></span><span id="index-56"></span><h3><code class="docutils literal notranslate"><span class="pre">snapshot</span></code><a class="headerlink" href="#snapshot" title="Link to this heading"></a></h3>
 <p>Sample each cursor once and compute every directed pair from the same readings.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ snapshot</strong> <em>?preview?</em></pre>
 <p class="rubric">Parameters</p>
@@ -587,8 +644,8 @@
 </dl>
 </section>
 <section id="step">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3astep"></span><span id="index-51"></span><span id="index-50"></span><h3><code class="docutils literal notranslate"><span class="pre">step</span></code><a class="headerlink" href="#step" title="Link to this heading"></a></h3>
-<p>Move by recorded samples, preserving duplicate X positions and branch identity.</p>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3astep"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">step</span></code><a class="headerlink" href="#step" title="Link to this heading"></a></h3>
+<p>Move by recorded samples, preserving duplicate positions and branch identity.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ step</strong> <em>id count</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -599,19 +656,21 @@
 </dl>
 </section>
 <section id="styleoverrides">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3astyleoverrides"></span><span id="index-53"></span><span id="index-52"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleOverrides</span></code><a class="headerlink" href="#styleoverrides" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3astyleoverrides"></span><span id="index-61"></span><span id="index-60"></span><h3><code class="docutils literal notranslate"><span class="pre">StyleOverrides</span></code><a class="headerlink" href="#styleoverrides" title="Link to this heading"></a></h3>
 <p>Extract and validate visual changes before committing any cursor edits.</p>
-<pre class="literal-block"><strong>CURSORMANAGEROBJ StyleOverrides</strong> <em>overrides optionsVar</em></pre>
+<pre class="literal-block"><strong>CURSORMANAGEROBJ StyleOverrides</strong> <em>overrides optionsVar coordinate</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">overrides</span></code></dt><dd><p>Current explicit settings.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">optionsVar</span></code></dt><dd><p>Caller variable containing all changes.</p>
 </dd>
+<dt><code class="docutils literal notranslate"><span class="pre">coordinate</span></code></dt><dd><p>Independent coordinate for Cartesian label placement.</p>
+</dd>
 </dl>
 </section>
 <section id="summon">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3asummon"></span><span id="index-55"></span><span id="index-54"></span><h3><code class="docutils literal notranslate"><span class="pre">summon</span></code><a class="headerlink" href="#summon" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3asummon"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">summon</span></code><a class="headerlink" href="#summon" title="Link to this heading"></a></h3>
 <p>Bring a single cursor to the centre or distribute all movable guides across the view.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ summon</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -621,19 +680,29 @@
 </dl>
 </section>
 <section id="summonat">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3asummonat"></span><span id="index-57"></span><span id="index-56"></span><h3><code class="docutils literal notranslate"><span class="pre">SummonAt</span></code><a class="headerlink" href="#summonat" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3asummonat"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">SummonAt</span></code><a class="headerlink" href="#summonat" title="Link to this heading"></a></h3>
 <p>Resolve a visible target using the cursor’s own axis or attached trajectory.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ SummonAt</strong> <em>id fraction</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">fraction</span></code></dt><dd><p>Horizontal fraction of the visible range.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">fraction</span></code></dt><dd><p>Fraction of the visible axis range.</p>
+</dd>
+</dl>
+</section>
+<section id="swapcoordinates">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3aswapcoordinates"></span><span id="index-67"></span><span id="index-66"></span><h3><code class="docutils literal notranslate"><span class="pre">SwapCoordinates</span></code><a class="headerlink" href="#swapcoordinates" title="Link to this heading"></a></h3>
+<p>Restore physical coordinates after sampling against the Y vector.</p>
+<pre class="literal-block"><strong>CURSORMANAGEROBJ SwapCoordinates</strong> <em>reading</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">reading</span></code></dt><dd><p>Summary or individual crossing.</p>
 </dd>
 </dl>
 </section>
 <section id="trajectory">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3atrajectory"></span><span id="index-59"></span><span id="index-58"></span><h3><code class="docutils literal notranslate"><span class="pre">Trajectory</span></code><a class="headerlink" href="#trajectory" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3atrajectory"></span><span id="index-69"></span><span id="index-68"></span><h3><code class="docutils literal notranslate"><span class="pre">Trajectory</span></code><a class="headerlink" href="#trajectory" title="Link to this heading"></a></h3>
 <p>Sample the anchor and optionally every other element at the same sweep value.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ Trajectory</strong> <em>item</em></pre>
 <p class="rubric">Parameters</p>
@@ -643,7 +712,7 @@
 </dl>
 </section>
 <section id="trajectoryoptions">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3atrajectoryoptions"></span><span id="index-61"></span><span id="index-60"></span><h3><code class="docutils literal notranslate"><span class="pre">TrajectoryOptions</span></code><a class="headerlink" href="#trajectoryoptions" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3atrajectoryoptions"></span><span id="index-71"></span><span id="index-70"></span><h3><code class="docutils literal notranslate"><span class="pre">TrajectoryOptions</span></code><a class="headerlink" href="#trajectoryoptions" title="Link to this heading"></a></h3>
 <p>Validate a source location before committing any part of a chart edit.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ TrajectoryOptions</strong> <em>item options</em></pre>
 <p class="rubric">Parameters</p>
@@ -655,8 +724,8 @@
 </dl>
 </section>
 <section id="uses">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3auses"></span><span id="index-63"></span><span id="index-62"></span><h3><code class="docutils literal notranslate"><span class="pre">uses</span></code><a class="headerlink" href="#uses" title="Link to this heading"></a></h3>
-<p>Protect free and all-waveform X axes from automatic deletion.</p>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3auses"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">uses</span></code><a class="headerlink" href="#uses" title="Link to this heading"></a></h3>
+<p>Protect free and all-waveform axes from automatic deletion.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ uses</strong> <em>axis</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
@@ -665,7 +734,7 @@
 </dl>
 </section>
 <section id="values">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3avalues"></span><span id="index-65"></span><span id="index-64"></span><h3><code class="docutils literal notranslate"><span class="pre">values</span></code><a class="headerlink" href="#values" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursormanager3a3avalues"></span><span id="index-75"></span><span id="index-74"></span><h3><code class="docutils literal notranslate"><span class="pre">values</span></code><a class="headerlink" href="#values" title="Link to this heading"></a></h3>
 <p>Read one cursor or an ordered dictionary of all cursor measurements.</p>
 <pre class="literal-block"><strong>CURSORMANAGEROBJ values</strong> <em>?id? ?format?</em></pre>
 <p class="rubric">Parameters</p>
@@ -678,7 +747,7 @@
 </section>
 </section>
 <section id="cursorsampler">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler"></span><span id="index-67"></span><span id="index-66"></span><h2><code class="docutils literal notranslate"><span class="pre">CursorSampler</span></code><a class="headerlink" href="#cursorsampler" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler"></span><span id="index-77"></span><span id="index-76"></span><h2><code class="docutils literal notranslate"><span class="pre">CursorSampler</span></code><a class="headerlink" href="#cursorsampler" title="Link to this heading"></a></h2>
 <p>Indexes monotone runs of the original Cartesian X vectors. A turning</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>point belongs to both adjacent runs. No samples are taken from rendered pixels.
 </pre></div>
@@ -697,13 +766,13 @@
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3aconstructor">
-<span id="index-68"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-78"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Keep only run boundaries, never copies of whole vectors.</p>
 <pre class="literal-block"><strong>CursorSampler create OBJNAME</strong>
 <strong>CursorSampler new</strong></pre>
 </section>
 <section id="at">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3aat"></span><span id="index-70"></span><span id="index-69"></span><h3><code class="docutils literal notranslate"><span class="pre">At</span></code><a class="headerlink" href="#at" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3aat"></span><span id="index-80"></span><span id="index-79"></span><h3><code class="docutils literal notranslate"><span class="pre">At</span></code><a class="headerlink" href="#at" title="Link to this heading"></a></h3>
 <p>Evaluate an exact sample or the interval ending at the lower bound.</p>
 <pre class="literal-block"><strong>CURSORSAMPLEROBJ At</strong> <em>xv yv xo yo position mode lo</em></pre>
 <p class="rubric">Parameters</p>
@@ -725,12 +794,12 @@
 </dl>
 </section>
 <section id="clear">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3aclear"></span><span id="index-71"></span><h3><code class="docutils literal notranslate"><span class="pre">clear</span></code><a class="headerlink" href="#clear" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3aclear"></span><span id="index-81"></span><h3><code class="docutils literal notranslate"><span class="pre">clear</span></code><a class="headerlink" href="#clear" title="Link to this heading"></a></h3>
 <p>Forget source indices after replacement or removal of vectors.</p>
 <pre class="literal-block"><strong>CURSORSAMPLEROBJ clear</strong></pre>
 </section>
 <section id="index">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3aindex"></span><span id="index-73"></span><span id="index-72"></span><h3><code class="docutils literal notranslate"><span class="pre">Index</span></code><a class="headerlink" href="#index" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3aindex"></span><span id="index-83"></span><span id="index-82"></span><h3><code class="docutils literal notranslate"><span class="pre">Index</span></code><a class="headerlink" href="#index" title="Link to this heading"></a></h3>
 <p>Split a sweep at direction changes and nonfinite coordinates.</p>
 <pre class="literal-block"><strong>CURSORSAMPLEROBJ Index</strong> <em>vector length</em></pre>
 <p class="rubric">Parameters</p>
@@ -742,7 +811,7 @@
 </dl>
 </section>
 <section id="sample">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3asample"></span><span id="index-75"></span><span id="index-74"></span><h3><code class="docutils literal notranslate"><span class="pre">sample</span></code><a class="headerlink" href="#sample" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorsampler3a3asample"></span><span id="index-85"></span><span id="index-84"></span><h3><code class="docutils literal notranslate"><span class="pre">sample</span></code><a class="headerlink" href="#sample" title="Link to this heading"></a></h3>
 <p>Search the nearest eligible sweep in acquisition order, without extrapolation.</p>
 <pre class="literal-block"><strong>CURSORSAMPLEROBJ sample</strong> <em>xv yv position mode ?hint? ?policy?</em></pre>
 <p class="rubric">Parameters</p>
@@ -765,7 +834,7 @@
 </section>
 </section>
 <section id="cursorscripts">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts"></span><span id="index-77"></span><span id="index-76"></span><h2><code class="docutils literal notranslate"><span class="pre">CursorScripts</span></code><a class="headerlink" href="#cursorscripts" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts"></span><span id="index-87"></span><span id="index-86"></span><h2><code class="docutils literal notranslate"><span class="pre">CursorScripts</span></code><a class="headerlink" href="#cursorscripts" title="Link to this heading"></a></h2>
 <p>One CursorManager owns these measurement rows and movement callbacks.
 The host executes trusted Tcl bodies or list-valued command prefixes. Only committed
 moves dispatch callbacks. Calculation previews never replace the committed cache.</p>
@@ -797,7 +866,7 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aconstructor">
-<span id="index-78"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-88"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Initialise the plot-local registry.</p>
 <pre class="literal-block"><strong>CursorScripts create OBJNAME</strong> <em>window manager runner</em>
 <strong>CursorScripts new</strong> <em>window manager runner</em></pre>
@@ -812,7 +881,7 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dl>
 </section>
 <section id="get">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aget"></span><span id="index-79"></span><h3><code class="docutils literal notranslate"><span class="pre">get</span></code><a class="headerlink" href="#get" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aget"></span><span id="index-89"></span><h3><code class="docutils literal notranslate"><span class="pre">get</span></code><a class="headerlink" href="#get" title="Link to this heading"></a></h3>
 <p>Read a definition and the latest failure for each affected column.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ get</strong> <em>kind key</em></pre>
 <p class="rubric">Parameters</p>
@@ -824,7 +893,7 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aids">
-<span id="index-80"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">ids</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aids" title="Link to this heading"></a></h3>
+<span id="index-90"></span><span id="id3"></span><h3><code class="docutils literal notranslate"><span class="pre">ids</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aids" title="Link to this heading"></a></h3>
 <p>Return IDs in registration order.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ ids</strong> <em>kind</em></pre>
 <p class="rubric">Parameters</p>
@@ -834,7 +903,7 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dl>
 </section>
 <section id="invoke">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3ainvoke"></span><span id="index-82"></span><span id="index-81"></span><h3><code class="docutils literal notranslate"><span class="pre">Invoke</span></code><a class="headerlink" href="#invoke" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3ainvoke"></span><span id="index-92"></span><span id="index-91"></span><h3><code class="docutils literal notranslate"><span class="pre">Invoke</span></code><a class="headerlink" href="#invoke" title="Link to this heading"></a></h3>
 <p>Isolate one failure and report it once until the script succeeds again.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ Invoke</strong> <em>spec id item snapshot previous preview</em></pre>
 <p class="rubric">Parameters</p>
@@ -854,7 +923,7 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dl>
 </section>
 <section id="moved">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3amoved"></span><span id="index-84"></span><span id="index-83"></span><h3><code class="docutils literal notranslate"><span class="pre">moved</span></code><a class="headerlink" href="#moved" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3amoved"></span><span id="index-94"></span><span id="index-93"></span><h3><code class="docutils literal notranslate"><span class="pre">moved</span></code><a class="headerlink" href="#moved" title="Link to this heading"></a></h3>
 <p>Notify matching callbacks synchronously, even if the table is hidden.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ moved</strong> <em>id previous</em></pre>
 <p class="rubric">Parameters</p>
@@ -866,12 +935,12 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dl>
 </section>
 <section id="prune">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aprune"></span><span id="index-86"></span><span id="index-85"></span><h3><code class="docutils literal notranslate"><span class="pre">prune</span></code><a class="headerlink" href="#prune" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aprune"></span><span id="index-96"></span><span id="index-95"></span><h3><code class="docutils literal notranslate"><span class="pre">prune</span></code><a class="headerlink" href="#prune" title="Link to this heading"></a></h3>
 <p>Drop single-column definitions whose target has just been removed.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ prune</strong></pre>
 </section>
 <section id="put">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aput"></span><span id="index-88"></span><span id="index-87"></span><h3><code class="docutils literal notranslate"><span class="pre">put</span></code><a class="headerlink" href="#put" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aput"></span><span id="index-98"></span><span id="index-97"></span><h3><code class="docutils literal notranslate"><span class="pre">put</span></code><a class="headerlink" href="#put" title="Link to this heading"></a></h3>
 <p>Validate a proposed definition before allocating its ID or changing a live script.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ put</strong> <em>kind key options</em></pre>
 <p class="rubric">Parameters</p>
@@ -885,12 +954,12 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dl>
 </section>
 <section id="refresh">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3arefresh"></span><span id="index-90"></span><span id="index-89"></span><h3><code class="docutils literal notranslate"><span class="pre">refresh</span></code><a class="headerlink" href="#refresh" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3arefresh"></span><span id="index-100"></span><span id="index-99"></span><h3><code class="docutils literal notranslate"><span class="pre">refresh</span></code><a class="headerlink" href="#refresh" title="Link to this heading"></a></h3>
 <p>Recompute after changing a variable or procedure used by a script.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ refresh</strong></pre>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aremove">
-<span id="index-91"></span><span id="id4"></span><h3><code class="docutils literal notranslate"><span class="pre">remove</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aremove" title="Link to this heading"></a></h3>
+<span id="index-101"></span><span id="id4"></span><h3><code class="docutils literal notranslate"><span class="pre">remove</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3aremove" title="Link to this heading"></a></h3>
 <p>Delete one definition without changing any measurements.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ remove</strong> <em>kind key</em></pre>
 <p class="rubric">Parameters</p>
@@ -902,7 +971,7 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dl>
 </section>
 <section id="rows">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3arows"></span><span id="index-92"></span><h3><code class="docutils literal notranslate"><span class="pre">rows</span></code><a class="headerlink" href="#rows" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3arows"></span><span id="index-102"></span><h3><code class="docutils literal notranslate"><span class="pre">rows</span></code><a class="headerlink" href="#rows" title="Link to this heading"></a></h3>
 <p>Build scripted cells from the same snapshot as the built-in measurements.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ rows</strong> <em>snapshot preview</em></pre>
 <p class="rubric">Parameters</p>
@@ -914,7 +983,7 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dl>
 </section>
 <section id="targets">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3atargets"></span><span id="index-94"></span><span id="index-93"></span><h3><code class="docutils literal notranslate"><span class="pre">targets</span></code><a class="headerlink" href="#targets" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3atargets"></span><span id="index-104"></span><span id="index-103"></span><h3><code class="docutils literal notranslate"><span class="pre">targets</span></code><a class="headerlink" href="#targets" title="Link to this heading"></a></h3>
 <p>List valid column selectors for a script.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ targets</strong> <em>kind</em></pre>
 <p class="rubric">Parameters</p>
@@ -924,7 +993,7 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </dl>
 </section>
 <section id="watches">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3awatches"></span><span id="index-96"></span><span id="index-95"></span><h3><code class="docutils literal notranslate"><span class="pre">watches</span></code><a class="headerlink" href="#watches" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursorscripts3a3awatches"></span><span id="index-106"></span><span id="index-105"></span><h3><code class="docutils literal notranslate"><span class="pre">watches</span></code><a class="headerlink" href="#watches" title="Link to this heading"></a></h3>
 <p>Avoid sampling a plot on movement when no enabled definition needs the snapshot.</p>
 <pre class="literal-block"><strong>CURSORSCRIPTSOBJ watches</strong> <em>id</em></pre>
 <p class="rubric">Parameters</p>
@@ -935,7 +1004,7 @@ moves dispatch callbacks. Calculation previews never replace the committed cache
 </section>
 </section>
 <section id="cursortable">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable"></span><span id="index-98"></span><span id="index-97"></span><h2><code class="docutils literal notranslate"><span class="pre">CursorTable</span></code><a class="headerlink" href="#cursortable" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable"></span><span id="index-108"></span><span id="index-107"></span><h2><code class="docutils literal notranslate"><span class="pre">CursorTable</span></code><a class="headerlink" href="#cursortable" title="Link to this heading"></a></h2>
 <p>A read-only measurement sheet with independent splitlayout pages. Each PlotWindow owns its
 measurements. The provider returns a dictionary of windows and titles. The optional action prefix receives
 public cursor subcommands. Call reconcile after plot changes and changed on measurement notifications.</p>
@@ -983,7 +1052,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aconstructor">
-<span id="index-99"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-109"></span><span id="id5"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Create a tab strip without independent add, close or rename controls.</p>
 <pre class="literal-block"><strong>CursorTable create OBJNAME</strong> <em>path provider ?host?</em>
 <strong>CursorTable new</strong> <em>path provider ?host?</em></pre>
@@ -998,12 +1067,12 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3adestructor">
-<span id="index-100"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-110"></span><span id="id6"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3adestructor" title="Link to this heading"></a></h3>
 <p>Cancel pending draws before destroying any child frames.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ destroy</strong></pre>
 </section>
 <section id="changed">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3achanged"></span><span id="index-102"></span><span id="index-101"></span><h3><code class="docutils literal notranslate"><span class="pre">changed</span></code><a class="headerlink" href="#changed" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3achanged"></span><span id="index-112"></span><span id="index-111"></span><h3><code class="docutils literal notranslate"><span class="pre">changed</span></code><a class="headerlink" href="#changed" title="Link to this heading"></a></h3>
 <p>Retain only the latest drag preview. A committed change clears it.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ changed</strong> <em>change</em></pre>
 <p class="rubric">Parameters</p>
@@ -1013,7 +1082,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="clipboard">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aclipboard"></span><span id="index-104"></span><span id="index-103"></span><h3><code class="docutils literal notranslate"><span class="pre">Clipboard</span></code><a class="headerlink" href="#clipboard" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aclipboard"></span><span id="index-114"></span><span id="index-113"></span><h3><code class="docutils literal notranslate"><span class="pre">Clipboard</span></code><a class="headerlink" href="#clipboard" title="Link to this heading"></a></h3>
 <p>Copy tab-separated full precision readings with a single line per row.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Clipboard</strong> <em>data</em></pre>
 <p class="rubric">Parameters</p>
@@ -1023,7 +1092,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="copy">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3acopy"></span><span id="index-106"></span><span id="index-105"></span><h3><code class="docutils literal notranslate"><span class="pre">Copy</span></code><a class="headerlink" href="#copy" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3acopy"></span><span id="index-116"></span><span id="index-115"></span><h3><code class="docutils literal notranslate"><span class="pre">Copy</span></code><a class="headerlink" href="#copy" title="Link to this heading"></a></h3>
 <p>Dispatch the copy gesture through the host or handle it locally.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Copy</strong> <em>page</em></pre>
 <p class="rubric">Parameters</p>
@@ -1033,7 +1102,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="createsheet">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3acreatesheet"></span><span id="index-108"></span><span id="index-107"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateSheet</span></code><a class="headerlink" href="#createsheet" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3acreatesheet"></span><span id="index-118"></span><span id="index-117"></span><h3><code class="docutils literal notranslate"><span class="pre">CreateSheet</span></code><a class="headerlink" href="#createsheet" title="Link to this heading"></a></h3>
 <p>Give each plot independent column widths, scroll positions and row selection.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ CreateSheet</strong> <em>page</em></pre>
 <p class="rubric">Parameters</p>
@@ -1043,7 +1112,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="displayoptions">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3adisplayoptions"></span><span id="index-110"></span><span id="index-109"></span><h3><code class="docutils literal notranslate"><span class="pre">displayOptions</span></code><a class="headerlink" href="#displayoptions" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3adisplayoptions"></span><span id="index-120"></span><span id="index-119"></span><h3><code class="docutils literal notranslate"><span class="pre">displayOptions</span></code><a class="headerlink" href="#displayoptions" title="Link to this heading"></a></h3>
 <p>Apply table-only preferences to the current and future sheets.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ displayOptions</strong> <em>digits follow ?pattern?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1057,7 +1126,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="number">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3anumber"></span><span id="index-112"></span><span id="index-111"></span><h3><code class="docutils literal notranslate"><span class="pre">Number</span></code><a class="headerlink" href="#number" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3anumber"></span><span id="index-122"></span><span id="index-121"></span><h3><code class="docutils literal notranslate"><span class="pre">Number</span></code><a class="headerlink" href="#number" title="Link to this heading"></a></h3>
 <p>Format one numeric component. Split its decimal exponent before scaling to handle subnormals.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Number</strong> <em>value</em></pre>
 <p class="rubric">Parameters</p>
@@ -1067,7 +1136,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="page">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apage"></span><span id="index-113"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apage"></span><span id="index-123"></span><h3><code class="docutils literal notranslate"><span class="pre">Page</span></code><a class="headerlink" href="#page" title="Link to this heading"></a></h3>
 <p>Resolve literal titles, including glob and Tcl metacharacters.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Page</strong> <em>title</em></pre>
 <p class="rubric">Parameters</p>
@@ -1077,12 +1146,12 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="paint">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apaint"></span><span id="index-115"></span><span id="index-114"></span><h3><code class="docutils literal notranslate"><span class="pre">Paint</span></code><a class="headerlink" href="#paint" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apaint"></span><span id="index-125"></span><span id="index-124"></span><h3><code class="docutils literal notranslate"><span class="pre">Paint</span></code><a class="headerlink" href="#paint" title="Link to this heading"></a></h3>
 <p>Refresh the selected view in place without replacing the tree on every motion.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Paint</strong></pre>
 </section>
 <section id="perform">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aperform"></span><span id="index-116"></span><h3><code class="docutils literal notranslate"><span class="pre">perform</span></code><a class="headerlink" href="#perform" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aperform"></span><span id="index-126"></span><h3><code class="docutils literal notranslate"><span class="pre">perform</span></code><a class="headerlink" href="#perform" title="Link to this heading"></a></h3>
 <p>Query or control pages using the same operations as the cursor table command.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ perform</strong> <em>operation ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1094,7 +1163,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="popup">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apopup"></span><span id="index-117"></span><h3><code class="docutils literal notranslate"><span class="pre">Popup</span></code><a class="headerlink" href="#popup" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3apopup"></span><span id="index-127"></span><h3><code class="docutils literal notranslate"><span class="pre">Popup</span></code><a class="headerlink" href="#popup" title="Link to this heading"></a></h3>
 <p>Resolve the clicked column by ID and route edits to the cursor commands.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Popup</strong> <em>page x X Y</em></pre>
 <p class="rubric">Parameters</p>
@@ -1110,17 +1179,17 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="queue">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aqueue"></span><span id="index-118"></span><h3><code class="docutils literal notranslate"><span class="pre">Queue</span></code><a class="headerlink" href="#queue" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3aqueue"></span><span id="index-128"></span><h3><code class="docutils literal notranslate"><span class="pre">Queue</span></code><a class="headerlink" href="#queue" title="Link to this heading"></a></h3>
 <p>Coalesce mouse motion and batch operations while the sheet is visible.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Queue</strong></pre>
 </section>
 <section id="reconcile">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3areconcile"></span><span id="index-120"></span><span id="index-119"></span><h3><code class="docutils literal notranslate"><span class="pre">reconcile</span></code><a class="headerlink" href="#reconcile" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3areconcile"></span><span id="index-130"></span><span id="index-129"></span><h3><code class="docutils literal notranslate"><span class="pre">reconcile</span></code><a class="headerlink" href="#reconcile" title="Link to this heading"></a></h3>
 <p>Defer layout discovery until splitlayout has completed its edit.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ reconcile</strong></pre>
 </section>
 <section id="render">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3arender"></span><span id="index-122"></span><span id="index-121"></span><h3><code class="docutils literal notranslate"><span class="pre">Render</span></code><a class="headerlink" href="#render" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3arender"></span><span id="index-132"></span><span id="index-131"></span><h3><code class="docutils literal notranslate"><span class="pre">Render</span></code><a class="headerlink" href="#render" title="Link to this heading"></a></h3>
 <p>Populate an individual sheet before display or a scripted viewport operation.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Render</strong> <em>page</em></pre>
 <p class="rubric">Parameters</p>
@@ -1130,7 +1199,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="scriptmenus">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ascriptmenus"></span><span id="index-124"></span><span id="index-123"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptMenus</span></code><a class="headerlink" href="#scriptmenus" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3ascriptmenus"></span><span id="index-134"></span><span id="index-133"></span><h3><code class="docutils literal notranslate"><span class="pre">ScriptMenus</span></code><a class="headerlink" href="#scriptmenus" title="Link to this heading"></a></h3>
 <p>Build script actions even on an empty sheet, before any cursor is created.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ ScriptMenus</strong> <em>menu title manager</em></pre>
 <p class="rubric">Parameters</p>
@@ -1144,7 +1213,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="sheet">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asheet"></span><span id="index-126"></span><span id="index-125"></span><h3><code class="docutils literal notranslate"><span class="pre">Sheet</span></code><a class="headerlink" href="#sheet" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asheet"></span><span id="index-136"></span><span id="index-135"></span><h3><code class="docutils literal notranslate"><span class="pre">Sheet</span></code><a class="headerlink" href="#sheet" title="Link to this heading"></a></h3>
 <p>Build the full-precision matrix shared by display, clipboard and commands.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Sheet</strong> <em>page ?live? ?format?</em></pre>
 <p class="rubric">Parameters</p>
@@ -1158,7 +1227,7 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="subwidget">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asubwidget"></span><span id="index-127"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3asubwidget"></span><span id="index-137"></span><h3><code class="docutils literal notranslate"><span class="pre">subwidget</span></code><a class="headerlink" href="#subwidget" title="Link to this heading"></a></h3>
 <p>Resolve a child for integration and tests.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ subwidget</strong> <em>name</em></pre>
 <p class="rubric">Parameters</p>
@@ -1168,12 +1237,12 @@ public cursor subcommands. Call reconcile after plot changes and changed on meas
 </dl>
 </section>
 <section id="sync">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3async"></span><span id="index-128"></span><h3><code class="docutils literal notranslate"><span class="pre">Sync</span></code><a class="headerlink" href="#sync" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3async"></span><span id="index-138"></span><h3><code class="docutils literal notranslate"><span class="pre">Sync</span></code><a class="headerlink" href="#sync" title="Link to this heading"></a></h3>
 <p>Keep stable pages across plot renames, floating and tab reordering.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Sync</strong></pre>
 </section>
 <section id="window">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3awindow"></span><span id="index-130"></span><span id="index-129"></span><h3><code class="docutils literal notranslate"><span class="pre">Window</span></code><a class="headerlink" href="#window" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3acursortable3a3awindow"></span><span id="index-140"></span><span id="index-139"></span><h3><code class="docutils literal notranslate"><span class="pre">Window</span></code><a class="headerlink" href="#window" title="Link to this heading"></a></h3>
 <p>Find the plot owning a sheet.</p>
 <pre class="literal-block"><strong>CURSORTABLEOBJ Window</strong> <em>page</em></pre>
 <p class="rubric">Parameters</p>

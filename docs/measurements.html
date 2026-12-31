@@ -60,6 +60,7 @@
 <li class="toctree-l1"><a class="reference internal" href="navigation.html">Navigation and crosshairs</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Measurement cursors</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#r-guide-measurements-measurement-cursors">Measurement cursors</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#horizontal-cursors">Horizontal cursors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-preferences">Cursor preferences</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#individual-cursor-properties">Individual cursor properties</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cartesian-cursor-overlays-and-gestures">Cartesian cursor overlays and gestures</a></li>
@@ -159,7 +160,7 @@
 <span id="r-guide-measurements"></span><span id="r-3a3aguide3a3ameasurements"></span><h1>Measurement cursors<a class="headerlink" href="#measurement-cursors" title="Link to this heading"></a></h1>
 <section id="r-guide-measurements-measurement-cursors">
 <span id="r-3a3aguide3a3ameasurementsqzmeasurement20cursors"></span><span id="id1"></span><h2>Measurement cursors<a class="headerlink" href="#r-guide-measurements-measurement-cursors" title="Link to this heading"></a></h2>
-<p>A cursor stores a Cartesian X coordinate or a position on a polar or Smith trajectory. Its ID survives renaming the
+<p>A cursor stores a Cartesian X or Y coordinate or a position on a polar or Smith trajectory. Its ID survives renaming the
 cursor, renaming the plot, docking and changing tabs. Each plot has its own ID sequence, with no fixed cursor
 limit. Destroying the plot releases its cursors. New cursors are visible by default. The mouse crosshairs and <code class="docutils literal notranslate"><span class="pre">view</span>
 <span class="pre">crosshairs</span></code> remain independent.</p>
@@ -176,6 +177,48 @@ sweep. In an evaluator script use <code class="docutils literal notranslate"><sp
 <span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span>y
 </pre></div>
 </div>
+<section id="horizontal-cursors">
+<span id="r-guide-measurements-horizontal-cursors"></span><span id="r-3a3aguide3a3ameasurementsqzhorizontal20cursors"></span><h3>Horizontal cursors<a class="headerlink" href="#horizontal-cursors" title="Link to this heading"></a></h3>
+<p>Use a horizontal cursor to find <strong>when</strong> a waveform reaches a given level. On a Cartesian plot, right-click and open
+<strong>Cursors → Horizontal cursor</strong>. Choose the waveform under the pointer, a free guide or all waveforms sharing the
+selected Y axis. Ctrl+Shift+Alt+click adds a horizontal cursor directly. Ctrl+Shift+click adds a vertical cursor.
+Drag the line or label up and down. With <strong>Crossing → nearest</strong>, move along the line to choose a branch by its
+horizontal distance from the pointer.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>level<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>y<span class="w"> </span><span class="mf">0.8</span><span class="w"> </span><span class="o">-</span>waveform<span class="w"> </span><span class="nv">$w</span><span class="w"> </span><span class="o">-</span>crossing<span class="w"> </span>all<span class="k">]</span>
+<span class="k">set</span><span class="w"> </span>times<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>value<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$level</span><span class="w"> </span>x<span class="k">]</span>
+<span class="k">foreach</span><span class="w"> </span>hit<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>crossings<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$level</span><span class="k">]</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="nb">puts</span><span class="w"> </span><span class="k">[</span><span class="nb">list</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$hit</span><span class="w"> </span>x<span class="k">]</span><span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$hit</span><span class="w"> </span>y<span class="k">]]</span>
+<span class="o">}</span>
+<span class="nv">cursor</span><span class="w"> </span>move<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$level</span><span class="w"> </span><span class="mf">1.2</span>
+</pre></div>
+</div>
+<p>Supply exactly one of <code class="docutils literal notranslate"><span class="pre">-x</span></code> (vertical) and <code class="docutils literal notranslate"><span class="pre">-y</span></code> (horizontal). The orientation is fixed at creation.
+Use <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">$level</span> <span class="pre">-orientation</span></code> to read it. Moving a Cartesian cursor takes one positional coordinate.
+The Inspector shows <strong>Requested Y</strong> for a horizontal cursor. Free and all-waveform guides can change Y axes
+through the Inspector, the cursor submenu or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">$level</span> <span class="pre">-axis</span> <span class="pre">$axis</span></code>.</p>
+<p>A horizontal guide belongs to one track. An attached guide follows the waveform’s Y mapping. For free guides the
+menu uses the track’s first left axis. <strong>Add on all waveforms</strong> uses the pointed waveform’s Y axis when available.
+A command without a waveform or axis uses the first track’s primary Y axis. Use a native axis ID to distinguish
+repeated names. Removing a waveform leaves a free guide at the measured level. Removing its track deletes the guide.</p>
+<p>All five crossing policies work in either direction. For a horizontal guide, exchange X and Y in the vertical
+examples below. With <code class="docutils literal notranslate"><span class="pre">-crossing</span> <span class="pre">all</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code> stays at the requested level and <code class="docutils literal notranslate"><span class="pre">x</span></code> is a list in acquisition order.
+Each hit retains its own physical X and Y, including snapped samples. With <code class="docutils literal notranslate"><span class="pre">-all</span></code>, read the lists under
+<code class="docutils literal notranslate"><span class="pre">readings</span></code> by waveform ID. The table shows these X lists in the X row.</p>
+<p>Horizontal and vertical cursors cannot form a pair. Both remain available together in every script’s <code class="docutils literal notranslate"><span class="pre">$cursors</span></code>
+dictionary. For example, this row counts crossings after a vertical reference, assuming the vertical reference is <code class="docutils literal notranslate"><span class="pre">cursor1</span></code>.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">cursor</span><span class="w"> </span>row<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">{</span><span class="nv">Later</span><span class="w"> </span>crossings<span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>start<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$cursors</span><span class="w"> </span>cursor1<span class="w"> </span>x<span class="k">]</span>
+<span class="w">    </span><span class="k">set</span><span class="w"> </span>count<span class="w"> </span><span class="mi">0</span>
+<span class="w">    </span><span class="k">foreach</span><span class="w"> </span>x<span class="w"> </span><span class="k">[</span><span class="nb">dict</span><span class="w"> </span>get<span class="w"> </span><span class="nv">$item</span><span class="w"> </span>x<span class="k">]</span><span class="w"> </span><span class="o">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="o">{</span><span class="nv">$x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nv">$start</span><span class="o">}</span><span class="w"> </span><span class="o">{</span>
+<span class="w">            </span><span class="nb">incr</span><span class="w"> </span>count
+<span class="w">        </span><span class="o">}</span>
+<span class="w">    </span><span class="o">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nv">$count</span>
+<span class="o">}</span><span class="w"> </span><span class="o">-</span>target<span class="w"> </span><span class="nv">$level</span>
+</pre></div>
+</div>
+</section>
 <section id="cursor-preferences">
 <span id="r-guide-measurements-cursor-preferences"></span><span id="r-3a3aguide3a3ameasurementsqzcursor20preferences"></span><h3>Cursor preferences<a class="headerlink" href="#cursor-preferences" title="Link to this heading"></a></h3>
 <p>Open <strong>Preferences → Cursors</strong> or use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>. These settings belong to the user profile. The plot still owns the
@@ -197,21 +240,29 @@ individual cursors, pairs and scripts.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">linear</span></code></p></td>
 <td><p>Interpolate or use <code class="docutils literal notranslate"><span class="pre">nearest</span></code> to snap new cursors to samples.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorAutoPair</span></code></p></td>
-<td><p>true</p></td>
-<td><p>Create a directed pair when the cursor count reaches two.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorCrossing</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">nearest</span></code></p></td>
+<td><p>Select a crossing for new Cartesian cursors.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowLabels</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorAutoPair</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Pair the first two cursors of each orientation.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowLabels</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Show cursor names at the selected guide ends.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Mark waveform readings with dots.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">top</span></code></p></td>
-<td><p>Cartesian labels at the <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code> of each track.</p></td>
+<td><p>Vertical guide labels at the <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code> of each track.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorHorizontalLabelPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">left</span></code></p></td>
+<td><p>Horizontal guide labels at the <code class="docutils literal notranslate"><span class="pre">left</span></code> or <code class="docutils literal notranslate"><span class="pre">right</span></code> edge.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartLabelPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">topright</span></code></p></td>
@@ -255,9 +306,9 @@ individual cursors, pairs and scripts.</p>
 </tr>
 </tbody>
 </table>
-<p>The first two settings apply when adding a cursor with the mouse or a command. They leave existing cursors and pairs
-unchanged. Use <code class="docutils literal notranslate"><span class="pre">-mode</span></code> and <code class="docutils literal notranslate"><span class="pre">-autopair</span></code> on <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code> to override them for one addition. Recordings include both
-effective options so replay uses the original sampling and pairing decisions. The other settings apply immediately
+<p>The first three settings apply when adding a cursor with the mouse or a command. They leave existing cursors and
+pairs unchanged. Use <code class="docutils literal notranslate"><span class="pre">-mode</span></code>, <code class="docutils literal notranslate"><span class="pre">-crossing</span></code> and <code class="docutils literal notranslate"><span class="pre">-autopair</span></code> on <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code> to override them for one addition.
+Recordings preserve the effective settings for replay. The other settings apply immediately
 across all plots, respecting local overrides. Table formatting leaves script results, command queries, sample indices
 and clipboard data unchanged.</p>
 <p>In <strong>Preferences → Cursors</strong>, select a number format or type a single Tcl floating-point conversion. The supported
@@ -323,7 +374,7 @@ lock and sampling mode.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-labelposition</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code> or <code class="docutils literal notranslate"><span class="pre">cursorChartLabelPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code>, <code class="docutils literal notranslate"><span class="pre">cursorHorizontalLabelPosition</span></code> or <code class="docutils literal notranslate"><span class="pre">cursorChartLabelPosition</span></code></p></td>
 <td><p>The positions for this plot type</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-colormode</span></code></p></td>
@@ -380,7 +431,7 @@ fields follow the receiving session’s preferences.</p>
 </section>
 <section id="cartesian-cursor-overlays-and-gestures">
 <span id="r-guide-measurements-cartesian-cursor-overlays-and-gestures"></span><span id="r-3a3aguide3a3ameasurementsqzcartesian20cursor20overlays20and20gestures"></span><h3>Cartesian cursor overlays and gestures<a class="headerlink" href="#cartesian-cursor-overlays-and-gestures" title="Link to this heading"></a></h3>
-<p>Visible cursors draw a guide and name on each Cartesian track. A coloured dot marks each valid reading on its own
+<p>Vertical cursors draw a guide and name on each Cartesian track. A coloured dot marks each valid reading on its own
 waveform. Hiding a waveform suppresses its dot while keeping its readings available to scripts. In all-waveforms mode
 the guide stays at the requested X, so snapped dots can lie on either side of it.</p>
 <table class="docutils align-default">
@@ -413,7 +464,7 @@ the guide stays at the requested X, so snapped dots can lie on either side of it
 <td><p>No command recorded</p></td>
 </tr>
 <tr class="row-even"><td><p>Right-click a different waveform, choose Cursors, the cursor name and Attach to</p></td>
-<td><p>Follow the new waveform and its X axis</p></td>
+<td><p>Follow the new waveform and its guide axis</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">$w</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Cursors, Add on all waveforms</p></td>
@@ -424,7 +475,7 @@ the guide stays at the requested X, so snapped dots can lie on either side of it
 <td><p>Change the attachment on the current axis</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">attach</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-all</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">detach</span> <span class="pre">$p</span> <span class="pre">$a</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Cursor submenu, X axis</p></td>
+<tr class="row-odd"><td><p>Cursor submenu, X or Y axis</p></td>
 <td><p>Change a free or all-waveforms cursor’s axis</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span> <span class="pre">$p</span> <span class="pre">$a</span> <span class="pre">-axis</span> <span class="pre">$axis</span></code></p></td>
 </tr>
@@ -459,14 +510,14 @@ cursor, its sweep branch and pair results unchanged.</p>
 <section id="visibility-and-summon">
 <span id="r-guide-measurements-visibility-and-summon"></span><span id="r-3a3aguide3a3ameasurementsqzvisibility20and20summon"></span><h3>Visibility and summon<a class="headerlink" href="#visibility-and-summon" title="Link to this heading"></a></h3>
 <p><strong>Cursors → Summon all cursors</strong> on the plot and <strong>Summon all cursors</strong> in the table’s context menu run
-<code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon$p</span> <span class="pre">-all</span></code>. The action distributes unlocked cursors in creation order across the visible width, including hidden
+<code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span> <span class="pre">$p</span> <span class="pre">-all</span></code>. The action distributes unlocked cursors by orientation across the visible range, including hidden
 cursors. Log axes use equal logarithmic spacing. Chart cursors seek the nearest visible point on each anchor to their
 assigned target. Snapping or overlapping traces can put multiple cursors at the same point. Locked cursors and those
 without a visible reading keep their previous state. The command returns a list of successful IDs under <code class="docutils literal notranslate"><span class="pre">summoned</span></code> and a
 dictionary of reasons under <code class="docutils literal notranslate"><span class="pre">skipped</span></code>. The whole action records one command.</p>
 <p>Right-click the plot and open Cursors. Each cursor has a submenu even if hidden or outside the view. Hide and Show
-preserve position, attachment, locks and pairs. Show leaves an off-screen cursor at its original X. Summon reveals an
-unlocked cursor at the centre of its own visible X range without zooming or panning. Logarithmic axes use the geometric
+preserve position, attachment, locks and pairs. Show leaves an off-screen cursor at its original position. Summon reveals an
+unlocked cursor at the centre of its own visible axis range without zooming or panning. Logarithmic axes use the geometric
 mean. Nearest mode still applies. If snapping would move the guide outside the viewport, the command fails without
 changing visibility or position.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">cursor</span><span class="w"> </span>hide<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span>
@@ -500,7 +551,7 @@ run <code class="docutils literal notranslate"><span class="pre">update</span> <
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">list</span></code> returns IDs in creation order. Use IDs for all commands. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">rename</span></code> changes a unique display
-label. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">info</span></code> returns the definition, including the requested <code class="docutils literal notranslate"><span class="pre">position</span></code> and stable X axis ID. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span>
+label. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">info</span></code> returns the definition, including the requested <code class="docutils literal notranslate"><span class="pre">position</span></code> and stable guide axis ID. <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span>
 <span class="pre">plot</span> <span class="pre">id</span></code> adds measurements. Without an ID, <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span> <span class="pre">plot</span></code> returns a dictionary keyed by cursor ID. Use <code class="docutils literal notranslate"><span class="pre">cursor</span>
 <span class="pre">configure</span></code> with <code class="docutils literal notranslate"><span class="pre">-locked</span> <span class="pre">true</span></code> to prevent moving or stepping the cursor.</p>
 <table class="docutils align-default">
@@ -515,10 +566,16 @@ label. <code class="docutils literal notranslate"><span class="pre">cursor</span
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code></p></td>
-<td><p>Measured coordinates in original data units. An absent Y is empty.</p></td>
+<td><p>Measured coordinates in original data units. An absent coordinate is empty.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">axis</span></code>, <code class="docutils literal notranslate"><span class="pre">yaxis</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span></code></p></td>
-<td><p>Native X axis ID and, for an attached reading, Y axis and track.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">orientation</span></code></p></td>
+<td><p>Cartesian guide direction, <code class="docutils literal notranslate"><span class="pre">vertical</span></code> or <code class="docutils literal notranslate"><span class="pre">horizontal</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">axis</span></code></p></td>
+<td><p>Native axis ID controlling the guide position.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">xaxis</span></code>, <code class="docutils literal notranslate"><span class="pre">yaxis</span></code>, <code class="docutils literal notranslate"><span class="pre">track</span></code></p></td>
+<td><p>Physical mappings and track where applicable.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">fraction</span></code></p></td>
 <td><p>Zero-based storage index and fraction towards the following sample.</p></td>
@@ -539,7 +596,9 @@ are skipped. If no valid reading remains at that X, the status is unavailable.</
 </section>
 <section id="multiple-cartesian-crossings">
 <span id="r-guide-measurements-multiple-cartesian-crossings"></span><span id="r-3a3aguide3a3ameasurementsqzmultiple20cartesian20crossings"></span><h3>Multiple Cartesian crossings<a class="headerlink" href="#multiple-cartesian-crossings" title="Link to this heading"></a></h3>
-<p>Set <strong>Crossing</strong> in cursor properties, or pass <code class="docutils literal notranslate"><span class="pre">-crossing</span></code> to <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code> or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code>. This choice is
+<p>Choose <strong>Preferences → Cursors → Crossing for new Cartesian cursors</strong> or use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-cursorCrossing</span> <span class="pre">nearest</span></code>.
+The default is <code class="docutils literal notranslate"><span class="pre">nearest</span></code>. Polar and Smith cursors ignore this preference. Override it with <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">-crossing</span></code>
+or change an existing cursor through <strong>Crossing</strong> in Properties or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code>. Crossing selection is
 independent of <code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">linear|nearest</span></code>, which controls interpolation or snapping inside each sweep.</p>
 <table class="docutils align-default">
 <colgroup>
@@ -553,7 +612,7 @@ independent of <code class="docutils literal notranslate"><span class="pre">-mod
 </thead>
 <tbody>
 <tr class="row-even"><td><p>continuous</p></td>
-<td><p>Start at the first valid intersection and follow the previous sample index. This is the default.</p></td>
+<td><p>Start at the first valid intersection and follow the previous sample index.</p></td>
 </tr>
 <tr class="row-odd"><td><p>first</p></td>
 <td><p>Always take the earliest valid crossing in acquisition order.</p></td>
@@ -562,7 +621,7 @@ independent of <code class="docutils literal notranslate"><span class="pre">-mod
 <td><p>Always take the latest valid crossing.</p></td>
 </tr>
 <tr class="row-odd"><td><p>nearest</p></td>
-<td><p>During a drag, choose the point closest to the mouse vertically on each mapped Y axis. Otherwise follow the previous branch.</p></td>
+<td><p>During a drag, use the nearest point along the guide on each mapped axis. Otherwise follow the previous branch.</p></td>
 </tr>
 <tr class="row-even"><td><p>all</p></td>
 <td><p>Show a point at every valid intersection and return aligned lists.</p></td>
@@ -605,8 +664,10 @@ differences, slope, ratio and gain stay empty unless each side supplies one vali
 </section>
 <section id="directed-cursor-pairs">
 <span id="r-guide-measurements-directed-cursor-pairs"></span><span id="r-3a3aguide3a3ameasurementsqzdirected20cursor20pairs"></span><h3>Directed cursor pairs<a class="headerlink" href="#directed-cursor-pairs" title="Link to this heading"></a></h3>
-<p>By default, adding a second cursor creates a pair in creation order. Additional cursors leave existing pairs
-alone. Adding an existing ordered pair returns its ID. The opposite direction can coexist. Reversing into an existing
+<p>By default, adding the second cursor of an orientation creates a pair in creation order. A plot with two vertical
+and two horizontal cursors gets two independent pairs. The <strong>Pair with</strong> menu lists only eligible partners.
+Both directions use physical coordinates. Several X crossings leave delta X and slope empty while delta Y remains
+available for comparable levels. Adding an existing ordered pair returns its ID. The opposite direction can coexist. Reversing into an existing
 pair is rejected. Removing a cursor deletes only pairs using it. Removing a pair preserves both cursors.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>ac<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$a</span><span class="w"> </span><span class="nv">$c</span><span class="k">]</span>
 <span class="k">set</span><span class="w"> </span>ca<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>pair<span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$c</span><span class="w"> </span><span class="nv">$a</span><span class="k">]</span>
