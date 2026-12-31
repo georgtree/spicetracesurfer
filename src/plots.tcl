@@ -832,7 +832,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
     }
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences\
-            Selection MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
+            Selection HiddenWaveforms MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
             Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial CursorStyle\
             CursorTrackScope TrackChecks PairSides CursorGrabRadius Cursors CursorDrag CursorDirty CursorTimer CursorMenu PropertyMenu PickHalo
     property type -kind readable -get {
@@ -884,6 +884,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set ActionCommand [dict getdef $options -actioncommand {}]
         set options [dict remove $options -type -preferencescommand -destinationscommand -actioncommand]
         set Selection {}
+        set HiddenWaveforms {}
         set Path [ttk::frame $path]
         switch -- $type {
             graph {
@@ -1118,6 +1119,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set tag [namespace current]::measureDrag
         bindtags $Graph [lsearch -all -inline -not -exact [bindtags $Graph] $tag]
         set CursorDrag {}
+        my ScheduleCursorPaint
     }
     method measurementsChanged {{preview {}}} {
         # Notify measurement views without forcing a resample of inactive plots.
@@ -1149,26 +1151,31 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach key $ids {
             dict set CursorDirty $key 1
         }
-        if {($CursorTimer eq {}) && ([dict size $CursorDirty])} {
-            set CursorTimer [after idle [namespace code {my PaintCursors}]]
-        }
+        my ScheduleCursorPaint
         my measurementsChanged
     }
     method QueueCursorLabels {} {
-        # Reformat or reposition labels without committing a move or interrupting a drag.
-        if {(![info exists Cursors]) || ($CursorDrag ne {})} {
+        # Reuse guides, points and labels. Defer committed readings until any drag preview ends.
+        if {![info exists Cursors]} {
             return
         }
         foreach id [$Cursors ids] {
             dict set CursorDirty $id 1
         }
-        if {($CursorTimer eq {}) && ([dict size $CursorDirty])} {
+        my ScheduleCursorPaint
+    }
+    method ScheduleCursorPaint {} {
+        # Coalesce changes and leave a drag preview on screen until EndCursorDrag.
+        if {($CursorDrag eq {}) && ($CursorTimer eq {}) && [dict size $CursorDirty]} {
             set CursorTimer [after idle [namespace code {my PaintCursors}]]
         }
     }
     method PaintCursors {} {
         # Draw the final readings after all vector and track edits have settled.
         set CursorTimer {}
+        if {$CursorDrag ne {}} {
+            return
+        }
         set dirty $CursorDirty
         set CursorDirty {}
         set snapshot {}
@@ -1336,7 +1343,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return [list $track $mapx $mapy $coords $anchor 0 [expr {$side eq {top} ? $offset : -$offset}]]
     }
     method CursorMarker {type name track axis yaxis coords args} {
-        # Update a native marker in place during a drag.
+        # Reuse the native marker while its track and axis mappings remain valid.
         #  type - RBC marker type.
         #  name - Private marker ID.
         #  track - Owning track, empty for a chart.
@@ -2737,9 +2744,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 [$TrackScrollbar cget -orient] eq {vertical}} {
             pack configure $TrackScrollbar -side [::spicetracesurfer::gui::ScrollbarSide]
         }
-        my refreshCursors
         my SetGraphTheme
         my SetLineStyles
+        my QueueCursorLabels
     }
     method SetGraphTheme {} {
         # Apply theme colours to the graph, axes, grid, legends and interactive markers.
@@ -4179,7 +4186,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 dict incr uses [$Graph element cget $name -pen]
             }
         }
-        my refreshCursors
         set plans [dict create]
         foreach waveform $waveforms {
             set edits $options
@@ -4229,6 +4235,13 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             } else {
                 dict unset WaveformOverrides $waveform
             }
+        }
+        # Coordinate changes can invalidate an entire trajectory. Pen edits only restyle hits.
+        if {([my configure -type] ne {graph}) && ($reset ||
+                [dict size [dict filter $options key datacoordinates angleunits cdataformat z0 paraminterpolation]])} {
+            my refreshCursors
+        } else {
+            my QueueCursorLabels
         }
         return
     }
@@ -4588,9 +4601,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             return -options $options $message
         }
-        if {[dict size $previous]} {
-            my refreshCursors
-        }
+        # The queued legend events reconcile the final visibility once for the whole batch.
         return [dict keys $previous]
     }
     method ClearSelectedWaveforms {} {
@@ -4916,8 +4927,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     ### Selection
     method SelectionChanged {} {
         # Reconcile queued legend changes and waveform removal with the current selection.
-        my refreshCursors
-        set current [my selectedWaveforms]
+        # Activation changes the highlight only. A hidden line can also become visible on selection.
+        set state [my legendState]
+        set hidden [dict get $state hidden]
+        if {$hidden ne $HiddenWaveforms} {
+            set HiddenWaveforms $hidden
+            my QueueCursorLabels
+        }
+        set current [dict get $state selection]
         if {$current ne $Selection} {
             set Selection $current
             my Notify <<PlotWindowSelectionChanged>> [dict create waveforms $Selection]

@@ -993,6 +993,119 @@ test plotCursorMenus-1.1 {standalone plot toggles all cursors without a session}
     set result
 } -cleanup ::pwtest::cleanup -result {0 1}
 
+# The final marker names alone cannot detect a blank frame between deletion and idle painting.
+proc ::tracktest::markerChanges {command op} {
+    variable removed
+    if {[lrange $command 1 2] eq {marker delete}} {
+        lappend removed {*}[lsearch -all -inline [lrange $command 3 end] stsMeasure_*]
+    }
+}
+
+test plotOverlay-1.1 {selecting and clearing visible lines leaves guides, points and pairs intact} \
+        -constraints displayAvailable -setup {
+    lassign [::tracktest::setup] g menu bar
+    .plot addTrace ::tracktest::trace
+    .plot addTrace ::tracktest::trace
+    set manager [.plot cursors]
+    $manager add {x 1.5 all true}
+    $manager add {x 2.5 all true}
+    update
+    set ::tracktest::removed {}
+    set ::pwtest::events {}
+    bind .plot <<PlotWindowMeasurementsChanged>> {::pwtest::record %d}
+    trace add execution $g enter ::tracktest::markerChanges
+} -body {
+    set result [list [$g marker exists stsMeasure_pair1_box] [$g marker exists stsMeasure_cursor1_pointline1]]
+    $bar legend state line1 active
+    update
+    $bar legend state line1 normal
+    $bar legend state line2 active
+    update
+    lappend result [.plot selectedWaveforms]
+    .plot clearSelection
+    update
+    lappend result [.plot selectedWaveforms] $::tracktest::removed [llength $::pwtest::events]
+} -cleanup {
+    trace remove execution $g enter ::tracktest::markerChanges
+    unset ::tracktest::removed
+    ::tracktest::cleanup
+} -result {1 1 line2 {} {} 0}
+
+test plotOverlay-1.2 {hiding a waveform retires only its hits and selecting it restores them} \
+        -constraints displayAvailable -setup {
+    lassign [::tracktest::setup] g menu bar
+    .plot addTrace ::tracktest::trace
+    .plot addTrace ::tracktest::trace
+    [.plot cursors] add {x 1.5 all true}
+    update
+    set ::tracktest::removed {}
+    trace add execution $g enter ::tracktest::markerChanges
+} -body {
+    ::spicetracesurfer::gui::commands::Call .plot SetVisibility line1 true
+    update
+    set result [list [$g marker exists stsMeasure_cursor1_pointline1] [$g marker exists stsMeasure_cursor1_pointline2] \
+            [lsort $::tracktest::removed]]
+    $bar legend state line1 active
+    update
+    lappend result [$g marker exists stsMeasure_cursor1_pointline1] [.plot selectedWaveforms]
+} -cleanup {
+    trace remove execution $g enter ::tracktest::markerChanges
+    unset ::tracktest::removed
+    ::tracktest::cleanup
+} -result {0 1 {stsMeasure_cursor1_crossing0_line1 stsMeasure_cursor1_crossing0_line1:frame stsMeasure_cursor1_pointline1} 1 line1}
+
+test plotOverlay-1.3 {pen edits and a theme switch restyle existing cursor markers in place} \
+        -constraints displayAvailable -setup {
+    set original [ttk::style theme use]
+    if {{plan9} ni [ttk::style theme names]} {
+        source [file join [file dirname [info script]] .. src themes plan9 plan9.tcl]
+    }
+    lassign [::tracktest::setup] g menu bar
+    .plot addTrace ::tracktest::trace
+    [.plot cursors] add {x 1.5 waveform line1}
+    update
+    set ::tracktest::removed {}
+    trace add execution $g enter ::tracktest::markerChanges
+} -body {
+    ::spicetracesurfer::gui::commands::Call .plot ConfigureWaveform line1 {color #123456}
+    update
+    set point stsMeasure_cursor1_pointline1
+    set result [list [$g marker cget $point -foreground]]
+    ttk::style theme use plan9
+    update
+    lappend result [$g marker cget $point -foreground] [$g marker cget stsMeasure_cursor1_tag0 -background] \
+            $::tracktest::removed
+} -cleanup {
+    trace remove execution $g enter ::tracktest::markerChanges
+    unset ::tracktest::removed
+    ::tracktest::cleanup
+    ttk::style theme use $original
+} -result {{#123456} #123456 #ffffea {}}
+
+test plotOverlay-1.4 {selection and a pending style change leave a drag preview intact until release} \
+        -constraints displayAvailable -setup {
+    lassign [::tracktest::setup] g menu bar
+    .plot addTrace ::tracktest::trace
+    set manager [.plot cursors]
+    set id [$manager add {x 2 waveform line1}]
+    update
+    set x [$g axis transform x 2]
+    set to [$g axis transform x 2.5]
+    set y [lindex [::tracktest::center $g track1] 1]
+} -body {
+    ::spicetracesurfer::gui::commands::Call .plot ConfigureWaveform line1 {color #123456}
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x $to -y $y
+    $bar legend state line1 active
+    update
+    set preview [lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0]
+    set result [list [expr {$preview > 2.4}] [dict get [$manager values $id] x]]
+    event generate $g <ButtonRelease-1> -x $to -y $y
+    update
+    lappend result [expr {[dict get [$manager values $id] x] > 2.4}] \
+            [$g marker cget stsMeasure_cursor1_pointline1 -foreground]
+} -cleanup ::tracktest::cleanup -result {1 2.0 1 #123456}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .
