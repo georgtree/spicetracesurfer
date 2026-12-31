@@ -10,6 +10,25 @@ if {[testConstraint displayAvailable]} {
     package require ttkmenu
 }
 
+test cursorNumbers-1.1 {shared precision, exponent rollover and independent complex components} -setup {
+    set numbers [::spicetracesurfer::gui::CursorNumbers new]
+    oo::objdefine $numbers export SetCursorFormat CursorNumber CursorComplex CursorImaginary
+} -body {
+    set result {}
+    foreach pattern {%.*g %.6f %.2e eng:%.2f engineering} {
+        $numbers SetCursorFormat 2 $pattern
+        lappend result [$numbers CursorNumber 0.0000123456]
+    }
+    lappend result [$numbers CursorNumber -999999.9] [$numbers CursorNumber 0] \
+            [$numbers CursorComplex {0.025 -1250} j] [$numbers CursorComplex {0.025 -1250} i]
+    $numbers SetCursorFormat 4 %+.*f
+    lappend result [$numbers CursorImaginary 0.125 j {}] [$numbers CursorComplex {-1 0.125} j]
+    lappend result [catch {$numbers SetCursorFormat 3 %s}] [$numbers CursorNumber 1.5]
+} -cleanup {
+    $numbers destroy
+} -result {1.2e-05 0.000012 1.23e-05 12.35e-06 12.35e-06 -1.00e+06 0.00e+00 25.00e-03-j1.25e+03\
+        25.00e-03-i1.25e+03 j0.1250 -1.0000+j0.1250 1 +1.5000}
+
 test cursorSheet-1.1 {standalone sheet handles the last page disappearing and a replacement plot} \
         -constraints displayAvailable -setup {
     set ::sheets {}

@@ -313,11 +313,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 cursorPointSize {label {Point font size (pt)} type integer default 10 min 1 max 48 actions {StyleCursors}}
                 cursorLineWidth {label {Guide width (pixels)} type integer default 1 min 1 max 10 actions {StyleCursors}}
                 cursorGrabRadius {label {Drag radius (pixels)} type integer default 5 min 0 max 30 actions {StyleCursors}}
-                cursorFormat {label {Table number format} type string default %.*g actions {StyleCursorTable}
+                cursorFormat {label {Cursor number format} type string default %.*g actions {StyleCursors StyleCursorTable}
                               examples {%.*g %.3f %.6f %.3e %.6g engineering eng:%.3f}
                               validate {[::spicetracesurfer::gui::CursorTable validFormat $arg]}
                               errormsg {Use one floating-point format such as %.3f, %.3e, %.*g or eng:%.3f}}
-                cursorDigits {label {Precision for .* formats} type integer default 9 min 1 max 17 actions {StyleCursorTable}}
+                cursorDigits {label {Precision for .* formats and engineering} type integer default 9 min 1 max 17
+                              actions {StyleCursors StyleCursorTable}}
                 cursorFollowDrag {label {Select the plot's sheet while dragging} type boolean default true actions {StyleCursorTable}}
             }
             activity {Activity log} {

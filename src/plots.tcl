@@ -711,7 +711,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
 ### Plot window
 
 oo::configurable create ::spicetracesurfer::gui::PlotWindow {
-    mixin ::spicetracesurfer::gui::PlotPreferences
+    mixin ::spicetracesurfer::gui::PlotPreferences ::spicetracesurfer::gui::CursorNumbers
     classmethod _ruffClassHook {} {
         # Describe the window interface and its event contracts.
         #
@@ -986,6 +986,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }]
         bind $tag <Unmap> [namespace code {my CancelMove}]
         bindtags $Graph [linsert [bindtags $Graph] 0 traceDropTarget $tag]
+        my SetCursorFormat
         set CursorStyle {horizontalLabel left color auto colormode fixed linewidth 1 dashes auto showlabel true showpoints true pointsize 10
                          showcoordinate true showcrossings true}
         dict set CursorStyle labelposition [expr {$type eq {graph} ? {top} : {topright}}]
@@ -1031,9 +1032,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict set style $key [dict get $preferences $preference]
         }
         dict set style horizontalLabel [dict getdef $preferences cursorHorizontalLabelPosition left]
+        set changed [my SetCursorFormat [dict getdef $preferences cursorDigits 9] [dict getdef $preferences cursorFormat %.*g]]
         if {$style ne $CursorStyle} {
             set CursorStyle $style
             my refreshCursors
+        } elseif {$changed} {
+            my QueueCursorLabels
         }
     }
     method cursorAppearance {item} {
@@ -1178,7 +1182,30 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     -bindtags {} -state disabled -under no {*}$args
         }
     }
-    method CursorGuide {prefix index track mapx mapy dimension value side label style options} {
+    method CursorTag {name track mapx mapy coords anchor text options {dx 0} {dy 0}} {
+        # Use the same text metrics for the coloured frame and its opaque inset.
+        #  name - Visible label marker ID.
+        #  track - Owning track or empty for a chart.
+        #  mapx - Horizontal axis.
+        #  mapy - Vertical axis.
+        #  coords - Label position in graph units.
+        #  anchor - Label edge or corner.
+        #  text - Formatted label, possibly multiline.
+        #  options - Shared font, plot colours and frame colour.
+        #  dx - Horizontal offset in pixels.
+        #  dy - Vertical offset in pixels.
+        set border [dict get $options border]
+        set common [list -text $text -anchor $anchor -font [dict get $options font] -shadow {}]
+        my CursorMarker text ${name}:frame $track $mapx $mapy $coords {*}$common \
+                -foreground $border -background $border -padx 4 -pady 4 -xoffset $dx -yoffset $dy
+        # Shrinking symmetric padding moves only the unanchored edges. Inset the anchored edges too.
+        incr dx [dict get {w 1 nw 1 sw 1 n 0 s 0 e -1 ne -1 se -1} $anchor]
+        incr dy [dict get {n 1 nw 1 ne 1 w 0 e 0 s -1 sw -1 se -1} $anchor]
+        my CursorMarker text $name $track $mapx $mapy $coords {*}$common \
+                -foreground [dict get $options foreground] -background [dict get $options background] \
+                -padx 3 -pady 3 -xoffset $dx -yoffset $dy
+    }
+    method CursorGuide {prefix index track mapx mapy dimension value side label style} {
         # Draw one guide, with the name and numeric value at opposite ends.
         #  prefix - Cursor marker prefix.
         #  index - Track or chart arm number.
@@ -1190,7 +1217,6 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  side - Configured name anchor.
         #  label - Cursor name and optional lock indicator.
         #  style - Resolved cursor settings.
-        #  options - Crosshair text settings.
         set opposite [dict get {n s s n w e e w} $side]
         set ends {n Inf s -Inf w -Inf e Inf}
         set near [dict get $ends $side]
@@ -1209,31 +1235,27 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my CursorMarker line ${prefix}line$index $track $mapx $mapy $line -outline $colour\
                 -linewidth [dict get $style linewidth] -dashes $dashes
         if {[dict get $style showlabel]} {
-            my CursorMarker text ${prefix}tag$index $track $mapx $mapy $start -anchor $side -text $label\
-                    {*}[dict get $style tagoptions]
+            my CursorTag ${prefix}tag$index $track $mapx $mapy $start $side $label [dict get $style tagoptions]
         }
         if {[dict get $style showcoordinate]} {
             if {$track ne {}} {
                 set axis [expr {$dimension eq {x} ? $mapx : $mapy}]
-                set text [my CursorAxisText $dimension $axis $value $options]
+                set text [my CursorAxisText $dimension $axis $value]
             } elseif {$dimension eq {y}} {
-                set sign [expr {$value < 0 ? {-} : {}}]
-                set text "${sign}j[format %[dict get $options -formaty] [expr {abs($value)}]]"
+                set text [my CursorImaginary $value j {}]
             } else {
-                set text [format %[dict get $options -formatx] $value]
+                set text [my CursorNumber $value]
             }
-            my CursorMarker text ${prefix}coordinate$index $track $mapx $mapy $finish -anchor $opposite\
-                    -text $text {*}[dict get $style tagoptions]
+            my CursorTag ${prefix}coordinate$index $track $mapx $mapy $finish $opposite $text [dict get $style tagoptions]
         }
     }
-    method CursorAxisText {dimension axis value options} {
+    method CursorAxisText {dimension axis value} {
         # Format a Cartesian guide coordinate or crossing with its current public axis name.
         #  dimension - x or y, independent of the guide orientation.
         #  axis - Mapped RBC axis ID.
         #  value - Scalar coordinate on that axis.
-        #  options - Crosshair text settings.
         set orientation [expr {$dimension eq {x} ? {h} : {v}}]
-        set number [format %[dict get $options -format$dimension] $value]
+        set number [my CursorNumber $value]
         return "[my axisName $axis]($orientation)=$number"
     }
     method CursorCrossingText {wave dimension axis hit options} {
@@ -1244,12 +1266,53 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  hit - Scalar reading with RBC trajectory metadata on charts.
         #  options - Crosshair text settings.
         if {$dimension ne {}} {
-            return [my CursorAxisText $dimension $axis [dict get $hit $dimension] $options]
+            return [my CursorAxisText $dimension $axis [dict get $hit $dimension]]
         }
-        # Graphtoolbar owns the active representation, units and optional parameter line.
-        # Its formatter is internal. Keep that dependency confined to this adapter.
-        return [namespace eval [info object namespace $Graphtoolbar] [list my ClosestMarkerText $wave\
-                [dict get $hit x] [dict get $hit y] $options $hit]]
+        set mode [dict get [$Graphtoolbar crosshairs get] format]
+        switch -- $mode {
+            axis {
+                set text "real(h)=[my CursorNumber [dict get $hit x]]\nimag(v)=[my CursorNumber [dict get $hit y]]"
+            }
+            polar - polardegrees {
+                set angle [dict get $hit angle]
+                set degrees [expr {$mode eq {polardegrees}}]
+                if {([dict get $hit angleUnits] eq {degrees}) != $degrees} {
+                    set angle [expr {$angle * ($degrees ? 180.0 / acos(-1.0) : acos(-1.0) / 180.0)}]
+                }
+                set unit [expr {$degrees ? {deg} : {rad}}]
+                set text "r=[my CursorNumber [dict get $hit radius]]\nangle=[my CursorNumber $angle] $unit"
+            }
+            complex - gamma - impedance - admittance - normalizedimpedance - normalizedadmittance {
+                lassign [dict get {
+                    complex              {complexList z}
+                    gamma                {gamma Gamma}
+                    impedance            {impedance Z Ohm}
+                    admittance           {admittance Y S}
+                    normalizedimpedance  {normalizedImpedance z}
+                    normalizedadmittance {normalizedAdmittance y}
+                } $mode] key symbol unit
+                if {![dict exists $hit $key]} {
+                    return {}
+                }
+                set text "$symbol=[my CursorComplex [dict get $hit $key] j]"
+                if {$unit ne {}} {
+                    append text " $unit"
+                }
+            }
+            default {
+                # Preserve callback-owned text and formats introduced by newer versions of RBC.
+                return [namespace eval [info object namespace $Graphtoolbar] [list my ClosestMarkerText $wave\
+                        [dict get $hit x] [dict get $hit y] $options $hit]]
+            }
+        }
+        set label [$Graph element cget $wave -label]
+        if {$label eq {}} {
+            set label $wave
+        }
+        if {[dict exists $hit param]} {
+            append text "\nparam=[my CursorNumber [dict get $hit param]]"
+        }
+        return "$label\n$text"
     }
     method CursorCrossing {name wave dimension reading hit options tagOptions} {
         # Offset the label towards the interior of its track, keeping the hit itself exposed.
@@ -1281,9 +1344,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set south [expr {[$Graph axis transform $mapy $y] > ($top + $bottom) / 2.0}]
         set anchor [expr {$south ? {s} : {n}}]
         append anchor [expr {$east ? {e} : {w}}]
-        my CursorMarker text $name $track $mapx $mapy [list $x $y] -text $text -anchor $anchor\
-                -xoffset [expr {$east ? -7 : 7}] -yoffset [expr {$south ? -7 : 7}]\
-                {*}$tagOptions
+        my CursorTag $name $track $mapx $mapy [list $x $y] $anchor $text $tagOptions \
+                [expr {$east ? -7 : 7}] [expr {$south ? -7 : 7}]
         return true
     }
     method DrawCursor {item} {
@@ -1295,8 +1357,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set prefix stsMeasure_${id}_
         set style [my cursorAppearance $item]
         set options [$Graphtoolbar configure -crosshairsmarkopts]
-        set tagOptions [list -foreground [$Graph cget -plotbackground] -background [dict get $style color]\
-                -font [dict get $options -font] -shadow {}]
+        set tagOptions [dict create foreground [$Graph cget -foreground] background [$Graph cget -plotbackground] \
+                border [dict get $style color] font [dict get $options -font]]
         dict set style tagoptions $tagOptions
         set label [dict get $item name]
         if {[dict get $item locked]} {
@@ -1310,17 +1372,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 return
             }
             set dimension {}
-            my CursorGuide $prefix 0 {} {} {} x $x $vertical $label $style $options
-            my CursorGuide $prefix 1 {} {} {} y [dict get $item y] $horizontal $label $style $options
+            my CursorGuide $prefix 0 {} {} {} x $x $vertical $label $style
+            my CursorGuide $prefix 1 {} {} {} y [dict get $item y] $horizontal $label $style
         } elseif {[dict get $item orientation] eq {horizontal}} {
             set dimension x
-            my CursorGuide $prefix 0 [dict get $item track] x $axis y [dict get $item y] $horizontal $label $style $options
+            my CursorGuide $prefix 0 [dict get $item track] x $axis y [dict get $item y] $horizontal $label $style
         } else {
             set dimension y
             set index 0
             foreach track [$Graph track order] {
                 set yaxis [lindex [my MarginAxes $track left] 0]
-                my CursorGuide $prefix $index $track $axis $yaxis x $x $vertical $label $style $options
+                my CursorGuide $prefix $index $track $axis $yaxis x $x $vertical $label $style
                 incr index
             }
         }
@@ -1360,6 +1422,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set valueName ${prefix}crossing${i}_$wave
                 if {($values) && ([my CursorCrossing $valueName $wave $dimension $reading $hit $options $tagOptions])} {
                     dict unset stale $valueName
+                dict unset stale ${valueName}:frame
                 }
                 set name ${prefix}extra[incr i]_$wave
             }
@@ -1441,7 +1504,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # RBC accounts for the actual font, padding and track clipping of the text marker.
         set hit [$Graph marker find overlapping $x $y [expr {$x + 1}] [expr {$y + 1}]]
         set ids [$Cursors ids]
-        set label [expr {([regexp {^stsMeasure_(cursor[0-9]+)_(?:tag[0-9]+|coordinate[0-9]+|crossing[0-9]+_.+)$} $hit -> owner]) && ($owner in $ids)}]
+        set label [expr {([regexp {^stsMeasure_(cursor[0-9]+)_(?:(?:tag|coordinate)[0-9]+(?::frame)?|crossing[0-9]+_.+)$} $hit -> owner]) && ($owner in $ids)}]
         if {$label} {
             set ids [list $owner]
         }

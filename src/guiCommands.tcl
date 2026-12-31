@@ -1377,7 +1377,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -cursorShowCrossings boolean - Label Cartesian intersections.
         #  -cursorChartShowCoordinate boolean - Show real and imaginary guide coordinates on polar and Smith charts.
         #  -cursorChartShowCrossings boolean - Label chart intersections in the current crosshair format.
-        #  -cursorFormat pattern - Numeric table format such as %.*g, %.3f, %.3e, engineering or eng:%.3f.
+        #  -cursorFormat pattern - Table and cursor label format such as %.*g, %.3f, %.3e, engineering or eng:%.3f.
         #  -cursorDigits digits - Precision from 1 to 17 for dynamic precision and engineering.
         #  -cursorLabelPosition side - Vertical guide label end, top or bottom.
         #  -cursorHorizontalLabelPosition side - Horizontal guide label end, left or right.

@@ -201,6 +201,18 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ visibility\fP \fIid visible\fP
 .br
+\fBCursorNumbers create OBJNAME\fP
+.br
+\fBCursorNumbers new\fP
+.br
+\fBCURSORNUMBERSOBJ CursorComplex\fP \fIpair symbol\fP
+.br
+\fBCURSORNUMBERSOBJ CursorImaginary\fP \fIvalue symbol ?positive?\fP
+.br
+\fBCURSORNUMBERSOBJ CursorNumber\fP \fIvalue\fP
+.br
+\fBCURSORNUMBERSOBJ SetCursorFormat\fP \fI?digits? ?pattern?\fP
+.br
 \fBCursorSampler create OBJNAME\fP
 .br
 \fBCursorSampler new\fP
@@ -254,8 +266,6 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBCURSORTABLEOBJ CreateSheet\fP \fIpage\fP
 .br
 \fBCURSORTABLEOBJ displayOptions\fP \fIdigits follow ?pattern?\fP
-.br
-\fBCURSORTABLEOBJ Number\fP \fIvalue\fP
 .br
 \fBCURSORTABLEOBJ Page\fP \fItitle\fP
 .br
@@ -745,19 +755,21 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ cursorAppearance\fP \fIitem\fP
 .br
-\fBPLOTWINDOWOBJ CursorAxisText\fP \fIdimension axis value options\fP
+\fBPLOTWINDOWOBJ CursorAxisText\fP \fIdimension axis value\fP
 .br
 \fBPLOTWINDOWOBJ CursorCrossing\fP \fIname wave dimension reading hit options tagOptions\fP
 .br
 \fBPLOTWINDOWOBJ CursorCrossingText\fP \fIwave dimension axis hit options\fP
 .br
-\fBPLOTWINDOWOBJ CursorGuide\fP \fIprefix index track mapx mapy dimension value side label style options\fP
+\fBPLOTWINDOWOBJ CursorGuide\fP \fIprefix index track mapx mapy dimension value side label style\fP
 .br
 \fBPLOTWINDOWOBJ CursorMarker\fP \fItype name track axis yaxis coords ?args?\fP
 .br
 \fBPLOTWINDOWOBJ cursors\fP
 .br
 \fBPLOTWINDOWOBJ cursorStyle\fP \fIpreferences\fP
+.br
+\fBPLOTWINDOWOBJ CursorTag\fP \fIname track mapx mapy coords anchor text options ?dx? ?dy?\fP
 .br
 \fBPLOTWINDOWOBJ CursorWave\fP \fIx y\fP
 .br
@@ -3582,6 +3594,117 @@ Boolean visibility\&.
 The definition for one cursor or the IDs changed by a group operation\&.
 .PP
 .RS -4n
+\fBCursorNumbers\fR (::spicetracesurfer::gui)
+.RE
+.PP
+CursorTable and PlotWindow use the same conversion for built-in measurements\&.
+Only the display text is rounded\&. Script results and sampled values remain untouched\&.
+.PP
+\fBMethod summary\fR
+.RS 4n
+.TP
+CursorComplex
+Format both components independently, including their engineering exponents\&.
+.TP
+CursorImaginary
+Place the sign before the imaginary unit, even for explicitly signed conversions\&.
+.TP
+CursorNumber
+Format one numeric component\&. Split its decimal exponent before scaling to handle subnormals\&.
+.TP
+SetCursorFormat
+Prepare the conversion once per preference change\&.
+.RE
+.PP
+\fBSubclasses\fR
+.PP
+\fICursorTable\fP, \fIPlotWindow\fP
+.PP
+.RS -4n
+\fBCursorComplex\fR (::spicetracesurfer::gui::CursorNumbers)
+.RE
+.PP
+Format both components independently, including their engineering exponents\&.
+.RS 4n
+\fBCURSORNUMBERSOBJ CursorComplex\fP \fIpair symbol\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pair
+Real and imaginary values\&.
+.TP
+symbol
+Imaginary unit for the destination\&.
+.RE
+.PP
+.RS -4n
+\fBCursorImaginary\fR (::spicetracesurfer::gui::CursorNumbers)
+.RE
+.PP
+Place the sign before the imaginary unit, even for explicitly signed conversions\&.
+.RS 4n
+\fBCURSORNUMBERSOBJ CursorImaginary\fP \fIvalue symbol ?positive?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+Imaginary component\&.
+.TP
+symbol
+I in the table or j on a chart\&.
+.TP
+positive
+Positive sign, empty for an isolated guide coordinate\&. Optional, default +\&.
+.RE
+.PP
+.RS -4n
+\fBCursorNumber\fR (::spicetracesurfer::gui::CursorNumbers)
+.RE
+.PP
+Format one numeric component\&. Split its decimal exponent before scaling to handle subnormals\&.
+.RS 4n
+\fBCURSORNUMBERSOBJ CursorNumber\fP \fIvalue\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+value
+A built-in numeric reading, never a script result\&.
+.RE
+.PP
+.RS -4n
+\fBSetCursorFormat\fR (::spicetracesurfer::gui::CursorNumbers)
+.RE
+.PP
+Prepare the conversion once per preference change\&.
+.RS 4n
+\fBCURSORNUMBERSOBJ SetCursorFormat\fP \fI?digits? ?pattern?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+digits
+Precision for dynamic conversions\&. Optional, default 9\&.
+.TP
+pattern
+Tcl floating-point conversion or engineering format\&. Optional, default %\&.*g\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Whether the effective format changed\&.
+.PP
+.RS -4n
 \fBCursorSampler\fR (::spicetracesurfer::gui)
 .RE
 .PP
@@ -4033,11 +4156,20 @@ Dispatch the copy gesture through the host or handle it locally\&.
 CreateSheet
 Give each plot independent column widths, scroll positions and row selection\&.
 .TP
+CursorNumbers\&.CursorComplex
+Inherited from \fICursorNumbers\fP\&.
+.TP
+CursorNumbers\&.CursorImaginary
+Inherited from \fICursorNumbers\fP\&.
+.TP
+CursorNumbers\&.CursorNumber
+Inherited from \fICursorNumbers\fP\&.
+.TP
+CursorNumbers\&.SetCursorFormat
+Inherited from \fICursorNumbers\fP\&.
+.TP
 displayOptions
 Apply table-only preferences to the current and future sheets\&.
-.TP
-Number
-Format one numeric component\&. Split its decimal exponent before scaling to handle subnormals\&.
 .TP
 Page
 Resolve literal titles, including glob and Tcl metacharacters\&.
@@ -4075,6 +4207,10 @@ Keep stable pages across plot renames, floating and tab reordering\&.
 Window
 Find the plot owning a sheet\&.
 .RE
+.PP
+\fBMixins\fR
+.PP
+\fICursorNumbers\fP
 .PP
 .RS -4n
 \fBconstructor\fR (::spicetracesurfer::gui::CursorTable)
@@ -4200,23 +4336,6 @@ Select the dragged cursor's plot during preview\&.
 .TP
 pattern
 Tcl numeric format, engineering or eng: followed by a fixed-point conversion\&. Optional, default %\&.*g\&.
-.RE
-.PP
-.RS -4n
-\fBNumber\fR (::spicetracesurfer::gui::CursorTable)
-.RE
-.PP
-Format one numeric component\&. Split its decimal exponent before scaling to handle subnormals\&.
-.RS 4n
-\fBCURSORTABLEOBJ Number\fP \fIvalue\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-value
-A built-in numeric reading, never a script result\&.
 .RE
 .PP
 .RS -4n
@@ -8398,11 +8517,26 @@ Draw one guide, with the name and numeric value at opposite ends\&.
 CursorMarker
 Update a native marker in place during a drag\&.
 .TP
+CursorNumbers\&.CursorComplex
+Inherited from \fICursorNumbers\fP\&.
+.TP
+CursorNumbers\&.CursorImaginary
+Inherited from \fICursorNumbers\fP\&.
+.TP
+CursorNumbers\&.CursorNumber
+Inherited from \fICursorNumbers\fP\&.
+.TP
+CursorNumbers\&.SetCursorFormat
+Inherited from \fICursorNumbers\fP\&.
+.TP
 cursors
 Return this plot's measurement manager, creating it on first use\&.
 .TP
 cursorStyle
 Update guide styling without changing the measurement model\&.
+.TP
+CursorTag
+Use the same text metrics for the coloured frame and its opaque inset\&.
 .TP
 CursorWave
 Find the nearest plotted waveform within the normal selection halo\&.
@@ -8879,7 +9013,7 @@ Readable, writable\&. Inherited\&. Smith reference impedance in ohms\&. Must be 
 .PP
 \fBMixins\fR
 .PP
-\fIPlotPreferences\fP
+\fIPlotPreferences\fP, \fICursorNumbers\fP
 .PP
 .RS -4n
 \fBconstructor\fR (::spicetracesurfer::gui::PlotWindow)
@@ -9978,7 +10112,7 @@ Cursor definition or sampled reading\&.
 .PP
 Format a Cartesian guide coordinate or crossing with its current public axis name\&.
 .RS 4n
-\fBPLOTWINDOWOBJ CursorAxisText\fP \fIdimension axis value options\fP
+\fBPLOTWINDOWOBJ CursorAxisText\fP \fIdimension axis value\fP
 .br
 .RE
 .PP
@@ -9993,9 +10127,6 @@ Mapped RBC axis ID\&.
 .TP
 value
 Scalar coordinate on that axis\&.
-.TP
-options
-Crosshair text settings\&.
 .RE
 .PP
 .RS -4n
@@ -10068,7 +10199,7 @@ Crosshair text settings\&.
 .PP
 Draw one guide, with the name and numeric value at opposite ends\&.
 .RS 4n
-\fBPLOTWINDOWOBJ CursorGuide\fP \fIprefix index track mapx mapy dimension value side label style options\fP
+\fBPLOTWINDOWOBJ CursorGuide\fP \fIprefix index track mapx mapy dimension value side label style\fP
 .br
 .RE
 .PP
@@ -10104,9 +10235,6 @@ Cursor name and optional lock indicator\&.
 .TP
 style
 Resolved cursor settings\&.
-.TP
-options
-Crosshair text settings\&.
 .RE
 .PP
 .RS -4n
@@ -10169,6 +10297,50 @@ Update guide styling without changing the measurement model\&.
 .TP
 preferences
 Validated application preferences\&.
+.RE
+.PP
+.RS -4n
+\fBCursorTag\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Use the same text metrics for the coloured frame and its opaque inset\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorTag\fP \fIname track mapx mapy coords anchor text options ?dx? ?dy?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Visible label marker ID\&.
+.TP
+track
+Owning track or empty for a chart\&.
+.TP
+mapx
+Horizontal axis\&.
+.TP
+mapy
+Vertical axis\&.
+.TP
+coords
+Label position in graph units\&.
+.TP
+anchor
+Label edge or corner\&.
+.TP
+text
+Formatted label, possibly multiline\&.
+.TP
+options
+Shared font, plot colours and frame colour\&.
+.TP
+dx
+Horizontal offset in pixels\&. Optional, default 0\&.
+.TP
+dy
+Vertical offset in pixels\&. Optional, default 0\&.
 .RE
 .PP
 .RS -4n

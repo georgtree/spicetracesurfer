@@ -154,10 +154,17 @@ repeats. In nearest mode re-evaluate the selected sample so complex values and c
 overrides are independent of name tags and dots. <code class="docutils literal notranslate"><span class="pre">PlotWindow</span></code> uses the same drawing path for committed readings
 and provisional motion. Keep hit positions in the waveform’s mapped axes and retire stale marker IDs when the
 number of intersections changes. View changes only need a queued repaint, without a movement callback.</p>
-<p><code class="docutils literal notranslate"><span class="pre">CursorCrossingText</span></code> passes the existing RBC evaluation dictionary to the internal graphtoolbar method
-<code class="docutils literal notranslate"><span class="pre">ClosestMarkerText</span></code> on charts. Keep this dependency isolated and check its signature when updating RBC.
-The plot owns the format. Do not cache it in a cursor or issue a second closest-point search. Axis renames and
-crosshair changes must update existing labels. Display formatting must leave numeric script results untouched.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CursorTag</span></code> draws a cursor-coloured text marker behind the opaque label. The two markers share text, font and
+data coordinates. Their one-pixel padding difference keeps the border aligned through zoom and track resize.
+Retire the matching <code class="docutils literal notranslate"><span class="pre">:frame</span></code> marker whenever a crossing disappears.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CursorNumbers</span></code> supplies the same scalar and complex conversions to <code class="docutils literal notranslate"><span class="pre">CursorTable</span></code> and <code class="docutils literal notranslate"><span class="pre">PlotWindow</span></code>.
+Both consumers prepare the conversion when <code class="docutils literal notranslate"><span class="pre">cursorFormat</span></code> or <code class="docutils literal notranslate"><span class="pre">cursorDigits</span></code> changes. Keep the original numbers
+in readings and script arguments. Format the individual components only when drawing or filling table cells.</p>
+<p><code class="docutils literal notranslate"><span class="pre">CursorCrossingText</span></code> reads the plot’s crosshair representation and uses the existing RBC evaluation dictionary.
+Convert angle units before rounding. Preserve the chart’s imaginary unit, units of measure and sweep parameter.
+Only custom or unknown representations fall back to graphtoolbar’s internal <code class="docutils literal notranslate"><span class="pre">ClosestMarkerText</span></code> method.
+Keep this dependency isolated and check its signature when updating RBC. Do not issue a second closest-point
+search or modify the mouse crosshair settings.</p>
 </section>
 <section id="preview-commit-and-callbacks">
 <span id="r-guide-cursors-preview-commit-and-callbacks"></span><span id="r-3a3aguide3a3acursorsqzpreview2c20commit20and20callbacks"></span><h2>Preview, commit and callbacks<a class="headerlink" href="#preview-commit-and-callbacks" title="Link to this heading"></a></h2>

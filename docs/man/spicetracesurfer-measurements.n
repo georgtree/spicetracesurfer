@@ -108,7 +108,7 @@ individual cursors, pairs and scripts\&.
 │ cursorPointSize             │ 10       │ Font size of waveform dots in points, from 1 to 48\&.                         │
 │ cursorLineWidth             │ 1        │ Guide width in pixels, from 1 to 10\&.                                        │
 │ cursorGrabRadius            │ 5        │ Grab radius for each guide, from 0 to 30 pixels\&.                            │
-│ cursorFormat                │ %\&.*g     │ Numeric display format for built-in table measurements\&.                     │
+│ cursorFormat                │ %\&.*g     │ Numeric format for built-in table measurements and plot labels\&.             │
 │ cursorDigits                │ 9        │ Precision from 1 to 17 for \&.* formats and engineering\&.                      │
 │ cursorFollowDrag            │ true     │ Select the dragged cursor's plot in the visible table\&.                      │
 └─────────────────────────────┴──────────┴─────────────────────────────────────────────────────────────────────────────┘
@@ -118,7 +118,7 @@ individual cursors, pairs and scripts\&.
 The first three settings apply when adding a cursor with the mouse or a command\&. They leave existing cursors and
 pairs unchanged\&. Use -mode, -crossing and -autopair on cursor add to override them for one addition\&.
 Recordings preserve the effective settings for replay\&. The other settings apply immediately
-across all plots, respecting local overrides\&. Table formatting leaves script results, command queries, sample indices
+across all plots, respecting local overrides\&. Display formatting leaves script results, command queries, sample indices
 and clipboard data unchanged\&.
 .PP
 In \fBPreferences → Cursors\fP, select a number format or type a single Tcl floating-point conversion\&. The supported
@@ -182,7 +182,13 @@ dot and crossing value have independent switches in \fBPreferences → Cursors\f
 On a chart, use \fBClosest crosshairs format\fP or view crosshairs to change existing crossing labels\&. Polar
 charts can display complex values or radius and angle in radians or degrees\&. Smith charts offer Gamma, impedance,
 admittance and their normalized forms\&. This changes the crossing text only\&. The arm coordinates remain Cartesian\&.
-The graph uses the crosshair number formats\&. The table keeps its own precision\&.
+Guide coordinates and crossing values use the same \fBCursor number format\fP and precision as the measurement
+table, including while dragging\&. This applies to each hit, both complex components, radius, angle and the sweep
+parameter\&. The mouse crosshair keeps its own numeric formatting\&. Custom callback text is displayed as supplied\&.
+.PP
+For example, prefs set -cursorFormat engineering -cursorDigits 2 displays 0\&.0000123456 as 12\&.35e-06 in
+the table and as Time(h)=12\&.35e-06 on a guide mapped to Time\&. Use prefs set -cursorFormat %\&.*g -cursorDigits 9
+to restore the defaults\&.
 .PP
 .RS 4n
 .nf
@@ -228,8 +234,9 @@ lock and sampling mode\&.
 Omitted appearance options follow the current global preferences\&. The sheet marks these rows \fB(inherited)\fP\&. An
 explicit value pins that field even if it matches the current default\&. Select or type inherit to return one field to
 its global setting\&. An explicit auto selects the graph foreground or the lock-dependent pattern even if the global
-preference specifies a different colour or pattern\&. Name, coordinate and crossing labels use the cursor colour
-and the same fixed-width font as crosshair markers\&. Dots retain their waveform colours and separate point size\&.
+preference specifies a different colour or pattern\&. Name, coordinate and crossing labels use the plot's text colour
+and opaque plot background\&. A thin border matches the cursor colour\&. The labels share the fixed-width crosshair font\&.
+Dots retain their waveform colours and separate point size\&.
 .PP
 .RS 4n
 .nf

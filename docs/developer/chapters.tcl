@@ -22,7 +22,7 @@ set chapters(developer) {
 set apiGroups {
     application {Application and settings} {Session SettingsStore WindowReveal}
     plots {Plot widgets} {PlotsPanel PlotWindow PlotPreferences}
-    measurements {Measurement engine and table} {CursorManager CursorSampler CursorScripts CursorTable}
+    measurements {Measurement engine and table} {CursorManager CursorSampler CursorScripts CursorNumbers CursorTable}
     inspector {Inspector and preferences} {DataPanel PropertyEditor PreferencesWindow}
     editor {Script documents} {ScriptEditor ScriptDocument}
     activity {Activity services} {ActivityHistory ActivityLog}

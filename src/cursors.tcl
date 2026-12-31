@@ -1501,8 +1501,95 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
     }
 }
 
+### Shared cursor display formatting
+
+oo::class create ::spicetracesurfer::gui::CursorNumbers {
+    classmethod _ruffClassHook {} {
+        # Describe the numeric display mixin.
+        return {preamble {
+            CursorTable and PlotWindow use the same conversion for built-in measurements.
+            Only the display text is rounded. Script results and sampled values remain untouched.
+        }}
+    }
+    variable Conversion Engineering
+    self method validFormat {pattern} {
+        # Accept one bounded Tcl floating-point conversion or engineering notation.
+        #  pattern - User-supplied display format. No substitution or evaluation is performed.
+        if {$pattern eq {engineering}} {
+            return true
+        }
+        if {![regexp {^(eng:)?%[-+ #0]{0,5}[0-9]{0,2}(?:\.(?:[0-9]{1,2}|\*))?([efgEG])$} $pattern -> prefix type]} {
+            return false
+        }
+        if {($prefix ne {}) && ($type ne {f})} {
+            return false
+        }
+        return true
+    }
+    method SetCursorFormat {{digits 9} {pattern %.*g}} {
+        # Prepare the conversion once per preference change.
+        #  digits - Precision for dynamic conversions.
+        #  pattern - Tcl floating-point conversion or engineering format.
+        # Returns: Whether the effective format changed.
+        if {![::spicetracesurfer::gui::CursorNumbers validFormat $pattern]} {
+            return -code error {Invalid cursor number format}
+        }
+        set engineering [expr {($pattern eq {engineering}) || ([string match eng:* $pattern])}]
+        if {$pattern eq {engineering}} {
+            set pattern %.*f
+        } elseif {$engineering} {
+            set pattern [string range $pattern 4 end]
+        }
+        set conversion [list $pattern]
+        if {[string first * $pattern] >= 0} {
+            lappend conversion $digits
+        }
+        if {([info exists Conversion]) && ($Conversion eq $conversion) && ($Engineering == $engineering)} {
+            return false
+        }
+        set Conversion $conversion
+        set Engineering $engineering
+        return true
+    }
+    method CursorNumber {value} {
+        # Format one numeric component. Split its decimal exponent before scaling to handle subnormals.
+        #  value - A built-in numeric reading, never a script result.
+        if {(!$Engineering) || (abs($value) == Inf)} {
+            return [format {*}$Conversion $value]
+        }
+        lassign [split [format %.16e $value] e] mantissa power
+        scan $power %d exponent
+        set shift [expr {$exponent % 3}]
+        set exponent [expr {$exponent - $shift}]
+        set scaled [expr {$mantissa * (10 ** $shift)}]
+        set text [format {*}$Conversion $scaled]
+        if {abs($text) >= 1000} {
+            incr exponent 3
+            set text [format {*}$Conversion [expr {$scaled / 1000.0}]]
+        }
+        return [format {%se%+03d} $text $exponent]
+    }
+    method CursorImaginary {value symbol {positive +}} {
+        # Place the sign before the imaginary unit, even for explicitly signed conversions.
+        #  value - Imaginary component.
+        #  symbol - i in the table or j on a chart.
+        #  positive - Positive sign, empty for an isolated guide coordinate.
+        set sign [expr {$value < 0 ? {-} : $positive}]
+        set magnitude [string trimleft [my CursorNumber [expr {abs($value)}]] { +}]
+        return "$sign$symbol$magnitude"
+    }
+    method CursorComplex {pair symbol} {
+        # Format both components independently, including their engineering exponents.
+        #  pair - Real and imaginary values.
+        #  symbol - Imaginary unit for the destination.
+        lassign $pair real imag
+        return "[my CursorNumber $real][my CursorImaginary $imag $symbol]"
+    }
+}
+
 ### Cursor measurement table
 oo::class create ::spicetracesurfer::gui::CursorTable {
+    mixin ::spicetracesurfer::gui::CursorNumbers
     classmethod _ruffClassHook {} {
         # Describe the measurement view and its two host callbacks.
         return {preamble {
@@ -1522,38 +1609,11 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         next $w {*}$args
     }
     self method validFormat {pattern} {
-        # Accept one bounded Tcl floating-point conversion or engineering notation.
-        #  pattern - User-supplied display format. No substitution or evaluation is performed.
-        if {$pattern eq {engineering}} {
-            return true
-        }
-        if {![regexp {^(eng:)?%[-+ #0]{0,5}[0-9]{0,2}(?:\.(?:[0-9]{1,2}|\*))?([efgEG])$} $pattern -> prefix type]} {
-            return false
-        }
-        if {($prefix ne {}) && ($type ne {f})} {
-            return false
-        }
-        return true
+        # Validate a shared display conversion for the preferences editor.
+        #  pattern - Proposed numeric format.
+        return [::spicetracesurfer::gui::CursorNumbers validFormat $pattern]
     }
-    method Number {value} {
-        # Format one numeric component. Split its decimal exponent before scaling to handle subnormals.
-        #  value - A built-in numeric reading, never a script result.
-        if {(!$Engineering) || (abs($value) == Inf)} {
-            return [format {*}$Conversion $value]
-        }
-        lassign [split [format %.16e $value] e] mantissa power
-        scan $power %d exponent
-        set shift [expr {$exponent % 3}]
-        set exponent [expr {$exponent - $shift}]
-        set scaled [expr {$mantissa * (10 ** $shift)}]
-        set text [format {*}$Conversion $scaled]
-        if {abs($text) >= 1000} {
-            incr exponent 3
-            set text [format {*}$Conversion [expr {$scaled / 1000.0}]]
-        }
-        return [format {%se%+03d} $text $exponent]
-    }
-    variable Conversion Engineering FollowDrag Path Provider Host Layout Pages Trees Preview Pending SyncNeeded
+    variable FollowDrag Path Provider Host Layout Pages Trees Preview Pending SyncNeeded
     constructor {path provider {host {}}} {
         # Create a tab strip without independent add, close or rename controls.
         #  path - New frame.
@@ -1561,8 +1621,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         #  host - Optional prefix handling cursor actions.
         package require splitlayout
         set Path [ttk::frame $path]
-        set Conversion {%.*g 9}
-        set Engineering false
+        my SetCursorFormat
         set FollowDrag true
         set Provider $provider
         set Host $host
@@ -1594,19 +1653,7 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         #  digits - Significant digits for built-in numeric readings.
         #  follow - Select the dragged cursor's plot during preview.
         #  pattern - Tcl numeric format, engineering or eng: followed by a fixed-point conversion.
-        if {![[self class] validFormat $pattern]} {
-            return -code error {Invalid cursor number format}
-        }
-        set Engineering [expr {($pattern eq {engineering}) || ([string match eng:* $pattern])}]
-        if {$pattern eq {engineering}} {
-            set pattern %.*f
-        } elseif {$Engineering} {
-            set pattern [string range $pattern 4 end]
-        }
-        set Conversion [list $pattern]
-        if {[string first * $pattern] >= 0} {
-            lappend Conversion $digits
-        }
+        my SetCursorFormat $digits $pattern
         set FollowDrag $follow
         my Queue
     }
@@ -1872,15 +1919,12 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                     set value -
                 } elseif {(![string match row* $key]) && ([lindex $key end] in {complex dcomplex impedance
                         admittance gamma normalizedImpedance normalizedAdmittance dimpedance dadmittance})} {
-                    lassign $value real imag
-                    set sign [expr {$imag < 0 ? {-} : {+}}]
-                    set magnitude [string trimleft [my Number [expr {abs($imag)}]] { +}]
-                    set value [format {%s%si%s} [my Number $real] $sign $magnitude]
+                    set value [my CursorComplex $value i]
                 } elseif {(![string match row* $key]) && ([lindex $key end] in {x y fraction})} {
-                    set value [join [lmap number $value {my Number $number}] {, }]
+                    set value [join [lmap number $value {my CursorNumber $number}] {, }]
                 } elseif {(![string match row* $key]) && ([lindex $key end] ni {index crossings visible locked all}) &&
                         ([string is double -strict $value])} {
-                    set value [my Number $value]
+                    set value [my CursorNumber $value]
                 }
                 lappend values $value
             }

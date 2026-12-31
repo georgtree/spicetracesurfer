@@ -9,6 +9,8 @@ spicetracesurfer-dev-api-class \- Class object methods
 .br
 \fBCursorManager validColor\fP \fIvalue\fP
 .br
+\fBCursorNumbers validFormat\fP \fIpattern\fP
+.br
 \fBCursorScripts defaults\fP \fIkind\fP
 .br
 \fBCursorTable unknown\fP \fIw ?args?\fP
@@ -115,6 +117,23 @@ Tk colour or auto for the graph foreground\&.
 .RE
 .PP
 .RS -4n
+\fBCursorNumbers validFormat\fR
+.RE
+.PP
+Accept one bounded Tcl floating-point conversion or engineering notation\&.
+.RS 4n
+\fBCursorNumbers validFormat\fP \fIpattern\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pattern
+User-supplied display format\&. No substitution or evaluation is performed\&.
+.RE
+.PP
+.RS -4n
 \fBCursorScripts defaults\fR
 .RE
 .PP
@@ -155,7 +174,7 @@ Provider and optional action prefix\&.
 \fBCursorTable validFormat\fR
 .RE
 .PP
-Accept one bounded Tcl floating-point conversion or engineering notation\&.
+Validate a shared display conversion for the preferences editor\&.
 .RS 4n
 \fBCursorTable validFormat\fP \fIpattern\fP
 .br
@@ -165,7 +184,7 @@ Accept one bounded Tcl floating-point conversion or engineering notation\&.
 .RS 4n
 .TP
 pattern
-User-supplied display format\&. No substitution or evaluation is performed\&.
+Proposed numeric format\&.
 .RE
 .PP
 .RS -4n
