@@ -213,4 +213,20 @@ test horizontal-1.4 {atomic coordinate, label and axis validation} -setup {
     ::sampling::finish
 } -result {1 1 1 1 1 1 1 cursor1 1 1.0}
 
+test cursorGroup-1.1 {group visibility includes locks but summon skips hidden locked guides} -setup {
+    set m [::sampling::manager]
+} -body {
+    set result [list [$m groupState] [$m visibility -all false]]
+    set a [$m add {x 7 locked true}]
+    lappend result [$m groupState]
+    set b [$m add {x 12 visible false}]
+    lappend result [$m groupState] [$m visibility -all false] [$m groupState] [$m visibility -all false]
+    lappend result [$m summon -all] [dict get [$m configure $a {}] visible] [dict get [$m values $a] x]
+    lappend result [$m groupState] [$m visibility -all true] [$m visibility -all false] [$m visibility -all true]
+} -cleanup {
+    $m destroy
+    ::sampling::finish
+} -result {{{} 0} {} {hide 0} {hide 1} cursor1 {show 1} {} {summoned cursor2 skipped {cursor1 locked}} false 7.0\
+        {hide 1} cursor1 {cursor1 cursor2} {cursor1 cursor2}}
+
 cleanupTests

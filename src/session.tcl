@@ -991,26 +991,36 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {(![info exists Managers]) || (![winfo exists $WidgetsPaths(toolbar)])} {
             return
         }
-        lassign [my ToolbarTarget] - type
-        $WidgetsPaths(toolbar) target $type
+        lassign [my ToolbarTarget] - type state
+        $WidgetsPaths(toolbar) target $type {*}$state
     }
     method ToolbarTarget {} {
         # Read live focus for both the button states and their commands.
-        # Returns: Plot title and type, or an empty list outside a plot.
+        # Returns: Plot title, type and cursor group state, or an empty list outside a plot.
         set plot [::spicetracesurfer::gui::commands::pane::Focused plot [self]]
         if {$plot ne {}} {
             set record [::spicetracesurfer::gui::commands::Graph [self] [dict create plot $plot]]
-            return [list $plot [dict get $record type]]
+            set manager [[dict get $record window] cursors]
+            return [list $plot [dict get $record type] [$manager groupState]]
         }
     }
     method ToolbarView {operation} {
         # Resolve the current title at invocation so renames and tab changes are respected.
-        #  operation - Navigation button key.
-        lassign [my ToolbarTarget] plot type
+        #  operation - Plot toolbar button key.
+        lassign [my ToolbarTarget] plot type state
         if {$plot eq {}} {
             return
         }
-        if {$operation in {autoscaleX autoscaleY}} {
+        lassign $state action movable
+        if {$operation eq {cursorVisibility}} {
+            if {$action ne {}} {
+                my GuiAction cursor $action $plot -all
+            }
+        } elseif {$operation eq {summonCursors}} {
+            if {$movable} {
+                my GuiAction cursor summon $plot -all
+            }
+        } elseif {$operation in {autoscaleX autoscaleY}} {
             if {$type eq {graph}} {
                 my GuiAction view autoscale $plot -dimension [dict get {autoscaleX x autoscaleY y} $operation]
             }
@@ -4663,6 +4673,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         return $plots
     }
+    method MeasurementsChanged {data} {
+        # Follow committed cursor edits without updating toolbar controls during drag previews.
+        #  data - Measurement event from a plot window.
+        if {[dict get $data preview] eq {}} {
+            my QueueToolbarFocus
+        }
+        $WidgetsPaths(cursorTable) changed $data
+    }
     method WatchGraph {w} {
         # Connect property requests, committed edits and graphtoolbar notifications to the session.
         #  w - PlotWindow widget to observe for the rest of its lifetime.
@@ -4672,7 +4690,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         bind $w <<PlotWindowProperties>> +[namespace code {my PlotProperties %d}]
         bind $w <<PlotWindowTraceAdded>> +[namespace code {my CheckReplacement waveform %d}]
         $w cursorStyle $Preferences
-        bind $w <<PlotWindowMeasurementsChanged>> +[list $WidgetsPaths(cursorTable) changed %d]
+        bind $w <<PlotWindowMeasurementsChanged>> +[namespace code {my MeasurementsChanged %d}]
         $WidgetsPaths(cursorTable) reconcile
         if {[$w configure -type] eq {graph}} {
             bind $w <<PlotWindowTrackRemoved>> +[namespace code {my CheckReplacement track %d}]

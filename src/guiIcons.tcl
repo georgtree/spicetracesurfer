@@ -42,6 +42,14 @@ oo::abstract create ::spicetracesurfer::gui::Icons {
                 }] autoscale [format $tool {
                     <path d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"/>
                     <path d="M3 3L10 10 M14 14L21 21 M3 21L10 14 M14 10L21 3"/>
+                }] cursorVisibility [format $tool {
+                    <path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                }] hideCursors [format $tool {
+                    <path d="M3 3L21 21 M6 8Q4 9 2 12Q9 22 16 18 M9 5.5Q16 3 22 12L19 15.5"/>
+                    <path d="M9 10A3 3 0 0 0 14 15"/>
+                }] summonCursors [format $tool {
+                    <path d="M10 3V21 M14 3V21 M1 12H7L4 9 M7 12L4 15 M23 12H17L20 9 M17 12L20 15"/>
                 }] clickselect [format $tool {
                     <path d="M2 12H5L8 4L12 16 M15 9L17 5L20 12H22"/>
                     <path d="M13 12L21 16L18 17L20 21L18 22L16 18L13 20Z" fill="currentColor" stroke-width="1"/>

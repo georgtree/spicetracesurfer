@@ -251,9 +251,9 @@ moves, resizes and state changes produce no commands. An undock gesture still re
 </section>
 <section id="main-toolbar">
 <span id="r-guide-workspace-main-toolbar"></span><span id="r-3a3aguide3a3aworkspaceqzmain20toolbar"></span><h2>Main toolbar<a class="headerlink" href="#main-toolbar" title="Link to this heading"></a></h2>
-<p>The toolbar below the menu contains zoom and autoscale buttons and a waveform selection toggle. Hover over a button for
-its name. Click a plot or its header to give it keyboard focus. The navigation buttons are disabled while focus is
-outside the plots.</p>
+<p>The toolbar below the menu controls navigation, measurement cursors and waveform selection. Hover over a button for
+its name. Click a plot or its header to give it keyboard focus. Navigation and cursor buttons are disabled while
+focus is outside the plots.</p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 33.3%" />
@@ -287,14 +287,29 @@ outside the plots.</p>
 <td><p>Fit both dimensions in one step</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">autoscale</span> <span class="pre">$plot</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Select waveforms with one click</p></td>
+<tr class="row-odd"><td><p>Hide all cursors</p></td>
+<td><p>Hide every cursor if any are visible</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">hide</span> <span class="pre">$plot</span> <span class="pre">-all</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Show all cursors</p></td>
+<td><p>Reveal all cursors at their stored positions if all are hidden</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">show</span> <span class="pre">$plot</span> <span class="pre">-all</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Summon all unlocked cursors</p></td>
+<td><p>Bring movable cursors into view, including hidden ones</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span> <span class="pre">$plot</span> <span class="pre">-all</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Select waveforms with one click</p></td>
 <td><p>Toggle plain-click selection across the session</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">clickselect</span> <span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">clickselect</span> <span class="pre">false</span></code></p></td>
 </tr>
 </tbody>
 </table>
-<p>Polar and Smith charts support only <strong>Autoscale all axes</strong>. Autoscaling restores automatic limits while preserving
-linear or logarithmic scales. Use <strong>Previous zoom</strong> to undo a fit. With no saved view, Reset zoom and Previous zoom
+<p>The eye button shows the next action. A crossed-out eye hides all cursors, including locked ones. An open eye
+shows them. Both cursor buttons are disabled on empty plots. Summon is also disabled if every cursor is locked.</p>
+<p>On polar and Smith charts, use <strong>Autoscale all axes</strong>. The X and Y buttons are disabled. Autoscaling restores
+automatic limits while preserving linear or logarithmic scales.
+Use <strong>Previous zoom</strong> to undo a fit. With no saved view, Reset zoom and Previous zoom
 leave the plot unchanged. Recordings use the plot title at the time of the click. From the console, pass the desired
 title directly.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>plot<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>

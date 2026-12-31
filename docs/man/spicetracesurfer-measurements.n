@@ -258,7 +258,12 @@ gestures\&. Recording stores data coordinates and waveform IDs\&. Intermediate p
 cursor, its sweep branch and pair results unchanged\&.
 .SS "VISIBILITY AND SUMMON"
 .PP
-\fBCursors → Summon all cursors\fP on the plot and \fBSummon all cursors\fP in the table's context menu run
+Use the toolbar eye to hide or show every cursor on the focused plot\&. If some are hidden, the first click hides
+the rest\&. The next click shows all of them\&. The equivalent commands cursor hide $p -all and cursor show $p -all
+return the IDs whose visibility changed\&. They preserve locks, positions, pairs and script readings\&.
+.PP
+\fBSummon all unlocked cursors\fP on the toolbar, \fBCursors → Summon all cursors\fP on the plot and
+\fBSummon all cursors\fP in the table's context menu run
 cursor summon $p -all\&. The action distributes unlocked cursors by orientation across the visible range, including hidden
 cursors\&. Log axes use equal logarithmic spacing\&. Chart cursors seek the nearest visible point on each anchor to their
 assigned target\&. Snapping or overlapping traces can put multiple cursors at the same point\&. Locked cursors and those

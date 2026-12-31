@@ -1,10 +1,10 @@
 oo::class create ::spicetracesurfer::gui::Toolbar {
     classmethod _ruffClassHook {} {
         # Describe the main toolbar for Ruff.
-        return {preamble {Provides themed navigation controls and a shared waveform selection toggle.\
+        return {preamble {Provides themed navigation and cursor controls and a shared waveform selection toggle.\
                                   The session resolves plot focus and dispatches actions.}}
     }
-    variable Path ToolbarIcons
+    variable Path ToolbarIcons VisibilityAction
     self method unknown {w args} {
         # Construct at a Tk pathname or forward an unknown class operation.
         #  w - Widget pathname or class operation.
@@ -21,18 +21,25 @@ oo::class create ::spicetracesurfer::gui::Toolbar {
         #  path - Toolbar frame pathname.
         #  selection - Fully qualified variable shared by all plots.
         #  selectCommand - Callback for the selection toggle.
-        #  viewCommand - Callback prefix receiving the navigation operation.
+        #  viewCommand - Callback prefix receiving a plot operation.
         set Path [ttk::frame $path -padding {4 2}]
+        set VisibilityAction show
+        set ToolbarIcons(hideCursors) [image create photo]
+        set ToolbarIcons(hideCursors,disabled) [image create photo]
         foreach {key label} {
-            reset       {Reset zoom}
-            previous    {Previous zoom}
-            autoscaleX  {Autoscale X}
-            autoscaleY  {Autoscale Y across all tracks}
-            autoscale   {Autoscale all axes}
-            clickselect {Select waveforms with one click}
+            reset            {Reset zoom}
+            previous         {Previous zoom}
+            autoscaleX       {Autoscale X}
+            autoscaleY       {Autoscale Y across all tracks}
+            autoscale        {Autoscale all axes}
+            cursorVisibility {Show all cursors}
+            summonCursors    {Summon all unlocked cursors}
+            clickselect      {Select waveforms with one click}
         } {
             if {$key eq {autoscaleX}} {
                 pack [ttk::separator $Path.scaleDivider -orient vertical] -side left -fill y -padx 5 -pady 3
+            } elseif {$key eq {cursorVisibility}} {
+                pack [ttk::separator $Path.cursorDivider -orient vertical] -side left -fill y -padx 5 -pady 3
             }
             set ToolbarIcons($key) [image create photo]
             if {$key eq {clickselect}} {
@@ -65,9 +72,22 @@ oo::class create ::spicetracesurfer::gui::Toolbar {
             destroy $Path
         }
     }
-    method target {type} {
-        # Update navigation controls for the focused plot.
+    method target {type {action {}} {movable false}} {
+        # Update navigation and cursor controls for the focused plot.
         #  type - Plot type or empty when no plot has focus.
+        #  action - Next visibility action, hide or show, or empty without cursors.
+        #  movable - Whether any cursor is unlocked.
+        $Path.cursorVisibility state [expr {$action eq {} ? {disabled} : {!disabled}}]
+        $Path.summonCursors state [expr {$movable ? {!disabled} : {disabled}}]
+        if {$action eq {}} {
+            set action show
+        }
+        if {$action ne $VisibilityAction} {
+            set VisibilityAction $action
+            set icon [expr {$action eq {hide} ? {hideCursors} : {cursorVisibility}}]
+            $Path.cursorVisibility configure -image [list $ToolbarIcons($icon) disabled $ToolbarIcons($icon,disabled)]
+            ::tooltip::tooltip $Path.cursorVisibility "[string totitle $action] all cursors"
+        }
         foreach key {reset previous autoscale} {
             $Path.$key state [expr {$type eq {} ? {disabled} : {!disabled}}]
         }

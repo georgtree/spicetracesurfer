@@ -1112,6 +1112,46 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return [my Measure $item false]
     }
+    method groupState {} {
+        # Return the next visibility action and whether any cursor can be summoned.
+        # Inspect definitions without sampling waveforms or running measurement scripts.
+        set action {}
+        set movable 0
+        dict for {id item} $Cursors {
+            if {[dict get $item visible]} {
+                set action hide
+            } elseif {$action eq {}} {
+                set action show
+            }
+            if {![dict get $item locked]} {
+                set movable 1
+            }
+            if {($action eq {hide}) && ($movable)} {
+                break
+            }
+        }
+        return [list $action $movable]
+    }
+    method visibility {id visible} {
+        # Change marker visibility without moving cursors, including locked ones.
+        #  id - Cursor ID or -all.
+        #  visible - Boolean visibility.
+        # Returns: The definition for one cursor or the IDs changed by a group operation.
+        if {$id ne {-all}} {
+            return [my configure $id [dict create visible $visible]]
+        }
+        set changed {}
+        dict for {key item} $Cursors {
+            if {(![dict get $item visible]) != (!$visible)} {
+                dict set Cursors $key visible $visible
+                lappend changed $key
+            }
+        }
+        if {[llength $changed]} {
+            $Window refreshCursors
+        }
+        return $changed
+    }
     method summon {id} {
         # Bring a single cursor to the centre or distribute all movable guides across the view.
         #  id - Cursor ID or -all. A group result separates successful IDs from skipped diagnostics.

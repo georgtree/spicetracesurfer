@@ -127,7 +127,7 @@
 <h1>Main window controls<a class="headerlink" href="#main-window-controls" title="Link to this heading"></a></h1>
 <section id="toolbar">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar"></span><span id="index-1"></span><span id="index-0"></span><h2><code class="docutils literal notranslate"><span class="pre">Toolbar</span></code><a class="headerlink" href="#toolbar" title="Link to this heading"></a></h2>
-<p>Provides themed navigation controls and a shared waveform selection toggle. The session resolves plot focus and dispatches actions.</p>
+<p>Provides themed navigation and cursor controls and a shared waveform selection toggle. The session resolves plot focus and dispatches actions.</p>
 <p class="rubric">Method summary</p>
 <dl class="simple">
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3aconstructor"><span class="std std-ref">constructor</span></a></dt><dd><p>Constructor for the class.</p>
@@ -136,7 +136,7 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3arefreshtoolbaricons"><span class="std std-ref">RefreshToolbarIcons</span></a></dt><dd><p>Recolour the original vector artwork for the current theme.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3atarget"><span class="std std-ref">target</span></a></dt><dd><p>Update navigation controls for the focused plot.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3atarget"><span class="std std-ref">target</span></a></dt><dd><p>Update navigation and cursor controls for the focused plot.</p>
 </dd>
 </dl>
 <section id="constructor">
@@ -152,7 +152,7 @@
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">selectCommand</span></code></dt><dd><p>Callback for the selection toggle.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">viewCommand</span></code></dt><dd><p>Callback prefix receiving the navigation operation.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">viewCommand</span></code></dt><dd><p>Callback prefix receiving a plot operation.</p>
 </dd>
 </dl>
 </section>
@@ -168,11 +168,15 @@
 </section>
 <section id="target">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3atarget"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">target</span></code><a class="headerlink" href="#target" title="Link to this heading"></a></h3>
-<p>Update navigation controls for the focused plot.</p>
-<pre class="literal-block"><strong>TOOLBAROBJ target</strong> <em>type</em></pre>
+<p>Update navigation and cursor controls for the focused plot.</p>
+<pre class="literal-block"><strong>TOOLBAROBJ target</strong> <em>type ?action? ?movable?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>Plot type or empty when no plot has focus.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Next visibility action, hide or show, or empty without cursors. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">movable</span></code></dt><dd><p>Whether any cursor is unlocked. Optional, default <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
 </dd>
 </dl>
 </section>

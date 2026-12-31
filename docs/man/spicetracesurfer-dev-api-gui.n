@@ -139,6 +139,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ Evaluate\fP \fIwave location mode\fP
 .br
+\fBCURSORMANAGEROBJ groupState\fP
+.br
 \fBCURSORMANAGEROBJ ids\fP
 .br
 \fBCURSORMANAGEROBJ invalidate\fP
@@ -188,6 +190,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBCURSORMANAGEROBJ uses\fP \fIaxis\fP
 .br
 \fBCURSORMANAGEROBJ values\fP \fI?id? ?format?\fP
+.br
+\fBCURSORMANAGEROBJ visibility\fP \fIid visible\fP
 .br
 \fBCursorSampler create OBJNAME\fP
 .br
@@ -1347,6 +1351,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ MeasurementPlots\fP
 .br
+\fBSESSIONOBJ MeasurementsChanged\fP \fIdata\fP
+.br
 \fBSESSIONOBJ NameDraft\fP \fIopts ?submit?\fP
 .br
 \fBSESSIONOBJ NameEdit\fP
@@ -1591,7 +1597,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBTOOLBAROBJ RefreshToolbarIcons\fP
 .br
-\fBTOOLBAROBJ target\fP \fItype\fP
+\fBTOOLBAROBJ target\fP \fItype ?action? ?movable?\fP
 .br
 \fBWindowReveal create OBJNAME\fP \fIw repeat\fP
 .br
@@ -2591,6 +2597,9 @@ Calculate directed differences, leaving undefined results empty\&.
 Evaluate
 Evaluate the plotted trajectory in RBC, including its Smith conversions\&.
 .TP
+groupState
+Return the next visibility action and whether any cursor can be summoned\&. Inspect definitions without sampling waveforms or running measurement scripts\&.
+.TP
 ids
 Return cursor IDs in creation order\&.
 .TP
@@ -2665,6 +2674,9 @@ Protect free and all-waveform axes from automatic deletion\&.
 .TP
 values
 Read one cursor or an ordered dictionary of all cursor measurements\&.
+.TP
+visibility
+Change marker visibility without moving cursors, including locked ones\&.
 .RE
 .PP
 .RS -4n
@@ -2965,6 +2977,17 @@ Parameter and optional branch hint, or index and optional fraction\&.
 .TP
 mode
 Interpolate or snap to an original source sample\&.
+.RE
+.PP
+.RS -4n
+\fBgroupState\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Return the next visibility action and whether any cursor can be summoned\&.
+Inspect definitions without sampling waveforms or running measurement scripts\&.
+.RS 4n
+\fBCURSORMANAGEROBJ groupState\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -3434,6 +3457,30 @@ Optional cursor ID\&. Optional, default ""\&.
 format
 Complex display string or numeric list\&. Optional, default string\&.
 .RE
+.PP
+.RS -4n
+\fBvisibility\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Change marker visibility without moving cursors, including locked ones\&.
+.RS 4n
+\fBCURSORMANAGEROBJ visibility\fP \fIid visible\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID or -all\&.
+.TP
+visible
+Boolean visibility\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The definition for one cursor or the IDs changed by a group operation\&.
 .PP
 .RS -4n
 \fBCursorSampler\fR (::spicetracesurfer::gui)
@@ -14265,6 +14312,9 @@ Record an outcome without changing the return value of its caller\&.
 MeasurementPlots
 Return plot windows keyed by stable widget path, including hidden and floating plots\&.
 .TP
+MeasurementsChanged
+Follow committed cursor edits without updating toolbar controls during drag previews\&.
+.TP
 NameDraft
 Operate on the same live entry for draft changes and direct submissions\&.
 .TP
@@ -16228,6 +16278,23 @@ Return plot windows keyed by stable widget path, including hidden and floating p
 .RE
 .PP
 .RS -4n
+\fBMeasurementsChanged\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Follow committed cursor edits without updating toolbar controls during drag previews\&.
+.RS 4n
+\fBSESSIONOBJ MeasurementsChanged\fP \fIdata\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+data
+Measurement event from a plot window\&.
+.RE
+.PP
+.RS -4n
 \fBNameDraft\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -17979,7 +18046,7 @@ Read live focus for both the button states and their commands\&.
 .PP
 \fBReturn value\fR
 .PP
-Plot title and type, or an empty list outside a plot\&.
+Plot title, type and cursor group state, or an empty list outside a plot\&.
 .PP
 .RS -4n
 \fBToolbarView\fR (::spicetracesurfer::gui::Session)
@@ -17995,7 +18062,7 @@ Resolve the current title at invocation so renames and tab changes are respected
 .RS 4n
 .TP
 operation
-Navigation button key\&.
+Plot toolbar button key\&.
 .RE
 .PP
 .RS -4n
@@ -18437,7 +18504,7 @@ Return the same information exposed in the status bar\&.
 \fBToolbar\fR (::spicetracesurfer::gui)
 .RE
 .PP
-Provides themed navigation controls and a shared waveform selection toggle\&. The session resolves plot focus and dispatches actions\&.
+Provides themed navigation and cursor controls and a shared waveform selection toggle\&. The session resolves plot focus and dispatches actions\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
@@ -18452,7 +18519,7 @@ RefreshToolbarIcons
 Recolour the original vector artwork for the current theme\&.
 .TP
 target
-Update navigation controls for the focused plot\&.
+Update navigation and cursor controls for the focused plot\&.
 .RE
 .PP
 .RS -4n
@@ -18480,7 +18547,7 @@ selectCommand
 Callback for the selection toggle\&.
 .TP
 viewCommand
-Callback prefix receiving the navigation operation\&.
+Callback prefix receiving a plot operation\&.
 .RE
 .PP
 .RS -4n
@@ -18507,9 +18574,9 @@ Recolour the original vector artwork for the current theme\&.
 \fBtarget\fR (::spicetracesurfer::gui::Toolbar)
 .RE
 .PP
-Update navigation controls for the focused plot\&.
+Update navigation and cursor controls for the focused plot\&.
 .RS 4n
-\fBTOOLBAROBJ target\fP \fItype\fP
+\fBTOOLBAROBJ target\fP \fItype ?action? ?movable?\fP
 .br
 .RE
 .PP
@@ -18518,6 +18585,12 @@ Update navigation controls for the focused plot\&.
 .TP
 type
 Plot type or empty when no plot has focus\&.
+.TP
+action
+Next visibility action, hide or show, or empty without cursors\&. Optional, default ""\&.
+.TP
+movable
+Whether any cursor is unlocked\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n

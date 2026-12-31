@@ -55,9 +55,9 @@ moves, resizes and state changes produce no commands. An undock gesture still re
 
 ## Main toolbar
 
-The toolbar below the menu contains zoom and autoscale buttons and a waveform selection toggle. Hover over a button for
-its name. Click a plot or its header to give it keyboard focus. The navigation buttons are disabled while focus is
-outside the plots.
+The toolbar below the menu controls navigation, measurement cursors and waveform selection. Hover over a button for
+its name. Click a plot or its header to give it keyboard focus. Navigation and cursor buttons are disabled while
+focus is outside the plots.
 
 | Button                          | Scope                                                              | Console equivalent                                        |
 |---------------------------------|--------------------------------------------------------------------|-----------------------------------------------------------|
@@ -66,10 +66,17 @@ outside the plots.
 | Autoscale X                     | Fit the shared Cartesian X axes                                    | `view autoscale $plot -dimension x`                       |
 | Autoscale Y                     | Fit Cartesian Y axes across all tracks                             | `view autoscale $plot -dimension y`                       |
 | Autoscale all axes              | Fit both dimensions in one step                                    | `view autoscale $plot`                                    |
+| Hide all cursors                | Hide every cursor if any are visible                               | `cursor hide $plot -all`                                  |
+| Show all cursors                | Reveal all cursors at their stored positions if all are hidden     | `cursor show $plot -all`                                  |
+| Summon all unlocked cursors     | Bring movable cursors into view, including hidden ones             | `cursor summon $plot -all`                                |
 | Select waveforms with one click | Toggle plain-click selection across the session                    | `session clickselect true` or `session clickselect false` |
 
-Polar and Smith charts support only **Autoscale all axes**. Autoscaling restores automatic limits while preserving
-linear or logarithmic scales. Use **Previous zoom** to undo a fit. With no saved view, Reset zoom and Previous zoom
+The eye button shows the next action. A crossed-out eye hides all cursors, including locked ones. An open eye
+shows them. Both cursor buttons are disabled on empty plots. Summon is also disabled if every cursor is locked.
+
+On polar and Smith charts, use **Autoscale all axes**. The X and Y buttons are disabled. Autoscaling restores
+automatic limits while preserving linear or logarithmic scales.
+Use **Previous zoom** to undo a fit. With no saved view, Reset zoom and Previous zoom
 leave the plot unchanged. Recordings use the plot title at the time of the click. From the console, pass the desired
 title directly.
 

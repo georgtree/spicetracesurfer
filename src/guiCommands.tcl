@@ -6178,12 +6178,10 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  opts - Arguments containing the plot title.
         return [[dict get [Graph $session $opts] window] cursors]
     }
-    proc Address {} {
+    proc Address {{help {Cursor ID}}} {
         # Common plot and cursor arguments.
-        return {
-            {plot -help {Plot title}}
-            {id -help {Cursor ID}}
-        }
+        #  help - Description of accepted cursor identifiers.
+        return [list {plot -help {Plot title}} [list id -help $help]]
     }
     proc Settings {} {
         # Shared switch definitions for creation and configuration.
@@ -6399,26 +6397,26 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
     proc Hide {session args} {
         # Hide markers without changing measurements.
         #  plot - Plot title.
-        #  id - Cursor ID.
-        set opts [Parse {cursor hide} {Hide markers without changing measurements} [Address] $args]
-        return [[Manager $session $opts] configure [dict get $opts id] {visible false}]
+        #  id - Cursor ID or -all to include every cursor in the plot.
+        # Returns: One cursor definition or the IDs whose visibility changed.
+        set opts [Parse {cursor hide} {Hide markers without changing measurements} [Address {Cursor ID or -all}] $args]
+        return [[Manager $session $opts] visibility [dict get $opts id] false]
     }
     proc Show {session args} {
         # Reveal markers at the stored position.
         #  plot - Plot title.
-        #  id - Cursor ID.
-        set opts [Parse {cursor show} {Reveal markers at the stored position} [Address] $args]
-        return [[Manager $session $opts] configure [dict get $opts id] {visible true}]
+        #  id - Cursor ID or -all to include every cursor in the plot.
+        # Returns: One cursor definition or the IDs whose visibility changed.
+        set opts [Parse {cursor show} {Reveal markers at the stored position} [Address {Cursor ID or -all}] $args]
+        return [[Manager $session $opts] visibility [dict get $opts id] true]
     }
     proc Summon {session args} {
         # Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view.
         #  plot - Plot title.
         #  id - Cursor ID or -all for every unlocked cursor, including hidden cursors.
         # Returns: One reading, or a dictionary with summoned IDs and skipped reasons.
-        set opts [Parse {cursor summon} {Reveal a cursor or distribute all unlocked cursors} {
-            {plot -help {Plot title}}
-            {id -help {Cursor ID or -all}}
-        } $args]
+        set opts [Parse {cursor summon} {Reveal a cursor or distribute all unlocked cursors}\
+                [Address {Cursor ID or -all}] $args]
         return [[Manager $session $opts] summon [dict get $opts id]]
     }
     proc Crossings {session args} {

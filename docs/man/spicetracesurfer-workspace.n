@@ -73,9 +73,9 @@ The recorder saves successful explicit requests, including partial geometry stri
 moves, resizes and state changes produce no commands\&. An undock gesture still records its initial geometry\&.
 .SH "MAIN TOOLBAR"
 .PP
-The toolbar below the menu contains zoom and autoscale buttons and a waveform selection toggle\&. Hover over a button for
-its name\&. Click a plot or its header to give it keyboard focus\&. The navigation buttons are disabled while focus is
-outside the plots\&.
+The toolbar below the menu controls navigation, measurement cursors and waveform selection\&. Hover over a button for
+its name\&. Click a plot or its header to give it keyboard focus\&. Navigation and cursor buttons are disabled while
+focus is outside the plots\&.
 .PP
 .RS 4n
 .nf
@@ -89,14 +89,23 @@ outside the plots\&.
 │ Autoscale X              │ Fit the shared Cartesian X axes                    │ view autoscale $plot -dimension x    │
 │ Autoscale Y              │ Fit Cartesian Y axes across all tracks             │ view autoscale $plot -dimension y    │
 │ Autoscale all axes       │ Fit both dimensions in one step                    │ view autoscale $plot                 │
+│ Hide all cursors         │ Hide every cursor if any are visible               │ cursor hide $plot -all               │
+│ Show all cursors         │ Reveal all cursors at their stored positions if    │ cursor show $plot -all               │
+│                          │ all are hidden                                     │                                      │
+│ Summon all unlocked      │ Bring movable cursors into view, including hidden  │ cursor summon $plot -all             │
+│ cursors                  │ ones                                               │                                      │
 │ Select waveforms with    │ Toggle plain-click selection across the session    │ session clickselect true or session  │
 │ one click                │                                                    │ clickselect false                    │
 └──────────────────────────┴────────────────────────────────────────────────────┴──────────────────────────────────────┘
 .fi
 .RE
 .PP
-Polar and Smith charts support only \fBAutoscale all axes\fP\&. Autoscaling restores automatic limits while preserving
-linear or logarithmic scales\&. Use \fBPrevious zoom\fP to undo a fit\&. With no saved view, Reset zoom and Previous zoom
+The eye button shows the next action\&. A crossed-out eye hides all cursors, including locked ones\&. An open eye
+shows them\&. Both cursor buttons are disabled on empty plots\&. Summon is also disabled if every cursor is locked\&.
+.PP
+On polar and Smith charts, use \fBAutoscale all axes\fP\&. The X and Y buttons are disabled\&. Autoscaling restores
+automatic limits while preserving linear or logarithmic scales\&.
+Use \fBPrevious zoom\fP to undo a fit\&. With no saved view, Reset zoom and Previous zoom
 leave the plot unchanged\&. Recordings use the plot title at the time of the click\&. From the console, pass the desired
 title directly\&.
 .PP

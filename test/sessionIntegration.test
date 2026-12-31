@@ -2590,6 +2590,45 @@ test commands-1.6 {native ensemble maps control discovery, exact matching and he
 
 ### Record and replay through the real application console and widget callbacks
 
+test sessionToolbar-3.1 {cursor actions follow focus, visibility and locks and record explicit commands} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set bar [::app::widget toolbar]
+    set p {Plot 1}
+    set q [::app::plot add -type graph]
+    set a [::app::cursor add $p -x 7 -locked true]
+    set b [::app::cursor add $p -x 12 -visible false]
+    update
+    focus -force .app
+    ::app::plot focus $p
+    update
+} -body {
+    set hide [$bar.cursorVisibility cget -image]
+    ::app::record start
+    $bar.cursorVisibility invoke
+    update
+    set show [$bar.cursorVisibility cget -image]
+    set result [list [expr {$hide ne $show}] [::app::cursor configure $p $a -visible]]
+    $bar.cursorVisibility invoke
+    update
+    lappend result [expr {$hide eq [$bar.cursorVisibility cget -image]}] [::app::cursor configure $p $b -visible]
+    $bar.summonCursors invoke
+    lappend result [::app::record stop] [::app::cursor value $p $a x]
+    ::app::plot focus $q
+    update
+    lappend result [$bar.cursorVisibility instate disabled] [$bar.summonCursors instate disabled]
+    set c [::app::cursor add $q -x 2 -locked true]
+    update
+    lappend result [$bar.cursorVisibility instate !disabled] [$bar.summonCursors instate disabled]
+    ::app::cursor hide $q $c
+    update
+    lappend result [expr {$show eq [$bar.cursorVisibility cget -image]}] [::app::cursor configure $p $a -visible]
+    ::app::panel focus Inspector
+    update
+    lappend result [$bar.cursorVisibility instate disabled] [$bar.summonCursors instate disabled] $::app::errors
+} -cleanup ::app::cleanup -result {1 false 1 true {{cursor hide {Plot 1} -all} {cursor show {Plot 1} -all}\
+        {cursor summon {Plot 1} -all}} 7.0 1 1 1 1 1 true 1 1 {}}
+
 test sessionToolbar-1.1 {toolbar uses live focus and records the same targeted navigation as the console} \
         -constraints displayAvailable -setup {
     ::app::setup
