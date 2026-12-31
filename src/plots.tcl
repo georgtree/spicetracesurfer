@@ -1294,9 +1294,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set x [dict get $item x]
         set prefix stsMeasure_${id}_
         set style [my cursorAppearance $item]
-        set tagOptions [list -foreground [$Graph cget -plotbackground] -background [dict get $style color] -shadow {}]
-        dict set style tagoptions $tagOptions
         set options [$Graphtoolbar configure -crosshairsmarkopts]
+        set tagOptions [list -foreground [$Graph cget -plotbackground] -background [dict get $style color]\
+                -font [dict get $options -font] -shadow {}]
+        dict set style tagoptions $tagOptions
         set label [dict get $item name]
         if {[dict get $item locked]} {
             append label { [L]}

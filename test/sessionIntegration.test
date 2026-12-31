@@ -11869,6 +11869,8 @@ test cursorReadouts-style-1.1 {name, coordinate and crossing labels share the li
     set g [[::app::plotWindow] subwidget graph]
     set a [::app::cursor add $p -waveform $w -x 1 -colormode fixed]
 } -body {
+    set toolbar [[::app::plotWindow] subwidget graphtoolbar]
+    set markerFont [dict get [$toolbar configure -crosshairsmarkopts] -font]
     set result {}
     foreach colour {red blue} {
         ::app::cursor configure $p $a -color $colour
@@ -11879,11 +11881,12 @@ test cursorReadouts-style-1.1 {name, coordinate and crossing labels share the li
                 $g marker cget stsMeasure_cursor1_$suffix $option
             }]
         }
-        lappend result [llength [lsort -unique $styles]] \
+        lappend result [expr {[font actual [lindex $styles 0 2]] eq [font actual $markerFont]}]\
+                [llength [lsort -unique $styles]] \
                 [expr {[winfo rgb . [lindex $styles 0 1]] eq [winfo rgb . $colour]}]
     }
     set result
-} -cleanup ::app::closeLoop -result {1 1 1 1}
+} -cleanup ::app::closeLoop -result {1 1 1 1 1 1}
 
 test cursorReadouts-1.3 {guide labels follow secondary axis names and renames without name tags} \
         -constraints displayAvailable -setup {

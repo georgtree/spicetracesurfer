@@ -485,8 +485,8 @@ lock and sampling mode.</p>
 <p>Omitted appearance options follow the current global preferences. The sheet marks these rows <strong>(inherited)</strong>. An
 explicit value pins that field even if it matches the current default. Select or type <code class="docutils literal notranslate"><span class="pre">inherit</span></code> to return one field to
 its global setting. An explicit <code class="docutils literal notranslate"><span class="pre">auto</span></code> selects the graph foreground or the lock-dependent pattern even if the global
-preference specifies a different colour or pattern. Name, coordinate and crossing labels share the cursor colour, font and padding.
-Dots retain their waveform colours.</p>
+preference specifies a different colour or pattern. Name, coordinate and crossing labels use the cursor colour
+and the same fixed-width font as crosshair markers. Dots retain their waveform colours and separate point size.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
 <span class="k">set</span><span class="w"> </span>id<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mf">1.5</span>e-9<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Reference<span class="w"> </span><span class="o">-</span>color<span class="w"> </span><span class="o">#</span>e59037<span class="k">]</span>
 <span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>cursor<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span>
