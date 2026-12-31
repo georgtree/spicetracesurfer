@@ -10,8 +10,16 @@ Under **Appearance**, choose `light`, `dark` (the default) or `plan9`. To try th
 running session, enter `prefs set -theme plan9`. The Acme-inspired theme uses pale cyan headers, pale yellow
 plots and text areas, and black selection text. Square checkboxes allow multiple choices. Diamonds mark
 mutually exclusive options. Controls and toolbar icons use whole pixels, independently of plot antialiasing.
-Automatic waveforms and cursors use the light palette. Your font preferences and explicit waveform colours stay in
-effect. Use `prefs save` to keep the theme.
+Automatic waveforms and cursors use the light palette. Explicit waveform colours stay in effect.
+
+With the font families set to `default`, Plan 9 prefers Lucida Sans Unicode for the interface and Lucida Console
+for fixed-width text. It uses installed alternatives such as Liberation Sans and DejaVu Sans Mono when needed.
+Headings and plot titles use regular weight. The console follows the fixed-width font, and the editor keeps
+its own font overrides. Switching themes preserves your saved font choices and sizes.
+
+Drag anywhere in the pale strip around a thin black pane divider to resize panes. The pale part of an olive
+scrollbar represents the visible range. It turns cyan on hover and violet while pressed. Use `prefs save`
+to keep the theme.
 
 Apply, OK and `prefs set` affect the running session. To remove saved overrides, choose **Restore defaults** followed by
 **Save as defaults**, or run `prefs reset` then `prefs save`. Closing the application does not save pending

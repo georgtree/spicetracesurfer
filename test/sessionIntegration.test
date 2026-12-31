@@ -1668,6 +1668,32 @@ test session-1.3 {open Preferences from File, apply, cancel drafts, accept defau
     lappend result [ttk::style theme use] [$p configure -followtrace] [grab current .]
 } -cleanup ::app::cleanup -result {arc 12 11 0 0 0 0 light 0 light equilux 1 {}}
 
+test session-1.3a {Plan 9 resolves defaults without overwriting fonts and restores the console on exit} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set ui [font configure TkDefaultFont -family]
+    set fixed [font configure TkFixedFont -family]
+    set console [::tkcon::tkcon console cget -font]
+} -body {
+    ::app::prefs set -theme plan9
+    set expected [::ttk::theme::plan9::families $ui $fixed]
+    set result [list [expr {[list [font configure TkDefaultFont -family] [font configure TkFixedFont -family]] \
+            eq $expected}] [font configure TkHeadingFont -weight] [font configure PlotTitleFont -weight] \
+            [::app::prefs get -key fontFamily] [::app::prefs get -key fixedFontFamily] \
+            [::tkcon::tkcon console cget -font]]
+    ::app::prefs set -theme light
+    lappend result [expr {[font configure TkDefaultFont -family] eq $ui}] \
+            [expr {[font configure TkFixedFont -family] eq $fixed}] [font configure TkHeadingFont -weight] \
+            [expr {[::tkcon::tkcon console cget -font] eq $console}]
+    ::app::prefs set -fontFamily $ui -fixedFontFamily $fixed -fontSize 13 -fixedFontSize 11
+    ::app::prefs set -theme plan9
+    lappend result [expr {[font configure TkDefaultFont -family] eq $ui}] \
+            [expr {[font configure TkFixedFont -family] eq $fixed}] [font configure TkDefaultFont -size] \
+            [font configure TkFixedFont -size]
+    ::app::prefs set -theme dark
+    set result
+} -cleanup ::app::cleanup -result {1 normal normal default default TkFixedFont 1 1 bold 1 1 1 13 11}
+
 ### Plot creation, graph preferences and trace destinations
 
 test session-2.1 {add, rename, reorder and delete tabs and add a polar pane through the header menu} \

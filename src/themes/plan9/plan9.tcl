@@ -12,7 +12,7 @@ namespace eval ::ttk::theme::plan9 {
         -selectfg   #000000
         -focuscolor #8888cc
         -active     #aaffff
-        -thumb      #99994c
+        -track      #99994c
     }
 
     # Use a stretchable centre and a one-pixel outline, independent of native relief.
@@ -107,6 +107,60 @@ namespace eval ::ttk::theme::plan9 {
         }
     }
 
+    proc families {ui fixed} {
+        # Choose installed families for the two default roles. Never rely on Tk silently substituting a font.
+        set available [font families]
+        foreach {role candidates} {
+            ui    {{Lucida Sans Unicode} {Lucida Sans} {Lucida Grande} {Liberation Sans} Arial {DejaVu Sans}}
+            fixed {{Lucida Console} {Lucida Sans Typewriter} {DejaVu Sans Mono} {Liberation Mono} Consolas}
+        } {
+            foreach family $candidates {
+                set index [lsearch -exact -nocase $available $family]
+                if {$index >= 0} {
+                    set $role [lindex $available $index]
+                    break
+                }
+            }
+        }
+        return [list $ui $fixed]
+    }
+
+    proc bars {} {
+        # The rule is one pixel wide. Its margins belong to the sash, including for hit testing.
+        variable colors
+        set span [expr {max(5, [winfo pixels . 3.5p]) | 1}]
+        set mid [expr {$span / 2}]
+        set width [expr {max(10, [winfo pixels . 8p])-2}]
+        set length [expr {max(6, [winfo pixels . 5p])}]
+        set track [tile $colors(-track) $colors(-track)]
+        set thumb [tile $colors(-window) $colors(-window)]
+        set hover [tile $colors(-active) $colors(-active)]
+        set pressed [tile $colors(-focuscolor) $colors(-focuscolor)]
+        foreach {axis short} {Vertical v Horizontal h} {
+            set vertical [expr {$axis eq {Vertical}}]
+            set sash [image create photo -width $span -height $span]
+            $sash put $colors(-bg) -to 0 0 $span $span
+            if {$vertical} {
+                $sash put black -to $mid 0 [expr {$mid+1}] $span
+            } else {
+                $sash put black -to 0 $mid $span [expr {$mid+1}]
+            }
+            ttk::style element create Sash.${short}sash image $sash -border 1
+            ttk::style layout $axis.Sash [list Sash.${short}sash -sticky nswe]
+
+            # Size the scroll axis independently of the cross axis. Keep the native thumb bindings.
+            set prefix $axis.Scrollbar
+            set w [expr {$vertical ? $width : $length}]
+            set h [expr {$vertical ? $length : $width}]
+            set inset [expr {$vertical ? {1 0} : {0 1}}]
+            ttk::style element create $prefix.thumb image [list $thumb pressed $pressed active $hover] \
+                    -width $w -height $h -border 1
+            ttk::style element create $prefix.trough image $track -border 1 -padding $inset
+            ttk::style layout $axis.TScrollbar [list $prefix.trough -sticky nswe -children \
+                    [list $prefix.thumb -expand true -sticky nswe]]
+        }
+    }
+
     ttk::style theme create plan9 -parent default -settings {
         ttk::style configure . -background $colors(-bg) -foreground $colors(-fg) -font TkDefaultFont \
                 -fieldbackground $colors(-window) -selectbackground $colors(-selectbg) \
@@ -166,16 +220,6 @@ namespace eval ::ttk::theme::plan9 {
             ttk::style element create $type.indicator image $images -width [expr {$size+4}] -sticky w
         }
 
-        # Preserve standard thumb names so ttk drag and page bindings work.
-        set width [expr {max(10, [winfo pixels . 8p])}]
-        set thumb [tile $colors(-thumb) $colors(-thumb) $width]
-        set hover [tile $colors(-focuscolor) $colors(-focuscolor) $width]
-        foreach axis {Vertical Horizontal} {
-            set prefix $axis.Scrollbar
-            ttk::style element create $prefix.thumb image [list $thumb pressed $hover active $hover] -border 1
-            ttk::style element create $prefix.trough image $paper -border 1
-            ttk::style layout $axis.TScrollbar [list $prefix.trough -sticky nswe -children \
-                    [list $prefix.thumb -expand true -sticky nswe]]
-        }
+        bars
     }
 }

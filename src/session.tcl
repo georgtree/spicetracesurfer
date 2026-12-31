@@ -14,6 +14,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             FileDataSources SourceRenameEnabled PreviousErrorHandler FocusAfter DragTag DragState DragThreshold\
             ToggleablePanes PaneVisibility Preferences DefaultFamilies Recording Recorded Executing Managers Previous\
             PendingAdd GraphState SelectedPage ToolbarAfter ClickSelect
+    variable PreviousConsoleFont
     variable History ActivityView FirstActivity PlotTitles InCursorScript
     self method preferenceFields {pages} {
         # Check page and field definitions and index the fields by preference name.
@@ -189,7 +190,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 winHeight {label {Window height} type integer default 800 min 480 step 10}
             }
             appearance Appearance {
-                theme {label Theme type enum default dark values {light dark plan9} actions {setTheme}}
+                theme {label Theme type enum default dark values {light dark plan9} actions {setTheme setFonts}}
                 fontFamily {label {Interface font} type string default default actions {setFonts}
                                  valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
                 fontSize {label {Interface font size} type integer default 10 min 6 max 40 actions {setFonts}}
@@ -801,7 +802,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 if {$theme eq {plan9}} {
                     set border black
                     set grip $::ttk::theme::plan9::colors(-focuscolor)
-                    set sash black
+                    set sash $bg
                 }
                 set selectedFg [ttk::style lookup Treeview -foreground selected white]
                 set hover [ColorsBlender blendColors $bg $fg 0.12]
@@ -872,7 +873,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         }
         ttk::style theme settings plan9 {
             set focus $::ttk::theme::plan9::colors(-focuscolor)
-            ttk::style configure SplitlayoutLeaf.TFrame -focuscolor $focus
+            ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $::ttk::theme::plan9::colors(-bg) -focuscolor $focus
             ttk::style configure SplitlayoutPreview.TFrame -background $focus
             ttk::style configure SplitlayoutStructure.TFrame -activecolor $focus
             ttk::style configure TMenubar -activebackground $::ttk::theme::plan9::colors(-active)
@@ -902,27 +903,39 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set DefaultFamilies(fontFamily) [font actual TkDefaultFont -family]
             set DefaultFamilies(fixedFontFamily) [font actual TkFixedFont -family]
         }
+        lassign [::ttk::theme::plan9::families $DefaultFamilies(fontFamily) $DefaultFamilies(fixedFontFamily)] \
+                DefaultFamilies(plan9,fontFamily) DefaultFamilies(plan9,fixedFontFamily)
         option add *font TkDefaultFont
         option add *Text.font TkFixedFont
         option add *Menu.font TkMenuFont
         ::tooltip::tooltip configure -font TkTooltipFont
     }
-    method setFonts {} {
-        # Apply the current interface and fixed-width font preferences to the named fonts and plots.
+    method ApplyNamedFonts {} {
+        # Resolve defaults at display time so switching themes never changes saved preferences.
+        #
+        # Returns: Interface and fixed-width families used by the plots.
+        set plan9 [expr {[dict get $Preferences theme] eq {plan9}}]
+        set prefix [expr {$plan9 ? {plan9,} : {}}]
         set fontFamily [dict get $Preferences fontFamily]
         set fixedFontFamily [dict get $Preferences fixedFontFamily]
         if {$fontFamily eq {default}} {
-            set fontFamily $DefaultFamilies(fontFamily)
+            set fontFamily $DefaultFamilies(${prefix}fontFamily)
         }
         if {$fixedFontFamily eq {default}} {
-            set fixedFontFamily $DefaultFamilies(fixedFontFamily)
+            set fixedFontFamily $DefaultFamilies(${prefix}fixedFontFamily)
         }
         font configure TkDefaultFont -family $fontFamily -size [dict get $Preferences fontSize]
         font configure TkTextFont -family $fontFamily -size [dict get $Preferences fontSize]
         font configure TkTooltipFont -family $fontFamily -size [dict get $Preferences fontSize]
-        font configure TkHeadingFont -family $fontFamily -size [dict get $Preferences fontSize] -weight bold
+        font configure TkHeadingFont -family $fontFamily -size [dict get $Preferences fontSize] \
+                -weight [expr {$plan9 ? {normal} : {bold}}]
         font configure TkFixedFont -family $fixedFontFamily -size [dict get $Preferences fixedFontSize]
         font configure TkMenuFont -family $fontFamily -size [dict get $Preferences fontSize]
+        return [list $fontFamily $fixedFontFamily]
+    }
+    method setFonts {} {
+        # Apply the current interface and fixed-width font preferences to the named fonts and plots.
+        lassign [my ApplyNamedFonts] fontFamily fixedFontFamily
         # Canvas headings cache measured text widths.
         $WidgetsPaths(menubarPath) refresh
         my StyleEditor
@@ -930,6 +943,21 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         $WidgetsPaths(dataPanel) refreshGroupStyle
         $WidgetsPaths(plotsPanel) setFonts -fontFamily $fontFamily -fontSize [dict get $Preferences fontSize]\
                 -fixedFontFamily $fixedFontFamily -fixedFontSize [dict get $Preferences fixedFontSize]
+    }
+    method ApplyConsoleFont {theme} {
+        # Let Plan 9 follow the shared fixed font. Preserve a separate console font or zoom on exit.
+        #  theme - Active ttk theme name.
+        if {$theme eq {plan9}} {
+            if {![info exists PreviousConsoleFont]} {
+                set PreviousConsoleFont [::tkcon::tkcon console cget -font]
+                ::tkcon::tkcon console configure -font TkFixedFont
+            }
+        } elseif {[info exists PreviousConsoleFont]} {
+            if {[::tkcon::tkcon console cget -font] eq {TkFixedFont}} {
+                ::tkcon::tkcon console configure -font $PreviousConsoleFont
+            }
+            unset PreviousConsoleFont
+        }
     }
     method ActivateTheme {} {
         # Select the session theme and match the classic Tk toplevel to the frame background.
@@ -966,6 +994,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         option add *Menu.disabledForeground [ttk::style lookup TLabel -foreground disabled]
         option add *Menu.selectColor [ttk::style lookup TLabel -foreground]
         my SetMenusTheme .
+        my ApplyConsoleFont $theme
         # console theme options
         upvar #0 ::ttk::theme::${theme}::colors palette
         upvar #0 ::tkcon::COLOR colors

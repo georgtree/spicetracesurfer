@@ -366,6 +366,57 @@ test plan9-1.1 {Plan 9 loads independently and keeps the preference draft across
     ttk::style theme use $original
 } -result [list #eaffff #ffffea #eeee9e #000000 1 0 1 0 plan9]
 
+test plan9-1.2 {thin rules retain sash hit areas and both scrollbars have proportional thumbs} \
+        -constraints displayAvailable -setup {
+    set original [ttk::style theme use]
+    if {{plan9} ni [ttk::style theme names]} {
+        source [file join [file dirname [info script]] .. src themes plan9 plan9.tcl]
+    }
+    ttk::style theme use plan9
+    toplevel .bars
+    wm geometry .bars 420x300
+    pack [ttk::scrollbar .bars.v] -side right -fill y
+    pack [ttk::scrollbar .bars.h -orient horizontal] -side bottom -fill x
+    pack [ttk::panedwindow .bars.split -orient horizontal] -fill both -expand true
+    .bars.split add [ttk::frame .bars.first -width 100 -height 100]
+    .bars.split add [ttk::frame .bars.second]
+    update
+} -body {
+    set result {}
+    foreach axis {Vertical Horizontal} w {.bars.v .bars.h} {
+        set vertical [expr {$axis eq {Vertical}}]
+        ttk::label .bars.probe -style TPanedwindow.$axis.Sash
+        set measure [expr {$vertical ? {reqwidth} : {reqheight}}]
+        set span [winfo $measure .bars.probe]
+        destroy .bars.probe
+        lappend result [expr {$span >= 5 && $span % 2 == 1}]
+        if {$vertical} {
+            set pos [.bars.split sashpos 0]
+            lappend result [.bars.split identify $pos 20] [.bars.split identify [expr {$pos+$span-1}] 20]
+        }
+        set thickness [winfo $measure $w]
+        set length [expr {$vertical ? [winfo height $w] : [winfo width $w]}]
+        set counts {}
+        foreach fraction {0.001 0.5 1.0} {
+            $w set 0 $fraction
+            update idletasks
+            set pixels 0
+            for {set i 0} {$i < $length} {incr i} {
+                set x [expr {$vertical ? $thickness/2 : $i}]
+                set y [expr {$vertical ? $i : $thickness/2}]
+                if {[string match *.thumb [$w identify $x $y]]} {incr pixels}
+            }
+            lappend counts $pixels
+        }
+        lassign $counts small half full
+        lappend result [expr {$small >= 6 && $small < $thickness && $thickness < $half && $half < $full}]
+    }
+    set result
+} -cleanup {
+    destroy .bars
+    ttk::style theme use $original
+} -result {1 0 0 1 1 1}
+
 test themeSizes-1.1 {Equilux preserves Arc widget and preferences geometry} \
         -constraints displayAvailable -setup {
     set src [file join [file dirname [info script]] .. src]

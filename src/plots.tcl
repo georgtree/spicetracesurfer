@@ -306,7 +306,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
         font configure PlotAxisFont -family [dict get $arguments fontFamily]\
                 -size [expr {[dict get $arguments fontSize]-1}]
         font configure PlotTitleFont -family [dict get $arguments fontFamily]\
-                -size [expr {[dict get $arguments fontSize]+1}] -weight bold
+                -size [expr {[dict get $arguments fontSize]+1}] -weight [font actual TkHeadingFont -weight]
         font configure PlotMarkerFont -family [dict get $arguments fixedFontFamily]\
                 -size [dict get $arguments fixedFontSize]
     }

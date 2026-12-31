@@ -1287,7 +1287,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSESSIONOBJ ApplyColor\fP \fItarget field value\fP
 .br
+\fBSESSIONOBJ ApplyConsoleFont\fP \fItheme\fP
+.br
 \fBSESSIONOBJ ApplyCursorScript\fP \fIwindow kind id draft\fP
+.br
+\fBSESSIONOBJ ApplyNamedFonts\fP
 .br
 \fBSESSIONOBJ ApplyProperty\fP \fIreport key value\fP
 .br
@@ -15350,8 +15354,14 @@ Resolve live names at acceptance and submit one recordable insertion\&.
 ApplyColor
 Reject a stale dialog before using the ordinary validated property edit\&.
 .TP
+ApplyConsoleFont
+Let Plan 9 follow the shared fixed font\&. Preserve a separate console font or zoom on exit\&.
+.TP
 ApplyCursorScript
 Translate dialog acceptance into a single recordable public command\&.
+.TP
+ApplyNamedFonts
+Resolve defaults at display time so switching themes never changes saved preferences\&.
 .TP
 ApplyProperty
 Route an edit through the normal command, validation and recording machinery\&.
@@ -16104,6 +16114,23 @@ Colour or special policy\&.
 .RE
 .PP
 .RS -4n
+\fBApplyConsoleFont\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Let Plan 9 follow the shared fixed font\&. Preserve a separate console font or zoom on exit\&.
+.RS 4n
+\fBSESSIONOBJ ApplyConsoleFont\fP \fItheme\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+theme
+Active ttk theme name\&.
+.RE
+.PP
+.RS -4n
 \fBApplyCursorScript\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
@@ -16128,6 +16155,20 @@ Empty for a new script\&.
 draft
 Complete validated form fields\&.
 .RE
+.PP
+.RS -4n
+\fBApplyNamedFonts\fR (::spicetracesurfer::gui::Session)
+.RE
+.PP
+Resolve defaults at display time so switching themes never changes saved preferences\&.
+.RS 4n
+\fBSESSIONOBJ ApplyNamedFonts\fP
+.br
+.RE
+.PP
+\fBReturn value\fR
+.PP
+Interface and fixed-width families used by the plots\&.
 .PP
 .RS -4n
 \fBApplyProperty\fR (::spicetracesurfer::gui::Session)
