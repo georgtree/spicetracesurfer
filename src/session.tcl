@@ -287,46 +287,54 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                              targets {plotsPanel -smithlegendrows}}
                 }
             }}
-            cursors Cursors {
-                confirmAllCursorsRemoval {label {Confirm removal of all cursors} type boolean default true}
-                cursorMode {label {Sampling for new cursors} type enum default linear values {linear nearest}}
-                cursorCrossing {label {Crossing for new Cartesian cursors} type enum default nearest
-                                values {continuous first last nearest all}}
-                cursorTrackScope {label {Vertical cursor track scope on click} type enum default all
-                                  values {all current} actions {StyleCursors}}
-                cursorAutoPair {label {Pair the first two cursors per orientation} type boolean default true}
-                cursorPairLabelPosition {label {Vertical and chart pair labels} type enum default top
-                        values {top bottom hidden} actions {StyleCursors}}
-                cursorHorizontalPairLabelPosition {label {Horizontal pair labels} type enum default left
-                        values {left right hidden} actions {StyleCursors}}
-                cursorShowLabels {label {Show cursor labels} type boolean default true actions {StyleCursors}}
-                cursorShowCoordinate {label {Cartesian: show guide coordinate} type boolean default true actions {StyleCursors}}
-                cursorShowCrossings {label {Cartesian: show crossing values} type boolean default true actions {StyleCursors}}
-                cursorChartShowCoordinate {label {Polar/Smith: show guide coordinates} type boolean default true actions {StyleCursors}}
-                cursorChartShowCrossings {label {Polar/Smith: show crossing values} type boolean default true actions {StyleCursors}}
-                cursorShowPoints {label {Mark waveform intersections} type boolean default true actions {StyleCursors}}
-                cursorLabelPosition {label {Vertical cursor label} type enum default top values {top bottom} actions {StyleCursors}}
-                cursorHorizontalLabelPosition {label {Horizontal cursor label} type enum default left
-                                               values {left right} actions {StyleCursors}}
-                cursorChartLabelPosition {label {Polar and Smith labels} type enum default topright
-                                          values {topleft topright bottomleft bottomright} actions {StyleCursors}}
-                cursorColorMode {label {Guide colour mode} type enum default fixed values {fixed sequence} actions {StyleCursors}}
-                cursorColor {label {Fixed guide colour} type string default auto actions {StyleCursors} colors {auto Auto}
-                             validate {[::spicetracesurfer::gui::CursorManager validColor $arg]}
-                             errormsg {Expected a Tk colour or auto}}
-                cursorDashes {label {Guide pattern} type enum default auto values {auto solid dashed dotted dashdot}
-                              actions {StyleCursors}}
-                cursorPointSize {label {Point font size (pt)} type integer default 10 min 1 max 48 actions {StyleCursors}}
-                cursorLineWidth {label {Guide width (pixels)} type integer default 1 min 1 max 10 actions {StyleCursors}}
-                cursorGrabRadius {label {Drag radius (pixels)} type integer default 5 min 0 max 30 actions {StyleCursors}}
-                cursorFormat {label {Cursor number format} type string default %.*g actions {StyleCursors StyleCursorTable}
-                              examples {%.*g %.3f %.6f %.3e %.6g engineering eng:%.3f}
-                              validate {[::spicetracesurfer::gui::CursorTable validFormat $arg]}
-                              errormsg {Use one floating-point format such as %.3f, %.3e, %.*g or eng:%.3f}}
-                cursorDigits {label {Precision for .* formats and engineering} type integer default 9 min 1 max 17
-                              actions {StyleCursors StyleCursorTable}}
-                cursorFollowDrag {label {Select the plot's sheet while dragging} type boolean default true actions {StyleCursorTable}}
-            }
+            cursors Cursors {sections {
+                general General {
+                    cursorMode {label {Sampling for new cursors} type enum default linear values {linear nearest}}
+                    cursorCrossing {label {Crossing for new Cartesian cursors} type enum default nearest
+                                    values {continuous first last nearest all}}
+                    cursorAutoPair {label {Pair the first two cursors per orientation} type boolean default true}
+                    cursorTrackScope {label {Vertical cursor track scope on click} type enum default all
+                                      values {all current} actions {StyleCursors}}
+                    cursorGrabRadius {label {Drag radius (pixels)} type integer default 5 min 0 max 30 actions {StyleCursors}}
+                    confirmAllCursorsRemoval {label {Confirm removal of all cursors} type boolean default true}
+                }
+                appearance Appearance {
+                    cursorColorMode {label {Guide colour mode} type enum default fixed values {fixed sequence} actions {StyleCursors}}
+                    cursorColor {label {Fixed guide colour} type string default auto actions {StyleCursors} colors {auto Auto}
+                                 validate {[::spicetracesurfer::gui::CursorManager validColor $arg]}
+                                 errormsg {Expected a Tk colour or auto}}
+                    cursorLineWidth {label {Guide width (pixels)} type integer default 1 min 1 max 10 actions {StyleCursors}}
+                    cursorDashes {label {Guide pattern} type enum default auto values {auto solid dashed dotted dashdot}
+                                  actions {StyleCursors}}
+                    cursorShowPoints {label {Mark waveform intersections} type boolean default true actions {StyleCursors}}
+                    cursorPointSize {label {Point font size (pt)} type integer default 10 min 1 max 48 actions {StyleCursors}}
+                }
+                labels Labels {
+                    cursorShowLabels {label {Show cursor labels} type boolean default true actions {StyleCursors}}
+                    cursorLabelPosition {label {Vertical cursor label} type enum default top values {top bottom} actions {StyleCursors}}
+                    cursorHorizontalLabelPosition {label {Horizontal cursor label} type enum default left
+                                                   values {left right} actions {StyleCursors}}
+                    cursorChartLabelPosition {label {Polar and Smith labels} type enum default topright
+                                              values {topleft topright bottomleft bottomright} actions {StyleCursors}}
+                    cursorShowCoordinate {label {Cartesian: show guide coordinate} type boolean default true actions {StyleCursors}}
+                    cursorShowCrossings {label {Cartesian: show crossing values} type boolean default true actions {StyleCursors}}
+                    cursorChartShowCoordinate {label {Polar/Smith: show guide coordinates} type boolean default true actions {StyleCursors}}
+                    cursorChartShowCrossings {label {Polar/Smith: show crossing values} type boolean default true actions {StyleCursors}}
+                    cursorPairLabelPosition {label {Vertical and chart pair labels} type enum default top
+                            values {top bottom hidden} actions {StyleCursors}}
+                    cursorHorizontalPairLabelPosition {label {Horizontal pair labels} type enum default left
+                            values {left right hidden} actions {StyleCursors}}
+                }
+                measurements Measurements {
+                    cursorFormat {label {Cursor number format} type string default %.*g actions {StyleCursors StyleCursorTable}
+                                  examples {%.*g %.3f %.6f %.3e %.6g engineering eng:%.3f}
+                                  validate {[::spicetracesurfer::gui::CursorTable validFormat $arg]}
+                                  errormsg {Use one floating-point format such as %.3f, %.3e, %.*g or eng:%.3f}}
+                    cursorDigits {label {Precision for .* formats and engineering} type integer default 9 min 1 max 17
+                                  actions {StyleCursors StyleCursorTable}}
+                    cursorFollowDrag {label {Select the plot's sheet while dragging} type boolean default true actions {StyleCursorTable}}
+                }
+            }}
             activity {Activity log} {
                 logLevel {label {Minimum recorded severity} type enum default info values {debug info notice warn error critical}
                           actions {ConfigureActivity}}

@@ -294,7 +294,12 @@ with <code class="docutils literal notranslate"><span class="pre">prefs</span> <
 </tbody>
 </table>
 <p>On Plots, General holds shared settings such as visibility, grid, renderer and labels. Graph holds Cartesian track
-controls. Polar and Smith hold their own input and legend settings. Section selection follows the live notebook. A page
+controls. Polar and Smith hold their own input and legend settings.</p>
+<p>On <strong>Cursors</strong>, <strong>General</strong> controls creation, dragging and removal confirmation. <strong>Appearance</strong> controls guide
+colours, line styles and dots. <strong>Labels</strong> controls names, coordinates, crossings and pair boxes. <strong>Measurements</strong>
+controls number formatting, precision and whether the table follows the dragged cursor.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">sections</span> <span class="pre">cursors</span></code> to list the section IDs. With the dialog open, use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">page</span> <span class="pre">cursors</span></code> followed by
+<code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">section</span> <span class="pre">labels</span></code> to edit labels. Section selection follows the live notebook. A page
 without sections returns an empty name. Navigation is transient. Accept or Apply records only the changed preferences.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>sections<span class="w"> </span>plots
 <span class="nv">prefs</span><span class="w"> </span>show
@@ -556,7 +561,7 @@ preferences to carry them into the next session.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">-confirmPlotRemoval</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">remove</span> <span class="pre">plot</span> <span class="pre">?-force?</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>Cursors</p></td>
+<tr class="row-even"><td><p>Cursors → General</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-confirmAllCursorsRemoval</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span> <span class="pre">plot</span> <span class="pre">-all</span> <span class="pre">?-force?</span></code></p></td>
 </tr>

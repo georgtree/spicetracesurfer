@@ -255,6 +255,7 @@ dictionary. For example, this row counts crossings after a vertical reference, a
 <span id="r-guide-measurements-cursor-preferences"></span><span id="r-3a3aguide3a3ameasurementsqzcursor20preferences"></span><h3>Cursor preferences<a class="headerlink" href="#cursor-preferences" title="Link to this heading"></a></h3>
 <p>Open <strong>Preferences → Cursors</strong> or use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code>. These settings belong to the user profile. The plot still owns the
 individual cursors, pairs and scripts.</p>
+<p><strong>General</strong></p>
 <table class="docutils align-default">
 <colgroup>
 <col style="width: 33.3%" />
@@ -284,6 +285,102 @@ individual cursors, pairs and scripts.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">all</span></code></p></td>
 <td><p>Vertical cursor clicks use <code class="docutils literal notranslate"><span class="pre">all</span></code> tracks or the <code class="docutils literal notranslate"><span class="pre">current</span></code> track.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorGrabRadius</span></code></p></td>
+<td><p>5</p></td>
+<td><p>Grab radius for each guide, from 0 to 30 pixels.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">confirmAllCursorsRemoval</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Ask before removing all cursors in a plot.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Appearance</strong></p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Preference</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColorMode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">fixed</span></code></p></td>
+<td><p>Use the fixed colour or assign a <code class="docutils literal notranslate"><span class="pre">sequence</span></code> by creation order.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColor</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>Fixed guide and tag colour. Automatic colour follows the graph foreground.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLineWidth</span></code></p></td>
+<td><p>1</p></td>
+<td><p>Guide width in pixels, from 1 to 10.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDashes</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
+<td><p>Automatic pattern is solid when locked and dashed otherwise.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Mark waveform readings with dots.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorPointSize</span></code></p></td>
+<td><p>10</p></td>
+<td><p>Font size of waveform dots in points, from 1 to 48.</p></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Labels</strong></p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Preference</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Effect</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowLabels</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Show cursor names at the selected guide ends.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">top</span></code></p></td>
+<td><p>Vertical guide labels at the <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code> of each track.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorHorizontalLabelPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">left</span></code></p></td>
+<td><p>Horizontal guide labels at the <code class="docutils literal notranslate"><span class="pre">left</span></code> or <code class="docutils literal notranslate"><span class="pre">right</span></code> edge.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartLabelPosition</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">topright</span></code></p></td>
+<td><p>Polar and Smith guide ends, one of <code class="docutils literal notranslate"><span class="pre">topleft</span></code>, <code class="docutils literal notranslate"><span class="pre">topright</span></code>, <code class="docutils literal notranslate"><span class="pre">bottomleft</span></code>, <code class="docutils literal notranslate"><span class="pre">bottomright</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCoordinate</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Show X on vertical guides and Y on horizontal guides.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCrossings</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Label the other coordinate at Cartesian intersections.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCoordinate</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Show the real and imaginary coordinates on polar and Smith guides.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCrossings</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Use the plot’s crosshair format at polar and Smith intersections.</p></td>
+</tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorPairLabelPosition</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">top</span></code></p></td>
 <td><p>Pair boxes for vertical, polar and Smith cursors. Choose <code class="docutils literal notranslate"><span class="pre">top</span></code>, <code class="docutils literal notranslate"><span class="pre">bottom</span></code> or <code class="docutils literal notranslate"><span class="pre">hidden</span></code>.</p></td>
@@ -292,86 +389,42 @@ individual cursors, pairs and scripts.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">left</span></code></p></td>
 <td><p>Pair boxes for horizontal cursors. Choose <code class="docutils literal notranslate"><span class="pre">left</span></code>, <code class="docutils literal notranslate"><span class="pre">right</span></code> or <code class="docutils literal notranslate"><span class="pre">hidden</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowLabels</span></code></p></td>
-<td><p>true</p></td>
-<td><p>Show cursor names at the selected guide ends.</p></td>
+</tbody>
+</table>
+<p><strong>Measurements</strong></p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Preference</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p>Effect</p></th>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCoordinate</span></code></p></td>
-<td><p>true</p></td>
-<td><p>Show X on vertical guides and Y on horizontal guides.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCrossings</span></code></p></td>
-<td><p>true</p></td>
-<td><p>Label the other coordinate at Cartesian intersections.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCoordinate</span></code></p></td>
-<td><p>true</p></td>
-<td><p>Show the real and imaginary coordinates on polar and Smith guides.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCrossings</span></code></p></td>
-<td><p>true</p></td>
-<td><p>Use the plot’s crosshair format at polar and Smith intersections.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
-<td><p>true</p></td>
-<td><p>Mark waveform readings with dots.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLabelPosition</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">top</span></code></p></td>
-<td><p>Vertical guide labels at the <code class="docutils literal notranslate"><span class="pre">top</span></code> or <code class="docutils literal notranslate"><span class="pre">bottom</span></code> of each track.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorHorizontalLabelPosition</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">left</span></code></p></td>
-<td><p>Horizontal guide labels at the <code class="docutils literal notranslate"><span class="pre">left</span></code> or <code class="docutils literal notranslate"><span class="pre">right</span></code> edge.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartLabelPosition</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">topright</span></code></p></td>
-<td><p>Polar and Smith guide ends, one of <code class="docutils literal notranslate"><span class="pre">topleft</span></code>, <code class="docutils literal notranslate"><span class="pre">topright</span></code>, <code class="docutils literal notranslate"><span class="pre">bottomleft</span></code>, <code class="docutils literal notranslate"><span class="pre">bottomright</span></code>.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColorMode</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">fixed</span></code></p></td>
-<td><p>Use the fixed colour or assign a <code class="docutils literal notranslate"><span class="pre">sequence</span></code> by creation order.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorColor</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
-<td><p>Fixed guide and tag colour. Automatic colour follows the graph foreground.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDashes</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
-<td><p>Automatic pattern is solid when locked and dashed otherwise.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorPointSize</span></code></p></td>
-<td><p>10</p></td>
-<td><p>Font size of waveform dots in points, from 1 to 48.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorLineWidth</span></code></p></td>
-<td><p>1</p></td>
-<td><p>Guide width in pixels, from 1 to 10.</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorGrabRadius</span></code></p></td>
-<td><p>5</p></td>
-<td><p>Grab radius for each guide, from 0 to 30 pixels.</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFormat</span></code></p></td>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFormat</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">%.*g</span></code></p></td>
 <td><p>Numeric format for built-in table measurements and plot labels.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDigits</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorDigits</span></code></p></td>
 <td><p>9</p></td>
 <td><p>Precision from 1 to 17 for <code class="docutils literal notranslate"><span class="pre">.*</span></code> formats and <code class="docutils literal notranslate"><span class="pre">engineering</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFollowDrag</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorFollowDrag</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Select the dragged cursor’s plot in the visible table.</p></td>
 </tr>
 </tbody>
 </table>
-<p>The first three settings apply when adding a cursor with the mouse or a command. They leave existing cursors and
-pairs unchanged. Use <code class="docutils literal notranslate"><span class="pre">-mode</span></code>, <code class="docutils literal notranslate"><span class="pre">-crossing</span></code> and <code class="docutils literal notranslate"><span class="pre">-autopair</span></code> on <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code> to override them for one addition.
-Recordings preserve the effective settings for replay. The other settings apply immediately
+<p>Sampling, crossing and automatic pairing apply to new cursors. They leave existing cursors and pairs unchanged.
+Use <code class="docutils literal notranslate"><span class="pre">-mode</span></code>, <code class="docutils literal notranslate"><span class="pre">-crossing</span></code> and <code class="docutils literal notranslate"><span class="pre">-autopair</span></code> on <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span></code> to override them for one addition.
+Recordings preserve the effective settings for replay. Appearance, label and measurement settings apply immediately
 across all plots, respecting local overrides. Display formatting leaves script results, command queries, sample indices
 and clipboard data unchanged.</p>
-<p>In <strong>Preferences → Cursors</strong>, select a number format or type a single Tcl floating-point conversion. The supported
+<p>In <strong>Preferences → Cursors → Measurements</strong>, select a number format or type a single Tcl floating-point conversion. The supported
 conversions are <code class="docutils literal notranslate"><span class="pre">f</span></code>, <code class="docutils literal notranslate"><span class="pre">e</span></code>, <code class="docutils literal notranslate"><span class="pre">E</span></code>, <code class="docutils literal notranslate"><span class="pre">g</span></code> and <code class="docutils literal notranslate"><span class="pre">G</span></code>. Width and precision can each contain up to two digits. A precision of <code class="docutils literal notranslate"><span class="pre">.*</span></code>
 uses <code class="docutils literal notranslate"><span class="pre">cursorDigits</span></code>. Fixed precision in the format takes precedence. Complex measurements use the same format for both
 components.</p>
@@ -644,7 +697,7 @@ cursor ID to update one cursor and return its definition. Read its lock with <co
 <p>Choose <strong>Cursors → Remove all cursors</strong> on a plot or <strong>Remove all cursors</strong> in the measurement table for that plot.
 Both run <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span> <span class="pre">$p</span> <span class="pre">-all</span></code>. The action removes hidden and locked cursors too, along with all pairs and scripts
 targeting specific removed columns. Waveforms, other plots and scripts targeting groups remain available.</p>
-<p>The application asks once by default. Use <strong>Preferences → Cursors → Confirm removal of all cursors</strong> or
+<p>The application asks once by default. Use <strong>Preferences → Cursors → General → Confirm removal of all cursors</strong> or
 <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-confirmAllCursorsRemoval</span> <span class="pre">false</span></code> to change this. <strong>Don’t ask again</strong> disables the question on approval.
 For unattended use, run <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span> <span class="pre">$p</span> <span class="pre">-all</span> <span class="pre">-force</span></code>. The recorder includes <code class="docutils literal notranslate"><span class="pre">-force</span></code> on accepted removals.
 Cancellation and an empty plot return <code class="docutils literal notranslate"><span class="pre">0</span></code> without recording an action. Removing one cursor by ID still needs no prompt.</p>
@@ -748,7 +801,7 @@ are skipped. If no valid reading remains at that X, the status is unavailable.</
 </section>
 <section id="multiple-cartesian-crossings">
 <span id="r-guide-measurements-multiple-cartesian-crossings"></span><span id="r-3a3aguide3a3ameasurementsqzmultiple20cartesian20crossings"></span><h3>Multiple Cartesian crossings<a class="headerlink" href="#multiple-cartesian-crossings" title="Link to this heading"></a></h3>
-<p>Choose <strong>Preferences → Cursors → Crossing for new Cartesian cursors</strong> or use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-cursorCrossing</span> <span class="pre">nearest</span></code>.
+<p>Choose <strong>Preferences → Cursors → General → Crossing for new Cartesian cursors</strong> or use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-cursorCrossing</span> <span class="pre">nearest</span></code>.
 The default is <code class="docutils literal notranslate"><span class="pre">nearest</span></code>. Polar and Smith cursors ignore this preference. Override it with <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">add</span> <span class="pre">-crossing</span></code>
 or change an existing cursor through <strong>Crossing</strong> in Properties or <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">configure</span></code>. Crossing selection is
 independent of <code class="docutils literal notranslate"><span class="pre">-mode</span> <span class="pre">linear|nearest</span></code>, which controls interpolation or snapping inside each sweep.</p>

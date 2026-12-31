@@ -96,7 +96,14 @@ with prefs get, including while editing a draft\&.
 .RE
 .PP
 On Plots, General holds shared settings such as visibility, grid, renderer and labels\&. Graph holds Cartesian track
-controls\&. Polar and Smith hold their own input and legend settings\&. Section selection follows the live notebook\&. A page
+controls\&. Polar and Smith hold their own input and legend settings\&.
+.PP
+On \fBCursors\fP, \fBGeneral\fP controls creation, dragging and removal confirmation\&. \fBAppearance\fP controls guide
+colours, line styles and dots\&. \fBLabels\fP controls names, coordinates, crossings and pair boxes\&. \fBMeasurements\fP
+controls number formatting, precision and whether the table follows the dragged cursor\&.
+.PP
+Use prefs sections cursors to list the section IDs\&. With the dialog open, use prefs page cursors followed by
+prefs section labels to edit labels\&. Section selection follows the live notebook\&. A page
 without sections returns an empty name\&. Navigation is transient\&. Accept or Apply records only the changed preferences\&.
 .PP
 .RS 4n
@@ -291,7 +298,7 @@ preferences to carry them into the next session\&.
 │ Data                │ -confirmTraceRemoval      │ trace remove path ?-force?       │
 │ Plots → General     │ -confirmTabRemoval        │ tab remove tab ?-force?          │
 │ Plots → General     │ -confirmPlotRemoval       │ plot remove plot ?-force?        │
-│ Cursors             │ -confirmAllCursorsRemoval │ cursor remove plot -all ?-force? │
+│ Cursors → General   │ -confirmAllCursorsRemoval │ cursor remove plot -all ?-force? │
 └─────────────────────┴───────────────────────────┴──────────────────────────────────┘
 .fi
 .RE

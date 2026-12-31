@@ -192,8 +192,8 @@ test preferenceSpec-2.1 {generate the pages, controls and limits from the applic
             [winfo class $nb.data.dataShowHeadings] [winfo class $nb.plots.sections.general.plotShowStructure] \
             [winfo class $nb.plots.sections.general.plotTooltips] [winfo class $nb.general.opaqueResize] \
             [winfo class $nb.plots.sections.general.followTrace] [winfo class $nb.editor.editorFullTrace] \
-            [$nb.cursors.cursorMode cget -values] [$nb.cursors.cursorCrossing cget -values]\
-            [$nb.cursors.cursorDigits cget -to]
+            [$nb.cursors.sections.general.cursorMode cget -values] [$nb.cursors.sections.general.cursorCrossing cget -values]\
+            [$nb.cursors.sections.measurements.cursorDigits cget -to]
 } -cleanup {
     destroy .prefs
 } -result {{General Appearance {Script editor} Data Plots Cursors {Activity log}} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton {linear nearest} {continuous first last nearest all} 17}

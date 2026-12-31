@@ -117,50 +117,86 @@ cursor row add $p {Later crossings} {
 Open \fBPreferences → Cursors\fP or use prefs set\&. These settings belong to the user profile\&. The plot still owns the
 individual cursors, pairs and scripts\&.
 .PP
+\fBGeneral\fP
+.PP
+.RS 4n
+.nf
+┌──────────────────────────┬─────────┬─────────────────────────────────────────────────────────────┐
+│ Preference               │ Default │ Effect                                                      │
+├──────────────────────────┼─────────┼─────────────────────────────────────────────────────────────┤
+│ cursorMode               │ linear  │ Interpolate or use nearest to snap new cursors to samples\&.  │
+│ cursorCrossing           │ nearest │ Select a crossing for new Cartesian cursors\&.                │
+│ cursorAutoPair           │ true    │ Pair the first two cursors of each orientation\&.             │
+│ cursorTrackScope         │ all     │ Vertical cursor clicks use all tracks or the current track\&. │
+│ cursorGrabRadius         │ 5       │ Grab radius for each guide, from 0 to 30 pixels\&.            │
+│ confirmAllCursorsRemoval │ true    │ Ask before removing all cursors in a plot\&.                  │
+└──────────────────────────┴─────────┴─────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+\fBAppearance\fP
+.PP
+.RS 4n
+.nf
+┌──────────────────┬─────────┬────────────────────────────────────────────────────────────────────────────┐
+│ Preference       │ Default │ Effect                                                                     │
+├──────────────────┼─────────┼────────────────────────────────────────────────────────────────────────────┤
+│ cursorColorMode  │ fixed   │ Use the fixed colour or assign a sequence by creation order\&.               │
+│ cursorColor      │ auto    │ Fixed guide and tag colour\&. Automatic colour follows the graph foreground\&. │
+│ cursorLineWidth  │ 1       │ Guide width in pixels, from 1 to 10\&.                                       │
+│ cursorDashes     │ auto    │ Automatic pattern is solid when locked and dashed otherwise\&.               │
+│ cursorShowPoints │ true    │ Mark waveform readings with dots\&.                                          │
+│ cursorPointSize  │ 10      │ Font size of waveform dots in points, from 1 to 48\&.                        │
+└──────────────────┴─────────┴────────────────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+\fBLabels\fP
+.PP
 .RS 4n
 .nf
 ┌──────────────────────────────┬──────────┬────────────────────────────────────────────────────────────────────────────┐
 │ Preference                   │ Default  │ Effect                                                                     │
 ├──────────────────────────────┼──────────┼────────────────────────────────────────────────────────────────────────────┤
-│ cursorMode                   │ linear   │ Interpolate or use nearest to snap new cursors to samples\&.                 │
-│ cursorCrossing               │ nearest  │ Select a crossing for new Cartesian cursors\&.                               │
-│ cursorAutoPair               │ true     │ Pair the first two cursors of each orientation\&.                            │
-│ cursorTrackScope             │ all      │ Vertical cursor clicks use all tracks or the current track\&.                │
-│ cursorPairLabelPosition      │ top      │ Pair boxes for vertical, polar and Smith cursors\&. Choose top, bottom or    │
-│                              │          │ hidden\&.                                                                    │
-│ cursorHorizontalPairLabelPos │ left     │ Pair boxes for horizontal cursors\&. Choose left, right or hidden\&.           │
-│ ition                        │          │                                                                            │
 │ cursorShowLabels             │ true     │ Show cursor names at the selected guide ends\&.                              │
-│ cursorShowCoordinate         │ true     │ Show X on vertical guides and Y on horizontal guides\&.                      │
-│ cursorShowCrossings          │ true     │ Label the other coordinate at Cartesian intersections\&.                     │
-│ cursorChartShowCoordinate    │ true     │ Show the real and imaginary coordinates on polar and Smith guides\&.         │
-│ cursorChartShowCrossings     │ true     │ Use the plot's crosshair format at polar and Smith intersections\&.          │
-│ cursorShowPoints             │ true     │ Mark waveform readings with dots\&.                                          │
 │ cursorLabelPosition          │ top      │ Vertical guide labels at the top or bottom of each track\&.                  │
 │ cursorHorizontalLabelPositio │ left     │ Horizontal guide labels at the left or right edge\&.                         │
 │ n                            │          │                                                                            │
 │ cursorChartLabelPosition     │ topright │ Polar and Smith guide ends, one of topleft, topright, bottomleft,          │
 │                              │          │ bottomright\&.                                                               │
-│ cursorColorMode              │ fixed    │ Use the fixed colour or assign a sequence by creation order\&.               │
-│ cursorColor                  │ auto     │ Fixed guide and tag colour\&. Automatic colour follows the graph foreground\&. │
-│ cursorDashes                 │ auto     │ Automatic pattern is solid when locked and dashed otherwise\&.               │
-│ cursorPointSize              │ 10       │ Font size of waveform dots in points, from 1 to 48\&.                        │
-│ cursorLineWidth              │ 1        │ Guide width in pixels, from 1 to 10\&.                                       │
-│ cursorGrabRadius             │ 5        │ Grab radius for each guide, from 0 to 30 pixels\&.                           │
-│ cursorFormat                 │ %\&.*g     │ Numeric format for built-in table measurements and plot labels\&.            │
-│ cursorDigits                 │ 9        │ Precision from 1 to 17 for \&.* formats and engineering\&.                     │
-│ cursorFollowDrag             │ true     │ Select the dragged cursor's plot in the visible table\&.                     │
+│ cursorShowCoordinate         │ true     │ Show X on vertical guides and Y on horizontal guides\&.                      │
+│ cursorShowCrossings          │ true     │ Label the other coordinate at Cartesian intersections\&.                     │
+│ cursorChartShowCoordinate    │ true     │ Show the real and imaginary coordinates on polar and Smith guides\&.         │
+│ cursorChartShowCrossings     │ true     │ Use the plot's crosshair format at polar and Smith intersections\&.          │
+│ cursorPairLabelPosition      │ top      │ Pair boxes for vertical, polar and Smith cursors\&. Choose top, bottom or    │
+│                              │          │ hidden\&.                                                                    │
+│ cursorHorizontalPairLabelPos │ left     │ Pair boxes for horizontal cursors\&. Choose left, right or hidden\&.           │
+│ ition                        │          │                                                                            │
 └──────────────────────────────┴──────────┴────────────────────────────────────────────────────────────────────────────┘
 .fi
 .RE
 .PP
-The first three settings apply when adding a cursor with the mouse or a command\&. They leave existing cursors and
-pairs unchanged\&. Use -mode, -crossing and -autopair on cursor add to override them for one addition\&.
-Recordings preserve the effective settings for replay\&. The other settings apply immediately
+\fBMeasurements\fP
+.PP
+.RS 4n
+.nf
+┌──────────────────┬─────────┬─────────────────────────────────────────────────────────────────┐
+│ Preference       │ Default │ Effect                                                          │
+├──────────────────┼─────────┼─────────────────────────────────────────────────────────────────┤
+│ cursorFormat     │ %\&.*g    │ Numeric format for built-in table measurements and plot labels\&. │
+│ cursorDigits     │ 9       │ Precision from 1 to 17 for \&.* formats and engineering\&.          │
+│ cursorFollowDrag │ true    │ Select the dragged cursor's plot in the visible table\&.          │
+└──────────────────┴─────────┴─────────────────────────────────────────────────────────────────┘
+.fi
+.RE
+.PP
+Sampling, crossing and automatic pairing apply to new cursors\&. They leave existing cursors and pairs unchanged\&.
+Use -mode, -crossing and -autopair on cursor add to override them for one addition\&.
+Recordings preserve the effective settings for replay\&. Appearance, label and measurement settings apply immediately
 across all plots, respecting local overrides\&. Display formatting leaves script results, command queries, sample indices
 and clipboard data unchanged\&.
 .PP
-In \fBPreferences → Cursors\fP, select a number format or type a single Tcl floating-point conversion\&. The supported
+In \fBPreferences → Cursors → Measurements\fP, select a number format or type a single Tcl floating-point conversion\&. The supported
 conversions are f, e, E, g and G\&. Width and precision can each contain up to two digits\&. A precision of \&.*
 uses cursorDigits\&. Fixed precision in the format takes precedence\&. Complex measurements use the same format for both
 components\&.
@@ -362,7 +398,7 @@ Choose \fBCursors → Remove all cursors\fP on a plot or \fBRemove all cursors\f
 Both run cursor remove $p -all\&. The action removes hidden and locked cursors too, along with all pairs and scripts
 targeting specific removed columns\&. Waveforms, other plots and scripts targeting groups remain available\&.
 .PP
-The application asks once by default\&. Use \fBPreferences → Cursors → Confirm removal of all cursors\fP or
+The application asks once by default\&. Use \fBPreferences → Cursors → General → Confirm removal of all cursors\fP or
 prefs set -confirmAllCursorsRemoval false to change this\&. \fBDon't ask again\fP disables the question on approval\&.
 For unattended use, run cursor remove $p -all -force\&. The recorder includes -force on accepted removals\&.
 Cancellation and an empty plot return 0 without recording an action\&. Removing one cursor by ID still needs no prompt\&.
@@ -458,7 +494,7 @@ data raises an error\&. Out-of-range positions are never extrapolated\&. Nonfini
 are skipped\&. If no valid reading remains at that X, the status is unavailable\&.
 .SS "MULTIPLE CARTESIAN CROSSINGS"
 .PP
-Choose \fBPreferences → Cursors → Crossing for new Cartesian cursors\fP or use prefs set -cursorCrossing nearest\&.
+Choose \fBPreferences → Cursors → General → Crossing for new Cartesian cursors\fP or use prefs set -cursorCrossing nearest\&.
 The default is nearest\&. Polar and Smith cursors ignore this preference\&. Override it with cursor add -crossing
 or change an existing cursor through \fBCrossing\fP in Properties or cursor configure\&. Crossing selection is
 independent of -mode linear|nearest, which controls interpolation or snapping inside each sweep\&.
