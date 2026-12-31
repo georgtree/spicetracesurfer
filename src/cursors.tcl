@@ -1449,7 +1449,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 }
                 set id pair[incr PairSerial]
                 dict set Pairs $id [dict create id $id name P$PairSerial from $key to $value]
-                $Window measurementsChanged
+                $Window refreshCursors
                 return $id
             }
         }
@@ -1489,14 +1489,14 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                 if {[info exists Scripts]} {
                     $Scripts prune
                 }
-                $Window measurementsChanged
+                $Window refreshCursors
                 return
             }
             default {
                 return -code error "Unknown pair operation '$operation'"
             }
         }
-        $Window measurementsChanged
+        $Window refreshCursors
         return $key
     }
 }
@@ -1568,6 +1568,21 @@ oo::class create ::spicetracesurfer::gui::CursorNumbers {
             set text [format {*}$Conversion [expr {$scaled / 1000.0}]]
         }
         return [format {%se%+03d} $text $exponent]
+    }
+    method CursorPairText {pair} {
+        # Format the signed scalar rows of a directed pair for its plot label.
+        #  pair - Pair reading from the measurement snapshot.
+        set lines {}
+        foreach {field label} {dx ΔX dy ΔY dparam Δparameter} {
+            set value [dict getdef $pair $field {}]
+            if {$value ne {}} {
+                lappend lines "$label=[my CursorNumber $value]"
+            }
+        }
+        if {[llength $lines]} {
+            return [join [linsert $lines 0 [dict get $pair name]] \n]
+        }
+        return {}
     }
     method CursorImaginary {value symbol {positive +}} {
         # Place the sign before the imaginary unit, even for explicitly signed conversions.
@@ -1791,20 +1806,20 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set columns {}
         set cells {}
         set rows {x X y Y crossings Crossings}
-        set differences {dx {Delta X} dy {Delta Y} absdx {|Delta X|} absdy {|Delta Y|} reciprocal {1/|Delta X|}\
+        set differences {dx {ΔX} dy {ΔY} absdx {|ΔX|} absdy {|ΔY|} reciprocal {1/|ΔX|}\
                                  slope Slope xratio {X ratio} yratio {Y ratio} gain {Gain (dB)}}
         set chart [expr {[$window configure -type] ne {graph}}]
         if {$chart} {
             set rows {param Parameter complex Complex x Real y Imaginary radius Magnitude angle Angle angleUnits Units}
-            set differences {dparam {Delta parameter} dcomplex {Delta complex} dx {Delta real} dy {Delta imaginary}
-                dradius {Delta magnitude} dangle {Delta angle (deg)} gain {Gain (dB)}}
+            set differences {dparam {Δparameter} dcomplex {Δ complex} dx {Δ real} dy {Δ imaginary}
+                dradius {Δ magnitude} dangle {Δ angle (deg)} gain {Gain (dB)}}
             if {[$window configure -type] eq {smith}} {
                 lappend rows gamma Gamma z0 {Z0 (Ω)} impedance {Z (Ω)} admittance {Y (S)} resistance {R (Ω)} \
                         reactance {X (Ω)} conductance {G (S)} susceptance {B (S)} vswr VSWR returnLoss {Return loss (dB)}
                 lappend rows normalizedImpedance {Normalized Z} normalizedAdmittance {Normalized Y}
-                lappend differences dimpedance {Delta Z (Ω)} dadmittance {Delta Y (S)} \
-                        dresistance {Delta R} dreactance {Delta X} dconductance {Delta G} \
-                        dsusceptance {Delta B} dvswr {Delta VSWR} dreturnLoss {Delta return loss (dB)}
+                lappend differences dimpedance {Δ Z (Ω)} dadmittance {ΔY (S)} \
+                        dresistance {Δ R} dreactance {ΔX} dconductance {Δ G} \
+                        dsusceptance {Δ B} dvswr {Δ VSWR} dreturnLoss {Δ return loss (dB)}
             }
         }
         set singles $rows

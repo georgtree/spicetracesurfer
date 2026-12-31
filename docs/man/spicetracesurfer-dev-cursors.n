@@ -16,6 +16,14 @@ previous sample index\&. Use cursor step to select another occurrence of a repea
 fixed measurement column\&. CursorManager computes each snapshot once per cursor, then derives the pair cells from those
 same readings\&. The view coalesces changes at idle and redraws only the visible sheet\&. Scripts can query any sheet
 synchronously\&.
+.SH "PAIR LABELS"
+.PP
+PlotWindow uses the same CursorManager snapshot as the table, including provisional drag readings\&.
+CursorPairText formats only nonempty scalar dx, dy and dparam fields\&. Keep the script keys and full precision
+independent of the Unicode Δ captions\&. Drawing a box must never evaluate scripted measurement rows\&.
+PairPlacement uses axis transforms before averaging pixels and converts back on the destination track\&.
+Pair markers use the stsMeasure_pair prefix and the same opaque frame and inset as individual labels\&.
+Retire them before releasing axes and when a preview loses its last defined difference\&.
 .SH "POSITION AND BRANCH IDENTITY"
 .PP
 A Cartesian measurement stores the requested coordinate separately from the returned sample coordinate\&.

@@ -211,6 +211,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORNUMBERSOBJ CursorNumber\fP \fIvalue\fP
 .br
+\fBCURSORNUMBERSOBJ CursorPairText\fP \fIpair\fP
+.br
 \fBCURSORNUMBERSOBJ SetCursorFormat\fP \fI?digits? ?pattern?\fP
 .br
 \fBCursorSampler create OBJNAME\fP
@@ -771,6 +773,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ CursorTag\fP \fIname track mapx mapy coords anchor text options ?dx? ?dy?\fP
 .br
+\fBPLOTWINDOWOBJ CursorTagOptions\fP \fIstyle options\fP
+.br
 \fBPLOTWINDOWOBJ CursorWave\fP \fIx y\fP
 .br
 \fBPLOTWINDOWOBJ Defaults\fP
@@ -786,6 +790,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ DragCursor\fP \fIx y release\fP
 .br
 \fBPLOTWINDOWOBJ DrawCursor\fP \fIitem\fP
+.br
+\fBPLOTWINDOWOBJ DrawPairs\fP \fIsnapshot\fP
 .br
 \fBPLOTWINDOWOBJ dropTarget\fP \fIX Y\fP
 .br
@@ -844,6 +850,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ Notify\fP \fIevent data\fP
 .br
 \fBPLOTWINDOWOBJ PaintCursors\fP
+.br
+\fBPLOTWINDOWOBJ PairPlacement\fP \fIside a b width height slots\fP
 .br
 \fBPLOTWINDOWOBJ PaletteBackground\fP
 .br
@@ -3612,6 +3620,9 @@ Place the sign before the imaginary unit, even for explicitly signed conversions
 CursorNumber
 Format one numeric component\&. Split its decimal exponent before scaling to handle subnormals\&.
 .TP
+CursorPairText
+Format the signed scalar rows of a directed pair for its plot label\&.
+.TP
 SetCursorFormat
 Prepare the conversion once per preference change\&.
 .RE
@@ -3678,6 +3689,23 @@ Format one numeric component\&. Split its decimal exponent before scaling to han
 .TP
 value
 A built-in numeric reading, never a script result\&.
+.RE
+.PP
+.RS -4n
+\fBCursorPairText\fR (::spicetracesurfer::gui::CursorNumbers)
+.RE
+.PP
+Format the signed scalar rows of a directed pair for its plot label\&.
+.RS 4n
+\fBCURSORNUMBERSOBJ CursorPairText\fP \fIpair\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+pair
+Pair reading from the measurement snapshot\&.
 .RE
 .PP
 .RS -4n
@@ -4163,6 +4191,9 @@ CursorNumbers\&.CursorImaginary
 Inherited from \fICursorNumbers\fP\&.
 .TP
 CursorNumbers\&.CursorNumber
+Inherited from \fICursorNumbers\fP\&.
+.TP
+CursorNumbers\&.CursorPairText
 Inherited from \fICursorNumbers\fP\&.
 .TP
 CursorNumbers\&.SetCursorFormat
@@ -8526,6 +8557,9 @@ Inherited from \fICursorNumbers\fP\&.
 CursorNumbers\&.CursorNumber
 Inherited from \fICursorNumbers\fP\&.
 .TP
+CursorNumbers\&.CursorPairText
+Inherited from \fICursorNumbers\fP\&.
+.TP
 CursorNumbers\&.SetCursorFormat
 Inherited from \fICursorNumbers\fP\&.
 .TP
@@ -8537,6 +8571,9 @@ Update guide styling without changing the measurement model\&.
 .TP
 CursorTag
 Use the same text metrics for the coloured frame and its opaque inset\&.
+.TP
+CursorTagOptions
+Share the opaque label palette and fixed font with pair boxes\&.
 .TP
 CursorWave
 Find the nearest plotted waveform within the normal selection halo\&.
@@ -8561,6 +8598,9 @@ Preview without recording motion\&. Commit one data-space move on release\&.
 .TP
 DrawCursor
 Draw a Cartesian guide or chart cross, labels and visible waveform intersections\&.
+.TP
+DrawPairs
+Lay out compatible signed readings, stacking overlapping boxes inward from each edge\&.
 .TP
 dropTarget
 Resolve a graph destination for waveform insertion\&.
@@ -8648,6 +8688,9 @@ Send a virtual event on this widget after a successful operation\&.
 .TP
 PaintCursors
 Draw the final readings after all vector and track edits have settled\&.
+.TP
+PairPlacement
+Measure spacing in pixels so that logarithmic and independent axes share a visual midpoint\&.
 .TP
 PaletteBackground
 Match the cursor and waveform palettes to the active application theme\&.
@@ -10344,6 +10387,26 @@ Vertical offset in pixels\&. Optional, default 0\&.
 .RE
 .PP
 .RS -4n
+\fBCursorTagOptions\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Share the opaque label palette and fixed font with pair boxes\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorTagOptions\fP \fIstyle options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+style
+Resolved appearance of the cursor or pair origin\&.
+.TP
+options
+Crosshair marker settings\&.
+.RE
+.PP
+.RS -4n
 \fBCursorWave\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -10486,6 +10549,23 @@ Draw a Cartesian guide or chart cross, labels and visible waveform intersections
 .TP
 item
 Committed reading or temporary preview\&.
+.RE
+.PP
+.RS -4n
+\fBDrawPairs\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Lay out compatible signed readings, stacking overlapping boxes inward from each edge\&.
+.RS 4n
+\fBPLOTWINDOWOBJ DrawPairs\fP \fIsnapshot\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+snapshot
+Committed or provisional cursor and pair readings\&.
 .RE
 .PP
 .RS -4n
@@ -10945,6 +11025,38 @@ Draw the final readings after all vector and track edits have settled\&.
 .RS 4n
 \fBPLOTWINDOWOBJ PaintCursors\fP
 .br
+.RE
+.PP
+.RS -4n
+\fBPairPlacement\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Measure spacing in pixels so that logarithmic and independent axes share a visual midpoint\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PairPlacement\fP \fIside a b width height slots\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+side
+Requested plot edge\&.
+.TP
+a
+Origin reading\&.
+.TP
+b
+Destination reading\&.
+.TP
+width
+Box width in pixels\&.
+.TP
+height
+Box height in pixels\&.
+.TP
+slots
+Caller variable holding occupied intervals on each edge\&.
 .RE
 .PP
 .RS -4n

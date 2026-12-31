@@ -293,6 +293,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 cursorCrossing {label {Crossing for new Cartesian cursors} type enum default nearest
                                 values {continuous first last nearest all}}
                 cursorAutoPair {label {Pair the first two cursors per orientation} type boolean default true}
+                cursorPairLabelPosition {label {Vertical and chart pair labels} type enum default top
+                        values {top bottom hidden} actions {StyleCursors}}
+                cursorHorizontalPairLabelPosition {label {Horizontal pair labels} type enum default left
+                        values {left right hidden} actions {StyleCursors}}
                 cursorShowLabels {label {Show cursor labels} type boolean default true actions {StyleCursors}}
                 cursorShowCoordinate {label {Cartesian: show guide coordinate} type boolean default true actions {StyleCursors}}
                 cursorShowCrossings {label {Cartesian: show crossing values} type boolean default true actions {StyleCursors}}

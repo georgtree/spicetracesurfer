@@ -12515,6 +12515,137 @@ test cursorLabel-1.2 {hidden labels have no hit area and locked labels cannot mo
     lappend result [::app::cursor value $p $a x]
 } -cleanup ::app::cleanup -result {2.0 1 2.0}
 
+test cursorPairLabel-1.1 {table captions, live drag, cancellation, reversal and marker lifetime} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set w [::app::waveform add $p {sample.csv signal}]
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -x 1.25 -waveform $w]
+    set b [::app::cursor add $p -x 2.75 -waveform $w]
+    ::app::panel show {Cursor measurements}
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+    set box stsMeasure_pair1_box
+    focus -force $g
+} -body {
+    set text [$g marker cget $box -text]
+    set result [list [$tree item dx -text] [$tree item dy -text] [$tree item reciprocal -text] \
+            [expr {$text eq "P1\nΔX=[$tree set dx pair1]\nΔY=[$tree set dy pair1]"}] [$g marker cget $box -anchor]]
+    set x [$g axis transform x 1.25]
+    set y [$g axis transform [$g element cget $w -mapy] 2]
+    event generate $g <ButtonPress-1> -x $x -y $y
+    event generate $g <B1-Motion> -x [$g axis transform x 1.75] -y $y
+    update
+    lappend result [expr {[$g marker cget $box -text] ne $text}] [::app::cursor pair value $p pair1 dx]
+    event generate $g <Escape>
+    update
+    lappend result [expr {[$g marker cget $box -text] eq $text}]
+    ::app::cursor pair reverse $p pair1
+    ::app::cursor pair rename $p pair1 Delay
+    ::app::prefs set -cursorPairLabelPosition bottom -cursorFormat engineering -cursorDigits 2
+    update
+    lappend result [$g marker cget $box -anchor] [split [$g marker cget $box -text] \n]
+    ::app::cursor hide $p $a
+    update
+    lappend result [$g marker names stsMeasure_pair*]
+    ::app::cursor show $p $a
+    update
+    lappend result [$g marker exists $box]
+    ::app::cursor pair remove $p pair1
+    update
+    lappend result [$g marker names stsMeasure_pair*]
+} -cleanup ::app::cleanup -result {ΔX ΔY 1/|ΔX| 1 n 1 1.5 1 s {Delay ΔX=-1.50e+00 ΔY=-1.50e+00} {} 1 {}}
+
+test cursorPairLabel-1.2 {pixel midpoint on log axes, opposite pairs, corner fallback and preferences} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [[::app::plotWindow] subwidget graph]
+    $g axis configure x -min 1 -max 100 -loose no -logscale yes
+    set a [::app::cursor add $p -x 2]
+    set b [::app::cursor add $p -x 50]
+    ::app::cursor pair add $p $b $a
+    update
+    set box stsMeasure_pair1_box
+} -body {
+    set center [$g axis transform x [lindex [$g marker cget $box -coords] 0]]
+    set result [list [expr {abs($center - [$g axis transform x 10]) <= 2}] \
+            [expr {[$g marker cget stsMeasure_pair2_box -yoffset] > [$g marker cget $box -yoffset]}]]
+    ::app::cursor move $p $b 200
+    update
+    lappend result [expr {[lindex [$g marker cget $box -coords] 0] > 50}]
+    ::app::prefs set -cursorPairLabelPosition hidden
+    update
+    lappend result [$g marker names stsMeasure_pair*] [::app::cursor pair list $p]
+} -cleanup ::app::cleanup -result {1 1 1 {} {pair1 pair2}}
+
+test cursorPairLabel-1.3 {horizontal pairs omit ambiguous X and switch edges independently} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::data open [makeFile "time,v\n0,0\n1,2\n2,0\n3,2\n" levels.csv]
+    set w [::app::waveform add $p {levels.csv v}]
+    set g [[::app::plotWindow] subwidget graph]
+    ::app::cursor add $p -waveform $w -y 1 -crossing all
+    ::app::cursor add $p -waveform $w -y 1.5
+    update
+    set box stsMeasure_pair1_box
+} -body {
+    set result [list [$g marker cget $box -anchor] [split [$g marker cget $box -text] \n]]
+    ::app::prefs set -cursorHorizontalPairLabelPosition right -cursorPairLabelPosition hidden
+    update
+    lappend result [$g marker cget $box -anchor]
+} -cleanup ::app::cleanup -result {w {P1 ΔY=0.5} e}
+
+test cursorPairLabel-1.4 {polar and Smith boxes use the signed trajectory and sweep readings} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,a\n1,-0.5 -0.5\n3,0.5 0.5" pairs.csv]
+} -body {
+    set result {}
+    foreach type {polar smith} {
+        set p [::app::plot add -type $type]
+        set w [::app::waveform add $p {pairs.csv a}]
+        set g [[::app::plotWindow $p] subwidget graph]
+        ::app::cursor add $p -waveform $w -index 0
+        ::app::cursor add $p -waveform $w -index 1
+        update
+        set lines [split [$g marker cget stsMeasure_pair1_box -text] \n]
+        foreach field {dx dy dparam} label {ΔX ΔY Δparameter} {
+            set value [::app::cursor table cell $p pair1 $field]
+            lappend result [expr {"$label=[format %.9g $value]" in $lines}]
+        }
+    }
+    set result
+} -cleanup ::app::cleanup -result {1 1 1 1 1 1}
+
+test cursorPairLabel-1.5 {one box per pair follows the outer track and stays visible after zoom} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set t [::app::track add $p]
+    ::app::waveform add $p {sample.csv signal} -track track1
+    ::app::waveform add $p {sample.csv signal} -track $t
+    set g [[::app::plotWindow] subwidget graph]
+    ::app::cursor add $p -x 1.1
+    ::app::cursor add $p -x 2
+    set box stsMeasure_pair1_box
+    update
+} -body {
+    set result [list [$g marker cget $box -track]]
+    ::app::prefs set -cursorPairLabelPosition bottom
+    update
+    lappend result [$g marker cget $box -track] [llength [$g marker names stsMeasure_pair*_box]]
+    ::app::view zoom $p 0.5 -axes x -centers {x 2}
+    update
+    set x [lindex [$g marker cget $box -coords] 0]
+    lassign [$g axis limits x] lo hi
+    lappend result [expr {($x > $lo) && ($x < $lo + 0.25 * ($hi - $lo))}]
+} -cleanup ::app::cleanup -result {track1 track2 1 1}
+
 test cursor-2.1 {native overlays follow tracks, visibility, snapping and deletion} -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}

@@ -58,6 +58,7 @@
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Cursor engine</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#sampling-the-source-vectors">Sampling the source vectors</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#measurement-snapshots">Measurement snapshots</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#pair-labels">Pair labels</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#position-and-branch-identity">Position and branch identity</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#live-guide-labels">Live guide labels</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#preview-commit-and-callbacks">Preview, commit and callbacks</a></li>
@@ -126,6 +127,15 @@ previous sample index. Use <code class="docutils literal notranslate"><span clas
 fixed measurement column. <code class="docutils literal notranslate"><span class="pre">CursorManager</span></code> computes each snapshot once per cursor, then derives the pair cells from those
 same readings. The view coalesces changes at idle and redraws only the visible sheet. Scripts can query any sheet
 synchronously.</p>
+</section>
+<section id="pair-labels">
+<span id="r-guide-cursors-pair-labels"></span><span id="r-3a3aguide3a3acursorsqzpair20labels"></span><h2>Pair labels<a class="headerlink" href="#pair-labels" title="Link to this heading"></a></h2>
+<p>PlotWindow uses the same CursorManager snapshot as the table, including provisional drag readings.
+CursorPairText formats only nonempty scalar dx, dy and dparam fields. Keep the script keys and full precision
+independent of the Unicode Δ captions. Drawing a box must never evaluate scripted measurement rows.
+PairPlacement uses axis transforms before averaging pixels and converts back on the destination track.
+Pair markers use the stsMeasure_pair prefix and the same opaque frame and inset as individual labels.
+Retire them before releasing axes and when a preview loses its last defined difference.</p>
 </section>
 <section id="position-and-branch-identity">
 <span id="r-guide-cursors-position-and-branch-identity"></span><span id="r-3a3aguide3a3acursorsqzposition20and20branch20identity"></span><h2>Position and branch identity<a class="headerlink" href="#position-and-branch-identity" title="Link to this heading"></a></h2>

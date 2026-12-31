@@ -834,7 +834,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences\
             Selection MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
             Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial CursorStyle\
-            CursorGrabRadius Cursors CursorDrag CursorDirty CursorTimer CursorMenu
+            PairSides CursorGrabRadius Cursors CursorDrag CursorDirty CursorTimer CursorMenu
     property type -kind readable -get {
         if {[$Graphtoolbar configure -type] eq {trackgraph}} {
             return graph
@@ -990,6 +990,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set CursorStyle {horizontalLabel left color auto colormode fixed linewidth 1 dashes auto showlabel true showpoints true pointsize 10
                          showcoordinate true showcrossings true}
         dict set CursorStyle labelposition [expr {$type eq {graph} ? {top} : {topright}}]
+        set PairSides {vertical top horizontal left}
         set CursorGrabRadius 5
         set CursorTimer {}
         set CursorDirty {}
@@ -1033,7 +1034,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         dict set style horizontalLabel [dict getdef $preferences cursorHorizontalLabelPosition left]
         set changed [my SetCursorFormat [dict getdef $preferences cursorDigits 9] [dict getdef $preferences cursorFormat %.*g]]
-        if {$style ne $CursorStyle} {
+        set sides [dict create vertical [dict getdef $preferences cursorPairLabelPosition top] \
+                horizontal [dict getdef $preferences cursorHorizontalPairLabelPosition left]]
+        if {($style ne $CursorStyle) || ($sides ne $PairSides)} {
+            set PairSides $sides
             set CursorStyle $style
             my refreshCursors
         } elseif {$changed} {
@@ -1110,6 +1114,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     method measurementsChanged {{preview {}}} {
         # Notify measurement views without forcing a resample of inactive plots.
         #  preview - Optional provisional cursor reading for a pointer drag.
+        if {($preview ne {}) && ([llength [$Cursors pair list]])} {
+            my DrawPairs [$Cursors snapshot $preview]
+        }
         my Notify <<PlotWindowMeasurementsChanged>> [dict create preview $preview]
     }
     method refreshCursors {{id {}}} {
@@ -1126,7 +1133,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set markers [$Graph marker names stsMeasure_*]
         } else {
             set ids [list $id]
-            set markers [$Graph marker names stsMeasure_${id}_*]
+            set markers [concat [$Graph marker names stsMeasure_${id}_*] [$Graph marker names stsMeasure_pair*]]
         }
         if {[llength $markers]} {
             $Graph marker delete {*}$markers
@@ -1156,11 +1163,157 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set CursorTimer {}
         set dirty $CursorDirty
         set CursorDirty {}
+        set snapshot {}
+        if {[llength [$Cursors pair list]]} {
+            set snapshot [$Cursors snapshot]
+        }
         foreach id [$Cursors ids] {
             if {([dict exists $dirty $id]) && ([dict get [$Cursors configure $id {}] visible])} {
-                my DrawCursor [$Cursors values $id]
+                if {$snapshot eq {}} {
+                    my DrawCursor [$Cursors values $id]
+                } else {
+                    my DrawCursor [dict get $snapshot cursors $id]
+                }
             }
         }
+        if {$snapshot ne {}} {
+            my DrawPairs $snapshot
+        }
+    }
+    method CursorTagOptions {style options} {
+        # Share the opaque label palette and fixed font with pair boxes.
+        #  style - Resolved appearance of the cursor or pair origin.
+        #  options - Crosshair marker settings.
+        return [dict create foreground [$Graph cget -foreground] background [$Graph cget -plotbackground] \
+                border [dict get $style color] font [dict get $options -font]]
+    }
+    method DrawPairs {snapshot} {
+        # Lay out compatible signed readings, stacking overlapping boxes inward from each edge.
+        #  snapshot - Committed or provisional cursor and pair readings.
+        set stale {}
+        foreach marker [$Graph marker names stsMeasure_pair*] {
+            dict set stale $marker 1
+        }
+        set occupied {}
+        dict for {id pair} [dict get $snapshot pairs] {
+            set a [dict get $snapshot cursors [dict get $pair from]]
+            set b [dict get $snapshot cursors [dict get $pair to]]
+            set side [dict get $PairSides [dict getdef $a orientation vertical]]
+            if {($side eq {hidden}) || (![dict get $a visible]) || (![dict get $b visible])} {
+                continue
+            }
+            set text [my CursorPairText $pair]
+            if {$text eq {}} {
+                continue
+            }
+            set options [my CursorTagOptions [my cursorAppearance $a] [$Graphtoolbar configure -crosshairsmarkopts]]
+            set font [dict get $options font]
+            set lines [split $text \n]
+            set width 0
+            foreach line $lines {
+                set width [expr {max($width, [font measure $font $line])}]
+            }
+            incr width 10
+            set height [expr {10 + [llength $lines] * [font metrics $font -linespace]}]
+            set name stsMeasure_${id}_box
+            set placement [my PairPlacement $side $a $b $width $height occupied]
+            if {$placement ne {}} {
+                lassign $placement track mapx mapy coords anchor dx dy
+                # A horizontal midpoint can move to a different track during a drag.
+                if {([dict exists $stale $name]) && ($track ne {}) && ([$Graph marker cget $name -track] ne $track)} {
+                    $Graph marker delete $name ${name}:frame
+                }
+                my CursorTag $name $track $mapx $mapy $coords $anchor $text $options $dx $dy
+                dict unset stale $name
+                dict unset stale ${name}:frame
+            }
+        }
+        if {[dict size $stale]} {
+            $Graph marker delete {*}[dict keys $stale]
+        }
+    }
+    method PairPlacement {side a b width height slots} {
+        # Measure spacing in pixels so that logarithmic and independent axes share a visual midpoint.
+        #  side - Requested plot edge.
+        #  a - Origin reading.
+        #  b - Destination reading.
+        #  width - Box width in pixels.
+        #  height - Box height in pixels.
+        #  slots - Caller variable holding occupied intervals on each edge.
+        upvar 1 $slots occupied
+        set horizontal [expr {$side in {left right}}]
+        set key [expr {$horizontal ? {y} : {x}}]
+        set pixels {}
+        foreach item [list $a $b] {
+            set axis [dict getdef $item axis x]
+            lappend pixels [$Graph axis transform $axis [dict get $item $key]]
+        }
+        lassign [lsort -real $pixels] first last
+        set middle [expr {round(($first + $last) / 2.0)}]
+        set track {}
+        set mapx [dict getdef $a axis x]
+        set mapy y
+        if {[my configure -type] eq {graph}} {
+            if {$horizontal} {
+                set track [dict get $a track]
+                if {$track ne [dict get $b track]} {
+                    set track [$Graph track identify $middle]
+                    if {$track eq {}} {
+                        set track [dict get $a track]
+                    }
+                }
+                set mapx x
+            } else {
+                set index [expr {$side eq {top} ? 0 : {end}}]
+                set track [lindex [$Graph track order] $index]
+            }
+            if {$track eq {}} {
+                return {}
+            }
+            if {($horizontal) && ($track eq [dict get $a track])} {
+                set mapy [dict get $a axis]
+            } else {
+                set mapy [lindex [my MarginAxes $track left] 0]
+            }
+            lassign [$Graph track bbox $track] left top right bottom
+        } else {
+            lassign [$Graph extents plotarea] left top w h
+            set right [expr {$left + $w}]
+            set bottom [expr {$top + $h}]
+        }
+        if {$horizontal} {
+            lassign [list $top $bottom $height $width] low high span depth
+        } else {
+            lassign [list $left $right $width $height] low high span depth
+        }
+        if {$high <= $low} {
+            return {}
+        }
+        # An off-screen guide pins the label to its corner. Opposite overflows balance out.
+        if {($first < $low) && ($last > $high)} {
+            set middle [expr {($low + $high) / 2}]
+        } elseif {$first < $low} {
+            set middle $low
+        } elseif {$last > $high} {
+            set middle $high
+        }
+        set half [expr {min(($span + 1) / 2, ($high - $low) / 2)}]
+        set center [expr {round(max($low + $half, min($high - $half, $middle)))}]
+        set offset 0
+        foreach slot [dict getdef $occupied $side {}] {
+            lassign $slot start end inset
+            if {($center + $half >= $start) && ($center - $half <= $end)} {
+                set offset [expr {max($offset, $inset)}]
+            }
+        }
+        dict lappend occupied $side [list [expr {$center - $half}] [expr {$center + $half}] [expr {$offset + $depth}]]
+        set anchor [dict get {top n bottom s left w right e} $side]
+        if {$horizontal} {
+            set coords [list [expr {$side eq {left} ? -Inf : Inf}] [$Graph axis invtransform $mapy $center]]
+            return [list $track $mapx $mapy $coords $anchor [expr {$side eq {left} ? $offset : -$offset}] 0]
+        }
+        set coords [list [$Graph axis invtransform $mapx $center] [expr {$side eq {top} ? Inf : -Inf}]]
+        return [list $track $mapx $mapy $coords $anchor 0 [expr {$side eq {top} ? $offset : -$offset}]]
     }
     method CursorMarker {type name track axis yaxis coords args} {
         # Update a native marker in place during a drag.
@@ -1357,8 +1510,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set prefix stsMeasure_${id}_
         set style [my cursorAppearance $item]
         set options [$Graphtoolbar configure -crosshairsmarkopts]
-        set tagOptions [dict create foreground [$Graph cget -foreground] background [$Graph cget -plotbackground] \
-                border [dict get $style color] font [dict get $options -font]]
+        set tagOptions [my CursorTagOptions $style $options]
         dict set style tagoptions $tagOptions
         set label [dict get $item name]
         if {[dict get $item locked]} {

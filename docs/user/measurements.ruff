@@ -73,29 +73,31 @@ cursor row add $p {Later crossings} {
 Open **Preferences → Cursors** or use `prefs set`. These settings belong to the user profile. The plot still owns the
 individual cursors, pairs and scripts.
 
-| Preference                      | Default    | Effect                                                                                 |
-|---------------------------------|------------|----------------------------------------------------------------------------------------|
-| `cursorMode`                    | `linear`   | Interpolate or use `nearest` to snap new cursors to samples.                           |
-| `cursorCrossing`                | `nearest`  | Select a crossing for new Cartesian cursors.                                           |
-| `cursorAutoPair`                | true       | Pair the first two cursors of each orientation.                                        |
-| `cursorShowLabels`              | true       | Show cursor names at the selected guide ends.                                          |
-| `cursorShowCoordinate`          | true       | Show X on vertical guides and Y on horizontal guides.                                  |
-| `cursorShowCrossings`           | true       | Label the other coordinate at Cartesian intersections.                                 |
-| `cursorChartShowCoordinate`     | true       | Show the real and imaginary coordinates on polar and Smith guides.                     |
-| `cursorChartShowCrossings`      | true       | Use the plot's crosshair format at polar and Smith intersections.                      |
-| `cursorShowPoints`              | true       | Mark waveform readings with dots.                                                      |
-| `cursorLabelPosition`           | `top`      | Vertical guide labels at the `top` or `bottom` of each track.                          |
-| `cursorHorizontalLabelPosition` | `left`     | Horizontal guide labels at the `left` or `right` edge.                                 |
-| `cursorChartLabelPosition`      | `topright` | Polar and Smith guide ends, one of `topleft`, `topright`, `bottomleft`, `bottomright`. |
-| `cursorColorMode`               | `fixed`    | Use the fixed colour or assign a `sequence` by creation order.                         |
-| `cursorColor`                   | `auto`     | Fixed guide and tag colour. Automatic colour follows the graph foreground.             |
-| `cursorDashes`                  | `auto`     | Automatic pattern is solid when locked and dashed otherwise.                           |
-| `cursorPointSize`               | 10         | Font size of waveform dots in points, from 1 to 48.                                    |
-| `cursorLineWidth`               | 1          | Guide width in pixels, from 1 to 10.                                                   |
-| `cursorGrabRadius`              | 5          | Grab radius for each guide, from 0 to 30 pixels.                                       |
-| `cursorFormat`                  | `%.*g`     | Numeric format for built-in table measurements and plot labels.                        |
-| `cursorDigits`                  | 9          | Precision from 1 to 17 for `.*` formats and `engineering`.                             |
-| `cursorFollowDrag`              | true       | Select the dragged cursor's plot in the visible table.                                 |
+| Preference                          | Default    | Effect                                                                                 |
+|-------------------------------------|------------|----------------------------------------------------------------------------------------|
+| `cursorMode`                        | `linear`   | Interpolate or use `nearest` to snap new cursors to samples.                           |
+| `cursorCrossing`                    | `nearest`  | Select a crossing for new Cartesian cursors.                                           |
+| `cursorAutoPair`                    | true       | Pair the first two cursors of each orientation.                                        |
+| `cursorPairLabelPosition`           | `top`      | Pair boxes for vertical, polar and Smith cursors. Choose `top`, `bottom` or `hidden`.  |
+| `cursorHorizontalPairLabelPosition` | `left`     | Pair boxes for horizontal cursors. Choose `left`, `right` or `hidden`.                 |
+| `cursorShowLabels`                  | true       | Show cursor names at the selected guide ends.                                          |
+| `cursorShowCoordinate`              | true       | Show X on vertical guides and Y on horizontal guides.                                  |
+| `cursorShowCrossings`               | true       | Label the other coordinate at Cartesian intersections.                                 |
+| `cursorChartShowCoordinate`         | true       | Show the real and imaginary coordinates on polar and Smith guides.                     |
+| `cursorChartShowCrossings`          | true       | Use the plot's crosshair format at polar and Smith intersections.                      |
+| `cursorShowPoints`                  | true       | Mark waveform readings with dots.                                                      |
+| `cursorLabelPosition`               | `top`      | Vertical guide labels at the `top` or `bottom` of each track.                          |
+| `cursorHorizontalLabelPosition`     | `left`     | Horizontal guide labels at the `left` or `right` edge.                                 |
+| `cursorChartLabelPosition`          | `topright` | Polar and Smith guide ends, one of `topleft`, `topright`, `bottomleft`, `bottomright`. |
+| `cursorColorMode`                   | `fixed`    | Use the fixed colour or assign a `sequence` by creation order.                         |
+| `cursorColor`                       | `auto`     | Fixed guide and tag colour. Automatic colour follows the graph foreground.             |
+| `cursorDashes`                      | `auto`     | Automatic pattern is solid when locked and dashed otherwise.                           |
+| `cursorPointSize`                   | 10         | Font size of waveform dots in points, from 1 to 48.                                    |
+| `cursorLineWidth`                   | 1          | Guide width in pixels, from 1 to 10.                                                   |
+| `cursorGrabRadius`                  | 5          | Grab radius for each guide, from 0 to 30 pixels.                                       |
+| `cursorFormat`                      | `%.*g`     | Numeric format for built-in table measurements and plot labels.                        |
+| `cursorDigits`                      | 9          | Precision from 1 to 17 for `.*` formats and `engineering`.                             |
+| `cursorFollowDrag`                  | true       | Select the dragged cursor's plot in the visible table.                                 |
 
 The first three settings apply when adding a cursor with the mouse or a command. They leave existing cursors and
 pairs unchanged. Use `-mode`, `-crossing` and `-autopair` on `cursor add` to override them for one addition.
@@ -407,9 +409,25 @@ differences, slope, ratio and gain stay empty unless each side supplies one vali
 
 By default, adding the second cursor of an orientation creates a pair in creation order. A plot with two vertical
 and two horizontal cursors gets two independent pairs. The **Pair with** menu lists only eligible partners.
-Both directions use physical coordinates. Several X crossings leave delta X and slope empty while delta Y remains
+Both directions use physical coordinates. Several X crossings leave ΔX and slope empty while ΔY remains
 available for comparable levels. Adding an existing ordered pair returns its ID. The opposite direction can coexist. Reversing into an existing
 pair is rejected. Removing a cursor deletes only pairs using it. Removing a pair preserves both cursors.
+
+Each visible pair has a box showing its name and the defined signed differences, destination minus origin.
+ΔX and ΔY use the same precision and number format as the table. On polar and Smith charts these are the real
+and imaginary differences, with Δparameter for the sweep when available. Drag either cursor to preview the
+new values. Hiding either cursor hides the box. If no scalar difference is defined the box disappears.
+Per-waveform results remain available in the table.
+
+The box sits halfway between the guides on screen. Vertical and chart pairs use the top or bottom edge.
+Horizontal pairs use the left or right edge. A guide outside the view moves the box to the corresponding
+corner. If the guides straddle the entire view the box stays centered. Overlapping boxes stack inward.
+
+```tcl
+prefs set -cursorPairLabelPosition bottom -cursorHorizontalPairLabelPosition right
+```
+
+Choose `hidden` for either preference to hide those boxes without changing the measurements or cursor names.
 
 ```tcl
 set ac [cursor pair add $p $a $c]
@@ -510,8 +528,8 @@ Each plot has its own tab, including hidden and floating plots. Tabs follow plot
 sheet. Drag tabs to reorder them independently of the plots. Switching sheets leaves the plot layout unchanged. Each
 page retains its own column widths and scroll position.
 
-Each cursor has one column. Directed pairs follow the cursors, with both endpoint names in the heading. Delta X and
-Delta Y are destination minus origin. The remaining pair rows show absolute differences, reciprocal time or frequency,
+Each cursor has one column. Directed pairs follow the cursors, with both endpoint names in the heading. ΔX and
+ΔY are destination minus origin. The remaining pair rows show absolute differences, reciprocal time or frequency,
 slope, ratios and gain. The waveform, axis, track, sample and status rows describe the cursor attachment. A dash marks
 an undefined or inapplicable value. Hidden cursors remain in the table. All-waveform cursors add rows per waveform,
 including individual snapped positions. For a pair involving an all-waveform cursor, per-waveform results use matching

@@ -1379,6 +1379,8 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -cursorChartShowCrossings boolean - Label chart intersections in the current crosshair format.
         #  -cursorFormat pattern - Table and cursor label format such as %.*g, %.3f, %.3e, engineering or eng:%.3f.
         #  -cursorDigits digits - Precision from 1 to 17 for dynamic precision and engineering.
+        #  -cursorPairLabelPosition side - Vertical and chart pair boxes, top, bottom or hidden.
+        #  -cursorHorizontalPairLabelPosition side - Horizontal pair boxes, left, right or hidden.
         #  -cursorLabelPosition side - Vertical guide label end, top or bottom.
         #  -cursorHorizontalLabelPosition side - Horizontal guide label end, left or right.
         #  -cursorChartLabelPosition ends - Polar and Smith label ends, topleft, topright, bottomleft or bottomright.
