@@ -505,6 +505,10 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBIcons new\fP
 .br
+\fBICONSOBJ layoutIcons\fP \fImanager\fP
+.br
+\fBICONSOBJ render\fP \fIphoto name color\fP
+.br
 \fBICONSOBJ svg\fP \fIname color\fP
 .br
 \fBLineStyle create OBJNAME\fP
@@ -1173,7 +1177,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTDOCUMENTOBJ modified\fP
 .br
-\fBSCRIPTDOCUMENTOBJ palette\fP \fIvalues selection\fP
+\fBSCRIPTDOCUMENTOBJ palette\fP \fIvalues selection ?selectionFg?\fP
 .br
 \fBSCRIPTDOCUMENTOBJ perform\fP \fIop ?args?\fP
 .br
@@ -1239,7 +1243,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBSCRIPTEDITOROBJ Page\fP \fItitle\fP
 .br
-\fBSCRIPTEDITOROBJ palette\fP \fIvalues selection\fP
+\fBSCRIPTEDITOROBJ palette\fP \fIvalues selection ?selectionFg?\fP
 .br
 \fBSCRIPTEDITOROBJ perform\fP \fIop ?args?\fP
 .br
@@ -6609,15 +6613,61 @@ Return matching IDs in display order, including duplicate labels\&.
 \fBIcons\fR (::spicetracesurfer::gui)
 .RE
 .PP
-Shared SVG templates for application widgets\&. Each caller owns its Tk photo and can
+Shared SVG templates and Plan 9 pixel artwork for application widgets\&. Each caller owns its Tk photo and can
 recolour it on <<ThemeChanged>> without affecting other users of the same template\&.
 Loading this file does not require Tk or create any images\&.
 .PP
 \fBMethod summary\fR
 .RS 4n
 .TP
+layoutIcons
+Only replace built-in icons\&. Leave application overrides alone on entry and exit\&.
+.TP
+render
+Update a caller-owned photo in place when the active theme changes\&.
+.TP
 svg
 Resolve a named icon using a Tk colour, including system colour names\&.
+.RE
+.PP
+.RS -4n
+\fBlayoutIcons\fR (::spicetracesurfer::gui::Icons)
+.RE
+.PP
+Only replace built-in icons\&. Leave application overrides alone on entry and exit\&.
+.RS 4n
+\fBICONSOBJ layoutIcons\fP \fImanager\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+manager
+Splitlayout widget to update\&.
+.RE
+.PP
+.RS -4n
+\fBrender\fR (::spicetracesurfer::gui::Icons)
+.RE
+.PP
+Update a caller-owned photo in place when the active theme changes\&.
+.RS 4n
+\fBICONSOBJ render\fP \fIphoto name color\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+photo
+Tk photo image to refresh\&.
+.TP
+name
+Toolbar or Data panel icon key\&.
+.TP
+color
+Normal or disabled foreground colour\&.
 .RE
 .PP
 .RS -4n
@@ -14354,7 +14404,7 @@ True for unsaved changes, even while the pane is hidden\&.
 .PP
 Reuse TkCon foreground, background, highlight and selection roles\&.
 .RS 4n
-\fBSCRIPTDOCUMENTOBJ palette\fP \fIvalues selection\fP
+\fBSCRIPTDOCUMENTOBJ palette\fP \fIvalues selection ?selectionFg?\fP
 .br
 .RE
 .PP
@@ -14366,6 +14416,9 @@ TkCon colour pairs, including the background and foreground roles\&.
 .TP
 selection
 Background for selected text, including when focus leaves the editor\&.
+.TP
+selectionFg
+Text colour on the selection background\&. Optional, default white\&.
 .RE
 .PP
 .RS -4n
@@ -15021,7 +15074,7 @@ Current label\&.
 .PP
 Keep all documents consistent with TkCon\&.
 .RS 4n
-\fBSCRIPTEDITOROBJ palette\fP \fIvalues selection\fP
+\fBSCRIPTEDITOROBJ palette\fP \fIvalues selection ?selectionFg?\fP
 .br
 .RE
 .PP
@@ -15033,6 +15086,9 @@ TkCon colour pairs\&.
 .TP
 selection
 Selection background\&.
+.TP
+selectionFg
+Text colour on the selection background\&. Optional, default white\&.
 .RE
 .PP
 .RS -4n
@@ -15502,7 +15558,7 @@ InitializeFonts
 Choose default families and initialise the Tk font resources\&.
 .TP
 InitializeThemes
-Prepare the Arc and Equilux styles used by the session and its panels\&.
+Prepare the bundled styles used by the session and its panels\&.
 .TP
 InitializeTraceDrag
 Install a session-specific bindtag for mouse gestures and Escape on the data tree\&.
@@ -17339,7 +17395,7 @@ Choose default families and initialise the Tk font resources\&.
 \fBInitializeThemes\fR (::spicetracesurfer::gui::Session)
 .RE
 .PP
-Prepare the Arc and Equilux styles used by the session and its panels\&.
+Prepare the bundled styles used by the session and its panels\&.
 .RS 4n
 \fBSESSIONOBJ InitializeThemes\fP
 .br
@@ -19754,7 +19810,7 @@ CursorButton
 Display the next operation, using the initial icon when no cursor is available\&.
 .TP
 RefreshToolbarIcons
-Recolour the original vector artwork for the current theme\&.
+Refresh the toolbar artwork for the current theme\&.
 .TP
 target
 Update navigation and cursor controls for the focused plot\&.
@@ -19828,7 +19884,7 @@ Icon for the opposite operation\&.
 \fBRefreshToolbarIcons\fR (::spicetracesurfer::gui::Toolbar)
 .RE
 .PP
-Recolour the original vector artwork for the current theme\&.
+Refresh the toolbar artwork for the current theme\&.
 .RS 4n
 \fBTOOLBAROBJ RefreshToolbarIcons\fP
 .br

@@ -552,7 +552,7 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
     method RefreshCollapseIcon {} {
         # Render the next action in the current theme's foreground colour.
         set color [ttk::style lookup Toolbutton -foreground {} [ttk::style lookup TLabel -foreground]]
-        $CollapseIcon configure -format svg -data [Icons svg $FoldAction $color]
+        Icons render $CollapseIcon $FoldAction $color
     }
     method ContextMenu {x y X Y} {
         # Identify the row under the pointer and report its item ID, tags and screen coordinates.
@@ -724,10 +724,18 @@ oo::configurable create ::spicetracesurfer::gui::DataPanel {
             return
         }
         set color [ttk::style lookup Treeview.Heading -foreground {} [ttk::style lookup TLabel -foreground]]
-        lassign [winfo rgb $Subwidgets(treeview) $color] r g b
-        set fill [format "#%02x%02x%02x" [expr {$r >> 8}] [expr {$g >> 8}] [expr {$b >> 8}]]
-        set path [expr {[dict get $Sort direction] eq {ascending} ? {M1 8 L6 2 L11 8 Z} : {M1 2 L6 8 L11 2 Z}}]
-        $SortIcon configure -format svg -data [format {<svg width="12" height="10"><path fill="%s" d="%s"/></svg>} $fill $path]
+        if {[ttk::style theme use] eq {plan9}} {
+            set direction [expr {[dict get $Sort direction] eq {ascending} ? {up} : {down}}]
+            set arrow [::ttk::theme::plan9::arrow $direction $color 12 10]
+            $SortIcon blank
+            $SortIcon copy $arrow -shrink
+            image delete $arrow
+        } else {
+            lassign [winfo rgb $Subwidgets(treeview) $color] r g b
+            set fill [format "#%02x%02x%02x" [expr {$r >> 8}] [expr {$g >> 8}] [expr {$b >> 8}]]
+            set path [expr {[dict get $Sort direction] eq {ascending} ? {M1 8 L6 2 L11 8 Z} : {M1 2 L6 8 L11 2 Z}}]
+            $SortIcon configure -format svg -data [format {<svg width="12" height="10"><path fill="%s" d="%s"/></svg>} $fill $path]
+        }
         $Subwidgets(treeview) heading [expr {$column eq {name} ? {#0} : $column}] -image $SortIcon
     }
     method OrderTraces {owner {refresh false}} {

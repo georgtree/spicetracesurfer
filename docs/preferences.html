@@ -161,6 +161,12 @@ themed menu from the console. <strong>Save as defaults</strong> applies the draf
 saved</strong> replaces both current settings and the draft. <strong>Export…</strong> applies the draft and saves a separate
 file. <strong>Import…</strong> reads one without changing the location used at startup. Cancelling a file picker preserves the
 draft. A failed write leaves the applied settings in the session and reports the error in the console.</p>
+<p>Under <strong>Appearance</strong>, choose <code class="docutils literal notranslate"><span class="pre">light</span></code>, <code class="docutils literal notranslate"><span class="pre">dark</span></code> (the default) or <code class="docutils literal notranslate"><span class="pre">plan9</span></code>. To try the Plan 9 theme in the
+running session, enter <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-theme</span> <span class="pre">plan9</span></code>. The Acme-inspired theme uses pale cyan headers, pale yellow
+plots and text areas, and black selection text. Square checkboxes allow multiple choices. Diamonds mark
+mutually exclusive options. Controls and toolbar icons use whole pixels, independently of plot antialiasing.
+Automatic waveforms and cursors use the light palette. Your font preferences and explicit waveform colours stay in
+effect. Use <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">save</span></code> to keep the theme.</p>
 <p>Apply, OK and <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span></code> affect the running session. To remove saved overrides, choose <strong>Restore defaults</strong> followed by
 <strong>Save as defaults</strong>, or run <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">reset</span></code> then <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">save</span></code>. Closing the application does not save pending
 settings. An accepted <strong>Don’t ask again</strong> request writes only its own setting, even during shutdown. A later <strong>Save as

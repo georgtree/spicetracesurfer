@@ -12,6 +12,13 @@ saved\fP replaces both current settings and the draft\&. \fBExport\&.\&.\&.\fP a
 file\&. \fBImport\&.\&.\&.\fP reads one without changing the location used at startup\&. Cancelling a file picker preserves the
 draft\&. A failed write leaves the applied settings in the session and reports the error in the console\&.
 .PP
+Under \fBAppearance\fP, choose light, dark (the default) or plan9\&. To try the Plan 9 theme in the
+running session, enter prefs set -theme plan9\&. The Acme-inspired theme uses pale cyan headers, pale yellow
+plots and text areas, and black selection text\&. Square checkboxes allow multiple choices\&. Diamonds mark
+mutually exclusive options\&. Controls and toolbar icons use whole pixels, independently of plot antialiasing\&.
+Automatic waveforms and cursors use the light palette\&. Your font preferences and explicit waveform colours stay in
+effect\&. Use prefs save to keep the theme\&.
+.PP
 Apply, OK and prefs set affect the running session\&. To remove saved overrides, choose \fBRestore defaults\fP followed by
 \fBSave as defaults\fP, or run prefs reset then prefs save\&. Closing the application does not save pending
 settings\&. An accepted \fBDon't ask again\fP request writes only its own setting, even during shutdown\&. A later \fBSave as

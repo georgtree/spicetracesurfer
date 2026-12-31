@@ -196,7 +196,7 @@ test preferenceSpec-2.1 {generate the pages, controls and limits from the applic
             [$nb.cursors.sections.measurements.cursorDigits cget -to]
 } -cleanup {
     destroy .prefs
-} -result {{General Appearance {Script editor} Data Plots Cursors {Activity log}} 640 480 40 {light dark} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton {linear nearest} {continuous first last nearest all} 17}
+} -result {{General Appearance {Script editor} Data Plots Cursors {Activity log}} 640 480 40 {light dark plan9} TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton TCheckbutton {linear nearest} {continuous first last nearest all} 17}
 
 test preferenceSpec-2.1a {the Plots page commits graph visibility and grid choices} \
         -constraints displayAvailable -setup {
@@ -340,6 +340,31 @@ test preferenceSpec-2.5 {double entry accepts partial input and validates on OK 
 
 
 ### Theme geometry
+
+test plan9-1.1 {Plan 9 loads independently and keeps the preference draft across theme switches} \
+        -constraints displayAvailable -setup {
+    set original [ttk::style theme use]
+    if {{plan9} ni [ttk::style theme names]} {
+        source [file join [file dirname [info script]] .. src themes plan9 plan9.tcl]
+    }
+    $windowClass .prefs -spec [$::preftest::spec preferenceSpec] -applycommand ::preftest::commit
+    .prefs show {theme plan9}
+} -body {
+    ttk::style theme use plan9
+    update
+    set result [list [ttk::style lookup TFrame -background] [ttk::style lookup Treeview -background] \
+            [ttk::style lookup Treeview -background selected] [ttk::style lookup Treeview -foreground selected]]
+    foreach axis {Horizontal Vertical} {
+        set layout [ttk::style layout $axis.TScrollbar]
+        lappend result [string match *Scrollbar.thumb* $layout] [string match *arrow* $layout]
+    }
+    ttk::style theme use $original
+    update
+    lappend result [$nb.appearance.theme get]
+} -cleanup {
+    destroy .prefs
+    ttk::style theme use $original
+} -result [list #eaffff #ffffea #eeee9e #000000 1 0 1 0 plan9]
 
 test themeSizes-1.1 {Equilux preserves Arc widget and preferences geometry} \
         -constraints displayAvailable -setup {

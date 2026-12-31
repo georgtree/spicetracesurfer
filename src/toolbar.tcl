@@ -109,13 +109,13 @@ oo::class create ::spicetracesurfer::gui::Toolbar {
         }
     }
     method RefreshToolbarIcons {} {
-        # Recolour the original vector artwork for the current theme.
+        # Refresh the toolbar artwork for the current theme.
         set fg [ttk::style lookup Toolbutton -foreground {} [ttk::style lookup TLabel -foreground]]
         set dim [ttk::style lookup TLabel -foreground disabled $fg]
         foreach key [array names ToolbarIcons] {
             lassign [split $key ,] name state
             set color [expr {$state eq {disabled} ? $dim : $fg}]
-            $ToolbarIcons($key) configure -format svg -data [::spicetracesurfer::gui::Icons svg $name $color]
+            ::spicetracesurfer::gui::Icons render $ToolbarIcons($key) $name $color
         }
     }
 }

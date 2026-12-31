@@ -189,7 +189,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 winHeight {label {Window height} type integer default 800 min 480 step 10}
             }
             appearance Appearance {
-                theme {label Theme type enum default dark values {light dark} actions {setTheme}}
+                theme {label Theme type enum default dark values {light dark plan9} actions {setTheme}}
                 fontFamily {label {Interface font} type string default default actions {setFonts}
                                  valuescommand {::spicetracesurfer::gui::Session fontFamilies}}
                 fontSize {label {Interface font size} type integer default 10 min 6 max 40 actions {setFonts}}
@@ -788,8 +788,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         wm deiconify $w
     }
     method InitializeThemes {} {
-        # Prepare the Arc and Equilux styles used by the session and its panels.
-        foreach theme {arc equilux} {
+        # Prepare the bundled styles used by the session and its panels.
+        foreach theme {arc equilux plan9} {
             ttk::style theme settings $theme {
                 set bg [ttk::style lookup TFrame -background]
                 set fg [ttk::style lookup TLabel -foreground]
@@ -798,6 +798,11 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 set border [ColorsBlender blendColors $bg $fg 0.25]
                 set grip [ColorsBlender blendColors $bg $fg 0.35]
                 set sash [ColorsBlender blendColors $bg $fg 0.10]
+                if {$theme eq {plan9}} {
+                    set border black
+                    set grip $::ttk::theme::plan9::colors(-focuscolor)
+                    set sash black
+                }
                 set selectedFg [ttk::style lookup Treeview -foreground selected white]
                 set hover [ColorsBlender blendColors $bg $fg 0.12]
                 ttk::style configure TMenubar -font TkMenuFont -background $bg -foreground $fg -bordercolor $border\
@@ -820,7 +825,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                         -activecolor $preview
                 ttk::style configure TPanedwindow -background $sash
                 ttk::style configure Sash -background $grip -sashthickness 5 -gripsize 24
-                ttk::style configure TPopupMenu -indicatormode svg
+                ttk::style configure TPopupMenu -indicatormode [expr {$theme eq {plan9} ? {canvas} : {svg}}]
                 set errorColor [expr {$theme eq {equilux} ? {#ffb454} : {#a64400}}]
                 ttk::style configure DialogError.TLabel -foreground $errorColor
                 # preferences widget
@@ -865,8 +870,15 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             ttk::style configure SplitlayoutLeaf.TFrame -bordercolor $::ttk::theme::equilux::colors(-window)\
                     -focuscolor $::ttk::theme::equilux::colors(-focuscolor)
         }
+        ttk::style theme settings plan9 {
+            set focus $::ttk::theme::plan9::colors(-focuscolor)
+            ttk::style configure SplitlayoutLeaf.TFrame -focuscolor $focus
+            ttk::style configure SplitlayoutPreview.TFrame -background $focus
+            ttk::style configure SplitlayoutStructure.TFrame -activecolor $focus
+            ttk::style configure TMenubar -activebackground $::ttk::theme::plan9::colors(-active)
+            ttk::style configure DialogError.TLabel -foreground #990000
+        }
         # Native menus still used by other packages.
-        option add *Menu.activeForeground white
         option add *Menu.borderWidth 1
         option add *Menu.activeBorderWidth 0
         option add *Menu.relief flat
@@ -924,11 +936,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         # This step can run before any child widgets exist.
         #
         # Returns: The active ttk theme name.
-        if {[dict get $Preferences theme] eq {light}} {
-            set theme arc
-        } else {
-            set theme equilux
-        }
+        set theme [dict get {light arc dark equilux plan9 plan9} [dict get $Preferences theme]]
         if {[ttk::style theme use] ne $theme} {
             ttk::style theme use $theme
         }
@@ -938,6 +946,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     method setTheme {} {
         # Apply the selected theme to the existing menus, tooltips and embedded console.
         set theme [my ActivateTheme]
+        foreach manager [list {*}[dict values $Managers] [$WidgetsPaths(editor) subwidget layoutManager]] {
+            Icons layoutIcons $manager
+        }
         $ActivityView configure $Preferences
         set book $WidgetsPaths(dataBook)
         foreach frame [linsert [$book tabs] 0 $book.body] {
@@ -947,6 +958,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         ::tooltip::tooltip configure -background [ttk::style lookup Treeview -background]\
                 -foreground [ttk::style lookup TLabel -foreground]
         # drop-down menu options
+        set selectionFg [expr {$theme eq {plan9} ? {black} : {white}}]
+        option add *Menu.activeForeground $selectionFg
         option add *Menu.background [ttk::style lookup TFrame -background]
         option add *Menu.foreground [ttk::style lookup TLabel -foreground]
         option add *Menu.activeBackground [ttk::style lookup SplitlayoutLeaf.TFrame -focuscolor]
@@ -969,11 +982,16 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                           blink #68562e}
                 set selection #315b80
             }
+            plan9 {
+                array set colors {stdin #000000 prompt #853600 stdout #204585 stderr #990000 proc #126039 var #eaffff\
+                                          blink #aaffff}
+                set selection $palette(-selectbg)
+            }
         }
         set colors(cursor) $colors(stdin)
-        $WidgetsPaths(editor) palette [array get colors] $selection
+        $WidgetsPaths(editor) palette [array get colors] $selection $selectionFg
         ::tkcon::tkcon console configure -background $colors(bg) -foreground $colors(stdin) -insertbackground\
-                $colors(cursor) -selectbackground $selection -selectforeground white -inactiveselectbackground\
+                $colors(cursor) -selectbackground $selection -selectforeground $selectionFg -inactiveselectbackground\
                 $selection -borderwidth 0 -selectborderwidth 0
         foreach tag {stdin stdout stderr prompt proc} {
             ::tkcon::tkcon console tag configure $tag -foreground $colors($tag)

@@ -7,7 +7,7 @@ oo::abstract create ::spicetracesurfer::gui::Icons {
         # Returns: Class documentation dictionary.
         return {
             preamble {
-                Shared SVG templates for application widgets. Each caller owns its Tk photo and can
+                Shared SVG templates and Plan 9 pixel artwork for application widgets. Each caller owns its Tk photo and can
                 recolour it on `<<ThemeChanged>>` without affecting other users of the same template.
                 Loading this file does not require Tk or create any images.
             }
@@ -60,6 +60,64 @@ oo::abstract create ::spicetracesurfer::gui::Icons {
                     <path d="M2 12H5L8 4L12 16 M15 9L17 5L20 12H22"/>
                     <path d="M13 12L21 16L18 17L20 21L18 22L16 18L13 20Z" fill="currentColor" stroke-width="1"/>
                 }]]
+    }
+    classmethod render {photo name color} {
+        # Update a caller-owned photo in place when the active theme changes.
+        #  photo - Tk photo image to refresh.
+        #  name - Toolbar or Data panel icon key.
+        #  color - Normal or disabled foreground colour.
+        if {[ttk::style theme use] ne {plan9}} {
+            $photo configure -width 0 -height 0 -format svg -data [my svg $name $color]
+            return
+        }
+        set size [expr {$name in {collapseAll expandAll} ? 16 : 20}]
+        $photo configure -data {} -format {} -width $size -height $size
+        $photo blank
+        set rows [dict get $::ttk::theme::plan9::tools $name]
+        ::ttk::theme::plan9::stamp $photo $rows $color
+    }
+
+    classmethod layoutIcons {manager} {
+        # Only replace built-in icons. Leave application overrides alone on entry and exit.
+        #  manager - Splitlayout widget to update.
+        my variable PixelButtons
+        set plan9 [expr {[ttk::style theme use] eq {plan9}}]
+        if {![info exists PixelButtons]} {
+            if {!$plan9} {return}
+            set PixelButtons {}
+            dict for {name rows} $::ttk::theme::plan9::buttons {
+                if {$name eq {add}} {
+                    set photo [image create photo -width 15 -height 7]
+                } else {
+                    set photo [image create photo -width 12 -height 12]
+                }
+                ::ttk::theme::plan9::stamp $photo $rows black
+                dict set PixelButtons $name $photo
+                if {$name eq {delete}} {
+                    set dim [image create photo -width 12 -height 12]
+                    ::ttk::theme::plan9::stamp $dim $rows [ttk::style lookup TLabel -foreground disabled]
+                    dict set PixelButtons tabclosedisabled $dim
+                }
+            }
+            dict set PixelButtons tabadd [dict get $PixelButtons add]
+            dict set PixelButtons tabclose [dict get $PixelButtons delete]
+            foreach direction {left right up down} {
+                dict set PixelButtons tabscroll$direction [::ttk::theme::plan9::arrow $direction black 12 12]
+            }
+        }
+        set current [$manager configure -buttonimages]
+        set changes {}
+        dict for {name photo} $PixelButtons {
+            set installed [dict get $current $name]
+            if {$plan9 && $installed eq {}} {
+                dict set changes $name $photo
+            } elseif {!$plan9 && $installed eq $photo} {
+                dict set changes $name {}
+            }
+        }
+        if {[dict size $changes]} {
+            $manager configure -buttonimages $changes
+        }
     }
     classmethod svg {name color} {
         # Resolve a named icon using a Tk colour, including system colour names.

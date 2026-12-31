@@ -434,12 +434,14 @@ The bundled hl_tcl lexer colours the document using the current TkCon palette.</
 <section id="palette">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascripteditor3a3apalette"></span><span id="index-34"></span><h3><code class="docutils literal notranslate"><span class="pre">palette</span></code><a class="headerlink" href="#palette" title="Link to this heading"></a></h3>
 <p>Keep all documents consistent with TkCon.</p>
-<pre class="literal-block"><strong>SCRIPTEDITOROBJ palette</strong> <em>values selection</em></pre>
+<pre class="literal-block"><strong>SCRIPTEDITOROBJ palette</strong> <em>values selection ?selectionFg?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">values</span></code></dt><dd><p>TkCon colour pairs.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Selection background.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">selectionFg</span></code></dt><dd><p>Text colour on the selection background. Optional, default <code class="docutils literal notranslate"><span class="pre">white</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -747,12 +749,14 @@ saved document independently, so undoing an edit can also clear the unsaved indi
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3apalette">
 <span id="index-70"></span><span id="id7"></span><h3><code class="docutils literal notranslate"><span class="pre">palette</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3ascriptdocument3a3apalette" title="Link to this heading"></a></h3>
 <p>Reuse TkCon foreground, background, highlight and selection roles.</p>
-<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ palette</strong> <em>values selection</em></pre>
+<pre class="literal-block"><strong>SCRIPTDOCUMENTOBJ palette</strong> <em>values selection ?selectionFg?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">values</span></code></dt><dd><p>TkCon colour pairs, including the background and foreground roles.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">selection</span></code></dt><dd><p>Background for selected text, including when focus leaves the editor.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">selectionFg</span></code></dt><dd><p>Text colour on the selection background. Optional, default <code class="docutils literal notranslate"><span class="pre">white</span></code>.</p>
 </dd>
 </dl>
 </section>

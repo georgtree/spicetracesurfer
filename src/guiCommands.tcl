@@ -1349,7 +1349,7 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -winMaximized boolean - Start the main window maximized.
         #  -winWidth pixels - Initial window width, at least 640 pixels.
         #  -winHeight pixels - Initial window height, at least 480 pixels.
-        #  -theme theme - Use `light` or `dark`.
+        #  -theme theme - Use `light`, `dark` or `plan9`.
         #  -fontFamily family - Interface font family or `default`.
         #  -fontSize points - Interface font size from 6 to 40 points.
         #  -fixedFontFamily family - Fixed-width font family or `default`.

@@ -314,7 +314,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotsPanel {
     method SetLayoutTheme {} {
         # Match the layout background to the plot surface during live resizing.
         set theme [ttk::style theme use]
-        if {$theme in {arc equilux}} {
+        if {$theme in {arc equilux plan9}} {
             upvar #0 ::ttk::theme::${theme}::colors palette
             $Subwidgets(layoutManager) configure -leafopts [list -background $palette(-window)]
         }
@@ -2751,6 +2751,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set active #181c24
                 set legendActiveBg #e2edfc
                 set legendActiveFg #18385e
+            }
+            plan9 {
+                set fg #000000
+                set grid #ddddc5
+                set guide #000000
+                set accent #343488
+                set separator #000000
+                set fill #eaffff
+                set active #000000
+                set legendActiveBg #eeee9e
+                set legendActiveFg #000000
             }
             equilux {
                 set fg #dddddd

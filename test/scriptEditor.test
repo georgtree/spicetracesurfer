@@ -68,4 +68,69 @@ test scriptWidget-1.3 {failed save and invalid UTF-8 leave the document intact} 
     destroy .editor
     removeFile $file
 } -result {1 1 {} original 1}
+test scriptWidget-1.4 {selection colours reach current and future documents and reset together} \
+        -constraints displayAvailable -setup {
+    set first [::edtest::create]
+    set colors {bg #ffffea stdin black cursor black proc green prompt brown stdout blue disabled grey
+                stderr red var cyan blink yellow}
+} -body {
+    .editor palette $colors #eeee9e black
+    .editor perform new
+    set second [.editor subwidget text]
+    set result [list [expr {$first ne $second}]]
+    foreach w [list $first $second] {
+        lappend result [$w cget -selectbackground] [$w cget -selectforeground]
+    }
+    .editor palette $colors #315b80
+    lappend result [$first cget -selectforeground] [$second cget -selectforeground]
+} -cleanup {destroy .editor} -result {1 #eeee9e black #eeee9e black white white}
+
+test scriptWidget-1.5 {Plan 9 uses crisp artwork and preserves custom tab images across switches} \
+        -constraints displayAvailable -setup {
+    set original [ttk::style theme use]
+    if {{plan9} ni [ttk::style theme names]} {
+        source [file join [file dirname [info script]] .. src themes plan9 plan9.tcl]
+    }
+    set icons ::spicetracesurfer::gui::Icons
+    set custom [image create photo -width 8 -height 8]
+    set photo [image create photo]
+    ::edtest::create
+    set manager [.editor subwidget layoutManager]
+    $manager configure -buttonimages [dict create tabadd $custom]
+    set before [$manager configure -buttonimages]
+} -body {
+    ttk::style theme use default
+    $icons render $photo previous black
+    set svg [$photo data -format png]
+    ttk::style theme use plan9
+    $icons layoutIcons $manager
+    set installed [$manager configure -buttonimages]
+    set result [list [expr {[dict get $installed tabadd] eq $custom}] \
+            [image type [dict get $installed tabclose]]]
+    foreach name {collapseAll expandAll reset previous autoscaleX autoscaleY autoscale cursorVisibility \
+            hideCursors cursorLock unlockCursors summonCursors clickselect} {
+        $icons render $photo $name black
+        set ink 0
+        for {set y 0} {$y < [image height $photo]} {incr y} {
+            for {set x 0} {$x < [image width $photo]} {incr x} {
+                set alpha [$photo transparency get $x $y -alpha]
+                if {$alpha ni {0 255}} {error "Partial coverage in $name"}
+                if {$alpha == 255} {incr ink}
+            }
+        }
+        if {!$ink} {error "Empty icon for $name"}
+    }
+    foreach kind {arrow check radio} {
+        lappend result [image type [ttk::style lookup TPopupMenu -${kind}image disabled]]
+    }
+    ttk::style theme use default
+    $icons layoutIcons $manager
+    $icons render $photo previous black
+    lappend result [expr {[$manager configure -buttonimages] eq $before}] [expr {[$photo data -format png] eq $svg}]
+} -cleanup {
+    destroy .editor
+    image delete $custom $photo
+    ttk::style theme use $original
+} -result {1 photo photo photo photo 1 1}
+
 cleanupTests

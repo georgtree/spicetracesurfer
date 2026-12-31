@@ -456,11 +456,12 @@ oo::class create ::spicetracesurfer::gui::ScriptEditor {
         }
         $Path.bar refresh
     }
-    method palette {values selection} {
+    method palette {values selection {selectionFg white}} {
         # Keep all documents consistent with TkCon.
         #  values - TkCon colour pairs.
         #  selection - Selection background.
-        set Palette [list $values $selection]
+        #  selectionFg - Text colour on the selection background.
+        set Palette [list $values $selection $selectionFg]
         dict for {page doc} $Documents {
             $doc palette {*}$Palette
         }
@@ -769,13 +770,14 @@ oo::class create ::spicetracesurfer::gui::ScriptDocument {
         }
         my Queue 1
     }
-    method palette {values selection} {
+    method palette {values selection {selectionFg white}} {
         # Reuse TkCon foreground, background, highlight and selection roles.
         #  values - TkCon colour pairs, including the background and foreground roles.
         #  selection - Background for selected text, including when focus leaves the editor.
+        #  selectionFg - Text colour on the selection background.
         array set c $values
         $T configure -background $c(bg) -foreground $c(stdin) -insertbackground $c(cursor)\
-                -selectbackground $selection -inactiveselectbackground $selection -selectforeground white
+                -selectbackground $selection -inactiveselectbackground $selection -selectforeground $selectionFg
         $Path.lines configure -background $c(bg)
         foreach {tag role} {tagCOM proc tagCOMTK proc tagPROC proc tagSTR prompt tagOPT stdout tagCMN disabled\
                                     tagCMN2 stderr errorLine stderr} {
