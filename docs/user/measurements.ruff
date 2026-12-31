@@ -204,6 +204,17 @@ dashed. Shift+drag still pans and Ctrl+drag retains waveform handling. Axes, leg
 gestures. Recording stores data coordinates and waveform IDs. Intermediate preview positions leave the committed
 cursor, its sweep branch and pair results unchanged.
 
+### Locking and unlocking cursors
+
+Choose **Lock all cursors** in the plot's **Cursors** submenu or the measurement table context menu for that plot.
+The toolbar padlock acts on the focused plot. All three controls offer **Lock all cursors** while any cursor is
+unlocked, then switch to **Unlock all cursors**. Hidden cursors participate. Locking preserves positions,
+visibility and pairs. Unlocking leaves hidden cursors hidden.
+
+Use `cursor lock $p -all` or `cursor unlock $p -all` to set movement protection explicitly. Each command returns
+the IDs it changed, or an empty list if none changed. A group action records one command. Replace `-all` with a
+cursor ID to update one cursor and return its definition. Read its lock with `cursor configure $p $id -locked`.
+
 ### Removing all cursors
 
 Choose **Cursors → Remove all cursors** on a plot or **Remove all cursors** in the measurement table for that plot.
@@ -217,8 +228,8 @@ Cancellation and an empty plot return `0` without recording an action. Removing 
 
 ### Visibility and summon
 
-Right-click a plot and open **Cursors**, or right-click the measurement table for that plot. The entry above
-**Summon all cursors** reads **Hide all cursors** if any cursor is visible and **Show all cursors** if all are
+Right-click a plot and open **Cursors**, or right-click the measurement table for that plot. The visibility
+entry reads **Hide all cursors** if any cursor is visible and **Show all cursors** if all are
 hidden. The table action applies to its current plot tab, regardless of which column you click. The toolbar eye
 applies the same rule to the focused plot.
 

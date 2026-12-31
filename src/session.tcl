@@ -1006,7 +1006,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$plot ne {}} {
             set record [::spicetracesurfer::gui::commands::Graph [self] [dict create plot $plot]]
             set manager [[dict get $record window] cursors]
-            return [list $plot [dict get $record type] [$manager groupState]]
+            return [list $plot [dict get $record type] [$manager groupActions]]
         }
     }
     method ToolbarView {operation} {
@@ -1016,13 +1016,14 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         if {$plot eq {}} {
             return
         }
-        lassign $state action movable
-        if {$operation eq {cursorVisibility}} {
-            if {$action ne {}} {
+        lassign $state visibility locking
+        if {$operation in {cursorVisibility cursorLock}} {
+            if {$visibility ne {}} {
+                set action [expr {$operation eq {cursorLock} ? $locking : $visibility}]
                 my GuiAction cursor $action $plot -all
             }
         } elseif {$operation eq {summonCursors}} {
-            if {$movable} {
+            if {$locking eq {lock}} {
                 my GuiAction cursor summon $plot -all
             }
         } elseif {$operation in {autoscaleX autoscaleY}} {

@@ -111,6 +111,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#cursor-hide"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">hide</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-info"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">info</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-list"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">list</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-lock"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">lock</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-move"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-pair"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-remove"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span></code></a></li>
@@ -121,6 +122,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#cursor-step"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">step</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-summon"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-table"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursor-unlock"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">unlock</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-value"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">value</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-values"><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span></code></a></li>
 </ul>
@@ -205,6 +207,8 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20list"><span class="std std-ref">list</span></a></dt><dd><p>List cursor IDs in creation order.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20lock"><span class="std std-ref">lock</span></a></dt><dd><p>Prevent cursor movement without hiding the guide.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20move"><span class="std std-ref">move</span></a></dt><dd><p>Set a data coordinate and return the resulting reading.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20pair"><span class="std std-ref">pair</span></a></dt><dd><p>Manage directed pairs and query their measurements. Deltas are destination minus origin.</p>
@@ -224,6 +228,8 @@ ensemble.</p>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20summon"><span class="std std-ref">summon</span></a></dt><dd><p>Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20table"><span class="std std-ref">table</span></a></dt><dd><p>Inspect or control the measurement sheets. Use panel show {Cursor measurements} to reveal them.</p>
+</dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20unlock"><span class="std std-ref">unlock</span></a></dt><dd><p>Allow movement without changing positions or visibility.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20value"><span class="std std-ref">value</span></a></dt><dd><p>Return one field from a cursor reading.</p>
 </dd>
@@ -486,8 +492,24 @@ defaults.</p>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
 </section>
+<section id="cursor-lock">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20lock"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">lock</span></code><a class="headerlink" href="#cursor-lock" title="Link to this heading"></a></h3>
+<p>Prevent cursor movement without hiding the guide.</p>
+<pre class="literal-block"><strong>cursor lock</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID or -all to include hidden cursors as well.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>One cursor definition or the IDs newly locked.</p>
+</section>
 <section id="cursor-move">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20move"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span></code><a class="headerlink" href="#cursor-move" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20move"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">move</span></code><a class="headerlink" href="#cursor-move" title="Link to this heading"></a></h3>
 <p>Set a data coordinate and return the resulting reading.</p>
 <pre class="literal-block"><strong>cursor move</strong> <em>plot id position ?-branches dictionary?</em>
 <strong>cursor move</strong> <em>plot id -param value ?-hint index?</em>
@@ -515,7 +537,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
 </section>
 <section id="cursor-pair">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20pair"></span><span id="index-13"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span></code><a class="headerlink" href="#cursor-pair" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20pair"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">pair</span></code><a class="headerlink" href="#cursor-pair" title="Link to this heading"></a></h3>
 <p>Manage directed pairs and query their measurements. Deltas are destination minus origin.</p>
 <pre class="literal-block"><strong>cursor pair</strong> <em>add plot from to list plot info|values|reverse|remove plot pair value plot pair field rename plot pair name</em></pre>
 <p class="rubric">Parameters</p>
@@ -529,7 +551,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
 </section>
 <section id="cursor-remove">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20remove"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span></code><a class="headerlink" href="#cursor-remove" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20remove"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span></code><a class="headerlink" href="#cursor-remove" title="Link to this heading"></a></h3>
 <p>Remove one cursor and its incident pairs or clear the plot after confirmation.</p>
 <pre class="literal-block"><strong>cursor remove</strong> <em>plot id</em>
 <strong>cursor remove</strong> <em>plot -all ?-force?</em></pre>
@@ -548,7 +570,7 @@ defaults.</p>
 <p>Empty on success or 0 on cancellation or an already empty group.</p>
 </section>
 <section id="cursor-rename">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20rename"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">rename</span></code><a class="headerlink" href="#cursor-rename" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20rename"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">rename</span></code><a class="headerlink" href="#cursor-rename" title="Link to this heading"></a></h3>
 <p>Change a display name without changing the cursor ID.</p>
 <pre class="literal-block"><strong>cursor rename</strong> <em>plot id name</em></pre>
 <p class="rubric">Parameters</p>
@@ -564,7 +586,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
 </section>
 <section id="cursor-reset">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20reset"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">reset</span></code><a class="headerlink" href="#cursor-reset" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20reset"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">reset</span></code><a class="headerlink" href="#cursor-reset" title="Link to this heading"></a></h3>
 <p>Restore inheritance for every visual option without moving or detaching the cursor.</p>
 <pre class="literal-block"><strong>cursor reset</strong> <em>plot id</em></pre>
 <p class="rubric">Parameters</p>
@@ -578,7 +600,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
 </section>
 <section id="cursor-row">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20row"></span><span id="index-17"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">row</span></code><a class="headerlink" href="#cursor-row" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20row"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">row</span></code><a class="headerlink" href="#cursor-row" title="Link to this heading"></a></h3>
 <p>Define a calculated measurement for cursor or pair columns.</p>
 <pre class="literal-block"><strong>cursor row</strong> <em>add plot name script ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? configure plot id ?-name name? ?-script script? ?-mode mode? ?-arguments fields? ?-target selector? ?-context namespace? ?-enabled boolean? list|refresh plot info|remove plot id edit plot ?id?</em></pre>
 <p class="rubric">Parameters</p>
@@ -606,7 +628,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">configuration</span></code>.</p>
 </section>
 <section id="cursor-show">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20show"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">show</span></code><a class="headerlink" href="#cursor-show" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20show"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">show</span></code><a class="headerlink" href="#cursor-show" title="Link to this heading"></a></h3>
 <p>Reveal markers at the stored position.</p>
 <pre class="literal-block"><strong>cursor show</strong> <em>plot id</em></pre>
 <p class="rubric">Parameters</p>
@@ -622,7 +644,7 @@ defaults.</p>
 <p>One cursor definition or the IDs whose visibility changed.</p>
 </section>
 <section id="cursor-step">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20step"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">step</span></code><a class="headerlink" href="#cursor-step" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20step"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">step</span></code><a class="headerlink" href="#cursor-step" title="Link to this heading"></a></h3>
 <p>Step along the attached vector in acquisition order.</p>
 <pre class="literal-block"><strong>cursor step</strong> <em>plot id count</em></pre>
 <p class="rubric">Parameters</p>
@@ -638,7 +660,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
 </section>
 <section id="cursor-summon">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20summon"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span></code><a class="headerlink" href="#cursor-summon" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20summon"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span></code><a class="headerlink" href="#cursor-summon" title="Link to this heading"></a></h3>
 <p>Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view.</p>
 <pre class="literal-block"><strong>cursor summon</strong> <em>plot id</em></pre>
 <p class="rubric">Parameters</p>
@@ -654,7 +676,7 @@ defaults.</p>
 <p>One reading, or a dictionary with summoned IDs and skipped reasons.</p>
 </section>
 <section id="cursor-table">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20table"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span></code><a class="headerlink" href="#cursor-table" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20table"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">table</span></code><a class="headerlink" href="#cursor-table" title="Link to this heading"></a></h3>
 <p>Inspect or control the measurement sheets. Use panel show {Cursor measurements} to reveal them.</p>
 <pre class="literal-block"><strong>cursor table</strong> <em>tabs|current select|copy plot values plot ?-complexformat string|list? cell plot column row ?-complexformat string|list? move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?</em></pre>
 <p class="rubric">Parameters</p>
@@ -667,8 +689,24 @@ defaults.</p>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">interface</span></code>.</p>
 </section>
+<section id="cursor-unlock">
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20unlock"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">unlock</span></code><a class="headerlink" href="#cursor-unlock" title="Link to this heading"></a></h3>
+<p>Allow movement without changing positions or visibility.</p>
+<pre class="literal-block"><strong>cursor unlock</strong> <em>plot id</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID or -all to include hidden cursors as well.</p>
+</dd>
+</dl>
+<p class="rubric">Description</p>
+<p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>One cursor definition or the IDs newly unlocked.</p>
+</section>
 <section id="cursor-value">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20value"></span><span id="index-22"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">value</span></code><a class="headerlink" href="#cursor-value" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20value"></span><span id="index-24"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">value</span></code><a class="headerlink" href="#cursor-value" title="Link to this heading"></a></h3>
 <p>Return one field from a cursor reading.</p>
 <pre class="literal-block"><strong>cursor value</strong> <em>plot id field ?-complexformat format?</em></pre>
 <p class="rubric">Parameters</p>
@@ -686,7 +724,7 @@ defaults.</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">query</span></code>.</p>
 </section>
 <section id="cursor-values">
-<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20values"></span><span id="index-23"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span></code><a class="headerlink" href="#cursor-values" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3acmd3a3acursor3a3acursor20values"></span><span id="index-25"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">values</span></code><a class="headerlink" href="#cursor-values" title="Link to this heading"></a></h3>
 <p>Return live readings for one cursor or an ID-keyed dictionary for the plot.</p>
 <pre class="literal-block"><strong>cursor values</strong> <em>plot ?id? ?-complexformat format?</em></pre>
 <p class="rubric">Parameters</p>

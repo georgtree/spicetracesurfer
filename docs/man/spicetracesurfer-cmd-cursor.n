@@ -35,6 +35,8 @@ spicetracesurfer-cmd-cursor \- Cursor commands
 .br
 \fBcursor list\fP \fIplot\fP
 .br
+\fBcursor lock\fP \fIplot id\fP
+.br
 \fBcursor move\fP \fIplot id position ?-branches dictionary?\fP
 .br
 \fBcursor move\fP \fIplot id -param value ?-hint index?\fP
@@ -60,6 +62,8 @@ spicetracesurfer-cmd-cursor \- Cursor commands
 \fBcursor summon\fP \fIplot id\fP
 .br
 \fBcursor table\fP \fItabs|current select|copy plot values plot ?-complexformat string|list? cell plot column row ?-complexformat string|list? move plot before|after other tabscroll left|right view plot x|y ?moveto fraction|scroll count units|pages?\fP
+.br
+\fBcursor unlock\fP \fIplot id\fP
 .br
 \fBcursor value\fP \fIplot id field ?-complexformat format?\fP
 .br
@@ -119,6 +123,9 @@ Read the definition, including position, resolved axis, effective appearance and
 \fIlist\fP
 List cursor IDs in creation order\&.
 .TP
+\fIlock\fP
+Prevent cursor movement without hiding the guide\&.
+.TP
 \fImove\fP
 Set a data coordinate and return the resulting reading\&.
 .TP
@@ -148,6 +155,9 @@ Reveal an unlocked cursor near the viewport centre or spread movable cursors acr
 .TP
 \fItable\fP
 Inspect or control the measurement sheets\&. Use panel show {Cursor measurements} to reveal them\&.
+.TP
+\fIunlock\fP
+Allow movement without changing positions or visibility\&.
 .TP
 \fIvalue\fP
 Return one field from a cursor reading\&.
@@ -581,6 +591,34 @@ Plot title\&.
 Command kind: query\&.
 .PP
 .RS -4n
+\fBcursor lock\fR
+.RE
+.PP
+Prevent cursor movement without hiding the guide\&.
+.RS 4n
+\fBcursor lock\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID or -all to include hidden cursors as well\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+One cursor definition or the IDs newly locked\&.
+.PP
+.RS -4n
 \fBcursor move\fR
 .RE
 .PP
@@ -885,6 +923,34 @@ Plot title for operations addressing a page\&.
 \fBDescription\fR
 .PP
 Command kind: interface\&.
+.PP
+.RS -4n
+\fBcursor unlock\fR
+.RE
+.PP
+Allow movement without changing positions or visibility\&.
+.RS 4n
+\fBcursor unlock\fP \fIplot id\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+plot
+Plot title\&.
+.TP
+id
+Cursor ID or -all to include hidden cursors as well\&.
+.RE
+.PP
+\fBDescription\fR
+.PP
+Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+One cursor definition or the IDs newly unlocked\&.
 .PP
 .RS -4n
 \fBcursor value\fR

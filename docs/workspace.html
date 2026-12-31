@@ -295,6 +295,14 @@ focus is outside the plots.</p>
 <td><p>Reveal all cursors at their stored positions if all are hidden</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">show</span> <span class="pre">$plot</span> <span class="pre">-all</span></code></p></td>
 </tr>
+<tr class="row-odd"><td><p>Lock all cursors</p></td>
+<td><p>Protect every cursor if any are unlocked</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">lock</span> <span class="pre">$plot</span> <span class="pre">-all</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Unlock all cursors</p></td>
+<td><p>Allow movement when all cursors are locked</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">unlock</span> <span class="pre">$plot</span> <span class="pre">-all</span></code></p></td>
+</tr>
 <tr class="row-odd"><td><p>Summon all unlocked cursors</p></td>
 <td><p>Bring movable cursors into view, including hidden ones</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span> <span class="pre">$plot</span> <span class="pre">-all</span></code></p></td>
@@ -306,7 +314,9 @@ focus is outside the plots.</p>
 </tbody>
 </table>
 <p>The eye button shows the next action. A crossed-out eye hides all cursors, including locked ones. An open eye
-shows them. Both cursor buttons are disabled on empty plots. Summon is also disabled if every cursor is locked.</p>
+shows them. The padlock also shows the next action. A closed padlock locks every cursor, including hidden ones.
+An open padlock unlocks them. All cursor buttons are disabled on empty plots. Summon is also disabled if every
+cursor is locked.</p>
 <p>On polar and Smith charts, use <strong>Autoscale all axes</strong>. The X and Y buttons are disabled. Autoscaling restores
 automatic limits while preserving linear or logarithmic scales.
 Use <strong>Previous zoom</strong> to undo a fit. With no saved view, Reset zoom and Previous zoom

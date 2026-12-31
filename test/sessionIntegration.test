@@ -2629,6 +2629,42 @@ test sessionToolbar-3.1 {cursor actions follow focus, visibility and locks and r
 } -cleanup ::app::cleanup -result {1 false 1 true {{cursor hide {Plot 1} -all} {cursor show {Plot 1} -all}\
         {cursor summon {Plot 1} -all}} 7.0 1 1 1 1 1 true 1 1 {}}
 
+test sessionToolbar-3.2 {lock button follows the focused plot and updates the summon action} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set bar [::app::widget toolbar]
+    set p {Plot 1}
+    set q [::app::plot add -type graph]
+    set a [::app::cursor add $p -x 1 -locked true]
+    set b [::app::cursor add $p -x 2 -visible false]
+    update
+    focus -force .app
+    ::app::plot focus $p
+    update
+} -body {
+    set lock [$bar.cursorLock cget -image]
+    ::app::record start
+    $bar.cursorLock invoke
+    update
+    set result [list [expr {$lock ne [$bar.cursorLock cget -image]}] [$bar.summonCursors instate disabled] \
+            [::app::cursor configure $p $b -locked] [::app::cursor configure $p $b -visible]]
+    $bar.cursorLock invoke
+    update
+    lappend result [expr {$lock eq [$bar.cursorLock cget -image]}] [$bar.summonCursors instate !disabled] \
+            [::app::cursor configure $p $a -locked] [::app::record stop]
+    ::app::plot focus $q
+    update
+    lappend result [$bar.cursorLock instate disabled]
+    set c [::app::cursor add $q -x 3]
+    update
+    $bar.cursorLock invoke
+    lappend result [::app::cursor configure $q $c -locked] [::app::cursor configure $p $b -locked]
+    ::app::panel focus Inspector
+    update
+    lappend result [$bar.cursorLock instate disabled] $::app::errors
+} -cleanup ::app::cleanup -result {1 1 true false 1 1 false {{cursor lock {Plot 1} -all}\
+        {cursor unlock {Plot 1} -all}} 1 true false 1 {}}
+
 test sessionToolbar-1.1 {toolbar uses live focus and records the same targeted navigation as the console} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -11953,6 +11989,34 @@ test cursorMenus-1.3 {direct bulk removal respects cancellation, force and plot 
     lappend result [::app::cursor remove $p -all] [::app::record stop] [::app::cursor list $q] \
             [::app::prefs get -key confirmAllCursorsRemoval]
 } -cleanup ::app::cleanup -result {0 cursor1 0 {{cursor remove {Plot 1} -all -force}} cursor1 true}
+
+test cursorMenus-1.4 {plot and table menus share lock actions with direct commands} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set w [::app::plotWindow]
+    set g [$w subwidget graph]
+    set menu [[$w subwidget contextMenu] entrycget Cursors -menu]
+    set a [::app::cursor add $p -x 1]
+    set b [::app::cursor add $p -x 2 -visible false]
+    ::app::panel show {Cursor measurements}
+    ::app::cursor table select $p
+    update
+    set tree [[::app::widget cursorTable] subwidget tree]
+} -body {
+    ::app::cursor lock $p $a
+    ::app::record start
+    ::testPopup $g <ButtonPress-3> -x 100 -y 100
+    $menu invoke {Lock all cursors}
+    update
+    set result [list [::app::cursor configure $p $b -locked]]
+    ::testPopup $tree <ButtonPress-3> -x 10 -y 10
+    $tree.popup invoke {Unlock all cursors}
+    lappend result [::app::record stop] [::app::cursor lock $p -all] [::app::cursor lock $p -all]
+    ::app::cursor unlock $p $a
+    lappend result [::app::cursor unlock $p -all] [::app::cursor configure $p $b -visible]
+} -cleanup ::app::cleanup -result {true {{cursor lock {Plot 1} -all} {cursor unlock {Plot 1} -all}}\
+        {cursor1 cursor2} {} cursor2 false}
 
 test cursorOptions-1.4 {summon all spreads unlocked cursors, including hidden guides, and records once} \
         -constraints displayAvailable -setup {

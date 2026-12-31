@@ -78,6 +78,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#toolbar"><code class="docutils literal notranslate"><span class="pre">Toolbar</span></code></a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#constructor"><code class="docutils literal notranslate"><span class="pre">constructor</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#destructor"><code class="docutils literal notranslate"><span class="pre">destructor</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#cursorbutton"><code class="docutils literal notranslate"><span class="pre">CursorButton</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#refreshtoolbaricons"><code class="docutils literal notranslate"><span class="pre">RefreshToolbarIcons</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#target"><code class="docutils literal notranslate"><span class="pre">target</span></code></a></li>
 </ul>
@@ -134,6 +135,8 @@
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3adestructor"><span class="std std-ref">destructor</span></a></dt><dd><p>Destructor for the class.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3acursorbutton"><span class="std std-ref">CursorButton</span></a></dt><dd><p>Display the next operation, using the initial icon when no cursor is available.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3arefreshtoolbaricons"><span class="std std-ref">RefreshToolbarIcons</span></a></dt><dd><p>Recolour the original vector artwork for the current theme.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3atarget"><span class="std std-ref">target</span></a></dt><dd><p>Update navigation and cursor controls for the focused plot.</p>
@@ -161,28 +164,44 @@
 <p>Release all normal and disabled images.</p>
 <pre class="literal-block"><strong>TOOLBAROBJ destroy</strong></pre>
 </section>
+<section id="cursorbutton">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3acursorbutton"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">CursorButton</span></code><a class="headerlink" href="#cursorbutton" title="Link to this heading"></a></h3>
+<p>Display the next operation, using the initial icon when no cursor is available.</p>
+<pre class="literal-block"><strong>TOOLBAROBJ CursorButton</strong> <em>key action initial alternate</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">key</span></code></dt><dd><p>Toolbar button name.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Operation or empty to disable the button.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">initial</span></code></dt><dd><p>Operation represented by the default icon.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">alternate</span></code></dt><dd><p>Icon for the opposite operation.</p>
+</dd>
+</dl>
+</section>
 <section id="refreshtoolbaricons">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3arefreshtoolbaricons"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshToolbarIcons</span></code><a class="headerlink" href="#refreshtoolbaricons" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3arefreshtoolbaricons"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">RefreshToolbarIcons</span></code><a class="headerlink" href="#refreshtoolbaricons" title="Link to this heading"></a></h3>
 <p>Recolour the original vector artwork for the current theme.</p>
 <pre class="literal-block"><strong>TOOLBAROBJ RefreshToolbarIcons</strong></pre>
 </section>
 <section id="target">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3atarget"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">target</span></code><a class="headerlink" href="#target" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atoolbar3a3atarget"></span><span id="index-9"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">target</span></code><a class="headerlink" href="#target" title="Link to this heading"></a></h3>
 <p>Update navigation and cursor controls for the focused plot.</p>
-<pre class="literal-block"><strong>TOOLBAROBJ target</strong> <em>type ?action? ?movable?</em></pre>
+<pre class="literal-block"><strong>TOOLBAROBJ target</strong> <em>type ?visibility? ?locking?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>Plot type or empty when no plot has focus.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">action</span></code></dt><dd><p>Next visibility action, hide or show, or empty without cursors. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">visibility</span></code></dt><dd><p>Next visibility action, hide or show, or empty without cursors. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">movable</span></code></dt><dd><p>Whether any cursor is unlocked. Optional, default <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">locking</span></code></dt><dd><p>Next movement action, lock or unlock, or empty without cursors. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
 </section>
 <section id="statusbar">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar"></span><span id="index-9"></span><span id="index-8"></span><h2><code class="docutils literal notranslate"><span class="pre">StatusBar</span></code><a class="headerlink" href="#statusbar" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar"></span><span id="index-11"></span><span id="index-10"></span><h2><code class="docutils literal notranslate"><span class="pre">StatusBar</span></code><a class="headerlink" href="#statusbar" title="Link to this heading"></a></h2>
 <p>Displays the current activity and counts unacknowledged warnings and errors.</p>
 <div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Either field invokes the supplied command to reveal the log.
 </pre></div>
@@ -205,7 +224,7 @@
 </dd>
 </dl>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor">
-<span id="index-10"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor" title="Link to this heading"></a></h3>
+<span id="index-12"></span><span id="id1"></span><h3><code class="docutils literal notranslate"><span class="pre">constructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aconstructor" title="Link to this heading"></a></h3>
 <p>Build the two recessed fields independently of the console and log pane.</p>
 <pre class="literal-block"><strong>StatusBar create OBJNAME</strong> <em>path history command</em>
 <strong>StatusBar new</strong> <em>path history command</em></pre>
@@ -220,27 +239,27 @@
 </dl>
 </section>
 <section id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adestructor">
-<span id="index-11"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adestructor" title="Link to this heading"></a></h3>
+<span id="index-13"></span><span id="id2"></span><h3><code class="docutils literal notranslate"><span class="pre">destructor</span></code><a class="headerlink" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adestructor" title="Link to this heading"></a></h3>
 <p>Cancel any pending message expiry.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ destroy</strong></pre>
 </section>
 <section id="acknowledge">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aacknowledge"></span><span id="index-13"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">acknowledge</span></code><a class="headerlink" href="#acknowledge" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aacknowledge"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">acknowledge</span></code><a class="headerlink" href="#acknowledge" title="Link to this heading"></a></h3>
 <p>Dismiss the current notification and reset both counters.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ acknowledge</strong></pre>
 </section>
 <section id="display">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adisplay"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">Display</span></code><a class="headerlink" href="#display" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3adisplay"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">Display</span></code><a class="headerlink" href="#display" title="Link to this heading"></a></h3>
 <p>Keep counts visible even when a long message needs truncation.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ Display</strong></pre>
 </section>
 <section id="expire">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aexpire"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">Expire</span></code><a class="headerlink" href="#expire" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3aexpire"></span><span id="index-19"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">Expire</span></code><a class="headerlink" href="#expire" title="Link to this heading"></a></h3>
 <p>Remove temporary feedback without resetting counters.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ Expire</strong></pre>
 </section>
 <section id="notify">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3anotify"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">notify</span></code><a class="headerlink" href="#notify" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3anotify"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">notify</span></code><a class="headerlink" href="#notify" title="Link to this heading"></a></h3>
 <p>Count unseen issues independently of temporary messages.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ notify</strong> <em>entry threshold</em></pre>
 <p class="rubric">Parameters</p>
@@ -252,7 +271,7 @@
 </dl>
 </section>
 <section id="status">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"></span><span id="index-20"></span><span id="index-19"></span><h3><code class="docutils literal notranslate"><span class="pre">status</span></code><a class="headerlink" href="#status" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astatusbar3a3astatus"></span><span id="index-22"></span><span id="index-21"></span><h3><code class="docutils literal notranslate"><span class="pre">status</span></code><a class="headerlink" href="#status" title="Link to this heading"></a></h3>
 <p>Return the same information exposed in the status bar.</p>
 <pre class="literal-block"><strong>STATUSBAROBJ status</strong></pre>
 </section>

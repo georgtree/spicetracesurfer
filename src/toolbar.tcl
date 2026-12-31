@@ -4,7 +4,7 @@ oo::class create ::spicetracesurfer::gui::Toolbar {
         return {preamble {Provides themed navigation and cursor controls and a shared waveform selection toggle.\
                                   The session resolves plot focus and dispatches actions.}}
     }
-    variable Path ToolbarIcons VisibilityAction
+    variable Path ToolbarIcons CursorActions
     self method unknown {w args} {
         # Construct at a Tk pathname or forward an unknown class operation.
         #  w - Widget pathname or class operation.
@@ -23,9 +23,12 @@ oo::class create ::spicetracesurfer::gui::Toolbar {
         #  selectCommand - Callback for the selection toggle.
         #  viewCommand - Callback prefix receiving a plot operation.
         set Path [ttk::frame $path -padding {4 2}]
-        set VisibilityAction show
-        set ToolbarIcons(hideCursors) [image create photo]
-        set ToolbarIcons(hideCursors,disabled) [image create photo]
+        set CursorActions(cursorVisibility) show
+        set CursorActions(cursorLock) lock
+        foreach icon {hideCursors unlockCursors} {
+            set ToolbarIcons($icon) [image create photo]
+            set ToolbarIcons($icon,disabled) [image create photo]
+        }
         foreach {key label} {
             reset            {Reset zoom}
             previous         {Previous zoom}
@@ -33,6 +36,7 @@ oo::class create ::spicetracesurfer::gui::Toolbar {
             autoscaleY       {Autoscale Y across all tracks}
             autoscale        {Autoscale all axes}
             cursorVisibility {Show all cursors}
+            cursorLock       {Lock all cursors}
             summonCursors    {Summon all unlocked cursors}
             clickselect      {Select waveforms with one click}
         } {
@@ -72,22 +76,31 @@ oo::class create ::spicetracesurfer::gui::Toolbar {
             destroy $Path
         }
     }
-    method target {type {action {}} {movable false}} {
+    method CursorButton {key action initial alternate} {
+        # Display the next operation, using the initial icon when no cursor is available.
+        #  key - Toolbar button name.
+        #  action - Operation or empty to disable the button.
+        #  initial - Operation represented by the default icon.
+        #  alternate - Icon for the opposite operation.
+        $Path.$key state [expr {$action eq {} ? {disabled} : {!disabled}}]
+        if {$action eq {}} {
+            set action $initial
+        }
+        if {$action ne $CursorActions($key)} {
+            set CursorActions($key) $action
+            set icon [expr {$action eq $initial ? $key : $alternate}]
+            $Path.$key configure -image [list $ToolbarIcons($icon) disabled $ToolbarIcons($icon,disabled)]
+            ::tooltip::tooltip $Path.$key "[string totitle $action] all cursors"
+        }
+    }
+    method target {type {visibility {}} {locking {}}} {
         # Update navigation and cursor controls for the focused plot.
         #  type - Plot type or empty when no plot has focus.
-        #  action - Next visibility action, hide or show, or empty without cursors.
-        #  movable - Whether any cursor is unlocked.
-        $Path.cursorVisibility state [expr {$action eq {} ? {disabled} : {!disabled}}]
-        $Path.summonCursors state [expr {$movable ? {!disabled} : {disabled}}]
-        if {$action eq {}} {
-            set action show
-        }
-        if {$action ne $VisibilityAction} {
-            set VisibilityAction $action
-            set icon [expr {$action eq {hide} ? {hideCursors} : {cursorVisibility}}]
-            $Path.cursorVisibility configure -image [list $ToolbarIcons($icon) disabled $ToolbarIcons($icon,disabled)]
-            ::tooltip::tooltip $Path.cursorVisibility "[string totitle $action] all cursors"
-        }
+        #  visibility - Next visibility action, hide or show, or empty without cursors.
+        #  locking - Next movement action, lock or unlock, or empty without cursors.
+        my CursorButton cursorVisibility $visibility show hideCursors
+        my CursorButton cursorLock $locking lock unlockCursors
+        $Path.summonCursors state [expr {$locking eq {lock} ? {!disabled} : {disabled}}]
         foreach key {reset previous autoscale} {
             $Path.$key state [expr {$type eq {} ? {disabled} : {!disabled}}]
         }

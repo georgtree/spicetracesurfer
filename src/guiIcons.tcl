@@ -48,6 +48,12 @@ oo::abstract create ::spicetracesurfer::gui::Icons {
                 }] hideCursors [format $tool {
                     <path d="M3 3L21 21 M6 8Q4 9 2 12Q9 22 16 18 M9 5.5Q16 3 22 12L19 15.5"/>
                     <path d="M9 10A3 3 0 0 0 14 15"/>
+                }] cursorLock [format $tool {
+                    <rect x="5" y="10" width="14" height="11" rx="2"/>
+                    <path d="M8 10V7A4 4 0 0 1 16 7V10 M12 14V17"/>
+                }] unlockCursors [format $tool {
+                    <rect x="5" y="10" width="14" height="11" rx="2"/>
+                    <path d="M8 10V7A4 4 0 0 1 16 7 M12 14V17"/>
                 }] summonCursors [format $tool {
                     <path d="M10 3V21 M14 3V21 M1 12H7L4 9 M7 12L4 15 M23 12H17L20 9 M17 12L20 15"/>
                 }] clickselect [format $tool {

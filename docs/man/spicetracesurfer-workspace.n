@@ -92,6 +92,8 @@ focus is outside the plots\&.
 │ Hide all cursors         │ Hide every cursor if any are visible               │ cursor hide $plot -all               │
 │ Show all cursors         │ Reveal all cursors at their stored positions if    │ cursor show $plot -all               │
 │                          │ all are hidden                                     │                                      │
+│ Lock all cursors         │ Protect every cursor if any are unlocked           │ cursor lock $plot -all               │
+│ Unlock all cursors       │ Allow movement when all cursors are locked         │ cursor unlock $plot -all             │
 │ Summon all unlocked      │ Bring movable cursors into view, including hidden  │ cursor summon $plot -all             │
 │ cursors                  │ ones                                               │                                      │
 │ Select waveforms with    │ Toggle plain-click selection across the session    │ session clickselect true or session  │
@@ -101,7 +103,9 @@ focus is outside the plots\&.
 .RE
 .PP
 The eye button shows the next action\&. A crossed-out eye hides all cursors, including locked ones\&. An open eye
-shows them\&. Both cursor buttons are disabled on empty plots\&. Summon is also disabled if every cursor is locked\&.
+shows them\&. The padlock also shows the next action\&. A closed padlock locks every cursor, including hidden ones\&.
+An open padlock unlocks them\&. All cursor buttons are disabled on empty plots\&. Summon is also disabled if every
+cursor is locked\&.
 .PP
 On polar and Smith charts, use \fBAutoscale all axes\fP\&. The X and Y buttons are disabled\&. Autoscaling restores
 automatic limits while preserving linear or logarithmic scales\&.

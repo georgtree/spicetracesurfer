@@ -1155,19 +1155,41 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return [list $action $movable]
     }
+    method groupActions {} {
+        # Return the next visibility and lock actions, or an empty list without cursors.
+        lassign [my groupState] visibility movable
+        if {$visibility ne {}} {
+            return [list $visibility [expr {$movable ? {lock} : {unlock}}]]
+        }
+        return {}
+    }
     method visibility {id visible} {
         # Change marker visibility without moving cursors, including locked ones.
         #  id - Cursor ID or -all.
         #  visible - Boolean visibility.
         # Returns: The definition for one cursor or the IDs changed by a group operation.
+        return [my SetFlag $id visible $visible]
+    }
+    method lock {id locked} {
+        # Change movement protection without changing position or visibility.
+        #  id - Cursor ID or -all.
+        #  locked - Boolean movement lock.
+        # Returns: The definition for one cursor or the IDs changed by a group operation.
+        return [my SetFlag $id locked $locked]
+    }
+    method SetFlag {id key value} {
+        # Refresh the plot once for a group edit and skip unchanged definitions.
+        #  id - Cursor ID or -all.
+        #  key - visible or locked.
+        #  value - Requested boolean.
         if {$id ne {-all}} {
-            return [my configure $id [dict create visible $visible]]
+            return [my configure $id [dict create $key $value]]
         }
         set changed {}
-        dict for {key item} $Cursors {
-            if {(![dict get $item visible]) != (!$visible)} {
-                dict set Cursors $key visible $visible
-                lappend changed $key
+        dict for {cursor item} $Cursors {
+            if {(![dict get $item $key]) != (!$value)} {
+                dict set Cursors $cursor $key $value
+                lappend changed $cursor
             }
         }
         if {[llength $changed]} {
@@ -1884,13 +1906,13 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         $menu add command -label {Copy table} -command [namespace code [list my Copy $page]]
         if {$Host ne {}} {
             set manager [[my Window $page] cursors]
-            lassign [$manager groupState] visibility
-            if {$visibility ne {}} {
-                $menu add command -label "[string totitle $visibility] all cursors"\
-                        -command [list {*}$Host $visibility $title -all]
+            set actions [$manager groupActions]
+            foreach action $actions {
+                $menu add command -label "[string totitle $action] all cursors"\
+                        -command [list {*}$Host $action $title -all]
             }
             $menu add command -label {Summon all cursors} -command [list {*}$Host summon $title -all]
-            if {$visibility ne {}} {
+            if {[llength $actions]} {
                 $menu add command -label {Remove all cursors} -command [list {*}$Host remove $title -all]
             }
             my ScriptMenus $menu $title $manager

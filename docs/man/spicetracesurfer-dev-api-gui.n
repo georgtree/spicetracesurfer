@@ -139,11 +139,15 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ Evaluate\fP \fIwave location mode\fP
 .br
+\fBCURSORMANAGEROBJ groupActions\fP
+.br
 \fBCURSORMANAGEROBJ groupState\fP
 .br
 \fBCURSORMANAGEROBJ ids\fP
 .br
 \fBCURSORMANAGEROBJ invalidate\fP
+.br
+\fBCURSORMANAGEROBJ lock\fP \fIid locked\fP
 .br
 \fBCURSORMANAGEROBJ Measure\fP \fIitem remember\fP
 .br
@@ -172,6 +176,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBCURSORMANAGEROBJ reset\fP \fIid\fP
 .br
 \fBCURSORMANAGEROBJ scripts\fP \fI?runner?\fP
+.br
+\fBCURSORMANAGEROBJ SetFlag\fP \fIid key value\fP
 .br
 \fBCURSORMANAGEROBJ snapshot\fP \fI?preview?\fP
 .br
@@ -1597,9 +1603,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBTOOLBAROBJ destroy\fP
 .br
+\fBTOOLBAROBJ CursorButton\fP \fIkey action initial alternate\fP
+.br
 \fBTOOLBAROBJ RefreshToolbarIcons\fP
 .br
-\fBTOOLBAROBJ target\fP \fItype ?action? ?movable?\fP
+\fBTOOLBAROBJ target\fP \fItype ?visibility? ?locking?\fP
 .br
 \fBWindowReveal create OBJNAME\fP \fIw repeat\fP
 .br
@@ -2599,6 +2607,9 @@ Calculate directed differences, leaving undefined results empty\&.
 Evaluate
 Evaluate the plotted trajectory in RBC, including its Smith conversions\&.
 .TP
+groupActions
+Return the next visibility and lock actions, or an empty list without cursors\&.
+.TP
 groupState
 Return the next visibility action and whether any cursor can be summoned\&. Inspect definitions without sampling waveforms or running measurement scripts\&.
 .TP
@@ -2607,6 +2618,9 @@ Return cursor IDs in creation order\&.
 .TP
 invalidate
 Forget vector topology and sweep hints after a source refresh\&.
+.TP
+lock
+Change movement protection without changing position or visibility\&.
 .TP
 Measure
 Resolve a stored or provisional cursor against live waveforms\&.
@@ -2649,6 +2663,9 @@ Remove visual overrides while preserving measurement state and attachments\&.
 .TP
 scripts
 Resolve the optional script registry without allocating it during ordinary redraws\&.
+.TP
+SetFlag
+Refresh the plot once for a group edit and skip unchanged definitions\&.
 .TP
 snapshot
 Sample each cursor once and compute every directed pair from the same readings\&.
@@ -2985,6 +3002,16 @@ Interpolate or snap to an original source sample\&.
 .RE
 .PP
 .RS -4n
+\fBgroupActions\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Return the next visibility and lock actions, or an empty list without cursors\&.
+.RS 4n
+\fBCURSORMANAGEROBJ groupActions\fP
+.br
+.RE
+.PP
+.RS -4n
 \fBgroupState\fR (::spicetracesurfer::gui::CursorManager)
 .RE
 .PP
@@ -3014,6 +3041,30 @@ Forget vector topology and sweep hints after a source refresh\&.
 \fBCURSORMANAGEROBJ invalidate\fP
 .br
 .RE
+.PP
+.RS -4n
+\fBlock\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Change movement protection without changing position or visibility\&.
+.RS 4n
+\fBCURSORMANAGEROBJ lock\fP \fIid locked\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID or -all\&.
+.TP
+locked
+Boolean movement lock\&.
+.RE
+.PP
+\fBReturn value\fR
+.PP
+The definition for one cursor or the IDs changed by a group operation\&.
 .PP
 .RS -4n
 \fBMeasure\fR (::spicetracesurfer::gui::CursorManager)
@@ -3283,6 +3334,29 @@ Resolve the optional script registry without allocating it during ordinary redra
 .TP
 runner
 Session callback for initial creation\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBSetFlag\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Refresh the plot once for a group edit and skip unchanged definitions\&.
+.RS 4n
+\fBCURSORMANAGEROBJ SetFlag\fP \fIid key value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+id
+Cursor ID or -all\&.
+.TP
+key
+Visible or locked\&.
+.TP
+value
+Requested boolean\&.
 .RE
 .PP
 .RS -4n
@@ -18530,6 +18604,9 @@ Constructor for the class\&.
 destructor
 Destructor for the class\&.
 .TP
+CursorButton
+Display the next operation, using the initial icon when no cursor is available\&.
+.TP
 RefreshToolbarIcons
 Recolour the original vector artwork for the current theme\&.
 .TP
@@ -18576,6 +18653,32 @@ Release all normal and disabled images\&.
 .RE
 .PP
 .RS -4n
+\fBCursorButton\fR (::spicetracesurfer::gui::Toolbar)
+.RE
+.PP
+Display the next operation, using the initial icon when no cursor is available\&.
+.RS 4n
+\fBTOOLBAROBJ CursorButton\fP \fIkey action initial alternate\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+key
+Toolbar button name\&.
+.TP
+action
+Operation or empty to disable the button\&.
+.TP
+initial
+Operation represented by the default icon\&.
+.TP
+alternate
+Icon for the opposite operation\&.
+.RE
+.PP
+.RS -4n
 \fBRefreshToolbarIcons\fR (::spicetracesurfer::gui::Toolbar)
 .RE
 .PP
@@ -18591,7 +18694,7 @@ Recolour the original vector artwork for the current theme\&.
 .PP
 Update navigation and cursor controls for the focused plot\&.
 .RS 4n
-\fBTOOLBAROBJ target\fP \fItype ?action? ?movable?\fP
+\fBTOOLBAROBJ target\fP \fItype ?visibility? ?locking?\fP
 .br
 .RE
 .PP
@@ -18601,11 +18704,11 @@ Update navigation and cursor controls for the focused plot\&.
 type
 Plot type or empty when no plot has focus\&.
 .TP
-action
+visibility
 Next visibility action, hide or show, or empty without cursors\&. Optional, default ""\&.
 .TP
-movable
-Whether any cursor is unlocked\&. Optional, default false\&.
+locking
+Next movement action, lock or unlock, or empty without cursors\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n

@@ -256,6 +256,16 @@ Cursors submenu to hide one temporarily\&. Locked guides are solid and carry an 
 dashed\&. Shift+drag still pans and Ctrl+drag retains waveform handling\&. Axes, legends and track separators keep their own
 gestures\&. Recording stores data coordinates and waveform IDs\&. Intermediate preview positions leave the committed
 cursor, its sweep branch and pair results unchanged\&.
+.SS "LOCKING AND UNLOCKING CURSORS"
+.PP
+Choose \fBLock all cursors\fP in the plot's \fBCursors\fP submenu or the measurement table context menu for that plot\&.
+The toolbar padlock acts on the focused plot\&. All three controls offer \fBLock all cursors\fP while any cursor is
+unlocked, then switch to \fBUnlock all cursors\fP\&. Hidden cursors participate\&. Locking preserves positions,
+visibility and pairs\&. Unlocking leaves hidden cursors hidden\&.
+.PP
+Use cursor lock $p -all or cursor unlock $p -all to set movement protection explicitly\&. Each command returns
+the IDs it changed, or an empty list if none changed\&. A group action records one command\&. Replace -all with a
+cursor ID to update one cursor and return its definition\&. Read its lock with cursor configure $p $id -locked\&.
 .SS "REMOVING ALL CURSORS"
 .PP
 Choose \fBCursors → Remove all cursors\fP on a plot or \fBRemove all cursors\fP in the measurement table for that plot\&.
@@ -268,8 +278,8 @@ For unattended use, run cursor remove $p -all -force\&. The recorder includes -f
 Cancellation and an empty plot return 0 without recording an action\&. Removing one cursor by ID still needs no prompt\&.
 .SS "VISIBILITY AND SUMMON"
 .PP
-Right-click a plot and open \fBCursors\fP, or right-click the measurement table for that plot\&. The entry above
-\fBSummon all cursors\fP reads \fBHide all cursors\fP if any cursor is visible and \fBShow all cursors\fP if all are
+Right-click a plot and open \fBCursors\fP, or right-click the measurement table for that plot\&. The visibility
+entry reads \fBHide all cursors\fP if any cursor is visible and \fBShow all cursors\fP if all are
 hidden\&. The table action applies to its current plot tab, regardless of which column you click\&. The toolbar eye
 applies the same rule to the focused plot\&.
 .PP

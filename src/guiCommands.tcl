@@ -6158,6 +6158,8 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         move       Move       mutation
         hide       Hide       mutation
         show       Show       mutation
+        lock       Lock       mutation
+        unlock     Unlock     mutation
         summon     Summon     mutation
         step       Step       mutation
         crossing   Crossing   mutation
@@ -6409,6 +6411,22 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Returns: One cursor definition or the IDs whose visibility changed.
         set opts [Parse {cursor show} {Reveal markers at the stored position} [Address {Cursor ID or -all}] $args]
         return [[Manager $session $opts] visibility [dict get $opts id] true]
+    }
+    proc Lock {session args} {
+        # Prevent cursor movement without hiding the guide.
+        #  plot - Plot title.
+        #  id - Cursor ID or -all to include hidden cursors as well.
+        # Returns: One cursor definition or the IDs newly locked.
+        set opts [Parse {cursor lock} {Lock cursor positions} [Address {Cursor ID or -all}] $args]
+        return [[Manager $session $opts] lock [dict get $opts id] true]
+    }
+    proc Unlock {session args} {
+        # Allow movement without changing positions or visibility.
+        #  plot - Plot title.
+        #  id - Cursor ID or -all to include hidden cursors as well.
+        # Returns: One cursor definition or the IDs newly unlocked.
+        set opts [Parse {cursor unlock} {Unlock cursor positions} [Address {Cursor ID or -all}] $args]
+        return [[Manager $session $opts] lock [dict get $opts id] false]
     }
     proc Summon {session args} {
         # Reveal an unlocked cursor near the viewport centre or spread movable cursors across the view.

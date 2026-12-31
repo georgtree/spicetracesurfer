@@ -1487,9 +1487,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             return
         }
-        lassign [$Cursors groupState] visibility
-        $menu add command -label "[string totitle $visibility] all cursors"\
-                -command [namespace code [list my Action CursorAction $visibility -all]]
+        foreach action [$Cursors groupActions] {
+            $menu add command -label "[string totitle $action] all cursors"\
+                    -command [namespace code [list my Action CursorAction $action -all]]
+        }
         $menu add command -label {Summon all cursors} -command [namespace code {my Action CursorAction summon -all}]
         $menu add command -label {Remove all cursors} -command [namespace code {my Action CursorAction remove -all}]
         $menu add separator
@@ -1608,6 +1609,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     return -code error {The cursors changed during confirmation}
                 }
                 return [$manager removeAll]
+            }
+            lock - unlock {
+                return [$manager lock $id [expr {$operation eq {lock}}]]
             }
             hide - show {
                 return [$manager visibility $id [expr {$operation eq {show}}]]

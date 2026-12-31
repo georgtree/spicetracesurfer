@@ -68,11 +68,15 @@ focus is outside the plots.
 | Autoscale all axes              | Fit both dimensions in one step                                    | `view autoscale $plot`                                    |
 | Hide all cursors                | Hide every cursor if any are visible                               | `cursor hide $plot -all`                                  |
 | Show all cursors                | Reveal all cursors at their stored positions if all are hidden     | `cursor show $plot -all`                                  |
+| Lock all cursors                | Protect every cursor if any are unlocked                           | `cursor lock $plot -all`                                  |
+| Unlock all cursors              | Allow movement when all cursors are locked                         | `cursor unlock $plot -all`                                |
 | Summon all unlocked cursors     | Bring movable cursors into view, including hidden ones             | `cursor summon $plot -all`                                |
 | Select waveforms with one click | Toggle plain-click selection across the session                    | `session clickselect true` or `session clickselect false` |
 
 The eye button shows the next action. A crossed-out eye hides all cursors, including locked ones. An open eye
-shows them. Both cursor buttons are disabled on empty plots. Summon is also disabled if every cursor is locked.
+shows them. The padlock also shows the next action. A closed padlock locks every cursor, including hidden ones.
+An open padlock unlocks them. All cursor buttons are disabled on empty plots. Summon is also disabled if every
+cursor is locked.
 
 On polar and Smith charts, use **Autoscale all axes**. The X and Y buttons are disabled. Autoscaling restores
 automatic limits while preserving linear or logarithmic scales.
