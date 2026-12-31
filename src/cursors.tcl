@@ -438,6 +438,13 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
             color cursorColor colormode cursorColorMode linewidth cursorLineWidth dashes cursorDashes
             showlabel cursorShowLabels showpoints cursorShowPoints pointsize cursorPointSize
         }
+        if {$type eq {graph}} {
+            dict set fields showcoordinate cursorShowCoordinate
+            dict set fields showcrossings cursorShowCrossings
+        } else {
+            dict set fields showcoordinate cursorChartShowCoordinate
+            dict set fields showcrossings cursorChartShowCrossings
+        }
         dict set fields labelposition [expr {$type eq {graph} ? {cursorLabelPosition} : {cursorChartLabelPosition}}]
         return $fields
     }
@@ -587,7 +594,7 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
                         return -code error {Expected auto, solid, dashed, dotted, dashdot or inherit}
                     }
                 }
-                showlabel - showpoints {
+                showlabel - showpoints - showcoordinate - showcrossings {
                     if {![string is boolean -strict $value]} {
                         return -code error "Expected a boolean or inherit for $key"
                     }

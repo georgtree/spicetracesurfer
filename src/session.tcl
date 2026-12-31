@@ -294,6 +294,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                                 values {continuous first last nearest all}}
                 cursorAutoPair {label {Pair the first two cursors per orientation} type boolean default true}
                 cursorShowLabels {label {Show cursor labels} type boolean default true actions {StyleCursors}}
+                cursorShowCoordinate {label {Cartesian: show guide coordinate} type boolean default true actions {StyleCursors}}
+                cursorShowCrossings {label {Cartesian: show crossing values} type boolean default true actions {StyleCursors}}
+                cursorChartShowCoordinate {label {Polar/Smith: show guide coordinates} type boolean default true actions {StyleCursors}}
+                cursorChartShowCrossings {label {Polar/Smith: show crossing values} type boolean default true actions {StyleCursors}}
                 cursorShowPoints {label {Mark waveform intersections} type boolean default true actions {StyleCursors}}
                 cursorLabelPosition {label {Vertical cursor label} type enum default top values {top bottom} actions {StyleCursors}}
                 cursorHorizontalLabelPosition {label {Horizontal cursor label} type enum default left
@@ -445,6 +449,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 dashes      {preference cursorDashes}
                 showlabel   {preference cursorShowLabels}
                 showpoints  {preference cursorShowPoints}
+                showcoordinate {label {Show guide coordinate} preference cursorShowCoordinate}
+                showcrossings {label {Show crossing values} preference cursorShowCrossings}
                 pointsize   {preference cursorPointSize}
                 overrides   {label {Local overrides}}
             }
@@ -1981,6 +1987,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             dict unset fields position editor
         }
         dict for {key preference} [CursorManager styleMap [$object configure -type]] {
+            if {$key in {showcoordinate showcrossings}} {
+                dict set fields $key preference $preference
+            }
             dict set fields $key inherited [expr {![dict exists $values overrides $key]}]
         }
         dict set values overrides [dict keys [dict get $values overrides]]

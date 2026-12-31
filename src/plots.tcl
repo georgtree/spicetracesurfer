@@ -986,13 +986,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }]
         bind $tag <Unmap> [namespace code {my CancelMove}]
         bindtags $Graph [linsert [bindtags $Graph] 0 traceDropTarget $tag]
-        set CursorStyle {horizontalLabel left color auto colormode fixed linewidth 1 dashes auto showlabel true showpoints true pointsize 10}
+        set CursorStyle {horizontalLabel left color auto colormode fixed linewidth 1 dashes auto showlabel true showpoints true pointsize 10
+                         showcoordinate true showcrossings true}
         dict set CursorStyle labelposition [expr {$type eq {graph} ? {top} : {topright}}]
         set CursorGrabRadius 5
         set CursorTimer {}
         set CursorDirty {}
         set CursorDrag {}
         my BindCursors
+        bind $Graphtoolbar <<GraphtoolbarCrosshairsChanged>> +[namespace code {my QueueCursorLabels}]
+        bind $Graphtoolbar <<GraphtoolbarViewChanged>> +[namespace code {my QueueCursorLabels}]
+        bind $Graph <Configure> +[namespace code {my QueueCursorLabels}]
         set Initialized 1
     }
     destructor {
@@ -1131,6 +1135,18 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         my measurementsChanged
     }
+    method QueueCursorLabels {} {
+        # Reformat or reposition labels without committing a move or interrupting a drag.
+        if {(![info exists Cursors]) || ($CursorDrag ne {})} {
+            return
+        }
+        foreach id [$Cursors ids] {
+            dict set CursorDirty $id 1
+        }
+        if {($CursorTimer eq {}) && ([dict size $CursorDirty])} {
+            set CursorTimer [after idle [namespace code {my PaintCursors}]]
+        }
+    }
     method PaintCursors {} {
         # Draw the final readings after all vector and track edits have settled.
         set CursorTimer {}
@@ -1162,6 +1178,114 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     -bindtags {} -state disabled -under no {*}$args
         }
     }
+    method CursorGuide {prefix index track mapx mapy dimension value side label style options} {
+        # Draw one guide, with the name and numeric value at opposite ends.
+        #  prefix - Cursor marker prefix.
+        #  index - Track or chart arm number.
+        #  track - Track name, empty on a chart.
+        #  mapx - Horizontal axis.
+        #  mapy - Vertical axis.
+        #  dimension - Fixed coordinate, x or y.
+        #  value - Coordinate in graph units.
+        #  side - Configured name anchor.
+        #  label - Cursor name and optional lock indicator.
+        #  style - Resolved cursor settings.
+        #  options - Crosshair text settings.
+        set opposite [dict get {n s s n w e e w} $side]
+        set ends {n Inf s -Inf w -Inf e Inf}
+        set near [dict get $ends $side]
+        set far [dict get $ends $opposite]
+        if {$dimension eq {x}} {
+            set start [list $value $near]
+            set finish [list $value $far]
+            set line [list $value -Inf $value Inf]
+        } else {
+            set start [list $near $value]
+            set finish [list $far $value]
+            set line [list -Inf $value Inf $value]
+        }
+        set colour [dict get $style color]
+        set dashes [dict get {solid {} dashed {5 3} dotted {1 3} dashdot {5 3 1 3}} [dict get $style dashes]]
+        my CursorMarker line ${prefix}line$index $track $mapx $mapy $line -outline $colour\
+                -linewidth [dict get $style linewidth] -dashes $dashes
+        if {[dict get $style showlabel]} {
+            my CursorMarker text ${prefix}tag$index $track $mapx $mapy $start -anchor $side -text $label\
+                    {*}[dict get $style tagoptions]
+        }
+        if {[dict get $style showcoordinate]} {
+            if {$track ne {}} {
+                set axis [expr {$dimension eq {x} ? $mapx : $mapy}]
+                set text [my CursorAxisText $dimension $axis $value $options]
+            } elseif {$dimension eq {y}} {
+                set sign [expr {$value < 0 ? {-} : {}}]
+                set text "${sign}j[format %[dict get $options -formaty] [expr {abs($value)}]]"
+            } else {
+                set text [format %[dict get $options -formatx] $value]
+            }
+            my CursorMarker text ${prefix}coordinate$index $track $mapx $mapy $finish -anchor $opposite\
+                    -text $text {*}[dict get $style tagoptions]
+        }
+    }
+    method CursorAxisText {dimension axis value options} {
+        # Format a Cartesian guide coordinate or crossing with its current public axis name.
+        #  dimension - x or y, independent of the guide orientation.
+        #  axis - Mapped RBC axis ID.
+        #  value - Scalar coordinate on that axis.
+        #  options - Crosshair text settings.
+        set orientation [expr {$dimension eq {x} ? {h} : {v}}]
+        set number [format %[dict get $options -format$dimension] $value]
+        return "[my axisName $axis]($orientation)=$number"
+    }
+    method CursorCrossingText {wave dimension axis hit options} {
+        # Format a sampled intersection without repeating a closest-point search.
+        #  wave - Element ID.
+        #  dimension - Dependent coordinate or empty for a chart.
+        #  axis - Dependent axis ID on a Cartesian plot.
+        #  hit - Scalar reading with RBC trajectory metadata on charts.
+        #  options - Crosshair text settings.
+        if {$dimension ne {}} {
+            return [my CursorAxisText $dimension $axis [dict get $hit $dimension] $options]
+        }
+        # Graphtoolbar owns the active representation, units and optional parameter line.
+        # Its formatter is internal. Keep that dependency confined to this adapter.
+        return [namespace eval [info object namespace $Graphtoolbar] [list my ClosestMarkerText $wave\
+                [dict get $hit x] [dict get $hit y] $options $hit]]
+    }
+    method CursorCrossing {name wave dimension reading hit options tagOptions} {
+        # Offset the label towards the interior of its track, keeping the hit itself exposed.
+        #  name - Text marker ID.
+        #  wave - Element ID.
+        #  dimension - Dependent coordinate or empty on charts.
+        #  reading - Reading carrying the axis and track mapping.
+        #  hit - One crossing, including its scalar coordinates.
+        #  options - Crosshair text settings.
+        #  tagOptions - Shared appearance of name, coordinate and crossing labels.
+        set x [dict get $hit x]
+        set y [dict get $hit y]
+        set track [dict getdef $reading track {}]
+        set mapx [dict getdef $reading xaxis x]
+        set mapy [dict getdef $reading yaxis y]
+        set axis [expr {$dimension eq {x} ? $mapx : $mapy}]
+        set text [my CursorCrossingText $wave $dimension $axis $hit $options]
+        if {$text eq {}} {
+            return false
+        }
+        if {$track eq {}} {
+            lassign [$Graph extents plotarea] left top width height
+            set right [expr {$left + $width}]
+            set bottom [expr {$top + $height}]
+        } else {
+            lassign [$Graph track bbox $track] left top right bottom
+        }
+        set east [expr {[$Graph axis transform $mapx $x] > ($left + $right) / 2.0}]
+        set south [expr {[$Graph axis transform $mapy $y] > ($top + $bottom) / 2.0}]
+        set anchor [expr {$south ? {s} : {n}}]
+        append anchor [expr {$east ? {e} : {w}}]
+        my CursorMarker text $name $track $mapx $mapy [list $x $y] -text $text -anchor $anchor\
+                -xoffset [expr {$east ? -7 : 7}] -yoffset [expr {$south ? -7 : 7}]\
+                {*}$tagOptions
+        return true
+    }
     method DrawCursor {item} {
         # Draw a Cartesian guide or chart cross, labels and visible waveform intersections.
         #  item - Committed reading or temporary preview.
@@ -1170,85 +1294,77 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set x [dict get $item x]
         set prefix stsMeasure_${id}_
         set style [my cursorAppearance $item]
-        set colour [dict get $style color]
-        set bg [$Graph cget -plotbackground]
-        set locked [dict get $item locked]
-        set dashes [dict get {solid {} dashed {5 3} dotted {1 3} dashdot {5 3 1 3}} [dict get $style dashes]]
+        set tagOptions [list -foreground [$Graph cget -plotbackground] -background [dict get $style color] -shadow {}]
+        dict set style tagoptions $tagOptions
+        set options [$Graphtoolbar configure -crosshairsmarkopts]
         set label [dict get $item name]
-        if {$locked} {
+        if {[dict get $item locked]} {
             append label { [L]}
         }
         set position [dict get $style labelposition]
-        set bottom [string match bottom* $position]
-        set vertical [expr {$bottom ? {-Inf} : {Inf}}]
-        set anchorY [expr {$bottom ? {s} : {n}}]
+        set vertical [expr {[string match bottom* $position] ? {s} : {n}}]
+        set horizontal [expr {[string match *left $position] ? {w} : {e}}]
         if {[my configure -type] ne {graph}} {
             if {[dict get $item status] ne {valid}} {
                 return
             }
-            set y [dict get $item y]
-            set left [string match *left $position]
-            set horizontal [expr {$left ? {-Inf} : {Inf}}]
-            set anchorX [expr {$left ? {w} : {e}}]
-            foreach n {0 1} coords [list [list $x -Inf $x Inf] [list -Inf $y Inf $y]] \
-                    end [list [list $x $vertical] [list $horizontal $y]] anchor [list $anchorY $anchorX] {
-                my CursorMarker line ${prefix}line$n {} {} {} $coords -outline $colour \
-                        -linewidth [dict get $style linewidth] -dashes $dashes
-                if {[dict get $style showlabel]} {
-                    my CursorMarker text ${prefix}tag$n {} {} {} $end -anchor $anchor -text $label \
-                            -foreground $bg -background $colour -shadow {}
-                }
-            }
+            set dimension {}
+            my CursorGuide $prefix 0 {} {} {} x $x $vertical $label $style $options
+            my CursorGuide $prefix 1 {} {} {} y [dict get $item y] $horizontal $label $style $options
         } elseif {[dict get $item orientation] eq {horizontal}} {
-            set y [dict get $item y]
-            set track [dict get $item track]
-            my CursorMarker line ${prefix}line0 $track x $axis [list -Inf $y Inf $y]\
-                    -outline $colour -linewidth [dict get $style linewidth] -dashes $dashes
-            if {[dict get $style showlabel]} {
-                set left [expr {$position eq {left}}]
-                set end [expr {$left ? {-Inf} : {Inf}}]
-                my CursorMarker text ${prefix}tag0 $track x $axis [list $end $y]\
-                        -anchor [expr {$left ? {w} : {e}}] -text $label -foreground $bg -background $colour -shadow {}
-            }
+            set dimension x
+            my CursorGuide $prefix 0 [dict get $item track] x $axis y [dict get $item y] $horizontal $label $style $options
         } else {
+            set dimension y
             set index 0
             foreach track [$Graph track order] {
                 set yaxis [lindex [my MarginAxes $track left] 0]
-                my CursorMarker line ${prefix}line$index $track $axis $yaxis [list $x -Inf $x Inf]\
-                        -outline $colour -linewidth [dict get $style linewidth] -dashes $dashes
-                if {[dict get $style showlabel]} {
-                    my CursorMarker text ${prefix}tag$index $track $axis $yaxis [list $x $vertical]\
-                            -anchor $anchorY -text $label -foreground $bg -background $colour -shadow {}
-                }
+                my CursorGuide $prefix $index $track $axis $yaxis x $x $vertical $label $style $options
                 incr index
             }
         }
-        if {![dict get $style showpoints]} {
+        set dots [dict get $style showpoints]
+        set values [dict get $style showcrossings]
+        if {(!$dots) && (!$values)} {
             return
         }
-        set readings [dict getdef $item readings [dict create [dict get $item waveform] $item]]
-        set stale [$Graph marker names ${prefix}extra*]
-        if {[llength $stale]} {
-            $Graph marker delete {*}$stale
+        # Reuse markers during drag and retire only hits that have disappeared.
+        set stale {}
+        foreach pattern {point* extra* crossing*} {
+            foreach marker [$Graph marker names $prefix$pattern] {
+                dict set stale $marker 1
+            }
         }
-        set pointFont [list [font actual TkDefaultFont -family] [dict get $style pointsize]]
+        if {$dots} {
+            set pointFont [list [font actual TkDefaultFont -family] [dict get $style pointsize]]
+        }
+        set readings [dict getdef $item readings [dict create [dict get $item waveform] $item]]
         dict for {wave reading} $readings {
-            set name ${prefix}point$wave
             if {([dict get $reading status] ne {valid}) || ([$Graphtoolbar legend state $wave] eq {hidden})} {
-                if {[$Graph marker exists $name]} {
-                    $Graph marker delete $name
-                }
                 continue
             }
-            set pen [$Graph element cget $wave -pen]
+            if {$dots} {
+                set pen [$Graph element cget $wave -pen]
+                set colour [$Graph pen cget $pen -color]
+            }
             set i 0
+            set name ${prefix}point$wave
             foreach hit [dict getdef $reading hits [list $reading]] {
-                my CursorMarker text $name [dict getdef $reading track {}] [dict getdef $reading xaxis $axis]\
-                        [dict getdef $reading yaxis {}]\
-                        [list [dict get $hit x] [dict get $hit y]] -text \u25cf -anchor center -font $pointFont\
-                        -foreground [$Graph pen cget $pen -color] -background {} -shadow {}
+                if {$dots} {
+                    my CursorMarker text $name [dict getdef $reading track {}] [dict getdef $reading xaxis $axis]\
+                            [dict getdef $reading yaxis {}] [list [dict get $hit x] [dict get $hit y]]\
+                            -text ● -anchor center -font $pointFont -foreground $colour -background {} -shadow {}
+                    dict unset stale $name
+                }
+                set valueName ${prefix}crossing${i}_$wave
+                if {($values) && ([my CursorCrossing $valueName $wave $dimension $reading $hit $options $tagOptions])} {
+                    dict unset stale $valueName
+                }
                 set name ${prefix}extra[incr i]_$wave
             }
+        }
+        if {[dict size $stale]} {
+            $Graph marker delete {*}[dict keys $stale]
         }
     }
     method CursorWave {x y} {
@@ -1324,7 +1440,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # RBC accounts for the actual font, padding and track clipping of the text marker.
         set hit [$Graph marker find overlapping $x $y [expr {$x + 1}] [expr {$y + 1}]]
         set ids [$Cursors ids]
-        set label [expr {([regexp {^stsMeasure_(cursor[0-9]+)_tag[0-9]+$} $hit -> owner]) && ($owner in $ids)}]
+        set label [expr {([regexp {^stsMeasure_(cursor[0-9]+)_(?:tag[0-9]+|coordinate[0-9]+|crossing[0-9]+_.+)$} $hit -> owner]) && ($owner in $ids)}]
         if {$label} {
             set ids [list $owner]
         }
@@ -2707,6 +2823,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         dict set AxisSettings $axis name $name
         dict set AxisSettings $axis edited true
+        my refreshCursors
         my Notify <<PlotWindowAxisRenamed>> [dict create axis $axis track $track old $old name $name]
         return $name
     }

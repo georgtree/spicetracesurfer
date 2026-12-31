@@ -1373,6 +1373,10 @@ namespace eval ::spicetracesurfer::gui::commands::prefs {
         #  -plotTooltips boolean - Show plot pane tooltips.
         #  -plotShowStructure boolean - Outline plot split regions.
         #  -cursorCrossing policy - Crossing for new Cartesian cursors, continuous, first, last, nearest (default) or all.
+        #  -cursorShowCoordinate boolean - Show the fixed X or Y on Cartesian guides.
+        #  -cursorShowCrossings boolean - Label Cartesian intersections.
+        #  -cursorChartShowCoordinate boolean - Show real and imaginary guide coordinates on polar and Smith charts.
+        #  -cursorChartShowCrossings boolean - Label chart intersections in the current crosshair format.
         #  -cursorFormat pattern - Numeric table format such as %.*g, %.3f, %.3e, engineering or eng:%.3f.
         #  -cursorDigits digits - Precision from 1 to 17 for dynamic precision and engineering.
         #  -cursorLabelPosition side - Vertical guide label end, top or bottom.
@@ -6200,6 +6204,8 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
             {-linewidth= -help {Guide width in pixels, 1 to 10 or inherit}}
             {-dashes= -help {auto, solid, dashed, dotted, dashdot or inherit}}
             {-showlabel= -help {Show guide label, boolean or inherit}}
+            {-showcoordinate= -help {Show coordinate opposite the guide name, boolean or inherit}}
+            {-showcrossings= -help {Label crossing values, boolean or inherit}}
             {-showpoints= -help {Mark waveform readings, boolean or inherit}}
             {-pointsize= -help {Point font size in points, 1 to 48 or inherit}}
         }
@@ -6229,6 +6235,8 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -dashes pattern - auto, solid, dashed, dotted or dashdot.
         #  -showlabel boolean - Draw the name at the selected guide ends.
         #  -showpoints boolean - Draw dots at waveform readings.
+        #  -showcoordinate boolean - Label the guide coordinate opposite the name.
+        #  -showcrossings boolean - Label each measured intersection independently of the dots.
         #  -pointsize points - Font size of the dots from 1 to 48 points.
         #
         # Each visual option accepts inherit to follow the global preference.
@@ -6237,6 +6245,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #           ?-visible boolean? ?-locked boolean? ?-name name?
         #           ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
+        #           ?-showcoordinate boolean? ?-showcrossings boolean?
         # Synopsis: plot -waveform id -param value ?-hint index? ?-all? ?options ...?
         # Synopsis: plot -waveform id -index index ?-fraction value? ?-all? ?options ...?
         # Returns: Stable plot-local cursor ID.
@@ -6316,6 +6325,8 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         #  -dashes pattern - auto, solid, dashed, dotted or dashdot.
         #  -showlabel boolean - Draw the name at the selected guide ends.
         #  -showpoints boolean - Draw dots at waveform readings.
+        #  -showcoordinate boolean - Label the guide coordinate opposite the name.
+        #  -showcrossings boolean - Label each measured intersection independently of the dots.
         #  -pointsize points - Font size of the dots from 1 to 48 points.
         #
         # Each visual option accepts inherit to follow the global preference.
@@ -6324,6 +6335,7 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
         # Synopsis: plot id ?-axis axis? ?-mode mode? ?-crossing policy? ?-name name? ?-visible boolean? ?-locked boolean?
         #           ?-labelposition ends? ?-colormode mode? ?-color colour? ?-linewidth pixels? ?-dashes pattern?
         #           ?-showlabel boolean? ?-showpoints boolean? ?-pointsize points?
+        #           ?-showcoordinate boolean? ?-showcrossings boolean?
         # Returns: Effective settings or the requested option value.
         set query [ConfigurationQuery {cursor configure} $args]
         set option {}

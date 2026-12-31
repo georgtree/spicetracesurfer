@@ -62,6 +62,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#r-guide-measurements-measurement-cursors">Measurement cursors</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#horizontal-cursors">Horizontal cursors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cursor-preferences">Cursor preferences</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#live-values-on-the-plot">Live values on the plot</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#individual-cursor-properties">Individual cursor properties</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cartesian-cursor-overlays-and-gestures">Cartesian cursor overlays and gestures</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#locking-and-unlocking-cursors">Locking and unlocking cursors</a></li>
@@ -254,6 +255,22 @@ individual cursors, pairs and scripts.</p>
 <td><p>true</p></td>
 <td><p>Show cursor names at the selected guide ends.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCoordinate</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Show X on vertical guides and Y on horizontal guides.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCrossings</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Label the other coordinate at Cartesian intersections.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCoordinate</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Show the real and imaginary coordinates on polar and Smith guides.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">cursorChartShowCrossings</span></code></p></td>
+<td><p>true</p></td>
+<td><p>Use the plot’s crosshair format at polar and Smith intersections.</p></td>
+</tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
 <td><p>true</p></td>
 <td><p>Mark waveform readings with dots.</p></td>
@@ -353,6 +370,54 @@ Renaming or deleting a cursor leaves other colours stable. The palette repeats a
 </pre></div>
 </div>
 </section>
+<section id="live-values-on-the-plot">
+<span id="r-guide-measurements-live-values-on-the-plot"></span><span id="r-3a3aguide3a3ameasurementsqzlive20values20on20the20plot"></span><h3>Live values on the plot<a class="headerlink" href="#live-values-on-the-plot" title="Link to this heading"></a></h3>
+<p>Drag a guide or its value label to preview a measurement. Escape restores the committed values. The coordinate
+sits opposite the cursor name, even when the name is hidden. Changing the name position also moves the coordinate.</p>
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+<col style="width: 33.3%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Guide</p></th>
+<th class="head"><p>Opposite the name</p></th>
+<th class="head"><p>At each crossing</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Vertical</p></td>
+<td><p>X on each track</p></td>
+<td><p>Y with its mapped axis name</p></td>
+</tr>
+<tr class="row-odd"><td><p>Horizontal</p></td>
+<td><p>Y on its own track</p></td>
+<td><p>X with its mapped axis name</p></td>
+</tr>
+<tr class="row-even"><td><p>Polar or Smith</p></td>
+<td><p>Real on the vertical arm and imaginary on the horizontal arm, such as <code class="docutils literal notranslate"><span class="pre">-j0.25</span></code></p></td>
+<td><p>The same representation as the plot’s closest crosshair marker</p></td>
+</tr>
+</tbody>
+</table>
+<p>Both Cartesian guide and crossing labels use the mapped axis name. For example, a vertical guide can show
+<code class="docutils literal notranslate"><span class="pre">Sweep(h)=1.5</span></code> at its end and <code class="docutils literal notranslate"><span class="pre">Voltage(v)=3.3</span></code> at a crossing. The suffixes <code class="docutils literal notranslate"><span class="pre">(h)</span></code> and <code class="docutils literal notranslate"><span class="pre">(v)</span></code> identify the horizontal
+and vertical axes. Renaming an axis updates both labels. Choose <strong>All</strong> crossings to
+see each hit. With all waveforms attached, hidden waveforms do not get a dot or a value. The name, coordinate,
+dot and crossing value have independent switches in <strong>Preferences → Cursors</strong> and the cursor’s Inspector sheet.</p>
+<p>On a chart, use <strong>Closest crosshairs format</strong> or <code class="docutils literal notranslate"><span class="pre">view</span> <span class="pre">crosshairs</span></code> to change existing crossing labels. Polar
+charts can display complex values or radius and angle in radians or degrees. Smith charts offer Gamma, impedance,
+admittance and their normalized forms. This changes the crossing text only. The arm coordinates remain Cartesian.
+The graph uses the crosshair number formats. The table keeps its own precision.</p>
+<div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>set<span class="w"> </span><span class="o">-</span>cursorShowCrossings<span class="w"> </span>false<span class="w"> </span><span class="o">-</span>cursorChartShowCoordinate<span class="w"> </span>true
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>showcoordinate<span class="w"> </span>false<span class="w"> </span><span class="o">-</span>showcrossings<span class="w"> </span>true
+<span class="nv">cursor</span><span class="w"> </span>configure<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span><span class="w"> </span><span class="o">-</span>showcrossings<span class="w"> </span>inherit
+<span class="nv">view</span><span class="w"> </span>crosshairs<span class="w"> </span><span class="nv">$polar</span><span class="w"> </span><span class="o">-</span>format<span class="w"> </span>polardegrees
+<span class="nv">view</span><span class="w"> </span>crosshairs<span class="w"> </span><span class="nv">$smith</span><span class="w"> </span><span class="o">-</span>format<span class="w"> </span>impedance
+</pre></div>
+</div>
+</section>
 <section id="individual-cursor-properties">
 <span id="r-guide-measurements-individual-cursor-properties"></span><span id="r-3a3aguide3a3ameasurementsqzindividual20cursor20properties"></span><h3>Individual cursor properties<a class="headerlink" href="#individual-cursor-properties" title="Link to this heading"></a></h3>
 <p>Right-click a graph and choose <strong>Cursors → cursor name → Properties…</strong> or right-click a cursor column in the
@@ -399,6 +464,14 @@ lock and sampling mode.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursorShowLabels</span></code></p></td>
 <td><p>Boolean</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-showcoordinate</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCoordinate</span></code> or <code class="docutils literal notranslate"><span class="pre">cursorChartShowCoordinate</span></code></p></td>
+<td><p>Boolean</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">-showcrossings</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">cursorShowCrossings</span></code> or <code class="docutils literal notranslate"><span class="pre">cursorChartShowCrossings</span></code></p></td>
+<td><p>Boolean</p></td>
+</tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">-showpoints</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">cursorShowPoints</span></code></p></td>
 <td><p>Boolean</p></td>
@@ -412,8 +485,8 @@ lock and sampling mode.</p>
 <p>Omitted appearance options follow the current global preferences. The sheet marks these rows <strong>(inherited)</strong>. An
 explicit value pins that field even if it matches the current default. Select or type <code class="docutils literal notranslate"><span class="pre">inherit</span></code> to return one field to
 its global setting. An explicit <code class="docutils literal notranslate"><span class="pre">auto</span></code> selects the graph foreground or the lock-dependent pattern even if the global
-preference specifies a different colour or pattern. The guide and name tag share a colour. Dots retain their waveform
-colours.</p>
+preference specifies a different colour or pattern. Name, coordinate and crossing labels share the cursor colour, font and padding.
+Dots retain their waveform colours.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="k">set</span><span class="w"> </span>p<span class="w"> </span><span class="o">{</span><span class="nv">Plot</span><span class="w"> </span><span class="mi">1</span><span class="o">}</span>
 <span class="k">set</span><span class="w"> </span>id<span class="w"> </span><span class="k">[</span><span class="nv">cursor</span><span class="w"> </span>add<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="o">-</span>x<span class="w"> </span><span class="mf">1.5</span>e-9<span class="w"> </span><span class="o">-</span>name<span class="w"> </span>Reference<span class="w"> </span><span class="o">-</span>color<span class="w"> </span><span class="o">#</span>e59037<span class="k">]</span>
 <span class="nv">session</span><span class="w"> </span>properties<span class="w"> </span>cursor<span class="w"> </span><span class="nv">$p</span><span class="w"> </span><span class="nv">$id</span>
@@ -501,7 +574,7 @@ the guide stays at the requested X, so snapped dots can lie on either side of it
 </table>
 <p>Dragging a guide or label temporarily clears the mouse crosshairs and current or closest annotation. The next ordinary
 pointer motion resumes the configured mode after release or Escape. This leaves plot settings and recordings unchanged.</p>
-<p>Start a drag anywhere inside a visible cursor label on any track. The guide keeps its horizontal offset from the
+<p>Start a drag inside a name, coordinate or crossing label on any track. The guide keeps its horizontal offset from the
 pointer, even when grabbed near the end of a long name. Hiding the label removes its hit area. You can still drag
 within five pixels of the vertical guide by default. When guides overlap, the newest visible guide wins. Use the
 Cursors submenu to hide one temporarily. Locked guides are solid and carry an L in brackets. Unlocked guides are

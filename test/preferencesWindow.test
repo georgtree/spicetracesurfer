@@ -48,7 +48,20 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
             [dict get $parsed polarAngleUnits] [dict get $parsed theme] [dict get $parsed winWidth] \
             [dict get $parsed smithDataCoordinates] [dict get $parsed smithAngleUnits] \
             [dict get $parsed confirmAllCursorsRemoval] [::preftest::parse -fontFamily {Segoe UI}]
-} -result {75 ask degrees cartesian radians dark 1200 cartesian radians true {fontFamily {Segoe UI}}}
+} -result {79 ask degrees cartesian radians dark 1200 cartesian radians true {fontFamily {Segoe UI}}}
+
+test preferenceSpec-readouts-1.1 {Cartesian and chart defaults have independent boolean switches} -body {
+    set result {}
+    foreach type {graph polar smith} {
+        set fields [::spicetracesurfer::gui::CursorManager styleMap $type]
+        foreach option {showcoordinate showcrossings} {
+            set key [dict get $fields $option]
+            lappend result $key [dict get $::preftest::defaults $key] [catch {::preftest::parse -$key invalid}]
+        }
+    }
+    set result
+} -result {cursorShowCoordinate true 1 cursorShowCrossings true 1 cursorChartShowCoordinate true 1\
+        cursorChartShowCrossings true 1 cursorChartShowCoordinate true 1 cursorChartShowCrossings true 1}
 
 test preferenceSpec-crossing-1.1 {Cartesian defaults, explicit choices and trajectory isolation} -body {
     set parse ::spicetracesurfer::gui::commands::cursor::CreationOptions

@@ -745,6 +745,14 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ cursorAppearance\fP \fIitem\fP
 .br
+\fBPLOTWINDOWOBJ CursorAxisText\fP \fIdimension axis value options\fP
+.br
+\fBPLOTWINDOWOBJ CursorCrossing\fP \fIname wave dimension reading hit options tagOptions\fP
+.br
+\fBPLOTWINDOWOBJ CursorCrossingText\fP \fIwave dimension axis hit options\fP
+.br
+\fBPLOTWINDOWOBJ CursorGuide\fP \fIprefix index track mapx mapy dimension value side label style options\fP
+.br
 \fBPLOTWINDOWOBJ CursorMarker\fP \fItype name track axis yaxis coords ?args?\fP
 .br
 \fBPLOTWINDOWOBJ cursors\fP
@@ -856,6 +864,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ PreviewMove\fP \fItrack ?x? ?y?\fP
 .br
 \fBPLOTWINDOWOBJ PropertyAxes\fP \fIdimension track\fP
+.br
+\fBPLOTWINDOWOBJ QueueCursorLabels\fP
 .br
 \fBPLOTWINDOWOBJ refreshCursors\fP \fI?id?\fP
 .br
@@ -8373,6 +8383,18 @@ Apply the same menu actions to an independent PlotWindow without a session\&.
 cursorAppearance
 Resolve inherited and automatic settings for committed values and previews\&.
 .TP
+CursorAxisText
+Format a Cartesian guide coordinate or crossing with its current public axis name\&.
+.TP
+CursorCrossing
+Offset the label towards the interior of its track, keeping the hit itself exposed\&.
+.TP
+CursorCrossingText
+Format a sampled intersection without repeating a closest-point search\&.
+.TP
+CursorGuide
+Draw one guide, with the name and numeric value at opposite ends\&.
+.TP
 CursorMarker
 Update a native marker in place during a drag\&.
 .TP
@@ -8642,6 +8664,9 @@ Draw four thin edges so traces beneath the preview remain visible\&.
 .TP
 PropertyAxes
 List editable axes in menu order, including hidden slots\&.
+.TP
+QueueCursorLabels
+Reformat or reposition labels without committing a move or interrupting a drag\&.
 .TP
 refreshCursors
 Retire outdated markers before RBC releases their axes\&. Coalesce redraws at idle\&.
@@ -9948,6 +9973,143 @@ Cursor definition or sampled reading\&.
 .RE
 .PP
 .RS -4n
+\fBCursorAxisText\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Format a Cartesian guide coordinate or crossing with its current public axis name\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorAxisText\fP \fIdimension axis value options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+dimension
+X or y, independent of the guide orientation\&.
+.TP
+axis
+Mapped RBC axis ID\&.
+.TP
+value
+Scalar coordinate on that axis\&.
+.TP
+options
+Crosshair text settings\&.
+.RE
+.PP
+.RS -4n
+\fBCursorCrossing\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Offset the label towards the interior of its track, keeping the hit itself exposed\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorCrossing\fP \fIname wave dimension reading hit options tagOptions\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Text marker ID\&.
+.TP
+wave
+Element ID\&.
+.TP
+dimension
+Dependent coordinate or empty on charts\&.
+.TP
+reading
+Reading carrying the axis and track mapping\&.
+.TP
+hit
+One crossing, including its scalar coordinates\&.
+.TP
+options
+Crosshair text settings\&.
+.TP
+tagOptions
+Shared appearance of name, coordinate and crossing labels\&.
+.RE
+.PP
+.RS -4n
+\fBCursorCrossingText\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Format a sampled intersection without repeating a closest-point search\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorCrossingText\fP \fIwave dimension axis hit options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+wave
+Element ID\&.
+.TP
+dimension
+Dependent coordinate or empty for a chart\&.
+.TP
+axis
+Dependent axis ID on a Cartesian plot\&.
+.TP
+hit
+Scalar reading with RBC trajectory metadata on charts\&.
+.TP
+options
+Crosshair text settings\&.
+.RE
+.PP
+.RS -4n
+\fBCursorGuide\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Draw one guide, with the name and numeric value at opposite ends\&.
+.RS 4n
+\fBPLOTWINDOWOBJ CursorGuide\fP \fIprefix index track mapx mapy dimension value side label style options\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+prefix
+Cursor marker prefix\&.
+.TP
+index
+Track or chart arm number\&.
+.TP
+track
+Track name, empty on a chart\&.
+.TP
+mapx
+Horizontal axis\&.
+.TP
+mapy
+Vertical axis\&.
+.TP
+dimension
+Fixed coordinate, x or y\&.
+.TP
+value
+Coordinate in graph units\&.
+.TP
+side
+Configured name anchor\&.
+.TP
+label
+Cursor name and optional lock indicator\&.
+.TP
+style
+Resolved cursor settings\&.
+.TP
+options
+Crosshair text settings\&.
+.RE
+.PP
+.RS -4n
 \fBCursorMarker\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -10960,6 +11122,16 @@ Y track on a Cartesian graph, otherwise empty\&.
 \fBReturn value\fR
 .PP
 A dictionary mapping RBC IDs to margins\&.
+.PP
+.RS -4n
+\fBQueueCursorLabels\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Reformat or reposition labels without committing a move or interrupting a drag\&.
+.RS 4n
+\fBPLOTWINDOWOBJ QueueCursorLabels\fP
+.br
+.RE
 .PP
 .RS -4n
 \fBrefreshCursors\fR (::spicetracesurfer::gui::PlotWindow)

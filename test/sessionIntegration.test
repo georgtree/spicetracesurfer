@@ -10760,7 +10760,7 @@ test trajectory-1.3 {chart gestures, drag preview, escape, commit, hide and summ
     update
     lappend result [expr {abs([::app::cursor value $p $id param]-2) < 0.05}] \
             [lmap cmd [::app::record stop] {lindex $cmd 1}]
-} -cleanup ::app::cleanup -result {5 1 1 1 {} 1 {add move hide summon}}
+} -cleanup ::app::cleanup -result {8 1 1 1 {} 1 {add move hide summon}}
 
 test trajectory-1.4 {menu, property editor, locked state, sampling and parameter policy} \
         -constraints displayAvailable -setup {
@@ -10796,7 +10796,7 @@ test trajectory-1.4 {menu, property editor, locked state, sampling and parameter
     ::app::waveform reset $p -waveforms $wave
     lappend result [::app::waveform configure $p $wave -paraminterpolation] \
             [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
-} -cleanup ::app::cleanup -result {log 1 1 3 1 linear {{cursor add} {waveform configure} {cursor move} {cursor move} {cursor configure} {waveform reset}}}
+} -cleanup ::app::cleanup -result {log 1 1 6 1 linear {{cursor add} {waveform configure} {cursor move} {cursor move} {cursor configure} {waveform reset}}}
 
 test trajectory-1.5 {real polar input, branch selection, phase wrap and invalid edits} \
         -constraints displayAvailable -setup {
@@ -11829,6 +11829,120 @@ test cursorCrossing-1.6 {a vertical gesture at duplicate X selects a sample with
     list [::app::cursor value $p $a x] [::app::cursor value $p $a index] [::app::cursor value $p $a y]
 } -cleanup ::app::closeLoop -result {1.0 2 3.0}
 
+test cursorReadouts-1.1 {Cartesian coordinates, all hits, local overrides and Inspector inheritance} \
+        -constraints displayAvailable -setup {
+    set p {Plot 1}
+    set w [::app::openLoop]
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -waveform $w -x 1 -crossing all -showpoints false]
+    set h [::app::cursor add $p -waveform $w -y 3 -labelposition right -showlabel false]
+    update
+} -body {
+    set result [list [$g marker cget stsMeasure_cursor1_coordinate0 -anchor] \
+            [string match {*(h)=1} [$g marker cget stsMeasure_cursor1_coordinate0 -text]] \
+            [$g marker cget stsMeasure_cursor2_coordinate0 -anchor] \
+            [string match {*(v)=3} [$g marker cget stsMeasure_cursor2_coordinate0 -text]] \
+            [$g marker exists stsMeasure_cursor1_pointline1]]
+    foreach n {0 1 2} {
+        lappend result [string match {*(v)=*} [$g marker cget stsMeasure_cursor1_crossing${n}_line1 -text]]
+    }
+    lappend result [string match {*(h)=1} [$g marker cget stsMeasure_cursor2_crossing0_line1 -text]]
+    ::app::cursor configure $p $a -crossing first -showcoordinate true
+    ::app::prefs set -cursorShowCoordinate false -cursorShowCrossings false
+    update
+    lappend result [$g marker exists stsMeasure_cursor1_coordinate0] [$g marker exists stsMeasure_cursor2_coordinate0] \
+            [$g marker names stsMeasure_*_crossing*]
+    ::app::session properties cursor $p $a
+    ::app::session editproperty showcrossings
+    ::app::session commitproperty true
+    update
+    lappend result [$g marker names stsMeasure_*_crossing*]
+    ::app::cursor configure $p $a -showcrossings inherit
+    update
+    lappend result [$g marker names stsMeasure_*_crossing*]
+} -cleanup ::app::closeLoop -result {s 1 w 1 0 1 1 1 1 1 0 {} stsMeasure_cursor1_crossing0_line1 {}}
+
+test cursorReadouts-style-1.1 {name, coordinate and crossing labels share the live cursor style} \
+        -constraints displayAvailable -setup {
+    set p {Plot 1}
+    set w [::app::openLoop]
+    set g [[::app::plotWindow] subwidget graph]
+    set a [::app::cursor add $p -waveform $w -x 1 -colormode fixed]
+} -body {
+    set result {}
+    foreach colour {red blue} {
+        ::app::cursor configure $p $a -color $colour
+        update
+        set styles {}
+        foreach suffix {tag0 coordinate0 crossing0_line1} {
+            lappend styles [lmap option {-foreground -background -font -padx -pady} {
+                $g marker cget stsMeasure_cursor1_$suffix $option
+            }]
+        }
+        lappend result [llength [lsort -unique $styles]] \
+                [expr {[winfo rgb . [lindex $styles 0 1]] eq [winfo rgb . $colour]}]
+    }
+    set result
+} -cleanup ::app::closeLoop -result {1 1 1 1}
+
+test cursorReadouts-1.3 {guide labels follow secondary axis names and renames without name tags} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    set g [[::app::plotWindow] subwidget graph]
+    ::app::axis add $p -side top -name Sweep
+    ::app::axis add $p -side right -name Power -track track1
+    ::app::cursor add $p -x 1.5 -axis Sweep -showlabel false
+    ::app::cursor add $p -y 3 -axis Power -showlabel false
+    update
+} -body {
+    set result [list [$g marker cget stsMeasure_cursor1_coordinate0 -text] \
+            [$g marker cget stsMeasure_cursor2_coordinate0 -text]]
+    ::app::axis rename $p Sweep {Gate voltage}
+    ::app::axis rename $p Power {Drain power} -track track1
+    update
+    lappend result [$g marker cget stsMeasure_cursor1_coordinate0 -text] \
+            [$g marker cget stsMeasure_cursor2_coordinate0 -text]
+} -cleanup ::app::cleanup -result {Sweep(h)=1.5 Power(v)=3 {Gate voltage(h)=1.5} {Drain power(v)=3}}
+
+test cursorReadouts-1.2 {chart coordinates keep their meaning when crosshair format changes} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::data open [makeFile "freq,z\n1,0.25 -0.125\n3,0.75 -0.5" guide.csv]
+    ::app::prefs set -cursorShowCoordinate false -cursorShowCrossings false -cursorChartLabelPosition bottomleft
+} -body {
+    set result {}
+    foreach type {polar smith} {
+        set p [::app::plot add -type $type]
+        set w [::app::waveform add $p {guide.csv z}]
+        set g [[::app::plotWindow $p] subwidget graph]
+        set id [::app::cursor add $p -waveform $w -index 0]
+        update
+        lappend result [$g marker cget stsMeasure_cursor1_coordinate0 -anchor] \
+                [$g marker cget stsMeasure_cursor1_coordinate1 -anchor] [$g marker cget stsMeasure_cursor1_coordinate0 -text] \
+                [$g marker cget stsMeasure_cursor1_coordinate1 -text]
+        if {$type eq {polar}} {
+            set modes {complex *z=* polardegrees {*angle=*deg*}}
+        } else {
+            set modes {impedance {*Z=*Ohm*} admittance {*Y=*S*}}
+        }
+        foreach {mode pattern} $modes {
+            ::app::view crosshairs $p -format $mode
+            update
+            lappend result [string match $pattern [$g marker cget stsMeasure_cursor1_crossing0_line1 -text]]
+        }
+        ::app::cursor configure $p $id -showcoordinate false -showcrossings true
+        ::app::prefs set -cursorChartShowCrossings false
+        update
+        lappend result [$g marker names stsMeasure_*_coordinate*] [$g marker exists stsMeasure_cursor1_crossing0_line1]
+        ::app::prefs set -cursorChartShowCrossings true
+    }
+    set result
+} -cleanup {
+    ::app::cleanup
+    removeFile guide.csv
+} -result {n e 0.25 -j0.125 1 1 {} 1 n e 0.25 -j0.125 1 1 {} 1}
+
 test cursorOptions-1.1 {Tcl and engineering formats change display only} -constraints displayAvailable -setup {
     ::app::setup
     set p {Plot 1}
@@ -12169,17 +12283,18 @@ test cursorPrefs-1.2 {preference page applies live guide and table settings with
 } -body {
     ::app::prefs show
     ::app::prefs page cursors
-    ::app::prefs draft -cursorDigits 3 -cursorLineWidth 3 -cursorShowLabels false -cursorShowPoints false
+    ::app::prefs draft -cursorDigits 3 -cursorLineWidth 3 -cursorShowLabels false -cursorShowPoints false\
+            -cursorShowCoordinate false -cursorShowCrossings false
     ::app::prefs accept
     update
     set tree [[::app::widget cursorTable] subwidget tree]
     set result [list [$tree set x $a] [$tree set $row $a] [::app::cursor table cell $p $a x] \
             [$g marker names stsMeasure_*] [$g marker cget stsMeasure_cursor1_line0 -linewidth]]
-    ::app::prefs set -cursorShowLabels true -cursorShowPoints true
+    ::app::prefs set -cursorShowLabels true -cursorShowPoints true -cursorShowCoordinate true -cursorShowCrossings true
     update
     lappend result [llength [$g marker names stsMeasure_*]] [catch {::app::prefs set -cursorDigits 18}] \
             [::app::prefs get -key cursorDigits]
-} -cleanup ::app::cleanup -result {1.23 1.23456 1.23456 stsMeasure_cursor1_line0 3 3 1 3}
+} -cleanup ::app::cleanup -result {1.23 1.23456 1.23456 stsMeasure_cursor1_line0 3 5 1 3}
 
 test cursorPrefs-1.3 {restored preferences govern pointer creation, drag radius and sheet selection} \
         -constraints displayAvailable -setup {
@@ -12355,7 +12470,7 @@ test cursor-2.1 {native overlays follow tracks, visibility, snapping and deletio
     ::app::cursor remove $p $a
     update
     lappend result [$g marker names stsMeasure_*]
-} -cleanup ::app::cleanup -result {3 2.0 5 track1 {} 2.0 3 {}}
+} -cleanup ::app::cleanup -result {5 2.0 8 track1 {} 2.0 5 {}}
 
 test cursor-2.2 {summon respects logarithmic axis, hidden state, locks and pairs} -constraints displayAvailable -setup {
     ::app::setup
@@ -12397,7 +12512,8 @@ test cursor-2.3 {pointer add, provisional drag, cancellation and one recorded mo
         event generate $g <B1-Motion> -x $to -y $y
         update
         lappend result [expr {[::app::cursor value $p $a x] == $start}] \
-                [expr {[lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0] > 2.4}]
+                [expr {[lindex [$g marker cget stsMeasure_cursor1_line0 -coords] 0] > 2.4}] \
+                [expr {[lindex [split [$g marker cget stsMeasure_cursor1_coordinate0 -text] =] end] > 2.4}]
         if {$cancel} {
             event generate $g <Escape>
         }
@@ -12405,7 +12521,7 @@ test cursor-2.3 {pointer add, provisional drag, cancellation and one recorded mo
         update
     }
     lappend result [expr {[::app::cursor value $p $a x] > 2.4}] [lmap cmd [::app::record stop] {lrange $cmd 0 1}]
-} -cleanup ::app::cleanup -result {line1 1 1 1 1 1 {{cursor add} {cursor move}}}
+} -cleanup ::app::cleanup -result {line1 1 1 1 1 1 1 1 {{cursor add} {cursor move}}}
 
 test cursor-2.4 {cursor context menu uses the command and recording path} -constraints displayAvailable -setup {
     ::app::setup
@@ -12456,7 +12572,7 @@ test cursor-2.5 {all-waveform points respect visibility, X groups and track remo
     ::app::track remove $p $t
     update
     lappend result [::app::cursor value $p $b status] [llength [$g marker names stsMeasure_*]]
-} -cleanup ::app::cleanup -result {3 1 2 2 1 free 5}
+} -cleanup ::app::cleanup -result {3 1 2 2 1 free 8}
 
 test cursor-2.6 {locked guides consume drags and external track markers still prevent deletion} \
         -constraints displayAvailable -setup {

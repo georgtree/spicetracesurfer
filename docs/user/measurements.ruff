@@ -79,6 +79,10 @@ individual cursors, pairs and scripts.
 | `cursorCrossing`                | `nearest`  | Select a crossing for new Cartesian cursors.                                           |
 | `cursorAutoPair`                | true       | Pair the first two cursors of each orientation.                                        |
 | `cursorShowLabels`              | true       | Show cursor names at the selected guide ends.                                          |
+| `cursorShowCoordinate`          | true       | Show X on vertical guides and Y on horizontal guides.                                  |
+| `cursorShowCrossings`           | true       | Label the other coordinate at Cartesian intersections.                                 |
+| `cursorChartShowCoordinate`     | true       | Show the real and imaginary coordinates on polar and Smith guides.                     |
+| `cursorChartShowCrossings`      | true       | Use the plot's crosshair format at polar and Smith intersections.                      |
 | `cursorShowPoints`              | true       | Mark waveform readings with dots.                                                      |
 | `cursorLabelPosition`           | `top`      | Vertical guide labels at the `top` or `bottom` of each track.                          |
 | `cursorHorizontalLabelPosition` | `left`     | Horizontal guide labels at the `left` or `right` edge.                                 |
@@ -126,6 +130,36 @@ prefs set -cursorLineWidth 2 -cursorDigits 6
 set digits [prefs get -key cursorDigits]
 ```
 
+### Live values on the plot
+
+Drag a guide or its value label to preview a measurement. Escape restores the committed values. The coordinate
+sits opposite the cursor name, even when the name is hidden. Changing the name position also moves the coordinate.
+
+| Guide          | Opposite the name                                                              | At each crossing                                               |
+|----------------|--------------------------------------------------------------------------------|----------------------------------------------------------------|
+| Vertical       | X on each track                                                                | Y with its mapped axis name                                    |
+| Horizontal     | Y on its own track                                                             | X with its mapped axis name                                    |
+| Polar or Smith | Real on the vertical arm and imaginary on the horizontal arm, such as `-j0.25` | The same representation as the plot's closest crosshair marker |
+
+Both Cartesian guide and crossing labels use the mapped axis name. For example, a vertical guide can show
+`Sweep(h)=1.5` at its end and `Voltage(v)=3.3` at a crossing. The suffixes `(h)` and `(v)` identify the horizontal
+and vertical axes. Renaming an axis updates both labels. Choose **All** crossings to
+see each hit. With all waveforms attached, hidden waveforms do not get a dot or a value. The name, coordinate,
+dot and crossing value have independent switches in **Preferences → Cursors** and the cursor's Inspector sheet.
+
+On a chart, use **Closest crosshairs format** or `view crosshairs` to change existing crossing labels. Polar
+charts can display complex values or radius and angle in radians or degrees. Smith charts offer Gamma, impedance,
+admittance and their normalized forms. This changes the crossing text only. The arm coordinates remain Cartesian.
+The graph uses the crosshair number formats. The table keeps its own precision.
+
+```tcl
+prefs set -cursorShowCrossings false -cursorChartShowCoordinate true
+cursor configure $p $id -showcoordinate false -showcrossings true
+cursor configure $p $id -showcrossings inherit
+view crosshairs $polar -format polardegrees
+view crosshairs $smith -format impedance
+```
+
 ### Individual cursor properties
 
 Right-click a graph and choose **Cursors → cursor name → Properties...** or right-click a cursor column in the
@@ -137,22 +171,24 @@ different X. **Attachment** accepts a waveform ID, `free` or `-all`. A single wa
 select all waveforms to choose a shared X axis yourself. The remaining measurement controls change the name, visibility,
 lock and sampling mode.
 
-| Local option     | Global preference                                                                    | Accepted values                                            |
-|------------------|--------------------------------------------------------------------------------------|------------------------------------------------------------|
-| `-labelposition` | `cursorLabelPosition`, `cursorHorizontalLabelPosition` or `cursorChartLabelPosition` | The positions for this plot type                           |
-| `-colormode`     | `cursorColorMode`                                                                    | `fixed` or `sequence`                                      |
-| `-color`         | `cursorColor`                                                                        | Tk colour or `auto` for the graph foreground in fixed mode |
-| `-linewidth`     | `cursorLineWidth`                                                                    | 1 to 10 pixels                                             |
-| `-dashes`        | `cursorDashes`                                                                       | `auto`, `solid`, `dashed`, `dotted`, `dashdot`             |
-| `-showlabel`     | `cursorShowLabels`                                                                   | Boolean                                                    |
-| `-showpoints`    | `cursorShowPoints`                                                                   | Boolean                                                    |
-| `-pointsize`     | `cursorPointSize`                                                                    | 1 to 48 points for the dot font                            |
+| Local option      | Global preference                                                                    | Accepted values                                            |
+|-------------------|--------------------------------------------------------------------------------------|------------------------------------------------------------|
+| `-labelposition`  | `cursorLabelPosition`, `cursorHorizontalLabelPosition` or `cursorChartLabelPosition` | The positions for this plot type                           |
+| `-colormode`      | `cursorColorMode`                                                                    | `fixed` or `sequence`                                      |
+| `-color`          | `cursorColor`                                                                        | Tk colour or `auto` for the graph foreground in fixed mode |
+| `-linewidth`      | `cursorLineWidth`                                                                    | 1 to 10 pixels                                             |
+| `-dashes`         | `cursorDashes`                                                                       | `auto`, `solid`, `dashed`, `dotted`, `dashdot`             |
+| `-showlabel`      | `cursorShowLabels`                                                                   | Boolean                                                    |
+| `-showcoordinate` | `cursorShowCoordinate` or `cursorChartShowCoordinate`                                | Boolean                                                    |
+| `-showcrossings`  | `cursorShowCrossings` or `cursorChartShowCrossings`                                  | Boolean                                                    |
+| `-showpoints`     | `cursorShowPoints`                                                                   | Boolean                                                    |
+| `-pointsize`      | `cursorPointSize`                                                                    | 1 to 48 points for the dot font                            |
 
 Omitted appearance options follow the current global preferences. The sheet marks these rows **(inherited)**. An
 explicit value pins that field even if it matches the current default. Select or type `inherit` to return one field to
 its global setting. An explicit `auto` selects the graph foreground or the lock-dependent pattern even if the global
-preference specifies a different colour or pattern. The guide and name tag share a colour. Dots retain their waveform
-colours.
+preference specifies a different colour or pattern. Name, coordinate and crossing labels share the cursor colour, font and padding.
+Dots retain their waveform colours.
 
 ```tcl
 set p {Plot 1}
@@ -196,7 +232,7 @@ the guide stays at the requested X, so snapped dots can lie on either side of it
 Dragging a guide or label temporarily clears the mouse crosshairs and current or closest annotation. The next ordinary
 pointer motion resumes the configured mode after release or Escape. This leaves plot settings and recordings unchanged.
 
-Start a drag anywhere inside a visible cursor label on any track. The guide keeps its horizontal offset from the
+Start a drag inside a name, coordinate or crossing label on any track. The guide keeps its horizontal offset from the
 pointer, even when grabbed near the end of a long name. Hiding the label removes its hit area. You can still drag
 within five pixels of the vertical guide by default. When guides overlap, the newest visible guide wins. Use the
 Cursors submenu to hide one temporarily. Locked guides are solid and carry an L in brackets. Unlocked guides are
