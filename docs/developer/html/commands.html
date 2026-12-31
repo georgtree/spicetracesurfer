@@ -52,6 +52,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#how-actions-reach-the-recorder">How actions reach the recorder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#application-actions-and-widget-notifications">Application actions and widget notifications</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#contextual-property-inspection">Contextual property inspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#styling-context-menus">Styling context menus</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#observing-native-gestures">Observing native gestures</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#settings-queries">Settings queries</a></li>
 </ul>
@@ -353,6 +354,18 @@ menu continues to read persistent selection. <code class="docutils literal notra
 dragging. Direct label hits use RBC marker overlap so Tk font metrics and clipping remain authoritative.
 Only the delta box targets a pair. For Cartesian margins the axis probe uses a synthetic motion with temporary
 bindtags so the application’s motion handlers do not process it. Restore the tags even if the probe fails.</p>
+</section>
+<section id="styling-context-menus">
+<span id="r-guide-commands-styling-context-menus"></span><span id="r-3a3aguide3a3acommandsqzstyling20context20menus"></span><h2>Styling context menus<a class="headerlink" href="#styling-context-menus" title="Link to this heading"></a></h2>
+<p>Use <code class="docutils literal notranslate"><span class="pre">MenuName</span></code> and <code class="docutils literal notranslate"><span class="pre">StyledEntry</span></code> in the GUI namespace to build a named object entry from the actual name, ID and
+optional action prefix. Keep the callback bound to the object ID. Compose fragments before joining text so that
+parentheses, spaces, dollar signs and other literal characters in user names never need parsing. Use <code class="docutils literal notranslate"><span class="pre">MenuText</span></code> for
+the same caption in a plain property choice. Use the ordinary Tk entry builder for static actions.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PresentMenu</span></code> passes <code class="docutils literal notranslate"><span class="pre">MenuLabelStyle</span></code> to ttkmenu through <code class="docutils literal notranslate"><span class="pre">-labelcommand</span></code>. The callback and <code class="docutils literal notranslate"><span class="pre">menu</span> <span class="pre">entries</span></code> look up
+the same fragments by model path and numeric index and check the current label. Use <code class="docutils literal notranslate"><span class="pre">ClearMenu</span></code> when rebuilding a
+persistent styled menu. Destroying a temporary menu releases its entries. For a bound action, set the Tk
+<code class="docutils literal notranslate"><span class="pre">-accelerator</span></code> option at construction time. Advertise a gesture only on the action it would perform at the current
+pointer position. Keep shortcuts out of command selectors, recording and replay.</p>
 </section>
 <section id="observing-native-gestures">
 <span id="r-guide-commands-observing-native-gestures"></span><span id="r-3a3aguide3a3acommandsqzobserving20native20gestures"></span><h2>Observing native gestures<a class="headerlink" href="#observing-native-gestures" title="Link to this heading"></a></h2>

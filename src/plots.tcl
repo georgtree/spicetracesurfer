@@ -910,6 +910,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set Graph [$Graphtoolbar subwidget graph]
         set PickHalo 6
         set menu [$Graphtoolbar subwidget contextMenu]
+        $menu entryconfigure {Previous view} -accelerator {Middle-click}
         set PropertyMenu [menu $menu.properties -tearoff false]
         $menu insert 0 cascade -label Properties -menu $PropertyMenu
         $menu insert 1 separator
@@ -1957,7 +1958,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  x - Graph-local horizontal pixel.
         #  y - Graph-local vertical pixel.
         set menu $PropertyMenu
-        $menu delete 0 end
+        ClearMenu $menu
         set previous {}
         set axis {}
         set track {}
@@ -1968,37 +1969,38 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             switch -- $type {
                 cursor {
                     set group measurements
-                    set label "Cursor · [dict get $hit name] ($id)"
+                    set parts [MenuName [dict get $hit name] $id {Cursor · }]
                 }
                 pair {
                     set group measurements
-                    set label "Cursor pair · [dict get $hit name]  [dict get $hit fromName] → [dict get $hit toName] ($id)"
+                    set parts [my PairFragments [dict get $hit name] [dict get $hit fromName] \
+                            [dict get $hit toName] $id {Cursor pair · } →]
                 }
                 waveform {
                     set group waveforms
-                    set label "Waveform · [my waveformMenuLabel $id]"
+                    set parts [my WaveformFragments $id {Waveform · }]
                 }
                 axis {
                     set group layout
                     set axis $id
-                    set label "Axis · [dict get $hit name] ($id)"
+                    set parts [MenuName [dict get $hit name] $id {Axis · }]
                 }
                 track {
                     set group layout
                     set track $id
-                    set label "Track · Current ($id)"
+                    set parts [MenuName Current $id {Track · }]
                 }
                 plot {
                     set group layout
                     set data {}
-                    set label "Plot · $id"
+                    set parts [MenuName $id {} {Plot · }]
                 }
             }
             if {($previous ne {}) && ($previous ne $group)} {
                 $menu add separator
             }
             set previous $group
-            $menu add command -label $label -command [namespace code [list my Notify <<PlotWindowProperties>> $data]]
+            StyledEntry $menu command $parts -command [namespace code [list my Notify <<PlotWindowProperties>> $data]]
         }
         my PopulateCursors $x $y $track $wave
         return [list $track $axis]
@@ -2012,9 +2014,20 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my PopulateProperties [expr {$X - [winfo rootx $Graph]}] [expr {$Y - [winfo rooty $Graph]}]
         ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
     }
-    method trackLabels {{current {}}} {
+    method PairFragments {name from to id {prefix {}} {arrow ->}} {
+        # Preserve the pair name and both endpoints independently of the arrow text.
+        #  name - Display name.
+        #  from - First cursor name.
+        #  to - Second cursor name.
+        #  id - Pair identifier.
+        #  prefix - Optional category.
+        #  arrow - Direction separator.
+        return [concat [MenuName $name {} $prefix] [MenuName $from {} {  }] [MenuName $to $id " $arrow "]]
+    }
+    method trackLabels {{current {}} {styled false}} {
         # Map stable IDs to positions in the current display order.
         #  current - Optional track under the pointer for relative menu captions.
+        #  styled - Return fragments instead of plain captions.
         set order [$Graph track order]
         set origin [lsearch -exact $order $current]
         set labels {}
@@ -2033,7 +2046,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
                 set label "$n$suffix from the top"
             }
-            dict set labels $track "$label ($track)"
+            set parts [MenuName $label $track]
+            if {$styled} {
+                dict set labels $track $parts
+            } else {
+                dict set labels $track [MenuText $parts]
+            }
             incr index
         }
         return $labels
@@ -2043,11 +2061,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  waveform - Exact plot-local element name used by the action.
         #
         # Returns: The label followed by the element name in parentheses.
+        return [MenuText [my WaveformFragments $waveform]]
+    }
+    method WaveformFragments {waveform {prefix {}}} {
+        # Use the live legend name and the exact plot-local identifier.
+        #  waveform - Graph element.
+        #  prefix - Optional action or category.
         set label [$Graph element cget $waveform -label]
         if {[string trim $label] eq {}} {
-            return "($waveform)"
+            set label {}
         }
-        return "$label ($waveform)"
+        return [MenuName $label $waveform $prefix]
     }
     method PopulateCursors {x y current wave} {
         # Include hidden and off-screen cursors so every guide remains reachable.
@@ -2057,18 +2081,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  wave - Nearest waveform in the cursor attachment halo or empty.
         set menu $CursorMenu
         array unset TrackChecks
-        $menu delete 0 end
+        ClearMenu $menu
         foreach child [winfo children $menu] {
             destroy $child
         }
         if {[my SelectionArea $x $y]} {
             if {$wave ne {}} {
-                set target [my waveformMenuLabel $wave]
-                $menu add command -label "Add on $target"\
+                set target [my WaveformFragments $wave {Add on }]
+                StyledEntry $menu command $target -accelerator Ctrl+Shift+click\
                         -command [namespace code [list my AddCursor $x $y $wave]]
             }
             if {[my configure -type] eq {graph}} {
-                $menu add command -label {Add free cursor} -command [namespace code [list my AddCursor $x $y {}]]
+                $menu add command -label {Add free cursor} -accelerator [expr {$wave eq {} ? {Ctrl+Shift+click} : {}}]\
+                        -command [namespace code [list my AddCursor $x $y {}]]
                 $menu add command -label {Add local vertical cursor} -command [namespace code [list my AddCursor $x $y $wave current]]
                 if {$CursorTrackScope eq {current}} {
                     $menu add command -label {Add vertical cursor on all tracks} \
@@ -2077,10 +2102,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set horizontal [menu $menu.horizontal -tearoff false]
                 $menu add cascade -label {Horizontal cursor} -menu $horizontal
                 if {$wave ne {}} {
-                    $horizontal add command -label "Add on $target"\
+                    StyledEntry $horizontal command $target -accelerator Ctrl+Shift+Alt+click\
                             -command [namespace code [list my AddHorizontalCursor $x $y $wave]]
                 }
                 $horizontal add command -label {Add free cursor}\
+                        -accelerator [expr {$wave eq {} ? {Ctrl+Shift+Alt+click} : {}}]\
                         -command [namespace code [list my AddHorizontalCursor $x $y {}]]
                 $horizontal add command -label {Add on all waveforms}\
                         -command [namespace code [list my AddHorizontalCursor $x $y -all]]
@@ -2112,7 +2138,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 set pair [$Cursors pair info $id]
                 set from [dict get [$Cursors configure [dict get $pair from] {}] name]
                 set to [dict get [$Cursors configure [dict get $pair to] {}] name]
-                $pairs add command -label "[dict get $pair name]  $from -> $to ($id)..." \
+                set parts [my PairFragments [dict get $pair name] $from $to $id]
+                lappend parts [list ...]
+                StyledEntry $pairs command $parts \
                         -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create pair $id]]]
             }
         }
@@ -2120,7 +2148,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         foreach id [$Cursors ids] {
             set item [$Cursors configure $id {}]
             set child [menu $menu.$id -tearoff false]
-            $menu add cascade -label [dict get $item name] -menu $child
+            StyledEntry $menu cascade [MenuName [dict get $item name]] -menu $child
             $child add command -label Properties... -command [namespace code [list my Notify\
                     <<PlotWindowProperties>> [dict create cursor $id]]]
             $child add separator
@@ -2161,14 +2189,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                     set choices [menu $child.axes -tearoff false]
                     $child add cascade -label "[string toupper $dimension] axis" -menu $choices
                     dict for {axis name} $axes {
-                        $choices add command -label $name\
+                        StyledEntry $choices command [MenuName $name]\
                                 -command [namespace code [list {*}$action configure $id -axis $axis]]
                     }
                 }
             }
             $child add separator
             if {($wave ne {}) && ((![dict exists $item tracks]) || ([$Cursors covers $item [$Graph element cget $wave -track]]))} {
-                $child add command -label "Attach to $target"\
+                StyledEntry $child command [my WaveformFragments $wave {Attach to }]\
                         -command [namespace code [list {*}$action attach $id $wave]]
             }
             $child add command -label {All waveforms} -command [namespace code [list {*}$action attach $id -all]]
@@ -2176,7 +2204,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 $child add command -label Detach -command [namespace code [list {*}$action detach $id]]
             } else {
                 set anchor [dict get $item waveform]
-                $child add command -label "Anchor only: [my waveformMenuLabel $anchor]"\
+                StyledEntry $child command [my WaveformFragments $anchor {Anchor only: }]\
                         -command [namespace code [list {*}$action attach $id $anchor]]
             }
             $child add separator
@@ -2205,12 +2233,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu add checkbutton -label {All tracks} -variable [my varname TrackChecks]($id,all) \
                 -command [namespace code [list {*}$command all]]
         $menu add separator
-        dict for {track label} [my trackLabels $current] {
+        dict for {track label} [my trackLabels $current true] {
             set selected [expr {$track in $tracks}]
             set TrackChecks($id,$track) $selected
             set next [::spicetracesurfer::gui::CursorManager toggleTrack $required $tracks $track]
             set disabled [expr {$next eq $tracks}]
-            $menu add checkbutton -label $label -variable [my varname TrackChecks]($id,$track) \
+            StyledEntry $menu checkbutton $label -variable [my varname TrackChecks]($id,$track) \
                     -state [expr {$disabled ? {disabled} : {normal}}] -command [namespace code [list {*}$command $next]]
         }
     }
@@ -3050,14 +3078,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         lassign [my PopulateProperties $x $y] track axis
         set GraphMenu(currentTrack) $track
         my PopulateAxesMenu $axes $track $axis
-        $tracks delete 0 end
-        $tracks.add delete 0 end
-        $tracks.position delete 0 end
+        ClearMenu $tracks
+        ClearMenu $tracks.add
+        ClearMenu $tracks.position
         if {$track eq {}} {
             $tracks add command -label {No track at pointer} -state disabled
         } else {
-            set current [dict get [my trackLabels $track] $track]
-            $tracks add command -label $current -state disabled
+            set current [dict get [my trackLabels $track true] $track]
+            StyledEntry $tracks command $current -state disabled
             set GraphMenu(localposition) [dict get [my TrackAppearance $track] legendpositionpolicy]
             dict for {anchor label} [dict merge {auto {Follow graph}} [PlotPreferences legendAnchors]] {
                 $tracks.position add radiobutton -label $label -value $anchor\
@@ -3065,7 +3093,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                         -command [namespace code [list my Action ConfigureTrack $track [list -legendposition $anchor]]]
             }
             foreach side {before after} {
-                $tracks.add add command -label "[string totitle $side] $current"\
+                StyledEntry $tracks.add command [linsert $current 0 [list "[string totitle $side] "]]\
                         -command [namespace code [list my Action addTrack $track $side]]
             }
         }
@@ -3369,24 +3397,24 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         return $result
     }
     ### Manual X and Y axes
-    method AxisLabel {axis side} {
+    method AxisFragments {axis side} {
         # Build a common label for assignment and removal menus.
         #  axis - RBC axis name.
         #  side - Bottom, top, left or right margin.
         set name [my axisName $axis]
-        set label "[string totitle $side] · $name"
+        set parts [MenuName $name {} "[string totitle $side] · "]
         set title [$Graph axis cget $axis -title]
         if {($title ne {}) && ($title ne $name)} {
-            append label " ($title)"
+            lappend parts [list " ($title)" -foreground secondary]
         }
-        return $label
+        return $parts
     }
     method PopulateAxesMenu {menu track axis} {
         # Rebuild the Axes cascade for this popup, retaining the normal X and Y submenus.
         #  menu - Axes submenu.
         #  track - Track at the popup position, if any.
         #  axis - RBC axis under the pointer, or empty.
-        $menu delete 0 end
+        ClearMenu $menu
         set placement [my axisOwnership $axis]
         set side [dict get $placement side]
         if {$side eq {}} {
@@ -3397,7 +3425,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         # A Y margin can lie outside the track's plot rectangle.
         set owner [dict get $placement track]
-        $menu add command -label [my AxisLabel $axis $side] -state disabled
+        StyledEntry $menu command [my AxisFragments $axis $side] -state disabled
         $menu add separator
         $menu add command -label {Axis properties}\
                 -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
@@ -3411,22 +3439,22 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  menu - Graph toolbar submenu.
         #  track - Clicked track, empty for X or outside multiple tracks.
         #  dimension - Shared X or local Y margins.
-        $menu delete 0 end
-        $menu.properties delete 0 end
-        $menu.remove delete 0 end
-        $menu.rename delete 0 end
+        ClearMenu $menu
+        ClearMenu $menu.properties
+        ClearMenu $menu.remove
+        ClearMenu $menu.rename
         if {$dimension eq {y}} {
             if {$track eq {}} {
                 $menu add command -label {No track at pointer} -state disabled
                 return
             }
             if {[llength [$Graph track order]] > 1} {
-                $menu add command -label [dict get [my trackLabels $track] $track] -state disabled
+                StyledEntry $menu command [dict get [my trackLabels $track true] $track] -state disabled
                 $menu add separator
             }
         }
         dict for {axis side} [my PropertyAxes $dimension $track] {
-            $menu.properties add command -label [my AxisLabel $axis $side]\
+            StyledEntry $menu.properties command [my AxisFragments $axis $side]\
                     -command [namespace code [list my Notify <<PlotWindowProperties>> [dict create axis $axis]]]
         }
         $menu add cascade -label {Axis properties} -menu $menu.properties
@@ -3436,14 +3464,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $menu add command -label "Add $side axis" -command [namespace code [list my Action addAxis $side $track]]
             foreach axis [my MarginAxes $track $side] {
                 if {[dict exists $AxisSettings $axis]} {
-                    $menu.rename add command -label [my AxisLabel $axis $side]\
+                    StyledEntry $menu.rename command [my AxisFragments $axis $side]\
                             -command [namespace code [list my Action EditAxisName $axis]]
                 }
                 set enabled [my CanRemoveAxis $axis $track]
                 if {$enabled} {
                     set state normal
                 }
-                $menu.remove add command -label [my AxisLabel $axis $side]\
+                StyledEntry $menu.remove command [my AxisFragments $axis $side]\
                         -state [expr {$enabled ? {normal} : {disabled}}]\
                         -command [namespace code [list my Action removeAxis $axis]]
             }
@@ -3982,16 +4010,16 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set count [llength $selected]
         switch $count {
             0 {
-                set title {No waveforms selected}
+                set parts [list [list {No waveforms selected}]]
             }
             1 {
-                set title [my waveformMenuLabel [lindex $selected 0]]
+                set parts [my WaveformFragments [lindex $selected 0]]
             }
             default {
-                set title "$count waveforms selected"
+                set parts [list [list "$count waveforms selected"]]
             }
         }
-        $menu entryconfigure $titleIndex -label $title
+        StyledEntry $menu $titleIndex $parts
         dict for {index requirement} $requirements {
             lassign $requirement number graphtype method
             if {$method in {MoveWaveformsToPlot ExportWaveforms}} {
@@ -4274,15 +4302,15 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         # Offer tracks in display order, excluding no-op moves from activation.
         #  menu - Track submenu.
         #  waveforms - Current selection, possibly spanning multiple tracks.
-        $menu delete 0 end
+        ClearMenu $menu
         set current {}
         if {[info exists GraphMenu(currentTrack)]} {
             set current $GraphMenu(currentTrack)
         }
-        set tracks [my trackLabels $current]
+        set tracks [my trackLabels $current true]
         dict for {track label} $tracks {
             set moving [my MovingWaveforms $waveforms $track]
-            $menu add command -label $label -state [expr {[llength $moving] ? {normal} : {disabled}}]\
+            StyledEntry $menu command $label -state [expr {[llength $moving] ? {normal} : {disabled}}]\
                     -command [namespace code [list my Action MoveWaveformsToTrack $waveforms $track]]
         }
         return [expr {[dict size $tracks] > 1}]
@@ -4337,7 +4365,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  menu - Destination submenu.
         #  waveforms - Selected waveform names.
         #  dimension - x or y.
-        $menu delete 0 end
+        ClearMenu $menu
         set axes [my WaveformAxes $waveforms $dimension]
         if {![dict size $axes]} {
             return false
@@ -4353,12 +4381,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         dict for {axis side} [dict merge $axes {auto {}}] {
             if {$axis eq {auto}} {
                 $menu add separator
-                set label Automatic
+                set label [list [list Automatic]]
             } else {
-                set label [my AxisLabel $axis $side]
+                set label [my AxisFragments $axis $side]
             }
             set state [expr {$current eq [list $axis] ? {disabled} : {normal}}]
-            $menu add command -label $label -state $state\
+            StyledEntry $menu command $label -state $state\
                     -command [namespace code [list my Action ChangeWaveformsAxis $waveforms\
                                                       [dict create $dimension $axis]]]
         }
@@ -4505,14 +4533,14 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  menu - Show hidden submenu.
         #  hidden - Hidden names at posting time.
         # Returns: True when at least one waveform can be restored.
-        $menu delete 0 end
+        ClearMenu $menu
         if {![llength $hidden]} {
             return false
         }
         $menu add command -label {Show all} -command [namespace code [list my Action SetVisibility $hidden false]]
         $menu add separator
         foreach waveform $hidden {
-            $menu add command -label [my waveformMenuLabel $waveform]\
+            StyledEntry $menu command [my WaveformFragments $waveform]\
                     -command [namespace code [list my Action SetVisibility [list $waveform] false]]
         }
         return true

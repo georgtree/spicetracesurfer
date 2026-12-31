@@ -5665,7 +5665,7 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         return $model
     }
     proc Entries {session args} {
-        # List index, type, label, state and selected flag for each menu row.
+        # List menu rows with literal labels, styled fragments, accelerator hints, state and selection.
         #  path - Optional list of cascade labels or #index selectors.
         #
         # Synopsis: ?path?
@@ -5677,9 +5677,12 @@ namespace eval ::spicetracesurfer::gui::commands::menu {
         set last [$model index end]
         for {set i 0} {($last ne {none}) && ($i <= $last)} {incr i} {
             set type [$model type $i]
-            set row [dict create index $i type $type label {} state disabled selected 0]
+            set row [dict create index $i type $type label {} state disabled selected 0 fragments {} accelerator {}]
             if {$type ni {separator tearoff}} {
-                dict set row label [$model entrycget $i -label]
+                set label [$model entrycget $i -label]
+                dict set row label $label
+                dict set row fragments [::spicetracesurfer::gui::MenuLabelStyle $model $i $label]
+                dict set row accelerator [$model entrycget $i -accelerator]
                 dict set row state [$model entrycget $i -state]
                 if {$type in {radiobutton checkbutton}} {
                     set var [$model entrycget $i -variable]

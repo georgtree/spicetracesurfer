@@ -2896,19 +2896,19 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  traces - Captured Y traces.
         #  action - Direct insertion or the per-waveform X chooser.
         set submenu [menu $menu.group[llength [winfo children $menu]] -tearoff 0]
-        $menu add cascade -label $label -menu $submenu
+        StyledEntry $menu cascade [MenuName $label] -menu $submenu
         foreach record $records {
             set widget [dict get $record path]
             set command [namespace code [list my PlotTrace $action $traces [$widget subwidget graph]]]
             set tracks [dict getdef $record tracks {}]
             if {[llength $tracks] > 1} {
                 set choices [menu $submenu.tracks[llength [winfo children $submenu]] -tearoff 0]
-                dict for {track caption} [[dict get $record window] trackLabels] {
-                    $choices add command -label $caption -command [list {*}$command $track]
+                dict for {track caption} [[dict get $record window] trackLabels {} true] {
+                    StyledEntry $choices command $caption -command [list {*}$command $track]
                 }
-                $submenu add cascade -label [dict get $record title] -menu $choices
+                StyledEntry $submenu cascade [MenuName [dict get $record title]] -menu $choices
             } else {
-                $submenu add command -label [dict get $record title] -command [list {*}$command {*}$tracks]
+                StyledEntry $submenu command [MenuName [dict get $record title]] -command [list {*}$command {*}$tracks]
             }
         }
     }

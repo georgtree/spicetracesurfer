@@ -2094,7 +2094,8 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         set menu $tree.popup
         destroy $menu
         menu $menu -tearoff false
-        $menu add command -label {Copy table} -command [namespace code [list my Copy $page]]
+        set copyKey [expr {[tk windowingsystem] eq {aqua} ? {Cmd+C} : {Ctrl+C}}]
+        $menu add command -label {Copy table} -accelerator $copyKey -command [namespace code [list my Copy $page]]
         if {$Host ne {}} {
             set manager [[my Window $page] cursors]
             set actions [$manager groupActions]
@@ -2133,7 +2134,8 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
                     menu $menu.to -tearoff false
                     $menu add cascade -label {Pair with} -menu $menu.to
                     foreach other $partners {
-                        $menu.to add command -label [dict get [$manager configure $other {}] name]\
+                        set name [dict get [$manager configure $other {}] name]
+                        ::spicetracesurfer::gui::StyledEntry $menu.to command [::spicetracesurfer::gui::MenuName $name]\
                                 -command [list {*}$Host pair add $title $id $other]
                     }
                 }
@@ -2167,7 +2169,8 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
             foreach key [$scripts ids $kind] {
                 set spec [$scripts get $kind $key]
                 set actions [menu $child.$key -tearoff false]
-                $child add cascade -label [dict get $spec name] -menu $actions
+                set name [dict get $spec name]
+                ::spicetracesurfer::gui::StyledEntry $child cascade [::spicetracesurfer::gui::MenuName $name] -menu $actions
                 $actions add command -label {Edit...} -command [list {*}$prefix edit $title $key]
                 set enabled [dict get $spec enabled]
                 $actions add command -label [expr {$enabled ? {Disable} : {Enable}}]\

@@ -5,13 +5,98 @@ source [file join [file dirname [info script]] settingsStore.tcl]
 source [file join [file dirname [info script]] guiCommands.tcl]
 source [file join [file dirname [info script]] scriptEditor.tcl]
 
+proc ::spicetracesurfer::gui::MenuName {name {id {}} {prefix {}}} {
+    # Construct literal fragments before concatenation, even for names containing parentheses.
+    #  name - Display name, empty for an unnamed waveform.
+    #  id - Optional stable identifier.
+    #  prefix - Ordinary text preceding the name, including spacing.
+    set parts {}
+    if {$prefix ne {}} {
+        lappend parts [list $prefix]
+    }
+    if {$name ne {}} {
+        lappend parts [list $name -weight bold]
+    }
+    if {$id ne {}} {
+        set suffix "($id)"
+        if {$name ne {}} {
+            set suffix " $suffix"
+        }
+        lappend parts [list $suffix -foreground secondary]
+    }
+    return $parts
+}
+
+proc ::spicetracesurfer::gui::MenuText {parts} {
+    # Return the exact Tk label used for lookup and invocation.
+    #  parts - List of ttkmenu label fragments.
+    return [join [lmap part $parts {lindex $part 0}] {}]
+}
+
+proc ::spicetracesurfer::gui::ClearMenu {menu} {
+    # Discard presentation metadata when repopulating a persistent menu.
+    #  menu - Tk menu path.
+    variable MenuStyles
+    if {[info exists MenuStyles($menu)]} {
+        set MenuStyles($menu) {}
+    }
+    $menu delete 0 end
+}
+
+proc ::spicetracesurfer::gui::StyledEntry {menu type parts args} {
+    # Add an entry or update a fixed row, keeping the original Tk command and model.
+    #  menu - Tk menu path.
+    #  type - Entry type to add or existing numeric index to update.
+    #  parts - List of literal ttkmenu fragments.
+    #  args - Remaining Tk entry options.
+    variable MenuStyles
+    set label [MenuText $parts]
+    if {[string is integer -strict $type]} {
+        set index $type
+        $menu entryconfigure $index -label $label {*}$args
+    } else {
+        $menu add $type -label $label {*}$args
+        set index [$menu index end]
+    }
+    if {![info exists MenuStyles($menu)]} {
+        # Unmapped Windows menu models need an event target for destruction.
+        winfo id $menu
+        bind $menu <Destroy> +[list ::spicetracesurfer::gui::ForgetMenu %W]
+        set MenuStyles($menu) {}
+    }
+    dict set MenuStyles($menu) $index $parts
+}
+
+proc ::spicetracesurfer::gui::ForgetMenu {menu} {
+    # Release entries when a submenu is destroyed or its pathname reused.
+    #  menu - Destroyed model.
+    variable MenuStyles
+    unset -nocomplain MenuStyles($menu)
+}
+
+proc ::spicetracesurfer::gui::MenuLabelStyle {menu index label} {
+    # Return styles only for the exact row that registered them.
+    #  menu - Current menu model, including lazy cascades.
+    #  index - Original Tk entry index.
+    #  label - Literal label from Tk.
+    variable MenuStyles
+    if {[info exists MenuStyles($menu)]} {
+        set parts [dict getdef $MenuStyles($menu) $index {}]
+        if {[MenuText $parts] eq $label} {
+            return $parts
+        }
+    }
+    return {}
+}
+
 proc ::spicetracesurfer::gui::PresentMenu {menu X Y args} {
     # Present an application menu without blocking the calling script on Windows.
     #  menu - Tk menu model.
     #  X - Root X coordinate.
     #  Y - Root Y coordinate.
     #  args - Presenter options including the owner's dismissal callback.
-    return [::ttkmenu::popup $menu $X $Y {*}$args -wait false]
+    return [::ttkmenu::popup $menu $X $Y -labelcommand ::spicetracesurfer::gui::MenuLabelStyle\
+            {*}$args -wait false]
 }
 
 proc ::spicetracesurfer::gui::TraceLabel {trace format} {

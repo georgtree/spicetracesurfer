@@ -953,6 +953,30 @@ test plotWindow-trajectory-1.1 {standalone polar cursor menu uses the anchor for
     list [dict get $result all] [dict get $result index] [dict get $result readings $wave complex]
 } -cleanup ::pwtest::cleanup -result {true 1 2.0+i2.0}
 
+test styledMenu-2.1 {the real popup paints separate runs and releases metadata on model destruction} \
+        -constraints displayAvailable -setup {
+    set ns ::spicetracesurfer::gui
+    menu .styled -tearoff false
+    set parts [${ns}::MenuName V(out) line1 {Add on }]
+    ${ns}::StyledEntry .styled command $parts -accelerator Ctrl+Shift+click
+} -body {
+    ${ns}::PresentMenu .styled 10 10
+    set c [grab current .].c
+    lassign [$c find withtag row0] bg prefix name id hint
+    set result [list [$c itemcget $prefix -text] [font actual [$c itemcget $name -font] -weight] \
+            [$c itemcget $id -text] [expr {[$c itemcget $id -fill] ne [$c itemcget $prefix -fill]}] \
+            [$c itemcget $hint -text]]
+    ttkmenu::unpost
+    .styled entryconfigure 0 -label Changed
+    lappend result [${ns}::MenuLabelStyle .styled 0 Changed]
+    destroy .styled
+    menu .styled -tearoff false
+    lappend result [${ns}::MenuLabelStyle .styled 0 {Add on V(out) (line1)}]
+} -cleanup {
+    ttkmenu::unpost
+    destroy .styled
+} -result {{Add on } bold { (line1)} 1 Ctrl+Shift+click {} {}}
+
 test plotCursorMenus-1.1 {standalone plot toggles all cursors without a session} -constraints displayAvailable -setup {
     set g [::pwtest::make]
     set manager [.plot cursors]

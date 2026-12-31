@@ -254,6 +254,9 @@ be loaded without starting Tk to work with data sources and calculations. The GU
 <p>Right-click a plot and open <strong>Properties</strong> to inspect a nearby curve or cursor without changing the selection.
 The same targets are available to scripts through <code class="docutils literal notranslate"><span class="pre">plot</span> <span class="pre">pick</span></code>. Use an RBC build with <code class="docutils literal notranslate"><span class="pre">element</span> <span class="pre">hits</span></code>
 (<a class="reference external" href="https://github.com/georgtree/rbc-tk9/commit/f48614b5239e159822fd34ba9a97500ee90d92eb">rbc-tk9 f48614b</a> or later).</p>
+<p>Context menus require a ttkmenu build with styled label fragments
+(<a class="reference external" href="https://github.com/georgtree/ttkmenu/commit/207cec812b75e55588f1924accdab89aa9bcfbca">ttkmenu 207cec8</a> or later).
+Earlier builds also report version 0.2, so update the package if <code class="docutils literal notranslate"><span class="pre">popup</span></code> rejects <code class="docutils literal notranslate"><span class="pre">-labelcommand</span></code>.</p>
 <p>The model requires argparse, RBC vectors, TclSimRawReader, TclCSV and TclMeasure. The GUI also uses Tk, RBC
 Graphtoolbar, splitlayout, TkTable, ttkmenu, tooltip from Tklib and Tcllib logger. Include Tcllib textutil for command
 help. The <a class="reference external" href="https://github.com/georgtree/SpiceTraceSurfer/blob/main/distribution/dependencies.txt">dependency manifest</a>

@@ -89,6 +89,10 @@ Right-click a plot and open **Properties** to inspect a nearby curve or cursor w
 The same targets are available to scripts through `plot pick`. Use an RBC build with `element hits`
 ([rbc-tk9 f48614b](https://github.com/georgtree/rbc-tk9/commit/f48614b5239e159822fd34ba9a97500ee90d92eb) or later).
 
+Context menus require a ttkmenu build with styled label fragments
+([ttkmenu 207cec8](https://github.com/georgtree/ttkmenu/commit/207cec812b75e55588f1924accdab89aa9bcfbca) or later).
+Earlier builds also report version 0.2, so update the package if `popup` rejects `-labelcommand`.
+
 The model requires argparse, RBC vectors, TclSimRawReader, TclCSV and TclMeasure. The GUI also uses Tk, RBC
 Graphtoolbar, splitlayout, TkTable, ttkmenu, tooltip from Tklib and Tcllib logger. Include Tcllib textutil for command
 help. The [dependency manifest](https://github.com/georgtree/SpiceTraceSurfer/blob/main/distribution/dependencies.txt)

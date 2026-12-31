@@ -69,8 +69,14 @@
 <li class="toctree-l1"><a class="reference internal" href="api-model.html">Data model API</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">GUI procedures</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="#commands">Commands</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#clearmenu"><code class="docutils literal notranslate"><span class="pre">ClearMenu</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#forgetmenu"><code class="docutils literal notranslate"><span class="pre">ForgetMenu</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#menulabelstyle"><code class="docutils literal notranslate"><span class="pre">MenuLabelStyle</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#menuname"><code class="docutils literal notranslate"><span class="pre">MenuName</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#menutext"><code class="docutils literal notranslate"><span class="pre">MenuText</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#presentmenu"><code class="docutils literal notranslate"><span class="pre">PresentMenu</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#sortdataheading"><code class="docutils literal notranslate"><span class="pre">SortDataHeading</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#styledentry"><code class="docutils literal notranslate"><span class="pre">StyledEntry</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#tracedisplayname"><code class="docutils literal notranslate"><span class="pre">TraceDisplayName</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#tracelabel"><code class="docutils literal notranslate"><span class="pre">TraceLabel</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#tracepathlabel"><code class="docutils literal notranslate"><span class="pre">TracePathLabel</span></code></a></li>
@@ -118,8 +124,66 @@
 <span id="r-spicetracesurfer-gui"></span><span id="r-3a3aspicetracesurfer3a3agui"></span><h1>GUI procedures<a class="headerlink" href="#gui-procedures" title="Link to this heading"></a></h1>
 <section id="commands">
 <span id="r-spicetracesurfer-gui-commands"></span><span id="r-3a3aspicetracesurfer3a3aguiqzcommands"></span><h2>Commands<a class="headerlink" href="#commands" title="Link to this heading"></a></h2>
+<section id="clearmenu">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aclearmenu"></span><span id="index-1"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">ClearMenu</span></code><a class="headerlink" href="#clearmenu" title="Link to this heading"></a></h3>
+<p>Discard presentation metadata when repopulating a persistent menu.</p>
+<pre class="literal-block"><strong>ClearMenu</strong> <em>menu</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">menu</span></code></dt><dd><p>Tk menu path.</p>
+</dd>
+</dl>
+</section>
+<section id="forgetmenu">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aforgetmenu"></span><span id="index-3"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">ForgetMenu</span></code><a class="headerlink" href="#forgetmenu" title="Link to this heading"></a></h3>
+<p>Release entries when a submenu is destroyed or its pathname reused.</p>
+<pre class="literal-block"><strong>ForgetMenu</strong> <em>menu</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">menu</span></code></dt><dd><p>Destroyed model.</p>
+</dd>
+</dl>
+</section>
+<section id="menulabelstyle">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amenulabelstyle"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">MenuLabelStyle</span></code><a class="headerlink" href="#menulabelstyle" title="Link to this heading"></a></h3>
+<p>Return styles only for the exact row that registered them.</p>
+<pre class="literal-block"><strong>MenuLabelStyle</strong> <em>menu index label</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">menu</span></code></dt><dd><p>Current menu model, including lazy cascades.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">index</span></code></dt><dd><p>Original Tk entry index.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">label</span></code></dt><dd><p>Literal label from Tk.</p>
+</dd>
+</dl>
+</section>
+<section id="menuname">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amenuname"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">MenuName</span></code><a class="headerlink" href="#menuname" title="Link to this heading"></a></h3>
+<p>Construct literal fragments before concatenation, even for names containing parentheses.</p>
+<pre class="literal-block"><strong>MenuName</strong> <em>name ?id? ?prefix?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">name</span></code></dt><dd><p>Display name, empty for an unnamed waveform.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Optional stable identifier. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">prefix</span></code></dt><dd><p>Ordinary text preceding the name, including spacing. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
+<section id="menutext">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3amenutext"></span><span id="index-9"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">MenuText</span></code><a class="headerlink" href="#menutext" title="Link to this heading"></a></h3>
+<p>Return the exact Tk label used for lookup and invocation.</p>
+<pre class="literal-block"><strong>MenuText</strong> <em>parts</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">parts</span></code></dt><dd><p>List of ttkmenu label fragments.</p>
+</dd>
+</dl>
+</section>
 <section id="presentmenu">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apresentmenu"></span><span id="index-1"></span><span id="index-0"></span><h3><code class="docutils literal notranslate"><span class="pre">PresentMenu</span></code><a class="headerlink" href="#presentmenu" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3apresentmenu"></span><span id="index-11"></span><span id="index-10"></span><h3><code class="docutils literal notranslate"><span class="pre">PresentMenu</span></code><a class="headerlink" href="#presentmenu" title="Link to this heading"></a></h3>
 <p>Present an application menu without blocking the calling script on Windows.</p>
 <pre class="literal-block"><strong>PresentMenu</strong> <em>menu X Y ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -135,7 +199,7 @@
 </dl>
 </section>
 <section id="sortdataheading">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asortdataheading"></span><span id="index-3"></span><span id="index-2"></span><h3><code class="docutils literal notranslate"><span class="pre">SortDataHeading</span></code><a class="headerlink" href="#sortdataheading" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3asortdataheading"></span><span id="index-13"></span><span id="index-12"></span><h3><code class="docutils literal notranslate"><span class="pre">SortDataHeading</span></code><a class="headerlink" href="#sortdataheading" title="Link to this heading"></a></h3>
 <p>Tk queues heading commands with after 0. The originating panel may already be gone.</p>
 <pre class="literal-block"><strong>SortDataHeading</strong> <em>ns column</em></pre>
 <p class="rubric">Parameters</p>
@@ -146,8 +210,24 @@
 </dd>
 </dl>
 </section>
+<section id="styledentry">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3astyledentry"></span><span id="index-15"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">StyledEntry</span></code><a class="headerlink" href="#styledentry" title="Link to this heading"></a></h3>
+<p>Add an entry or update a fixed row, keeping the original Tk command and model.</p>
+<pre class="literal-block"><strong>StyledEntry</strong> <em>menu type parts ?args?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">menu</span></code></dt><dd><p>Tk menu path.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">type</span></code></dt><dd><p>Entry type to add or existing numeric index to update.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">parts</span></code></dt><dd><p>List of literal ttkmenu fragments.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">args</span></code></dt><dd><p>Remaining Tk entry options.</p>
+</dd>
+</dl>
+</section>
 <section id="tracedisplayname">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atracedisplayname"></span><span id="index-5"></span><span id="index-4"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceDisplayName</span></code><a class="headerlink" href="#tracedisplayname" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atracedisplayname"></span><span id="index-17"></span><span id="index-16"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceDisplayName</span></code><a class="headerlink" href="#tracedisplayname" title="Link to this heading"></a></h3>
 <p>Format the local graph label without parsing calculation names.</p>
 <pre class="literal-block"><strong>TraceDisplayName</strong> <em>trace format</em></pre>
 <p class="rubric">Parameters</p>
@@ -159,7 +239,7 @@
 </dl>
 </section>
 <section id="tracelabel">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atracelabel"></span><span id="index-7"></span><span id="index-6"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceLabel</span></code><a class="headerlink" href="#tracelabel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atracelabel"></span><span id="index-19"></span><span id="index-18"></span><h3><code class="docutils literal notranslate"><span class="pre">TraceLabel</span></code><a class="headerlink" href="#tracelabel" title="Link to this heading"></a></h3>
 <p>Format the current trace hierarchy without parsing names or existing labels.</p>
 <pre class="literal-block"><strong>TraceLabel</strong> <em>trace format</em></pre>
 <p class="rubric">Parameters</p>
@@ -173,7 +253,7 @@
 <p>Display label with unavailable hierarchy levels omitted.</p>
 </section>
 <section id="tracepathlabel">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atracepathlabel"></span><span id="index-9"></span><span id="index-8"></span><h3><code class="docutils literal notranslate"><span class="pre">TracePathLabel</span></code><a class="headerlink" href="#tracepathlabel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3atracepathlabel"></span><span id="index-21"></span><span id="index-20"></span><h3><code class="docutils literal notranslate"><span class="pre">TracePathLabel</span></code><a class="headerlink" href="#tracepathlabel" title="Link to this heading"></a></h3>
 <p>Render a public trace path without interpreting punctuation in its components.</p>
 <pre class="literal-block"><strong>TracePathLabel</strong> <em>path</em></pre>
 <p class="rubric">Parameters</p>

@@ -8539,6 +8539,62 @@ namespace eval ::integration {
     }
 }
 
+test styledMenu-1.1 {literal object names, command selectors and cursor hints survive a menu rebuild} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    ::app::openSample
+    set p {Plot 1}
+    set w [::app::waveform add $p {sample.csv signal}]
+    set name {V(out) · [gate] $x (line2)}
+    ::app::waveform configure $p $w -label $name
+    set g [::app::graph]
+    update
+    set x [$g axis transform x 1.5]
+    set y [$g axis transform [$g element cget $w -mapy] 1.5]
+} -body {
+    ::app::menu post plot -plot $p -x $x -y $y
+    set row [lindex [::app::menu entries Properties] 0]
+    set result [list [expr {[dict get $row label] eq "Waveform · $name ($w)"}] \
+            [expr {[dict get $row fragments] eq [list [list {Waveform · }] [list $name -weight bold] \
+                    [list " ($w)" -foreground secondary]]}]]
+    foreach path {Cursors {Cursors {Horizontal cursor}}} {
+        set rows [::app::menu entries $path]
+        lappend result [dict get [lindex $rows 0] accelerator] [dict get [lindex $rows 1] accelerator]
+    }
+    foreach item [::app::menu entries] {
+        if {[dict get $item label] eq {Previous view}} {
+            lappend result [dict get $item accelerator]
+        }
+    }
+    ::app::menu invoke [list Properties [dict get $row label]]
+    update
+    lappend result [::app::session propertytarget]
+    ::app::waveform configure $p $w -label Renamed
+    update
+    # The legend can change the plot rectangle when a label changes.
+    set x [$g axis transform x 1.5]
+    set y [$g axis transform [$g element cget $w -mapy] 1.5]
+    ::app::menu post plot -plot $p -x $x -y $y
+    set row [lindex [::app::menu entries Properties] 0]
+    lappend result [lindex [dict get $row fragments] 1]
+} -cleanup ::app::cleanup -result {1 1 Ctrl+Shift+click {} Ctrl+Shift+Alt+click {} Middle-click {waveform {Plot 1} line1} {Renamed -weight bold}}
+
+test styledMenu-1.2 {off-wave gestures and track captions retain independent styling} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    update
+    lassign [::app::track bbox $p track1] left top right bottom
+} -body {
+    ::app::menu post plot -plot $p -x [expr {($left+$right)/2}] -y [expr {($top+$bottom)/2}]
+    set result {}
+    foreach path {Cursors {Cursors {Horizontal cursor}}} {
+        set row [lindex [::app::menu entries $path] 0]
+        lappend result [dict get $row label] [dict get $row accelerator] [dict get $row fragments]
+    }
+    lappend result [dict get [lindex [::app::menu entries Tracks] 0] fragments]
+} -cleanup ::app::cleanup -result {{Add free cursor} Ctrl+Shift+click {} {Add free cursor} Ctrl+Shift+Alt+click {} {{Current -weight bold} {{ (track1)} -foreground secondary}}}
+
 test plotPick-1.1 {duplicate waveform captions resolve to separate IDs without disturbing selection or recording} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -8618,6 +8674,11 @@ test plotPick-1.3 {cursor tag and pair box use rendered marker bounds away from 
     set x [$g axis transform x 2]
     lappend result [dict get [lindex [::app::plot pick $p $x $y -types pair] 0] id]
     ::app::menu post plot -plot $p -x $x -y $y
+    set parts [dict get [lindex [::app::menu entries Properties] 0] fragments]
+    if {([lindex $parts 3] ne {{Measurement reference} -weight bold}) ||
+            ([lindex $parts end] ne {{ (pair1)} -foreground secondary})} {
+        error "Unexpected cursor pair fragments $parts"
+    }
     ::app::menu invoke {Properties {Cursor pair · P1  Measurement reference → C2 (pair1)}}
     update
     lappend result [::app::session propertytarget]
@@ -11583,6 +11644,10 @@ test cursorTable-1.5 {column menu uses cursor commands, copies data and records 
     ::app::record start
     lassign [$tree bbox x $a] x y width height
     ::testPopup $tree <ButtonPress-3> -x [expr {$x + 15}] -y $y
+    set copyKey [expr {[tk windowingsystem] eq {aqua} ? {Cmd+C} : {Ctrl+C}}]
+    if {[$tree.popup entrycget {Copy table} -accelerator] ne $copyKey} {
+        error {Missing table copy accelerator}
+    }
     $tree.popup invoke Hide
     [$tree.popup entrycget {Pair with} -menu] invoke C3
     update

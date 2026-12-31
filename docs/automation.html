@@ -212,10 +212,17 @@ use <code class="docutils literal notranslate"><span class="pre">::menu</span></
 </tbody>
 </table>
 <p><strong>Menus.</strong> Post a visible target, then pass a Tcl list of exact labels to inspect a submenu or invoke an action. A row
-dictionary contains <code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">state</span></code> and <code class="docutils literal notranslate"><span class="pre">selected</span></code>. Use a zero-based selector such as <code class="docutils literal notranslate"><span class="pre">#3</span></code> for
+dictionary contains <code class="docutils literal notranslate"><span class="pre">index</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, <code class="docutils literal notranslate"><span class="pre">label</span></code>, <code class="docutils literal notranslate"><span class="pre">state</span></code>, <code class="docutils literal notranslate"><span class="pre">selected</span></code>, <code class="docutils literal notranslate"><span class="pre">accelerator</span></code> and <code class="docutils literal notranslate"><span class="pre">fragments</span></code>. Use a zero-based selector such as <code class="docutils literal notranslate"><span class="pre">#3</span></code> for
 duplicate labels. Read indices afresh after a change. Lazy submenus rebuild on access. Disabled actions and cascades
 cannot be invoked. Posting returns immediately on Windows too. Invoking a command can still open a blocking native file
 chooser or export form.</p>
+<p>Object names appear in bold. The identifier in parentheses uses a secondary color. Highlighted and disabled rows use
+the theme’s state colors. A shortcut appears alongside its action when a matching binding exists. For example,
+<strong>Ctrl+Shift+click</strong> appears beside <strong>Add on</strong> over a waveform and <strong>Add free cursor</strong> over empty Cartesian space.
+<strong>Ctrl+Shift+Alt+click</strong> does the same for horizontal cursors. Middle-click returns to the previous view.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">label</span></code> alone in menu paths. The separate <code class="docutils literal notranslate"><span class="pre">accelerator</span></code> field contains the shortcut hint or an empty string.
+Each item in <code class="docutils literal notranslate"><span class="pre">fragments</span></code> contains literal text followed by ttkmenu style options, such as <code class="docutils literal notranslate"><span class="pre">-weight</span> <span class="pre">bold</span></code> or
+<code class="docutils literal notranslate"><span class="pre">-foreground</span> <span class="pre">secondary</span></code>. An empty list uses the ordinary label. Both fields are for display and inspection.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">menu</span><span class="w"> </span>post<span class="w"> </span>main<span class="w"> </span><span class="o">-</span>section<span class="w"> </span>View
 <span class="k">set</span><span class="w"> </span>rows<span class="w"> </span><span class="k">[</span><span class="nv">menu</span><span class="w"> </span>entries<span class="k">]</span>
 <span class="nv">menu</span><span class="w"> </span>close

@@ -5,9 +5,21 @@
 .SH NAME
 spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .SH SYNOPSIS
+\fBClearMenu\fP \fImenu\fP
+.br
+\fBForgetMenu\fP \fImenu\fP
+.br
+\fBMenuLabelStyle\fP \fImenu index label\fP
+.br
+\fBMenuName\fP \fIname ?id? ?prefix?\fP
+.br
+\fBMenuText\fP \fIparts\fP
+.br
 \fBPresentMenu\fP \fImenu X Y ?args?\fP
 .br
 \fBSortDataHeading\fP \fIns column\fP
+.br
+\fBStyledEntry\fP \fImenu type parts ?args?\fP
 .br
 \fBTraceDisplayName\fP \fItrace format\fP
 .br
@@ -701,11 +713,11 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ AxisFollowsName\fP \fIaxis\fP
 .br
+\fBPLOTWINDOWOBJ AxisFragments\fP \fIaxis side\fP
+.br
 \fBPLOTWINDOWOBJ AxisKey\fP \fItrace dimension\fP
 .br
 \fBPLOTWINDOWOBJ axisKey\fP \fIaxis\fP
-.br
-\fBPLOTWINDOWOBJ AxisLabel\fP \fIaxis side\fP
 .br
 \fBPLOTWINDOWOBJ axisName\fP \fIaxis\fP
 .br
@@ -871,6 +883,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ PaintCursors\fP
 .br
+\fBPLOTWINDOWOBJ PairFragments\fP \fIname from to id ?prefix? ?arrow?\fP
+.br
 \fBPLOTWINDOWOBJ pairLabelPosition\fP \fIorientation\fP
 .br
 \fBPLOTWINDOWOBJ PairPlacement\fP \fIside a b width height slots\fP
@@ -993,7 +1007,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
 .br
-\fBPLOTWINDOWOBJ trackLabels\fP \fI?current?\fP
+\fBPLOTWINDOWOBJ trackLabels\fP \fI?current? ?styled?\fP
 .br
 \fBPLOTWINDOWOBJ trackSizes\fP
 .br
@@ -1006,6 +1020,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ vectorWaveforms\fP \fIowners ?source?\fP
 .br
 \fBPLOTWINDOWOBJ WaveformAxes\fP \fIwaveforms dimension\fP
+.br
+\fBPLOTWINDOWOBJ WaveformFragments\fP \fIwaveform ?prefix?\fP
 .br
 \fBPLOTWINDOWOBJ waveformMenuLabel\fP \fIwaveform\fP
 .br
@@ -1696,6 +1712,103 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .SH COMMANDS
 .PP
 .RS -4n
+\fBClearMenu\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Discard presentation metadata when repopulating a persistent menu\&.
+.RS 4n
+\fBClearMenu\fP \fImenu\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Tk menu path\&.
+.RE
+.PP
+.RS -4n
+\fBForgetMenu\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Release entries when a submenu is destroyed or its pathname reused\&.
+.RS 4n
+\fBForgetMenu\fP \fImenu\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Destroyed model\&.
+.RE
+.PP
+.RS -4n
+\fBMenuLabelStyle\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Return styles only for the exact row that registered them\&.
+.RS 4n
+\fBMenuLabelStyle\fP \fImenu index label\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Current menu model, including lazy cascades\&.
+.TP
+index
+Original Tk entry index\&.
+.TP
+label
+Literal label from Tk\&.
+.RE
+.PP
+.RS -4n
+\fBMenuName\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Construct literal fragments before concatenation, even for names containing parentheses\&.
+.RS 4n
+\fBMenuName\fP \fIname ?id? ?prefix?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Display name, empty for an unnamed waveform\&.
+.TP
+id
+Optional stable identifier\&. Optional, default ""\&.
+.TP
+prefix
+Ordinary text preceding the name, including spacing\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBMenuText\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Return the exact Tk label used for lookup and invocation\&.
+.RS 4n
+\fBMenuText\fP \fIparts\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+parts
+List of ttkmenu label fragments\&.
+.RE
+.PP
+.RS -4n
 \fBPresentMenu\fR (::spicetracesurfer::gui)
 .RE
 .PP
@@ -1739,6 +1852,32 @@ Original DataPanel object namespace, independent of a reused widget pathname\&.
 .TP
 column
 Logical column name\&.
+.RE
+.PP
+.RS -4n
+\fBStyledEntry\fR (::spicetracesurfer::gui)
+.RE
+.PP
+Add an entry or update a fixed row, keeping the original Tk command and model\&.
+.RS 4n
+\fBStyledEntry\fP \fImenu type parts ?args?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+menu
+Tk menu path\&.
+.TP
+type
+Entry type to add or existing numeric index to update\&.
+.TP
+parts
+List of literal ttkmenu fragments\&.
+.TP
+args
+Remaining Tk entry options\&.
 .RE
 .PP
 .RS -4n
@@ -8624,14 +8763,14 @@ Resolve an autoscale menu label at post time\&.
 AxisFollowsName
 Report whether a title follows subsequent public renames\&.
 .TP
+AxisFragments
+Build a common label for assignment and removal menus\&.
+.TP
 AxisKey
 Classify an effective coordinate independently of its name, origin and legend format\&.
 .TP
 axisKey
 Query the automatic mapping for a single RBC axis without examining its title\&.
-.TP
-AxisLabel
-Build a common label for assignment and removal menus\&.
 .TP
 axisName
 Return the local public name, falling back to the RBC ID for an unnamed slot\&.
@@ -8893,6 +9032,9 @@ Send a virtual event on this widget after a successful operation\&.
 .TP
 PaintCursors
 Draw the final readings after all vector and track edits have settled\&.
+.TP
+PairFragments
+Preserve the pair name and both endpoints independently of the arrow text\&.
 .TP
 pairLabelPosition
 Return the inherited edge for a pair without inspecting its local overrides\&.
@@ -9199,6 +9341,9 @@ Capture dependencies before RBC loses any vector commands\&.
 .TP
 WaveformAxes
 Find the margins common to all requested waveforms\&.
+.TP
+WaveformFragments
+Use the live legend name and the exact plot-local identifier\&.
 .TP
 waveformMenuLabel
 Read the live legend label for a menu or property choice\&.
@@ -9771,6 +9916,26 @@ Managed axis ID\&.
 .RE
 .PP
 .RS -4n
+\fBAxisFragments\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Build a common label for assignment and removal menus\&.
+.RS 4n
+\fBPLOTWINDOWOBJ AxisFragments\fP \fIaxis side\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+axis
+RBC axis name\&.
+.TP
+side
+Bottom, top, left or right margin\&.
+.RE
+.PP
+.RS -4n
 \fBAxisKey\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -9814,26 +9979,6 @@ Axis name\&.
 \fBReturn value\fR
 .PP
 The assigned key or an empty list for unassigned or unmanaged axes\&.
-.PP
-.RS -4n
-\fBAxisLabel\fR (::spicetracesurfer::gui::PlotWindow)
-.RE
-.PP
-Build a common label for assignment and removal menus\&.
-.RS 4n
-\fBPLOTWINDOWOBJ AxisLabel\fP \fIaxis side\fP
-.br
-.RE
-.PP
-\fBParameters\fR
-.RS 4n
-.TP
-axis
-RBC axis name\&.
-.TP
-side
-Bottom, top, left or right margin\&.
-.RE
 .PP
 .RS -4n
 \fBaxisName\fR (::spicetracesurfer::gui::PlotWindow)
@@ -11324,6 +11469,38 @@ Draw the final readings after all vector and track edits have settled\&.
 .RE
 .PP
 .RS -4n
+\fBPairFragments\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Preserve the pair name and both endpoints independently of the arrow text\&.
+.RS 4n
+\fBPLOTWINDOWOBJ PairFragments\fP \fIname from to id ?prefix? ?arrow?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+name
+Display name\&.
+.TP
+from
+First cursor name\&.
+.TP
+to
+Second cursor name\&.
+.TP
+id
+Pair identifier\&.
+.TP
+prefix
+Optional category\&. Optional, default ""\&.
+.TP
+arrow
+Direction separator\&. Optional, default ->\&.
+.RE
+.PP
+.RS -4n
 \fBpairLabelPosition\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -12497,7 +12674,7 @@ The sole track anywhere on the widget, or the track under the pointer\&.
 .PP
 Map stable IDs to positions in the current display order\&.
 .RS 4n
-\fBPLOTWINDOWOBJ trackLabels\fP \fI?current?\fP
+\fBPLOTWINDOWOBJ trackLabels\fP \fI?current? ?styled?\fP
 .br
 .RE
 .PP
@@ -12506,6 +12683,9 @@ Map stable IDs to positions in the current display order\&.
 .TP
 current
 Optional track under the pointer for relative menu captions\&. Optional, default ""\&.
+.TP
+styled
+Return fragments instead of plain captions\&. Optional, default false\&.
 .RE
 .PP
 .RS -4n
@@ -12630,6 +12810,26 @@ Shared x or local y\&.
 \fBReturn value\fR
 .PP
 Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections\&.
+.PP
+.RS -4n
+\fBWaveformFragments\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Use the live legend name and the exact plot-local identifier\&.
+.RS 4n
+\fBPLOTWINDOWOBJ WaveformFragments\fP \fIwaveform ?prefix?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+waveform
+Graph element\&.
+.TP
+prefix
+Optional action or category\&. Optional, default ""\&.
+.RE
 .PP
 .RS -4n
 \fBwaveformMenuLabel\fR (::spicetracesurfer::gui::PlotWindow)

@@ -196,6 +196,18 @@ menu continues to read persistent selection\&. CursorGeometry uses live marker p
 dragging\&. Direct label hits use RBC marker overlap so Tk font metrics and clipping remain authoritative\&.
 Only the delta box targets a pair\&. For Cartesian margins the axis probe uses a synthetic motion with temporary
 bindtags so the application's motion handlers do not process it\&. Restore the tags even if the probe fails\&.
+.SH "STYLING CONTEXT MENUS"
+.PP
+Use MenuName and StyledEntry in the GUI namespace to build a named object entry from the actual name, ID and
+optional action prefix\&. Keep the callback bound to the object ID\&. Compose fragments before joining text so that
+parentheses, spaces, dollar signs and other literal characters in user names never need parsing\&. Use MenuText for
+the same caption in a plain property choice\&. Use the ordinary Tk entry builder for static actions\&.
+.PP
+PresentMenu passes MenuLabelStyle to ttkmenu through -labelcommand\&. The callback and menu entries look up
+the same fragments by model path and numeric index and check the current label\&. Use ClearMenu when rebuilding a
+persistent styled menu\&. Destroying a temporary menu releases its entries\&. For a bound action, set the Tk
+-accelerator option at construction time\&. Advertise a gesture only on the action it would perform at the current
+pointer position\&. Keep shortcuts out of command selectors, recording and replay\&.
 .SH "OBSERVING NATIVE GESTURES"
 .PP
 A tree disclosure click, a splitlayout gesture or a built-in graphtoolbar action can finish inside the widget\&. For

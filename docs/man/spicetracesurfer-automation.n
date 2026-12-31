@@ -31,10 +31,19 @@ use ::menu to create a native Tk menu\&.
 .RE
 .PP
 \fBMenus\&.\fP Post a visible target, then pass a Tcl list of exact labels to inspect a submenu or invoke an action\&. A row
-dictionary contains index, type, label, state and selected\&. Use a zero-based selector such as #3 for
+dictionary contains index, type, label, state, selected, accelerator and fragments\&. Use a zero-based selector such as #3 for
 duplicate labels\&. Read indices afresh after a change\&. Lazy submenus rebuild on access\&. Disabled actions and cascades
 cannot be invoked\&. Posting returns immediately on Windows too\&. Invoking a command can still open a blocking native file
 chooser or export form\&.
+.PP
+Object names appear in bold\&. The identifier in parentheses uses a secondary color\&. Highlighted and disabled rows use
+the theme's state colors\&. A shortcut appears alongside its action when a matching binding exists\&. For example,
+\fBCtrl+Shift+click\fP appears beside \fBAdd on\fP over a waveform and \fBAdd free cursor\fP over empty Cartesian space\&.
+\fBCtrl+Shift+Alt+click\fP does the same for horizontal cursors\&. Middle-click returns to the previous view\&.
+.PP
+Use label alone in menu paths\&. The separate accelerator field contains the shortcut hint or an empty string\&.
+Each item in fragments contains literal text followed by ttkmenu style options, such as -weight bold or
+-foreground secondary\&. An empty list uses the ordinary label\&. Both fields are for display and inspection\&.
 .PP
 .RS 4n
 .nf
