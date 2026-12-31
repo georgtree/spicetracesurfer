@@ -270,6 +270,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#togglewaveformselection"><code class="docutils literal notranslate"><span class="pre">ToggleWaveformSelection</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trackappearance"><code class="docutils literal notranslate"><span class="pre">TrackAppearance</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trackat"><code class="docutils literal notranslate"><span class="pre">TrackAt</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#tracklabels"><code class="docutils literal notranslate"><span class="pre">trackLabels</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#tracksizes"><code class="docutils literal notranslate"><span class="pre">trackSizes</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#trackview"><code class="docutils literal notranslate"><span class="pre">TrackView</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#updatetracelabels"><code class="docutils literal notranslate"><span class="pre">UpdateTraceLabels</span></code></a></li>
@@ -1372,6 +1373,8 @@ the graphtoolbar are observed via <code class="docutils literal notranslate"><sp
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3atrackat"><span class="std std-ref">TrackAt</span></a></dt><dd><p>Identify the track under a screen position, accounting for inverted axes.</p>
 </dd>
+<dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3atracklabels"><span class="std std-ref">trackLabels</span></a></dt><dd><p>Map stable IDs to positions in the current display order.</p>
+</dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3atracksizes"><span class="std std-ref">trackSizes</span></a></dt><dd><p>Read the sizes used for native separator recording from the owning graph.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3atrackview"><span class="std std-ref">TrackView</span></a></dt><dd><p>Move the entire track viewport independently of axis navigation.</p>
@@ -2244,12 +2247,14 @@ empty placement fields. Shared X axes have an empty track.</p>
 <section id="cursortracksmenu">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3acursortracksmenu"></span><span id="index-187"></span><span id="index-186"></span><h3><code class="docutils literal notranslate"><span class="pre">cursorTracksMenu</span></code><a class="headerlink" href="#cursortracksmenu" title="Link to this heading"></a></h3>
 <p>Share track choices between the plot and measurement table context menus.</p>
-<pre class="literal-block"><strong>PLOTWINDOWOBJ cursorTracksMenu</strong> <em>parent item</em></pre>
+<pre class="literal-block"><strong>PLOTWINDOWOBJ cursorTracksMenu</strong> <em>parent item ?current?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">parent</span></code></dt><dd><p>Menu for this cursor.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">item</span></code></dt><dd><p>Current cursor definition.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">current</span></code></dt><dd><p>Clicked track or empty for the measurement table. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -2699,12 +2704,14 @@ have usable track rectangles on first layout. Preserve explicit edits made befor
 <section id="populatecursors">
 <span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3apopulatecursors"></span><span id="index-277"></span><span id="index-276"></span><h3><code class="docutils literal notranslate"><span class="pre">PopulateCursors</span></code><a class="headerlink" href="#populatecursors" title="Link to this heading"></a></h3>
 <p>Include hidden and off-screen cursors so every guide remains reachable.</p>
-<pre class="literal-block"><strong>PLOTWINDOWOBJ PopulateCursors</strong> <em>x y</em></pre>
+<pre class="literal-block"><strong>PLOTWINDOWOBJ PopulateCursors</strong> <em>x y ?current?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">x</span></code></dt><dd><p>Horizontal graph pixel.</p>
 </dd>
 <dt><code class="docutils literal notranslate"><span class="pre">y</span></code></dt><dd><p>Vertical graph pixel.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">current</span></code></dt><dd><p>Optional track under the pointer. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
 </dd>
 </dl>
 </section>
@@ -3230,15 +3237,25 @@ outside the trough when the pointer moves past either end during a drag.</p>
 <p class="rubric">Return value</p>
 <p>The sole track anywhere on the widget, or the track under the pointer.</p>
 </section>
+<section id="tracklabels">
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3atracklabels"></span><span id="index-373"></span><span id="index-372"></span><h3><code class="docutils literal notranslate"><span class="pre">trackLabels</span></code><a class="headerlink" href="#tracklabels" title="Link to this heading"></a></h3>
+<p>Map stable IDs to positions in the current display order.</p>
+<pre class="literal-block"><strong>PLOTWINDOWOBJ trackLabels</strong> <em>?current?</em></pre>
+<p class="rubric">Parameters</p>
+<dl class="simple">
+<dt><code class="docutils literal notranslate"><span class="pre">current</span></code></dt><dd><p>Optional track under the pointer for relative menu captions. Optional, default <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code>.</p>
+</dd>
+</dl>
+</section>
 <section id="tracksizes">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3atracksizes"></span><span id="index-373"></span><span id="index-372"></span><h3><code class="docutils literal notranslate"><span class="pre">trackSizes</span></code><a class="headerlink" href="#tracksizes" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3atracksizes"></span><span id="index-375"></span><span id="index-374"></span><h3><code class="docutils literal notranslate"><span class="pre">trackSizes</span></code><a class="headerlink" href="#tracksizes" title="Link to this heading"></a></h3>
 <p>Read the sizes used for native separator recording from the owning graph.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ trackSizes</strong></pre>
 <p class="rubric">Return value</p>
 <p>Track names mapped to their fit weights and scroll heights.</p>
 </section>
 <section id="trackview">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3atrackview"></span><span id="index-375"></span><span id="index-374"></span><h3><code class="docutils literal notranslate"><span class="pre">TrackView</span></code><a class="headerlink" href="#trackview" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3atrackview"></span><span id="index-377"></span><span id="index-376"></span><h3><code class="docutils literal notranslate"><span class="pre">TrackView</span></code><a class="headerlink" href="#trackview" title="Link to this heading"></a></h3>
 <p>Move the entire track viewport independently of axis navigation.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ TrackView</strong> <em>?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3248,7 +3265,7 @@ outside the trough when the pointer moves past either end during a drag.</p>
 </dl>
 </section>
 <section id="updatetracelabels">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aupdatetracelabels"></span><span id="index-377"></span><span id="index-376"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdateTraceLabels</span></code><a class="headerlink" href="#updatetracelabels" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3aupdatetracelabels"></span><span id="index-379"></span><span id="index-378"></span><h3><code class="docutils literal notranslate"><span class="pre">UpdateTraceLabels</span></code><a class="headerlink" href="#updatetracelabels" title="Link to this heading"></a></h3>
 <p>Relabel recognised waveforms that still follow their Y trace.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ UpdateTraceLabels</strong> <em>format ?args?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3262,7 +3279,7 @@ outside the trough when the pointer moves past either end during a drag.</p>
 <p>Number of changed labels.</p>
 </section>
 <section id="validatepenfield">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3avalidatepenfield"></span><span id="index-379"></span><span id="index-378"></span><h3><code class="docutils literal notranslate"><span class="pre">ValidatePenField</span></code><a class="headerlink" href="#validatepenfield" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3avalidatepenfield"></span><span id="index-381"></span><span id="index-380"></span><h3><code class="docutils literal notranslate"><span class="pre">ValidatePenField</span></code><a class="headerlink" href="#validatepenfield" title="Link to this heading"></a></h3>
 <p>Validate a manual pen field before changing any RBC settings.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ ValidatePenField</strong> <em>key value</em></pre>
 <p class="rubric">Parameters</p>
@@ -3274,7 +3291,7 @@ outside the trough when the pointer moves past either end during a drag.</p>
 </dl>
 </section>
 <section id="vectorwaveforms">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3avectorwaveforms"></span><span id="index-381"></span><span id="index-380"></span><h3><code class="docutils literal notranslate"><span class="pre">vectorWaveforms</span></code><a class="headerlink" href="#vectorwaveforms" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3avectorwaveforms"></span><span id="index-383"></span><span id="index-382"></span><h3><code class="docutils literal notranslate"><span class="pre">vectorWaveforms</span></code><a class="headerlink" href="#vectorwaveforms" title="Link to this heading"></a></h3>
 <p>Capture dependencies before RBC loses any vector commands.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ vectorWaveforms</strong> <em>owners ?source?</em></pre>
 <p class="rubric">Parameters</p>
@@ -3288,7 +3305,7 @@ outside the trough when the pointer moves past either end during a drag.</p>
 <p>Both known traces and whether X follows Y’s associated axis.</p>
 </section>
 <section id="waveformaxes">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3awaveformaxes"></span><span id="index-383"></span><span id="index-382"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformAxes</span></code><a class="headerlink" href="#waveformaxes" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3awaveformaxes"></span><span id="index-385"></span><span id="index-384"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformAxes</span></code><a class="headerlink" href="#waveformaxes" title="Link to this heading"></a></h3>
 <p>Find the margins common to all requested waveforms.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ WaveformAxes</strong> <em>waveforms dimension</em></pre>
 <p class="rubric">Parameters</p>
@@ -3302,7 +3319,7 @@ outside the trough when the pointer moves past either end during a drag.</p>
 <p>Axis IDs mapped to sides, empty for unsupported plots or mixed-track Y selections.</p>
 </section>
 <section id="waveformmenulabel">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3awaveformmenulabel"></span><span id="index-385"></span><span id="index-384"></span><h3><code class="docutils literal notranslate"><span class="pre">waveformMenuLabel</span></code><a class="headerlink" href="#waveformmenulabel" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3awaveformmenulabel"></span><span id="index-387"></span><span id="index-386"></span><h3><code class="docutils literal notranslate"><span class="pre">waveformMenuLabel</span></code><a class="headerlink" href="#waveformmenulabel" title="Link to this heading"></a></h3>
 <p>Read the live legend label for a menu or property choice.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ waveformMenuLabel</strong> <em>waveform</em></pre>
 <p class="rubric">Parameters</p>
@@ -3314,7 +3331,7 @@ outside the trough when the pointer moves past either end during a drag.</p>
 <p>The label followed by the element name in parentheses.</p>
 </section>
 <section id="waveformproperties">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3awaveformproperties"></span><span id="index-387"></span><span id="index-386"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformProperties</span></code><a class="headerlink" href="#waveformproperties" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3awaveformproperties"></span><span id="index-389"></span><span id="index-388"></span><h3><code class="docutils literal notranslate"><span class="pre">WaveformProperties</span></code><a class="headerlink" href="#waveformproperties" title="Link to this heading"></a></h3>
 <p>Read current rendering values from RBC and combine them with local editing policies.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ WaveformProperties</strong> <em>waveform</em></pre>
 <p class="rubric">Parameters</p>
@@ -3326,7 +3343,7 @@ outside the trough when the pointer moves past either end during a drag.</p>
 <p>Inspector fields for this waveform and its normal automatic pen.</p>
 </section>
 <section id="waveformvectors">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3awaveformvectors"></span><span id="index-389"></span><span id="index-388"></span><h3><code class="docutils literal notranslate"><span class="pre">waveformVectors</span></code><a class="headerlink" href="#waveformvectors" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow3a3awaveformvectors"></span><span id="index-391"></span><span id="index-390"></span><h3><code class="docutils literal notranslate"><span class="pre">waveformVectors</span></code><a class="headerlink" href="#waveformvectors" title="Link to this heading"></a></h3>
 <p>Return the logical coordinate and waveform vector names for either RBC binding.</p>
 <pre class="literal-block"><strong>PLOTWINDOWOBJ waveformVectors</strong> <em>waveform</em></pre>
 <p class="rubric">Parameters</p>
@@ -3337,7 +3354,7 @@ outside the trough when the pointer moves past either end during a drag.</p>
 </section>
 </section>
 <section id="plotpreferences">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"></span><span id="index-391"></span><span id="index-390"></span><h2><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span></code><a class="headerlink" href="#plotpreferences" title="Link to this heading"></a></h2>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences"></span><span id="index-393"></span><span id="index-392"></span><h2><code class="docutils literal notranslate"><span class="pre">PlotPreferences</span></code><a class="headerlink" href="#plotpreferences" title="Link to this heading"></a></h2>
 <p>TclOO mixin for the shared plot properties, their defaults and validation.  Each host calls <code class="docutils literal notranslate"><span class="pre">my</span>
 <span class="pre">InitializeGraphPreferences</span></code> in its constructor and implements <code class="docutils literal notranslate"><span class="pre">SetGraphPreference</span></code> to handle
 writes. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a> propagates changed defaults to following windows. <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a> applies local
@@ -3389,12 +3406,12 @@ changes to a single graph and stops following the panel. Each object has its own
 <p class="rubric">Subclasses</p>
 <p><a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotspanel"><span class="std std-ref">PlotsPanel</span></a>, <a class="reference internal" href="#r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotwindow"><span class="std std-ref">PlotWindow</span></a></p>
 <section id="initializegraphpreferences">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences3a3ainitializegraphpreferences"></span><span id="index-393"></span><span id="index-392"></span><h3><code class="docutils literal notranslate"><span class="pre">InitializeGraphPreferences</span></code><a class="headerlink" href="#initializegraphpreferences" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences3a3ainitializegraphpreferences"></span><span id="index-395"></span><span id="index-394"></span><h3><code class="docutils literal notranslate"><span class="pre">InitializeGraphPreferences</span></code><a class="headerlink" href="#initializegraphpreferences" title="Link to this heading"></a></h3>
 <p>Initialise the shared preferences before a panel or window applies its options.</p>
 <pre class="literal-block"><strong>PLOTPREFERENCESOBJ InitializeGraphPreferences</strong></pre>
 </section>
 <section id="validatepreference">
-<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences3a3avalidatepreference"></span><span id="index-395"></span><span id="index-394"></span><h3><code class="docutils literal notranslate"><span class="pre">ValidatePreference</span></code><a class="headerlink" href="#validatepreference" title="Link to this heading"></a></h3>
+<span id="r-symbolqz3a3aspicetracesurfer3a3agui3a3aplotpreferences3a3avalidatepreference"></span><span id="index-397"></span><span id="index-396"></span><h3><code class="docutils literal notranslate"><span class="pre">ValidatePreference</span></code><a class="headerlink" href="#validatepreference" title="Link to this heading"></a></h3>
 <p>Check a graph option before changing any widget state.</p>
 <pre class="literal-block"><strong>PLOTPREFERENCESOBJ ValidatePreference</strong> <em>key value</em></pre>
 <p class="rubric">Parameters</p>

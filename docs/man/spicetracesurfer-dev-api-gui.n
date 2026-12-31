@@ -421,6 +421,10 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBFILTERCOMBOBOXOBJ cget\fP \fIoption\fP
 .br
+\fBFILTERCOMBOBOXOBJ checked\fP \fIindices caption\fP
+.br
+\fBFILTERCOMBOBOXOBJ checklist\fP \fItoggle apply cancel\fP
+.br
 \fBFILTERCOMBOBOXOBJ Choices\fP \fIvalues\fP
 .br
 \fBFILTERCOMBOBOXOBJ configure\fP \fI?args?\fP
@@ -785,7 +789,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ CursorTagOptions\fP \fIstyle options\fP
 .br
-\fBPLOTWINDOWOBJ cursorTracksMenu\fP \fIparent item\fP
+\fBPLOTWINDOWOBJ cursorTracksMenu\fP \fIparent item ?current?\fP
 .br
 \fBPLOTWINDOWOBJ CursorWave\fP \fIx y\fP
 .br
@@ -877,7 +881,7 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ PopulateAxisMenu\fP \fImenu waveforms dimension\fP
 .br
-\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y\fP
+\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y ?current?\fP
 .br
 \fBPLOTWINDOWOBJ PopulateHiddenMenu\fP \fImenu hidden\fP
 .br
@@ -976,6 +980,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ TrackAppearance\fP \fItrack\fP
 .br
 \fBPLOTWINDOWOBJ TrackAt\fP \fIX Y\fP
+.br
+\fBPLOTWINDOWOBJ trackLabels\fP \fI?current?\fP
 .br
 \fBPLOTWINDOWOBJ trackSizes\fP
 .br
@@ -1095,6 +1101,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPROPERTYEDITOROBJ ResizeColumn\fP \fIrootX\fP
 .br
+\fBPROPERTYEDITOROBJ SetChecks\fP \fIeditor value\fP
+.br
 \fBPROPERTYEDITOROBJ SheetColumn\fP \fIopts\fP
 .br
 \fBPROPERTYEDITOROBJ SheetView\fP \fIaxis request\fP
@@ -1106,6 +1114,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPROPERTYEDITOROBJ SubmitDraft\fP \fIopts callback\fP
 .br
 \fBPROPERTYEDITOROBJ Swatch\fP \fIkey\fP
+.br
+\fBPROPERTYEDITOROBJ ToggleCheck\fP \fIindex\fP
 .br
 \fBPROPERTYEDITOROBJ value\fP \fIkey\fP
 .br
@@ -5767,6 +5777,12 @@ Return the highlighted original index and label without committing a choice\&.
 cget
 Return the public variable name or the native ttk option\&.
 .TP
+checked
+Refresh checkmarks without moving the highlight or discarding the active search\&.
+.TP
+checklist
+Keep the popup open for multiple choices and let the host submit one edit\&.
+.TP
 Choices
 Index the original list so duplicate labels remain distinct\&.
 .TP
@@ -5906,6 +5922,49 @@ Return the public variable name or the native ttk option\&.
 .TP
 option
 Widget switch\&.
+.RE
+.PP
+.RS -4n
+\fBchecked\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Refresh checkmarks without moving the highlight or discarding the active search\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ checked\fP \fIindices caption\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+indices
+Checked indices in the unfiltered list\&.
+.TP
+caption
+Combined display label for the inline field\&.
+.RE
+.PP
+.RS -4n
+\fBchecklist\fR (::spicetracesurfer::gui::FilterCombobox)
+.RE
+.PP
+Keep the popup open for multiple choices and let the host submit one edit\&.
+.RS 4n
+\fBFILTERCOMBOBOXOBJ checklist\fP \fItoggle apply cancel\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+toggle
+Callback accepting an original zero-based index\&.
+.TP
+apply
+Commit the draft\&.
+.TP
+cancel
+Discard the entire edit\&.
 .RE
 .PP
 .RS -4n
@@ -9088,6 +9147,9 @@ Read effective settings from RBC and distinguish explicit choices from inheritan
 TrackAt
 Identify the track under a screen position, accounting for inverted axes\&.
 .TP
+trackLabels
+Map stable IDs to positions in the current display order\&.
+.TP
 trackSizes
 Read the sizes used for native separator recording from the owning graph\&.
 .TP
@@ -10544,7 +10606,7 @@ Crosshair marker settings\&.
 .PP
 Share track choices between the plot and measurement table context menus\&.
 .RS 4n
-\fBPLOTWINDOWOBJ cursorTracksMenu\fP \fIparent item\fP
+\fBPLOTWINDOWOBJ cursorTracksMenu\fP \fIparent item ?current?\fP
 .br
 .RE
 .PP
@@ -10556,6 +10618,9 @@ Menu for this cursor\&.
 .TP
 item
 Current cursor definition\&.
+.TP
+current
+Clicked track or empty for the measurement table\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -11333,7 +11398,7 @@ X or y\&.
 .PP
 Include hidden and off-screen cursors so every guide remains reachable\&.
 .RS 4n
-\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y\fP
+\fBPLOTWINDOWOBJ PopulateCursors\fP \fIx y ?current?\fP
 .br
 .RE
 .PP
@@ -11345,6 +11410,9 @@ Horizontal graph pixel\&.
 .TP
 y
 Vertical graph pixel\&.
+.TP
+current
+Optional track under the pointer\&. Optional, default ""\&.
 .RE
 .PP
 .RS -4n
@@ -12247,6 +12315,23 @@ Vertical screen coordinate\&.
 The sole track anywhere on the widget, or the track under the pointer\&.
 .PP
 .RS -4n
+\fBtrackLabels\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Map stable IDs to positions in the current display order\&.
+.RS 4n
+\fBPLOTWINDOWOBJ trackLabels\fP \fI?current?\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+current
+Optional track under the pointer for relative menu captions\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
 \fBtrackSizes\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -12960,6 +13045,9 @@ Discard any draft before restoring the inspected object\&.
 ResizeColumn
 Use screen coordinates so scrolling the canvas cannot change the drag distance\&.
 .TP
+SetChecks
+Stage a list of stable keys, retaining the filter and the order supplied by a script\&.
+.TP
 SheetColumn
 Read or set a TkTable pixel width and keep the canvas scroll region in sync\&.
 .TP
@@ -12977,6 +13065,9 @@ Apply optional console input through the same path as a deferred commit\&.
 .TP
 Swatch
 Let TkTable scroll the clickable sample and its text as one value cell\&.
+.TP
+ToggleCheck
+Toggle a filtered row using its index in the unfiltered choices\&.
 .TP
 value
 Read a committed value\&.
@@ -13152,7 +13243,7 @@ title
 Description of the current target\&.
 .TP
 rows
-Ordered dictionary of keys to lists containing caption, value and optional editor\&. A fourth item on a text row supplies a colour policy dictionary and enables the swatch\&. Omit the editor for read-only rows\&. Use text or a list starting with choice followed by values\&. For dynamic choices supply dynamic, a command prefix returning a list and optionally the stored setting when it differs from the displayed value\&. For mapped choices supply mapped, a prefix returning a value-to-label dictionary, the effective value and the stored value\&. The callback receives the underlying value even for duplicate labels\&.
+Ordered dictionary of keys to lists containing caption, value and optional editor\&. A fourth item on a text row supplies a colour policy dictionary and enables the swatch\&. Omit the editor for read-only rows\&. Use text or a list starting with choice followed by values\&. For dynamic choices supply dynamic, a command prefix returning a list and optionally the stored setting when it differs from the displayed value\&. For mapped choices supply mapped, a prefix returning a value-to-label dictionary, the effective value and the stored value\&. The callback receives the underlying value even for duplicate labels\&. For checks supply a key-to-label dictionary and a toggle prefix taking the draft and clicked key\&. A fifth row item supplies display text independently of the value\&. Leave the fourth empty then\&.
 .TP
 command
 Command prefix receiving the key and proposed value\&. Return false to reject\&.
@@ -13426,6 +13517,26 @@ Current pointer position on screen\&.
 .RE
 .PP
 .RS -4n
+\fBSetChecks\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Stage a list of stable keys, retaining the filter and the order supplied by a script\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ SetChecks\fP \fIeditor value\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+editor
+Checklist specification\&.
+.TP
+value
+List of checked keys\&.
+.RE
+.PP
+.RS -4n
 \fBSheetColumn\fR (::spicetracesurfer::gui::PropertyEditor)
 .RE
 .PP
@@ -13534,6 +13645,23 @@ Let TkTable scroll the clickable sample and its text as one value cell\&.
 .TP
 key
 Property identifier\&.
+.RE
+.PP
+.RS -4n
+\fBToggleCheck\fR (::spicetracesurfer::gui::PropertyEditor)
+.RE
+.PP
+Toggle a filtered row using its index in the unfiltered choices\&.
+.RS 4n
+\fBPROPERTYEDITOROBJ ToggleCheck\fP \fIindex\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+index
+Original zero-based choice index\&.
 .RE
 .PP
 .RS -4n

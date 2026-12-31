@@ -312,6 +312,9 @@ of paths. A failed lookup leaves the document unchanged. While dragging over wri
 the original zero-based index and display label. Stepping changes only the highlight. Acceptance uses the same
 selection binding as a click. A property can commit immediately, while preferences and dialogs still require their own
 Apply or OK action.</p>
+<p>For a cursor’s <strong>Tracks</strong> checklist, <code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">info</span></code> includes <code class="docutils literal notranslate"><span class="pre">checked</span></code> in the candidate dictionary.
+<code class="docutils literal notranslate"><span class="pre">dropdown</span> <span class="pre">accept</span></code> toggles that row and keeps the list open. Read the pending IDs with <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertydraft</span></code>.
+Use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitproperty</span></code> to apply them together or <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">cancelproperty</span></code> to discard them.</p>
 <div class="highlight-tcl notranslate"><div class="highlight"><pre><span></span><span class="nv">prefs</span><span class="w"> </span>show
 <span class="nv">prefs</span><span class="w"> </span>page<span class="w"> </span>appearance
 <span class="nv">prefs</span><span class="w"> </span>filter<span class="w"> </span><span class="o">-</span>theme<span class="w"> </span>dark

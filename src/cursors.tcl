@@ -522,6 +522,29 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         }
         return false
     }
+    self method toggleTrack {required tracks track} {
+        # Resolve a checkbox click for both the plot menu and the Inspector draft.
+        #  required - Attached waveform's track, or empty.
+        #  tracks - Current selection or all.
+        #  track - Clicked ID or all.
+        if {$track eq {all}} {
+            return all
+        }
+        if {$tracks eq {all}} {
+            set next [list $track]
+            if {($required ne {}) && ($required ne $track)} {
+                lappend next $required
+            }
+            return $next
+        }
+        if {$track ni $tracks} {
+            return [linsert $tracks end $track]
+        }
+        if {($track eq $required) || ([llength $tracks] == 1)} {
+            return $tracks
+        }
+        return [lsearch -all -inline -not -exact $tracks $track]
+    }
     method covers {item track} {
         # Test track membership without expanding the dynamic all-tracks selection.
         #  item - Cursor definition or reading. A horizontal guide is constrained by its Y axis.

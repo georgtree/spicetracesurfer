@@ -326,7 +326,7 @@ namespace eval ::tracktest {
     }
     proc add {g tracks track side} {
         post $g $track
-        $tracks.add invoke "$side $track"
+        $tracks.add invoke "$side Current ($track)"
         update
     }
 }

@@ -755,7 +755,7 @@ Read or replace the active property draft without applying it\&.
 .RS 4n
 .TP
 value
-Optional literal text or a key from session propertyinfo choices\&.
+Optional literal text or a key from session propertyinfo choices\&. For a track checklist supply all or a Tcl list of track IDs\&.
 .RE
 .PP
 \fBDescription\fR
@@ -818,6 +818,7 @@ Command kind: query\&.
 .PP
 A dictionary with label, value, editable, choices and editing\&. An active
 editor also supplies draft\&. Choices are accepted command values in dropdown order\&.
+For labelled references, display is the visible caption and value retains the key or key list\&.
 For a colour field, colors maps supported special values to picker captions\&.
 .PP
 .RS -4n

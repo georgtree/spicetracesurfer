@@ -1795,6 +1795,32 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         my PopulateCursors [expr {$X - [winfo rootx $Graph]}] [expr {$Y - [winfo rooty $Graph]}]
         ::spicetracesurfer::gui::PresentMenu $menu $X $Y {*}$args
     }
+    method trackLabels {{current {}}} {
+        # Map stable IDs to positions in the current display order.
+        #  current - Optional track under the pointer for relative menu captions.
+        set order [$Graph track order]
+        set origin [lsearch -exact $order $current]
+        set labels {}
+        set index 0
+        foreach track $order {
+            if {$origin >= 0} {
+                set label Current
+                if {$index != $origin} {
+                    append label [format { %+d} [expr {$index - $origin}]]
+                }
+            } else {
+                set n [expr {$index + 1}]
+                set suffix th
+                if {(($n % 100) < 11) || (($n % 100) > 13)} {
+                    set suffix [dict getdef {1 st 2 nd 3 rd} [expr {$n % 10}] th]
+                }
+                set label "$n$suffix from the top"
+            }
+            dict set labels $track "$label ($track)"
+            incr index
+        }
+        return $labels
+    }
     method waveformMenuLabel {waveform} {
         # Read the live legend label for a menu or property choice.
         #  waveform - Exact plot-local element name used by the action.
@@ -1806,10 +1832,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         return "$label ($waveform)"
     }
-    method PopulateCursors {x y} {
+    method PopulateCursors {x y {current {}}} {
         # Include hidden and off-screen cursors so every guide remains reachable.
         #  x - Horizontal graph pixel.
         #  y - Vertical graph pixel.
+        #  current - Optional track under the pointer.
         set menu $CursorMenu
         array unset TrackChecks
         $menu delete 0 end
@@ -1881,7 +1908,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $child add command -label Properties... -command [namespace code [list my Notify\
                     <<PlotWindowProperties>> [dict create cursor $id]]]
             $child add separator
-            my cursorTracksMenu $child $item
+            my cursorTracksMenu $child $item $current
             set action [list my Action CursorAction]
             set visible [dict get $item visible]
             set locked [dict get $item locked]
@@ -1940,10 +1967,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             $child add command -label Remove -command [namespace code [list {*}$action remove $id]]
         }
     }
-    method cursorTracksMenu {parent item} {
+    method cursorTracksMenu {parent item {current {}}} {
         # Share track choices between the plot and measurement table context menus.
         #  parent - Menu for this cursor.
         #  item - Current cursor definition.
+        #  current - Clicked track or empty for the measurement table.
         if {![dict exists $item tracks]} {
             return
         }
@@ -1961,21 +1989,12 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         $menu add checkbutton -label {All tracks} -variable [my varname TrackChecks]($id,all) \
                 -command [namespace code [list {*}$command all]]
         $menu add separator
-        foreach track [$Graph track order] {
+        dict for {track label} [my trackLabels $current] {
             set selected [expr {$track in $tracks}]
             set TrackChecks($id,$track) $selected
-            if {$tracks eq {all}} {
-                set next [list $track]
-                if {($required ne {}) && ($required ne $track)} {
-                    lappend next $required
-                }
-            } elseif {$selected} {
-                set next [lsearch -all -inline -not -exact $tracks $track]
-            } else {
-                set next [linsert $tracks end $track]
-            }
-            set disabled [expr {(![llength $next]) || (($selected) && ($track eq $required))}]
-            $menu add checkbutton -label $track -variable [my varname TrackChecks]($id,$track) \
+            set next [::spicetracesurfer::gui::CursorManager toggleTrack $required $tracks $track]
+            set disabled [expr {$next eq $tracks}]
+            $menu add checkbutton -label $label -variable [my varname TrackChecks]($id,$track) \
                     -state [expr {$disabled ? {disabled} : {normal}}] -command [namespace code [list {*}$command $next]]
         }
     }
@@ -2819,7 +2838,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             event generate $Graph <Motion> -x $x -y $y
             set axis [$Graph axis get current]
         }
-        my PopulateCursors $x $y
+        set GraphMenu(currentTrack) $track
+        my PopulateCursors $x $y $track
         my PopulateAxesMenu $axes $track $axis
         $tracks delete 0 end
         $tracks.add delete 0 end
@@ -2827,9 +2847,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {$track eq {}} {
             $tracks add command -label {No track at pointer} -state disabled
         } else {
-            if {[llength [$Graph track order]] > 1} {
-                $tracks add command -label $track -state disabled
-            }
+            set current [dict get [my trackLabels $track] $track]
+            $tracks add command -label $current -state disabled
             set GraphMenu(localposition) [dict get [my TrackAppearance $track] legendpositionpolicy]
             dict for {anchor label} [dict merge {auto {Follow graph}} [PlotPreferences legendAnchors]] {
                 $tracks.position add radiobutton -label $label -value $anchor\
@@ -2837,7 +2856,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                         -command [namespace code [list my Action ConfigureTrack $track [list -legendposition $anchor]]]
             }
             foreach side {before after} {
-                $tracks.add add command -label "[string totitle $side] $track"\
+                $tracks.add add command -label "[string totitle $side] $current"\
                         -command [namespace code [list my Action addTrack $track $side]]
             }
         }
@@ -3193,7 +3212,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 return
             }
             if {[llength [$Graph track order]] > 1} {
-                $menu add command -label $track -state disabled
+                $menu add command -label [dict get [my trackLabels $track] $track] -state disabled
                 $menu add separator
             }
         }
@@ -4047,13 +4066,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         #  menu - Track submenu.
         #  waveforms - Current selection, possibly spanning multiple tracks.
         $menu delete 0 end
-        set tracks [$Graph track order]
-        foreach track $tracks {
+        set current {}
+        if {[info exists GraphMenu(currentTrack)]} {
+            set current $GraphMenu(currentTrack)
+        }
+        set tracks [my trackLabels $current]
+        dict for {track label} $tracks {
             set moving [my MovingWaveforms $waveforms $track]
-            $menu add command -label $track -state [expr {[llength $moving] ? {normal} : {disabled}}]\
+            $menu add command -label $label -state [expr {[llength $moving] ? {normal} : {disabled}}]\
                     -command [namespace code [list my Action MoveWaveformsToTrack $waveforms $track]]
         }
-        return [expr {[llength $tracks] > 1}]
+        return [expr {[dict size $tracks] > 1}]
     }
     method MovingWaveforms {waveforms track} {
         # Return only the waveforms that need a new local Y mapping.
@@ -4833,7 +4856,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             ttk::label $label -padding 4 -relief solid
         }
         set noun [expr {$count == 1 ? {waveform} : {waveforms}}]
-        $label configure -text "Move $count $noun to $track"
+        $label configure -text "Move $count $noun to [dict get [my trackLabels] $track]"
         place $label -x [expr {max(0,min($x+14,[winfo width $Graph]-[winfo reqwidth $label]))}]\
                 -y [expr {max(0,min($y+14,[winfo height $Graph]-[winfo reqheight $label]))}]
         return [my MoveInfo]

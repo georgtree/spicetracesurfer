@@ -2228,7 +2228,7 @@ test trackGraph-1.2 {tree menu follows track order and chooses the first local a
     lassign [::app::center $g track1] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     set tracks [[$plot subwidget contextMenu] entrycget Tracks -menu]
-    [$tracks entrycget {Add track} -menu] invoke {Before track1}
+    [$tracks entrycget {Add track} -menu] invoke {Before Current (track1)}
     update
 } -body {
     $g axis create extra
@@ -2244,7 +2244,7 @@ test trackGraph-1.2 {tree menu follows track order and chooses the first local a
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     $tracks invoke {Remove track}
     lappend result [::app::track list $p] [::app::waveform list $p] [[$trace getVector] length]
-} -cleanup ::app::cleanup -result {track2 track1 track2 yAuto2 track1 {} 3}
+} -cleanup ::app::cleanup -result {{1st from the top (track2)} {2nd from the top (track1)} track2 yAuto2 track1 {} 3}
 
 test trackGraph-1.3 {drop by release coordinates, reject track gaps and handle inverted columns} \
         -constraints displayAvailable -setup {
@@ -4832,10 +4832,10 @@ test recording-1.2 {replay real file, rename, Add pane, track menu, selection an
     lassign [::app::center $g track1] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     set tracks [[$w subwidget contextMenu] entrycget Tracks -menu]
-    [$tracks entrycget {Add track} -menu] invoke {Before track1}
+    [$tracks entrycget {Add track} -menu] invoke {Before Current (track1)}
     set menu [::app::context $trace trace]
     set tab [$menu.addTo entrycget {Tab 1} -menu]
-    [$tab entrycget {Plot 2} -menu] invoke track2
+    [$tab entrycget {Plot 2} -menu] invoke {1st from the top (track2)}
     update
     set toolbar [$w subwidget graphtoolbar]
     $toolbar legend state line1 active
@@ -4918,7 +4918,7 @@ test recording-1.4 {record folding, preferences, local settings, track removal a
     lassign [::app::center $g track1] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     set tracks [$menu entrycget Tracks -menu]
-    [$tracks entrycget {Add track} -menu] invoke {After track1}
+    [$tracks entrycget {Add track} -menu] invoke {After Current (track1)}
     update
     lassign [::app::center $g track2] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
@@ -4997,7 +4997,7 @@ test routing-1.2 {a rejected plot request never reaches the widget or the record
     lassign [::app::center $g track1] x y
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     set tracks [[$w subwidget contextMenu] entrycget Tracks -menu]
-    [$tracks entrycget {Add track} -menu] invoke {Before track1}
+    [$tracks entrycget {Add track} -menu] invoke {Before Current (track1)}
     update
     list [$g track order] [::app::record stop] \
             [expr {[::app::consoleCount {rejected before track creation}] == 1}]
@@ -7992,7 +7992,8 @@ test axisProperties-1.2 {track menus pin the correct local name and follow exter
     ::testPopup $g <ButtonPress-3> -x $x -y $y
     [$menu entrycget {Axis properties} -menu] invoke {Right · Voltage}
     update
-    set result [list [::app::propertyValue track] [::app::propertyValue id] [catch {::app::session properties axis $p Voltage}]]
+    set result [list [::app::propertyValue track] [dict get [::app::session propertyinfo track] display] \
+            [::app::propertyValue id] [catch {::app::session properties axis $p Voltage}]]
     ::app::record start
     ::app::session editproperty descending
     ::app::session commitproperty true
@@ -8007,7 +8008,7 @@ test axisProperties-1.2 {track menus pin the correct local name and follow exter
     ::app::track remove $p $t
     update
     lappend result [::app::session propertytarget]
-} -cleanup ::app::cleanup -result {track2 yManual2 1 {{axis configure {Plot 2} Voltage -track track2 -descending true}} true 0 Vout true {}}
+} -cleanup ::app::cleanup -result {track2 {2nd from the top (track2)} yManual2 1 {{axis configure {Plot 2} Voltage -track track2 -descending true}} true 0 Vout true {}}
 
 test axisProperties-1.3 {X settings, atomic rollback, history and restoring automatic bounds} \
         -constraints displayAvailable -setup {
@@ -10406,7 +10407,7 @@ test explicitX-1.2 {data menu and dialog acceptance record just the resolved pro
     ::app::waveform adddialog $p $path
     ::app::dialog cancel
     ::app::menu post data -path $path
-    ::app::menu invoke {{Add to graph with X vector...} {Tab 1} {Plot 1} track2}
+    ::app::menu invoke {{Add to graph with X vector...} {Tab 1} {Plot 1} {2nd from the top (track2)}}
     ::app::dialog filter ref*
     ::app::dialog select {ref.csv z}
     ::app::dialog representation imag
@@ -10483,7 +10484,7 @@ test trackMove-1.1 {move a mixed selection in place, retaining pens, explicit X 
     ::app::record start
 } -body {
     ::app::menu post plot -plot $p -x [expr {($l+$r)/2}] -y [expr {($t+$b)/2}]
-    ::app::menu invoke {{Selected waveforms} {Move to track} track2}
+    ::app::menu invoke {{Selected waveforms} {Move to track} {Current +1 (track2)}}
     update
     set a [::app::waveform info $p line1]
     set c [::app::waveform info $p line3]
@@ -11560,7 +11561,9 @@ test cursorProperties-1.5a {attachment picker filters current labels and commits
     ::app::session editproperty waveform
     ::app::session propertyfilter Drain
     lappend result [::app::session propertychoices] [::app::session propertydraft]
-} -cleanup ::app::cleanup -result {line2 {{cursor attach {Plot 1} cursor1 line2}} line2 line2}
+    set info [::app::session propertyinfo waveform]
+    lappend result [dict get $info value] [dict get $info display]
+} -cleanup ::app::cleanup -result {line2 {{cursor attach {Plot 1} cursor1 line2}} line2 line2 line2 {Drain (line2)}}
 
 test cursorProperties-1.6 {recorded overrides and resets replay against the receiving profile} \
         -constraints displayAvailable -setup {
@@ -12546,6 +12549,102 @@ test cursorLabel-1.2 {hidden labels have no hit area and locked labels cannot mo
     lappend result [::app::cursor value $p $a x]
 } -cleanup ::app::cleanup -result {2.0 1 2.0}
 
+test identity-1.1 {check tracks across filters, apply once, cancel without changing scope} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::track add $p
+    ::app::track add $p -relative track1 -side before
+    set id [::app::cursor add $p -x 1]
+    ::app::session properties cursor $p $id
+    update
+} -body {
+    ::app::record start
+    set info [::app::session propertyinfo tracks]
+    set result [list [dict get $info display] [dict get $info choices]]
+    ::app::session editproperty tracks
+    ::app::dropdown post property
+    update
+    set popup [grab current .app]
+    set tree $popup.list.choices
+    set row [lindex [$tree children {}] 1]
+    lassign [$tree bbox $row #0] x y width height
+    set before [$tree item $row -image]
+    event generate $tree <ButtonRelease-1> -x [expr {$x + 20}] -y [expr {$y + 5}]
+    lappend result [expr {$before ne [$tree item $row -image]}] [dict get [::app::dropdown info] candidate checked]
+    ::app::session propertyfilter track2
+    update
+    event generate [winfo parent $popup] <space>
+    lappend result [::app::session propertychoices] [::app::session propertydraft] [::app::cursor value $p $id tracks]
+    $popup.buttons.apply invoke
+    update
+    lappend result [::app::record stop] [dict get [::app::session propertyinfo tracks] display]
+    ::app::session editproperty tracks
+    ::app::dropdown post property
+    update
+    ::app::session propertyfilter All
+    ::app::dropdown accept
+    lappend result [::app::session propertydraft]
+    [grab current .app].buttons.cancel invoke
+    update
+    lappend result [::app::cursor value $p $id tracks] [grab current .app]
+} -cleanup ::app::cleanup -result [list {All tracks} {all track3 track1 track2} 1 1 track2 {track3 track2} all \
+        {{cursor configure {Plot 1} cursor1 -tracks {track3 track2}}} \
+        {1st from the top (track3), 3rd from the top (track2)} all {track3 track2} {}]
+
+test identity-1.2 {track position and waveform caption stay independent of the stored keys} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::openSample
+    set line [::app::waveform add $p {sample.csv signal}]
+    ::app::waveform configure $p $line -label {Gate (V)}
+    ::app::track add $p -relative track1 -side before
+    set id [::app::cursor add $p -x 1 -waveform $line]
+    ::app::session properties waveform $p $line
+    update
+} -body {
+    set result {}
+    foreach field {name track} {
+        set info [::app::session propertyinfo $field]
+        lappend result [dict get $info value] [dict get $info display]
+    }
+    ::app::session properties cursor $p $id
+    ::app::session editproperty tracks
+    ::app::dropdown post property
+    update
+    ::app::session propertyfilter track2
+    ::app::dropdown accept
+    ::app::session propertyfilter track1
+    ::app::dropdown accept
+    lappend result [::app::session propertydraft] [catch {::app::session propertydraft track99}]
+    ::app::session commitproperty
+    lappend result [::app::cursor value $p $id tracks]
+} -cleanup ::app::cleanup -result {line1 {Gate (V) (line1)} track1 {2nd from the top (track1)} {track2 track1} 1 {track2 track1}}
+
+test identity-1.3 {relative track labels follow the clicked row after insertion above it} \
+        -constraints displayAvailable -setup {
+    ::app::setup
+    set p {Plot 1}
+    ::app::track add $p
+    ::app::track add $p -relative track1 -side before
+    ::app::cursor add $p -x 1
+    set w [::app::plotWindow]
+    set g [$w subwidget graph]
+    update
+} -body {
+    lassign [::app::center $g track1] x y
+    ::testPopup $g <ButtonPress-3> -x $x -y $y
+    set root [$w subwidget contextMenu]
+    set cursors [$root entrycget Cursors -menu]
+    set choices [[$cursors entrycget C1 -menu] entrycget Tracks -menu]
+    set result [list [[$root entrycget Tracks -menu] entrycget 0 -label]]
+    foreach index {2 3 4} {
+        lappend result [$choices entrycget $index -label]
+    }
+    set result
+} -cleanup ::app::cleanup -result {{Current (track1)} {Current -1 (track3)} {Current (track1)} {Current +1 (track2)}}
+
 test cursorScope-1.1 {noncontiguous guides, matching waveforms, live all and common pair tracks} \
         -constraints displayAvailable -setup {
     ::app::setup
@@ -12616,7 +12715,7 @@ test cursorScope-1.3 {scope preference, resolved recording, both menus and Inspe
     set a [lindex [::app::cursor list $p] 0]
     set result [list [::app::cursor configure $p $a -tracks]]
     ::testPopup $g <ButtonPress-3> -x $x -y $y
-    [[$menu entrycget C1 -menu] entrycget Tracks -menu] invoke track1
+    [[$menu entrycget C1 -menu] entrycget Tracks -menu] invoke {Current -1 (track1)}
     set commands [::app::record stop]
     lappend result [dict get [lrange [lindex $commands 0] 3 end] -tracks] [lindex $commands end] \
             [::app::cursor configure $p $a -tracks]
@@ -12746,7 +12845,7 @@ test pairProperties-1.2 {pair Inspector, read-only endpoints, rename, recording,
     ::app::record start
     ::app::session properties pair $p pair1
     set result [list [::app::session propertytarget] [dict get [::app::session propertyinfo labelposition] choices] \
-            [::app::readOnly from] [::app::readOnly to] [::app::propertyValue from]]
+            [::app::readOnly from] [::app::readOnly to] [::app::propertyValue from] [dict get [::app::session propertyinfo from] display]]
     foreach {key value} {name Delay labelposition right} {
         ::app::session editproperty $key
         ::app::session commitproperty $value
@@ -12765,7 +12864,7 @@ test pairProperties-1.2 {pair Inspector, read-only endpoints, rename, recording,
     lappend result [::app::session propertytarget]
     ::app::cursor remove Scope $a
     lappend result [::app::session propertytarget] [catch {::app::session properties pair Scope pair1}]
-} -cleanup ::app::cleanup -result {{pair {Plot 1} pair1} {left right hidden inherit} 1 1 {C1 (cursor1)} labelposition e\
+} -cleanup ::app::cleanup -result {{pair {Plot 1} pair1} {left right hidden inherit} 1 1 cursor1 {C1 (cursor1)} labelposition e\
         right {labelposition right} {} left Delay {rename configure reset} hidden 0 {pair Scope pair1} {} 1}
 
 test pairProperties-1.3 {both menus reach the same hidden pair without recording navigation} \

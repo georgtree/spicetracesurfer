@@ -850,6 +850,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
         # Synopsis: field
         # Returns: A dictionary with label, value, editable, choices and editing. An active
         # editor also supplies draft. Choices are accepted command values in dropdown order.
+        # For labelled references, display is the visible caption and value retains the key or key list.
         # For a colour field, colors maps supported special values to picker captions.
         set opts [Parse {session propertyinfo} {Inspect a property row} {
             {field -help {Property key}}
@@ -903,6 +904,7 @@ namespace eval ::spicetracesurfer::gui::commands::session {
     proc PropertyDraft {session args} {
         # Read or replace the active property draft without applying it.
         #  value - Optional literal text or a key from `session propertyinfo` choices.
+        #    For a track checklist supply all or a Tcl list of track IDs.
         #
         # Invalid choices leave the current draft unchanged. Text validation runs on submission.
         #
@@ -5431,6 +5433,7 @@ namespace eval ::spicetracesurfer::gui::commands::dropdown {
     }
     proc Info {session args} {
         # Return the open dropdown's filter and candidate (original zero-based index and label).
+        # Checklist candidates also report checked.
         # Returns: Empty when closed. A missing candidate is an empty dictionary.
         Parse {dropdown info} {Inspect the open choice list} {} $args
         set input [Current $session]
@@ -5450,7 +5453,7 @@ namespace eval ::spicetracesurfer::gui::commands::dropdown {
         return [$input candidate]
     }
     proc Accept {session args} {
-        # Commit the candidate through the editor's normal selection binding.
+        # Select the candidate. A checklist toggles its draft and stays open for further selections.
         Parse {dropdown accept} {Accept the highlighted candidate} {} $args
         set input [Require $session]
         if {[$input candidate] eq {}} {

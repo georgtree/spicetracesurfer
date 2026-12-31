@@ -23,6 +23,11 @@ list containing every current track\&. Use covers for guide placement, pointer h
 validation and all-waveform sampling\&. Resolve cursorTrackScope in PlotWindow before dispatching an interactive
 add\&. Recording then captures a concrete selection\&. Keep the shared X coordinate and axis independent of scope\&.
 .PP
+Use PlotWindow's trackLabels to derive captions from graph order with an optional clicked track as origin\&.
+Keep IDs as keys in the Inspector and menu callbacks\&. The fifth property row item holds the display caption\&.
+Both the Inspector checklist and the menu call CursorManager toggleTrack\&. The checklist stages the result
+until submission so toggling several tracks produces one configuration command\&.
+.PP
 Extend attached scopes only after a successful waveform mapping transaction\&. Prune explicit selections before
 deleting a track and use normal cursor removal when the last track disappears\&. Pair boxes use the intersection
 in graph order\&. Scope has no effect on directed pair arithmetic or script access to other cursors\&.

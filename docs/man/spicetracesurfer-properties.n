@@ -174,6 +174,11 @@ empty\&.
 .fi
 .RE
 .PP
+The Inspector shows waveform labels followed by the exact ID, for example \fBSupply (line2)\fP\&. Two waveforms
+can share the same label\&. Track references use the current order, for example \fB1st from the top (track3)\fP\&.
+The optional display field of session propertyinfo gives the caption for these references\&. Use value for
+the committed ID or list of IDs\&. Scripts and recordings never need to parse captions\&.
+.PP
 session propertyinfo returns a dictionary with label, value, editable, choices and editing\&. While editing,
 draft holds the pending input\&. Use keys from choices to make explicit selections\&. An unknown choice raises an error
 without changing the draft\&. session propertyinfo always includes the full choice list\&. Filtering changes only the

@@ -117,6 +117,10 @@ the original zero-based index and display label. Stepping changes only the highl
 selection binding as a click. A property can commit immediately, while preferences and dialogs still require their own
 Apply or OK action.
 
+For a cursor's **Tracks** checklist, `dropdown info` includes `checked` in the candidate dictionary.
+`dropdown accept` toggles that row and keeps the list open. Read the pending IDs with `session propertydraft`.
+Use `session commitproperty` to apply them together or `session cancelproperty` to discard them.
+
 ```tcl
 prefs show
 prefs page appearance

@@ -69,7 +69,11 @@ switched off\&.
 .SH "MOVING WAVEFORMS BETWEEN TRACKS"
 .PP
 In a Cartesian plot with multiple tracks, use \fBSelected waveforms · Move to track\fP\&. The submenu lists tracks in
-display order\&. Select any number of waveforms across tracks\&. A destination is disabled if every selected waveform is
+display order\&. \fBCurrent (track1)\fP marks the track under the pointer\&. Positive offsets count down the plot,
+so \fBCurrent +1 (track2)\fP is immediately below the clicked track and \fBCurrent -1\fP is immediately above\&.
+Menus without a clicked track use positions from the top, as in the Inspector\&.
+.PP
+Select any number of waveforms across tracks\&. A destination is disabled if every selected waveform is
 already there\&.
 .PP
 Hold Ctrl or enable single-click selection, then press the left button on a curve\&. Release within five pixels to toggle

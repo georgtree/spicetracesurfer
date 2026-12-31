@@ -135,6 +135,10 @@ synchronously.</p>
 list containing every current track. Use <code class="docutils literal notranslate"><span class="pre">covers</span></code> for guide placement, pointer hits, attachment checks, branch
 validation and all-waveform sampling. Resolve <code class="docutils literal notranslate"><span class="pre">cursorTrackScope</span></code> in PlotWindow before dispatching an interactive
 add. Recording then captures a concrete selection. Keep the shared X coordinate and axis independent of scope.</p>
+<p>Use PlotWindow’s <code class="docutils literal notranslate"><span class="pre">trackLabels</span></code> to derive captions from graph order with an optional clicked track as origin.
+Keep IDs as keys in the Inspector and menu callbacks. The fifth property row item holds the display caption.
+Both the Inspector checklist and the menu call <code class="docutils literal notranslate"><span class="pre">CursorManager</span> <span class="pre">toggleTrack</span></code>. The checklist stages the result
+until submission so toggling several tracks produces one configuration command.</p>
 <p>Extend attached scopes only after a successful waveform mapping transaction. Prune explicit selections before
 deleting a track and use normal cursor removal when the last track disappears. Pair boxes use the intersection
 in graph order. Scope has no effect on directed pair arithmetic or script access to other cursors.</p>

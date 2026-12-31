@@ -45,8 +45,12 @@ default with `prefs set -cursorTrackScope all`. Direct commands without `-tracks
 Recorded clicks include the resolved local track ID so replay needs no pointer position.
 
 Open **Tracks** in a cursor's plot or measurement-column menu. Select an individual track to leave **All tracks**
-mode, then toggle additional tracks. In the Inspector, enter `all` or a space-separated list such as
-`track1 track3` in **Tracks (all or list)**. Drag any visible segment to move the whole guide. The table's
+mode, then toggle additional tracks. In the Inspector, open **Tracks** and check the desired rows. Type to filter the list without
+losing hidden selections. Click a row or press Space to toggle it. **Apply** commits the whole selection and
+**Cancel** discards it. The last track and the track of an attached waveform cannot be unchecked.
+Use `session editproperty tracks`, then `session commitproperty {track1 track3}` for the same edit by ID.
+
+Drag any visible segment to move the whole guide. The table's
 **Tracks** row and the `tracks` field in script readings report the selection.
 
 An attachment must be inside the selection. Moving its waveform to another track adds that destination to

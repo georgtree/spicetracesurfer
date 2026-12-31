@@ -12,7 +12,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
     }
     variable Frame Table Cells Rows Apply Reset Key Index Viewport NaturalWidth Initial ChoiceKeys ExplicitChoice
-    variable ColumnDrag ManualWidths PickCommand
+    variable ColumnDrag ManualWidths PickCommand CheckDraft
     self method unknown {w args} {
         # Construct an editor at a widget path.
         #  w - Frame pathname or class method.
@@ -293,6 +293,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         #    the stored setting when it differs from the displayed value. For mapped choices supply
         #    mapped, a prefix returning a value-to-label dictionary, the effective value and the
         #    stored value. The callback receives the underlying value even for duplicate labels.
+        #    For checks supply a key-to-label dictionary and a toggle prefix taking the draft and clicked key.
+        #    A fifth row item supplies display text independently of the value. Leave the fourth empty then.
         #  command - Command prefix receiving the key and proposed value. Return false to reject.
         #  force - Set false for a refresh to preserve an unchanged sheet and any pending edit.
         #  reset - Optional command prefix for restoring this target's defaults.
@@ -331,7 +333,11 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
                 append label { ✎}
             }
             set Cells($n,0) $label
-            set Cells($n,1) $value
+            if {[llength $spec] == 5} {
+                set Cells($n,1) [lindex $spec 4]
+            } else {
+                set Cells($n,1) $value
+            }
             my Swatch $key
         }
         my MeasureTable
@@ -418,6 +424,9 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         # Resolve the choices for a single field only when requested.
         #  editor - Field editor specification.
         switch -- [lindex $editor 0] {
+            checks {
+                return [dict keys [lindex $editor 1]]
+            }
             mapped -
             dynamic {
                 return [{*}[lindex $editor 1]]
@@ -442,7 +451,10 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set choices {}
         if {$editing} {
             set draft [my InputValue]
-            if {[llength $ChoiceKeys]} {
+            if {[lindex $editor 0] eq {checks}} {
+                set draft $CheckDraft
+                set choices [my Choices $editor]
+            } elseif {[llength $ChoiceKeys]} {
                 set choices $ChoiceKeys
                 set index [$Table.input current]
                 if {$index >= 0} {
@@ -461,6 +473,8 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
                             editing $editing]
         if {[llength [my Field $key]] == 4} {
             dict set result colors [my colorOptions $key]
+        } elseif {[llength [my Field $key]] == 5} {
+            dict set result display $Cells([dict get $Index $key],1)
         }
         if {$editing} {
             dict set result draft $draft
@@ -470,7 +484,7 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
     method value {key} {
         # Read a committed value.
         #  key - Property key.
-        return $Cells([dict get $Index $key],1)
+        return [lindex [my Field $key] 1]
     }
     method EditRow {row} {
         # Translate a mouse or keyboard request into a property key.
@@ -520,11 +534,16 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
                 set Initial [lindex $editor 3]
                 set ChoiceKeys [dict keys $choices]
                 set choices [dict values $choices]
+            } elseif {$type eq {checks}} {
+                set choices [dict values [lindex $editor 1]]
             } elseif {$type eq {dynamic} && [llength $editor] > 2} {
                 set Initial [lindex $editor 2]
             }
             ::spicetracesurfer::gui::FilterCombobox $input -values $choices
-            if {($type eq {mapped}) && ([set index [lsearch -exact $ChoiceKeys $effective]] >= 0)} {
+            if {$type eq {checks}} {
+                $input checklist [namespace code {my ToggleCheck}] [namespace code {my commit}] [namespace code {my cancel}]
+                my SetChecks $editor $value
+            } elseif {($type eq {mapped}) && ([set index [lsearch -exact $ChoiceKeys $effective]] >= 0)} {
                 $input current $index
             } else {
                 $input set $value
@@ -554,6 +573,31 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         focus $input
         return $input
     }
+    method SetChecks {editor value} {
+        # Stage a list of stable keys, retaining the filter and the order supplied by a script.
+        #  editor - Checklist specification.
+        #  value - List of checked keys.
+        set choices [lindex $editor 1]
+        set keys [dict keys $choices]
+        set indices {}
+        set labels {}
+        foreach key $value {
+            if {![dict exists $choices $key]} {
+                return -code error "Invalid selection '$key'"
+            }
+            lappend indices [lsearch -exact $keys $key]
+            lappend labels [dict get $choices $key]
+        }
+        set CheckDraft $value
+        $Table.input checked $indices [join $labels {, }]
+    }
+    method ToggleCheck {index} {
+        # Toggle a filtered row using its index in the unfiltered choices.
+        #  index - Original zero-based choice index.
+        set editor [lindex [my Field $Key] 2]
+        set key [lindex [my Choices $editor] $index]
+        my SetChecks $editor [{*}[lindex $editor 2] $CheckDraft $key]
+    }
     method FilterChoices {opts} {
         # Query or set the filter for the active dropdown.
         #  opts - Optional pattern or a visible flag requesting the matching public keys.
@@ -581,7 +625,10 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         }
         if {[dict exists $opts value]} {
             set value [dict get $opts value]
-            if {[lindex [dict get $Rows $Key] 2] eq {text}} {
+            set editor [lindex [my Field $Key] 2]
+            if {[lindex $editor 0] eq {checks}} {
+                my SetChecks $editor $value
+            } elseif {$editor eq {text}} {
                 $Table.input delete 0 end
                 $Table.input insert 0 $value
                 $Table.input icursor end
@@ -621,7 +668,10 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
         set label [my InputValue]
         set value $label
         set previous [my value $Key]
-        if {$selected || $ExplicitChoice || ([llength $ChoiceKeys] && ($label ne $previous))} {
+        set row [my Field $Key]
+        if {[lindex $row 2 0] eq {checks}} {
+            set value $CheckDraft
+        } elseif {($selected) || ($ExplicitChoice) || (([llength $ChoiceKeys]) && ($label ne $Cells([dict get $Index $Key],1)))} {
             set previous $Initial
             if {[llength $ChoiceKeys]} {
                 set index [$Table.input current]
@@ -630,13 +680,25 @@ oo::class create ::spicetracesurfer::gui::PropertyEditor {
                 }
                 set value [lindex $ChoiceKeys $index]
             }
+        } elseif {[llength $ChoiceKeys]} {
+            set value $previous
         }
         if {$value ne $previous} {
             if {![{*}$callback $Key $value]} {
                 return
             }
             set Cells([dict get $Index $Key],1) $label
-            dict set Rows $Key [lreplace [dict get $Rows $Key] 1 1 $label]
+            if {[llength $row] == 5} {
+                lset row 1 $value
+                lset row 4 $label
+                if {[lindex $row 2 0] eq {mapped}} {
+                    lset row 2 2 $value
+                    lset row 2 3 $value
+                }
+            } else {
+                lset row 1 $label
+            }
+            dict set Rows $Key $row
             my MeasureTable
         }
         my cancel

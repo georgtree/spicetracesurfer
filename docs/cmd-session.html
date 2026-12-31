@@ -569,7 +569,7 @@ Edits use <code class="docutils literal notranslate"><span class="pre">track</sp
 <pre class="literal-block"><strong>session propertydraft</strong> <em>?value?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
-<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Optional literal text or a key from <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code> choices.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">value</span></code></dt><dd><p>Optional literal text or a key from <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">propertyinfo</span></code> choices. For a track checklist supply all or a Tcl list of track IDs.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
@@ -606,6 +606,7 @@ Edits use <code class="docutils literal notranslate"><span class="pre">track</sp
 <p class="rubric">Return value</p>
 <p>A dictionary with label, value, editable, choices and editing. An active
 editor also supplies draft. Choices are accepted command values in dropdown order.
+For labelled references, display is the visible caption and value retains the key or key list.
 For a colour field, colors maps supported special values to picker captions.</p>
 </section>
 <section id="session-propertylist">

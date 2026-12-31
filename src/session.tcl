@@ -457,7 +457,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 id          {label {Cursor ID}}
                 name        {editor text}
                 orientation {label Orientation}
-                tracks      {label {Tracks (all or list)} editor text}
+                tracks      {label Tracks}
                 position    {label {Requested X} editor text action cursorMove}
                 param       {label {Sweep parameter} editor text action cursorParameter}
                 waveform    {label {Attachment} action cursorAttach}
@@ -2017,8 +2017,22 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             }
             dict set values axis [dict get $axes [dict get $values axis]]
         }
-        if {![dict exists $values tracks]} {
+        if {[dict exists $values tracks]} {
+            set choices [dict merge {all {All tracks}} [$object trackLabels]]
+            set required {}
+            if {$wave ne {}} {
+                set required [$object graph element cget $wave -track]
+            }
+            dict set fields tracks editor [list checks $choices [list ::spicetracesurfer::gui::CursorManager toggleTrack $required]]
+            dict set fields tracks display [join [lmap track [dict get $values tracks] {
+                dict get $choices $track
+            }] {, }]
+        } else {
             dict unset fields tracks
+        }
+        dict set fields waveform display [dict get $values waveform]
+        if {[dict get $values waveform] ni {free -all}} {
+            dict set fields waveform display [$object waveformMenuLabel $wave]
         }
         set tracks [dict getdef $values tracks all]
         set attachment [dict get $values waveform]
@@ -2047,6 +2061,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  values - Waveform info dictionary.
         #  fields - Local copy of the waveform definitions.
         set values [dict remove $values pen overrides]
+        dict set fields name display [$object waveformMenuLabel $member]
+        if {[dict getdef $values track {}] ne {}} {
+            dict set fields track display [dict get [$object trackLabels] [dict get $values track]]
+        }
         if {![dict exists $values followlabel]} {
             dict unset fields label editor
         } elseif {[$object configure -type] eq {graph}} {
@@ -2106,6 +2124,9 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }
             axis {
+                if {[dict get $values track] ne {}} {
+                    dict set fields track display [dict get [$object trackLabels] [dict get $values track]]
+                }
                 if {![dict exists $values followname]} {
                     dict unset fields name editor
                 }
@@ -2119,7 +2140,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 foreach key {from to} {
                     set id [dict get $values $key]
                     set endpoint($key) [$manager configure $id {}]
-                    dict set values $key "[dict get $endpoint($key) name] ($id)"
+                    dict set fields $key display "[dict get $endpoint($key) name] ($id)"
                 }
                 if {[dict getdef $endpoint(from) orientation vertical] eq {horizontal}} {
                     dict set fields labelposition preference cursorHorizontalPairLabelPosition
@@ -2197,6 +2218,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             dict set rows $key [list $label $value $editor]
             if {[dict exists $field colors]} {
                 dict lappend rows $key [dict get $field colors]
+            } elseif {[dict exists $field display]} {
+                dict lappend rows $key {} [dict get $field display]
             }
         }
         return $rows
@@ -2208,7 +2231,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         #  values - Visible metadata.
         switch -- $kind {
             trace {set path [lindex $path 0]}
-            pair - cursor - track {set path [join $path { · }]}
+            pair - cursor - track - waveform {set path [join $path { · }]}
             axis {
                 set parts [list [lindex $path 0]]
                 if {[dict get $values track] ne {}} {
@@ -2240,6 +2263,13 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set type [$object configure -type]
         }
         set rows [my PropertyRows $values $fields $type]
+        if {$kind eq {track}} {
+            lset path 1 [dict get [$object trackLabels] $member]
+        } elseif {($kind eq {axis}) && ([dict exists $fields track display])} {
+            dict set values track [dict get $fields track display]
+        } elseif {$kind eq {waveform}} {
+            lset path 1 [dict get $fields name display]
+        }
         set title [my PropertyTitle $kind $path $values]
         set reset {}
         if {($kind in {plot axis cursor pair}) || (($kind eq {waveform}) && [dict exists $values followlabel])} {
@@ -2871,8 +2901,8 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             set tracks [dict getdef $record tracks {}]
             if {[llength $tracks] > 1} {
                 set choices [menu $submenu.tracks[llength [winfo children $submenu]] -tearoff 0]
-                foreach track $tracks {
-                    $choices add command -label $track -command [list {*}$command $track]
+                dict for {track caption} [[dict get $record window] trackLabels] {
+                    $choices add command -label $caption -command [list {*}$command $track]
                 }
                 $submenu add cascade -label [dict get $record title] -menu $choices
             } else {

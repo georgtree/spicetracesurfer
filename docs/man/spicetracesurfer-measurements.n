@@ -54,8 +54,12 @@ default with prefs set -cursorTrackScope all\&. Direct commands without -tracks 
 Recorded clicks include the resolved local track ID so replay needs no pointer position\&.
 .PP
 Open \fBTracks\fP in a cursor's plot or measurement-column menu\&. Select an individual track to leave \fBAll tracks\fP
-mode, then toggle additional tracks\&. In the Inspector, enter all or a space-separated list such as
-track1 track3 in \fBTracks (all or list)\fP\&. Drag any visible segment to move the whole guide\&. The table's
+mode, then toggle additional tracks\&. In the Inspector, open \fBTracks\fP and check the desired rows\&. Type to filter the list without
+losing hidden selections\&. Click a row or press Space to toggle it\&. \fBApply\fP commits the whole selection and
+\fBCancel\fP discards it\&. The last track and the track of an attached waveform cannot be unchecked\&.
+Use session editproperty tracks, then session commitproperty {track1 track3} for the same edit by ID\&.
+.PP
+Drag any visible segment to move the whole guide\&. The table's
 \fBTracks\fP row and the tracks field in script readings report the selection\&.
 .PP
 An attachment must be inside the selection\&. Moving its waveform to another track adds that destination to

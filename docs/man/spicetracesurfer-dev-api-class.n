@@ -7,6 +7,8 @@ spicetracesurfer-dev-api-class \- Class object methods
 .SH SYNOPSIS
 \fBCursorManager styleMap\fP \fI?type?\fP
 .br
+\fBCursorManager toggleTrack\fP \fIrequired tracks track\fP
+.br
 \fBCursorManager validColor\fP \fIvalue\fP
 .br
 \fBCursorNumbers validFormat\fP \fIpattern\fP
@@ -97,6 +99,29 @@ Map appearance switches to their shared preference names\&.
 .TP
 type
 Plot type controlling the available label locations\&. Optional, default graph\&.
+.RE
+.PP
+.RS -4n
+\fBCursorManager toggleTrack\fR
+.RE
+.PP
+Resolve a checkbox click for both the plot menu and the Inspector draft\&.
+.RS 4n
+\fBCursorManager toggleTrack\fP \fIrequired tracks track\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+required
+Attached waveform's track, or empty\&.
+.TP
+tracks
+Current selection or all\&.
+.TP
+track
+Clicked ID or all\&.
 .RE
 .PP
 .RS -4n

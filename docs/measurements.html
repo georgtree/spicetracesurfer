@@ -202,8 +202,11 @@ vertical cursor clicks local too. The menu then offers <strong>Add vertical curs
 default with <code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-cursorTrackScope</span> <span class="pre">all</span></code>. Direct commands without <code class="docutils literal notranslate"><span class="pre">-tracks</span></code> always use all tracks.
 Recorded clicks include the resolved local track ID so replay needs no pointer position.</p>
 <p>Open <strong>Tracks</strong> in a cursor’s plot or measurement-column menu. Select an individual track to leave <strong>All tracks</strong>
-mode, then toggle additional tracks. In the Inspector, enter <code class="docutils literal notranslate"><span class="pre">all</span></code> or a space-separated list such as
-<code class="docutils literal notranslate"><span class="pre">track1</span> <span class="pre">track3</span></code> in <strong>Tracks (all or list)</strong>. Drag any visible segment to move the whole guide. The table’s
+mode, then toggle additional tracks. In the Inspector, open <strong>Tracks</strong> and check the desired rows. Type to filter the list without
+losing hidden selections. Click a row or press Space to toggle it. <strong>Apply</strong> commits the whole selection and
+<strong>Cancel</strong> discards it. The last track and the track of an attached waveform cannot be unchecked.
+Use <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">editproperty</span> <span class="pre">tracks</span></code>, then <code class="docutils literal notranslate"><span class="pre">session</span> <span class="pre">commitproperty</span> <span class="pre">{track1</span> <span class="pre">track3}</span></code> for the same edit by ID.</p>
+<p>Drag any visible segment to move the whole guide. The table’s
 <strong>Tracks</strong> row and the <code class="docutils literal notranslate"><span class="pre">tracks</span></code> field in script readings report the selection.</p>
 <p>An attachment must be inside the selection. Moving its waveform to another track adds that destination to
 the selection. Removing a track drops it from explicit lists. Losing the last selected track removes the

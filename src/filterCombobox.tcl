@@ -29,7 +29,7 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
             }
         }
     }
-    variable Input Popup List Tree Posted PreviousGrab GrabStatus
+    variable Input Popup List Tree Posted PreviousGrab GrabStatus Toggle CheckImages Checked
     variable Text Updating Draft Index Searching Navigated Variable
     self method postedIn {window} {
         # Identify the choice popup holding a dialog's grab, if any.
@@ -63,6 +63,8 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
             {-width= -type integer -default 20}
         }
         set Variable {}
+        set Toggle {}
+        set CheckImages {}
         set Posted false
         set Updating false
         set Searching false
@@ -142,6 +144,9 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
     }
     destructor {
         # Release the variable trace and grab when the owner removes its editor.
+        if {[info exists CheckImages] && [llength $CheckImages]} {
+            image delete {*}$CheckImages
+        }
         if {[info exists Variable]} {
             my Unlink
         }
@@ -149,6 +154,57 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
             my unpost
             bind $Input <Destroy> {}
             destroy $Input
+        }
+    }
+    method checklist {toggle apply cancel} {
+        # Keep the popup open for multiple choices and let the host submit one edit.
+        #  toggle - Callback accepting an original zero-based index.
+        #  apply - Commit the draft.
+        #  cancel - Discard the entire edit.
+        set Toggle $toggle
+        set Checked {}
+        set color [ttk::style lookup Treeview -foreground {} black]
+        lassign [winfo rgb $Tree $color] r g b
+        set ink [format {#%02x%02x%02x} [expr {$r >> 8}] [expr {$g >> 8}] [expr {$b >> 8}]]
+        foreach mark {{} {M4 8L7 11L12 5}} {
+            set svg [format {<svg width="16" height="16"><path stroke="%s" stroke-width="1.5"
+                    fill="none" d="M1 1H15V15H1Z%s"/></svg>} $ink $mark]
+            lappend CheckImages [image create photo -format svg -data $svg]
+        }
+        $Tree configure -show tree
+        $Tree column #0 -width 42 -minwidth 42 -stretch false
+        set buttons [ttk::frame $Popup.buttons]
+        ttk::button $buttons.apply -text Apply -command $apply
+        ttk::button $buttons.cancel -text Cancel -command $cancel
+        pack $buttons.cancel $buttons.apply -side right -padx 3 -pady 3
+        pack $buttons -side bottom -fill x -before $List
+        foreach widget [list $Tree $Input] {
+            bind $widget <space> [namespace code {
+                if {$Posted} {
+                    my Pick
+                    break
+                }
+            }]
+        }
+    }
+    method checked {indices caption} {
+        # Refresh checkmarks without moving the highlight or discarding the active search.
+        #  indices - Checked indices in the unfiltered list.
+        #  caption - Combined display label for the inline field.
+        set Checked $indices
+        dict for {row index} [$List rows] {
+            $Tree item $row -image [lindex $CheckImages [expr {$index in $Checked}]]
+        }
+        set Draft $caption
+        set Index -1
+        if {!$Searching} {
+            set Updating true
+            try {
+                $Input.combo set $caption
+                my SelectDraft
+            } finally {
+                set Updating false
+            }
         }
     }
     method Choices {values} {
@@ -341,11 +397,15 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
             return {}
         }
         set index [dict get [$List rows] $row]
-        return [dict create index $index label [lindex [$Input cget -values] $index]]
+        set result [dict create index $index label [lindex [$Input cget -values] $index]]
+        if {$Toggle ne {}} {
+            dict set result checked [expr {$index in $Checked}]
+        }
+        return $result
     }
     method hasCandidate {} {
         # Opening the list alone must not pin an inherited property on Return.
-        return [expr {$Posted && ($Searching || $Navigated)}]
+        return [expr {($Toggle eq {}) && ($Posted) && (($Searching) || ($Navigated))}]
     }
     method accept {} {
         # Accept the highlighted match, if any.
@@ -402,7 +462,8 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
         if {![winfo exists $Input] || ![winfo ismapped $Input]} {
             return
         }
-        set w [expr {min($width, max([winfo width $Input], [$Tree column label -minwidth] +\
+        set extra [expr {$Toggle eq {} ? 0 : [$Tree column #0 -width]}]
+        set w [expr {min($width, max([winfo width $Input], $extra + [$Tree column label -minwidth] +\
                                              [winfo reqwidth $List.vertical] + 10))}]
         set below [expr {$y + [winfo height $Input]}]
         set space [expr {$top + $height - $below}]
@@ -483,6 +544,13 @@ oo::class create ::spicetracesurfer::gui::FilterCombobox {
             set row [$Tree identify row $x $y]
         }
         if {($row eq {}) || [$Tree item $row -hidden]} {
+            return
+        }
+        if {$Toggle ne {}} {
+            $Tree focus $row
+            my Highlight
+            {*}$Toggle [dict get [$List rows] $row]
+            focus $Input
             return
         }
         $Input current [dict get [$List rows] $row]

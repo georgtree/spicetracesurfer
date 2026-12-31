@@ -46,13 +46,13 @@ The ensemble supports the following subcommands:
 List the operations available in this command group\&.
 .TP
 \fIaccept\fP
-Commit the candidate through the editor's normal selection binding\&.
+Select the candidate\&. A checklist toggles its draft and stays open for further selections\&.
 .TP
 \fIclose\fP
 Dismiss the list and keep the original draft\&.
 .TP
 \fIinfo\fP
-Return the open dropdown's filter and candidate (original zero-based index and label)\&.
+Return the open dropdown's filter and candidate (original zero-based index and label)\&. Checklist candidates also report checked\&.
 .TP
 \fIpost\fP
 Open a visible choice editor\&. Select the preference page or start property editing first\&.
@@ -88,7 +88,7 @@ An empty string\&.
 \fBdropdown accept\fR
 .RE
 .PP
-Commit the candidate through the editor's normal selection binding\&.
+Select the candidate\&. A checklist toggles its draft and stays open for further selections\&.
 .RS 4n
 \fBdropdown accept\fP
 .br
@@ -117,6 +117,7 @@ Command kind: interface\&.
 .RE
 .PP
 Return the open dropdown's filter and candidate (original zero-based index and label)\&.
+Checklist candidates also report checked\&.
 .RS 4n
 \fBdropdown info\fP
 .br
