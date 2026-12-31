@@ -163,6 +163,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBCURSORMANAGEROBJ remove\fP \fIid\fP
 .br
+\fBCURSORMANAGEROBJ removeAll\fP
+.br
 \fBCURSORMANAGEROBJ removing\fP \fIwaves\fP
 .br
 \fBCURSORMANAGEROBJ removingTrack\fP \fItrack\fP
@@ -2633,6 +2635,9 @@ Sample a single waveform at the requested position\&.
 remove
 Delete only pairs touching the removed cursor\&.
 .TP
+removeAll
+Clear the plot in one refresh, keeping ID counters and untargeted scripts\&.
+.TP
 removing
 Detach before an element name can be reused\&.
 .TP
@@ -3200,6 +3205,16 @@ Delete only pairs touching the removed cursor\&.
 .TP
 id
 Cursor ID\&.
+.RE
+.PP
+.RS -4n
+\fBremoveAll\fR (::spicetracesurfer::gui::CursorManager)
+.RE
+.PP
+Clear the plot in one refresh, keeping ID counters and untargeted scripts\&.
+.RS 4n
+\fBCURSORMANAGEROBJ removeAll\fP
+.br
 .RE
 .PP
 .RS -4n
@@ -15234,7 +15249,7 @@ Ask before removing an object from the session\&.
 .RS 4n
 .TP
 kind
-Source, Trace, Tab or Plot\&.
+Source, Trace, Tab, Plot or AllCursors\&.
 .TP
 name
 Current display name, used literally\&.

@@ -288,6 +288,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
                 }
             }}
             cursors Cursors {
+                confirmAllCursorsRemoval {label {Confirm removal of all cursors} type boolean default true}
                 cursorMode {label {Sampling for new cursors} type enum default linear values {linear nearest}}
                 cursorCrossing {label {Crossing for new Cartesian cursors} type enum default nearest
                                 values {continuous first last nearest all}}
@@ -635,7 +636,7 @@ oo::configurable create ::spicetracesurfer::gui::Session {
     }
     method ConfirmRemoval {kind name parent} {
         # Ask before removing an object from the session.
-        #  kind - Source, Trace, Tab or Plot.
+        #  kind - Source, Trace, Tab, Plot or AllCursors.
         #  name - Current display name, used literally.
         #  parent - Widget owning the question.
         # Returns: Approval and the requested preference change.
@@ -643,6 +644,10 @@ oo::configurable create ::spicetracesurfer::gui::Session {
             return {true false}
         }
         switch -- $kind {
+            AllCursors {
+                set title {Remove all cursors}
+                set question "Remove all cursors and their pairs from '$name', including hidden and locked cursors?"
+            }
             Source {
                 set title {Remove source}
                 set question "Remove source '$name' and its waveforms? The file will remain on disk."
@@ -3926,6 +3931,12 @@ oo::configurable create ::spicetracesurfer::gui::Session {
         set previousPreferences $Preferences
         try {
             set result [$ensemble [self] $operation {*}$args]
+            if {($group eq {cursor}) && ($operation eq {remove}) && ([lindex $args 1] eq {-all})} {
+                if {$result eq {0}} {
+                    return 0
+                }
+                set args [list [lindex $args 0] -all -force]
+            }
             if {($operation eq {remove}) && ($group in {data trace tab plot})} {
                 if {$result eq {0}} {
                     return 0

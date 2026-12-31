@@ -229,4 +229,23 @@ test cursorGroup-1.1 {group visibility includes locks but summon skips hidden lo
 } -result {{{} 0} {} {hide 0} {hide 1} cursor1 {show 1} {} {summoned cursor2 skipped {cursor1 locked}} false 7.0\
         {hide 1} cursor1 {cursor1 cursor2} {cursor1 cursor2}}
 
+test cursorGroup-1.2 {bulk removal prunes specific targets but keeps group scripts and unique IDs} -setup {
+    set m [::sampling::manager]
+    set a [$m add {x 1 visible false}]
+    set b [$m add {x 2 locked true}]
+    set pair [$m pair add $a $b]
+    set scripts [$m scripts list]
+    $scripts put row {} [dict create name Delta target $pair script {return 1}]
+    $scripts put row {} {name Group target pairs script {return 2}}
+    $scripts put callback {} [dict create name Single target $b script {return}]
+    $scripts put callback {} {name Every target all script {return}}
+} -body {
+    $m removeAll
+    $m removeAll
+    list [$m ids] [$m pair list] [$scripts ids row] [$scripts ids callback] [$m add {x 0}]
+} -cleanup {
+    $m destroy
+    ::sampling::finish
+} -result {{} {} row2 callback2 cursor3}
+
 cleanupTests

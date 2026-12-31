@@ -952,6 +952,29 @@ oo::class create ::spicetracesurfer::gui::CursorManager {
         dict unset Hints $id
         return $id
     }
+    method removeAll {} {
+        # Clear the plot in one refresh, keeping ID counters and untargeted scripts.
+        if {![dict size $Cursors]} {
+            return
+        }
+        set axes {}
+        if {!$Chart} {
+            foreach id [my ids] {
+                dict set axes [dict get [my Current $id] axis] 1
+            }
+        }
+        set Cursors {}
+        set Hints {}
+        set Pairs {}
+        $Window refreshCursors
+        foreach axis [dict keys $axes] {
+            $Window releaseCursorAxis $axis
+        }
+        if {[info exists Scripts]} {
+            $Scripts prune
+        }
+        return
+    }
     method remove {id} {
         # Delete only pairs touching the removed cursor.
         #  id - Cursor ID.
@@ -1860,12 +1883,20 @@ oo::class create ::spicetracesurfer::gui::CursorTable {
         menu $menu -tearoff false
         $menu add command -label {Copy table} -command [namespace code [list my Copy $page]]
         if {$Host ne {}} {
+            set manager [[my Window $page] cursors]
+            lassign [$manager groupState] visibility
+            if {$visibility ne {}} {
+                $menu add command -label "[string totitle $visibility] all cursors"\
+                        -command [list {*}$Host $visibility $title -all]
+            }
             $menu add command -label {Summon all cursors} -command [list {*}$Host summon $title -all]
-            my ScriptMenus $menu $title [[my Window $page] cursors]
+            if {$visibility ne {}} {
+                $menu add command -label {Remove all cursors} -command [list {*}$Host remove $title -all]
+            }
+            my ScriptMenus $menu $title $manager
         }
         if {($Host ne {}) && ($column ni {{} #0})} {
             set id [$tree column $column -id]
-            set manager [[my Window $page] cursors]
             $menu add separator
             if {$id in [$manager ids]} {
                 set state [$manager configure $id {}]

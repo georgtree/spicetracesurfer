@@ -64,6 +64,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#cursor-preferences">Cursor preferences</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#individual-cursor-properties">Individual cursor properties</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#cartesian-cursor-overlays-and-gestures">Cartesian cursor overlays and gestures</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#removing-all-cursors">Removing all cursors</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#visibility-and-summon">Visibility and summon</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#attachments-and-measurements">Attachments and measurements</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#multiple-cartesian-crossings">Multiple Cartesian crossings</a></li>
@@ -507,11 +508,24 @@ dashed. Shift+drag still pans and Ctrl+drag retains waveform handling. Axes, leg
 gestures. Recording stores data coordinates and waveform IDs. Intermediate preview positions leave the committed
 cursor, its sweep branch and pair results unchanged.</p>
 </section>
+<section id="removing-all-cursors">
+<span id="r-guide-measurements-removing-all-cursors"></span><span id="r-3a3aguide3a3ameasurementsqzremoving20all20cursors"></span><h3>Removing all cursors<a class="headerlink" href="#removing-all-cursors" title="Link to this heading"></a></h3>
+<p>Choose <strong>Cursors → Remove all cursors</strong> on a plot or <strong>Remove all cursors</strong> in the measurement table for that plot.
+Both run <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span> <span class="pre">$p</span> <span class="pre">-all</span></code>. The action removes hidden and locked cursors too, along with all pairs and scripts
+targeting specific removed columns. Waveforms, other plots and scripts targeting groups remain available.</p>
+<p>The application asks once by default. Use <strong>Preferences → Cursors → Confirm removal of all cursors</strong> or
+<code class="docutils literal notranslate"><span class="pre">prefs</span> <span class="pre">set</span> <span class="pre">-confirmAllCursorsRemoval</span> <span class="pre">false</span></code> to change this. <strong>Don’t ask again</strong> disables the question on approval.
+For unattended use, run <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span> <span class="pre">$p</span> <span class="pre">-all</span> <span class="pre">-force</span></code>. The recorder includes <code class="docutils literal notranslate"><span class="pre">-force</span></code> on accepted removals.
+Cancellation and an empty plot return <code class="docutils literal notranslate"><span class="pre">0</span></code> without recording an action. Removing one cursor by ID still needs no prompt.</p>
+</section>
 <section id="visibility-and-summon">
 <span id="r-guide-measurements-visibility-and-summon"></span><span id="r-3a3aguide3a3ameasurementsqzvisibility20and20summon"></span><h3>Visibility and summon<a class="headerlink" href="#visibility-and-summon" title="Link to this heading"></a></h3>
-<p>Use the toolbar eye to hide or show every cursor on the focused plot. If some are hidden, the first click hides
-the rest. The next click shows all of them. The equivalent commands <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">hide</span> <span class="pre">$p</span> <span class="pre">-all</span></code> and <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">show</span> <span class="pre">$p</span> <span class="pre">-all</span></code>
-return the IDs whose visibility changed. They preserve locks, positions, pairs and script readings.</p>
+<p>Right-click a plot and open <strong>Cursors</strong>, or right-click the measurement table for that plot. The entry above
+<strong>Summon all cursors</strong> reads <strong>Hide all cursors</strong> if any cursor is visible and <strong>Show all cursors</strong> if all are
+hidden. The table action applies to its current plot tab, regardless of which column you click. The toolbar eye
+applies the same rule to the focused plot.</p>
+<p>Both actions include locked cursors and preserve positions, locks, pairs and script readings. The equivalent commands
+<code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">hide</span> <span class="pre">$p</span> <span class="pre">-all</span></code> and <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">show</span> <span class="pre">$p</span> <span class="pre">-all</span></code> return the IDs whose visibility changed.</p>
 <p><strong>Summon all unlocked cursors</strong> on the toolbar, <strong>Cursors → Summon all cursors</strong> on the plot and
 <strong>Summon all cursors</strong> in the table’s context menu run
 <code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">summon</span> <span class="pre">$p</span> <span class="pre">-all</span></code>. The action distributes unlocked cursors by orientation across the visible range, including hidden

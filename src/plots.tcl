@@ -1487,7 +1487,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             }
             return
         }
+        lassign [$Cursors groupState] visibility
+        $menu add command -label "[string totitle $visibility] all cursors"\
+                -command [namespace code [list my Action CursorAction $visibility -all]]
         $menu add command -label {Summon all cursors} -command [namespace code {my Action CursorAction summon -all}]
+        $menu add command -label {Remove all cursors} -command [namespace code {my Action CursorAction remove -all}]
         $menu add separator
         set references {}
         foreach id [$Cursors ids] {
@@ -1587,8 +1591,26 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 }
                 return [$manager values $id]
             }
+            remove {
+                if {$id ne {-all}} {
+                    return [$manager remove $id]
+                }
+                set ids [$manager ids]
+                if {![llength $ids]} {
+                    return 0
+                }
+                if {[ModalDialog confirm $Path {Remove all cursors}\
+                        {Remove all cursors and their pairs from this plot, including hidden and locked cursors?}\
+                        {Remove all cursors}] ne {yes}} {
+                    return 0
+                }
+                if {[$manager ids] ne $ids} {
+                    return -code error {The cursors changed during confirmation}
+                }
+                return [$manager removeAll]
+            }
             hide - show {
-                return [$manager configure $id [dict create visible [expr {$operation eq {show}}]]]
+                return [$manager visibility $id [expr {$operation eq {show}}]]
             }
             attach {
                 set all [expr {$value eq {-all}}]

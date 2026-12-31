@@ -204,11 +204,26 @@ dashed. Shift+drag still pans and Ctrl+drag retains waveform handling. Axes, leg
 gestures. Recording stores data coordinates and waveform IDs. Intermediate preview positions leave the committed
 cursor, its sweep branch and pair results unchanged.
 
+### Removing all cursors
+
+Choose **Cursors → Remove all cursors** on a plot or **Remove all cursors** in the measurement table for that plot.
+Both run `cursor remove $p -all`. The action removes hidden and locked cursors too, along with all pairs and scripts
+targeting specific removed columns. Waveforms, other plots and scripts targeting groups remain available.
+
+The application asks once by default. Use **Preferences → Cursors → Confirm removal of all cursors** or
+`prefs set -confirmAllCursorsRemoval false` to change this. **Don't ask again** disables the question on approval.
+For unattended use, run `cursor remove $p -all -force`. The recorder includes `-force` on accepted removals.
+Cancellation and an empty plot return `0` without recording an action. Removing one cursor by ID still needs no prompt.
+
 ### Visibility and summon
 
-Use the toolbar eye to hide or show every cursor on the focused plot. If some are hidden, the first click hides
-the rest. The next click shows all of them. The equivalent commands `cursor hide $p -all` and `cursor show $p -all`
-return the IDs whose visibility changed. They preserve locks, positions, pairs and script readings.
+Right-click a plot and open **Cursors**, or right-click the measurement table for that plot. The entry above
+**Summon all cursors** reads **Hide all cursors** if any cursor is visible and **Show all cursors** if all are
+hidden. The table action applies to its current plot tab, regardless of which column you click. The toolbar eye
+applies the same rule to the focused plot.
+
+Both actions include locked cursors and preserve positions, locks, pairs and script readings. The equivalent commands
+`cursor hide $p -all` and `cursor show $p -all` return the IDs whose visibility changed.
 
 **Summon all unlocked cursors** on the toolbar, **Cursors → Summon all cursors** on the plot and
 **Summon all cursors** in the table's context menu run

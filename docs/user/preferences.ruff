@@ -229,17 +229,18 @@ list [dict get $state plotgrid] [dict get $state gridvisible]
 ## Confirming destructive actions
 
 The main menu, window close button, context menus, plot header and tab close buttons use the same confirmation settings
-as their commands. All six settings default to true. Change them in Preferences or with `prefs set`. Save the
+as their commands. All confirmation settings default to true. Change them in Preferences or with `prefs set`. Save the
 preferences to carry them into the next session.
 
-| Preferences section | Option                  | Command                       |
-|---------------------|-------------------------|-------------------------------|
-| General             | `-confirmSessionClose`  | `session close ?-force?`      |
-| Script editor       | `-editorConfirmClose`   | `editor close ?tab? ?-force?` |
-| Data                | `-confirmSourceRemoval` | `data remove source ?-force?` |
-| Data                | `-confirmTraceRemoval`  | `trace remove path ?-force?`  |
-| Plots → General     | `-confirmTabRemoval`    | `tab remove tab ?-force?`     |
-| Plots → General     | `-confirmPlotRemoval`   | `plot remove plot ?-force?`   |
+| Preferences section | Option                      | Command                            |
+|---------------------|-----------------------------|------------------------------------|
+| General             | `-confirmSessionClose`      | `session close ?-force?`           |
+| Script editor       | `-editorConfirmClose`       | `editor close ?tab? ?-force?`      |
+| Data                | `-confirmSourceRemoval`     | `data remove source ?-force?`      |
+| Data                | `-confirmTraceRemoval`      | `trace remove path ?-force?`       |
+| Plots → General     | `-confirmTabRemoval`        | `tab remove tab ?-force?`          |
+| Plots → General     | `-confirmPlotRemoval`       | `plot remove plot ?-force?`        |
+| Cursors             | `-confirmAllCursorsRemoval` | `cursor remove plot -all ?-force?` |
 
 **Don't ask again** starts unchecked. Check it and approve the action to disable only the matching preference. This also
 saves that one setting for the next launch, preserving other saved values and leaving unrelated session edits

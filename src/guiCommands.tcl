@@ -6497,11 +6497,43 @@ namespace eval ::spicetracesurfer::gui::commands::cursor {
                 [dict get $opts field]]
     }
     proc Remove {session args} {
-        # Remove one cursor and its incident pairs.
+        # Remove one cursor and its incident pairs or clear the plot after confirmation.
         #  plot - Plot title.
-        #  id - Cursor ID.
-        set opts [Parse {cursor remove} {Remove a cursor} [Address] $args]
-        return [[Manager $session $opts] remove [dict get $opts id]]
+        #  id - Cursor ID or -all for all cursors, including locked and hidden ones.
+        #  -force - Bypass the group confirmation without changing preferences.
+        # Synopsis: plot id
+        # Synopsis: plot -all ?-force?
+        # Returns: Empty on success or 0 on cancellation or an already empty group.
+        set opts [Parse {cursor remove} {Remove one cursor or all cursors from a plot} [concat\
+                [Address {Cursor ID or -all}] {{-force -help {Skip confirmation for -all}}}] $args]
+        set manager [Manager $session $opts]
+        set id [dict get $opts id]
+        if {$id ne {-all}} {
+            if {[dict exists $opts force]} {
+                return -code error {-force requires -all}
+            }
+            return [$manager remove $id]
+        }
+        set ids [$manager ids]
+        if {![llength $ids]} {
+            return 0
+        }
+        set remember false
+        if {![dict exists $opts force]} {
+            set window [dict get [Graph $session $opts] window]
+            lassign [Call $session ConfirmRemoval AllCursors [dict get $opts plot] $window] approved remember
+            if {!$approved} {
+                return 0
+            }
+            if {([Manager $session $opts] ne $manager) || ([$manager ids] ne $ids)} {
+                return -code error {The plot or cursors changed during confirmation}
+            }
+        }
+        $manager removeAll
+        if {$remember} {
+            Call $session DisableConfirmation confirmAllCursorsRemoval
+        }
+        return
     }
     proc Row {session args} {
         # Define a calculated measurement for cursor or pair columns.

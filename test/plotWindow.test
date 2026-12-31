@@ -953,6 +953,22 @@ test plotWindow-trajectory-1.1 {standalone polar cursor menu uses the anchor for
     list [dict get $result all] [dict get $result index] [dict get $result readings $wave complex]
 } -cleanup ::pwtest::cleanup -result {true 1 2.0+i2.0}
 
+test plotCursorMenus-1.1 {standalone plot toggles all cursors without a session} -constraints displayAvailable -setup {
+    set g [::pwtest::make]
+    set manager [.plot cursors]
+    set id [$manager add {x 1 locked true}]
+    set menu [[.plot subwidget contextMenu] entrycget Cursors -menu]
+    update
+} -body {
+    set result {}
+    foreach label {Hide Show} {
+        ::testPopup $g <ButtonPress-3> -x 100 -y 100
+        $menu invoke "$label all cursors"
+        lappend result [expr {!![dict get [$manager configure $id {}] visible]}]
+    }
+    set result
+} -cleanup ::pwtest::cleanup -result {0 1}
+
 cleanupTests
 if {[testConstraint displayAvailable]} {
     destroy .

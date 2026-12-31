@@ -45,6 +45,8 @@ spicetracesurfer-cmd-cursor \- Cursor commands
 .br
 \fBcursor remove\fP \fIplot id\fP
 .br
+\fBcursor remove\fP \fIplot -all ?-force?\fP
+.br
 \fBcursor rename\fP \fIplot id name\fP
 .br
 \fBcursor reset\fP \fIplot id\fP
@@ -124,7 +126,7 @@ Set a data coordinate and return the resulting reading\&.
 Manage directed pairs and query their measurements\&. Deltas are destination minus origin\&.
 .TP
 \fIremove\fP
-Remove one cursor and its incident pairs\&.
+Remove one cursor and its incident pairs or clear the plot after confirmation\&.
 .TP
 \fIrename\fP
 Change a display name without changing the cursor ID\&.
@@ -652,9 +654,11 @@ Command kind: configuration\&.
 \fBcursor remove\fR
 .RE
 .PP
-Remove one cursor and its incident pairs\&.
+Remove one cursor and its incident pairs or clear the plot after confirmation\&.
 .RS 4n
 \fBcursor remove\fP \fIplot id\fP
+.br
+\fBcursor remove\fP \fIplot -all ?-force?\fP
 .br
 .RE
 .PP
@@ -665,12 +669,19 @@ plot
 Plot title\&.
 .TP
 id
-Cursor ID\&.
+Cursor ID or -all for all cursors, including locked and hidden ones\&.
+.TP
+-force
+Bypass the group confirmation without changing preferences\&.
 .RE
 .PP
 \fBDescription\fR
 .PP
 Command kind: mutation\&.
+.PP
+\fBReturn value\fR
+.PP
+Empty on success or 0 on cancellation or an already empty group\&.
 .PP
 .RS -4n
 \fBcursor rename\fR

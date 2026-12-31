@@ -47,8 +47,8 @@ test preferenceSpec-1.1 {all defaults validate and partial updates contain only 
     list [dict size $parsed] [dict get $parsed rawDialect] [dict get $parsed phaseUnits] [dict get $parsed polarDataCoordinates] \
             [dict get $parsed polarAngleUnits] [dict get $parsed theme] [dict get $parsed winWidth] \
             [dict get $parsed smithDataCoordinates] [dict get $parsed smithAngleUnits] \
-            [::preftest::parse -fontFamily {Segoe UI}]
-} -result {74 ask degrees cartesian radians dark 1200 cartesian radians {fontFamily {Segoe UI}}}
+            [dict get $parsed confirmAllCursorsRemoval] [::preftest::parse -fontFamily {Segoe UI}]
+} -result {75 ask degrees cartesian radians dark 1200 cartesian radians true {fontFamily {Segoe UI}}}
 
 test preferenceSpec-crossing-1.1 {Cartesian defaults, explicit choices and trajectory isolation} -body {
     set parse ::spicetracesurfer::gui::commands::cursor::CreationOptions

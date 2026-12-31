@@ -209,7 +209,7 @@ ensemble.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20pair"><span class="std std-ref">pair</span></a></dt><dd><p>Manage directed pairs and query their measurements. Deltas are destination minus origin.</p>
 </dd>
-<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Remove one cursor and its incident pairs.</p>
+<dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20remove"><span class="std std-ref">remove</span></a></dt><dd><p>Remove one cursor and its incident pairs or clear the plot after confirmation.</p>
 </dd>
 <dt><a class="reference internal" href="#r-symbolqz3a3acmd3a3acursor3a3acursor20rename"><span class="std std-ref">rename</span></a></dt><dd><p>Change a display name without changing the cursor ID.</p>
 </dd>
@@ -530,17 +530,22 @@ defaults.</p>
 </section>
 <section id="cursor-remove">
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20remove"></span><span id="index-14"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">remove</span></code><a class="headerlink" href="#cursor-remove" title="Link to this heading"></a></h3>
-<p>Remove one cursor and its incident pairs.</p>
-<pre class="literal-block"><strong>cursor remove</strong> <em>plot id</em></pre>
+<p>Remove one cursor and its incident pairs or clear the plot after confirmation.</p>
+<pre class="literal-block"><strong>cursor remove</strong> <em>plot id</em>
+<strong>cursor remove</strong> <em>plot -all ?-force?</em></pre>
 <p class="rubric">Parameters</p>
 <dl class="simple">
 <dt><code class="docutils literal notranslate"><span class="pre">plot</span></code></dt><dd><p>Plot title.</p>
 </dd>
-<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID.</p>
+<dt><code class="docutils literal notranslate"><span class="pre">id</span></code></dt><dd><p>Cursor ID or -all for all cursors, including locked and hidden ones.</p>
+</dd>
+<dt><code class="docutils literal notranslate"><span class="pre">-force</span></code></dt><dd><p>Bypass the group confirmation without changing preferences.</p>
 </dd>
 </dl>
 <p class="rubric">Description</p>
 <p>Command kind: <code class="docutils literal notranslate"><span class="pre">mutation</span></code>.</p>
+<p class="rubric">Return value</p>
+<p>Empty on success or 0 on cancellation or an already empty group.</p>
 </section>
 <section id="cursor-rename">
 <span id="r-symbolqz3a3acmd3a3acursor3a3acursor20rename"></span><span id="index-15"></span><h3><code class="docutils literal notranslate"><span class="pre">cursor</span> <span class="pre">rename</span></code><a class="headerlink" href="#cursor-rename" title="Link to this heading"></a></h3>
