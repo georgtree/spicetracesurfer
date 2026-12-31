@@ -95,6 +95,17 @@ PlotWindow owns the RBC overlays. A drag computes a provisional reading and pain
 saved hints. For nearest crossings, compare pointer pixels on each mapped Y axis for vertical guides and X axis for horizontal guides. Record the resolved sample
 indices so replay survives a change in window geometry. Moving along a guide must preserve its exact requested coordinate at duplicate samples.
 
+On an unlocked drag, probe the guide for RBC's `-transient` option. When supported, save the display order
+and move the cursor and its incident pairs to the end of the marker list in their original relative order.
+The composed cache requires a contiguous group above the stationary markers. `CursorMarker` applies the same
+hint to points, frames and labels created during motion. Keep the hint out of stored styles and recordings.
+
+Each pair still reserves its slot in `PairPlacement`. Compare placement, text and appearance with the last
+painted box before updating an unrelated pair. An unchanged box stays cached. If a neighbouring label displaces
+it, lift both its frame and inset for the rest of the drag. `EndCursorDrag` clears the hint on surviving
+markers. Restore the saved order in `PaintCursors` after the committed or cancelled preview has been replaced,
+since a refresh can recreate markers or remove an endpoint entirely.
+
 Commit once on release. Retire markers before their axes disappear. Invalidate the run cache and hints after source
 changes. Prune pairs and script targets when their cursor is deleted. A movement callback sees the previous reading and
 the current plot snapshot. Query operations and log writes are allowed while cursor scripts run. Reject recursive

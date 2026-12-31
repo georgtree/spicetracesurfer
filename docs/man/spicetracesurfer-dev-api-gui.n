@@ -875,6 +875,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 .br
 \fBPLOTWINDOWOBJ LegendType\fP
 .br
+\fBPLOTWINDOWOBJ LiftCursorMarkers\fP \fIowners\fP
+.br
 \fBPLOTWINDOWOBJ MarginAxes\fP \fItrack side ?args?\fP
 .br
 \fBPLOTWINDOWOBJ measurementsChanged\fP \fI?preview?\fP
@@ -982,6 +984,8 @@ spicetracesurfer-dev-api-gui \- GUI procedures and classes
 \fBPLOTWINDOWOBJ ResetWaveforms\fP \fIwaveforms\fP
 .br
 \fBPLOTWINDOWOBJ resolveAxis\fP \fIname ?track?\fP
+.br
+\fBPLOTWINDOWOBJ RestoreCursorOrder\fP
 .br
 \fBPLOTWINDOWOBJ RetireWaveformMarkers\fP \fIremoved\fP
 .br
@@ -9173,6 +9177,9 @@ Read the two disjoint name lists from the live graph in one pass\&.
 LegendType
 Local legend placement follows the current window type\&.
 .TP
+LiftCursorMarkers
+Keep frames and text in display order while moving the preview above stationary markers\&.
+.TP
 MarginAxes
 Read or replace one ordered margin without disturbing its opposite\&.
 .TP
@@ -9436,6 +9443,9 @@ Restore styling, visibility, coordinates and labels without changing selection\&
 .TP
 resolveAxis
 Resolve a local name or literal RBC ID, rejecting ambiguous names\&.
+.TP
+RestoreCursorOrder
+Release and Escape recreate guides and pair boxes at idle\&. Restore their original slots relative to surviving neighbours without moving application or toolbar markers\&.
 .TP
 RetireWaveformMarkers
 Drop obsolete overlays before releasing axes or reusing element names\&.
@@ -11458,6 +11468,23 @@ Local legend placement follows the current window type\&.
 .RE
 .PP
 .RS -4n
+\fBLiftCursorMarkers\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Keep frames and text in display order while moving the preview above stationary markers\&.
+.RS 4n
+\fBPLOTWINDOWOBJ LiftCursorMarkers\fP \fIowners\fP
+.br
+.RE
+.PP
+\fBParameters\fR
+.RS 4n
+.TP
+owners
+Cursor and pair IDs newly included in this drag\&.
+.RE
+.PP
+.RS -4n
 \fBMarginAxes\fR (::spicetracesurfer::gui::PlotWindow)
 .RE
 .PP
@@ -12530,6 +12557,17 @@ Public reference\&.
 .TP
 track
 Optional track scope\&. Optional, default ""\&.
+.RE
+.PP
+.RS -4n
+\fBRestoreCursorOrder\fR (::spicetracesurfer::gui::PlotWindow)
+.RE
+.PP
+Release and Escape recreate guides and pair boxes at idle\&. Restore their original slots
+relative to surviving neighbours without moving application or toolbar markers\&.
+.RS 4n
+\fBPLOTWINDOWOBJ RestoreCursorOrder\fP
+.br
 .RE
 .PP
 .RS -4n

@@ -201,6 +201,15 @@ search or modify the mouse crosshair settings.</p>
 <p>PlotWindow owns the RBC overlays. A drag computes a provisional reading and paints the active sheet without mutating the
 saved hints. For nearest crossings, compare pointer pixels on each mapped Y axis for vertical guides and X axis for horizontal guides. Record the resolved sample
 indices so replay survives a change in window geometry. Moving along a guide must preserve its exact requested coordinate at duplicate samples.</p>
+<p>On an unlocked drag, probe the guide for RBC’s <code class="docutils literal notranslate"><span class="pre">-transient</span></code> option. When supported, save the display order
+and move the cursor and its incident pairs to the end of the marker list in their original relative order.
+The composed cache requires a contiguous group above the stationary markers. <code class="docutils literal notranslate"><span class="pre">CursorMarker</span></code> applies the same
+hint to points, frames and labels created during motion. Keep the hint out of stored styles and recordings.</p>
+<p>Each pair still reserves its slot in <code class="docutils literal notranslate"><span class="pre">PairPlacement</span></code>. Compare placement, text and appearance with the last
+painted box before updating an unrelated pair. An unchanged box stays cached. If a neighbouring label displaces
+it, lift both its frame and inset for the rest of the drag. <code class="docutils literal notranslate"><span class="pre">EndCursorDrag</span></code> clears the hint on surviving
+markers. Restore the saved order in <code class="docutils literal notranslate"><span class="pre">PaintCursors</span></code> after the committed or cancelled preview has been replaced,
+since a refresh can recreate markers or remove an endpoint entirely.</p>
 <p>Commit once on release. Retire markers before their axes disappear. Invalidate the run cache and hints after source
 changes. Prune pairs and script targets when their cursor is deleted. A movement callback sees the previous reading and
 the current plot snapshot. Query operations and log writes are allowed while cursor scripts run. Reject recursive

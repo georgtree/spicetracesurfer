@@ -834,7 +834,8 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     variable Path Graph Graphtoolbar GraphPreferences GraphMenu DefaultGrid DefaultRenderer InitialPreferences\
             Selection HiddenWaveforms MoveState WaveformOverrides ManualMappings TrackScrollbar PendingHeights TrackOverrides Title\
             Initialized preferencescommand destinationscommand ActionCommand AxisSettings AxisSerial CursorStyle\
-            CursorTrackScope TrackChecks PairSides CursorGrabRadius Cursors CursorDrag CursorDirty CursorTimer CursorMenu PropertyMenu PickHalo
+            CursorTrackScope TrackChecks PairSides CursorGrabRadius Cursors CursorDrag CursorDirty CursorTimer CursorMenu PropertyMenu PickHalo\
+            DragOwners DragOrder PairDrawn
     property type -kind readable -get {
         if {[$Graphtoolbar configure -type] eq {trackgraph}} {
             return graph
@@ -1003,6 +1004,9 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         set CursorTimer {}
         set CursorDirty {}
         set CursorDrag {}
+        set DragOwners {}
+        set DragOrder {}
+        set PairDrawn {}
         my BindCursors
         bind $Graphtoolbar <<GraphtoolbarCrosshairsChanged>> +[namespace code {my QueueCursorLabels}]
         bind $Graphtoolbar <<GraphtoolbarViewChanged>> +[namespace code {my QueueCursorLabels}]
@@ -1114,10 +1118,55 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }]
         bind $tag <Unmap> [namespace code {my CancelCursor}]
     }
+    method LiftCursorMarkers {owners} {
+        # Keep frames and text in display order while moving the preview above stationary markers.
+        #  owners - Cursor and pair IDs newly included in this drag.
+        set names [$Graph marker names]
+        if {$DragOrder eq {}} {
+            set DragOrder $names
+        }
+        set tail [lindex $names end]
+        foreach id $owners {
+            dict set DragOwners $id 1
+        }
+        foreach name $names {
+            if {![regexp {^stsMeasure_(cursor[0-9]+|pair[0-9]+)_} $name -> id] || $id ni $owners} {
+                continue
+            }
+            $Graph marker configure $name -transient yes
+            if {$name ne $tail} {
+                $Graph marker after $name $tail
+                set tail $name
+            }
+        }
+    }
+    method RestoreCursorOrder {} {
+        # Release and Escape recreate guides and pair boxes at idle. Restore their original slots
+        # relative to surviving neighbours without moving application or toolbar markers.
+        set next {}
+        foreach name [lreverse $DragOrder] {
+            if {![$Graph marker exists $name]} {
+                continue
+            }
+            if {($next ne {}) && [string match stsMeasure_* $name]} {
+                $Graph marker before $name $next
+            }
+            set next $name
+        }
+        set DragOrder {}
+    }
     method EndCursorDrag {} {
         # Release pointer handling without undoing unrelated binding changes.
         set tag [namespace current]::measureDrag
         bindtags $Graph [lsearch -all -inline -not -exact [bindtags $Graph] $tag]
+        if {[dict size $DragOwners]} {
+            dict for {owner ignored} $DragOwners {
+                foreach name [$Graph marker names stsMeasure_${owner}_*] {
+                    $Graph marker configure $name -transient no
+                }
+            }
+            set DragOwners {}
+        }
         set CursorDrag {}
         my ScheduleCursorPaint
     }
@@ -1200,7 +1249,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
     }
     method ScheduleCursorPaint {} {
         # Coalesce changes and leave a drag preview on screen until EndCursorDrag.
-        if {($CursorDrag eq {}) && ($CursorTimer eq {}) && [dict size $CursorDirty]} {
+        if {($CursorDrag eq {}) && ($CursorTimer eq {}) && ([dict size $CursorDirty] || $DragOrder ne {})} {
             set CursorTimer [after idle [namespace code {my PaintCursors}]]
         }
     }
@@ -1227,6 +1276,11 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         }
         if {$snapshot ne {}} {
             my DrawPairs $snapshot
+        } else {
+            set PairDrawn {}
+        }
+        if {$DragOrder ne {}} {
+            my RestoreCursorOrder
         }
     }
     method CursorTagOptions {style options} {
@@ -1249,6 +1303,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             dict set stale $marker 1
         }
         set occupied {}
+        set drawn {}
         dict for {id pair} [dict get $snapshot pairs] {
             set a [dict get $snapshot cursors [dict get $pair from]]
             set b [dict get $snapshot cursors [dict get $pair to]]
@@ -1272,6 +1327,19 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set name stsMeasure_${id}_box
             set placement [my PairPlacement $side $a $b $width $height occupied]
             if {$placement ne {}} {
+                # Even an unrelated pair can shift when two boxes start or stop overlapping.
+                # Keep its layout slot but avoid invalidating the stationary cache on every motion.
+                set signature [list $placement $text $options]
+                dict set drawn $id $signature
+                if {[dict size $DragOwners] && ![dict exists $DragOwners $id]} {
+                    if {[dict getdef $PairDrawn $id {}] eq $signature && [dict exists $stale $name] &&
+                            [dict exists $stale ${name}:frame]} {
+                        dict unset stale $name
+                        dict unset stale ${name}:frame
+                        continue
+                    }
+                    my LiftCursorMarkers [list $id]
+                }
                 lassign $placement track mapx mapy coords anchor dx dy
                 # A horizontal midpoint can move to a different track during a drag.
                 if {([dict exists $stale $name]) && ($track ne {}) && ([$Graph marker cget $name -track] ne $track)} {
@@ -1285,6 +1353,7 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
         if {[dict size $stale]} {
             $Graph marker delete {*}[dict keys $stale]
         }
+        set PairDrawn $drawn
     }
     method PairPlacement {side a b width height slots} {
         # Measure spacing in pixels so that logarithmic and independent axes share a visual midpoint.
@@ -1391,6 +1460,10 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
             set mapping {}
             if {$track ne {}} {
                 set mapping [list -track $track -mapx $axis -mapy $yaxis]
+            }
+            # Intersections can appear and pair labels can change tracks during a preview.
+            if {[dict exists $DragOwners [lindex [split $name _] 1]]} {
+                lappend mapping -transient yes
             }
             $Graph marker create $type -name $name {*}$mapping -coords $coords\
                     -bindtags {} -state disabled -under no {*}$args
@@ -1791,6 +1864,17 @@ oo::configurable create ::spicetracesurfer::gui::PlotWindow {
                 # Preserve the grab point across zoom levels and nonlinear X mappings.
                 set offset [expr {$label ? $pointer - $pixel : 0}]
                 set CursorDrag [list $id $axis $x [dict get $item locked] $offset $y $pixel $row $level]
+                # Older RBC builds support the same gestures without the composed cache.
+                if {![dict get $item locked] && ![catch {$Graph marker cget stsMeasure_${id}_line0 -transient}]} {
+                    set owners [list $id]
+                    foreach pair [$Cursors pair list] {
+                        set info [$Cursors pair info $pair]
+                        if {$id eq [dict get $info from] || $id eq [dict get $info to]} {
+                            lappend owners $pair
+                        }
+                    }
+                    my LiftCursorMarkers $owners
+                }
                 return true
             }
         }
